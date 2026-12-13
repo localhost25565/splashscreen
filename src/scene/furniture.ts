@@ -489,7 +489,7 @@ function boxedFigure(x: number, y: number, z: number): BufferGeometry[] {
     // side art: a navy band across the top and a pale round "portrait" below it
     out.push(box(0.012, h * 0.22, d - 0.1, NAVY, sx * (w / 2 + 0.006), h - h * 0.11 - 0.02, 0));
     out.push(paint(new CylinderGeometry(0.34, 0.34, 0.012, 24).rotateZ(Math.PI / 2), col(0xf2f8f9), true).translate(sx * (w / 2 + 0.006), h * 0.5, 0));
-    out.push(paint(new CylinderGeometry(0.22, 0.22, 0.014, 20).rotateZ(Math.PI / 2), col(0xf2793a), true).translate(sx * (w / 2 + 0.008), h * 0.47, 0));
+    out.push(paint(new CylinderGeometry(0.22, 0.22, 0.014, 20).rotateZ(Math.PI / 2), col(0x2f7fd8), true).translate(sx * (w / 2 + 0.008), h * 0.47, 0));
   }
   out.push(box(w, t, d, NAVY, 0, h - t / 2, 0));
   out.push(box(w - 2 * t, t, d - 2 * t, BACK, 0, t / 2, 0, "y"));
@@ -509,7 +509,7 @@ function boxedFigure(x: number, y: number, z: number): BufferGeometry[] {
   out.push(paint(new CylinderGeometry(0.13, 0.13, 0.03, 20).rotateX(Math.PI / 2), col(0xfff3c4), true).translate(w / 2 - 0.3, h - 0.26, d / 2 + 0.02));
 
   // ---- the figure: big rounded head, small body, standing in the middle of the box
-  const SKIN = 0xf4c9a0, HOOD = 0xf2793a, HAIR = 0x6b4226, PANTS = 0x3f5f9a, fz = -0.05, f0 = 0.26;
+  const SKIN = 0xf4c9a0, HOOD = 0x2f7fd8, HAIR = 0x6b4226, PANTS = 0x3a3f4a, fz = -0.05, f0 = 0.26;
   // it stands on a raised cardboard insert, so the whole figure shows above the footer
   out.push(box(w - 2 * t, f0 - t, d - 2 * t, BACK, 0, t + (f0 - t) / 2, 0, "y"));
   // legs and shoes
@@ -519,7 +519,7 @@ function boxedFigure(x: number, y: number, z: number): BufferGeometry[] {
   }
   // body: a soft hoodie with a front pocket
   out.push(rbox(0.46, 0.36, 0.32, 0.12, HOOD, 0, f0 + 0.4, fz));
-  out.push(rbox(0.28, 0.1, 0.04, 0.03, 0xe0652a, 0, f0 + 0.33, fz + 0.16));
+  out.push(rbox(0.28, 0.1, 0.04, 0.03, 0x2569b8, 0, f0 + 0.33, fz + 0.16));
   // arms curving forward to hold a tiny fishbowl in front of the tummy
   for (const sx of [-1, 1]) {
     out.push(bar([sx * 0.22, f0 + 0.52, fz], [sx * 0.17, f0 + 0.38, fz + 0.17], 0.065, 0.06, HOOD, 10));
@@ -534,7 +534,6 @@ function boxedFigure(x: number, y: number, z: number): BufferGeometry[] {
   out.push(rbox(0.5, 0.12, 0.1, 0.05, HAIR, -0.08, hy + 0.12, fz + 0.3, 2)); // a fringe swept to one side
   for (const sx of [-1, 1]) {
     out.push(ball([sx * 0.17, hy - 0.06, fz + 0.32], [0.075, 0.085, 0.03], 0x14161a, [12, 8]));
-    out.push(ball([sx * 0.17 - 0.025, hy - 0.035, fz + 0.345], [0.02, 0.02, 0.01], 0xffffff, [6, 4])); // eye shine
     out.push(ball([sx * 0.39, hy - 0.04, fz], [0.05, 0.08, 0.07], SKIN, [8, 6]));
   }
   for (const g of out) g.translate(x, y, z);
