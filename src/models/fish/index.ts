@@ -20,10 +20,20 @@ import { flowerhornDesign } from "./designs/flowerhorn";
 import { buildDwarfFrog } from "./rigs/dwarfFrog";
 import { buildAxolotl } from "./rigs/axolotl";
 import { buildMuskTurtle } from "./rigs/muskTurtle";
+import { buildSeahorse } from "./rigs/seahorse";
 import { kuhliLoach } from "./designs/kuhliLoach";
 import { neonTetra } from "./designs/neonTetra";
 import { tigerBarb } from "./designs/tigerBarb";
 import { glofishDesign } from "./designs/glofish";
+import { clownDesign } from "./designs/clownfish";
+import { royalGramma } from "./designs/royalGramma";
+import { damselfish } from "./designs/damselfish";
+import { blenny } from "./designs/blenny";
+import { blueTang } from "./designs/blueTang";
+import { butterflyfish } from "./designs/butterflyfish";
+import { porcupinePuffer } from "./designs/porcupinePuffer";
+import { lionfish } from "./designs/lionfish";
+import { cleanerWrasse } from "./designs/cleanerWrasse";
 import { swimMaterial, type FishUniforms } from "./swimMaterial";
 
 export type { FishUniforms } from "./swimMaterial";
@@ -39,6 +49,14 @@ export const FISH_DESIGNS: Partial<Record<SpeciesId, FishDesign>> = {
   barb: tigerBarb,
   piranha,
   bala: balaShark,
+  gramma: royalGramma,
+  damsel: damselfish,
+  blenny,
+  tang: blueTang,
+  butterfly: butterflyfish,
+  puffer: porcupinePuffer,
+  lionfish,
+  wrasse: cleanerWrasse,
 };
 
 /** species with a hand-built rig instead of a FishDesign (own parts and animation; see dwarfFrog.ts) */
@@ -46,6 +64,7 @@ const CUSTOM_MODELS: Partial<Record<SpeciesId, (seed?: number, variant?: string)
   dwarf: buildDwarfFrog,
   axolotl: buildAxolotl,
   musk: buildMuskTurtle,
+  seahorse: buildSeahorse,
 };
 
 export interface FishModel {
@@ -178,10 +197,10 @@ function buildGeometry(d: FishDesign): Built {
 
   // ---------- eyes ----------
   const er = d.eye.r;
-  const et = 0.85;
+  const et = d.eye.t ?? 0.85;
   const ez = -half + et * p.len;
   const ew = sample(p.w, p.t, et);
-  const ey = sample(p.h, p.t, et) * 0.28 + (p.y ? sample(p.y, p.t, et) : 0);
+  const ey = sample(p.h, p.t, et) * (d.eye.y ?? 0.28) + (p.y ? sample(p.y, p.t, et) : 0);
   parts.push(...eye(ew * 0.8, ey, ez, er), ...eye(-ew * 0.8, ey, ez, er));
   if (d.eye.ring !== undefined) {
     const ring = paint(new TorusGeometry(er * 1.02, er * 0.22, 8, 16), (_x, _y, _z, o) => o.setHex(d.eye.ring!), true);
@@ -287,6 +306,7 @@ export function designFor(species: SpeciesId, variant?: string, seed?: number): 
   if (species === "flowerhorn") return flowerhornDesign(variant);
   if (species === "angel") return angelDesign(variant);
   if (species === "arowana") return arowanaDesign(variant);
+  if (species === "clown") return clownDesign(variant);
   return FISH_DESIGNS[species]!;
 }
 

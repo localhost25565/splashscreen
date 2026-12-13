@@ -2,10 +2,10 @@
 //
 //   Pet (pet.ts)               stats, saving, model, swimming physics, death        - every pet
 //   ├─ Fish (fish.ts)          free-swimming AI: food, begging, schooling, sleep…   - kind "fish"
-//   │   └─ species/*.ts        Betta, Guppy, Tetra, SilverDollar, Goldfish, DwarfFrog
+//   │   └─ species/*.ts        Betta, Guppy, Tetra, SilverDollar, Goldfish, DwarfFrog, and the saltwater fish
 //   └─ Critter (critter.ts)    crawling on gravel and glass, short swims
 //       ├─ Shrimp (shrimp.ts)  - kind "shrimp"
-//       └─ Snail (snail.ts)    - kind "snail"
+//       └─ Snail (snail.ts)    - kind "snail" (SeaStar in species/ too)
 //
 // A species without its own class uses its kind's class (the kuhli loach is a plain Fish). To give a species
 // its own habits, extend its kind's class in species/ and list it in SPECIES_CLASSES below.
@@ -23,6 +23,14 @@ import { Goldfish } from "./species/goldfish";
 import { DwarfFrog } from "./species/dwarfFrog";
 import { Axolotl } from "./species/axolotl";
 import { MuskTurtle } from "./species/muskTurtle";
+import { Clownfish } from "./species/clownfish";
+import { RoyalGramma } from "./species/royalGramma";
+import { Blenny } from "./species/blenny";
+import { BlueTang, Butterflyfish } from "./species/grazer";
+import { PorcupinePuffer } from "./species/porcupinePuffer";
+import { Seahorse } from "./species/seahorse";
+import { CleanerWrasse } from "./species/cleanerWrasse";
+import { SeaStar } from "./species/seaStar";
 
 type PetClass = new (s: FishSave) => Pet;
 
@@ -44,6 +52,15 @@ const SPECIES_CLASSES: Partial<Record<SpeciesId, PetClass>> = {
   dwarf: DwarfFrog,
   axolotl: Axolotl,
   musk: MuskTurtle,
+  clown: Clownfish,
+  gramma: RoyalGramma,
+  blenny: Blenny,
+  tang: BlueTang,
+  butterfly: Butterflyfish,
+  puffer: PorcupinePuffer,
+  seahorse: Seahorse,
+  wrasse: CleanerWrasse,
+  nardoa: SeaStar,
 };
 
 /** Make a pet from its saved data, as the right class, placed in the tank. */

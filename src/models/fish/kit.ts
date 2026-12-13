@@ -71,7 +71,8 @@ export interface FishDesign {
   profile: Profile;
   /** body mesh resolution [rings, radial] (more for painted patterns) */
   bodyRes?: [number, number];
-  eye: { r: number; ring?: number };
+  /** eye radius and ring colour; `t` where along the body it sits (default 0.85), `y` how high, in body half-heights (default 0.28) */
+  eye: { r: number; ring?: number; t?: number; y?: number };
   /** swim wave shape (default: k 3.6, front 0.2, amp 1, start 0.35 of the way back from the nose) */
   wave?: { k?: number; front?: number; amp?: number; start?: number };
   pectoral: { scale: number; c0?: number; c1?: number; shade?: FinShade };

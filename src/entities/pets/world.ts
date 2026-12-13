@@ -88,6 +88,8 @@ export interface PetWorld {
   baskingSpot(p: Vector3, out: Vector3, path?: Vector3[]): boolean;
   /** the nearest basking platform's deck, or false when there is none */
   baskingDeck(p: Vector3, out: BaskDeck): boolean;
+  /** nearest reef piece of a kind: the top of an anemone or coral, or the foot of a live rock's ledge */
+  nearestReef(p: Vector3, out: Vector3, what: "anemone" | "coral" | "rock"): boolean;
   /** nearest floating plant: writes a spot just under it */
   nearestFloater(p: Vector3, out: Vector3): boolean;
   /** every pet in the tank (for flocking, chasing, territory) */

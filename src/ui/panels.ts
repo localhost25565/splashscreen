@@ -139,7 +139,7 @@ export interface DebugHost {
   /** free-fly camera: fly through the walls and tank (WASD, Space/E up, Shift/Q down, drag to look, R resets) */
   noclip(): boolean;
   setNoclip(on: boolean): void;
-  setWater(k: "cleanliness" | "oxygen" | "temp", value: number): void;
+  setWater(k: "cleanliness" | "oxygen" | "temp" | "salt" | "evap", value: number): void;
   /** add `count` pets of one look (the first with `seed` and `name`, if given); an error message, or null */
   spawn(species: SpeciesId, variant: string, seed: number, name: string, count: number): string | null;
   /** simulation speed multiplier (1 = normal) */
@@ -537,6 +537,7 @@ export class Panels {
       ["Clean 100%", () => d.setWater("cleanliness", 100)], ["Dirty 15%", () => d.setWater("cleanliness", 15)],
       ["Oxygen 100", () => d.setWater("oxygen", 100)], ["Oxygen 15", () => d.setWater("oxygen", 15)],
       ["Cold 16°C", () => d.setWater("temp", 16)], ["Warm 25°C", () => d.setWater("temp", 25)], ["Hot 33°C", () => d.setWater("temp", 33)],
+      ["Sea water", () => { d.setWater("salt", 0.024); d.setWater("evap", 0); }], ["Fresh water", () => { d.setWater("salt", 0); d.setWater("evap", 0); }],
     ]);
     // game speed: fast-forward hunger, water, growth and the clock
     const spd = document.createElement("div");
@@ -584,7 +585,7 @@ export class Panels {
     // species, grouped by kind
     const groups: Record<string, HTMLOptGroupElement> = {};
     for (const [id, def] of Object.entries(SPECIES)) {
-      const label = def.kind === "fish" ? "Fish" : def.kind === "shrimp" ? "Shrimp & crabs" : "Snails";
+      const label = def.water === "salt" ? "Saltwater" : def.kind === "fish" ? "Fish" : def.kind === "shrimp" ? "Shrimp & crabs" : "Snails";
       if (!groups[label]) { groups[label] = document.createElement("optgroup"); groups[label].label = label; spSel.appendChild(groups[label]); }
       groups[label].appendChild(new Option(def.name, id));
     }

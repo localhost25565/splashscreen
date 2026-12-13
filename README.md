@@ -61,6 +61,14 @@ Mystery, Ramshorn, Malaysian Trumpet, Assassin, Bladder & Pond), plus the Pom Po
 breed (or get hunted by assassin snails), and the big ones (bamboo and vampire shrimp, mystery snail, panther crab) can be
 controlled in 3D. Full details are in [the wiki](wiki/pets.md).
 
+## Saltwater
+
+Pour reef salt mix into any tank to turn it into a saltwater reef: watch the salinity (hydrometer, refractometer), top
+off what evaporates (or fit an auto top-off), and add a protein skimmer, live rock, Caulerpa, an anemone and corals.
+A Saltwater shelf in the Pet Store sells the Ocellaris Clownfish, Royal Gramma, Four-Stripe Damselfish, Bicolor Blenny,
+Bluestreak Cleaner Wrasse, Skunk Cleaner Shrimp, Seahorse, Yellow Longnose Butterflyfish, Blue Tang, Nardoa Sea Star,
+Porcupine Pufferfish and Red Lionfish ([wiki](wiki/saltwater.md)).
+
 ## Multiplayer
 
 At the first start you pick a player name. While the game can reach its server, the **Friends** button (beside My

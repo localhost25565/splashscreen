@@ -924,6 +924,7 @@ const world: PetWorld = {
   baskingSpot: (p, out, path) => items.baskingSpot(p, out, path),
   baskingDeck: (p, out) => items.baskingDeck(p, out),
   nearestFloater: (p, out) => items.nearestFloater(p, out),
+  nearestReef: (p, out, what) => items.nearestReef(p, out, what),
   fish,
   puff(x, y, z) {
     for (let i = 0; i < 3; i++) bubbles.emit(x, y, z, 0.12, 0.05, 0.5);
@@ -1275,6 +1276,22 @@ function tryHunt() {
 }
 
 /** Crabs and crayfish prey on tank mates now and then (what each may catch is its `predator` data). */
+/**
+ * Cleaners (a cleaner shrimp's station, a cleaner wrasse's visits): every fish close to one has parasites and dead
+ * skin picked off, so it slowly gets healthier and calmer. Each fish counts once, however many cleaners are by it.
+ */
+function cleanStations(dt: number) {
+  const cleaners = fish.filter((c) => c.def.cleaner && !c.dead && !c.sick);
+  if (!cleaners.length) return;
+  for (const f of fish) {
+    if (f.dead || f.def.kind !== "fish" || f.def.cleaner) continue;
+    const by = cleaners.some((c) => c.pos.distanceToSquared(f.pos) < (c.radius + f.radius + 0.35) ** 2);
+    if (!by) continue;
+    f.health = Math.min(100, f.health + dt * 0.8);
+    f.happiness = Math.min(100, f.happiness + dt * 0.4);
+  }
+}
+
 function tryPredation() {
   for (const hunter of [...fish]) {
     const pr = hunter.def.predator;
@@ -1285,11 +1302,13 @@ function tryPredation() {
       if (v === hunter || v.dead || (v.def.predator && v.def.kind === "shrimp")) return false; // (crabs and crayfish stay out of each other's way)
       if (v === rig.fish) return false; // the pet you're swimming as is safe (as from dying and climbing out)
       const d = v.def;
-      if (d.kind === "snail") return !!pr.snails;
+      if (d.kind === "snail") return !!pr.snails && v.remains === "shell"; // (nothing eats a sea star)
       if (d.kind === "shrimp") return pr.shrimp === "any" || (pr.shrimp === "small" && (v.grow < 1 || d.size <= 0.3)) || (pr.shrimp === "baby" && v.grow < 1);
       if (pr.fish === "fry") return v.grow < 1;
       if (pr.fish === "slow") return d.speed <= 0.6 && d.bioload <= 0.6 || d.depth[1] <= 0.4 && d.bioload <= 0.6;
       if (pr.fish === "nip") return d.speed <= 0.6 && d.depth[0] >= 0.15;
+      // a lionfish swallows any fish under about half its own length
+      if (pr.fish === "small") return d.id !== hunter.def.id && !d.predator && v.def.size * v.grow <= hunter.def.size * 0.55;
       return false;
     }).sort((a, b) => a.grow - b.grow || a.def.bioload - b.def.bioload);
     const victim = prey[0];
@@ -1304,7 +1323,7 @@ function tryPredation() {
     } else {
       fish.splice(fish.indexOf(victim), 1);
       bubbles.emit(victim.pos.x, victim.pos.y + 0.1, victim.pos.z, 0.03, 0.15, 0.6);
-      if (victim.def.kind === "snail") dropShell(victim);
+      if (victim.remains === "shell") dropShell(victim);
       else victim.dispose();
       hunter.hunger = Math.min(100, hunter.hunger + 30);
       hud.toast(`${hunter.def.kind === "shrimp" ? "🦀" : "🐟"} ${who} caught ${victim.name} the ${victim.def.name.toLowerCase()}!`, "sick");
@@ -2946,6 +2965,7 @@ function frame() {
   if (!rig.inPov || rig.mode === "toFront") pov.input.boost = false;
   updateFish(dt);
   separateFish();
+  if (live) cleanStations(dt);
   if (live) breedTimer -= dt;
   if (live) huntTimer -= dt;
   if (breedTimer <= 0) {

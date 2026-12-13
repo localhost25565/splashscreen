@@ -40,7 +40,7 @@ Always make pets with `createPet(save)`, never `new`: it picks the species' clas
 
 1. **Data:** a file in `src/config/species/<kind>/` exporting a `SpeciesDef`: stats, `lore`, `needs`, `variants`,
    `stock` (store range), `section` (its Pet Store shelf, if not the default for its kind), `minTank` and `happyTank` (the smallest tank it is sold for and the smallest it is happy in, from real keeping advice; both default to the Bowl), and optionally `habitat()` (what makes it happy: gets plant count, species counts,
-   crowding and cleanliness), `finBeat`, `messy`, `curiosity`, `crawl` / `breeds` / `rideable` / `hunts` / `predator` (who it eats), `nips` (fin nipping: rate, damage, mood), `facts` (short card lines), `rare` (store delivery chance), `diet` (`"pellet"` for the axolotl). Looks built
+   crowding and cleanliness), `finBeat`, `messy`, `curiosity`, `crawl` / `breeds` / `rideable` / `hunts` / `predator` (who it eats), `nips` (fin nipping: rate, damage, mood), `facts` (short card lines), `rare` (store delivery chance), `diet` (`"pellet"` for the axolotl), `water` (`"salt"` for a saltwater pet: put its file in `marine/`; it goes on the Saltwater shelf by itself), `cleaner` (a cleaner shrimp or wrasse). Looks built
    from parts (like bettas) supply a `look` codec instead of relying on the variant list.
    If it bullies, hunts or unsettles other species (or is bothered by one), add a rule to `RULES` in
    `config/species/interactions.ts`, and keep its `needs` / `lore` text in step with it.
@@ -51,7 +51,7 @@ Always make pets with `createPet(save)`, never `new`: it picks the species' clas
 4. **Behaviour (optional):** if it acts differently from the rest of its kind, a class in
    `src/entities/pets/species/` extending `Fish` (or `Shrimp` / `Snail`), listed in `SPECIES_CLASSES`
    (`entities/pets/index.ts`).
-5. **Docs:** the species tables in [Pets](pets.md), the mixed-tank rules and store rarities ([Pet Store](pet-store.md)) if it has them, the needs list, and the species list in the root `README.md`.
+5. **Docs:** the species tables in [Pets](pets.md) (saltwater pets: [Saltwater](saltwater.md)), the mixed-tank rules and store rarities ([Pet Store](pet-store.md)) if it has them, the needs list, and the species list in the root `README.md`.
 
 Store, saves, counts, prices, titles and info cards all read the registry, so no other lists need editing.
 

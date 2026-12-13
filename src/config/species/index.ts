@@ -1,6 +1,6 @@
 // The species registry: every pet the game knows, plus helpers that work for any species' looks.
 //
-// Adding a pet: write its data file (fish/, shrimp/ or snails/), add its id to SpeciesId in types.ts and list it
+// Adding a pet: write its data file (fish/, shrimp/, snails/, crabs/ or marine/), add its id to SpeciesId in types.ts and list it
 // below. TypeScript then points at what else is missing (a model in src/models, and, if it behaves differently
 // from its kind, a class in src/entities/pets/species). See "Adding a new pet" in wiki.md.
 import type { LookCodec, SpeciesDef, SpeciesId } from "./types";
@@ -43,6 +43,18 @@ import { ramshorn } from "./snails/ramshorn";
 import { mts } from "./snails/trumpet";
 import { assassin } from "./snails/assassin";
 import { pond } from "./snails/pond";
+import { clown } from "./marine/clownfish";
+import { gramma } from "./marine/royalGramma";
+import { damsel } from "./marine/damselfish";
+import { blenny } from "./marine/blenny";
+import { tang } from "./marine/blueTang";
+import { butterfly } from "./marine/butterflyfish";
+import { puffer } from "./marine/porcupinePuffer";
+import { seahorse } from "./marine/seahorse";
+import { lionfish } from "./marine/lionfish";
+import { wrasse } from "./marine/cleanerWrasse";
+import { lysmata } from "./marine/cleanerShrimp";
+import { nardoa } from "./marine/seaStar";
 
 /** Every species, in store / menu order. */
 export const SPECIES: Record<SpeciesId, SpeciesDef> = {
@@ -53,6 +65,8 @@ export const SPECIES: Record<SpeciesId, SpeciesDef> = {
   nerite, mystery, ramshorn, mts, assassin, pond,
   // crabs and crayfish
   pompom, panther, crayfish,
+  // saltwater (their own store shelf)
+  clown, gramma, damsel, blenny, wrasse, lysmata, seahorse, butterfly, tang, nardoa, puffer, lionfish,
 };
 
 export const SPECIES_IDS = Object.keys(SPECIES) as SpeciesId[];

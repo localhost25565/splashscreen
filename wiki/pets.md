@@ -12,6 +12,9 @@ Each fish has **hunger**, **happiness** and **health**.
 
 ### Species
 
+These are the freshwater fish. The saltwater pets (clownfish, tang, seahorse, lionfish and more) are on the
+[Saltwater](saltwater.md#saltwater-pets) page.
+
 | Fish | Scientific name | Price | Likes | Bioload |
 | --- | --- | --- | --- | --- |
 | Betta | *Betta splendens* | $12 | 24–29 °C | 1 |

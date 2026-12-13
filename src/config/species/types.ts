@@ -8,7 +8,8 @@ export type SpeciesId =
   | "betta" | "guppy" | "tetra" | "glofish" | "barb" | "goldfish" | "kuhli" | "silver" | "dwarf" | "axolotl" | "musk" | "angel" | "arowana" | "piranha" | "bala" | "flowerhorn"
   | "cherry" | "amano" | "bamboo" | "vampire" | "ghost" | "crystal"
   | "pompom" | "panther" | "crayfish"
-  | "nerite" | "mystery" | "ramshorn" | "mts" | "assassin" | "pond";
+  | "nerite" | "mystery" | "ramshorn" | "mts" | "assassin" | "pond"
+  | "clown" | "gramma" | "damsel" | "blenny" | "tang" | "butterfly" | "puffer" | "seahorse" | "lionfish" | "wrasse" | "lysmata" | "nardoa";
 
 /** fish swim; shrimp and snails crawl on the gravel and the glass (shrimp also hop-swim) */
 export type PetKind = "fish" | "shrimp" | "snail";

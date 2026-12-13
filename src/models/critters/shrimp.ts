@@ -1,4 +1,4 @@
-// Freshwater shrimp: Cherry, Amano, Bamboo, Vampire, Ghost and Crystal (red or black).
+// Shrimp: Cherry, Amano, Bamboo, Vampire, Ghost, Crystal (red or black) and the saltwater skunk cleaner shrimp.
 // One parametric builder: a carapace, a curled six-segment abdomen with a tail fan, walking legs,
 // swimmerets, eye stalks and long antennae. Big filter feeders (bamboo, vampire) get fan hands.
 // Body length is 1 (rostrum → tail fan); the species' `size` scales it to the tank.
@@ -32,6 +32,8 @@ interface ShrimpLook {
   edge: number;
   /** alternating bands of this color around the body (crystal red and black) */
   bands?: number;
+  /** antenna colour (default: the leg colour); the cleaner shrimp waves long white ones */
+  antC?: number;
 }
 
 const LOOKS: Record<string, ShrimpLook> = {
@@ -44,6 +46,8 @@ const LOOKS: Record<string, ShrimpLook> = {
   vampire: { body: 0x4e5348, top: 0x363a34, belly: 0x707566, leg: 0x5a5f52, eye: 0x1a1a1a, th: 1.2, ant: 0.8, speck: 0x9cc4c8, fan: 0x6a7060, edge: 0x6a7060 },
   crystal: { body: 0xf4f1ea, top: 0xe2ddd2, belly: 0xfffaf0, leg: 0xe9e4da, eye: 0x1a1214, th: 1, ant: 1, edge: 0xf8f4ec, bands: 0xd0221c },
   crystalBlack: { body: 0xf2f0ec, top: 0xdedad2, belly: 0xfbf8f2, leg: 0x6a686a, eye: 0x101014, th: 1, ant: 1, edge: 0xf4f2ee, bands: 0x15151a },
+  // skunk cleaner shrimp: yellow-orange sides, a red band down each side of the back split by a white stripe
+  lysmata: { body: 0xeeb648, top: 0xd02a1a, belly: 0xf6dc96, leg: 0xf2d27a, eye: 0x1a1214, th: 1.05, ant: 1.6, stripe: 0xfbf8f0, edge: 0xfbf6ea, antC: 0xfbfaf6 },
   ghost: { body: 0xe4ece8, top: 0xd0dcd8, belly: 0xf2f6f2, leg: 0xe0e8e4, eye: 0x202020, th: 0.9, ant: 1.1, glass: true, edge: 0xeef4f0 },
 };
 
@@ -58,7 +62,7 @@ export function buildShrimp(species: SpeciesId, variant: string): CritterParts {
   const shade = (base: number, lateral = true): Paint => (x, y, z, o) => {
     if (y > 0) lerpColor(base, L.top, y * 0.9, o);
     else lerpColor(base, L.belly, -y * 0.8, o);
-    if (L.stripe && y > 0.72) o.lerp(_col.setHex(L.stripe), 0.85);
+    if (L.stripe && y > 0.72 && (!L.antC || Math.abs(x) < 0.2)) o.lerp(_col.setHex(L.stripe), 0.85);
     if (L.dots && lateral && Math.abs(x) > 0.55 && y > -0.35 && y < 0.2) o.lerp(_col.setHex(L.dots), 0.9);
     if (L.bands) {
       // white front half of the head; the chest carries a red band
@@ -153,8 +157,8 @@ export function buildShrimp(species: SpeciesId, variant: string): CritterParts {
   const A = L.ant;
   for (const s of [1, -1] as const) {
     ant.push(
-      ...tube([[s * 0.03, 0.32, 0.4], [s * 0.05, 0.38, 0.55], [s * 0.14 * A, 0.38, 0.55 + 0.4 * A], [s * 0.26 * A, 0.3, 0.55 + 0.75 * A], [s * 0.36 * A, 0.2, 0.55 + 1.0 * A]], 0.012, 0.003, L.leg, 4),
-      ...tube([[s * 0.02, 0.33, 0.42], [s * 0.04, 0.38, 0.58], [s * 0.03, 0.34, 0.55 + 0.22 * A]], 0.007, 0.003, L.leg, 4),
+      ...tube([[s * 0.03, 0.32, 0.4], [s * 0.05, 0.38, 0.55], [s * 0.14 * A, 0.38, 0.55 + 0.4 * A], [s * 0.26 * A, 0.3, 0.55 + 0.75 * A], [s * 0.36 * A, 0.2, 0.55 + 1.0 * A]], 0.012, 0.003, L.antC ?? L.leg, 4),
+      ...tube([[s * 0.02, 0.33, 0.42], [s * 0.04, 0.38, 0.58], [s * 0.03, 0.34, 0.55 + 0.22 * A]], 0.007, 0.003, L.antC ?? L.leg, 4),
     );
   }
 

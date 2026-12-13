@@ -339,6 +339,27 @@ export class ItemSystem {
   }
 
   /**
+   * The nearest reef piece of a kind (an anemone for a clownfish, a coral for a seahorse to hitch to, live rock to
+   * shelter under): writes a spot at its top (anemone, coral) or tucked under its ledge (rock), or false when there is none.
+   */
+  nearestReef(p: Vector3, out: Vector3, what: "anemone" | "coral" | "rock"): boolean {
+    let best: ItemSave | null = null, bd = 1e9;
+    for (const it of this.s.items) {
+      const c = catalogById(it.id);
+      const ok = what === "rock" ? it.id === "liverock" : what === "anemone" ? !!c.reef?.anemone : !!c.reef && !c.reef.anemone;
+      if (!ok || it.up) continue;
+      const d2 = (it.x - p.x) ** 2 + (it.z - p.z) ** 2;
+      if (d2 < bd) { bd = d2; best = it; }
+    }
+    if (!best) return false;
+    const c = catalogById(best.id);
+    const h = c.height ?? 0.6;
+    out.set(best.x, floorHeight(best.x, best.z) + (what === "rock" ? 0.25 : h * 0.85), best.z);
+    if (what === "rock") out.z += c.radius ?? 0.5; // in front of the ledge, low down
+    return true;
+  }
+
+  /**
    * The nearest Basking Platform: writes the middle of its deck to `out` and, if asked, the way up for a walker
    * (world positions: the foot of the ramp underwater, points up the ramp, then the deck's edge).
    */
