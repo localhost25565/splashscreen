@@ -1,4 +1,4 @@
-// Axolotl: a rare, cool-water salamander that never leaves its larval look. Fully aquatic, and only eats treats.
+// Axolotl: a rare, cool-water salamander that never leaves its larval look. Fully aquatic, and only eats pellets.
 import type { SpeciesDef } from "../types";
 
 export const AXOLOTL_COLORS = [
@@ -17,7 +17,7 @@ export const axolotl: SpeciesDef = {
   scientific: "Ambystoma mexicanum",
   name: "Axolotl",
   price: 3500,
-  blurb: "A smiling walking fish with feathery gills. Rare in the store, loves cool water, and only eats treats.",
+  blurb: "A smiling walking fish with feathery gills. Rare in the store, loves cool water, and only eats pellets.",
   speed: 0.45,
   turn: 2,
   size: 1.6,
@@ -29,11 +29,11 @@ export const axolotl: SpeciesDef = {
   schooling: false,
   predator: { chance: 0.12, shrimp: "small", fish: "fry" }, // gulps down small shrimp and fry
   lore: "A gentle, slow salamander that keeps its feathery gills for life. It strolls the bottom, glides, and gulps air now and then. Eats small shrimp and fry.",
-  needs: "Cool water (14-21°C: a chiller helps), treat pellets only, and no fin-nipping tank mates.",
+  needs: "Cool water (14-21°C: a chiller helps), pellets only, and no fin-nipping tank mates.",
   variants: AXOLOTL_COLORS.map((c) => ({ id: c.id, name: c.name, weight: c.weight, extra: c.id === "copper" ? 1500 : c.id === "golden" || c.id === "melanoid" ? 500 : 0 })),
   stock: [1, 1],
   section: "rare",
-  /** only treat pellets: flakes don't interest it */
+  /** only pellets: flakes don't interest it */
   diet: "pellet",
   /** only about 1 delivery in 4 brings one */
   rare: 0.25,

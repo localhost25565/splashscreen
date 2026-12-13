@@ -42,7 +42,7 @@ import { icon, iconText, type IconName } from "./icons";
 import { SwipeTabs } from "./swipeTabs";
 import { graphics, type GfxMode } from "../graphics";
 import { haptics } from "../haptics";
-import { prefs } from "../prefs";
+import { CLOCK_SPOTS, prefs } from "../prefs";
 import { sound } from "../audio";
 
 export interface PanelHost {
@@ -63,7 +63,7 @@ export interface PanelHost {
   treat(id: number): string | null;
   useConditioner(): string | null;
   envInfo(): { capacity: number; bioload: number; filter: number; plants: number };
-  /** Tank Light: how well plants use its colour (1 = white), and how many more plants it wants than the tank has */
+  /** Tank Light: how well plants use its color (1 = white), and how many more plants it wants than the tank has */
   lightInfo(): { spectrum: number; excess: number; wants: number; plants: number };
   resetGame(): void;
   /** show or hide one of your tanks from friends (online play only) */
@@ -162,7 +162,7 @@ function readFolded(): string[] {
     return [];
   }
 }
-/** every sheet (drawer on phones, side panel on desktop); only one is open at a time */
+/** every sheet (a full page on phones, a side panel that pulls out into one on desktop); only one is open at a time */
 const SHEETS = ["shop", "tankPanel", "settingsPanel", "tanksPanel", "playersPanel"] as const;
 // Tank: how the water is doing, the equipment, and your pets
 const TANK_TABS: [string, IconName][] = [
@@ -189,7 +189,7 @@ export class Panels {
     document.querySelectorAll<HTMLButtonElement>("[data-close]").forEach((b) =>
       b.addEventListener("click", () => this.close(b.dataset.close!)),
     );
-    for (const id of SHEETS) this.swipeToClose($(id), id);
+    for (const id of SHEETS) this.pullable($(id), id);
     this.shopTabs = new SwipeTabs($("shopTabs"), $("shopGrid"), TABS.map(([, l, ic]) => [l, ic]), () => this.renderShop());
     this.tankTabs = new SwipeTabs($("tankTabs"), $("tankBody"), TANK_TABS, () => this.renderTank());
     graphics.onChange(() => this.gfxSync?.());
@@ -218,82 +218,101 @@ export class Panels {
   }
 
   /**
-   * Mobile drawer: opens at half height. Drag the handle/header up to pull it to full height, down to
-   * shrink it back or (from half) dismiss it; a tap on the handle/header toggles half / full.
-   * The desktop side sheet ignores all of this.
+   * Pulling a sheet by its header (or, on desktop, the grip on its left edge).
+   * Phones: it's a full page; pull it down to close it.
+   * Desktop: it opens as a side panel. Pull it left (or click its grip) to make it a full page, pull it right to turn
+   * it back into a panel, and from the panel pull right again to close it.
    */
-  private swipeToClose(sheet: HTMLElement, id: string) {
+  private pullable(sheet: HTMLElement, id: string) {
     const side = matchMedia("(min-width: 700px) and (pointer: fine)");
-    let startY = 0, dy = 0, pid = -1, t0 = 0, h0 = 0, half = 0, full = 0;
-    /** heights of the two resting states, measured from the CSS */
-    const measure = () => {
-      const was = sheet.classList.contains("full");
-      sheet.classList.remove("full");
-      half = sheet.offsetHeight;
-      sheet.classList.add("full");
-      full = sheet.offsetHeight;
-      sheet.classList.toggle("full", was);
+    const grip = document.createElement("button");
+    grip.className = "sheet-grip";
+    const label = () => grip.setAttribute("aria-label", sheet.classList.contains("page") ? "Shrink to a side panel" : "Expand to full screen");
+    label();
+    sheet.appendChild(grip);
+    const setPage = (on: boolean) => {
+      sheet.classList.toggle("page", on);
+      label();
     };
+    // the keyboard's way in (pointer presses are handled below, and their click has a detail)
+    grip.addEventListener("click", (e) => { if (e.detail === 0) setPage(!sheet.classList.contains("page")); });
+
+    let pid = -1, wide = false, x0 = 0, y0 = 0, d = 0, t0 = 0, w0 = 0, panelW = 0, pageW = 0, onGrip = false, moved = false;
     sheet.addEventListener("pointerdown", (e) => {
-      if (side.matches || pid !== -1) return;
+      if (pid !== -1 || e.button !== 0) return;
       const t = e.target as HTMLElement;
-      // only the handle (the sheet's own top edge) and the header start a drag
-      const inHead = !!t.closest(".sheet-head") && !t.closest("button");
-      const onHandle = t === sheet && e.offsetY < 24;
-      if (!inHead && !onHandle) return;
+      onGrip = t === grip;
+      if (!onGrip && (!t.closest(".sheet-head") || t.closest("button"))) return;
       pid = e.pointerId;
-      startY = e.clientY;
-      dy = 0;
+      wide = side.matches;
+      x0 = e.clientX;
+      y0 = e.clientY;
+      d = 0;
+      moved = false;
       t0 = e.timeStamp;
-      sheet.style.animation = "none";
-      sheet.style.transition = "none";
-      measure();
-      h0 = sheet.offsetHeight;
-      sheet.style.height = h0 + "px";
       sheet.setPointerCapture(pid);
     });
     sheet.addEventListener("pointermove", (e) => {
       if (e.pointerId !== pid) return;
-      dy = e.clientY - startY;
-      let h = h0 - dy;
-      if (h > full) h = full + (h - full) * 0.2; // stretch a little past full
-      if (h >= half) {
-        sheet.style.height = h + "px";
-        sheet.style.transform = "";
-      } else {
-        // below half: keep the half sheet and slide it away
-        sheet.style.height = half + "px";
-        sheet.style.transform = `translate(-50%, ${half - h}px)`;
+      d = wide ? e.clientX - x0 : e.clientY - y0; // + is toward closed
+      if (!moved) {
+        if (Math.abs(d) < 6) return;
+        moved = true;
+        sheet.style.animation = "none";
+        sheet.style.transition = "none";
+        if (wide) {
+          const was = sheet.classList.contains("page");
+          w0 = sheet.offsetWidth;
+          sheet.classList.remove("page");
+          panelW = sheet.offsetWidth;
+          sheet.classList.add("page");
+          pageW = sheet.offsetWidth;
+          sheet.classList.toggle("page", was);
+          sheet.style.width = w0 + "px";
+        }
       }
+      if (!wide) {
+        sheet.style.transform = `translateY(${Math.max(0, d)}px)`;
+        return;
+      }
+      const w = Math.min(pageW, w0 - d);
+      sheet.style.width = Math.max(panelW, w) + "px";
+      sheet.style.transform = w < panelW ? `translateX(${panelW - w}px)` : ""; // narrower than a panel: slide away
     });
     const end = (e: PointerEvent) => {
       if (e.pointerId !== pid) return;
       pid = -1;
-      const v = dy / Math.max(1, e.timeStamp - t0); // px per ms, + is down
-      const h = h0 - dy;
-      const wasFull = sheet.classList.contains("full");
-      let to: "full" | "half" | "close";
-      if (e.type !== "pointerup") to = wasFull ? "full" : "half";
-      else if (Math.abs(dy) < 6) to = wasFull ? "half" : "full"; // a tap toggles
-      else if (v < -0.5) to = "full";
-      else if (v > 0.6) to = wasFull && h > half * 0.8 ? "half" : "close";
-      else if (h < half - 110) to = "close";
-      else to = h > (half + full) / 2 ? "full" : "half";
+      const up = e.type === "pointerup";
+      if (!moved) {
+        if (up && onGrip) setPage(!sheet.classList.contains("page"));
+        return;
+      }
+      const v = d / Math.max(1, e.timeStamp - t0); // px per ms, + is toward closed
+      const w = w0 - d;
+      const page = sheet.classList.contains("page");
+      let to: "page" | "panel" | "close" | "stay" = "stay";
+      if (up && !wide && ((v > 0.6 && d > 80) || d > sheet.offsetHeight * 0.3)) to = "close";
+      else if (up && wide) {
+        if (v < -0.5) to = "page";
+        else if (v > 0.6 && d > 60) to = page && w > panelW * 0.8 ? "panel" : "close";
+        else if (w < panelW - 110) to = "close";
+        else to = w > panelW + (pageW - panelW) * (page ? 0.7 : 0.25) ? "page" : "panel";
+      }
 
       sheet.style.transition = "";
       if (to === "close") {
         sheet.style.transition = "transform 0.18s ease-out";
-        sheet.style.transform = "translate(-50%, 100%)";
-        setTimeout(() => {
+        sheet.style.transform = wide ? "translateX(100%)" : "translateY(100%)";
+        this.closeTimers.set(id, window.setTimeout(() => {
           this.close(id, true);
-          sheet.style.transform = sheet.style.transition = sheet.style.animation = sheet.style.height = "";
-        }, 170);
+          sheet.style.transform = sheet.style.transition = sheet.style.animation = sheet.style.width = "";
+        }, 170));
         return;
       }
-      sheet.classList.toggle("full", to === "full");
-      sheet.style.transform = "";
-      void sheet.offsetHeight;
-      sheet.style.height = ""; // the CSS transition glides to the class's height
+      sheet.style.transition = "width 0.3s var(--ease-out), transform 0.3s var(--ease-out)";
+      void sheet.offsetWidth;
+      if (to !== "stay") setPage(to === "page");
+      sheet.style.transform = sheet.style.width = ""; // glides to the class's width
       // the slide-in animation stays off while the sheet is open: turning it back on now would replay it (a flash).
       // close() clears it, so the next open slides in as usual.
     };
@@ -323,7 +342,7 @@ export class Panels {
       const done = () => {
         el.classList.remove("closing");
         el.classList.add("hidden");
-        el.style.animation = ""; // re-arm the slide-in (switched off while dragging) for the next open
+        el.style.animation = el.style.transition = ""; // re-arm the slide-in (switched off while dragging) for the next open
       };
       if (instant || prefs.reducedMotion) { done(); continue; }
       el.style.animation = "";
@@ -332,13 +351,19 @@ export class Panels {
     }
   }
 
-  /** show a sheet, cancelling any slide-out in flight. Only one sheet is open at a time: any other one goes away at once
+  /** show a sheet, canceling any slide-out in flight. Only one sheet is open at a time: any other one goes away at once
    *  (no slide-out, so the two never show on top of each other) */
   private reveal(id: string) {
     for (const k of SHEETS) if (k !== id) this.close(k, true);
     clearTimeout(this.closeTimers.get(id));
     const el = $(id);
-    el.classList.remove("closing", "full");
+    el.classList.remove("closing");
+    // a fresh open starts as a panel again, and drops anything a drag left behind
+    if (el.classList.contains("hidden")) {
+      el.classList.remove("page");
+      el.querySelector(".sheet-grip")?.setAttribute("aria-label", "Expand to full screen");
+    }
+    el.style.transform = el.style.width = "";
     if (el.classList.contains("hidden")) el.classList.remove("hidden");
   }
 
@@ -717,6 +742,36 @@ export class Panels {
       !haptics.supported,
     );
     switchRow("calm", "Reduce motion", "Fewer animations: panels and banners appear at once, and loading is a plain fade", prefs.reducedMotion, (on) => prefs.setReducedMotion(on));
+    const spot = document.createElement("div");
+    spot.className = "row stack";
+    spot.innerHTML = `<div><label></label><small>Where the time and date sit on the screen</small></div><div class="spot-grid" role="radiogroup" aria-label="Clock position"></div>`;
+    spot.querySelector("label")!.innerHTML = iconText("move", "Clock position");
+    spot.hidden = !prefs.wallClock;
+    const grid = spot.querySelector(".spot-grid")!;
+    const syncSpot = () =>
+      grid.querySelectorAll("button").forEach((b) => {
+        const on = b.dataset.spot === prefs.wallClockSpot;
+        b.classList.toggle("on", on);
+        b.setAttribute("aria-checked", String(on));
+      });
+    for (const p of CLOCK_SPOTS) {
+      const b = document.createElement("button");
+      b.dataset.spot = p;
+      b.setAttribute("role", "radio");
+      b.setAttribute("aria-label", p);
+      b.addEventListener("click", () => {
+        prefs.setWallClockSpot(p);
+        sound.click();
+        syncSpot();
+      });
+      grid.appendChild(b);
+    }
+    syncSpot();
+    switchRow("clock", "Wallpaper clock", "Show the time and date in wallpaper mode", prefs.wallClock, (on) => {
+      prefs.setWallClock(on);
+      spot.hidden = !on;
+    });
+    body.appendChild(spot);
     if (!matchMedia("(pointer: fine)").matches) {
       switchRow("joystick", "Controls on the left", "Fish cam: dash and exit buttons on the left, joystick on the right", prefs.leftHanded, (on) => prefs.setLeftHanded(on));
     }
@@ -775,7 +830,7 @@ export class Panels {
       sound.click();
       cloud.setOn(!cloud.on());
       show();
-      if (cloud.on()) void sync.run().then(show); // check the cloud straight away
+      if (cloud.on()) void sync.run().then(show); // check the cloud right away
     });
     choose.addEventListener("click", () => {
       sound.click();
@@ -981,7 +1036,7 @@ export class Panels {
       items(of(["care"]));
     } else if (this.tab === "gear") {
       // what you can still buy first; what you have already sinks to the bottom
-      // levelled gear (Lv 1 → 2 → 3, tank sizes) is one card that turns into the next upgrade as you buy each level
+      // leveled gear (Lv 1 → 2 → 3, tank sizes) is one card that turns into the next upgrade as you buy each level
       const shop: HTMLElement[] = [], have: HTMLElement[] = [];
       for (const chain of upgradeChains(of(["gear"]))) {
         if (chain.length > 1) {
@@ -1305,7 +1360,7 @@ export class Panels {
         fo.classList.add("stack");
         fo.querySelector("label")!.innerHTML = iconText("feed", "Feeder food");
         const fseg = fo.querySelector(".seg")!;
-        for (const [id, name] of [["flake", "Flakes"], ["pellet", "Treat pellets"]] as const) {
+        for (const [id, name] of [["flake", "Flakes"], ["pellet", "Pellets"]] as const) {
           const b = document.createElement("button");
           b.textContent = name;
           b.setAttribute("role", "radio");
@@ -1341,7 +1396,7 @@ export class Panels {
         });
       }
       if (feederTier >= 3) {
-        toggle("heart", "Hunger sensor", "Dispenses food straight away when a fish begs at the top of the tank", e.feederSensor !== false, true, (v) => (e.feederSensor = v));
+        toggle("heart", "Hunger sensor", "Dispenses food right away when a fish begs at the top of the tank", e.feederSensor !== false, true, (v) => (e.feederSensor = v));
       }
       if (has("feeder")) {
         const fr = row(`<div style="flex:1"><label>Feeds every: <b id="fh"></b></label><small>In-game hours. Waits for morning rather than feeding at night.</small><input id="fhr" type="range" min="1" max="8" step="1"></div>`);
@@ -1373,7 +1428,7 @@ export class Panels {
         const algae = li.excess > 0.05
           ? `Too bright for ${li.plants ? `${li.plants} ${li.plants === 1 ? "plant" : "plants"}` : "a tank with no plants"}: green glass algae grows faster. Add plants or turn it down. (Overfeeding grows brown diatoms instead: feed less.)`
           : "Your plants can use all this light: no extra algae.";
-        lightNote.textContent = (lightTier >= 2 ? `Plants use this colour ${use}. ` : "") + algae;
+        lightNote.textContent = (lightTier >= 2 ? `Plants use this color ${use}. ` : "") + algae;
       };
       if (lightTier >= 1) {
         // brightness: Low / Medium / High
@@ -1401,10 +1456,10 @@ export class Panels {
         });
       }
       if (lightTier >= 2) {
-        // Lv 2: RGB. Preset swatches plus a custom colour picker
-        const cr = row(`<div><label></label><small>Pick a colour for the tank light.</small></div><div class="swatches"></div>`);
+        // Lv 2: RGB. Preset swatches plus a custom color picker
+        const cr = row(`<div><label></label><small>Pick a color for the tank light.</small></div><div class="swatches"></div>`);
         cr.classList.add("stack");
-        cr.querySelector("label")!.innerHTML = iconText("sparkle", "Colour");
+        cr.querySelector("label")!.innerHTML = iconText("sparkle", "Color");
         const box = cr.querySelector(".swatches")!;
         box.classList.add("light-swatches");
         const hex = (n: number) => "#" + n.toString(16).padStart(6, "0");
@@ -1421,14 +1476,14 @@ export class Panels {
           b.className = "sw";
           b.dataset.c = String(n);
           b.style.background = hex(n);
-          b.setAttribute("aria-label", "Light colour " + hex(n));
+          b.setAttribute("aria-label", "Light color " + hex(n));
           b.addEventListener("click", () => setColor(n));
           box.appendChild(b);
         }
-        // custom colour: a rainbow circle (a dot of your colour in the middle once picked) over the browser's own colour picker
+        // custom color: a rainbow circle (a dot of your color in the middle once picked) over the browser's own color picker
         const pick = document.createElement("label");
         pick.className = "sw-pick";
-        pick.innerHTML = '<i></i><input type="color" aria-label="Pick a custom light colour">';
+        pick.innerHTML = '<i></i><input type="color" aria-label="Pick a custom light color">';
         const input = pick.querySelector("input")!;
         const dot = pick.querySelector("i") as HTMLElement;
         const paintPick = () => {
@@ -1445,7 +1500,7 @@ export class Panels {
       }
       if (lightTier >= 2) {
         // Lv 2: move the lamp. A top-down map of the tank (back at the top): drag the dot to where the beam should start
-        const pr = row(`<div class="row-head"><div><label></label><small>Drag to move where the beam shines from.</small></div><button class="btn">Centre</button></div><div class="lamp-pad" role="slider" tabindex="0" aria-label="Light position"><span class="lamp-pad-back">Back</span><span class="lamp-pad-front">Front</span><i class="lamp-pad-bar"></i><b class="lamp-pad-dot"></b></div>`);
+        const pr = row(`<div class="row-head"><div><label></label><small>Drag to move where the beam shines from.</small></div><button class="btn">Center</button></div><div class="lamp-pad" role="slider" tabindex="0" aria-label="Light position"><span class="lamp-pad-back">Back</span><span class="lamp-pad-front">Front</span><i class="lamp-pad-bar"></i><b class="lamp-pad-dot"></b></div>`);
         pr.classList.add("stack");
         pr.querySelector("label")!.innerHTML = iconText("move", "Position");
         const pad = pr.querySelector<HTMLElement>(".lamp-pad")!;
@@ -1635,7 +1690,7 @@ export class Panels {
       body.appendChild(empty);
     }
 
-    // a labelled stat bar with its value; green, amber below 45%, red below 25%
+    // a labeled stat bar with its value; green, amber below 45%, red below 25%
     const bar = (ic: IconName, label: string, v: number) => {
       const lvl = v < 25 ? "bad" : v < 45 ? "warn" : "good";
       return `<div class="pbar ${lvl}">${icon(ic)}<span class="pbar-l">${label}</span><div class="bar"><i style="width:${Math.round(v)}%"></i></div><span class="pbar-v">${Math.round(v)}%</span></div>`;
@@ -1786,7 +1841,7 @@ export class Panels {
  */
 /**
  * In-game popup asking to confirm something. With `input` it has a text field holding that text. With `match` the field
- * starts empty (showing `match` greyed as a hint) and the button only works once it holds that exact text (any case):
+ * starts empty (showing `match` grayed as a hint) and the button only works once it holds that exact text (any case):
  * for something that can't be undone, like removing a tank by typing its name.
  */
 export function confirmPopup(title: string, text: string, okLabel: string, onOk: (value: string) => void, input?: string, danger = true, match?: string) {

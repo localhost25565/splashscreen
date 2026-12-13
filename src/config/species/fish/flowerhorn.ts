@@ -10,7 +10,7 @@ export const flowerhorn: SpeciesDef = {
   name: "Flowerhorn",
   price: 3000,
   blurb: "A bold, hump-headed cichlid with flower-like blotches. Bullies its tank mates.",
-  facts: ["Big hump on the forehead", "Flower-like black blotches on bright colours", "Territorial: best kept alone"],
+  facts: ["Big hump on the forehead", "Flower-like black blotches on bright colors", "Territorial: best kept alone"],
   speed: 0.9,
   turn: 2.6,
   size: 1.45,

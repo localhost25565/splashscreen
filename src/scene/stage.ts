@@ -12,7 +12,7 @@ import { graphics } from "../graphics";
 const BEAM_POWER = 30;
 /** where the lamp hangs and where it points, shared with the volumetric beam so both match */
 export const BEAM = { pos: new Vector3(0, TANK.h + 0.6, 0.2), target: new Vector3(0, 0, -0.4), angle: 1.05, penumbra: 0.8 };
-/** the default aim, kept when the lamp moves: straight down and a little towards the back */
+/** the default aim, kept when the lamp moves: straight down and a little toward the back */
 const BEAM_AIM = BEAM.target.clone().sub(BEAM.pos);
 /** how long the Tank Light's bar is: it spans the tank, 0.3 in from each end glass */
 export const lightBarLength = () => (TANK.round ? 2 * bowlRim() + 0.6 : Math.max(1.4, TANK.w - 0.6)); // a bowl's rests across its rim
@@ -82,7 +82,7 @@ export interface Stage {
   updateSurface(t: number): void;
   floorHeight(x: number, z: number): number;
   glassMat: MeshBasicMaterial;
-  /** the water colour seen through a side pane (its colour is the fog's: set its opacity for how murky the water is) */
+  /** the water color seen through a side pane (its color is the fog's: set its opacity for how murky the water is) */
   sideWaterMat: MeshBasicMaterial;
   setBackground(id: string): void;
   setSubstrate(id: string): void;
@@ -116,7 +116,7 @@ export const WATER_CLEAN = new Color(0x9fd8e8);
 export const WATER_DIRTY = new Color(0x6f8a3a);
 /** the murky water when it is the overfed, brown kind (tea-brown) rather than the over-lit, green kind */
 export const WATER_BROWN = new Color(0x8a7447);
-/** the algae film's colour on the glass at its greenest and its brownest */
+/** the algae film's color on the glass at its greenest and its brownest */
 export const MURK_GREEN = new Color(0x5f7f2a), MURK_BROWN = new Color(0x7a6030);
 
 /** Height of the rippling water surface at (x, z) and the slope of its wave (floating plants ride on this). */
@@ -200,13 +200,13 @@ export function createStage(container: HTMLElement): Stage {
   // ---- materials kept across tank rebuilds (their state, such as the chosen background, carries over) ----
   const glassMat = new MeshBasicMaterial({ color: 0xbfeaff, transparent: true, opacity: 0.06, depthWrite: false, side: DoubleSide });
   // Looking into the tank from outside and out through a side pane, the room behind would show with no water in the way
-  // (it reads as a white panel). Each side gets a sheet of water colour just inside the glass, facing in: from outside
+  // (it reads as a white panel). Each side gets a sheet of water color just inside the glass, facing in: from outside
   // only the far one faces the camera, so it tints the room behind it but nothing in the tank in front of it
   const sideWaterMat = new MeshBasicMaterial({ transparent: true, opacity: 0.55, depthWrite: false, fog: false });
-  sideWaterMat.color = fog.color; // the water's colour, kept in step as the water gets dirty
+  sideWaterMat.color = fog.color; // the water's color, kept in step as the water gets dirty
   // From inside the tank the room is out of the water fog (fogged piece by piece, the furniture washed out while the
   // walls stayed clear), so it would look as sharp through dirty water as through clean. This lines the glass on the
-  // inside instead, seen only from in there, in the water's colour and as opaque as the fog is at that distance: the
+  // inside instead, seen only from in there, in the water's color and as opaque as the fog is at that distance: the
   // whole room behind a pane is hazed evenly by the water up to it, a little when clean and nearly hidden when filthy.
   // Dirty water clouds even the nearest pane, though: hazeMin sets a least strength (the fog only builds with distance).
   const hazeMat = new MeshBasicMaterial({ side: BackSide, transparent: true, opacity: 0.94, depthWrite: false });
@@ -221,7 +221,7 @@ export function createStage(container: HTMLElement): Stage {
   const backdropTex = backgroundTexture("classic");
   const backdropMat = new MeshStandardMaterial({ map: backdropTex, emissiveMap: backdropTex, emissive: 0xffffff, color: 0x000000, roughness: 1, metalness: 0 });
   const backTint = new Color();
-  const roomCancel = new Color(1, 1, 1); // the Tank Light cancelled out on the room (before the room tint)
+  const roomCancel = new Color(1, 1, 1); // the Tank Light canceled out on the room (before the room tint)
   const sheenMat = new ShaderMaterial({
     uniforms: { uCam: { value: new Vector3() }, uSize: { value: new Vector3() } },
     vertexShader: `varying vec2 vUv;
@@ -411,7 +411,7 @@ void main() {
     // front skirt so the gravel bed reads as a solid layer through the glass
     const skirt = paint(new PlaneGeometry(W + 0.04, TANK.sand + 0.25, 80, 2), (_x, _y, _z, o) => o.setHex(0xffffff), true);
     // skirt tops follow the gravel surface at the glass, so no gap (or lip) shows beside the bed when the frame is hidden
-    const SK = TANK.sand + 0.25, SKY = SK / 2 - 0.15; // skirt height and the world y of its centre
+    const SK = TANK.sand + 0.25, SKY = SK / 2 - 0.15; // skirt height and the world y of its center
     function shapeTop(g: BufferGeometry, edge: (x: number) => number) {
       const pos = g.getAttribute("position") as BufferAttribute;
       const top = new Uint8Array(pos.count);
@@ -552,7 +552,7 @@ void main() {
     // setting for when it is swapped for a box tank.)
 
     // the water seen through the far side of the bowl: the inside of the wall up to the water line, facing in (so from
-    // outside only the far half draws), in the water's colour. It tints what's behind the bowl, a little less than a
+    // outside only the far half draws), in the water's color. It tints what's behind the bowl, a little less than a
     // tank's side panes do, since a bowl is all glass
     const bowlWaterMat = new MeshBasicMaterial({ transparent: true, opacity: 0.3, depthWrite: false, fog: false, side: BackSide });
     bowlWaterMat.color = fog.color;

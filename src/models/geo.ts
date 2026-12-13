@@ -55,8 +55,8 @@ export function padBounds(g: BufferGeometry, scale: number, extra = 0) {
 
 /**
  * A bar along x (length `len`, height `h`, depth `d`) with every edge and corner rounded to radius `r`, smooth-shaded.
- * Like a rounded box, but cut into rings about `step` apart along its length, so colours painted along it (a rainbow
- * strip) stay smooth. `arc` steps round each rounded edge. Centred on the origin; indexed, with its own normals.
+ * Like a rounded box, but cut into rings about `step` apart along its length, so colors painted along it (a rainbow
+ * strip) stay smooth. `arc` steps round each rounded edge. Centered on the origin; indexed, with its own normals.
  */
 export function roundBar(len: number, h: number, d: number, r: number, step = 0.35, arc = 4): BufferGeometry {
   r = Math.min(r, h / 2, d / 2, len / 2);

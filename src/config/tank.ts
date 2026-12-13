@@ -7,7 +7,7 @@ export type TankSize = "tiny" | "small" | "medium" | "large";
  * The ids are what saves store: "tiny" is the Bowl (it was called the Tiny Tank before the sizes got real gallons).
  *
  * Sizes are real: one world unit is 10 cm (the room is built to the same scale), so for the tanks w × h × d is the
- * water in litres (the h runs from the floor of the tank to the water line). Each matches a common real tank:
+ * water in liters (the h runs from the floor of the tank to the water line). Each matches a common real tank:
  * - Bowl, 5 gal (19 L): a round fishbowl, a glass ball 35 cm across with its bottom flattened and its top cut open.
  *   w and d are its widest diameter; see `round` and bowlRadius()
  * - Small, 15 gal (57 L): the standard 24 × 12 × 12 in (61 × 30 × 30 cm)
@@ -96,7 +96,7 @@ export const TANK = {
   head: 0.45, // air gap between the water line and the tank rim: room for the Tank Light and a lid
   sand: 0.35, // substrate height at the middle
   margin: 0.35, // how close fish may get to the glass
-  /** a round fishbowl (see TankSizeDef.round): its glass is a ball of radius R centred cy up */
+  /** a round fishbowl (see TankSizeDef.round): its glass is a ball of radius R centered cy up */
   round: !!SIZE.round,
   R: SIZE.w / 2,
   cy: SIZE.round?.cy ?? 0,

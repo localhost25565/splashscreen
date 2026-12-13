@@ -22,7 +22,7 @@ export const HUNGER_PACE = 0.3;
 
 export const PAY = {
   feedFlake: 5, // per flake piece eaten while hungry (4 pieces per pinch)
-  feedPellet: 20, // below the 25¢ a treat pellet costs, so feeding never turns a profit
+  feedPellet: 20, // below the 25¢ a pellet costs, so feeding never turns a profit
   algae: 5,
   grazed: 1, // per algae spot a pet eats by itself (paid out quietly every 5¢); algae only regrows as the tank gets dirtier, so it can't be farmed
   waste: 10,

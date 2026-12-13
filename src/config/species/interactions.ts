@@ -17,7 +17,7 @@ interface MixRule {
 }
 
 const LONG_FINNED = new Set<SpeciesId>(["betta", "guppy", "goldfish"]);
-/** the arowanas (silver, black and Asian): big, armoured surface fish that bullies leave alone */
+/** the arowanas (silver, black and Asian): big, armored surface fish that bullies leave alone */
 const AROWANAS = new Set<SpeciesId>(["arowana", "blackArowana", "asianArowana"]);
 const isFish = (d: SpeciesDef) => d.kind === "fish";
 const slowFish = (d: SpeciesDef) => isFish(d) && d.speed <= 0.6;

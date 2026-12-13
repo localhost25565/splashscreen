@@ -1,4 +1,4 @@
-// Musk turtle (Sternotherus odoratus), modelled from photographs of an adult:
+// Musk turtle (Sternotherus odoratus), modeled from photographs of an adult:
 //  · a high, smooth, dark brown dome, highest toward the back, with grooved plates and a rim of small marginal scutes
 //  · a long neck and a big wedge head carried up, with a pointed snout
 //  · two thin yellow stripes down each side of the face (above and below a yellow-ringed eye) and chin barbels
@@ -28,7 +28,7 @@ const LOOK = {
 };
 
 const SHELL_LEN = 0.6;
-/** shell half-width, half-length, dome height, rim height and centre along z */
+/** shell half-width, half-length, dome height, rim height and center along z */
 const HW = 0.205, HL = 0.31, HIGH = 0.182, RIM = 0.058, CZ = -0.02;
 /** height of the flat underside */
 const BELLY_Y = 0.012;

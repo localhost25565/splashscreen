@@ -1,8 +1,8 @@
 // The bedroom's furniture, built in code: a messy bed, a desk with a monitor, keyboard, mouse and laptop, an office
 // chair, an open bookshelf, a four-door wardrobe, a closed door and a casement window.
-// Each piece is built in its own frame: standing on y = 0, centred on x / z, its front facing +z (the wall pieces are
+// Each piece is built in its own frame: standing on y = 0, centered on x / z, its front facing +z (the wall pieces are
 // in wall coordinates instead: u along the wall, v up, +z out into the room). room.ts places them from the floor plan.
-// Hard-edged boxes for small bits, rounded boxes and smooth lofts for the soft parts, all vertex-coloured.
+// Hard-edged boxes for small bits, rounded boxes and smooth lofts for the soft parts, all vertex-colored.
 import { BoxGeometry, BufferAttribute, BufferGeometry, CatmullRomCurve3, CircleGeometry, Color, CylinderGeometry, MathUtils, Matrix4, PlaneGeometry, Quaternion, SphereGeometry, TorusGeometry, TubeGeometry, Vector3 } from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { paint, type ColorFn } from "../models/geo";
@@ -72,7 +72,7 @@ function cull(g: BufferGeometry, drop: string): BufferGeometry {
 export const box = (w: number, h: number, d: number, hex: number, x: number, y: number, z: number, drop = "") =>
   cull(paint(new BoxGeometry(w, h, d), (_x, py, _z, o) => o.setHex(hex).offsetHSL(0, 0, (py / Math.max(h, 0.6)) * 0.05)), drop).translate(x, y, z);
 
-/** vertex colours on a geometry that keeps its own normals (a rounded box is already smooth) */
+/** vertex colors on a geometry that keeps its own normals (a rounded box is already smooth) */
 function shade(geo: BufferGeometry, fn: ColorFn): BufferGeometry {
   const g = geo.index ? geo.toNonIndexed() : geo;
   const pos = g.getAttribute("position") as BufferAttribute;
@@ -157,7 +157,7 @@ export function pottedPlant(x: number, y: number, z: number, s: number, leaves =
 // ------------------------------------------------------------------ bed
 
 /**
- * A low wooden platform bed on grey feet, headboard at -z: white sheet, two pillows (one shoved askew) and a red duvet
+ * A low wooden platform bed on gray feet, headboard at -z: white sheet, two pillows (one shoved askew) and a red duvet
  * left unmade: rumpled, lumped up, hanging unevenly and thrown back in a roll on the open (-x) side.
  */
 export function bed(): Part[] {
@@ -311,7 +311,7 @@ function wallpaper(w: number, h: number): BufferGeometry[] {
   return out;
 }
 
-/** the laptop's screen: an editor with a few lines of coloured code */
+/** the laptop's screen: an editor with a few lines of colored code */
 function editor(w: number, h: number): BufferGeometry[] {
   const out: BufferGeometry[] = [paint(new PlaneGeometry(w, h), col(0x1f2433))];
   const hues = [0x7fd6a0, 0xf2c14e, 0x82aaff, 0xff8f7a, 0xc8ccd8];
@@ -354,7 +354,7 @@ export function desk(): Part[] {
   xf(mon, monAt);
   xf(monGlow, monAt);
 
-  // keyboard and mouse pad in one row, centred in front of the laptop
+  // keyboard and mouse pad in one row, centered in front of the laptop
   const kx = -1.4, kz = 1.3, mx = 2.6, mz = 1.3;
   const keys: BufferGeometry[] = [rbox(4.7, 0.2, 1.55, 0.08, 0x30343c, kx, y0 + 0.1, kz, 1, "y")];
   for (let r = 0; r < 4; r++) for (let k = 0; k < 14; k++) keys.push(box(0.24, 0.1, 0.24, 0xd9dde2, kx - 1.95 + k * 0.3, y0 + 0.24, kz - 0.5 + r * 0.3, "yxX")); // (sides face the next key)
@@ -505,7 +505,7 @@ export function closet(W = 16, Dp = 4.2): Part[] {
 
 // ------------------------------------------------------------------ trash can
 
-/** A small round plastic bin standing on the floor: open at the top, a few crumpled paper balls inside. */
+/** A small round plastic trash can standing on the floor: open at the top, a few crumpled paper balls inside. */
 export function trashCan(): BufferGeometry[] {
   const H = 3.0, R = 1.05, out: BufferGeometry[] = [];
   out.push(paint(new CylinderGeometry(R, R * 0.84, H, 20, 1, true).translate(0, H / 2, 0), (_x, y, _z, o) => o.setHex(0xd3d8dc).offsetHSL(0, 0, (y / H - 0.5) * 0.06), true));
@@ -523,7 +523,7 @@ export function trashCan(): BufferGeometry[] {
   for (let i = 0; i < inn.count; i++) inn.setXYZ(i, -inn.getX(i), -inn.getY(i), -inn.getZ(i));
   out.push(inner);
   out.push(paint(new TorusGeometry(R - 0.02, 0.07, 5, 20).rotateX(Math.PI / 2).translate(0, H, 0), col(0xb9c0c6), true)); // rim
-  out.push(paint(new CircleGeometry(R - 0.1, 20).rotateX(-Math.PI / 2).translate(0, 0.7, 0), col(0x6b7177))); // where the rubbish sits
+  out.push(paint(new CircleGeometry(R - 0.1, 20).rotateX(-Math.PI / 2).translate(0, 0.7, 0), col(0x6b7177))); // where the trash sits
   for (const [x, z, r] of [[-0.3, 0.2, 0.42], [0.35, -0.15, 0.38], [0.05, 0.4, 0.32]] as const) {
     const ball = new SphereGeometry(r, 7, 5);
     const bp = ball.getAttribute("position") as BufferAttribute;
@@ -538,7 +538,7 @@ export function trashCan(): BufferGeometry[] {
 
 // ------------------------------------------------------------------ door and window (wall coordinates)
 
-/** A closed panelled wooden door in a cream casing, from u0 to u1 along the wall, with its lever handle at the u1 side (or u0). */
+/** A closed paneled wooden door in a cream casing, from u0 to u1 along the wall, with its lever handle at the u1 side (or u0). */
 export function door(u0: number, u1: number, h: number, cream: number, handleAtStart = false): BufferGeometry[] {
   const w = u1 - u0, mid = (u0 + u1) / 2, out: BufferGeometry[] = [];
   for (const u of [u0 - 0.28, u1 + 0.28]) out.push(rbox(0.55, h + 0.55, 0.32, 0.06, cream, u, (h + 0.55) / 2, 0.16));

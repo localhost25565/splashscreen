@@ -2,9 +2,9 @@
 // lower jaw juts out ahead of the snout) and two chin barbels.
 // - Silver arowana (Osteoglossum): slender and tapering, with very long dorsal and anal fins that run back into a
 //   small tail, and many rows of smaller scales.
-// - Black arowana (Osteoglossum ferreirai, the Rio Negro): the silver's body plan, but blue-grey with a dark back,
+// - Black arowana (Osteoglossum ferreirai, the Rio Negro): the silver's body plan, but blue-gray with a dark back,
 //   faint orange-rimmed scales and dark fins edged with yellow-orange.
-// - Asian arowana (Scleropages; green, golden, super red): deeper, with five rows of huge coloured-rimmed scales,
+// - Asian arowana (Scleropages; green, golden, super red): deeper, with five rows of huge colored-rimmed scales,
 //   shorter fins set far back and a big rounded fan of a tail.
 import { MathUtils } from "three";
 import type { BufferGeometry, Color } from "three";
@@ -21,13 +21,13 @@ interface AroLook {
   sheen: number;
   back: number;
   belly: number;
-  /** scale edges: the colour each scale is rimmed with, and how strongly */
+  /** scale edges: the color each scale is rimmed with, and how strongly */
   rim: number;
   rimAmt: number;
   fin0: number;
   fin1: number;
   tail: number;
-  /** a coloured band along the edges of the dorsal, anal and tail fins */
+  /** a colored band along the edges of the dorsal, anal and tail fins */
   finEdge?: number;
 }
 const SILVER: AroLook = { id: "silver", body: 0xcbd5d8, sheen: 0xf4f8f8, back: 0x748a92, belly: 0xf0f4f3, rim: 0x8fa4aa, rimAmt: 0.3, fin0: 0xaebcbe, fin1: 0xe0e8e8, tail: 0xc9b0aa };
@@ -117,7 +117,7 @@ export function arowanaDesign(species: "arowana" | "asianArowana" | "blackArowan
       o.lerp(tmpColor.setHex(L.sheen), sm(1 - Math.abs(vy + 0.05), 0.1, 0.9) * 0.8);
       o.lerp(tmpColor.setHex(L.back), sm(vy, 0.45, 0.98) * 0.85);
       o.lerp(tmpColor.setHex(L.belly), sm(-vy, 0.45, 0.95) * 0.9);
-      // big scales in staggered rows, each rimmed (coloured rims on the red, golden and green: kept soft so it never aliases)
+      // big scales in staggered rows, each rimmed (colored rims on the red, golden and green: kept soft so it never aliases)
       const rows = F.rows;
       const row = (vy * 0.5 + 0.5) * rows;
       const r = Math.floor(row);

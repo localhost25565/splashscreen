@@ -60,7 +60,7 @@ class AudioEngine {
       this.nextBar = ctx.currentTime + 0.2;
       this.timer = window.setInterval(() => this.schedule(), 400);
       // the browser or OS can pause the audio (phone call, lock screen, another app's sound, a backgrounded tab).
-      // Try to get it back straight away; on phones that may need the next tap, which calls unlock() again.
+      // Try to get it back right away; on phones that may need the next tap, which calls unlock() again.
       ctx.onstatechange = () => {
         if (this.ctx === ctx && ctx.state !== "running" && ctx.state !== "closed" && !document.hidden) void ctx.resume().catch(() => {});
       };

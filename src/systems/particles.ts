@@ -30,7 +30,7 @@ interface FoodPool {
 function foodPool(geo: BufferGeometry, color: number, max: number, scale: number): FoodPool {
   const mat = new MeshStandardMaterial({ color: 0xffffff, roughness: 0.8, side: DoubleSide });
   const mesh = new InstancedMesh(geo, mat, max);
-  mesh.setColorAt(0, _c.setHex(color)); // allocate the per-piece colour buffer
+  mesh.setColorAt(0, _c.setHex(color)); // allocate the per-piece color buffer
   mesh.userData.color = color;
   mesh.count = 0;
   mesh.frustumCulled = false;
@@ -370,7 +370,7 @@ export class SiltSystem {
     this.mesh.instanceMatrix.setUsage(DynamicDrawUsage);
   }
 
-  /** tint the cloud (the substrate colour) */
+  /** tint the cloud (the substrate color) */
   clear() {
     this.n = 0;
     this.mesh.count = 0;

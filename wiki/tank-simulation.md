@@ -16,7 +16,7 @@ are getting hungry. Time to feed them!"), at most once every 90 seconds per gaug
   plants or turn the light down), grows anywhere on the glass, and fish, snails and shrimp all graze it. **Brown
   diatoms** come from overfeeding (food rotting on the gravel): a dusty tan film low on the glass that spreads fast, and
   only snails and shrimp eat it, so feed less and clean up leftovers. Which kind a new spot is depends on which
-  problem is bigger. Each spot carries a little of the other colour, and the murky water and the film over the glass drift
+  problem is bigger. Each spot carries a little of the other color, and the murky water and the film over the glass drift
   toward tea-brown when overfeeding is the bigger problem and toward green when too much light is.
 - **Oxygen** is used by fish (more when hot or crowded). It returns from surface exchange (better with a stronger
   filter), live plants (×1.3 / ×1.5 / ×1.7 with the Tank Light on at Low / Medium / High) and the air bubbler. When oxygen is low, fish gasp at the surface and move sluggishly.
@@ -39,12 +39,12 @@ left off, a new game starts in daytime, and it stops while paused.
 
 The bedroom follows the clock too. The window shows only sky: blue by day with the sun crossing it, a peach and lilac
 sunset at dusk and dawn, and navy at night with the moon and faint stars, while clouds drift past (pink at dusk,
-grey-blue at night). The sky is far away: walk round the room and the window frame slides over it. In the 3D views the
+gray-blue at night). The sky is far away: walk round the room and the window frame slides over it. In the 3D views the
 room itself takes the time of day too, a golden glow at sunset and sunrise and a warm lamp-lit cast in the evening. A
 little of that light falls on the floor in front of the stand: warm by day, faintly blue by moonlight. From **6:30 AM to
 11 PM** the ceiling light and the monitor and laptop screens are on: in the evening the room is lamp-lit, warm and only
 partly dark, and the screens light the desk. **From 11 PM to 6:30 AM they switch off**: the screens go black, the lamp
-greys and the room falls into the full blue night, lit only by the moon and the tank.
+grays and the room falls into the full blue night, lit only by the moon and the tank.
 
 The **Pet Store is open from 8 AM to 8 PM** in-game. Outside those hours the Shop button is grayed out, and tapping it shows a "closed" message instead of opening it.
 
@@ -57,7 +57,7 @@ The **Pet Store is open from 8 AM to 8 PM** in-game. Outside those hours the Sho
    Treatment lasts 45 seconds and heals fast while the water is good. At 55% health the fish is well again. Bad
    water still hurts a medicated fish.
 3. **Very weak.** If health stays at zero for 90 seconds you get a warning.
-4. **Death.** If health stays at zero for 240 seconds (4 minutes), the fish dies. It turns grey, flips belly-up and drifts to the
+4. **Death.** If health stays at zero for 240 seconds (4 minutes), the fish dies. It turns gray, flips belly-up and drifts to the
    surface. The fish you're swimming as can't die, and no predator catches it. A snail instead leaves its
    [empty shell](pets.md#shrimp--snails) on the gravel to scrub up, and a shrimp simply vanishes (see below).
 5. **Goodbye.** Tap the dead fish (in look mode) to remove it. Dead fish are saved with the tank.

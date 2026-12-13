@@ -1,5 +1,5 @@
 // The shape of a species: everything the game needs to know about one kind of pet, as plain data.
-// Behaviour that needs code (swim AI, crawling) lives in src/entities/pets; the 3D look in src/models.
+// Behavior that needs code (swim AI, crawling) lives in src/entities/pets; the 3D look in src/models.
 
 import type { TankSize } from "../tank";
 
@@ -71,7 +71,7 @@ export interface HabitatResult {
 }
 
 /**
- * A species whose looks are built from parts (e.g. betta tail × pattern × colour) instead of a fixed variant list.
+ * A species whose looks are built from parts (e.g. betta tail × pattern × color) instead of a fixed variant list.
  * Variant ids are strings the codec knows how to read back.
  */
 export interface LookCodec {

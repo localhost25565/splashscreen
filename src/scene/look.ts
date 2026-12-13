@@ -1,4 +1,4 @@
-// Tank looks: back-panel backgrounds (painted on a canvas) and substrate colours.
+// Tank looks: back-panel backgrounds (painted on a canvas) and substrate colors.
 import { CanvasTexture, Color, SRGBColorSpace } from "three";
 
 export interface BackgroundDef {
@@ -266,7 +266,7 @@ export interface SubstrateDef {
   a: number;
   b: number;
   accent: number;
-  /** pebble / bead colours mixed in per spot */
+  /** pebble / bead colors mixed in per spot */
   speck?: number[];
   speckAmt?: number;
   /** speckle cells per world unit (bigger = finer grain) */
@@ -279,7 +279,7 @@ export interface SubstrateDef {
 
 export const SUBSTRATES: SubstrateDef[] = [
   { id: "sand", name: "Sand", price: 0, blurb: "Soft natural sand.", a: 0xe8d3a2, b: 0xc9a978, accent: 0xa7c1c4, skirtTop: 0xd6bb88, skirtBottom: 0xae8c5e },
-  { id: "black", name: "Black Sand", price: 300, blurb: "Dark sand that makes colours pop.", a: 0x2b2b30, b: 0x141418, accent: 0x4a4a55, speck: [0x5a5a66, 0x3a3a44], speckAmt: 0.5, grain: 12, skirtTop: 0x2a2a2e, skirtBottom: 0x111114 },
+  { id: "black", name: "Black Sand", price: 300, blurb: "Dark sand that makes colors pop.", a: 0x2b2b30, b: 0x141418, accent: 0x4a4a55, speck: [0x5a5a66, 0x3a3a44], speckAmt: 0.5, grain: 12, skirtTop: 0x2a2a2e, skirtBottom: 0x111114 },
   { id: "white", name: "White Sand", price: 300, blurb: "Bright white sand.", a: 0xf4efe3, b: 0xdcd5c4, accent: 0xcfe3ea, skirtTop: 0xeae4d4, skirtBottom: 0xc9c1ae },
   { id: "gravel", name: "Gravel", price: 400, blurb: "Mixed brown gravel.", a: 0x9a8268, b: 0x6e5a48, accent: 0xb9b2a3, speck: [0xd9cfc0, 0x4a3d32, 0xa08a6f, 0x7d8080, 0xb59a74], speckAmt: 0.85, grain: 11, skirtTop: 0x8a7560, skirtBottom: 0x5b4a3b },
   { id: "river", name: "River Pebbles", price: 500, blurb: "Smooth river stones.", a: 0x7d8a8c, b: 0x5c6a6e, accent: 0x9bb0b0, speck: [0xa8b4b0, 0x6b6460, 0xc9bfae, 0x4f5d63, 0x8a9a8e, 0xb08f70], speckAmt: 0.9, grain: 4.5, skirtTop: 0x76827f, skirtBottom: 0x4c5a5c },
@@ -295,7 +295,7 @@ const hash = (x: number, z: number) => {
   return s - Math.floor(s);
 };
 
-/** Colour of the substrate at floor position (x, z). */
+/** Color of the substrate at floor position (x, z). */
 export function substrateColor(def: SubstrateDef, x: number, z: number, out: Color) {
   const n = Math.sin(x * 7.1 + z * 3.3) * Math.sin(z * 6.3 - x * 2.1);
   out.setHex(def.a).lerp(_t.setHex(def.b), n * 0.5 + 0.5);
@@ -308,7 +308,7 @@ export function substrateColor(def: SubstrateDef, x: number, z: number, out: Col
   return out;
 }
 
-/** Colour of the front skirt (the bed seen through the glass). */
+/** Color of the front skirt (the bed seen through the glass). */
 export function skirtColor(def: SubstrateDef, x: number, top: boolean, out: Color) {
   out.setHex(top ? def.skirtTop : def.skirtBottom);
   if (def.speck) {
@@ -319,7 +319,7 @@ export function skirtColor(def: SubstrateDef, x: number, top: boolean, out: Colo
 }
 const _t = new Color();
 
-/** Shop thumbnail data-URL for a substrate (a patch of its floor colours). */
+/** Shop thumbnail data-URL for a substrate (a patch of its floor colors). */
 export function substrateThumb(def: SubstrateDef) {
   const cv = document.createElement("canvas");
   cv.width = 160;

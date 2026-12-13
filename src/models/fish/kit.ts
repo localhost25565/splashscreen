@@ -78,7 +78,7 @@ export interface FishDesign {
   bodyColor(spot: BodySpot, out: Color): void;
   /**
    * Reshape the body surface in place (a jutting jaw, a hump): move `p`, a vertex of the body loft. t 0 (tail) .. 1
-   * (nose); ring is where it sits around its ring, -1 (belly) .. 1 (back), following the rounded nose. Colours come
+   * (nose); ring is where it sits around its ring, -1 (belly) .. 1 (back), following the rounded nose. Colors come
    * from the unsculpted shape.
    */
   sculpt?(p: Vector3, t: number, ring: number): void;

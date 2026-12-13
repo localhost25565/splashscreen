@@ -25,9 +25,9 @@ multiplayer server can be reached, you can also add friends, look at their tanks
   who hasn't added you back shows "Hasn't added you back yet" until they do. There is no list of everyone, and a
   stranger who adds you by name sees nothing of yours: not your tanks or pets, nor whether or when you were online. **Remove from friends** is at the bottom of a friend's page.
 - **Hiding a tank.** In My Tanks, each tank has a **Friends can see it** / **Hidden from friends** switch. A hidden
-  tank is never uploaded (the server drops its copy at the next upload, which happens straight away), so friends
+  tank is never uploaded (the server drops its copy at the next upload, which happens right away), so friends
   can't see or visit it, ask for its pets in a trade, or count its pets. Gifts you accept can still land in it.
-- **Sync now** (Settings → Online) sends your tanks and your cloud save and fetches your offers straight away,
+- **Sync now** (Settings → Online) sends your tanks and your cloud save and fetches your offers right away,
   instead of waiting for the next check-in, and shows when the last sync was.
 - **Same game on all your devices** (Settings → Online): see [Cloud save](#cloud-save-the-same-game-on-all-your-devices).
 - **Visiting.** Tap a friend to see their tanks, then a tank to visit it. A visit shows their tank exactly as they
@@ -129,7 +129,7 @@ Your whole saved game can live on the server too, so a phone and a laptop signed
   retried send can't send twice. Pets waiting at the post office are also copied into the save (`mpOut`): if the
   server stops listing such an offer (its database was reset), the pet comes home two minutes after it was sent.
 - **Visits** reuse the tank switcher: your game is saved and set aside (`visit.home`), the flat tank fields are
-  filled with a cleaned copy of their tank (`visitTank` in `save.ts`, the same sanitising as a loaded save) and the
+  filled with a cleaned copy of their tank (`visitTank` in `save.ts`, the same sanitizing as a loaded save) and the
   scene is rebuilt. While visiting, the simulation, money and tools are off, and `save()` writes your waiting game,
   not the visited tank (so a reload mid-visit comes back to your own tank). Going home puts your game back and
   rebuilds the scene.

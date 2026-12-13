@@ -22,7 +22,7 @@ Feed, Clean and Move are **toggles**: tap one to switch it on, tap it again (or 
 
 | Tool | Key | What it does |
 | --- | --- | --- |
-| **Feed** | `1` | Tap the water to drop one pinch of flakes or a treat pellet. **Drag** to sprinkle a trail (one pinch about every 34 px). Every pinch costs food (when the water already holds all the food it can, a tap drops nothing and costs nothing), and what isn't eaten rots into poop, so don't overfeed. Hold on a fish to swim as it. |
+| **Feed** | `1` | Tap the water to drop one pinch of flakes or a pellet. **Drag** to sprinkle a trail (one pinch about every 34 px). Every pinch costs food (when the water already holds all the food it can, a tap drops nothing and costs nothing), and what isn't eaten rots into poop, so don't overfeed. Hold on a fish to swim as it. |
 | **Clean** | `2` | Drag to scrub algae off the glass and vacuum poop and empty snail shells off the gravel. |
 | **Move** | `3` | Drag plants and decor left/right. Drag up/down to push them back or bring them forward. Items stop at the glass. Tap a plant or decoration to select it: a bar shows its name, with a **Remove** button on the right that takes it out of the tank for good (it asks first, and there is no refund); a tap on the tank turns the selected item a step, as do the `R` key and the mouse wheel. Gear moves too: the **air bubbler** goes anywhere on the gravel (its airline and bubble stream come along), the **heater** and **chiller** slide left/right along the back glass, and the **filter** slides along the back rim (its outflow bubbles follow). The **tank light** hangs under the lid and doesn't move. Gear spots are saved. |
 | **Tank** | `Tab` | The Tank panel, in three tabs you tap or swipe between like Supplies: **Pets** (your fish list), **Water** (the six gauges, filter and population) and **Equipment**, in cards: **Heat & air** (target temperature, heater, chiller, bubbler), **Feeding** (the auto feeder and its settings), **Light** (the tank light and its settings) and **Look** (the **Tank style**: **Framed** with dark trim, or rimless **Glass** with teal-tinted glass edges). The feeder's and the light's settings fold away while that switch is off. The header names the tank you're looking at. |
@@ -51,6 +51,8 @@ off, but the scrub brush works: drag to clean as usual (the brush ring only show
 the glass** so nearby fish dart off or come to look. **Hold still for 0.8 s** anywhere, press `Esc` or leave full
 screen to go back to the tool you had before.
 
+- **Clock:** the device's time, with the date under it. Settings → **Wallpaper clock** turns it off, and **Clock
+  position** puts it in one of nine spots (top center to start with).
 - **Other tanks:** with more than one tank, swipe left/right along the bottom of the screen (where the toolbar usually
   is), or press `A`/`D` (or `←`/`→`), to go to the next or previous tank. It changes in place under a ripple, so full
   screen stays on; the tank's name shows for a moment.
@@ -58,7 +60,7 @@ screen to go back to the tool you had before.
   sleeps as normal again when you leave.
 - **Battery saver:** while nobody is touching it, wallpaper mode draws at 30 fps instead of 60. Any touch, key, tank
   switch or ripple brings back full speed for 2.5 s. Fish move about a pixel per frame, so the difference is hard to see.
-- **Markers:** with the HUD hidden, anything that needs you pulses as a marker at the top centre, with a chime the first
+- **Markers:** with the HUD hidden, anything that needs you pulses as a marker at the top center, with a chime the first
   time it shows. Tap one to leave wallpaper mode where you can fix it:
   | Marker | Shows when | Tapping it |
   | --- | --- | --- |
@@ -73,7 +75,7 @@ screen to go back to the tool you had before.
 - iPhone Safari has no full-screen API for web pages, so there wallpaper mode only hides the HUD. The installed app
   (Add to Home Screen) already runs full screen.
 - With **Reduce motion** on, the ripple and the markers' pulse are skipped.
-- **Toasts made while you're away can show when you leave (known behaviour, left as is for now).** The game keeps
+- **Toasts made while you're away can show when you leave (known behavior, left as is for now).** The game keeps
   running, so its usual toasts ("Your fish are getting hungry", "The water is getting dirty", …) are still made; wallpaper
   mode only hides the box they appear in. A toast lasts 4.2 s and at most 3 show at once, so any made in the last few
   seconds before you leave pop up as you do. Usually there are none; sometimes one repeats what the marker you tapped
@@ -106,16 +108,18 @@ pause covers every tank: your other tanks don't count paused time as time away e
 
 ### Settings
 
-The gear opens Settings, a side sheet on desktop and a bottom drawer on phones:
+The gear opens Settings, a side panel on desktop and a full-screen page on phones:
 
 - **Music:** on/off switch and a volume slider.
 - **Sound effects:** on/off switch and a volume slider.
 - **Graphics:** **Auto**, **Low** or **High**, applied live (see [Graphics, sound and haptics](graphics-sound-ui.md#graphics-sound-and-haptics)).
 - **Haptics:** on/off switch for a short vibration on feeding, buying and earning. Android browsers vibrate; on iPhone
-  (iOS 18 or later) it's a light system tick instead. On browsers that can do neither the switch is greyed out and says so.
+  (iOS 18 or later) it's a light system tick instead. On browsers that can do neither the switch is grayed out and says so.
 - **Reduce motion:** on/off switch that cuts the animations: panels and banners appear at once, the floating +$ fades
   in place instead of rising, and the bubble loading screen becomes a plain fade. Until you touch it, it follows the
   device's own reduced-motion setting.
+- **Wallpaper clock:** on/off switch for the time and date in [wallpaper mode](#wallpaper-mode).
+- **Clock position** (while the clock is on): picks one of nine spots on the screen for it.
 - **Controls on the left** (touch screens only; the left-handed layout): moves the fish cam's joystick to the right, and the dash button,
   close (X) button and pet card to the left.
 - **Updates:** **Check for updates** saves your tank and reloads the game, picking up the newest version if there is one.
@@ -130,7 +134,7 @@ Choices are saved on the device (`localStorage`).
 At the top, chips show how many pets you have, how many need care, and your medicine. Pets that need you come first
 (sick, then getting better, then hungry or unhappy, then happy ones). Each pet has a card with its picture, name
 (tap it, or the pencil, to rename; up to 16 characters), species, a status badge (**Sick**, **Getting better**,
-**Hungry**, **Unhappy** or **Happy**) and three colour-coded bars with percentages: **Health**, **Fullness** and
+**Hungry**, **Unhappy** or **Happy**) and three color-coded bars with percentages: **Health**, **Fullness** and
 **Happiness** (green, amber below 45%, red below 25%). If something is bothering the pet, an amber line under the
 bars says what (for example "Wants more room: the tank is crowded").
 
@@ -163,7 +167,7 @@ window shows the sky at the time of day (sun, clouds, sunset, moon), and from 11
 screens switch off and the room goes dark.
 
 **Dashing costs energy.** Each dash uses 6 points of the fish's hunger meter, and a fish below 35 hunger (the
-point where fish start looking for food) is too weak to dash: the dash button greys out and is disabled until you feed
+point where fish start looking for food) is too weak to dash: the dash button grays out and is disabled until you feed
 it. A dash leaves a steady stream of small soap-bubble-shaded bubbles behind the tail.
 
 While you swim as a fish, other fish may get curious and circle yours for a few seconds. Neon tetras scatter if
@@ -171,9 +175,9 @@ you swoop past fast.
 
 ### Panels
 
-- **Desktop (mouse, 700px+):** Supplies and Tank open as a side sheet docked to the right edge.
-- **Mobile:** they open as a bottom drawer covering half the screen, so the tank stays in view. Pull the handle or header up
-  for full height, down to shrink it back to half, and down again (or flick down) to dismiss it. Tapping the handle or
-  header toggles half and full.
+- **Desktop (mouse, 700px+):** Supplies, Tank, Settings, My Tanks and Friends open as a side panel docked to the right
+  edge. **Pull the panel left** by the grip on its edge (or its header), or click the grip, to turn it into a full-screen
+  page. Pull it right to turn it back into a panel, and right again to close it.
+- **Phones and touch screens:** they open as full-screen pages. Close one with its **X**, or pull its header down.
 - **One at a time:** opening a panel closes whichever one was open, and tapping the button that opened a panel
   (Tank, Settings, My Tanks) closes it again.

@@ -20,14 +20,14 @@ and the pet store's price tiers.
    - a cooldown after each spawn
 
    Fish need a `sex` field in `FishSave`, defaulted for existing saves.
-2. **Courtship.** The existing chase behaviour is reused. A male guppy circles and displays his tail near a female.
+2. **Courtship.** The existing chase behavior is reused. A male guppy circles and displays his tail near a female.
    A betta pair does a brief, gentler version of the flare, then builds a bubble nest under a plant (the
-   surface-gulp behaviour already points this way).
+   surface-gulp behavior already points this way).
 3. **Eggs and fry.** The pair produces a clutch. Guppies bear live fry; other species lay eggs hidden near plants.
    Fry are a smaller `Fish` with a `growth` value from 0 to 1: scaled down, hiding in plants, and growing up over a
    few play-hours.
 4. **Genetics.** Betta looks already come from a seed plus tail and pattern, so a baby can inherit one parent's tail
-   and colour with a small chance of mutation. Koi and marble bettas could pass on rare patterns.
+   and color with a small chance of mutation. Koi and marble bettas could pass on rare patterns.
 5. **Cost and balance.** Fry count toward population, so a tank can get overcrowded. Extras can be rehomed for
    money, with a small payout for good-looking fish.
 
@@ -46,7 +46,7 @@ before bettas are tackled.
   allowance bonuses or decor as rewards.
 - **Random events:** a power cut makes the heater drop.
 - **Screenshot mode:** a clean, UI-free camera with a photo button.
-- **A fish journal:** each fish gets stats, a birthday and a favourite food, plus a memorial list for fish that have died.
+- **A fish journal:** each fish gets stats, a birthday and a favorite food, plus a memorial list for fish that have died.
 - **A first-time tutorial,** since death makes the game less forgiving.
 - **Supplies on the store shelves:** show Supplies as another shelf on the Pet Store wall, below the tank shelves,
   instead of a separate Supplies button. Cheapest version: keep the 2D shop grid and make the shelf a tappable sign or

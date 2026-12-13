@@ -12,7 +12,7 @@ sideways with a "Swipe to switch tabs" tip. Plants show their scientific name on
 
 Each card shows the item on a backdrop tinted by kind (peach food, mint care, green plants, lavender decor, steel
 gear), a "You have N" tag on food and care, an "Owned" / "In use" tag on things you have, and a green price-tag
-button. If you can't afford it, the button greys out and the card says how much more you need. Buying pops the card
+button. If you can't afford it, the button grays out and the card says how much more you need. Buying pops the card
 and dips the money pill. Food & Care is split into Food and Care; Decor starts with a "Room in this tank" bar
 (plants + decor used of the tank's limit); Gear lists what's **For sale** first and shrinks gear you already own to
 slim rows under **Already yours**. Every section heading shows how many items it holds; tap it to fold the section shut
@@ -23,7 +23,7 @@ per line, not one per level. It shows the next level you can buy, with a pip per
 one ringed) and "Lv 1 of 3" / "Lv 1 → 2". Once you own a level, the button reads **Upgrade** and the card turns into
 the next level as soon as you buy it; with every level bought it moves to **Already yours** ("Max level"). The tank
 sizes say Upgrade from the start, since they grow the tank you already have. The chains come from each item's
-`requires` in the catalog, so a new levelled item gets the same card automatically.
+`requires` in the catalog, so a new leveled item gets the same card automatically.
 
 | Tab | Item | Price | Effect |
 | --- | --- | --- | --- |
@@ -48,22 +48,22 @@ sizes say Upgrade from the start, since they grow the tank you already have. The
 | Gear | Air Bubbler | $8 | Big O₂ boost, fish play in its bubbles. Its air line runs up to the rim (in the Bowl, out through the opening, so the stone stays under it) |
 | | Heater | $10 | Warms water toward your target |
 | | Chiller | $12 | Cools water toward your target |
-| | Tank Light Lv 1 | $9 | LED bar hanging in the air gap under the lid, clear of the water: a rounded aluminium housing with a soft diffuser under it, on round hanger posts (built to the length of each tank, end to end; in the Bowl, with no lid to hang from, a short bar lies across the glass lip). **3 brightness levels** (Low / Medium / High, set in Tank → Equipment): plants make +30% / +50% / +70% O₂, the night tint is softer, and the light shafts and the water's glow get stronger. The glow is a soft wash over the water only, so a brighter light lights the tank without brightening the whole room. **Too much light for your plants lets algae bloom**: the light "wants" about 1.5 / 2.5 / 3.5 plants (Low / Medium / High; duckweed rafts count), and each plant it is short of makes the water get dirty a little faster. A note in Tank → Equipment tells you when it is too bright. Without it the tank has no light at all: no lit lid strip and no light shafts. It also makes **silver dollars and neon tetras shimmer** and brightens **glow tetras** (see [Glow and shimmer](pets.md#glow-and-shimmer)) |
-| | Tank Light Lv 2 | $15 | Adds **RGB**: pick one of 8 preset colours or any colour with the picker. The bar's face, the lid strip, the light shafts and the tank's glow take the colour. **Plants use some colours better than others**: red boosts the plant oxygen most (up to ×1.2), white is ×1, and blue and green are about equal, a little below white (×0.9); mixes fall in between (magenta and yellow ×1.05). As in real life, red light drives photosynthesis best, and green is used about as well as blue, not wasted. Also adds **Position**: drag the dot on a top-down map of the tank (Tank → Equipment) to move where the beam shines from, left/right along the bar and the bar itself back/front; the spotlight, shadows and light shafts follow. And **Beam width**: a slider from a narrow, focused spotlight to a wide cone that also reaches the top corners |
-| | Tank Light Lv 3 | $25 | Adds **Auto day / night**: the light turns itself on and off so you never have to switch it. **Shine during** picks **Day** (on 6 AM to 6 PM, off at night) or **Night** (the other way round); either way it fades over dusk and dawn. A **Moonlight** option makes it glow a dim blue whenever auto mode has it off, fading in exactly as the light fades out; pick its brightness (**Faint**, **Soft** or **Bright**). Moonlight is just for looks (no oxygen or algae effect), and makes glow tetras fluoresce, as does a blue or violet light colour |
+| | Tank Light Lv 1 | $9 | LED bar hanging in the air gap under the lid, clear of the water: a rounded aluminum housing with a soft diffuser under it, on round hanger posts (built to the length of each tank, end to end; in the Bowl, with no lid to hang from, a short bar lies across the glass lip). **3 brightness levels** (Low / Medium / High, set in Tank → Equipment): plants make +30% / +50% / +70% O₂, the night tint is softer, and the light shafts and the water's glow get stronger. The glow is a soft wash over the water only, so a brighter light lights the tank without brightening the whole room. **Too much light for your plants lets algae bloom**: the light "wants" about 1.5 / 2.5 / 3.5 plants (Low / Medium / High; duckweed rafts count), and each plant it is short of makes the water get dirty a little faster. A note in Tank → Equipment tells you when it is too bright. Without it the tank has no light at all: no lit lid strip and no light shafts. It also makes **silver dollars and neon tetras shimmer** and brightens **glow tetras** (see [Glow and shimmer](pets.md#glow-and-shimmer)) |
+| | Tank Light Lv 2 | $15 | Adds **RGB**: pick one of 8 preset colors or any color with the picker. The bar's face, the lid strip, the light shafts and the tank's glow take the color. **Plants use some colors better than others**: red boosts the plant oxygen most (up to ×1.2), white is ×1, and blue and green are about equal, a little below white (×0.9); mixes fall in between (magenta and yellow ×1.05). As in real life, red light drives photosynthesis best, and green is used about as well as blue, not wasted. Also adds **Position**: drag the dot on a top-down map of the tank (Tank → Equipment) to move where the beam shines from, left/right along the bar and the bar itself back/front; the spotlight, shadows and light shafts follow. And **Beam width**: a slider from a narrow, focused spotlight to a wide cone that also reaches the top corners |
+| | Tank Light Lv 3 | $25 | Adds **Auto day / night**: the light turns itself on and off so you never have to switch it. **Shine during** picks **Day** (on 6 AM to 6 PM, off at night) or **Night** (the other way round); either way it fades over dusk and dawn. A **Moonlight** option makes it glow a dim blue whenever auto mode has it off, fading in exactly as the light fades out; pick its brightness (**Faint**, **Soft** or **Bright**). Moonlight is just for looks (no oxygen or algae effect), and makes glow tetras fluoresce, as does a blue or violet light color |
 | | Tank Lid | $6 | Starts the game without one. Tap the top of the tank (no tool selected) to put it on or take it off (see [Tank sizes and the lid](#tank-sizes-and-the-lid)) |
 | | Small Tank · 15 gal | $25 | Moves the Bowl into a 15 gallon tank: 15 pets, 8 plants and decor, 0.7× capacity. It grows in place behind the bubbles |
 | | Medium Tank · 40 gal | $75 | 30 pets, 16 plants and decor, 1× capacity. Needs the Small Tank |
 | | Large Tank · 125 gal | $250 | Biggest tank, six feet long: 50 pets, 28 plants and decor, 2.6× capacity. Needs the Medium Tank |
 | | Extra Tank (last in Gear) | $10 | A whole new 5 gal **Bowl** with its own pets, gear and look (see [More tanks](#more-tanks)); its picture, here and in My Tanks, is a round fishbowl. The same price every time; shows *You have N of 4* |
-| | Auto Feeder Lv 1 | $15 | Sits on the rim (drag it sideways with the Move tool). Drops pinches from your stock every 1–8 in-game hours (default 4, set in Tank → Equipment) and waits for morning rather than feeding at night. It drops one pinch for every 3 fish that will eat it (up to 10): fish hungry enough to swim over to food, and not pellet eaters such as the axolotl when it holds flakes. When nobody is hungry it skips that feeding, and it never drops more than the water has room for (90 flakes or 40 pellets at once), so you only pay for food that lands. **Pick the food**: flakes or treat pellets |
+| | Auto Feeder Lv 1 | $15 | Sits on the rim (drag it sideways with the Move tool). Drops pinches from your stock every 1–8 in-game hours (default 4, set in Tank → Equipment) and waits for morning rather than feeding at night. It drops one pinch for every 3 fish that will eat it (up to 10): fish hungry enough to swim over to food, and not pellet eaters such as the axolotl when it holds flakes. When nobody is hungry it skips that feeding, and it never drops more than the water has room for (90 flakes or 40 pellets at once), so you only pay for food that lands. **Pick the food**: flakes or pellets |
 | | Auto Feeder Lv 2 | $20 | Adds **portion control**: choose 1–10 pinches per feeding instead of Auto (needs Lv 1) |
-| | Auto Feeder Lv 3 | $30 | Adds a **hunger sensor**: when a fish begs at the top of the tank (see below) it dispenses straight away, day or night, then rests 45 seconds so the food can be eaten. It only answers a fish that can eat the food it holds (an axolotl begging by a flake feeder needs pellets from you). Switch it on or off in Tank → Equipment (needs Lv 2) |
+| | Auto Feeder Lv 3 | $30 | Adds a **hunger sensor**: when a fish begs at the top of the tank (see below) it dispenses right away, day or night, then rests 45 seconds so the food can be eaten. It only answers a fish that can eat the food it holds (an axolotl begging by a flake feeder needs pellets from you). Switch it on or off in Tank → Equipment (needs Lv 2) |
 | | Filter Lv 1 | $4 | Cleaner water, more capacity (you start without one) |
 | | Filter Lv 2 | $10 | Cleaner water, more capacity (needs Lv 1) |
 | | Filter Lv 3 | $20 | Best filter (needs Lv 2) |
-| Food & Care | Flake Food ×25 | $1.50 | Floats, then drifts down slowly |
-| | Treat Pellets ×10 | $2.50 | Sinks fast, extra filling and happy |
+| Food & Care | Flakes ×25 | $1.50 | Floats, then drifts down slowly |
+| | Pellets ×10 | $2.50 | Sinks fast, extra filling and happy |
 | | Water Conditioner ×3 | $3 | Use in Tank → Water: +20% cleanliness at once and dirt builds up at about a third of the speed for 3 minutes |
 | | Fish Medicine ×2 | $4 | Cures a sick fish |
 
@@ -83,17 +83,17 @@ Money, food, medicine, conditioner, stats, the Pet Store's stock and the day/nig
 
 **The My Tanks button** under the clock is a round fishbowl icon (no text; its screen-reader label names the tank you're looking at).
 It opens the **My Tanks** list (a
-bottom drawer on phones, a side sheet on desktop) with a card for every tank: its size, pets and plants & decor against
+full-screen page on phones, a side panel on desktop) with a card for every tank: its size, pets and plants & decor against
 the size's limits, and when you last visited it. Tap a tank's card to go to it, or its pencil to **rename** it
 (up to 16 characters; new tanks are called Tank 2, Tank 3, …). The bubble screen covers the switch while the scene is
 rebuilt for that tank (no page reload; in wallpaper mode a ripple covers it instead). The button can't be used inside
 the Pet Store or the fish cam.
 
-**Removing a tank.** With more than one tank, each card has a red bin. A tank that still has pets (in the water, or a
+**Removing a tank.** With more than one tank, each card has a red trash can. A tank that still has pets (in the water, or a
 snail escaped onto the sideboard) can't be removed: move them to another tank or rehome them first. Otherwise a popup
 asks you to **type the tank's name** (any capitals) before Remove works; the tank goes for good with its plants, decor
 and gear, and there is no refund (a free slot can be filled again with another Extra Tank, at the usual $10). Removing the tank you're looking at first moves you to the one beside it, behind the bubbles. Friends stop
-seeing a removed tank straight away.
+seeing a removed tank right away.
 
 **Only the tank you're looking at runs.** The others wait on the shelf and count **time away** from when you left them,
 exactly as if the game had been closed (see [Saving and time away](saving.md)): capped at an hour, and no pet dies.

@@ -17,7 +17,7 @@ export class Betta extends Fish {
   private surfaceCool = 20 + Math.random() * 30;
   private gulped = false;
   private gulpSpot = new Vector3();
-  /** flaring at a rival (seconds left), and whether it charges afterwards or only answers */
+  /** flaring at a rival (seconds left), and whether it charges afterward or only answers */
   private displayT = 0;
   private charge = false;
   private rival: Pet | null = null;

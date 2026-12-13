@@ -1,6 +1,6 @@
 // A round fishbowl, for pictures (the Extra Tank in the shop, and the Bowl in My Tanks and on friends' lists): a glass
 // ball cut flat at the foot and open at the top, filled with water over a sand bed, on a thick glass foot with a rolled
-// lip. Opaque like the other tank pictures (tankKit): the water is drawn as the ball's colour, with a window
+// lip. Opaque like the other tank pictures (tankKit): the water is drawn as the ball's color, with a window
 // reflection curving across the front glass. Origin = the middle of the foot's underside.
 import { BufferGeometry, CircleGeometry, Color, CylinderGeometry, LatheGeometry, TorusGeometry, Vector2 } from "three";
 import { lerpHex, merge, paint } from "../geo";
@@ -34,7 +34,7 @@ export function fishbowl(): BufferGeometry {
     paint(wall(FOOT, WATER, 28), (x, y, z, o) => {
       if (y < SAND) lerpHex(0xc9a96c, 0xdcc28c, (y - FOOT) / (SAND - FOOT), o);
       else lerpHex(0x3e93ad, 0x8ad0e4, (y - SAND) / (WATER - SAND), o);
-      // shade it like a ball: darker toward the sides and the underside, where the glass turns away (a flat colour
+      // shade it like a ball: darker toward the sides and the underside, where the glass turns away (a flat color
       // reads as a can, not a bowl)
       const side = Math.abs(x) / Math.max(0.05, radius(y));
       const under = Math.max(0, (CY - y) / R);
@@ -47,7 +47,7 @@ export function fishbowl(): BufferGeometry {
     // the water's surface, seen through the opening
     paint(new CircleGeometry(radius(WATER) - 0.01, 48).rotateX(-Math.PI / 2), (x, _y, z, o) => lerpHex(0xa6e6f2, 0x7cc8de, Math.hypot(x, z) / radius(WATER), o)).translate(0, WATER, 0),
     // the glass neck above the water, and its rolled lip
-    // (close to the water's colour: a pale band here reads as a lid and squares the ball off)
+    // (close to the water's color: a pale band here reads as a lid and squares the ball off)
     paint(wall(WATER, RIM, 4, 0.01), (_x, y, _z, o) => lerpHex(0x9fdcea, 0xc8eef2, (y - WATER) / (RIM - WATER), o), true),
     paint(new TorusGeometry(rimR + 0.02, 0.04, 10, 56).rotateX(Math.PI / 2), (_x, _y, _z, o) => o.setHex(0xc8f2ea), true).translate(0, RIM, 0),
     // the thick glass foot it stands on

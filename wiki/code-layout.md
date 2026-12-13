@@ -26,13 +26,13 @@ src/
     tank.ts              tank sizes and the water volume (the active tank's size; setTankSize changes it in place)
     species/             types.ts (SpeciesDef, LookCodec, HabitatContext) · index.ts (the SPECIES registry + look helpers, incl. lookParts / withLookPart for the debug spawner) · util.ts ·
                          interactions.ts (the mixed-tank table: who stresses, nips or hunts whom; `mixedTank`, `stressFrom`)
-      fish/              betta.ts (+ betta designer tables) · guppy.ts (+ guppy designer tables) · tetra.ts · glowTetra.ts (+ six glow colours) ·
-                         tigerBarb.ts · goldfish.ts · kuhli.ts · silverDollar.ts · balaShark.ts · angelfish.ts · arowana.ts · blackArowana.ts · asianArowana.ts · piranha.ts · flowerhorn.ts · axolotl.ts (+ colours) · dwarfFrog.ts (+ colour × pattern looks) · muskTurtle.ts
+      fish/              betta.ts (+ betta designer tables) · guppy.ts (+ guppy designer tables) · tetra.ts · glowTetra.ts (+ six glow colors) ·
+                         tigerBarb.ts · goldfish.ts · kuhli.ts · silverDollar.ts · balaShark.ts · angelfish.ts · arowana.ts · blackArowana.ts · asianArowana.ts · piranha.ts · flowerhorn.ts · axolotl.ts (+ colors) · dwarfFrog.ts (+ color × pattern looks) · muskTurtle.ts
       shrimp/            cherry · amano · bamboo · vampire · ghost · crystal
       snails/            nerite · mystery · ramshorn · trumpet · assassin · pond
       crabs/             pompom · panther · crayfish (kind "shrimp", with `predator` data)
     store.ts             pet store restocking (stock ranges come from each species)
-    catalog.ts           Supplies catalog, Tank Light levels and colours
+    catalog.ts           Supplies catalog, Tank Light levels and colors
     economy.ts           payouts, hunger pace, pet names
   graphics.ts            Auto / Low / High quality switch and adaptive resolution
   haptics.ts             vibration feedback on supported phones (a system tick on iPhone)
@@ -56,12 +56,12 @@ src/
   scene/furniture.ts     the bedroom's furniture: messy bed (pillows propped on the headboard, penguin plush at the foot), desk with
                          monitor, keyboard, mouse, laptop and phone, office chair, bookshelf, wardrobe, closed door and casement window
   scene/penguinToy.ts    the penguin plush: a sculpted shell (penguinToyData.ts, ~7k triangles packed as base64) painted with vertex
-                         colours in code, with eyes and cheeks set on its surface
-  scene/look.ts          tank backgrounds and substrate colours (the Backdrops and Substrates sections of the shop's Decor tab)
-  scene/fx.ts            light shafts (tinted by the Tank Light's colour), motes and other High-quality effects
+                         colors in code, with eyes and cheeks set on its surface
+  scene/look.ts          tank backgrounds and substrate colors (the Backdrops and Substrates sections of the shop's Decor tab)
+  scene/fx.ts            light shafts (tinted by the Tank Light's color), motes and other High-quality effects
   scene/materials.ts     shared materials, plant sway + caustic shader patches
   scene/screenRipple.ts  the full-screen ripple for wallpaper mode (a post pass, only while it plays)
-  models/geo.ts          vertex-colour painting & merge helpers, roundBar (smooth rounded bars: the Tank Light)
+  models/geo.ts          vertex-color painting & merge helpers, roundBar (smooth rounded bars: the Tank Light)
   models/fish/           index.ts (assembly, registries) · kit.ts (incl. the `glow` / `shine` design options) · swimMaterial.ts (fish shader: swim wave, rim light, glow, shimmer; `fishFx`)
     designs/             one FishDesign per species: betta.ts (+ bettaTails.ts, bettaPatterns.ts), guppy.ts (+ guppyTails.ts, guppyPatterns.ts), neonTetra.ts,
                          glowTetra.ts, tigerBarb.ts, fancyGoldfish.ts, kuhliLoach.ts, silverDollar.ts, balaShark.ts, angelfish.ts, arowana.ts (silver, black and Asian), piranha.ts, flowerhorn.ts

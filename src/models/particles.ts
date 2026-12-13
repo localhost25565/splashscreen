@@ -3,7 +3,7 @@ import { BufferAttribute, BufferGeometry, CircleGeometry, IcosahedronGeometry, S
 
 /**
  * An algae film on glass: thin and see-through, thickest in the middle and thinning to nothing at an uneven edge, with a
- * grainy, uneven surface and a few specks growing out beyond it. Vertex colours carry brightness (the instance colour is the
+ * grainy, uneven surface and a few specks growing out beyond it. Vertex colors carry brightness (the instance color is the
  * green or brown) and alpha, so it stays one cheap instanced mesh.
  */
 function algaePatch() {

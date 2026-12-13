@@ -100,7 +100,7 @@ export const petHappyTank = (species: SpeciesId): TankSize => SPECIES[species].h
 /** Store price of one pet: species price plus a little extra for rare looks. */
 export const stockPrice = (species: SpeciesId, variant: string) => SPECIES[species].price + LOOKS[species].extra(variant);
 
-/** One pickable part of a pet's look (debug spawner): e.g. a betta's tail, pattern or colour. */
+/** One pickable part of a pet's look (debug spawner): e.g. a betta's tail, pattern or color. */
 export interface LookPart {
   key: string;
   label: string;
@@ -110,7 +110,7 @@ export interface LookPart {
 
 /**
  * The parts a look is built from, for a picker: bettas, guppies and crayfish by part, every other species as one list
- * of its variants (none if it has only one look). Options can depend on other parts (a betta's colours on its pattern).
+ * of its variants (none if it has only one look). Options can depend on other parts (a betta's colors on its pattern).
  */
 export function lookParts(species: SpeciesId, variant: string): LookPart[] {
   const opts = (xs: readonly { id: string; name: string }[]) => xs.map((x) => ({ id: x.id, name: x.name }));
@@ -121,7 +121,7 @@ export function lookParts(species: SpeciesId, variant: string): LookPart[] {
       { key: "pattern", label: "Pattern", value: l.pattern, options: opts(BETTA_PATTERNS) },
     ];
     const colors = colorsFor(l.pattern);
-    if (colors.length) parts.push({ key: "color", label: "Colour", value: l.color, options: opts(colors) });
+    if (colors.length) parts.push({ key: "color", label: "Color", value: l.color, options: opts(colors) });
     if (l.pattern === "butterfly") parts.push({ key: "band", label: "Fin band", value: l.band ?? "white", options: opts(BETTA_BANDS) });
     return parts;
   }
@@ -130,13 +130,13 @@ export function lookParts(species: SpeciesId, variant: string): LookPart[] {
     return [
       { key: "tail", label: "Tail", value: l.tail, options: opts(GUPPY_TAILS) },
       { key: "pattern", label: "Pattern", value: l.pattern, options: opts(GUPPY_PATTERNS) },
-      { key: "color", label: "Colour", value: l.color, options: opts(GUPPY_COLORS) },
+      { key: "color", label: "Color", value: l.color, options: opts(GUPPY_COLORS) },
     ];
   }
   if (species === "crayfish") {
     const [c, p] = normalizeVariant(species, variant).split("-");
     return [
-      { key: "color", label: "Colour", value: c, options: opts(CRAYFISH_COLORS) },
+      { key: "color", label: "Color", value: c, options: opts(CRAYFISH_COLORS) },
       { key: "pattern", label: "Pattern", value: p, options: opts(CRAYFISH_PATTERNS) },
     ];
   }

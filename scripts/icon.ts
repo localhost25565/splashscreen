@@ -11,7 +11,7 @@ const WATER_TOP = hex(0x3aa3ad), WATER_BOT = hex(0x14424c), SAND = hex(0xe6cf98)
 const BG0 = hex(0x7fd1d6), BG1 = hex(0x2a7f8c), GLASS = hex(0xeaf9fb);
 const BCX = 0.5, BCY = 0.56, BR = 0.36, RIM_Y = 0.27;
 
-/** colour at (u, v) in [0,1]², v down: a round glass bowl of water. Everything sits inside the maskable safe circle. */
+/** color at (u, v) in [0,1]², v down: a round glass bowl of water. Everything sits inside the maskable safe circle. */
 function shade(u: number, v: number): RGB {
   let c = mix(BG0, BG1, v);
   // soft shadow under the bowl

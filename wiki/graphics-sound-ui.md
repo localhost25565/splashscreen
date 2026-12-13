@@ -28,16 +28,16 @@ With the rimless **Glass** tank style (Tank → Equipment) the frame is hidden a
 teal-green lines, deeper along the bottom, like thick aquarium glass seen edge-on.
 
 **Dirty water** shows from every view. From outside the tank, a green algae film lies inside the front and side panes
-and under the water line, and each side pane carries a sheet of the water's colour; they stay while the camera swoops
+and under the water line, and each side pane carries a sheet of the water's color; they stay while the camera swoops
 in and give way only once it is in the water. In the fish cam the glass is lined on the inside with a **water haze**:
-the water's colour, as thick as the water fog is at that distance and never thinner than the dirt allows, so the
+the water's color, as thick as the water fog is at that distance and never thinner than the dirt allows, so the
 room seen out through the glass is sharp in clean water, misty when it's dirty and nearly hidden when it's filthy.
 
 **Tank Light** (`scene/stage.ts`, `scene/fx.ts`): a real spotlight under the lid plus a light-shaft volume, both driven by
 one shared `BEAM` (position, aim and cone angle). The Lv 2 light's **Position** and **Beam width** settings move it live
 ([Supplies](supplies.md)).
 
-**Sound** (`src/audio.ts`) is synthesised with Web Audio, with no audio files. A calm generative aquarium music loop plays on its own bus, and
+**Sound** (`src/audio.ts`) is synthesized with Web Audio, with no audio files. A calm generative aquarium music loop plays on its own bus, and
 short effects (click, bubble, plop, pop, scrub, coin, buy, "nope", whoosh, welcome, notify, delivery, and a watery plunge with spreading ripple rings when wallpaper mode starts and a
 draining glug with one last big bubble when it ends) on another; the filter and bubbler add a
 quiet ambient loop. Music and effects each have an on/off switch and volume. Browsers only allow audio after a tap, so it wakes on the first
@@ -89,7 +89,7 @@ room's brown (`html.booted`) only comes in after. With Settings → Reduce motio
   smoothly.
 - High-quality shadows are redrawn every frame, but no more than about 60 times a second, so a 120 or 144 Hz screen
   doesn't draw every pet into the shadow map twice as often.
-- Bubbles use a small fresnel shader (clear centre, bright rim, glints) and ease toward a size-based rise speed.
+- Bubbles use a small fresnel shader (clear center, bright rim, glints) and ease toward a size-based rise speed.
 - Notifications ignore the same message for 3 s, and food drops are debounced, so mashing a button can't spam.
 
 ### Hosting (GitHub Pages)

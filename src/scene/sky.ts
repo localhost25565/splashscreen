@@ -2,7 +2,7 @@
 // looks through the glass, so all of it sits infinitely far away. Moving round the room, the window frame slides over a
 // sky that stays put (a picture just behind the glass would slide with the frame and squash at an angle). The clouds
 // float on a layer high above: big overhead, smaller and fainter toward the horizon. One plane behind the window carries
-// it; its vertex colours are the sky's gradient (see Room.setTime).
+// it; its vertex colors are the sky's gradient (see Room.setTime).
 import { Color, ShaderMaterial, Vector2, Vector3 } from "three";
 
 const VERT = /* glsl */ `
@@ -84,7 +84,7 @@ void main() {
 
 export interface Sky {
   material: ShaderMaterial;
-  /** the haze along the horizon, the warm sunset glow round the sun, and the colours of the sun, moon and clouds */
+  /** the haze along the horizon, the warm sunset glow round the sun, and the colors of the sun, moon and clouds */
   haze: Color;
   glow: Color;
   sun: Color;

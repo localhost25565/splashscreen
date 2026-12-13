@@ -1,12 +1,12 @@
 import type { LookCodec, SpeciesDef } from "../types";
 import { pickWeighted } from "../util";
 
-/** Dwarf crayfish (Cambarellus) colours. */
+/** Dwarf crayfish (Cambarellus) colors. */
 export const CRAYFISH_COLORS = [
   { id: "orange", name: "Orange", extra: 50, weight: 3 },
   { id: "brown", name: "Wild-Type Brown / Tan", extra: 0, weight: 4 },
   { id: "chocolate", name: "Chocolate / Dark Brown", extra: 50, weight: 2 },
-  { id: "blue", name: "Blue / Blue-Grey", extra: 150, weight: 1 },
+  { id: "blue", name: "Blue / Blue-Gray", extra: 150, weight: 1 },
 ] as const;
 /** Most show two lengthwise stripes down the carapace and tail, or a speckled / marbled mosaic. */
 export const CRAYFISH_PATTERNS = [

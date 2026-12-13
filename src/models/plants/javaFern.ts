@@ -6,18 +6,18 @@ import { lerpHex, merge, rng } from "../geo";
 
 const v = (x: number, y: number, z: number) => new Vector3(x, y, z);
 
-/** A round tube along `curve` with radius(u) and colour(u, point) set along it, smooth-shaded. */
+/** A round tube along `curve` with radius(u) and color(u, point) set along it, smooth-shaded. */
 function taper(curve: Curve<Vector3>, segs: number, radial: number, radius: (u: number) => number, color: (u: number, p: Vector3, out: Color) => void) {
   const g = new TubeGeometry(curve, segs, 1, radial, false);
   const pos = g.getAttribute("position") as BufferAttribute;
   const col = new Float32Array(pos.count * 3);
-  const centre = v(0, 0, 0), p = v(0, 0, 0), c = new Color();
+  const center = v(0, 0, 0), p = v(0, 0, 0), c = new Color();
   for (let i = 0; i <= segs; i++) {
     const u = i / segs;
-    curve.getPointAt(u, centre);
+    curve.getPointAt(u, center);
     for (let j = 0; j <= radial; j++) {
       const k = i * (radial + 1) + j;
-      p.fromBufferAttribute(pos, k).sub(centre).multiplyScalar(radius(u)).add(centre);
+      p.fromBufferAttribute(pos, k).sub(center).multiplyScalar(radius(u)).add(center);
       pos.setXYZ(k, p.x, p.y, p.z);
       color(u, p, c);
       col.set([c.r, c.g, c.b], k * 3);

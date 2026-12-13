@@ -73,7 +73,7 @@ void main() {
 export interface FxMood {
   /** 0 … 1: how far the bought Tank Light is on (no light, no light shafts) */
   lamp: number;
-  /** the Tank Light's colour (shafts take its tint) */
+  /** the Tank Light's color (shafts take its tint) */
   color?: number;
   /** 0 day … 1 night */
   night: number;

@@ -22,8 +22,8 @@ const step = (v: number | undefined, def: number, lo: number, hi: number) =>
 /** how much a mat of floating plants shades the tank (0 clear ... 0.6 thick): a raft or so is fine, more starts to block the light */
 export const matShade = (cover: number) => Math.min(0.6, Math.max(0, cover - 1) * 0.2);
 
-/** 0..1: how blue a lamp colour (0xRRGGBB) is, which is what makes glow fish fluoresce. Moonlight and the blue and
- *  violet colours count fully, teal a little, white and warm colours not at all. */
+/** 0..1: how blue a lamp color (0xRRGGBB) is, which is what makes glow fish fluoresce. Moonlight and the blue and
+ *  violet colors count fully, teal a little, white and warm colors not at all. */
 export function blueLight(color: number) {
   const r = (color >> 16) & 255, g = (color >> 8) & 255, b = color & 255;
   const k = Math.min(1, Math.max(0, ((b - (r + g) / 2) / 255 - 0.12) / 0.26));
@@ -117,11 +117,11 @@ export class Environment {
   get lightPower() {
     return LIGHT_LEVELS[this.lightLevel].power;
   }
-  /** the light's colour: white unless the Lv 2 RGB option is bought and picked */
+  /** the light's color: white unless the Lv 2 RGB option is bought and picked */
   get lightColor() {
     return this.lightTier >= 2 ? this.e.lightColor ?? LIGHT_WHITE : LIGHT_WHITE;
   }
-  /** where the lamp's vertex sits (-1..1 each way): movable from Lv 2, centred otherwise */
+  /** where the lamp's vertex sits (-1..1 each way): movable from Lv 2, centered otherwise */
   get lightSpotX() {
     return this.lightTier >= 2 ? Math.min(1, Math.max(-1, this.e.lightX ?? 0)) : 0;
   }
@@ -160,7 +160,7 @@ export class Environment {
     return this.lightAuto && this.e.lightMoon && this.e.lightOn ? 1 - this.autoK(t) : 0;
   }
   /**
-   * how well plants use the light's colour (plain white = 1). Red drives photosynthesis best; green and blue do about
+   * how well plants use the light's color (plain white = 1). Red drives photosynthesis best; green and blue do about
    * equally well, a little below white (McCree's action spectrum: green is not wasted, a common misconception).
    */
   get lightSpectrum() {
@@ -203,7 +203,7 @@ export class Environment {
     // a thick mat of duckweed blocks the surface gas exchange
     const smother = 1 - Math.min(0.6, Math.max(0, ((inp.surfaceCover ?? 0) - 2) * 0.2));
     const surface = ((100 - e.oxygen) * (0.006 + this.filterLevel * 0.0015) / (hot * 0.5 + 0.5)) * smother;
-    // a thick mat of duckweed also shades the water: the Tank Light does much less for the plants, and they photosynthesise less
+    // a thick mat of duckweed also shades the water: the Tank Light does much less for the plants, and they photosynthesize less
     const shade = matShade(inp.surfaceCover ?? 0);
     const produce = inp.plantO2 * (1 - 0.35 * shade) * (1 + 0.5 * this.lightPower * this.lightK(t) * this.lightSpectrum * (1 - shade)) + (this.bubblerActive() ? 0.9 : 0);
     e.oxygen += (produce + surface - consume) * dt;

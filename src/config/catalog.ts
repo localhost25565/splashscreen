@@ -27,7 +27,7 @@ export interface CatalogItem {
   /** only for crawling pets to stand on (leaves, moss): fish ignore it */
   soft?: boolean;
   /**
-   * A hollow hideout pets can swim into. The room inside is a circle (centre cx, cz from the item's origin before it is
+   * A hollow hideout pets can swim into. The room inside is a circle (center cx, cz from the item's origin before it is
    * turned, radius r, height h); the doorway faces local angle `door` (0 = toward the front glass) with half-width doorW
    * and height doorH.
    */
@@ -56,7 +56,7 @@ export const LIGHT_LEVELS = [
   { name: "Medium", power: 1 },
   { name: "High", power: 1.4 },
 ] as const;
-/** RGB presets for the Lv 2 light (any colour can be picked too) */
+/** RGB presets for the Lv 2 light (any color can be picked too) */
 export const LIGHT_COLORS = [0xeaf6ff, 0xfff1c9, 0xff9a62, 0xff5a7a, 0xc07bff, 0x6aa8ff, 0x4de3d0, 0x6fe07a];
 export const LIGHT_WHITE = 0xeaf6ff;
 /** the dim blue glow of Lv 3's moonlight mode */
@@ -91,11 +91,11 @@ export const CATALOG: CatalogItem[] = [
   { id: "heater", kind: "gear", name: "Heater", price: 1000, blurb: "Warms water toward your target temp.", unique: true },
   { id: "chiller", kind: "gear", name: "Chiller", price: 1200, blurb: "Cools water toward your target temp.", unique: true, minTank: "small" },
   { id: "light", kind: "gear", name: "Tank Light Lv 1", price: 900, blurb: "LED bar with 3 brightness levels: plants make more O₂, and the tank glows at night.", unique: true },
-  { id: "light2", kind: "gear", name: "Tank Light Lv 2", price: 1500, blurb: "Adds RGB: pick any colour for your tank, move where the beam shines from, and make it narrow or wide.", unique: true, requires: "light" },
+  { id: "light2", kind: "gear", name: "Tank Light Lv 2", price: 1500, blurb: "Adds RGB: pick any color for your tank, move where the beam shines from, and make it narrow or wide.", unique: true, requires: "light" },
   { id: "light3", kind: "gear", name: "Tank Light Lv 3", price: 2500, blurb: "Auto mode: turns itself on and off with day and night (shine by day or by night), with an optional moonlight glow.", unique: true, requires: "light2" },
-  { id: "feeder", kind: "gear", name: "Auto Feeder Lv 1", price: 1500, blurb: "Feeds on a timer you set: a pinch for every 3 hungry fish, and you pick the food: flakes or treat pellets. Uses your stock.", unique: true, minTank: "small" },
+  { id: "feeder", kind: "gear", name: "Auto Feeder Lv 1", price: 1500, blurb: "Feeds on a timer you set: a pinch for every 3 hungry fish, and you pick the food: flakes or pellets. Uses your stock.", unique: true, minTank: "small" },
   { id: "feeder2", kind: "gear", name: "Auto Feeder Lv 2", price: 2000, blurb: "Adds portion control: choose how many pinches it drops each time.", unique: true, requires: "feeder", minTank: "small" },
-  { id: "feeder3", kind: "gear", name: "Auto Feeder Lv 3", price: 3000, blurb: "Adds a hunger sensor: when a fish begs at the top of the tank, it dispenses food straight away.", unique: true, requires: "feeder2", minTank: "small" },
+  { id: "feeder3", kind: "gear", name: "Auto Feeder Lv 3", price: 3000, blurb: "Adds a hunger sensor: when a fish begs at the top of the tank, it dispenses food right away.", unique: true, requires: "feeder2", minTank: "small" },
   { id: "lid", kind: "gear", name: "Tank Lid", price: 600, blurb: "Keeps snails from climbing out and holds the heat in. Tap the top of the tank to put it on or take it off. Off lets you look in from the side and top.", unique: true, minTank: "small" },
   { id: "tankS", kind: "gear", name: "Small Tank · 15 gal", price: 2500, blurb: "Moves the Bowl you're looking at into a proper 15 gallon tank: 15 pets, 8 plants and decor, and room for schooling fish, a lid and the bigger gear. Your pets and gear come along.", unique: true },
   { id: "tankM", kind: "gear", name: "Medium Tank · 40 gal", price: 7500, blurb: "A 40 gallon tank: 30 pets, 16 plants and decor, and room for turtles, axolotls and angelfish. Your pets and gear come along. Needs the Small Tank.", unique: true, requires: "tankS" },
@@ -104,8 +104,8 @@ export const CATALOG: CatalogItem[] = [
   { id: "filter2", kind: "gear", name: "Filter Lv 2", price: 1000, blurb: "Cleaner water, room for more fish.", unique: true, requires: "filter1", minTank: "small" },
   { id: "filter3", kind: "gear", name: "Filter Lv 3", price: 2000, blurb: "Best filter. Even more room.", unique: true, requires: "filter2", minTank: "medium" },
   { id: "tankExtra", kind: "gear", name: "Extra Tank", price: 1000, blurb: "A new 5 gallon Bowl with its own pets, gear and look, ready to grow with the tank upgrades. Switch tanks from My Tanks, the button under the clock.", extraTank: true },
-  { id: "flakes", kind: "food", name: "Flake Food ×25", price: 150, blurb: "Floats, then drifts down slowly.", food: { type: "flake", amount: 25 } },
-  { id: "pellets", kind: "food", name: "Treat Pellets ×10", price: 250, blurb: "Sinks fast. Extra filling + happy!", food: { type: "pellet", amount: 10 } },
+  { id: "flakes", kind: "food", name: "Flakes ×25", price: 150, blurb: "Floats, then drifts down slowly.", food: { type: "flake", amount: 25 } },
+  { id: "pellets", kind: "food", name: "Pellets ×10", price: 250, blurb: "Sinks fast. Extra filling + happy!", food: { type: "pellet", amount: 10 } },
   { id: "medicine", kind: "care", name: "Fish Medicine ×2", price: 400, blurb: "Cures a sick fish. Treat from Tank → Pets.", care: { type: "medicine", amount: 2 } },
   { id: "conditioner", kind: "care", name: "Water Conditioner ×3", price: 300, blurb: "A quick fix for dirty water: +20% clean and slower dirt for 3 minutes. Use it in Tank → Water.", care: { type: "conditioner", amount: 3 } },
 ];

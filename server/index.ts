@@ -149,7 +149,7 @@ function cleanName(v: unknown): string {
   return name;
 }
 
-/** a pet as the game saves it; the receiving game sanitises it again before it is used */
+/** a pet as the game saves it; the receiving game sanitizes it again before it is used */
 function cleanPet(v: unknown): Record<string, unknown> {
   if (!isObj(v)) throw new HttpError(400, "Bad pet");
   if (typeof v.species !== "string" || !/^[a-zA-Z][a-zA-Z0-9]{0,30}$/.test(v.species)) throw new HttpError(400, "Bad pet");
@@ -246,7 +246,7 @@ route("POST", "/api/transfer/claim", async (req) => {
   const code = typeof raw === "string" ? raw.toUpperCase().replace(/[^A-Z0-9]/g, "") : "";
   if (code.length !== CODE_LENGTH) throw new HttpError(400, "Codes have 6 letters and numbers");
   const [row] = await sql`delete from transfers where code = ${code} returning data, expires_at`;
-  if (!row || new Date(row.expires_at).getTime() < Date.now()) throw new HttpError(404, "That code isn't valid any more");
+  if (!row || new Date(row.expires_at).getTime() < Date.now()) throw new HttpError(404, "That code isn't valid anymore");
   return { data: row.data };
 });
 
@@ -489,7 +489,7 @@ route("POST", "/api/offers", async (req) => {
   if (kind === "trade") {
     if (!Number.isInteger(b.wantId)) throw new HttpError(400, "Pick a pet to trade for");
     const f = findPet(to.tanks, b.wantId);
-    if (!f) throw new HttpError(409, "That pet isn't in their tanks any more");
+    if (!f) throw new HttpError(409, "That pet isn't in their tanks anymore");
     wantId = b.wantId;
     want = preview(f);
   }
@@ -517,7 +517,7 @@ route("POST", "/api/offers/:id/accept", async (req, params) => {
   const o = await loadOffer(id, me.id);
   if (o.to_id !== me.id) throw new HttpError(403, "Not your offer to accept");
   if (o.status === "accepted") return { offer: offerOut(o, me.id) }; // a retry
-  if (o.status !== "pending") throw new HttpError(409, `This offer was ${o.status}`);
+  if (o.status !== "pending") throw new HttpError(409, `This offer was ${o.status === "cancelled" ? "canceled" : o.status}`);
   if (o.kind === "sale" && b.sales !== true) throw new HttpError(409, "Update the game to buy pets");
   let wantPet: string | null = null;
   if (o.kind === "trade") {

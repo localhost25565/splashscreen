@@ -217,7 +217,7 @@ const CRAY: Record<string, CrayColor> = {
   blue: { body: 0x3f72c0, top: 0x26498c, belly: 0x95b6e4, claw: 0x5a8ad0, mark: 0x142a5c },
 };
 
-// Unlike the shrimp (tall, narrow, curled tail, thin legs), the crayfish is a low, flat, armoured
+// Unlike the shrimp (tall, narrow, curled tail, thin legs), the crayfish is a low, flat, armored
 // tank: a broad cylinder of a carapace with a neck groove, a straight flat tail with side plates and
 // a wide fan, chunky claws held forward, sturdy splayed legs and thick antennae.
 export function buildCrayfish(variant: string): CritterParts {
@@ -314,7 +314,7 @@ export function buildCrayfish(variant: string): CritterParts {
   );
   body.push(blob([0, 0.08, 0.18], [0.09, 0.035, 0.24], C.belly, [0, 0, 0], [12, 7])); // chest plate
 
-  // walking legs: four sturdy pairs splayed out to the sides, the back ones angled backwards
+  // walking legs: four sturdy pairs splayed out to the sides, the back ones angled backward
   const legs: BufferGeometry[] = [];
   const legPaint: Paint = (_x, y, _z, o) => lerpColor(C.claw, C.belly, (y + 0.5) * 0.6, o);
   [0.34, 0.24, 0.14, 0.04].forEach((z, i) => {

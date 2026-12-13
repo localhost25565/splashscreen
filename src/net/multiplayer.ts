@@ -320,7 +320,7 @@ export class Multiplayer {
     this.store();
     this.setOnline(true);
     this.onChange();
-    this.kick(200); // upload the tanks straight away
+    this.kick(200); // upload the tanks right away
   }
 
   /** keep a name to register once the server can be reached */
@@ -472,7 +472,7 @@ export class Multiplayer {
 
   /**
    * The server lists every offer of yours it hasn't seen you settle, so a pet waiting at the post office whose offer
-   * isn't in that list any more was lost with the server's database (or your old sign-up): it swims back home.
+   * isn't in that list anymore was lost with the server's database (or your old sign-up): it swims back home.
    * (Only well after sending, so a list fetched while the offer was being sent can't bring a pet back by mistake.)
    */
   private rescueLost() {
@@ -519,7 +519,7 @@ export class Multiplayer {
    *  - accepted there: the payment stays, and the pet arrives (applyAll, `got:`);
    *  - still waiting there: the accept got no answer and may only have been slow, so it is sent again. The server
    *    answers a repeat the same way, so either it goes through now or it gets a clear "no". (Refunding here instead
-   *    would let a slow first request land afterwards: the pet would then arrive with its price already given back.)
+   *    would let a slow first request land afterward: the pet would then arrive with its price already given back.)
    *  - not there (withdrawn, declined or expired, which takes it off your list), or a clear "no" to the repeat: the
    *    money comes back.
    * An accept that again gets no answer leaves the money set aside until a later list.
@@ -592,7 +592,7 @@ export class Multiplayer {
       if (o.mine === "from") {
         if (!this.has("sent:" + o.id)) {
           const pet = this.host.takePet(o.pet);
-          // (not in this save any more: it died, moved on, or this copy of the game never had it. Nothing waits at the
+          // (not in this save anymore: it died, moved on, or this copy of the game never had it. Nothing waits at the
           // post office for it then, and a declined offer must not bring it back to life)
           if (pet) this.host.outbox().push({ id: o.id, pet, at: Date.now() });
           else this.mark("gone:" + o.id);
@@ -685,7 +685,7 @@ export class Multiplayer {
   async send(to: { id: string; name: string }, mine: PetRef, want?: PetRef, price?: number): Promise<string | null> {
     if (!this.profile) return "Pick a player name first";
     const pet = this.host.findPet(mine);
-    if (!pet) return `${mine.name} isn't in your tanks any more`;
+    if (!pet) return `${mine.name} isn't in your tanks anymore`;
     const kind = want ? "trade" : price ? "sale" : "gift";
     try {
       const r = await api<{ offer: Offer }>("POST", "/offers", { body: { id: uuid(), to: to.id, kind, pet, wantId: want?.id, price: kind === "sale" ? price : undefined }, token: this.profile.token });
@@ -705,7 +705,7 @@ export class Multiplayer {
     let pet: FishSave | null = null;
     if (o.kind === "trade") {
       pet = o.want && o.wantId !== null ? this.host.findPet({ ...o.want, id: o.wantId }) : null;
-      if (!pet) return `${o.want?.name ?? "That pet"} isn't in your tanks any more, so this trade can't happen. Decline it instead.`;
+      if (!pet) return `${o.want?.name ?? "That pet"} isn't in your tanks anymore, so this trade can't happen. Decline it instead.`;
     } else if (!this.host.hasRoom()) return "All your tanks are full. Make some room first.";
     const price = o.kind === "sale" ? Math.max(0, Math.round(o.price ?? 0)) : 0;
     // (a Buy tapped again while its price is still set aside from the first tap costs nothing more)

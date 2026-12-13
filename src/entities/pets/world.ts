@@ -10,11 +10,11 @@ export interface Obstacle {
   h: number;
   /** low enough for snails and shrimp to climb onto (they walk over it instead of round it) */
   walk?: boolean;
-  /** hollow decor: the room inside (world centre, radius, height) and its doorway (direction, half-width, height) */
+  /** hollow decor: the room inside (world center, radius, height) and its doorway (direction, half-width, height) */
   hollow?: { x: number; z: number; r: number; h: number; dx: number; dz: number; w: number; dh: number };
 }
 
-/** In the doorway channel of a hollow obstacle: the strip running from the room's centre out through its door. */
+/** In the doorway channel of a hollow obstacle: the strip running from the room's center out through its door. */
 export function inDoorway(o: Obstacle, x: number, z: number, y: number, pr: number) {
   const h = o.hollow;
   if (!h) return false;

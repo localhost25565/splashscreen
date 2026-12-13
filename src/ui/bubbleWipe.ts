@@ -181,7 +181,7 @@ export class Wipe {
     g.addColorStop(1, "rgba(22,98,122,1)");
     ctx.save();
     ctx.globalAlpha = alpha;
-    // a soft surface line, then the full colour below it
+    // a soft surface line, then the full color below it
     ctx.fillStyle = g;
     ctx.fillRect(0, top, w, h * 0.12 + 1);
     const body = ctx.createLinearGradient(0, top, 0, h);
@@ -198,7 +198,7 @@ export class Wipe {
     const ctx = this.ctx;
     ctx.save();
     ctx.globalAlpha = alpha;
-    // body: clear centre, a tinted, brighter edge (the fresnel look)
+    // body: clear center, a tinted, brighter edge (the fresnel look)
     const body = ctx.createRadialGradient(x, y, r * 0.15, x, y, r);
     body.addColorStop(0, "rgba(150,225,245,0.10)");
     body.addColorStop(0.7, "rgba(120,210,238,0.18)");
@@ -342,7 +342,7 @@ export function bubbleHandoff() {
     if (w instanceof Wipe && !reduced()) {
       sessionStorage.setItem(SEED_KEY, String(w.seed));
       sessionStorage.setItem(SNAP_KEY, w.canvas.toDataURL("image/jpeg", 0.85));
-    } else sessionStorage.setItem(SNAP_KEY, "color"); // reduced motion: a plain fade colour
+    } else sessionStorage.setItem(SNAP_KEY, "color"); // reduced motion: a plain fade color
   } catch {
     /* storage full or private mode: the next page just starts its own bubbles */
   }

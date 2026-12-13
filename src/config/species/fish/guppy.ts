@@ -1,4 +1,4 @@
-// Fancy guppy: species data and the guppy designer (caudal fin shape + colour pattern + colour).
+// Fancy guppy: species data and the guppy designer (caudal fin shape + color pattern + color).
 // Variant ids look like "delta-solid-red" or "lyre-cobra-blue".
 import type { LookCodec, SpeciesDef } from "../types";
 import { pickOne, pickWeighted } from "../util";

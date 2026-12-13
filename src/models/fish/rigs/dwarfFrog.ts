@@ -17,7 +17,7 @@ import type { FishUniforms } from "../swimMaterial";
 const EYE = 0x1a1a14;
 const sm = MathUtils.smoothstep;
 
-/** Colour by body region: dorsal back, tan/brown/gray sides, head, arms & legs, pale webbed feet, dark spots */
+/** Color by body region: dorsal back, tan/brown/gray sides, head, arms & legs, pale webbed feet, dark spots */
 interface Palette {
   back: number;
   side: number;
@@ -96,8 +96,8 @@ function fold(p: number) {
 }
 
 /**
- * One length of a limb with rounded ends. Neighbouring lengths share the same radius where they meet, so a bent knee
- * or elbow stays one smooth shape. `root` is the colour at the `a` end, to melt it into the body.
+ * One length of a limb with rounded ends. Neighboring lengths share the same radius where they meet, so a bent knee
+ * or elbow stays one smooth shape. `root` is the color at the `a` end, to melt it into the body.
  */
 function capsule(a: V3, b: V3, r0: number, r1: number, color: number, root = color) {
   const [side, cap] = tube([a, b], r0, r1, (_x, y, _z, o) => o.setHex(root).lerp(tmpColor.setHex(color), sm(y, -0.5, 0.2)), 8);
@@ -114,7 +114,7 @@ export function buildDwarfFrog(seed?: number, variant?: string): FishModel {
   const body = new Group();
   root.add(body);
 
-  // ---- torso + head, coloured by region: back, sides, head, belly, with the pattern's spots / patches on top
+  // ---- torso + head, colored by region: back, sides, head, belly, with the pattern's spots / patches on top
   const torso = paint(
     bodyGeometry(P, 64, 32),
     (x, y, z, o) => {

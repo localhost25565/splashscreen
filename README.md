@@ -11,12 +11,12 @@ The tank has a day/night cycle (6 minutes each); at night pets rest among the pl
 (snails pull into their shells). You start with one
 random fish (a betta or a guppy) in an empty round 5 gal Bowl, with no filter (the Lv 1 filter is your first gear to buy). Lose every fish and can't afford another, and it's game over.
 
-**Everything about the game is in the [wiki](wiki/README.md)**: how to play, the simulation, species behaviour,
+**Everything about the game is in the [wiki](wiki/README.md)**: how to play, the simulation, species behavior,
 the shop, the code layout and the roadmap.
 
 ## Art style
 
-**Stylized 3D with vertex colors**, modelled in code with Three.js (procedural modelling). Pets are **smooth-shaded**:
+**Stylized 3D with vertex colors**, modeled in code with Three.js (procedural modeling). Pets are **smooth-shaded**:
 soft rounded bodies, spline-curved fins and gradients painted onto the vertices. Decor and gear mix hard-edged low-poly
 facets with smooth rounded parts. So when looking for references, try "stylized smooth-shaded fish" or "vertex color
 stylized aquarium" rather than plain "low poly", which mostly means the faceted, cut-gem look.
@@ -41,7 +41,7 @@ bun run server       # multiplayer server (needs DATABASE_URL; see wiki/multipla
   and it's cramped). Own up to four tanks (Extra Tank), switch between them in **My Tanks**, and remove an empty one
   there by typing its name ([wiki](wiki/supplies.md#more-tanks)).
 - Keyboard: `1`–`3` tools (press again to switch off), `S` shop, `Tab` the Tank panel, `Esc` closes panels or resumes a paused game.
-- Wallpaper mode: with the Look tool, hold the tank away from any fish. A ripple rolls across the screen, the HUD hides, the camera locks to the front view and the page goes full screen; you can still scrub. Hold again (or `Esc`) to leave. Swipe the bottom of the screen or press `A`/`D` for your other tanks, tap to knock on the glass, and the screen stays awake. Pets that need you (escaped, sick, hungry, dead) or bad water pulse as markers at the top centre: tap one to go fix it. iPhone Safari can't go full screen, so there it only hides the HUD (the installed app is full screen already).
+- Wallpaper mode: with the Look tool, hold the tank away from any fish. A ripple rolls across the screen, the HUD hides, the camera locks to the front view and the page goes full screen; you can still scrub. Hold again (or `Esc`) to leave. Swipe the bottom of the screen or press `A`/`D` for your other tanks, tap to knock on the glass, and the screen stays awake. Pets that need you (escaped, sick, hungry, dead) or bad water pulse as markers at the top center: tap one to go fix it. iPhone Safari can't go full screen, so there it only hides the HUD (the installed app is full screen already).
 - Picture-in-picture (desktop Chrome and Edge): press `P` and the tank floats in a small window above your other apps, still running. Click it to knock on the glass; `P`, `Esc` or the window's close button bring it back.
 - 3D fish cam: joystick on mobile (on the right with the left-handed option), `WASD` / arrows on desktop, `Space` to dash (hungry fish can't), `Esc` to exit. The HUD fades in during the swoop, thin fins fade softly edge-on, and the open-front tank looks out into the bedroom.
 - Hold the picture frame beside the tank to put your own picture in it (shrunk on your device and kept in your save; friends who visit your tank see it too).
@@ -49,8 +49,8 @@ bun run server       # multiplayer server (needs DATABASE_URL; see wiki/multipla
 
 ## Fish
 
-Betta, Fancy Guppy, Neon Tetra, Glow Tetra (six glow colours), Tiger Barb, Fancy Goldfish, Kuhli Loach, Silver Dollar, Bala Shark, African Dwarf Frog, the Musk Turtle (a bottom-walker that rarely leaves the water) and the rare Axolotl, Freshwater Angelfish, Silver Arowana, Black Arowana, Asian Arowana, Red Piranha and Flowerhorn (these sit on the store's Rare & Unique shelf), each with its own look, behaviour and needs (see the
-[species table](wiki/pets.md#species-behaviour-and-needs)). The kuhli loach is a shy, eel-like bottom dweller that wants
+Betta, Fancy Guppy, Neon Tetra, Glow Tetra (six glow colors), Tiger Barb, Fancy Goldfish, Kuhli Loach, Silver Dollar, Bala Shark, African Dwarf Frog, the Musk Turtle (a bottom-walker that rarely leaves the water) and the rare Axolotl, Freshwater Angelfish, Silver Arowana, Black Arowana, Asian Arowana, Red Piranha and Flowerhorn (these sit on the store's Rare & Unique shelf), each with its own look, behavior and needs (see the
+[species table](wiki/pets.md#species-behavior-and-needs)). The kuhli loach is a shy, eel-like bottom dweller that wants
 friends and plants to hide in. Water surface ripples and food (every flake and pellet has its own size and shade) are
 generated in code like everything else.
 
@@ -97,7 +97,7 @@ database), at `https://splashscreen-5tu0.onrender.com`; `netlify.toml` and the G
 ## Temporary code to remove
 
 **After Mar 1 2027, remove the GloFish → glow tetra rename.** Saves from before it hold the species `"glofish"` and
-colour ids like `"cosmic"`; `src/save.ts` maps them to `"glow"` and plain colours (`OLD_SPECIES`, `OLD_GLOW`,
+color ids like `"cosmic"`; `src/save.ts` maps them to `"glow"` and plain colors (`OLD_SPECIES`, `OLD_GLOW`,
 `renamed()` and their uses, marked `MIGRATION (remove after 2027-03-01)`). Once removed, any such fish still in an
 old save is dropped on load.
 
@@ -158,4 +158,4 @@ The adaptive resolution still lowers the pixel ratio if the frame rate dips, on 
 
 ### Auto graphics & haptics
 
-Graphics defaults to **Auto**: phones start on Low, everything else on High, and if High can't hold the frame rate even at the lowest resolution the game drops to Low and remembers it (picking Auto again resets that). **Haptics** (Settings) gives a short vibration on feeding, buying and earning; Android vibrates, iPhone (iOS 18+) gets a light system tick, and elsewhere the switch is greyed out. Settings also has **Reduce motion** (follows the device setting until changed) and, on touch screens, **Left-handed 3D controls**.
+Graphics defaults to **Auto**: phones start on Low, everything else on High, and if High can't hold the frame rate even at the lowest resolution the game drops to Low and remembers it (picking Auto again resets that). **Haptics** (Settings) gives a short vibration on feeding, buying and earning; Android vibrates, iPhone (iOS 18+) gets a light system tick, and elsewhere the switch is grayed out. Settings also has **Reduce motion** (follows the device setting until changed) and, on touch screens, **Left-handed 3D controls**.

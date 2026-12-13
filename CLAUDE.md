@@ -17,7 +17,7 @@ The same style is described for players and contributors in `README.md` (Art sty
 Follow this when adding or reshaping a pet. Each rule comes from a fault the owner spotted in an earlier model.
 
 **Start from the animal**
-- Work from photos (ask the owner for some, or search). Match silhouette first, then face, then pattern and colour.
+- Work from photos (ask the owner for some, or search). Match silhouette first, then face, then pattern and color.
 - Copy the features that identify the species (the musk turtle's face stripes, barbels, scutes and claws; where a
   snail's eyes sit).
 
@@ -32,7 +32,7 @@ Follow this when adding or reshaping a pet. Each rule comes from a fault the own
   caps its tip, so bury and cap the other end). Single-sided faces look see-through from behind.
 - Start a moving limb exactly on its pivot (shrimp and turtle legs): a root placed further in swings through the belly
   as the limb moves. Check from underneath through a whole walk and swim cycle.
-- Melt a limb's root into the body by blending its colour from the flank colour.
+- Melt a limb's root into the body by blending its color from the flank color.
 
 **Round and clean**
 - No flat facets or cut-gem outlines. `blob()`, `limb()` and `spiralShell()` already round things up; give hand-made

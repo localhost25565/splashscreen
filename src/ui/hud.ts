@@ -159,7 +159,7 @@ export class Hud {
     n.className = "toast";
     n.innerHTML = `<div class="toast-ic">${icon(ic)}</div><div class="toast-txt"><p></p></div>`;
     n.querySelector("p")!.textContent = msg;
-    // tint the icon tile with the icon's own colour
+    // tint the icon tile with the icon's own color
     const tone = /--tone:([^;"]+)/.exec(icon(ic))?.[1];
     if (tone) n.style.setProperty("--tone", tone);
     this.toasts.prepend(n);

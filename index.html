@@ -75,7 +75,7 @@
         <div id="hint" class="hint"></div>
         <div id="feedChooser" class="chooser hidden">
           <button data-food="flake" class="chip active"><i data-icon="flake"></i> Flakes <b id="flakeCount">0</b></button>
-          <button data-food="pellet" class="chip"><i data-icon="pellet"></i> Treats <b id="pelletCount">0</b></button>
+          <button data-food="pellet" class="chip"><i data-icon="pellet"></i> Pellets <b id="pelletCount">0</b></button>
         </div>
         <div id="rotateBar" class="chooser hidden">
           <button id="placeItem" class="chip" aria-label="Place"><i data-icon="check"></i> Place</button>
@@ -141,7 +141,7 @@
       </div>
 
       <!-- ===== panels ===== -->
-      <div id="tankPanel" class="sheet mid hidden">
+      <div id="tankPanel" class="sheet hidden">
         <div class="sheet-head"><h2>Tank <small id="tankName"></small></h2><button class="close" data-close="tankPanel" data-icon="close"></button></div>
         <div id="tankTabs"></div>
         <div id="gauges"></div>
@@ -164,7 +164,7 @@
         <div class="sheet-body" id="settingsBody"></div>
       </div>
 
-      <div id="shop" class="sheet tall hidden">
+      <div id="shop" class="sheet hidden">
         <div class="sheet-head"><h2>Supplies</h2><span class="pill small-money"><i data-icon="money"></i><b id="shopMoney">0.00</b></span><button class="close" data-close="shop" data-icon="close"></button></div>
         <div id="shopTabs" class="tabs"></div>
         <div class="sheet-body" id="shopGrid"></div>
@@ -181,6 +181,7 @@
       <div id="pipNote" class="hidden" role="button" tabindex="0"><div class="pill"><b>Your tank is in its own window</b><small>Press P or click here to bring it back</small></div></div>
       <div id="toasts"></div>
       <div id="wallAlerts"></div>
+      <div id="wallClock"><b id="wallTime"></b><span id="wallDate"></span></div>
       <div id="wallHint" class="pill" aria-live="polite">Hold the tank to leave wallpaper mode</div>
     </div>
     <script type="module" src="./src/main.ts"></script>

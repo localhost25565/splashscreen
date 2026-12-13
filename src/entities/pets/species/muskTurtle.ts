@@ -84,7 +84,7 @@ export class MuskTurtle extends Fish {
     this.basking = false;
     this.bPhase = 0;
     const r = Math.random();
-    // with a basking platform in the tank it is the favourite resting place: haul out and stay a good while
+    // with a basking platform in the tank it is the favorite resting place: haul out and stay a good while
     if (r < 0.4 && this.w && this.w.baskingSpot(this.pos, _spot, _path)) {
       this.basking = true;
       this.bPhase = 1;

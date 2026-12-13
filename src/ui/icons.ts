@@ -1,6 +1,6 @@
 // Hand-drawn SVG icon set (no emoji, no image files), soft duotone style to match the UI:
-// rounded 1.8px lines in one colour, with a pale tint of the same colour as fill. Icons use
-// `currentColor`: inside toolbar/tab/button contexts they take the label colour (see styles.css);
+// rounded 1.8px lines in one color, with a pale tint of the same color as fill. Icons use
+// `currentColor`: inside toolbar/tab/button contexts they take the label color (see styles.css);
 // elsewhere each icon has a default tone from the palette.
 // `icon(name)` returns inline SVG markup; `hydrateIcons()` fills every `<i data-icon="name">` placeholder.
 
@@ -150,7 +150,7 @@ export type IconName =
   | "sprout" | "decor" | "wrench" | "pill" | "flame" | "bulb" | "sun" | "moon" | "clock" | "snowflake" | "swirl" | "pencil" | "info" | "happy"
   | "worried" | "sick" | "warning" | "star" | "money" | "flower" | "pause" | "play" | "gear" | "rotateCw" | "rotateCcw" | "up" | "players" | "gift";
 
-/** inline SVG markup for an icon (coloured with its default tone unless the context overrides it) */
+/** inline SVG markup for an icon (colored with its default tone unless the context overrides it) */
 export function icon(name: IconName, cls = "") {
   const [tone, body] = ICONS[name];
   return `<svg class="ic${cls ? " " + cls : ""}" style="--tone:${TONE[tone]}" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
