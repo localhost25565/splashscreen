@@ -2,12 +2,14 @@
 // lower jaw juts out ahead of the snout) and two chin barbels.
 // - Silver arowana (Osteoglossum): slender and tapering, with very long dorsal and anal fins that run back into a
 //   small tail, and many rows of smaller scales.
+// - Black arowana (Osteoglossum ferreirai, the Rio Negro): the silver's body plan, but blue-grey with a dark back,
+//   faint orange-rimmed scales and dark fins edged with yellow-orange.
 // - Asian arowana (Scleropages; green, golden, super red): deeper, with five rows of huge coloured-rimmed scales,
 //   shorter fins set far back and a big rounded fan of a tail.
 import { MathUtils } from "three";
-import type { BufferGeometry } from "three";
+import type { BufferGeometry, Color } from "three";
 import { blob, tube } from "../../critters/kit";
-import type { FishDesign, P2 } from "../kit";
+import type { FinShade, FishDesign, P2 } from "../kit";
 import { fin, place, sample, tmpColor } from "../kit";
 
 const sm = MathUtils.smoothstep;
@@ -25,8 +27,11 @@ interface AroLook {
   fin0: number;
   fin1: number;
   tail: number;
+  /** a coloured band along the edges of the dorsal, anal and tail fins */
+  finEdge?: number;
 }
 const SILVER: AroLook = { id: "silver", body: 0xcbd5d8, sheen: 0xf4f8f8, back: 0x748a92, belly: 0xf0f4f3, rim: 0x8fa4aa, rimAmt: 0.3, fin0: 0xaebcbe, fin1: 0xe0e8e8, tail: 0xc9b0aa };
+const BLACK: AroLook = { id: "black", body: 0x56646f, sheen: 0x93a3ad, back: 0x161d26, belly: 0xc9d0d0, rim: 0xd0905c, rimAmt: 0.5, fin0: 0x262a32, fin1: 0x3c424c, tail: 0x2c3038, finEdge: 0xe8a032 };
 const ASIAN: Record<string, AroLook> = {
   green: { id: "green", body: 0xb6c7a8, sheen: 0xe6f0d0, back: 0x4f6a52, belly: 0xe4ecd8, rim: 0x5f8a4a, rimAmt: 0.55, fin0: 0x8aa488, fin1: 0xcfdcc4, tail: 0x9db08e },
   golden: { id: "golden", body: 0xd8bc6c, sheen: 0xfff0b4, back: 0x8f7230, belly: 0xf6e8b8, rim: 0xb88a22, rimAmt: 0.65, fin0: 0xd6b45e, fin1: 0xf2e2a8, tail: 0xd9a64a },
@@ -83,16 +88,22 @@ const ASIAN_FORM: AroForm = {
   tail: [0.17, -0.8],
 };
 
-export function arowanaDesign(species: "arowana" | "asianArowana", variant?: string): FishDesign {
+export function arowanaDesign(species: "arowana" | "asianArowana" | "blackArowana", variant?: string): FishDesign {
   const asian = species === "asianArowana";
-  const L = asian ? ASIAN[variant ?? "green"] ?? ASIAN.green : SILVER;
+  const L = asian ? ASIAN[variant ?? "green"] ?? ASIAN.green : species === "blackArowana" ? BLACK : SILVER;
   const F = asian ? ASIAN_FORM : SILVER_FORM;
   const PROFILE = F.profile;
   const CLEAR0 = L.fin0, CLEAR1 = L.fin1;
+  // dark fins that brighten to a yellow-orange band along the edge (black arowana)
+  const edge = L.finEdge;
+  const edged: FinShade | undefined = edge === undefined ? undefined : Object.assign(
+    (_y: number, _z: number, u: number, _a: number, o: Color) => { o.setHex(CLEAR0).lerp(tmpColor.setHex(CLEAR1), u).lerp(tmpColor.setHex(edge), sm(u, 0.72, 0.9)); },
+    { rings: 8 },
+  );
   return {
     id: species,
     key: `${species}-${L.id}`,
-    shine: L.id === "silver" ? 0.8 : 0.55,
+    shine: L.id === "silver" ? 0.8 : L.id === "black" ? 0.6 : 0.55,
     palette: { body: [L.body, L.sheen], fin: [CLEAR0, CLEAR1] },
     profile: PROFILE,
     bodyRes: [110, 20],
@@ -126,14 +137,14 @@ export function arowanaDesign(species: "arowana" | "asianArowana", variant?: str
       const [th, tl] = F.tail;
       const tailFin = tail(
         [[0.03, tz - 0.01], [th * 0.67, -0.54], [th, -0.62], [th * 0.75, tl + 0.03], [0.0, tl], [-th * 0.75, tl + 0.03], [-th, -0.62], [-th * 0.67, -0.54], [-0.03, tz - 0.01]],
-        L.tail, CLEAR1,
+        L.tail, CLEAR1, edged,
       );
       // dorsal, far back, rising to a rounded lobe near the tail (long on the silver, shorter on the Asian)
       const [d0, dk] = F.dorsal;
       const dt = (u: number) => 0.08 + (u - 0.08) * (d0 - 0.08) / 0.32; // the silver's fin stations, squeezed back to start at d0
       const dr: P2 = [top(dt(0.3)) - 0.03, z(dt(0.3))];
       const dorsal = place(
-        fin(dr, [[top(d0) - 0.01, z(d0)], [top(dt(0.36)) + 0.04 * dk, z(dt(0.37))], [top(dt(0.28)) + 0.08 * dk, z(dt(0.28))], [top(dt(0.18)) + 0.09 * dk, z(dt(0.18))], [top(0.1) + 0.04 * dk, z(0.1)], [top(0.08) - 0.01, z(0.12)]], CLEAR0, CLEAR1, 28),
+        fin(dr, [[top(d0) - 0.01, z(d0)], [top(dt(0.36)) + 0.04 * dk, z(dt(0.37))], [top(dt(0.28)) + 0.08 * dk, z(dt(0.28))], [top(dt(0.18)) + 0.09 * dk, z(dt(0.18))], [top(0.1) + 0.04 * dk, z(0.1)], [top(0.08) - 0.01, z(0.12)]], CLEAR0, CLEAR1, 28, 0.85, edged),
         dr,
         DX,
       );
@@ -142,7 +153,7 @@ export function arowanaDesign(species: "arowana" | "asianArowana", variant?: str
       const at = (u: number) => 0.1 + (u - 0.1) * (a0 - 0.1) / 0.54;
       const ar: P2 = [bot(at(0.36)) + 0.03, z(at(0.36))];
       const anal = place(
-        fin(ar, [[bot(a0) + 0.01, z(a0)], [bot(at(0.58)) - 0.05 * ak, z(at(0.56))], [bot(at(0.44)) - 0.08 * ak, z(at(0.42))], [bot(at(0.28)) - 0.09 * ak, z(at(0.26))], [bot(0.14) - 0.05 * ak, z(0.13)], [bot(0.1) + 0.01, z(0.14)]], CLEAR0, CLEAR1, 40),
+        fin(ar, [[bot(a0) + 0.01, z(a0)], [bot(at(0.58)) - 0.05 * ak, z(at(0.56))], [bot(at(0.44)) - 0.08 * ak, z(at(0.42))], [bot(at(0.28)) - 0.09 * ak, z(at(0.26))], [bot(0.14) - 0.05 * ak, z(0.13)], [bot(0.1) + 0.01, z(0.14)]], CLEAR0, CLEAR1, 40, 0.85, edged),
         ar,
         -DX,
       );

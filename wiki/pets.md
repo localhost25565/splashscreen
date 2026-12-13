@@ -27,6 +27,7 @@ Each fish has **hunger**, **happiness** and **health**.
 | Musk Turtle | *Sternotherus species* | $18 | 20–28 °C | 1.1 |
 | Freshwater Angelfish | *Pterophyllum scalare* | $18 (+) | 24–29 °C | 1.3 |
 | Silver Arowana | *Osteoglossum bicirrhosum* | $35 | 24–30 °C | 2.4 |
+| Black Arowana | *Osteoglossum ferreirai* | $50 | 24–30 °C | 2.2 |
 | Asian Arowana | *Scleropages formosus* | $45 (+) | 24–30 °C | 2.4 |
 | Red Piranha | *Pygocentrus nattereri* | $22 | 24–28 °C | 1.4 |
 | Flowerhorn | Cichlid hybrid | $30 (+) | 25–30 °C | 1.8 |
@@ -34,7 +35,7 @@ Each fish has **hunger**, **happiness** and **health**.
 
 **Sizes** are sensible rather than true to life (real goldfish and silver dollars would crowd these tanks), but they are
 calibrated together: a pet's on-screen length follows its real adult length on a compressed curve (gentler below the betta so the
-small fish stay small, stronger above it so the big ones fit a tank), anchored on the betta (`size` 0.9, about 6.5 cm). From the top: silver arowana 3.3 (the biggest pet, about 2.4× a goldfish's length), Asian arowana 3, axolotl 1.6, bala shark 1.45, flowerhorn 1.45, piranha 1.4, angelfish 1.4 (no longer than a goldfish, but its
+small fish stay small, stronger above it so the big ones fit a tank), anchored on the betta (`size` 0.9, about 6.5 cm). From the top: silver arowana 3.3 (the biggest pet, about 2.4× a goldfish's length), black arowana 3.1, Asian arowana 3, axolotl 1.6, bala shark 1.45, flowerhorn 1.45, piranha 1.4, angelfish 1.4 (no longer than a goldfish, but its
 fins make it the tallest), kuhli loach 1.53, silver dollar 1.35, musk turtle 1.3, goldfish 1.25, tiger barb and glow tetra 1.14, betta 0.9,
 dwarf frog 0.9, neon tetra 0.76 and guppy 0.75. (Sizes are per-model scale, so a fish with a long tail, like the goldfish or guppy, looks bigger than its number.) Shrimp run from 0.27 (crystal) to 0.72 (vampire),
 crabs and crayfish from 0.2 (pom pom) to 0.42 (panther), and snails from 0.2 (pond) to 0.4 (mystery). Each pet also varies 0.85–1.15× from its seed. The sizes are the `size` values in `SPECIES`.
@@ -58,7 +59,7 @@ pet is **cramped** (see [Tank sizes](supplies.md#tank-sizes-and-the-lid)).
 | 15 gal | 40 gal | tiger barb, fancy goldfish, kuhli loach, vampire shrimp, panther crab |
 | 40 gal | 40 gal | axolotl, musk turtle, freshwater angelfish |
 | 40 gal | 125 gal | silver dollar, red piranha, bala shark, flowerhorn |
-| 125 gal | 125 gal | silver arowana, Asian arowana |
+| 125 gal | 125 gal | silver arowana, black arowana, Asian arowana |
 
 ---
 
@@ -78,6 +79,7 @@ behaves differently when nothing urgent is going on.
 | **Silver Dollar** | Peaceful shoaler: swims in a school like the tetras, cruising the middle of the tank. Every 25–50 s it swims to a plant and nibbles it for about 6 seconds (leaf bits drift off, now and then it leaves a little waste, and about 1 bite in 25 chews the plant loose; tap it to replant, like a goldfish dig). | A school of 3 or more silver dollars, and an uncrowded tank. |
 | **Freshwater Angelfish** | Rare in the store (about 1 delivery in 2 brings one), sold on the Rare & Unique shelf. A tall, kite-shaped silver cichlid with black bars and long trailing fins. Six colours: Silver, Zebra (+$2), Gold (+$3), Blue (+$5), Marble (+$4) and the rare Koi (+$8). It glides slowly through the middle of the tank, never darting. | Warm water (24–29 °C), at least 2 plants to glide between and an uncrowded tank. Tiny fish (tetras, guppies, dwarf frogs) and small shrimp make poor tank mates: it stresses them. |
 | **Silver Arowana** | Rare in the store (about 3 deliveries in 10), sold on the Rare & Unique shelf. A long, tapering surface cruiser from South America with big silver scales, an upturned mouth, two chin barbels and very long dorsal and anal fins running back into a small tail. It patrols the top of the tank. | Plenty of room: it is unhappy once the tank passes 70% full. Fish up to a goldfish in size and small shrimp are stressed by it. |
+| **Black Arowana** | Rarer in the store (about 1 delivery in 5), sold on the Rare & Unique shelf. The silver arowana's close cousin from the Rio Negro, in the same genus and with the same long, tapering body and fins, a little smaller: steel blue-grey with a near-black back, faintly orange-rimmed scales and dark dorsal, anal and tail fins edged in yellow-orange. It patrols the top of the tank. | As the silver arowana: plenty of room (unhappy past 70% full); fish up to a goldfish in size and small shrimp are stressed by it. |
 | **Asian Arowana** | Rarer in the store (about 1 delivery in 5), sold on the Rare & Unique shelf. A different species and genus from the silver arowana: the Southeast Asian "dragon fish", deeper-bodied, with five rows of huge coloured-rimmed scales, shorter fins set far back and a big rounded tail. Comes in Green, Golden (+$15) and the rare Super Red (+$30). It patrols the top of the tank. | As the silver arowana: plenty of room (unhappy past 70% full); fish up to a goldfish in size and small shrimp are stressed by it. |
 | **Red Piranha** | Rare in the store (about 1 delivery in 3), sold on the Rare & Unique shelf. A deep, silver shoaler glittering with fine speckles, with a red belly, red eyes, a golden cheek and a heavy, jutting underbite lined with small, sharp teeth. Cruises the middle of the tank in a pack, faster than most. **A fin nipper**: now and then it picks a tank mate it stresses and chases it, biting once (4 health, 10 happiness). | A school of 4 or more piranhas, warm water (24–28 °C) and an uncrowded tank (unhappy past 80% full). Stresses every other fish except the arowanas (small, slow and long-finned ones most), and shrimp and snails a little. |
 | **Flowerhorn** | Rare in the store (about 3 deliveries in 10), sold on the Rare & Unique shelf. A bold, hump-headed cichlid hybrid with black flower-like blotches and blue-green spangles. Looks: Red Dragon, Golden (+$5) and the rare Pearl (+$12). **Territorial**: it chases and nips tank mates (4 health, 10 happiness a bite). | A roomy tank (unhappy past 65% full), warm water (25–30 °C) and no other flowerhorns. Stresses every other fish except the arowanas and piranha, and shrimp and snails a little. |
@@ -118,7 +120,7 @@ Each species has a "needs score" from 0 to 1. Unmet needs reduce happiness by up
 - **Red piranha:** drops to 0.35 if alone, 0.7 with 2 or 3 (it wants 4 or more), and falls as the tank gets crowded past 80% of capacity.
 - **Flowerhorn:** drops to 0.4 if there is another flowerhorn, and falls as the tank gets crowded past 65% of capacity.
 - **Bala shark:** drops to 0.35 if alone, 0.7 with only two (it wants 3 or more), and falls as the tank gets crowded past 80% of capacity.
-- **Silver and Asian arowana:** falls as the tank gets crowded past 70% of capacity.
+- **Silver, black and Asian arowana:** falls as the tank gets crowded past 70% of capacity.
 - **Crystal shrimp (red or black):** falls as cleanliness drops below 75% (up to −0.6).
 
 The score never goes below 0.2. A pet's current complaint shows as the amber line on its card in Tank → Pets, for
@@ -195,7 +197,7 @@ the pom pom crab waves its pom-poms high and often, the panther crab and the cra
   pet is unhappy. The rules: a **betta** stresses every other fish (guppies most) and small shrimp; **tiger barbs** stress
   slow and long-finned fish (axolotl, turtle, betta, guppy, goldfish, dwarf frog most; a gang under five is nastier); **goldfish,
   axolotl and musk turtle** make small shrimp nervous, and the turtle small snails; **angelfish** worry tiny fish (not bettas)
-  and small shrimp; an **arowana** (silver or Asian) stresses any smaller fish and small shrimp; **bala sharks** make tiny fish a little nervous;
+  and small shrimp; an **arowana** (silver, black or Asian) stresses any smaller fish and small shrimp; **bala sharks** make tiny fish a little nervous;
   a **flowerhorn** bullies every other fish (slow and long-finned ones most) except the arowanas and piranha, and unsettles
   shrimp and snails a little; **red piranhas** stress everything but the arowanas (small, slow and long-finned fish most;
   a pack under four is nastier); the **panther crab**, **pom pom crab** and **crayfish** worry the prey they hunt. A pet's
@@ -320,6 +322,6 @@ Six colours (`GLOW_COLORS` in `config/species/fish/glowTetra.ts`): red, blue, gr
 Two optional effects on a `FishDesign` (`models/fish/kit.ts`), done in the fish fragment shader (`models/fish/swimMaterial.ts`). Both read `fishFx`, a pair of shared uniforms that `main.ts` updates every frame: how brightly the Tank Light shines (0 to 1, after duckweed shade), how strongly it shines blue and the clock.
 
 - **`glow`** (glow tetras, 1): the body colour lights itself. A little shows all the time and much more under the Tank Light, with a slow pulse along the body. **Under blue light they fluoresce:** with Lv 3 Moonlight, or a blue or violet Lv 2 colour, the body gives off its own pure colour whatever the lamp's colour (a red fish burns red under blue). `blueLight()` in `systems/environment.ts` says how blue a colour is: teal counts a little, white and warm colours not at all.
-- **`shine`** (silver dollar 1, silver arowana 0.8, Asian arowana 0.55, neon tetra 0.55, silver and zebra angelfish 0.5, other angelfish 0.2): drifting, mirror-like glints and brighter edges that sweep along the flank. They show **only under the Tank Light** (no light, no shimmer).
+- **`shine`** (silver dollar 1, silver arowana 0.8, black arowana 0.6, Asian arowana 0.55, neon tetra 0.55, silver and zebra angelfish 0.5, other angelfish 0.2): drifting, mirror-like glints and brighter edges that sweep along the flank. They show **only under the Tank Light** (no light, no shimmer).
 
 **Glow tetras glow in the dark.** The night tint is a multiply layer over the whole 3D view, so a fish can't get brighter than it allows from inside the scene. Instead `systems/fishGlow.ts` (`FishGlow`) draws the living glow tetras a second time on their own (flat colours on black, camera layer 1) and lays that picture, blurred a little, above the tint with `mix-blend-mode: screen` (`.fish-glow` in `styles.css`), so each glow has the shape of its fish. Its strength is the night amount times how little the Tank Light is shining, so it fades away when a white light comes on (the shader glow takes over) and by day; under a blue light a fainter glow stays at night. It is hidden in the Pet Store.

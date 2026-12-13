@@ -6,7 +6,7 @@
 
 The Shop button opens the Pet Store: real tanks standing on wooden shelves, one tank per species, one shelf per section:
 **Fish** on top, **Invertebrates** (shrimp and snails) in the middle and **Rare & Unique** (the freshwater angelfish, the
-silver and Asian arowanas, the red piranha, the flowerhorn, the African dwarf frog, the axolotl and the musk turtle) at the bottom. A tag on the shelf edge under each tank names the pet in it, and the header shows which shelf you're on. A species' shelf comes
+silver, black and Asian arowanas, the red piranha, the flowerhorn, the African dwarf frog, the axolotl and the musk turtle) at the bottom. A tag on the shelf edge under each tank names the pet in it, and the header shows which shelf you're on. A species' shelf comes
 from `section` in its data file (default: fish for fish, invertebrates for shrimp, snails and crabs; `STORE_SECTIONS` in
 `config/store.ts` lists the shelves). It is open 8 AM to 8 PM in-game; when it is closed the Shop button shows a message instead.
 
@@ -21,7 +21,7 @@ from `section` in its data file (default: fish for fish, invertebrates for shrim
 - **Browse:** swipe left/right to move along a shelf and up/down to change shelf (or use the arrow keys). Pinch, scroll or `-` / `+` to switch between one tank and a block of four.
 - **Pick:** tap a fish. It swims up to the front glass and turns side-on, a soft glow ring marks the selected fish, and a card shows its look, scientific name,
   price and what it needs, with **Buy** or **Back**. What you see is exactly what you buy.
-- **Limited, random stock:** each tank holds a few fish. Rare species (`rare` in the data, the chance a delivery brings any: axolotl 1 in 4, silver arowana and flowerhorn 3 in 10, Asian arowana 1 in 5, red piranha about 1 in 3, musk turtle 4 in 10, angelfish 1 in 2, panther crab 7 in 10) often skip a delivery. Bettas arrive with a random tail, pattern, colour and band, guppies with a random tail, pattern and colour.
+- **Limited, random stock:** each tank holds a few fish. Rare species (`rare` in the data, the chance a delivery brings any: axolotl 1 in 4, silver arowana and flowerhorn 3 in 10, black and Asian arowanas 1 in 5, red piranha about 1 in 3, musk turtle 4 in 10, angelfish 1 in 2, panther crab 7 in 10) often skip a delivery. Bettas arrive with a random tail, pattern, colour and band, guppies with a random tail, pattern and colour.
   Rarer looks cost more (betta: Koi, Marble, Crowntail, clear band, Mustard Gas; guppy: Cobra, Mosaic, Double Sword, Lyre, Multicoloured).
 - **Deliveries:** every 8 minutes each unsold pet has a 40% chance of having "sold" while the truck was away; the
   rest stay and the tank is topped up. If every pet sold, there is a 20% chance the delivery brings none. Every tank

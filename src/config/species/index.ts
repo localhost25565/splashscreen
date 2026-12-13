@@ -24,6 +24,7 @@ import { silver } from "./fish/silverDollar";
 import { angel } from "./fish/angelfish";
 import { arowana } from "./fish/arowana";
 import { asianArowana } from "./fish/asianArowana";
+import { blackArowana } from "./fish/blackArowana";
 import { piranha } from "./fish/piranha";
 import { bala } from "./fish/balaShark";
 import { flowerhorn } from "./fish/flowerhorn";
@@ -46,7 +47,7 @@ import { pond } from "./snails/pond";
 
 /** Every species, in store / menu order. */
 export const SPECIES: Record<SpeciesId, SpeciesDef> = {
-  betta, guppy, tetra, glow: glowTetra, barb, goldfish, kuhli, dwarf, axolotl, musk: muskTurtle, silver, angel, arowana, asianArowana, piranha, bala, flowerhorn,
+  betta, guppy, tetra, glow: glowTetra, barb, goldfish, kuhli, dwarf, axolotl, musk: muskTurtle, silver, angel, arowana, blackArowana, asianArowana, piranha, bala, flowerhorn,
   // freshwater shrimp
   cherry, amano, bamboo, vampire, ghost, crystal,
   // snails

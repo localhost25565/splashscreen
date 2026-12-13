@@ -286,7 +286,7 @@ export function designFor(species: SpeciesId, variant?: string, seed?: number): 
   if (species === "glow") return glowTetraDesign(variant);
   if (species === "flowerhorn") return flowerhornDesign(variant);
   if (species === "angel") return angelDesign(variant);
-  if (species === "arowana" || species === "asianArowana") return arowanaDesign(species, variant);
+  if (species === "arowana" || species === "asianArowana" || species === "blackArowana") return arowanaDesign(species, variant);
   return FISH_DESIGNS[species]!;
 }
 
