@@ -69,8 +69,12 @@ export interface FishDesign {
   key?: string;
   palette: Palette;
   profile: Profile;
-  /** body mesh resolution [rings, radial] (more for painted patterns) */
-  bodyRes?: [number, number];
+  /**
+   * body mesh resolution [rings, radial, even] (more for painted patterns). Rings bunch up toward the nose and tail so
+   * the ends stay round; `even` 0..1 spreads them more evenly instead, for bands and marks painted on the mid body
+   * (default 0).
+   */
+  bodyRes?: [number, number] | [number, number, number];
   /** eye radius and ring color; `t` where along the body it sits (default 0.85), `y` how high, in body half-heights (default 0.28) */
   eye: { r: number; ring?: number; t?: number; y?: number };
   /** swim wave shape (default: k 3.6, front 0.2, amp 1, start 0.35 of the way back from the nose) */
@@ -103,15 +107,18 @@ export function sample(arr: number[], ts: number[], t: number) {
   return 0.5 * (2 * p1 + (-p0 + p2) * k + (2 * p0 - 5 * p1 + 4 * p2 - p3) * k2 + (-p0 + 3 * p1 - 3 * p2 + p3) * k3);
 }
 
-/** Lofted body along z with rounded ends. Indexed (smooth normals). */
-export function bodyGeometry(p: Profile, rings = 22, radial = 16) {
+/** Lofted body along z with rounded ends. Indexed (smooth normals). `even` 0..1: see FishDesign.bodyRes. */
+export function bodyGeometry(p: Profile, rings = 22, radial = 16, even = 0) {
   const pos: number[] = [];
   const idx: number[] = [];
   const half = p.len / 2;
   const yAt = (t: number) => (p.y ? sample(p.y, p.t, t) : 0);
-  // cosine ring spacing → more rings near the nose & tail so the ends stay round
+  // cosine ring spacing → more rings near the nose & tail so the ends stay round; `even` blends toward equal steps
   const ts: number[] = [];
-  for (let r = 0; r < rings; r++) ts.push(0.5 - 0.5 * Math.cos(((r + 0.5) / rings) * Math.PI));
+  for (let r = 0; r < rings; r++) {
+    const u = (r + 0.5) / rings;
+    ts.push(MathUtils.lerp(0.5 - 0.5 * Math.cos(u * Math.PI), u, even));
+  }
   pos.push(0, yAt(0), -half - 0.012);
   for (const t of ts) {
     // round the very ends: radius eases to 0 like an ellipsoid cap
@@ -139,7 +146,54 @@ export function bodyGeometry(p: Profile, rings = 22, radial = 16) {
   const g = new BufferGeometry();
   g.setAttribute("position", new Float32BufferAttribute(pos, 3));
   g.setIndex(idx);
+  g.userData.loft = { rings, radial };
   return g;
+}
+
+/**
+ * Re-split each quad of a painted bodyGeometry along the diagonal whose two corners match in color best, so a painted
+ * edge (a band, a mark) follows the diagonals instead of cutting across them. Vertex colors blend across triangles:
+ * a split that crosses an edge turns a smooth slanted edge into a saw-tooth, whichever way it slants. Free: same
+ * vertices, same triangle count. Needs the geometry's "color" attribute and runs before toNonIndexed().
+ */
+export function alignDiagonals(g: BufferGeometry) {
+  const { rings, radial } = g.userData.loft as { rings: number; radial: number };
+  const col = g.getAttribute("color") as BufferAttribute;
+  const idx = g.getIndex()!;
+  const d2 = (i: number, j: number) => {
+    const r = col.getX(i) - col.getX(j), gg = col.getY(i) - col.getY(j), b = col.getZ(i) - col.getZ(j);
+    return r * r + gg * gg + b * b;
+  };
+  let k = radial * 3; // past the tail fan
+  for (let r = 0; r < rings - 1; r++) {
+    const b0 = 1 + r * radial, b1 = 1 + (r + 1) * radial;
+    for (let a = 0; a < radial; a++, k += 6) {
+      const a2 = (a + 1) % radial;
+      const A = b0 + a, B = b0 + a2, C = b1 + a, D = b1 + a2;
+      // default split B–C: (A,B,C) (B,D,C); the other: A–D: (A,B,D) (A,D,C) — same winding
+      if (d2(A, D) + 1e-6 < d2(B, C)) {
+        idx.setX(k, A); idx.setX(k + 1, B); idx.setX(k + 2, D);
+        idx.setX(k + 3, A); idx.setX(k + 4, D); idx.setX(k + 5, C);
+      }
+    }
+  }
+  idx.needsUpdate = true;
+  return g;
+}
+
+/** Color a bodyGeometry per vertex (x, y, z → out), split its quads along the painted edges, shade it smooth. */
+export function paintLoft(g: BufferGeometry, fn: (x: number, y: number, z: number, out: Color) => void) {
+  const pos = g.getAttribute("position") as BufferAttribute;
+  const col = new Float32Array(pos.count * 3);
+  const c = new Color();
+  for (let i = 0; i < pos.count; i++) {
+    fn(pos.getX(i), pos.getY(i), pos.getZ(i), c);
+    col.set([c.r, c.g, c.b], i * 3);
+  }
+  g.setAttribute("color", new BufferAttribute(col, 3));
+  alignDiagonals(g);
+  g.computeVertexNormals();
+  return g.toNonIndexed();
 }
 
 /**

@@ -26,10 +26,11 @@ function bands(t: number, vy: number, snow: number): [number, number] {
   const c = [0.765 + 0.03 * (vy * vy) - 0.02 * vy, 0.47 + 0.08 * (1 - Math.abs(vy)), 0.09];
   const hw = [0.045, 0.05, 0.022].map((w) => w * (1 + snow * (1.2 + 0.9 * wob(vy, t))));
   let white = 0, rim = 0;
+  // edges a little wider than the body's ring spacing (bodyRes), so they paint as clean curves, not stair steps
   for (let i = 0; i < 3; i++) {
     const d = Math.abs(t - c[i]) - hw[i];
-    white = Math.max(white, 1 - sm(d, -0.006, 0.0));
-    rim = Math.max(rim, 1 - sm(Math.abs(d - 0.009), 0.004, 0.009));
+    white = Math.max(white, 1 - sm(d, -0.008, 0.002));
+    rim = Math.max(rim, 1 - sm(Math.abs(d - 0.01), 0.004, 0.011));
   }
   return [white, rim];
 }
@@ -58,7 +59,7 @@ export function clownDesign(variant?: string): FishDesign {
       w: [0.03, 0.05, 0.095, 0.115, 0.105, 0.08, 0.035],
       y: [0, 0, 0, 0, 0, -0.01, -0.02],
     },
-    bodyRes: [80, 30],
+    bodyRes: [120, 52, 0.6],
     eye: { r: 0.058, ring: 0xe8a040 },
     pectoral: { scale: 0.8, c0: look.fin, c1: look.id === "black" ? 0xe0601a : 0xf4902a },
     // a short, quick, waddling beat

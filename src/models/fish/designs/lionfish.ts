@@ -56,7 +56,7 @@ export const lionfish: FishDesign = {
   id: "lionfish",
   palette: { body: [CREAM, RED], fin: [CREAM, RED] },
   profile: PROFILE,
-  bodyRes: [90, 28],
+  bodyRes: [170, 40, 0.5],
   eye: { r: 0.05, ring: 0x9a3020, t: 0.86, y: 0.42 },
   pectoral: { scale: 0.45, c0: CREAM, c1: CLEAR },
   // a slow, gliding swimmer: the tail does little and the body stays fairly straight

@@ -25,16 +25,17 @@ function hash(i: number, j: number) {
   const s = Math.sin(i * 127.1 + j * 311.7) * 43758.5453;
   return s - Math.floor(s);
 }
-/** round dark spots on a jittered grid over the back and flanks */
+/** round dark spots on a jittered grid over the back and flanks (distances on the skin: angle × the body's half-width) */
 function spots(t: number, a: number) {
   const gi = t / 0.07, gj = a / 0.28;
   let best = 9;
   for (let di = -1; di <= 1; di++) for (let dj = -1; dj <= 1; dj++) {
     const i = Math.floor(gi) + di, j = Math.floor(gj) + dj;
     const cx = i + 0.2 + 0.6 * hash(i, j), cy = j + 0.2 + 0.6 * hash(j, i + 5);
-    best = Math.min(best, Math.hypot((gi - cx) * 0.07, (gj - cy) * 0.28 * 0.55));
+    best = Math.min(best, Math.hypot((gi - cx) * 0.07, (gj - cy) * 0.28 * 0.22));
   }
-  return 1 - sm(best, 0.012, 0.018);
+  // big enough, and soft enough at the rim, to paint round on the body's vertices
+  return 1 - sm(best, 0.012, 0.021);
 }
 
 function finShade(): FinShade {
@@ -47,7 +48,7 @@ export const porcupinePuffer: FishDesign = {
   id: "puffer",
   palette: { body: [TAN, SPOT], fin: [0xd8c8a0, 0xf0e8d0] },
   profile: PROFILE,
-  bodyRes: [70, 48],
+  bodyRes: [100, 80, 0.4],
   eye: { r: 0.085, ring: 0x5a6430, t: 0.84, y: 0.42 },
   pectoral: { scale: 1.1, c0: 0xd8c8a0, c1: 0xf4ecd8 },
   wave: { k: 3, front: 0.05, amp: 0.45, start: 0.15 },

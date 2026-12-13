@@ -33,7 +33,7 @@ export function bettaDesign(variant?: string, seed = 0): FishDesign {
       y: [0, 0, -0.01, -0.012, 0, 0.01, 0.02],
     },
     // marble & koi patches need a finer body mesh to stay crisp
-    bodyRes: look.pattern === "marble" || look.pattern === "koi" ? [84, 40] : [30, 20],
+    bodyRes: look.pattern === "marble" || look.pattern === "koi" ? [110, 52, 0.4] : [30, 20],
     eye: { r: 0.04 },
     pectoral: { scale: look.tail === "plakat" ? 1.15 : 1.05, shade: paint.fin },
     bodyColor: (spot, o) => paint.body(spot, o),

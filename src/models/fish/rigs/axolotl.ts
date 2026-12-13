@@ -1,15 +1,15 @@
-// Axolotl, proportioned after a reference model: a slightly flattened round head with small black dot eyes and a thin
-// smiling mouth; three thin, pointed leaf gills fanned back each side (pale at the root, colored at the tip); a slim
-// body with short stubby legs (the front pair right behind the head); and a long tadpole tail, over half the length,
-// a tall narrow blade tapering to a point along the belly line.
+// Axolotl, proportioned after a reference model: a slightly flattened round head with small dot eyes (black; pink on
+// albinos) and a thin smiling mouth; three thin, pointed leaf gills fanned back each side (pale at the root, colored at
+// the tip); a slim body with short stubby legs (the front pair right behind the head); and a long tadpole tail, over
+// half the length, a tall narrow blade tapering to a point along the belly line.
 // Body and tail are ONE smooth loft, so there is no seam: the tail swims by bending that mesh with a wave that
 // travels down it (see `animate`). Legs paddle when it potters about and tuck back along the body when it swims fast.
 import { BufferGeometry, Color, Float32BufferAttribute, Group, MathUtils, Mesh, MeshStandardMaterial, Quaternion, Vector3, type Object3D } from "three";
 import { SPECIES } from "#config";
-import { blob, combine, hash3, limb, type V3 } from "#models/critters/kit";
+import { blob, combine, limb, valueNoise, type V3 } from "#models/critters/kit";
 import { padBounds, paint } from "#models/geo";
 import type { FishModel } from "..";
-import { bodyGeometry, sample, type Profile } from "#models/fish/kit";
+import { bodyGeometry, paintLoft, sample, type Profile } from "#models/fish/kit";
 import { idleUniforms, rigModel } from "./kit";
 
 const sm = MathUtils.smoothstep;
@@ -27,12 +27,14 @@ interface Look {
   /** dark mottling on the back (0 none .. 1 strong) and its color */
   spots: number;
   spot: number;
+  /** eye color (default black); albinos have no dark pigment, so their eyes are pink */
+  eye?: number;
 }
 
 const LOOKS: Record<string, Look> = {
   wild: { body: 0x6b6444, belly: 0xa59c78, gill: 0x8a5a55, gillTip: 0xb86a66, spots: 0.75, spot: 0x2b2a1c },
   leucistic: { body: 0xffffff, belly: 0xffe9ec, gill: 0xffffff, gillTip: 0xf2677f, spots: 0, spot: 0 },
-  golden: { body: 0xf6d675, belly: 0xfff3c4, gill: 0xfff0dc, gillTip: 0xee8468, spots: 0.12, spot: 0xdcae4a },
+  golden: { body: 0xf6d675, belly: 0xfff3c4, gill: 0xfff0dc, gillTip: 0xee8468, spots: 0.12, spot: 0xdcae4a, eye: 0xc8506a },
   melanoid: { body: 0x23242c, belly: 0x383a46, gill: 0x4a3a52, gillTip: 0x7a5a80, spots: 0.2, spot: 0x121218 },
   copper: { body: 0xc07a50, belly: 0xe8b48c, gill: 0xf0c8a8, gillTip: 0xd45a44, spots: 0.5, spot: 0x7a4a2c },
 };
@@ -80,17 +82,13 @@ function trunkLoft(skin: (vy: number, x: number, y: number, z: number, o: Color)
   }
   const len = FRONT - BACK;
   const P: Profile = { len, t, h, w, y };
-  const g = bodyGeometry(P, 72, 24);
+  const g = bodyGeometry(P, 84, 32);
   g.translate(0, 0, (FRONT + BACK) / 2);
-  return paint(
-    g,
-    (x, yy, z, o) => {
-      const u = MathUtils.clamp((z - BACK) / len, 0, 1);
-      const hh = sample(P.h, P.t, u) || 0.01;
-      skin(MathUtils.clamp((yy - sample(P.y!, P.t, u)) / hh, -1, 1), x, yy, z, o);
-    },
-    true,
-  );
+  return paintLoft(g, (x, yy, z, o) => {
+    const u = MathUtils.clamp((z - BACK) / len, 0, 1);
+    const hh = sample(P.h, P.t, u) || 0.01;
+    skin(MathUtils.clamp((yy - sample(P.y!, P.t, u)) / hh, -1, 1), x, yy, z, o);
+  });
 }
 
 /**
@@ -223,8 +221,9 @@ export function buildAxolotl(seed?: number, variant?: string): FishModel {
   const skinAt = (vy: number, x: number, y: number, z: number, o: Color) => {
     o.setHex(L.body);
     if (L.spots > 0) {
-      const cell = hash3(Math.floor(x * 22 + 50), Math.floor(y * 22 + 50) + sd, Math.floor(z * 22 + 50));
-      o.lerp(_c.setHex(L.spot), sm(cell, 0.55, 0.8) * sm(vy, -0.2, 0.5) * L.spots);
+      // soft, irregular blotches (smooth noise in two sizes), not square cells
+      const n = 0.65 * valueNoise(x * 22, y * 22, z * 22, sd) + 0.35 * valueNoise(x * 47 + 3, y * 47, z * 47, sd + 5);
+      o.lerp(_c.setHex(L.spot), sm(n, 0.5, 0.66) * sm(vy, -0.2, 0.5) * L.spots);
     }
     o.lerp(_c.setHex(L.belly), sm(-vy, 0.0, 0.8) * 0.8);
   };
@@ -269,9 +268,9 @@ export function buildAxolotl(seed?: number, variant?: string): FishModel {
   }
   const ringOff = new Float64Array(ringZ.length), ringCos = new Float64Array(ringZ.length), ringSin = new Float64Array(ringZ.length);
 
-  // ---- eyes: small black dots on the sides of the head, set high and forward
+  // ---- eyes: small dots on the sides of the head, set high and forward (black, pink on albinos)
   for (const s of [1, -1] as const) {
-    face.push(blob(onHead(s * 0.8, 0.38, 0.5, 0.995), [0.009, 0.019, 0.019], 0x1c1c20, [0, 0, 0], [12, 10]));
+    face.push(blob(onHead(s * 0.8, 0.38, 0.5, 0.995), [0.009, 0.019, 0.019], L.eye ?? 0x1c1c20, [0, 0, 0], [12, 10]));
   }
 
   // ---- mouth: a thin dark line set into the face, curving up at the corners (flush, so it reads as a mouth)

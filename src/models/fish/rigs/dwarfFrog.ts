@@ -9,9 +9,8 @@ import { BufferGeometry, Group, MathUtils, Mesh, MeshStandardMaterial, Object3D 
 import { SPECIES } from "#config";
 import { blob, combine, hash3, limb, tube, type V3 } from "#models/critters/kit";
 import { Color } from "three";
-import { paint } from "#models/geo";
 import type { FishModel } from "..";
-import { bodyGeometry, sample, tmpColor, type Profile } from "#models/fish/kit";
+import { bodyGeometry, paintLoft, sample, tmpColor, type Profile } from "#models/fish/kit";
 import { idleUniforms, rigModel } from "./kit";
 
 const EYE = 0x1a1a14;
@@ -57,7 +56,8 @@ function spots(x: number, y: number, z: number, cell: number, density: number, r
   const cy = (iy + 0.25 + 0.5 * hash3(ix, iy + s + 2, iz)) * cell;
   const cz = (iz + 0.25 + 0.5 * hash3(ix, iy, iz + s + 3)) * cell;
   const r = radius * (0.6 + 0.8 * hash3(ix + s, iy + 4, iz + 5));
-  return 1 - sm(Math.hypot(x - cx, y - cy, z - cz), r * 0.55, r);
+  // a soft rim, wider than the body's vertex spacing, so the spots paint round instead of square
+  return 1 - sm(Math.hypot(x - cx, y - cy, z - cz), r * 0.3, r * 1.1);
 }
 
 function paletteFor(variant: string | undefined, seed: number) {
@@ -115,8 +115,9 @@ export function buildDwarfFrog(seed?: number, variant?: string): FishModel {
   root.add(body);
 
   // ---- torso + head, colored by region: back, sides, head, belly, with the pattern's spots / patches on top
-  const torso = paint(
-    bodyGeometry(P, 64, 32),
+  // dense enough for its small round spots, split along the painted edges (paintLoft) so they stay round
+  const torso = paintLoft(
+    bodyGeometry(P, 96, 64, 0.3),
     (x, y, z, o) => {
       const t = MathUtils.clamp((z + HALF) / P.len, 0, 1);
       const hh = sample(P.h, P.t, t) || 0.05;
@@ -149,7 +150,6 @@ export function buildDwarfFrog(seed?: number, variant?: string): FishModel {
       o.lerp(tmpColor.setHex(0xffffff), spots(x, y, z, 0.022, 0.5, 0.008, sd + 3) * 0.12);
       o.lerp(tmpColor.setHex(belly), bellyAt);
     },
-    true,
   );
   const head: BufferGeometry[] = [torso];
 

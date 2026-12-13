@@ -8,7 +8,7 @@ import { BASE_FISH_SCALE, SPECIES, normalizeVariant, sizeFromSeed, type SpeciesI
 import { padBounds, paint } from "#models/geo";
 import { betta, bettaDesign } from "./designs/betta";
 import { fancyGoldfish } from "./designs/fancyGoldfish";
-import { bodyGeometry, eye, fin, pectoral, sample, type FinKit, type FinShade, type FishDesign, type P2 } from "./kit";
+import { alignDiagonals, bodyGeometry, eye, fin, pectoral, sample, type FinKit, type FinShade, type FishDesign, type P2 } from "./kit";
 import { buildCritter } from "#models/critters";
 import { guppy, guppyDesign } from "./designs/guppy";
 import { silverDollar } from "./designs/silverDollar";
@@ -170,10 +170,11 @@ function buildGeometry(d: FishDesign): Built {
     const yc = p.y ? sample(p.y, p.t, t) : 0;
     d.bodyColor({ t, vy: MathUtils.clamp((y - yc) / hh, -1, 1), x, y, z }, o);
   };
-  const bodyGeo = bodyGeometry(p, ...(d.bodyRes ?? [22, 16]));
-  if (d.sculpt) {
-    // color from the unsculpted shape, then move the welded vertices and shade smooth, so the reshaped parts
-    // (a jutting jaw) stay one seamless surface with the body
+  const [rings, radial, even] = d.bodyRes ?? [22, 16];
+  const bodyGeo = bodyGeometry(p, rings, radial, even);
+  {
+    // color the welded loft, then (if the species reshapes it) move its vertices: colors come from the unsculpted
+    // shape and the reshaped parts (a jutting jaw) stay one seamless surface with the body
     const pos = bodyGeo.getAttribute("position") as BufferAttribute;
     const col = new Float32Array(pos.count * 3);
     const v = new Vector3(), c = new Color();
@@ -181,6 +182,7 @@ function buildGeometry(d: FishDesign): Built {
       v.fromBufferAttribute(pos, i);
       bodyColorAt(v.x, v.y, v.z, c);
       col.set([c.r, c.g, c.b], i * 3);
+      if (!d.sculpt) continue;
       const t = MathUtils.clamp((v.z + half) / p.len, 0, 1);
       const cap = t > 0.5 ? Math.min(1, Math.sqrt(Math.max(0, 1 - t) / 0.03)) : 1;
       const hh = sample(p.h, p.t, t) * cap;
@@ -189,10 +191,10 @@ function buildGeometry(d: FishDesign): Built {
       pos.setXYZ(i, v.x, v.y, v.z);
     }
     bodyGeo.setAttribute("color", new BufferAttribute(col, 3));
+    // split each quad along its painted edge, so bands and marks don't saw-tooth
+    alignDiagonals(bodyGeo);
     bodyGeo.computeVertexNormals();
     parts.push(bodyGeo.toNonIndexed());
-  } else {
-    parts.push(paint(bodyGeo, (x, y, z, o) => bodyColorAt(x, y, z, o), true));
   }
 
   // ---------- eyes ----------

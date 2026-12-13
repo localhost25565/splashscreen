@@ -15,7 +15,8 @@ const _blue = new Color();
 
 /** the stripe's half-width, in body half-heights: thin at the snout, broad at the tail */
 const stripeW = (t: number) => 0.14 + 0.36 * (1 - t);
-const skin = (t: number) => tmpColor.setHex(PALE).lerp(_blue.setHex(BLUE), sm(t, 0.75, 0.35));
+// blue at the back (t 0) shading to pale at the head (t 1); smoothstep needs its edges in rising order
+const skin = (t: number) => tmpColor.setHex(PALE).lerp(_blue.setHex(BLUE), 1 - sm(t, 0.35, 0.75));
 
 function finShade(): FinShade {
   const s: FinShade = (_y, _z, u, ang, out) => {

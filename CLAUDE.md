@@ -37,6 +37,10 @@ Follow this when adding or reshaping a pet. Each rule comes from a fault the own
 **Round and clean**
 - No flat facets or cut-gem outlines. `blob()`, `limb()` and `spiralShell()` already round things up; give hand-made
   lofts enough segments for crisp painted stripes (the turtle's head uses 150 × 90).
+- Painted edges must be at least as wide as the vertex spacing, or they saw-tooth. Paint lofts with `paintLoft()`
+  (fish designs get it automatically): it splits each quad along the painted edge. Bands on the mid body: spread the
+  rings with the third `bodyRes` value. Blotches and freckles: `valueNoise()`, never `hash3(Math.floor(…))`, which
+  paints square cells.
 - Keep small details small: thin stripes, faint freckles, tiny barbels. Large pale bits read as fangs or breaks.
 - Don't push triangle counts up without need: phones render a whole tank of these.
 

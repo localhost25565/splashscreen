@@ -134,14 +134,14 @@ function specFor(species: SpeciesId, variant: string): Spec {
       return {
         // a rounded dome: one big whorl and a tiny low spire
         shell: {
-          turns: 2.3, r0: 0.19, shrink: 0.3, tube0: 0.2, tubeShrink: 0.38, rise: 1.4, phase: 0.2, dir: 1, inside: look.inside, steps: 40, radial: 12,
+          turns: 2.3, r0: 0.19, shrink: 0.3, tube0: 0.2, tubeShrink: 0.38, rise: 1.4, phase: 0.2, dir: 1, inside: look.inside, steps: 80, radial: 12,
           paint: (k, phi, o) => {
             if (variant === "tiger") {
               // orange with thin dark zig-zag stripes running with the growth lines
               mix(smooth(Math.sin(k * 52 + Math.sin(phi * 3) * 1.4), 0.4, 0.75), o);
             } else {
-              // zebra: bold stripes across the whorl
-              mix(smooth(Math.sin(k * 36 + phi * 0.4), -0.1, 0.3), o);
+              // zebra: many thin dark stripes across the whorl, zig-zagging a little
+              mix(smooth(Math.sin(k * 100 + phi * 0.4 + Math.sin(phi * 3) * 0.9), 0.35, 0.7), o);
             }
           },
         },

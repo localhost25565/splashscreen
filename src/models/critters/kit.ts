@@ -20,8 +20,11 @@ const _up = new Vector3(0, 1, 0);
 const ROUND = 1.8;
 const around = (n: number, min: number) => Math.max(min, Math.round(n * ROUND));
 
+/** scratch for lerpColor's second color: its own, so it never aliases the `out` that colorize hands a paint (_c) */
+const _lerpB = new Color();
+
 export function lerpColor(a: number, b: number, t: number, out: Color) {
-  return out.setHex(a).lerp(_c.setHex(b), MathUtils.clamp(t, 0, 1));
+  return out.setHex(a).lerp(_lerpB.setHex(b), MathUtils.clamp(t, 0, 1));
 }
 
 function colorize(g: BufferGeometry, unit: ArrayLike<number>, paint: Paint) {
@@ -127,6 +130,19 @@ export function pair(make: (side: 1 | -1) => BufferGeometry | BufferGeometry[]) 
 export function hash3(x: number, y: number, z: number) {
   const h = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453;
   return h - Math.floor(h);
+}
+
+/**
+ * Smooth value noise in 0..1: hash3 blended across its unit cells, so thresholds give soft, rounded blotches and
+ * freckles. (hash3 of floor(position) alone paints square cells, which read as pixels on a smooth body.)
+ */
+export function valueNoise(x: number, y: number, z: number, seed = 0) {
+  const ix = Math.floor(x), iy = Math.floor(y), iz = Math.floor(z);
+  const fx = x - ix, fy = y - iy, fz = z - iz;
+  const u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy), w = fz * fz * (3 - 2 * fz);
+  const h = (a: number, b: number, c: number) => hash3(ix + a + seed, iy + b, iz + c);
+  const l = (a: number, b: number, t: number) => a + (b - a) * t;
+  return l(l(l(h(0, 0, 0), h(1, 0, 0), u), l(h(0, 1, 0), h(1, 1, 0), u), v), l(l(h(0, 0, 1), h(1, 0, 1), u), l(h(0, 1, 1), h(1, 1, 1), u), v), w);
 }
 
 // ------------------------------------------------------------------ spiral shells

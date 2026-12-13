@@ -7,7 +7,7 @@
 // ends). The fins are thin membranes on their own pivots, so they can flutter.
 import { BufferGeometry, CatmullRomCurve3, Color, Float32BufferAttribute, Group, MathUtils, Mesh, MeshStandardMaterial, DoubleSide, Vector3 } from "three";
 import { SPECIES } from "#config";
-import { blob, combine, hash3, type V3 } from "#models/critters/kit";
+import { blob, combine, valueNoise, type V3 } from "#models/critters/kit";
 import type { FishModel } from "..";
 import { fin, tmpColor, type P2 } from "#models/fish/kit";
 import { idleUniforms, rigModel } from "./kit";
@@ -43,7 +43,7 @@ const widthAt = (u: number) => depthAt(u) * MathUtils.lerp(1, 0.68, sm(u, 0.1, 0
  * A closed loft along the spine with an elliptical cross-section (width across, depth in the side plane), rounded to a
  * point at both ends. `paint(u, ang, p, out)`: u along the spine, ang around (0 = the animal's front / belly side).
  */
-function loft(paint: (u: number, ang: number, p: Vector3, out: Color) => void, rings = 140, sides = 28) {
+function loft(paint: (u: number, ang: number, p: Vector3, out: Color) => void, rings = 140, sides = 40) {
   const curve = new CatmullRomCurve3(SPINE.map((p) => new Vector3(...p)));
   const pos: number[] = [], col: number[] = [], idx: number[] = [];
   const P = new Vector3(), T = new Vector3(), N = new Vector3(), X = new Vector3(1, 0, 0), q = new Vector3(), c = new Color();
@@ -63,10 +63,14 @@ function loft(paint: (u: number, ang: number, p: Vector3, out: Color) => void, r
       col.push(c.r, c.g, c.b);
     }
   }
+  // split each quad along the diagonal whose corners match in color best, so freckles and grooves paint as soft
+  // shapes rather than saw-toothed ones (see alignDiagonals in ../kit)
+  const d2 = (p: number, q: number) => (col[p * 3] - col[q * 3]) ** 2 + (col[p * 3 + 1] - col[q * 3 + 1]) ** 2 + (col[p * 3 + 2] - col[q * 3 + 2]) ** 2;
   for (let i = 0; i < rings; i++) {
     for (let j = 0; j < sides; j++) {
       const a = i * sides + j, b = i * sides + ((j + 1) % sides);
-      idx.push(a, a + sides, b, b, a + sides, b + sides);
+      if (d2(a, b + sides) + 1e-6 < d2(b, a + sides)) idx.push(a, a + sides, b + sides, a, b + sides, b);
+      else idx.push(a, a + sides, b, b, a + sides, b + sides);
     }
   }
   const g = new BufferGeometry();
@@ -96,8 +100,8 @@ export function buildSeahorse(seed?: number, variant?: string): FishModel {
     const n = u < 0.3 ? 0 : 34 + 40 * sm(u, 0.55, 1);
     const groove = n ? 1 - sm(Math.abs(Math.sin(u * n * Math.PI)), 0.0, 0.35) : 0;
     o.lerp(tmpColor.setHex(look.ring), groove * 0.55);
-    // little freckles
-    o.lerp(tmpColor.setHex(look.fleck), sm(hash3(Math.floor(p.x * 90), Math.floor(p.y * 90) + sd, Math.floor(p.z * 90)), 0.93, 0.97) * 0.6);
+    // little freckles: the peaks of smooth noise, so each one is a small soft dot (hash cells painted square ones)
+    o.lerp(tmpColor.setHex(look.fleck), sm(valueNoise(p.x * 45, p.y * 45, p.z * 45, sd), 0.72, 0.82) * 0.6);
     o.lerp(tmpColor.setHex(0x1a1210), 1 - sm(u, 0.004, 0.012)); // the mouth
   });
   const parts: BufferGeometry[] = [geo];

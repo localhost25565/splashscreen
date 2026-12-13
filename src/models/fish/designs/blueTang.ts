@@ -42,7 +42,7 @@ export const blueTang: FishDesign = {
     w: [0.015, 0.025, 0.05, 0.062, 0.058, 0.042, 0.016],
     y: [0, 0, 0, 0, 0, -0.02, -0.04],
   },
-  bodyRes: [130, 56],
+  bodyRes: [120, 96, 0.4],
   eye: { r: 0.055, ring: 0x2050c0, t: 0.86, y: 0.32 },
   pectoral: { scale: 1.1, c0: 0xffd21c, c1: 0xfff0a0 },
   // tangs row with their pectorals; the body stays fairly stiff
