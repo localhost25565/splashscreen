@@ -49,7 +49,7 @@ bun run server       # multiplayer server (needs DATABASE_URL; see wiki/multipla
 
 ## Fish
 
-Betta, Fancy Guppy, Neon Tetra, GloFish Tetra (six glow colours), Tiger Barb, Fancy Goldfish, Kuhli Loach, Silver Dollar, Bala Shark, African Dwarf Frog, the Musk Turtle (a bottom-walker that rarely leaves the water) and the rare Axolotl, Freshwater Angelfish, Arowana, Red Piranha and Flowerhorn (these sit on the store's Rare & Unique shelf), each with its own look, behaviour and needs (see the
+Betta, Fancy Guppy, Neon Tetra, Glow Tetra (six glow colours), Tiger Barb, Fancy Goldfish, Kuhli Loach, Silver Dollar, Bala Shark, African Dwarf Frog, the Musk Turtle (a bottom-walker that rarely leaves the water) and the rare Axolotl, Freshwater Angelfish, Arowana, Red Piranha and Flowerhorn (these sit on the store's Rare & Unique shelf), each with its own look, behaviour and needs (see the
 [species table](wiki/pets.md#species-behaviour-and-needs)). The kuhli loach is a shy, eel-like bottom dweller that wants
 friends and plants to hide in. Water surface ripples and food (every flake and pellet has its own size and shade) are
 generated in code like everything else.
@@ -103,6 +103,11 @@ database), at `https://splashscreen-5tu0.onrender.com`; `netlify.toml` and the G
 `MP_SERVER_URL` (see [wiki](wiki/multiplayer.md#hosting-the-server-on-render)).
 
 ## Temporary code to remove
+
+**After Mar 1 2027, remove the GloFish → glow tetra rename.** Saves from before it hold the species `"glofish"` and
+colour ids like `"cosmic"`; `src/save.ts` maps them to `"glow"` and plain colours (`OLD_SPECIES`, `OLD_GLOW`,
+`renamed()` and their uses, marked `MIGRATION (remove after 2027-03-01)`). Once removed, any such fish still in an
+old save is dropped on load.
 
 **After Jan 1 2027, remove the Tiny Tank → Bowl migration.** When the Tiny Tank became the round 5 gal Bowl, saves
 from before then got a free 15 gal Small Tank for each Tiny Tank, once. By 2027 every active player has loaded the game

@@ -16,7 +16,7 @@ export interface Room {
   group: Group;
   /** the wall on the room's open side, with the door: only drawn while the camera is inside the room */
   povOnly: Group;
-  /** the ceiling and its light: drawn in the 3D views, even while the camera is still flying in from outside */
+  /** the ceiling and its light (always drawn) */
   overhead: Group;
   /** z of the room's far wall: a camera beyond it is outside the 3D room */
   frontZ: number;
@@ -484,7 +484,9 @@ export function createRoom(): Room {
   // The room's darkness itself is the night tint over the whole view (main.ts lightens and warms it while the lamp is on).
   // (Built after the pass above: none of this has faces to drop, and the sun, moon and clouds move.)
   const wcu = (WINDOW.u0 + WINDOW.u1) / 2, wcv = (WINDOW.v0 + WINDOW.v1) / 2, ww = WINDOW.u1 - WINDOW.u0, wh = WINDOW.v1 - WINDOW.v0;
-  const vw = ww + 14, vh = wh + 10, vz = -4, vy = wcv + 2; // big enough to fill the opening from anywhere in the room
+  // big enough to fill the opening from anywhere in the room, but no taller than the wall: seen from low down, the part
+  // above it showed over the top of the wall
+  const vw = ww + 14, vh = H - (WINDOW.v0 - 3), vz = -4, vy = (H + WINDOW.v0 - 3) / 2;
   const skyGeo = paint(new PlaneGeometry(vw, vh, 1, 6), col(0xffffff)).translate(wcu, vy, vz).applyMatrix4(WALLS.north.m);
   const skyCol = skyGeo.getAttribute("color") as BufferAttribute, skyPos = skyGeo.getAttribute("position") as BufferAttribute;
   const skyBottom = floorY + vy - vh / 2;

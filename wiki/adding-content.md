@@ -14,7 +14,7 @@ Pet                     stats, saving, model, swimming physics, death        (en
 ├─ Fish                 free-swimming AI                                      kind "fish"
 │   ├─ Betta            territory, gulping air at a bubble nest
 │   ├─ Guppy            darting, playing tag
-│   ├─ Tetra            startles when a fast fish swoops past (also used by GloFish)
+│   ├─ Tetra            startles when a fast fish swoops past (also used by glow tetras)
 │   ├─ SilverDollar     nibbles plants, startles
 │   ├─ Goldfish         pecks the gravel, eats duckweed
 │   ├─ DwarfFrog        kick-and-glide, nocturnal, sniffs the gravel, gulps air

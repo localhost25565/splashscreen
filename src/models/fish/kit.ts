@@ -83,7 +83,7 @@ export interface FishDesign {
    * from the unsculpted shape.
    */
   sculpt?(p: Vector3, t: number, ring: number): void;
-  /** fluorescent glow 0..1: the fish gives off its own light, faintly always and much more under the Tank Light (GloFish) */
+  /** fluorescent glow 0..1: the fish gives off its own light, faintly always and much more under the Tank Light (glow tetras) */
   glow?: number;
   /** shimmer 0..1: sparkling, mirror-like flashes that ripple along the body, brighter under the Tank Light (silver dollar, neon tetra) */
   shine?: number;

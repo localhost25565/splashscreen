@@ -1,6 +1,6 @@
 // Splashscreen: pet fish tank game. Bootstrap + main loop.
 import { Color, MathUtils, MeshBasicMaterial, Plane, Raycaster, Vector2, Vector3 } from "three";
-import { FISH_NAMES, HUNGER_PACE, maxPets, LIGHT_MOON, LIGHT_WHITE, maxItems, PAY, SPECIES, TANK, catalogById, type FoodType, type SpeciesId, GLOFISH_COLORS, mixedTank, normalizeVariant, petTitle, randomSeed, sizeFromSeed, TANK_SIZES, tankAtLeast, TANK_UPGRADES, MAX_TANKS, extraTankPrice } from "./config";
+import { FISH_NAMES, HUNGER_PACE, maxPets, LIGHT_MOON, LIGHT_WHITE, maxItems, PAY, SPECIES, TANK, catalogById, type FoodType, type SpeciesId, mixedTank, normalizeVariant, petTitle, randomSeed, sizeFromSeed, TANK_SIZES, tankAtLeast, TANK_UPGRADES, MAX_TANKS, extraTankPrice } from "./config";
 import { Critter, createPet, type Pet, type PetWorld } from "./entities/pets";
 import { CameraRig, BOOST } from "./controls/player";
 import { BEAM, castShadows, createStage, floorHeight, MURK_BROWN, MURK_GREEN, WATER_BROWN, WATER_CLEAN, WATER_DIRTY } from "./scene/stage";
@@ -9,7 +9,7 @@ import { FoodSystem, BubbleSystem, SiltSystem } from "./systems/particles";
 import { RippleSystem } from "./systems/ripples";
 import { CleaningSystem } from "./systems/cleaning";
 import { ShellSystem } from "./systems/shells";
-import { Environment, matShade } from "./systems/environment";
+import { Environment, matShade, blueLight } from "./systems/environment";
 import { ItemSystem } from "./systems/items";
 import { DAY_SECONDS, GAME_HOUR, NIGHT_SECONDS, NightTint, type TankOutline, clockInfo, gameHour, isRestTime, LAMP_DIM, isShopOpen, nextCheckinTime, nightAmount } from "./systems/daynight";
 import { TankFx } from "./scene/fx";
@@ -22,7 +22,7 @@ import { EVAP_MAX, EVAP_RATE, SG_RANGE, SG_TARGET, WATER_NAMES, WATER_TANK, item
 import { $, Hud, fitApp, fmtMoney, appSize, sizeFrom, watchViewport, type GaugeLevel } from "./ui/hud";
 import { TankPip, pipSupported } from "./ui/pip";
 import { PetStore } from "./store/petStore";
-import { GlowHalos } from "./systems/glowHalos";
+import { FishGlow, type Glower } from "./systems/fishGlow";
 import { fishFx } from "./models/fish/swimMaterial";
 import { backgroundById, substrateById } from "./scene/look";
 import { Panels, choicePopup, confirmPopup, type DebugHost } from "./ui/panels";
@@ -99,7 +99,7 @@ settingsBtn.addEventListener("click", () => {
 });
 // pause: freezes the whole simulation (fish, hunger, water, timers) until resumed
 const nightTint = new NightTint($("view"));
-const halos = new GlowHalos($("view"));
+const fishGlow = new FishGlow($("view"));
 let lastClock = "";
 const SUN = `<svg viewBox="0 0 24 24" fill="none" stroke="#f0a020" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.5" fill="#ffd84d"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></svg>`;
 const MOON = `<svg viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z" fill="#8fa3e8" stroke="#5a6bb8" stroke-width="1.5" stroke-linejoin="round"/></svg>`;
@@ -2687,7 +2687,7 @@ function updateWater() {
   stage.murk.material.color.copy(MURK_GREEN).lerp(MURK_BROWN, murkBrown);
   stage.fog.color.copy(_water);
   const b = rig.blend;
-  const frontDist = Math.max(stage.front.pos.z - TANK.d / 2, camera.position.distanceTo(stage.front.target) - TANK.d / 2); // zooming out moves the camera back: the fog must start behind the tank
+  const frontDist = rig.frontDist - TANK.d / 2; // the front camera's distance to the glass (zooming out moves it back: the fog must start behind the tank)
   const nearF = frontDist + 0.5, farF = frontDist + MathUtils.lerp(70, 7, dirt);
   const nearP = 0.3, farP = MathUtils.lerp(26, 5, dirt);
   stage.fog.near = MathUtils.lerp(nearF, nearP, b);
@@ -2723,9 +2723,7 @@ function updateWater() {
   const inRoom = camera.position.z < stage.roomFrontZ - 0.3;
   // noclip flies outside the tank too: show the whole room, and see through the tank's side panels
   for (const o of stage.povOnly) o.visible = ((inPov || rig.orbited) && inRoom) || noclip.enabled;
-  // the ceiling, though, is needed while the camera flies in from out there: without it the view looks past the tops
-  // of the walls into empty space
-  for (const o of stage.overhead) o.visible = inPov || rig.orbited || noclip.enabled;
+  // the ceiling, though, is always there: a phone's front view, close in with a wide view, looks up at it
   // furniture between the camera and the tank steps out of the way (the desk chair in the front view, the bed or
   // wardrobe as the view swings round)
   stage.roomCutaway(camera.position, noclip.enabled, inPov || rig.orbited);
@@ -2801,21 +2799,23 @@ function setTankOffstage(on: boolean) {
 
 /** the cheapest pet in the store (prices are fixed), for the game-over check every frame */
 const CHEAPEST_PET = Math.min(...Object.values(SPECIES).map((d) => d.price));
-/** glofish to glow at night: the list and its entries are reused each frame rather than made anew */
-const glowList: { pos: Vector3; radius: number; color: number }[] = [];
+/** glow tetras to glow at night: the list and its entries are reused each frame rather than made anew */
+const glowList: Glower[] = [];
 function glowers() {
   let n = 0;
   for (const f of fish) {
-    if (f.def.id !== "glofish" || f.dead) continue;
-    const g = (glowList[n] ??= { pos: f.pos, radius: 0, color: 0 });
+    if (f.def.id !== "glow" || f.dead) continue;
+    const g = (glowList[n] ??= { body: f.model.body, pos: f.pos, radius: 0 });
+    g.body = f.model.body;
     g.pos = f.pos;
     g.radius = f.model.total * 0.5;
-    g.color = GLOFISH_COLORS.find((c) => c.id === f.variant)?.color ?? 0xff2a3a;
     n++;
   }
   glowList.length = n;
   return glowList;
 }
+/** how much the glow tetras' glow shows above the night tint (0..1), set each tick for the frame's drawing */
+let glowStrength = 0;
 let pausedDirty = true;
 let pausedDrawT = 0;
 /** the window whose frames drive the game: this one, or the picture-in-picture window while the tank is in it */
@@ -2868,7 +2868,7 @@ function frame() {
     sound.setAmbience(false, false); // the home tank is off screen
     if (!storeWasOpen) {
       hud.clearFloaters(); // a "+$" from just before going in shouldn't float over the store
-      halos.hide();
+      fishGlow.hide();
     }
     storeWasOpen = true;
     simAcc += frameDt;
@@ -2923,6 +2923,9 @@ function frame() {
   items.setLightBarZ(BEAM.pos.z - 0.2);
   stage.setLightRig(lampColor, lampK * lampShown);
   fishFx.light.value = Math.min(1, lampK * lampShown);
+  // fluorescence needs blue light more than bright light: even faint moonlight sets it off
+  const fluo = blueLight(lampColor) * Math.min(1, lampK / 0.25) * (1 - shadeK);
+  fishFx.blue.value = fluo;
   fishFx.time.value = state.time;
   // the lid strip and the light bar's face glow in the light's colour (warm white when it is the plain white light)
   LID_ON.setHex(lampColor === LIGHT_WHITE ? 0xfff0c0 : lampColor);
@@ -2940,12 +2943,9 @@ function frame() {
   const tankLit = Math.min(1, lampK);
   const dn = nightTint.update(state.time, nightDim, tankLit, tankLit > 0.004 ? tankOutline() : null, roomLights);
   const ck = clockInfo(state.time);
-  // fluorescent fish glow in the dark: halos above the night tint (the Tank Light, when it shines, already lights them)
-  halos.update(
-    glowers(),
-    camera,
-    nightAmount(state.time) * (1 - tankLit),
-  );
+  // fluorescent fish glow in the dark: a glow above the night tint (a white Tank Light, when it shines, already lights
+  // them; under blue light the fish themselves fluoresce, so the glow is fainter)
+  glowStrength = nightAmount(state.time) * MathUtils.lerp(1 - tankLit, 0.45, fluo);
   if (ck.text !== lastClock) {
     lastClock = ck.text;
     $("btnShop").classList.toggle("closed", !isShopOpen(state.time));
@@ -3087,6 +3087,7 @@ function frame() {
   } else {
     placeEscapeMarks();
     if (live) updateWallAlerts(frameDt);
+    fishGlow.draw(renderer, scene, camera, glowers(), glowStrength);
     screenRipple.render(scene, camera, frameDt);
   }
   if (store.isOpen) for (const e of escaped) e.mark.style.display = "none";

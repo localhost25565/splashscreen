@@ -5,7 +5,7 @@ import type { TankSize } from "../tank";
 import type { WaterKind } from "../water";
 
 export type SpeciesId =
-  | "betta" | "guppy" | "tetra" | "glofish" | "barb" | "goldfish" | "kuhli" | "silver" | "dwarf" | "axolotl" | "musk" | "angel" | "arowana" | "piranha" | "bala" | "flowerhorn"
+  | "betta" | "guppy" | "tetra" | "glow" | "barb" | "goldfish" | "kuhli" | "silver" | "dwarf" | "axolotl" | "musk" | "angel" | "arowana" | "piranha" | "bala" | "flowerhorn"
   | "cherry" | "amano" | "bamboo" | "vampire" | "ghost" | "crystal"
   | "pompom" | "panther" | "crayfish"
   | "nerite" | "mystery" | "ramshorn" | "mts" | "assassin" | "pond"

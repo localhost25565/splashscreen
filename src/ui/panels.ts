@@ -865,7 +865,7 @@ export class Panels {
     if (!t) return null;
     const r = document.createElement("div");
     r.className = "row stack";
-    r.innerHTML = `<div><label></label><small>Sign another device in as you: make a code here, then type it on the other device. It carries your whole game and your player name; after that the two devices keep playing the same game by themselves (Same game on all your devices, above). A code works once and runs out after 15 minutes. Entering one replaces the game on that device.</small></div><div class="data-btns"><button class="btn ghost" data-act="make">Make code</button></div><div class="data-btns"><input type="text" maxlength="9" placeholder="ABCD-EFGH" autocapitalize="characters" autocomplete="off" spellcheck="false" style="flex:1;min-width:0;text-transform:uppercase;letter-spacing:.12em"><button class="btn ghost" data-act="use">Use code</button></div>`;
+    r.innerHTML = `<div><label></label><small>Sign another device in as you: make a code here, then type it on the other device. It carries your whole game and your player name; after that the two devices keep playing the same game by themselves (Same game on all your devices, above). A code works once and runs out after 15 minutes. Entering one replaces the game on that device.</small></div><div class="data-btns"><button class="btn ghost" data-act="make">Make code</button></div><div class="data-btns"><input type="text" maxlength="7" placeholder="ABC123" autocapitalize="characters" autocomplete="off" spellcheck="false" style="flex:1;min-width:0;text-transform:uppercase;letter-spacing:.12em"><button class="btn ghost" data-act="use">Use code</button></div>`;
     r.querySelector("label")!.innerHTML = iconText("cloudSync", "Transfer code");
     const make = r.querySelector<HTMLButtonElement>('[data-act="make"]')!;
     const use = r.querySelector<HTMLButtonElement>('[data-act="use"]')!;
@@ -879,12 +879,11 @@ export class Panels {
       make.textContent = "Make code";
       if (!r.isConnected) return;
       if ("error" in res) return this.host.toast(res.error);
-      const shown = `${res.code.slice(0, 4)}-${res.code.slice(4)}`;
-      confirmPopup("Your transfer code", `${shown}. Type it on your other device within ${res.minutes} minutes (Settings → Transfer code). It works once.`, "Done", () => {});
+      confirmPopup("Your transfer code", `${res.code}. Type it on your other device within ${res.minutes} minutes (Settings → Transfer code). It works once.`, "Done", () => {});
     });
     const go = () => {
       const code = input.value.toUpperCase().replace(/[^A-Z0-9]/g, "");
-      if (code.length !== 8) return this.host.toast("Codes have 8 letters and numbers");
+      if (code.length !== 6) return this.host.toast("Codes have 6 letters and numbers");
       confirmPopup("Use this code?", "This replaces the game on this device with the one the code carries.", "Load it", async () => {
         use.disabled = true;
         const err = await t.use(code);

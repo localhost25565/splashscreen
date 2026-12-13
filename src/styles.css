@@ -11,6 +11,9 @@
   --ease-spring: cubic-bezier(.34, 1.4, .64, 1);
   --safe-t: env(safe-area-inset-top, 0px);
   --safe-b: env(safe-area-inset-bottom, 0px);
+  /* a phone on its side: the notch / Dynamic Island and the rounded corners are at the left and right */
+  --safe-l: env(safe-area-inset-left, 0px);
+  --safe-r: env(safe-area-inset-right, 0px);
   font-family: ui-rounded, "SF Pro Rounded", "Nunito", system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -40,7 +43,7 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 /* ---------- top bar ---------- */
 #topbar {
   position: absolute; left: 0; right: 0; top: 0;
-  padding: calc(8px + var(--safe-t)) 10px 0;
+  padding: calc(8px + var(--safe-t)) calc(10px + var(--safe-r)) 0 calc(10px + var(--safe-l));
   display: flex; gap: 8px; align-items: flex-start; flex-wrap: wrap;
   pointer-events: none;
 }
@@ -128,7 +131,7 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 
 /* ---------- 3D HUD ---------- */
 #fishCard {
-  position: absolute; top: calc(10px + var(--safe-t)); left: 10px;
+  position: absolute; top: calc(10px + var(--safe-t)); left: calc(10px + var(--safe-l));
   padding: 8px 14px; border-radius: 16px; display: grid; gap: 2px; min-width: 150px;
 }
 #fishCard small { color: var(--muted); font-size: 11px; }
@@ -152,7 +155,7 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 #hud2d.paused > :not(#pauseOverlay) { display: none !important; }
 #pauseOverlay .pill { padding: 14px 24px; font-weight: 700; font-size: 16px; }
 #btnSettings { width: 44px; height: 44px; flex: none; }
-#clock { position: absolute; right: 10px; top: calc(8px + var(--safe-t)); display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 16px; font-size: 18px; font-weight: 800; font-variant-numeric: tabular-nums; pointer-events: none; z-index: 1; }
+#clock { position: absolute; right: calc(10px + var(--safe-r)); top: calc(8px + var(--safe-t)); display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 16px; font-size: 18px; font-weight: 800; font-variant-numeric: tabular-nums; pointer-events: none; z-index: 1; }
 #clock svg { width: 24px; height: 24px; }
 /* shown while the camera is left looking at the side or top of the tank */
 /* a bouncing "!" over a snail that climbed out of the tank */
@@ -164,7 +167,7 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 @keyframes escPulse { from { transform: scale(0.8); opacity: 1; } to { transform: scale(1.7); opacity: 0; } }
 #hud2d.paused .escape-mark { display: none !important; }
 /* the My Tanks button under the clock (icon only, like Pause and Settings): opens the My Tanks list */
-#btnTanks { position: absolute; right: 10px; top: calc(60px + var(--safe-t)); width: 56px; height: 44px; border-radius: 22px; z-index: 1; pointer-events: auto; box-shadow: 0 4px 14px rgba(0, 20, 30, 0.25); }
+#btnTanks { position: absolute; right: calc(10px + var(--safe-r)); top: calc(60px + var(--safe-t)); width: 56px; height: 44px; border-radius: 22px; z-index: 1; pointer-events: auto; box-shadow: 0 4px 14px rgba(0, 20, 30, 0.25); }
 #btnTanks .ic { width: 26px; height: 26px; color: #22b3c4; }
 /* the My Tanks list: one card per tank */
 .tank-card { display: flex; gap: 12px; align-items: center; padding: 10px; margin: 0 0 10px; border-radius: 18px; background: #f3f8f9; }
@@ -188,7 +191,7 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .tank-card .tc-here { flex: none; font-size: 12px; font-weight: 800; color: #1f9d63; padding: 0 6px; }
 .tanks-foot { margin: 4px 2px 0; font-size: 13px; color: var(--muted); line-height: 1.4; }
 #clockText { min-width: 7.6ch; } /* fits "12:00 AM": the pill keeps one width all day */
-#btnExit { position: absolute; top: calc(10px + var(--safe-t)); right: 10px; }
+#btnExit { position: absolute; top: calc(10px + var(--safe-t)); right: calc(10px + var(--safe-r)); }
 #joy {
   position: absolute; left: calc(22px + env(safe-area-inset-left, 0px)); bottom: calc(26px + var(--safe-b));
   width: 132px; height: 132px; border-radius: 50%;
@@ -217,8 +220,8 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 @media not all and (pointer: fine) {
   html.lefty #joy { left: auto; right: calc(22px + env(safe-area-inset-right, 0px)); }
   html.lefty #rightPad { right: auto; left: calc(18px + env(safe-area-inset-left, 0px)); }
-  html.lefty #btnExit { right: auto; left: 10px; }
-  html.lefty #fishCard { left: auto; right: 10px; }
+  html.lefty #btnExit { right: auto; left: calc(10px + var(--safe-l)); }
+  html.lefty #fishCard { left: auto; right: calc(10px + var(--safe-r)); }
 }
 
 /* ---------- sheets ---------- */
@@ -347,7 +350,7 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 /* zoomed out to four tanks: no info card or marker (tap a tank to zoom in) */
 #store.overview .store-bottom, #store.overview .store-marker { display: none; }
 .store-top {
-  position: absolute; top: calc(10px + var(--safe-t)); left: 10px; right: 10px;
+  position: absolute; top: calc(10px + var(--safe-t)); left: calc(10px + var(--safe-l)); right: calc(10px + var(--safe-r));
   display: flex; align-items: center; gap: 8px;
 }
 .store-top .round { width: 44px; height: 44px; font-size: 16px; flex: none; }
@@ -729,8 +732,8 @@ html.reduce-motion *, html.reduce-motion *::before, html.reduce-motion *::after 
 .lamp-pad-dot { position: absolute; width: 26px; height: 26px; border-radius: 50%; background: radial-gradient(circle, #fff 0 30%, #ffe9a8 31% 55%, rgba(255, 220, 120, 0.35) 56%); box-shadow: 0 0 0 3px #fff, 0 3px 10px rgba(0, 30, 40, 0.3); transform: translate(-50%, -50%); transition: left 0.12s ease, top 0.12s ease; pointer-events: none; }
 .lamp-pad.drag .lamp-pad-dot, .lamp-pad.drag .lamp-pad-bar { transition: none; }
 /* night glow for fluorescent fish: above the night tint, blended on top so it brightens instead of darkening */
-.glow-halo { position: absolute; left: 0; top: 0; z-index: 2; pointer-events: none; border-radius: 50%; mix-blend-mode: screen; display: none; will-change: transform; }
-#app.in-store .glow-halo { display: none !important; }
+#view canvas.fish-glow { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none; mix-blend-mode: screen; display: none; }
+#app.in-store #view canvas.fish-glow { display: none !important; }
 
 /* =====================================================================
    v3 panels: aligned icons, grouped Tank settings, lighter drawers
@@ -952,7 +955,7 @@ html.reduce-motion #wallHint { transition: none; }
 
 /* ---------- multiplayer (src/ui/players.ts) ---------- */
 /* the Players button sits beside My Tanks while the server can be reached; the badge counts offers for you */
-#btnPlayers { position: absolute; right: 74px; top: calc(60px + var(--safe-t)); width: 56px; height: 44px; border-radius: 22px; z-index: 1; pointer-events: auto; box-shadow: 0 4px 14px rgba(0, 20, 30, 0.25); }
+#btnPlayers { position: absolute; right: calc(74px + var(--safe-r)); top: calc(60px + var(--safe-t)); width: 56px; height: 44px; border-radius: 22px; z-index: 1; pointer-events: auto; box-shadow: 0 4px 14px rgba(0, 20, 30, 0.25); }
 #btnPlayers .ic { width: 26px; height: 26px; }
 .badge { position: absolute; top: -5px; right: -4px; min-width: 20px; height: 20px; padding: 0 5px; box-sizing: border-box; border-radius: 10px; background: var(--bad); color: #fff; font-size: 12px; font-weight: 900; display: grid; place-items: center; box-shadow: 0 2px 6px rgba(0, 20, 30, 0.3); }
 @media (min-width: 700px) and (pointer: fine) {
@@ -1022,7 +1025,7 @@ html.reduce-motion #wallHint { transition: none; }
 #app.visiting:has(#hud3d:not(.hidden)) #visitHud { display: none; }
 #app.visiting:has(.sheet:not(.hidden)) :is(.visit-bar, .visit-hint) { display: none; }
 #visitHud { z-index: 3; }
-.visit-top { position: absolute; left: 10px; right: 10px; top: calc(8px + var(--safe-t)); display: flex; align-items: center; gap: 10px; pointer-events: none; }
+.visit-top { position: absolute; left: calc(10px + var(--safe-l)); right: calc(10px + var(--safe-r)); top: calc(8px + var(--safe-t)); display: flex; align-items: center; gap: 10px; pointer-events: none; }
 .visit-top > * { pointer-events: auto; }
 #visitLeave { width: 48px; height: 48px; flex: none; }
 .visit-title { flex: 1; min-width: 0; max-width: 420px; margin: 0 auto 0 0; display: flex; align-items: center; gap: 4px; padding: 6px 8px; border-radius: 22px; }
@@ -1035,3 +1038,35 @@ html.reduce-motion #wallHint { transition: none; }
 .visit-bar .btn { display: inline-flex; align-items: center; gap: 8px; padding: 13px 18px; border-radius: 16px; font-size: 15px; box-shadow: 0 4px 14px rgba(0, 20, 30, 0.25); white-space: nowrap; }
 .visit-bar .btn:not(.primary) { background: var(--panel); }
 .visit-bar .btn:disabled { opacity: 0.5; }
+
+/* ---------- landscape phones: a short screen, so a compact HUD that leaves the tank in view ---------- */
+@media (orientation: landscape) and (max-height: 500px) {
+  #topbar { padding: calc(6px + var(--safe-t)) calc(8px + var(--safe-r)) 0 calc(8px + var(--safe-l)); gap: 6px; }
+  #leftCol, #btnRow { gap: 6px; }
+  #money { height: 34px; padding: 0 12px 0 4px; font-size: 15px; gap: 6px; }
+  #money .coin { left: 4px; width: 26px; height: 26px; margin-top: -13px; }
+  #money .coin .ic { width: 15px; height: 15px; }
+  #money .ring { width: 26px; height: 26px; }
+  #leftCol #money { min-width: 80px; }
+  #btnRow .round { height: 34px; min-width: 34px; border-radius: 17px; }
+  #btnPause .ic, #btnSettings .ic { width: 18px; height: 18px; }
+  #clock { top: calc(6px + var(--safe-t)); right: calc(8px + var(--safe-r)); height: 34px; padding: 0 12px; gap: 6px; font-size: 15px; }
+  #clock svg { width: 19px; height: 19px; }
+  #btnTanks, #btnPlayers { top: calc(46px + var(--safe-t)); width: 44px; height: 34px; border-radius: 17px; }
+  #btnTanks { right: calc(8px + var(--safe-r)); }
+  #btnPlayers { right: calc(58px + var(--safe-r)); }
+  #btnTanks .ic, #btnPlayers .ic { width: 20px; height: 20px; }
+  #toolbar { bottom: calc(6px + var(--safe-b)); padding: 4px; gap: 2px; border-radius: 17px; }
+  .tool { width: 48px; height: 44px; border-radius: 13px; font-size: 10px; }
+  .tool .ic { width: 20px; height: 20px; }
+  .chooser { bottom: calc(60px + var(--safe-b)); }
+  .chip { padding: 6px 11px; font-size: 12.5px; }
+  .chip .ic { width: 17px; height: 17px; }
+  .hint { bottom: calc(60px + var(--safe-b)); }
+  #hud2d.moving .hint, .chooser:not(.hidden) ~ .hint, #hud2d.feeding .hint { bottom: calc(98px + var(--safe-b)); }
+  #toasts { top: calc(6px + var(--safe-t)); width: min(380px, calc(100% - 16px)); gap: 4px; }
+  .toast { gap: 9px; padding: 6px 12px 6px 6px; border-radius: 16px; }
+  .toast-ic { width: 28px; height: 28px; border-radius: 8px; }
+  .toast-ic .ic { width: 17px; height: 17px; }
+  .toast p { font-size: 12.5px; }
+}

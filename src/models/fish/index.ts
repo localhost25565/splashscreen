@@ -1,5 +1,5 @@
 // Fish model registry + assembly. Each species' look lives in its own file:
-//   designs/  one FishDesign per species (betta, guppy, neonTetra, glofish, tigerBarb, fancyGoldfish, kuhliLoach, silverDollar)
+//   designs/  one FishDesign per species (betta, guppy, neonTetra, glowTetra, tigerBarb, fancyGoldfish, kuhliLoach, silverDollar)
 //   rigs/     hand-built models with their own animation (dwarfFrog, axolotl)
 // This file turns a FishDesign into one merged, swimming mesh.
 import { Box3, BufferAttribute, BufferGeometry, Color, Float32BufferAttribute, Group, MathUtils, Mesh, MeshStandardMaterial, Object3D, TorusGeometry, Vector3 } from "three";
@@ -24,7 +24,7 @@ import { buildSeahorse } from "./rigs/seahorse";
 import { kuhliLoach } from "./designs/kuhliLoach";
 import { neonTetra } from "./designs/neonTetra";
 import { tigerBarb } from "./designs/tigerBarb";
-import { glofishDesign } from "./designs/glofish";
+import { glowTetraDesign } from "./designs/glowTetra";
 import { clownDesign } from "./designs/clownfish";
 import { royalGramma } from "./designs/royalGramma";
 import { damselfish } from "./designs/damselfish";
@@ -302,7 +302,7 @@ function buildGeometry(d: FishDesign): Built {
 export function designFor(species: SpeciesId, variant?: string, seed?: number): FishDesign {
   if (species === "betta") return bettaDesign(variant, seed);
   if (species === "guppy") return guppyDesign(variant, seed);
-  if (species === "glofish") return glofishDesign(variant);
+  if (species === "glow") return glowTetraDesign(variant);
   if (species === "flowerhorn") return flowerhornDesign(variant);
   if (species === "angel") return angelDesign(variant);
   if (species === "arowana") return arowanaDesign(variant);

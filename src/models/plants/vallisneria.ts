@@ -1,9 +1,9 @@
-// Ribbon Grass: a clump of nine tall curving ribbons, dark green at the base → lime tips.
+// Vallisneria: a clump of nine tall curving ribbons, dark green at the base → lime tips.
 import type { BufferGeometry } from "three";
 import { merge, rng } from "../geo";
 import { ribbon } from "./kit";
 
-export function ribbonGrass(): BufferGeometry {
+export function vallisneria(): BufferGeometry {
   const r = rng(11);
   const parts: BufferGeometry[] = [];
   for (let i = 0; i < 9; i++) {

@@ -1,13 +1,15 @@
 // African dwarf frog: swims like a fish as far as the game is concerned, but kicks and glides, is nocturnal
 // (busy at night, dozing by day), noses along the gravel for food, and kicks up to the surface to gulp air.
-// Now and then it hauls out onto a Basking Platform: up the ramp, a rest on the deck, and back into the water.
+// It lives entirely in the water: with a Basking Platform in the tank it now and then rests in the shelter under the
+// deck, and never climbs out.
 import { MathUtils, Vector3 } from "three";
 import { TANK } from "../../../config";
 import { Fish } from "../fish";
-import type { PetWorld } from "../world";
+import type { BaskDeck, PetWorld } from "../world";
 
-const _spot = new Vector3();
-const _path: Vector3[] = [];
+const _deck: BaskDeck = { x0: 0, z0: 0, dir: 1, y: 0, len: 1, hw: 0.5 };
+/** how far a basking platform's underside is below the top of its deck */
+const SLAB = 0.13;
 
 export class DwarfFrog extends Fish {
   /** perks up at feeding time (see the rig for how it shows) */
@@ -29,10 +31,6 @@ export class DwarfFrog extends Fish {
   private surfaceCool = 20 + Math.random() * 30;
   private gulped = false;
   private gulpSpot = new Vector3();
-  /** hauled out on a basking platform: bStep is the point of the way up it is heading for, bPhase 4 = resting on the deck */
-  private basking = false;
-  private bPhase = 0;
-  private bStep = 0;
   private w: PetWorld | null = null;
 
   /** nocturnal: it never "sleeps" at night */
@@ -48,58 +46,29 @@ export class DwarfFrog extends Fish {
   }
   protected override interrupt() {
     this.surfaceT = 0;
-  }
-
-  /** on the ramp or the deck the body rises above the water line */
-  protected override get surfaceReach() {
-    return this.basking && this.bStep >= 1 ? 0.6 : 0;
+    this.restT = 0;
+    this.restPending = 0;
   }
 
   override think(w: PetWorld) {
     this.w = w;
-    if (this.basking) this.hauloutStep(w);
     super.think(w);
   }
 
-  /** Haul out onto the basking platform: swim to the foot of the ramp, walk up it and settle on the deck. */
-  private hauloutStep(w: PetWorld) {
-    if (this.playerControlled || this.dead || !w.baskingSpot(this.pos, _spot, _path)) { this.endBask(); return; }
-    const last = _path.length; // the deck's middle comes after the ramp
-    const goal = this.bStep >= last ? _spot : _path[this.bStep];
-    const y = goal.y + this.model.down;
-    this.wanderTimer = 90; // don't wander off mid-haul-out
-    this.target.set(goal.x, y, goal.z);
-    if (this.bStep >= last) {
-      if (this.bPhase < 4 && Math.hypot(this.pos.x - goal.x, this.pos.z - goal.z) < 0.15) { this.bPhase = 4; this.restT = this.restPending; this.restPending = 0; }
-      if (this.bPhase === 4) this.pos.y += (y - this.pos.y) * Math.min(1, w.dt * 4); // settle onto the deck
-    } else if (Math.hypot(this.pos.x - goal.x, this.pos.z - goal.z) < 0.18 && Math.abs(this.pos.y - y) < 0.25) {
-      this.bStep++;
-    }
-  }
-
-  private endBask() {
-    this.basking = false;
-    this.bPhase = 0;
-    this.bStep = 0;
-    this.restT = 0;
-    this.restPending = 0;
-    this.wanderTimer = 0;
-  }
-
   override pickWander() {
-    if (this.basking && this.bPhase > 0) return; // mid haul-out: keep going (hauloutStep gives up if the platform goes)
+    // a resting frog stays where it is until the rest is over
+    if (this.restT > 0 && this.pos.distanceToSquared(this.target) < 0.36) return;
     super.pickWander();
     if (this.playerControlled) return;
-    this.basking = false;
-    this.bPhase = 0;
-    // with a basking platform in the tank, now and then it hauls out for a rest
-    if (Math.random() < 0.12 && this.w && this.w.baskingSpot(this.pos, _spot, _path)) {
-      this.basking = true;
-      this.bPhase = 1;
-      this.bStep = 0;
-      this.restPending = MathUtils.randFloat(15, 35); // the rest starts once it is up on the deck
-      this.restT = 0;
-      this.wanderTimer = 90;
+    // with a basking platform in the tank, now and then it rests in the shelter just under the deck
+    if (Math.random() < 0.12 && this.w && this.w.baskingDeck(this.pos, _deck)) {
+      this.target.set(
+        _deck.x0 + _deck.dir * _deck.len * MathUtils.randFloat(0.35, 0.75),
+        _deck.y - SLAB - this.model.up - 0.05,
+        _deck.z0 + (Math.random() - 0.5) * _deck.hw,
+      );
+      this.restPending = MathUtils.randFloat(15, 35);
+      this.wanderTimer = 30;
       return;
     }
     // frogs spend a lot of time doing nothing: resting on the gravel, or hanging at the surface ("zen")
@@ -114,10 +83,14 @@ export class DwarfFrog extends Fish {
 
   /** kicks and glides: a strong push, then a long drift (and still while resting) */
   protected override stroke(dt: number) {
-    if (this.restPending > 0 && !this.basking && this.pos.distanceTo(this.target) < 0.4) { this.restT = this.restPending; this.restPending = 0; this.wanderTimer = this.restT; }
+    // (a little wider than the 0.5 at which a fish moves on to its next spot, so the rest gets to start)
+    if (this.restPending > 0 && this.pos.distanceTo(this.target) < 0.55) { this.restT = this.restPending; this.restPending = 0; this.wanderTimer = this.restT; }
+    // food wakes it, and so does thin water (it has to go up)
+    if (this.begging || this.feeding || (this.w?.oxygen ?? 100) < 30) this.restT = 0;
     if (this.restT > 0) {
       this.restT -= dt;
-      if (this.restT <= 0 && this.basking) this.endBask();
+      // drift the last little way in: up under the deck, or down onto the gravel
+      if (this.pos.distanceToSquared(this.target) < 0.36) this.pos.lerp(this.target, Math.min(1, dt * 0.8));
       return 0.04;
     }
     this.kickP = (this.kickP + dt * 0.7) % 1;
@@ -126,7 +99,6 @@ export class DwarfFrog extends Fish {
   }
 
   protected override speciesLife(w: PetWorld, dt: number): boolean {
-    if (this.basking) return false; // on its way to (or resting on) the platform: no sniffing or gulping for now
     this.sniffCool -= dt;
     // coming up for air: frogs have lungs, so every minute or so one kicks to the surface, gulps and sinks back
     if (this.surfaceT > 0) {
@@ -150,6 +122,9 @@ export class DwarfFrog extends Fish {
       this.surfaceT = 14;
       this.gulped = false;
       this.gulpSpot.set(this.pos.x, 0, this.pos.z);
+      // no air under a basking platform's deck: come out to the side of it first
+      if (w.baskingDeck(this.pos, _deck) && (this.pos.x - _deck.x0) * _deck.dir < _deck.len && Math.abs(this.pos.z - _deck.z0) < _deck.hw + 0.2)
+        this.gulpSpot.z = _deck.z0 + (_deck.z0 > 0 ? -1 : 1) * (_deck.hw + 0.35);
       return true;
     }
     // sniffing about: they find food by smell and touch, so they nose slowly along the bottom
@@ -179,6 +154,7 @@ export class DwarfFrog extends Fish {
     // under player control stroke() isn't running, so drive the kick cycle from the swim speed: kicking faster the
     // faster you go, treading water when you stop
     if (this.playerControlled) {
+      this.restT = this.restPending = 0; // taking it over ends a rest (stroke() doesn't run to count it down)
       if (sp > 0.15) this.kickP = (this.kickP + dt * (0.7 + sp * 0.9)) % 1;
       else this.kickP = 0.85; // stopped: coiled, ready to kick again
       m.animate?.(dt, sp > 0.15 ? this.kickP : -1, 0, 0);

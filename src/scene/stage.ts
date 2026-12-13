@@ -743,7 +743,7 @@ void main() {
       const fov = front.fov;
       const tan = Math.tan(MathUtils.degToRad(fov / 2));
       const portrait = aspect < 1;
-      const fitW = portrait ? W / 2 / 0.66 : (W + 0.9) / 2; // phones: the tank fills ~2/3 of the width, so the room shows round it like on desktop
+      const fitW = portrait ? W / 2 / 0.97 : (W + 0.9) / 2; // phones: the tank fills the width (the camera stays in the room and widens its view: see player.ts)
       const fitH = (T + 1.2) / 2 / (portrait ? 0.62 : 0.78); // reserve room for HUD
       const dist = Math.max(fitH / tan, fitW / (tan * aspect));
       const cy = T / 2 + (portrait ? 0.15 : 0.05);

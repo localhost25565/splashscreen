@@ -1,5 +1,5 @@
 // Plant / decor / gear model registry. Each model lives in its own file:
-//   plants/  ribbonGrass · fernStem · swordPlant · javaMoss · anubias · duckweed
+//   plants/  vallisneria · javaFern · swordPlant · javaMoss · anubias · duckweed
 //   decor/   pebbleRocks · stoneArch · castle · driftwood · treasureChest · shipwreck · clayPot · sunkenStatue · baskingPlatform · pirateShip · pineappleHouse · blackSeiryu
 //   reef/    liveRock · anemone · mushroomCoral · staghornCoral (salt water only)
 //   gear/    bubbler · heater · chiller · filter · light · feeder · fishbowl (the Extra Tank picture) · skimmer · ato · saltMeter
@@ -28,9 +28,9 @@ import { fishbowl } from "./gear/fishbowl";
 import { tankKit } from "./gear/tankKit";
 import { anubias } from "./plants/anubias";
 import { duckweed } from "./plants/duckweed";
-import { fernStem } from "./plants/fernStem";
+import { javaFern } from "./plants/javaFern";
 import { javaMoss } from "./plants/javaMoss";
-import { ribbonGrass } from "./plants/ribbonGrass";
+import { vallisneria } from "./plants/vallisneria";
 import { swordPlant } from "./plants/swordPlant";
 import { caulerpa } from "./plants/caulerpa";
 import { liveRock } from "./reef/liveRock";
@@ -45,8 +45,8 @@ type Builder = () => BufferGeometry;
 
 /** keyed by catalog id (see config/catalog.ts CATALOG) */
 export const PLANT_MODELS: Record<string, Builder> = {
-  grass: ribbonGrass,
-  fern: fernStem,
+  grass: vallisneria,
+  fern: javaFern,
   sword: swordPlant,
   moss: javaMoss,
   anubias,
