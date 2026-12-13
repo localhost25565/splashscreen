@@ -472,11 +472,11 @@ export class Panels {
       const away = Math.max(0, Math.round((Date.now() - t.savedAt) / 60000));
       const card = document.createElement("div");
       card.className = "tank-card mine" + (here ? " here" : "");
-      // a big picture with the tank's size on it; the name; how full it is (pets, plants & decor) as meters; a footer
+      // a big picture; the name with the tank's size under it; how full it is (pets, plants & decor) as meters; a footer
       // with when it was last visited (or the Here badge) and the friends switch
-      card.innerHTML = `<div class="tc-pic"><img alt=""><span class="tc-size"></span></div>`
+      card.innerHTML = `<div class="tc-pic"><img alt=""></div>`
         + `<div class="tc-main"><h3><span></span><button class="tc-rename" aria-label="Rename">${icon("pencil")}</button></h3>`
-        + `<div class="tc-meters"><div class="tc-meter tc-pets">${icon("fish")}<span></span><i><b></b></i></div>`
+        + `<small class="tc-size"></small><div class="tc-meters"><div class="tc-meter tc-pets">${icon("fish")}<span></span><i><b></b></i></div>`
         + `<div class="tc-meter tc-items">${icon("plant")}<span></span><i><b></b></i></div></div>`
         + `<div class="tc-foot"><small class="tc-when"></small></div></div>`;
       card.querySelector("img")!.src = itemThumb(this.host.renderer, thumb[here ? s.tank ?? "tiny" : t.tank]);

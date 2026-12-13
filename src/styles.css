@@ -1195,14 +1195,14 @@ html[data-clock="bottom center"]:not(.no-wall-clock) #wallHint { bottom: calc(56
 .jr-chip.on { border: 1.5px solid #9cc9a8; background: #e6f8ee; color: #1e7a4b; }
 .jr-chip .ic { width: 14px; height: 14px; }
 
-/* My Aquariums: refreshed cards. A big rounded picture with the tank's size on it, the name, two fill meters (pets,
+/* My Aquariums: refreshed cards. A big rounded picture, the name with the tank's size under it, two fill meters (pets,
    plants & decor) and a footer with the last visit (or You're here) and the friends switch */
 .tank-card.mine { align-items: stretch; gap: 14px; padding: 12px; margin: 0 0 12px; border-radius: 22px; background: linear-gradient(180deg, #f7fbfc, #eef6f8); box-shadow: 0 1px 0 rgba(255, 255, 255, 0.9) inset, 0 2px 10px rgba(0, 40, 55, 0.07); transition: transform 0.2s var(--spring-snappy), box-shadow 0.2s; }
 .tank-card.mine.here { background: linear-gradient(180deg, #effbf5, #e1f6eb); box-shadow: 0 0 0 2px #9fe3c3 inset, 0 2px 12px rgba(31, 157, 99, 0.14); }
 .tank-card.mine.go:active { transform: scale(0.985); background: linear-gradient(180deg, #eef5f7, #e4eff2); }
 .tank-card.mine .tc-pic { position: relative; flex: none; width: 92px; align-self: center; }
 .tank-card.mine .tc-pic img { display: block; width: 92px; height: 92px; border-radius: 18px; background: radial-gradient(circle at 50% 35%, #e6f6fa, #c7e6ef); box-shadow: 0 0 0 1px rgba(0, 60, 80, 0.06) inset; }
-.tank-card.mine .tc-size { position: absolute; left: 50%; bottom: -6px; transform: translateX(-50%); max-width: 100%; padding: 3px 9px; border-radius: 999px; background: var(--ink); color: #fff; font-size: 11px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; box-shadow: 0 2px 6px rgba(0, 20, 30, 0.2); }
+.tank-card.mine .tc-size { margin: -6px 0 0; font-size: 13px; font-weight: 700; color: var(--muted); }
 .tank-card.mine .tc-main { display: flex; flex-direction: column; gap: 8px; justify-content: center; }
 .tank-card.mine h3 { font-size: 17px; }
 .tank-card.mine .tc-meters { display: grid; gap: 6px; }
