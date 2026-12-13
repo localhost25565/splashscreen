@@ -1,6 +1,6 @@
 // Splashscreen: pet fish tank game. Bootstrap + main loop: builds the scene, the tank and the UI, wires them to each
 // other, handles input, and runs the frame loop. The rules of the game live in game/ (see wiki/code-layout.md).
-import { Color, MathUtils, MeshBasicMaterial, Plane, Raycaster, Vector2, Vector3 } from "three";
+import { Color, MathUtils, MeshBasicMaterial, type Vector3 } from "three";
 import {
   LIGHT_MOON,
   LIGHT_WHITE,
@@ -42,16 +42,15 @@ import { NightTint, clockInfo, gameHour, LAMP_DIM, isShopOpen, nextCheckinTime, 
 import { TankFx } from "./scene/fx";
 import { haptics } from "./haptics";
 import { graphics } from "./graphics";
-import { clearState, defaultState, exportSave, grownOnLoad, importSave, loadState, newTank, putSave, skipPausedTime, switchTank, writeState, type FishSave, type GameState, type ItemSave, type TankSave } from "./save";
+import { clearState, defaultState, exportSave, grownOnLoad, importSave, loadState, newTank, putSave, skipPausedTime, switchTank, writeState, type FishSave, type GameState, type TankSave } from "./save";
 import { CloudSync, noteSave, type Conflict } from "./net/cloud";
-import { $, Hud, fitApp, fmtMoney, appSize, sizeFrom, watchViewport, type GaugeLevel } from "./ui/hud";
+import { $, Hud, fitApp, fmtMoney, sizeFrom, watchViewport, type GaugeLevel } from "./ui/hud";
 import { TankPip, pipSupported } from "./ui/pip";
 import { PetStore } from "./store/petStore";
 import { FishGlow, type Glower } from "./systems/fishGlow";
 import { fishFx } from "./models/fish/swimMaterial";
 import { backgroundById, substrateById } from "./scene/look";
-import { Panels, choicePopup, confirmPopup, type DebugHost } from "./ui/panels";
-import { cropPopup, isPhoto, loadPhoto, photoPopup } from "./ui/photo";
+import { Panels, choicePopup, type DebugHost } from "./ui/panels";
 import { bubbleBoot, bubbleOpen, bubbleWipe } from "./ui/bubbleWipe";
 import { applyUpdate, holdUpdatesWhile, initUpdates } from "./update";
 import { Noclip } from "./controls/noclip";
@@ -68,7 +67,8 @@ import { WaterLook } from "./scene/waterLook";
 import { AdaptiveResolution } from "./scene/adaptiveResolution";
 import { SettingsButton } from "./ui/settingsButton";
 import { Toolbar, type Tool } from "./ui/toolbar";
-import { WALL_EXIT_MS, WALL_HOLD_MS, WALL_IDLE_FPS, WALL_SWIPE_ZONE, Wallpaper, type WallAlerts } from "./ui/wallpaper";
+import { TankInput } from "./ui/tankInput";
+import { WALL_IDLE_FPS, Wallpaper, type WallAlerts } from "./ui/wallpaper";
 import { Tank } from "./game/tank";
 import { TankLife } from "./game/tankLife";
 import { ESCAPE_URGENT, Escapees } from "./game/escapees";
@@ -85,10 +85,12 @@ preventZoom();
 fitApp();
 hydrateIcons();
 initSound();
+/** the tank's view: the canvas and its overlays */
+const view = $("view");
 /** debug panel: how fast the simulation runs (1 = normal; not saved) */
 let debugSpeed = 1;
-const nightTint = new NightTint($("view"));
-const fishGlow = new FishGlow($("view"));
+const nightTint = new NightTint(view);
+const fishGlow = new FishGlow(view);
 let lastClock = "";
 const SUN = `<svg viewBox="0 0 24 24" fill="none" stroke="#f0a020" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.5" fill="#ffd84d"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></svg>`;
 const MOON = `<svg viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z" fill="#8fa3e8" stroke="#5a6bb8" stroke-width="1.5" stroke-linejoin="round"/></svg>`;
@@ -139,7 +141,7 @@ const state = loadState();
 // a game saved while paused opens paused, and the time away doesn't count against the tank
 paused = !!state.paused;
 showPause();
-const stage = createStage($("view"));
+const stage = createStage(view);
 const { scene, camera, renderer } = stage;
 const screenRipple = new ScreenRipple(renderer);
 /** the tank's background, substrate and frame, from the state */
@@ -170,9 +172,9 @@ const fx = new TankFx(scene);
 
 const hud = new Hud();
 const rig = new CameraRig(stage);
-const pov = new PovControls($("view"));
+const pov = new PovControls(view);
 // debug: a free-fly camera (switched on from the debug panel) to look around the room and tank
-const noclip = new Noclip(stage, $("view"));
+const noclip = new Noclip(stage, view);
 
 /** snails that climbed out of an open tank and are crawling on the sideboard: tap one to put it back (or it dries out) */
 const escapees: Escapees = new Escapees(tank, {
@@ -679,51 +681,10 @@ const feeder = new AutoFeeder(tank, { toast: (msg, ic) => hud.toast(msg, ic), st
 
 // ------------------------------------------------------------------ 2D tools & input
 const toolbar = new Toolbar((t) => {
-  select(null);
+  input.select(null);
   if (t !== "look") rig.orbitReset(); // the other tools work from the front
 });
 const setTool = (t: Tool) => toolbar.set(t);
-// Move tool: the item last tapped or dragged is "selected" for the Remove button, R key and mouse wheel
-let selected: ItemSave | null = null;
-function select(it: ItemSave | null) {
-  selected = it;
-  $("rotateBar").classList.toggle("hidden", toolbar.tool !== "move" || !it);
-  ($("delItem") as HTMLButtonElement).disabled = !it;
-}
-/** sand kicked up at the foot of an item being moved or turned: a bigger, wider cloud for a bigger item (plants also shake loose a few bubbles) */
-function stir(p: Vector3 | null, n: number, itemId?: string) {
-  if (!p) return;
-  const c = itemId ? catalogById(itemId) : null;
-  const r = c?.radius ?? 0.3, h = c?.height ?? 0.6;
-  // bulk: footprint and height together (a shipwreck ≫ a pebble pile), 1 ≈ a typical item
-  const k = MathUtils.clamp(Math.sqrt(r * (0.4 + h * 0.3)) / 0.4, 0.7, 2.4);
-  tank.silt.setColor(substrateById(state.look.substrate).a);
-  tank.silt.emit(p.x, p.y + 0.05, p.z, Math.round((n + 1) * k), 0.3 * Math.sqrt(k), r * 1.4, 0.6 + 0.4 * k);
-  if (c?.kind === "plant") for (let i = 0; i < Math.ceil((n * k) / 2); i++) tank.bubbles.emit(p.x, p.y + 0.3, p.z, 0.03, r * 0.8, 0.35);
-}
-/** turn an item by 45° steps (+1 = clockwise from above) */
-function rotateItem(it: ItemSave, steps: number) {
-  items.rotate(it, steps);
-  select(it);
-  stir(items.posOf(it), 7, it.id);
-  haptics.buzz("buy");
-  save();
-}
-$("placeItem").addEventListener("click", () => select(null));
-$("delItem").addEventListener("click", () => {
-  const it = selected;
-  if (!it) return;
-  const name = catalogById(it.id).name;
-  confirmPopup(`Remove ${name}?`, "It will be taken out of the tank for good (no refund).", "Remove", () => {
-    if (selected !== it) return;
-    stir(items.posOf(it), 6, it.id);
-    items.remove(it.uid);
-    select(null);
-    tank.refreshPlants();
-    haptics.buzz("buy");
-    save();
-  });
-});
 $("btnShop").addEventListener("click", () => openStore());
 $("btnTank").addEventListener("click", () => (panels.isShown("tankPanel") ? panels.close("tankPanel") : panels.openTank()));
 function updateFoodChips() {
@@ -731,378 +692,6 @@ function updateFoodChips() {
   $("pelletCount").textContent = String(state.food.pellet);
 }
 updateFoodChips();
-setTool("look");
-
-const view = $("view");
-const ndc = new Vector2();
-const ray = new Raycaster();
-const dropPlane = new Plane(new Vector3(0, 0, 1), 0);
-/** the front glass: taps on it knock, and hold it for wallpaper mode */
-const glassPlane = new Plane(new Vector3(0, 0, 1), -TANK.d / 2);
-const _hit = new Vector3();
-const _pv = new Vector3();
-const brush = $("brush");
-const BRUSH_R = 42;
-
-let lastStir = 0;
-const press = { swipe: false, rotated: false, id: -1, x: 0, y: 0, t: 0, moved: false, dragAcc: 0, lx: 0, ly: 0, timer: 0 as unknown as ReturnType<typeof setTimeout>, consumed: false };
-
-function toNdc(x: number, y: number) {
-  ndc.set((x / appSize.w) * 2 - 1, -(y / appSize.h) * 2 + 1);
-  return ndc;
-}
-
-function pickFish(x: number, y: number): Pet | null {
-  let best: Pet | null = null, bestD = 1e9;
-  const pxPerUnit = appSize.h / (2 * Math.tan(MathUtils.degToRad(camera.fov / 2)) * camera.position.distanceTo(stage.front.target));
-  for (const f of [...fish, ...corpses]) {
-    _pv.copy(f.pos).project(camera);
-    const sx = (_pv.x * 0.5 + 0.5) * appSize.w, sy = (-_pv.y * 0.5 + 0.5) * appSize.h;
-    const d = Math.hypot(sx - x, sy - y);
-    const r = Math.max(30, f.model.length * pxPerUnit * 0.75);
-    if (d < r && d < bestD) {
-      bestD = d;
-      best = f;
-    }
-  }
-  return best;
-}
-
-/** a tap on the glass: nearby fish flick away or glance at it */
-function tapGlass(x: number, y: number) {
-  ray.setFromCamera(toNdc(x, y), camera);
-  if (!ray.ray.intersectPlane(glassPlane, _hit)) return;
-  for (const f of fish) f.tapGlass(_hit, 2.6);
-  tank.bubbles.emit(_hit.x, _hit.y, _hit.z - 0.15, 0.02, 0.15, 0.4);
-}
-
-/** screen px of finger travel per pinch while dragging in feed mode */
-const FEED_STEP = 34;
-let lastDrop = 0;
-function dropFood(x: number, y: number, dragging = false) {
-  const foodType = toolbar.foodType;
-  const now = performance.now();
-  if (!dragging && now - lastDrop < 130) return; // double-tap / mash guard: don't waste a pinch
-  if (state.food[foodType] <= 0) {
-    hud.toast(foodType === "flake" ? "Out of flakes! Buy more in Supplies → Food & Care" : "Out of pellets! Buy more in Supplies → Food & Care", "shop");
-    return;
-  }
-  ray.setFromCamera(toNdc(x, y), camera);
-  if (!ray.ray.intersectPlane(dropPlane, _hit)) return;
-  if (_hit.y < TANK.sand - 0.5 || _hit.y > TANK.h + 1.5 || Math.abs(_hit.x) > TANK.w / 2 + 0.3) return;
-  lastDrop = now;
-  if (tank.food.room(foodType) < 1) {
-    // (the water already holds as much food as it can: a pinch now would vanish but still cost one)
-    hud.toast("There's plenty of food in the water already!");
-    return;
-  }
-  state.food[foodType]--;
-  sound.plop();
-  updateFoodChips();
-  const dz = (Math.random() - 0.3) * TANK.d * 0.5;
-  tank.food.drop(foodType, _hit.x, dz);
-  tank.ripples.emit(_hit.x, dz, 0.6, 0.5);
-  for (const f of fish) f.notice(_hit.x, dz); // nearby fish drift over to look, even when not hungry
-}
-
-let scrubAcc = 0;
-/** cleaning pays out in whole amounts: once a few cents have built up */
-function payScrubbed(x: number, y: number) {
-  if (scrubAcc < 5) return;
-  earn(Math.round(scrubAcc), null, null, x, y - 30);
-  scrubAcc = 0;
-}
-function scrubAt(x: number, y: number) {
-  const { cleaning, shells } = tank;
-  const r = cleaning.scrub(x, y, BRUSH_R, camera, appSize.w, appSize.h);
-  const sh = shells.scrub(x, y, BRUSH_R, camera, appSize.w, appSize.h);
-  const sk = items.skim(x, y, BRUSH_R, camera, appSize.w, appSize.h);
-  if (sk.touched) {
-    tank.refreshPlants();
-    sound.scrub();
-    if (sk.removed) save();
-    // skimming duckweed pays a little, in proportion to how much came off
-    scrubAcc += sk.amount * PAY.duckweed;
-    payScrubbed(x, y);
-  }
-  if (!r.algae && !r.waste && !sh) return;
-  const e = state.env;
-  e.cleanliness = Math.min(100, e.cleanliness + r.algaeK * cleaning.cleanPerAlgae + r.wasteK * 1.2 + sh * 3);
-  state.stats.scrubbed += r.algae + r.waste + sh;
-  sound.scrub();
-  scrubAcc += r.algaeK * PAY.algae + r.wasteK * PAY.waste + sh * PAY.shell; // bigger spots / poops pay more
-  if (sh) save();
-  payScrubbed(x, y);
-  if (Math.random() < 0.6) {
-    ray.setFromCamera(toNdc(x, y), camera);
-    if (ray.ray.intersectPlane(dropPlane, _hit)) tank.bubbles.emit(_hit.x, Math.max(_hit.y, TANK.sand + 0.2), TANK.d / 2 - 0.2, 0.04, 0.3, 0.6);
-  }
-}
-
-function moveBrush(x: number, y: number) {
-  brush.style.transform = `translate(${x}px, ${y}px)`;
-}
-
-const pointers = new Map<number, { x: number; y: number }>();
-let pinchDist = 0;
-function pinchGap() {
-  const [a, b] = [...pointers.values()];
-  return Math.hypot(a.x - b.x, a.y - b.y);
-}
-view.addEventListener("pointerdown", (e) => {
-  if (paused) return;
-  if (rig.inPov || panels.isOpen()) {
-    if (panels.isOpen() && !rig.inPov) panels.close();
-    return;
-  }
-  // a second finger starts a pinch zoom (and cancels whatever the first finger was doing)
-  pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-  if (pointers.size === 2) {
-    view.setPointerCapture(e.pointerId);
-    clearTimeout(press.timer);
-    press.consumed = true;
-    if (items.dragging) items.endDrag();
-    pinchDist = pinchGap();
-    return;
-  }
-  if (press.id !== -1) return;
-  view.setPointerCapture(e.pointerId);
-  Object.assign(press, { swipe: false, rotated: false, id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), moved: false, consumed: false, dragAcc: 0, lx: e.clientX, ly: e.clientY });
-  const tool = toolbar.tool;
-  // a snail that climbed out of the tank: tap it to put it back (Look tool only)
-  const esc = tool === "look" ? escapees.pick(e.clientX, e.clientY) : null;
-  if (esc) {
-    press.consumed = true;
-    escapees.rescue(esc);
-    return;
-  }
-  if (wallpaper.active) wallpaper.poke();
-  // wallpaper mode: a sideways swipe along the bottom strip (where the toolbar usually is) goes to the next tank
-  if (wallpaper.active && state.tanks.length > 1 && e.clientY > appSize.h - WALL_SWIPE_ZONE) press.swipe = true;
-  if (tool === "clean") {
-    if (!press.swipe) {
-      moveBrush(e.clientX, e.clientY);
-      scrubAt(e.clientX, e.clientY);
-    }
-    // wallpaper mode: scrubbing works as normal, a tap knocks on the glass, holding still leaves
-    if (wallpaper.active) {
-      if (!press.swipe) view.classList.add("wall-touch");
-      press.timer = setTimeout(() => {
-        if (press.id === -1 || press.moved || pointers.size > 1) return;
-        press.consumed = true;
-        wallpaper.exit(press.x, press.y);
-      }, WALL_EXIT_MS);
-    }
-  } else if (tool === "move") {
-    if (items.beginDrag(toNdc(e.clientX, e.clientY), camera, e.clientY)) {
-      press.consumed = true;
-      const d = items.dragging!;
-      if (!d.gear) {
-        // the first touch only selects a plant or decoration (no turn yet); taps after that turn it
-        press.rotated = selected !== d.it; // this press just selected it: its release must not turn it
-        select(d.it as ItemSave);
-      }
-    }
-  } else {
-    // long-press a fish to swim as it; keep holding the tank away from any fish for wallpaper mode
-    press.timer = setTimeout(() => {
-      if (press.id === -1 || press.moved) return;
-      const f = pickFish(press.x, press.y);
-      if (f) {
-        press.consumed = true;
-        if (f.dead) { if (!visit) life.removeCorpse(f); }
-        else enterPov(f);
-      } else if (visit) {
-        // a visit: no photo frame or wallpaper mode
-      } else if (tool === "look" && onPhoto(press.x, press.y)) {
-        press.consumed = true;
-        haptics.buzz("tap");
-        openPhotoPopup();
-      } else if (tool === "look" && onTank(press.x, press.y)) {
-        press.timer = setTimeout(() => {
-          if (press.id === -1 || press.moved || pointers.size > 1) return;
-          press.consumed = true;
-          wallpaper.enter(press.x, press.y);
-        }, WALL_HOLD_MS - 420);
-      }
-    }, 420);
-  }
-});
-
-view.addEventListener("pointermove", (e) => {
-  if (rig.inPov) return;
-  const tool = toolbar.tool;
-  if (pointers.has(e.pointerId)) pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-  if (pointers.size >= 2) {
-    // pinch: fingers apart zoom in, together zoom out
-    const d = pinchGap();
-    if (pinchDist > 8 && d > 8 && !wallpaper.active) rig.zoomBy(pinchDist / d); // wallpaper mode stays on the front view
-    pinchDist = d;
-    return;
-  }
-  if (e.pointerId === press.id && press.swipe) {
-    if (Math.hypot(e.clientX - press.x, e.clientY - press.y) > 10) press.moved = true;
-    return; // a tank swipe: no scrubbing
-  }
-  if (tool === "clean") moveBrush(e.clientX, e.clientY);
-  if (e.pointerId !== press.id) return;
-  const wasMoved = press.moved;
-  if (Math.hypot(e.clientX - press.x, e.clientY - press.y) > 10) press.moved = true;
-  if (tool === "feed" && press.moved) {
-    // dragging sprinkles a trail of food: one pinch every FEED_STEP px, each costing food, so a long drag overfeeds
-    if (!wasMoved) dropFood(press.x, press.y, true);
-    press.dragAcc += Math.hypot(e.clientX - press.lx, e.clientY - press.ly);
-    while (press.dragAcc >= FEED_STEP) {
-      press.dragAcc -= FEED_STEP;
-      dropFood(e.clientX, e.clientY, true);
-    }
-  }
-  // Look tool: drag the water to swing round the tank. With the lid on you can swing round the sides and peek a little
-  // from above, but not look down through the hood (lid off: full top view)
-  if (tool === "look" && press.moved && !press.consumed) rig.orbitBy(e.clientX - press.lx, e.clientY - press.ly, env.lidActive() ? 0.3 : undefined);
-  press.lx = e.clientX;
-  press.ly = e.clientY;
-  if (tool === "clean") scrubAt(e.clientX, e.clientY);
-  else if (tool === "move" && items.dragging && press.moved) {
-    items.drag(toNdc(e.clientX, e.clientY), camera, e.clientY);
-    const now = performance.now();
-    if (now - lastStir > 70) {
-      lastStir = now;
-      const d = items.dragging;
-      // only things that rest on the gravel kick up sand: the feeder, filter, heater and chiller hang on the back glass or rim
-      if (!d.gear || d.gear.free) stir(d.mesh.position, 2, d.gear ? undefined : (d.it as ItemSave).id);
-    }
-  }
-});
-
-const endPress = (e: PointerEvent) => {
-  pointers.delete(e.pointerId);
-  if (e.type === "pointerup") wallpaper.fingerUp();
-  pinchDist = 0;
-  if (e.pointerId !== press.id) return;
-  clearTimeout(press.timer);
-  press.id = -1;
-  const tool = toolbar.tool;
-  if (wallpaper.active) {
-    wallpaper.poke(); // (the fish may still be reacting to the touch)
-    view.classList.remove("wall-touch");
-    if (press.swipe) {
-      const dx = e.clientX - press.x, dy = e.clientY - press.y;
-      if (e.type === "pointerup" && !press.consumed && Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.3) wallpaper.stepTank(dx < 0 ? 1 : -1, e.clientX, e.clientY);
-      return;
-    }
-    // a tap (no drag, no hold) knocks on the glass: nearby fish dart off or come to look
-    if (e.type === "pointerup" && !press.moved && !press.consumed && tool === "clean") tapGlass(e.clientX, e.clientY);
-    return;
-  }
-  if (tool === "look" && press.moved && !press.consumed && !rig.inPov) rig.orbitRelease(); // a light peek springs back, a hard drag stays
-  // Look tool: tap the top of the tank, by the lid, to put the lid on or take it off
-  if (tool === "look" && !press.moved && !press.consumed && !rig.inPov && env.has("lid") && !visit) {
-    ray.setFromCamera(toNdc(e.clientX, e.clientY), camera);
-    if (ray.intersectObject(stage.lidHit).length) {
-      state.env.lidOn = !env.lidActive();
-      hud.toast(state.env.lidOn ? "Lid on: keeps the heat in and snails from climbing out" : "Lid off: look in from the side and top");
-      save();
-      return;
-    }
-  }
-  if (tool === "move") {
-    const dragged = items.dragging;
-    if (dragged) items.endDrag();
-    // a tap anywhere in the tank (on an item or not) turns the selected item one step clockwise
-    if (!press.moved && !press.rotated && selected && !dragged?.gear) rotateItem(selected, 1);
-    else if (dragged) save();
-    return;
-  }
-  if (press.consumed || press.moved || rig.inPov) return;
-  if (tool === "look") {
-    const f = pickFish(e.clientX, e.clientY);
-    if (f?.dead) { if (!visit) life.removeCorpse(f); }
-    else if (f) enterPov(f);
-    else if (visit) tapGlass(e.clientX, e.clientY);
-    else {
-      // tap a plant a goldfish dug up to replant it
-      const hit = items.pick(toNdc(e.clientX, e.clientY), camera);
-      if (hit?.it.up) {
-        items.replant(hit.it);
-        tank.refreshPlants();
-        buyFeedback();
-        hud.toast("Replanted!", "sprout");
-        save();
-      } else tapGlass(e.clientX, e.clientY);
-    }
-  } else if (tool === "feed" && e.type === "pointerup") {
-    dropFood(e.clientX, e.clientY);
-  }
-};
-view.addEventListener("pointerup", endPress);
-view.addEventListener("pointercancel", endPress);
-view.addEventListener("contextmenu", (e) => e.preventDefault());
-
-// mouse wheel over an item turns it, one 45° step per notch (trackpad scrolling is accumulated)
-let wheelAcc = 0, wheelTimer = 0 as unknown as ReturnType<typeof setTimeout>;
-view.addEventListener("wheel", (e) => {
-  if (wallpaper.active) return void e.preventDefault(); // no zooming in wallpaper mode
-  if (paused || rig.inPov || panels.isOpen() || items.dragging) return;
-  const moving = toolbar.tool === "move" && !e.ctrlKey;
-  const hit = moving ? items.pick(toNdc(e.clientX, e.clientY), camera) : null;
-  const target = moving ? hit?.it ?? selected : null;
-  if (!target) {
-    // otherwise the wheel (or a trackpad pinch, which arrives as ctrl + wheel) zooms the tank
-    e.preventDefault();
-    const dy = e.deltaMode === 0 ? e.deltaY : e.deltaY * 40;
-    rig.zoomBy(Math.exp(dy * (e.ctrlKey ? 0.01 : 0.0015)));
-    return;
-  }
-  e.preventDefault();
-  if (hit) select(hit.it);
-  wheelAcc += e.deltaMode === 0 ? e.deltaY : e.deltaY * 40;
-  clearTimeout(wheelTimer);
-  wheelTimer = setTimeout(() => (wheelAcc = 0), 250);
-  if (Math.abs(wheelAcc) >= 50) {
-    rotateItem(target, Math.sign(wheelAcc));
-    wheelAcc = 0;
-  }
-}, { passive: false });
-
-/** the key press is typing into a text field */
-const typing = (e: KeyboardEvent) => /^(INPUT|TEXTAREA|SELECT)$/.test((e.target as HTMLElement)?.tagName ?? "");
-// keyboard shortcuts in 2D
-window.addEventListener("keydown", (e) => {
-  // P: the tank floats in its own window (desktop Chrome / Edge), and P again brings it back
-  if (tankPip.isOpen) {
-    if (e.code === "KeyP" && !e.repeat) tankPip.close();
-    return; // the page only says where the tank went
-  }
-  if (e.code === "KeyP" && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && !typing(e)) return openPip();
-  if (paused) {
-    if (e.code === "Escape") setPaused(false);
-    return;
-  }
-  if (wallpaper.active) {
-    wallpaper.poke();
-    if (e.code === "Escape") wallpaper.exit();
-    else if ((e.code === "KeyA" || e.code === "ArrowLeft") && !e.repeat) wallpaper.stepTank(-1);
-    else if ((e.code === "KeyD" || e.code === "ArrowRight") && !e.repeat) wallpaper.stepTank(1);
-    return;
-  }
-  if (store.isOpen || noclip.enabled) return; // WASD etc. fly the free camera instead
-  if (rig.inPov || (e.target as HTMLElement)?.tagName === "INPUT") return;
-  if (visit) {
-    // a visit has no tools, shop or tank sheets: Esc closes a sheet, or goes home
-    if (e.code === "Escape") {
-      if (panels.isOpen()) panels.close();
-      else leaveVisit();
-    }
-    return;
-  }
-  const map: Record<string, Tool> = { Digit1: "feed", Digit2: "clean", Digit3: "move" };
-  if (map[e.code]) toolbar.toggle(map[e.code]);
-  else if (e.code === "Escape" && toolbar.tool !== "look") setTool("look");
-  if (e.code === "KeyS") openStore();
-  if (e.code === "Tab") { e.preventDefault(); panels.openTank(); }
-  if (e.code === "Escape") panels.close();
-});
 
 // ------------------------------------------------------------------ wallpaper mode (ui/wallpaper.ts)
 const wallpaper: Wallpaper = new Wallpaper(view, screenRipple, {
@@ -1114,7 +703,7 @@ const wallpaper: Wallpaper = new Wallpaper(view, screenRipple, {
     rig.orbitReset();
     rig.zoomReset();
   },
-  touching: () => press.id !== -1,
+  touching: () => input.touching,
   goToTank: (i, at) => goToTank(i, "ripple", at),
   storeOpen: () => store.isOpen,
   openTank: () => panels.openTank(),
@@ -1138,42 +727,6 @@ function wallAlerts(): WallAlerts {
   };
 }
 
-function onPhoto(x: number, y: number) {
-  ray.setFromCamera(toNdc(x, y), camera);
-  return ray.intersectObject(stage.photoHit).length > 0;
-}
-
-/** hold the sideboard frame: put your own picture in it, or bring the fish drawing back */
-function openPhotoPopup() {
-  const set = (url: string | undefined) => {
-    state.photo = url;
-    stage.setPhoto(url);
-    save();
-  };
-  photoPopup(
-    !!state.photo,
-    (file) => {
-      const failed = () => hud.toast("That picture couldn't be used. Try another one.", "warning");
-      loadPhoto(file).then(
-        (img) =>
-          cropPopup(img, (url) => {
-            if (!isPhoto(url)) return failed();
-            set(url);
-            hud.toast("Your picture is in the frame!", "star");
-          }),
-        failed,
-      );
-    },
-    () => set(undefined),
-  );
-}
-
-function onTank(x: number, y: number) {
-  ray.setFromCamera(toNdc(x, y), camera);
-  if (!ray.ray.intersectPlane(glassPlane, _hit)) return false;
-  return Math.abs(_hit.x) <= TANK.w / 2 + 0.2 && _hit.y >= -0.3 && _hit.y <= TANK.h + TANK.head;
-}
-
 // ------------------------------------------------------------------ picture-in-picture (desktop Chrome / Edge)
 // P floats the tank in a small window above every other app. The canvas and its overlays move into that window and
 // the game keeps running in it (its frames come from that window, so they don't stop when this tab is in the
@@ -1191,7 +744,7 @@ const tankPip = new TankPip(view, {
     const quiet = (e: Event) => {
       e.stopPropagation();
       if (e.type === "wheel" || e.type === "contextmenu") e.preventDefault();
-      if (e.type === "pointerdown" && (e as PointerEvent).button === 0) tapGlass((e as PointerEvent).clientX, (e as PointerEvent).clientY);
+      if (e.type === "pointerdown" && (e as PointerEvent).button === 0) input.tapGlass((e as PointerEvent).clientX, (e as PointerEvent).clientY);
     };
     for (const type of ["pointerdown", "pointermove", "pointerup", "pointercancel", "wheel", "contextmenu", "dblclick"]) {
       win.document.addEventListener(type, quiet, { capture: true, passive: false });
@@ -1212,6 +765,33 @@ const tankPip = new TankPip(view, {
 });
 pipNote.addEventListener("click", () => tankPip.close());
 holdUpdatesWhile(() => tankPip.isOpen); // a new build waits until the tank is back in the page
+
+// ------------------------------------------------------------------ input on the tank (ui/tankInput.ts)
+const input: TankInput = new TankInput({
+  tank,
+  life,
+  escapees,
+  stage,
+  rig,
+  noclip,
+  hud,
+  panels,
+  store,
+  toolbar,
+  wallpaper,
+  pip: tankPip,
+  paused: () => paused,
+  setPaused,
+  visiting: () => !!visit,
+  earn,
+  save: () => save(),
+  foodChanged: () => updateFoodChips(),
+  enterPov: (f) => enterPov(f),
+  openStore: () => openStore(),
+  openPip: () => openPip(),
+  leaveVisit: () => leaveVisit(),
+});
+setTool("look");
 
 function openPip() {
   if (!pipSupported() || rig.inPov || paused || store.isOpen || noclip.enabled || upgrading || resetting) return;
@@ -1296,7 +876,7 @@ function rebuildActiveTank() {
   // into whichever tank is active)
   // ---- clear the old tank
   if (items.dragging) items.endDrag();
-  select(null);
+  input.select(null);
   tank.clear();
   escapees.clear();
   life.reset();
@@ -1308,7 +888,7 @@ function rebuildActiveTank() {
   tank.ripples.resize();
   fx.resize();
   outliner.place();
-  glassPlane.constant = -TANK.d / 2;
+  input.tankChanged();
   items.rebuild();
   // ---- the new tank's world, as a page load would build it
   loadWorld();
