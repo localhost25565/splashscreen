@@ -713,7 +713,9 @@ input[type="range"]:disabled { opacity: 0.4; }
 .pp-swim { width: 100%; height: 50px; border-radius: 14px; font-size: 15.5px; gap: 8px; }
 .pp-swim .ic { width: 20px; height: 20px; color: inherit; }
 .pp-actions .pet-tiny { padding: 4px 2px; text-align: center; }
-.pp-card { padding: 4px 14px 12px; }
+/* (.tgroup sets its own padding further down: this is more specific so it wins) */
+.tgroup.pp-card { padding: 6px 16px 16px; }
+.pp-card > h4 { margin-bottom: 4px; }
 .pp-card .pet-stats { margin-top: 8px; }
 .pp-note { display: flex; align-items: flex-start; gap: 6px; margin: 10px 0 0; padding: 8px 10px; border-radius: 10px; background: #e6f8ee; color: #1e7a4b; font-size: 13px; font-weight: 600; line-height: 1.35; }
 .pp-note.warn { background: #fff6e3; color: #7a5200; }
@@ -727,7 +729,7 @@ input[type="range"]:disabled { opacity: 0.4; }
 .pp-card p.temp-need { display: flex; align-items: center; gap: 7px; margin: 8px 0 0; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; line-height: 1.35; }
 .pp-card p.temp-need .ic { width: 16px; height: 16px; flex: none; }
 .pp-card p.temp-need.bad { color: #c2253c; font-weight: 700; }
-.pet-more-actions { display: flex; gap: 8px; margin: 4px 0 12px; }
+.pet-more-actions { display: flex; gap: 8px; margin: 4px 0 20px; }
 .pet-more-actions .btn { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 11px 8px; border-radius: 12px; }
 .pet-more-actions .btn .ic { width: 18px; height: 18px; color: inherit; }
 
