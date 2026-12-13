@@ -6,10 +6,11 @@ export const STORE_SECTIONS: { id: StoreSection; name: string }[] = [
   { id: "fish", name: "Fish" },
   { id: "invertebrates", name: "Invertebrates" },
   { id: "rare", name: "Rare & Unique" },
+  { id: "saltwater", name: "Saltwater" },
 ];
 
 /** The shelf a species is sold on. */
-export const sectionOf = (id: SpeciesId): StoreSection => SPECIES[id].section ?? (SPECIES[id].kind === "fish" ? "fish" : "invertebrates");
+export const sectionOf = (id: SpeciesId): StoreSection => SPECIES[id].section ?? (SPECIES[id].water === "salt" ? "saltwater" : SPECIES[id].kind === "fish" ? "fish" : "invertebrates");
 
 export const STORE = {
   /** tanks get a fresh batch of fish this often */

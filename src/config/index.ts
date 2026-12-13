@@ -4,8 +4,10 @@
 //   store.ts     pet store restocking
 //   catalog.ts   the Supplies catalog and Tank Light settings
 //   economy.ts   allowance, hunger pace and pet names
+//   water.ts     salt water: salinity, water kinds and what lives in each
 export * from "./tank";
 export * from "./species";
 export * from "./store";
 export * from "./catalog";
 export * from "./economy";
+export * from "./water";

@@ -1,7 +1,8 @@
 // Plant / decor / gear model registry. Each model lives in its own file:
 //   plants/  ribbonGrass · fernStem · swordPlant · javaMoss · anubias · duckweed
 //   decor/   pebbleRocks · stoneArch · castle · driftwood · treasureChest · shipwreck · clayPot · sunkenStatue · baskingPlatform · pirateShip · pineappleHouse · blackSeiryu
-//   gear/    bubbler · heater · chiller · filter · light · feeder · fishbowl (the Extra Tank picture)
+//   reef/    liveRock · anemone · mushroomCoral · staghornCoral (salt water only)
+//   gear/    bubbler · heater · chiller · filter · light · feeder · fishbowl (the Extra Tank picture) · skimmer · ato · saltMeter
 // Every model is deterministic (same shape every time): smooth-shaded vertex colors, no textures.
 import type { BufferGeometry } from "three";
 import { baskingPlatform } from "./decor/baskingPlatform";
@@ -31,6 +32,14 @@ import { fernStem } from "./plants/fernStem";
 import { javaMoss } from "./plants/javaMoss";
 import { ribbonGrass } from "./plants/ribbonGrass";
 import { swordPlant } from "./plants/swordPlant";
+import { caulerpa } from "./plants/caulerpa";
+import { liveRock } from "./reef/liveRock";
+import { anemone } from "./reef/anemone";
+import { mushroomCoral } from "./reef/mushroomCoral";
+import { staghornCoral } from "./reef/staghornCoral";
+import { skimmer } from "./gear/skimmer";
+import { ato } from "./gear/ato";
+import { hydrometer, refractometer } from "./gear/saltMeter";
 
 type Builder = () => BufferGeometry;
 
@@ -42,6 +51,7 @@ export const PLANT_MODELS: Record<string, Builder> = {
   moss: javaMoss,
   anubias,
   duckweed,
+  caulerpa,
 };
 
 export const DECOR_MODELS: Record<string, Builder> = {
@@ -57,6 +67,10 @@ export const DECOR_MODELS: Record<string, Builder> = {
   pirate: pirateShip,
   pineapple: pineappleHouse,
   seiryu: blackSeiryu,
+  liverock: liveRock,
+  anemone,
+  mushroom: mushroomCoral,
+  staghorn: staghornCoral,
 };
 
 export const GEAR_MODELS: Record<string, Builder> = {
@@ -77,6 +91,10 @@ export const GEAR_MODELS: Record<string, Builder> = {
   filter1: () => filter(1),
   filter2: () => filter(2),
   filter3: () => filter(3),
+  skimmer,
+  ato,
+  hydrometer,
+  refractometer,
 };
 
 function build(table: Record<string, Builder>, kind: string, id: string) {

@@ -31,6 +31,7 @@ export function meshFor(id: string) {
 
 export const GEAR_SPOTS: Record<string, Vector3> = {
   filter: new Vector3(), heater: new Vector3(), chiller: new Vector3(), bubbler: new Vector3(), light: new Vector3(), feeder: new Vector3(),
+  skimmer: new Vector3(), ato: new Vector3(),
 };
 /** where each piece of gear sits by default, from the current tank size (again whenever the gear is rebuilt, as the
  *  size can change without a reload) */
@@ -45,6 +46,9 @@ function placeGearSpots() {
     GEAR_SPOTS.bubbler.set(0.2, 0, -0.35); // under the opening, so its air line rises straight out of it
     GEAR_SPOTS.light.set(0, T + 0.23, 0); // lying across the lip: the diffuser's underside on the glass's rolled top
     GEAR_SPOTS.feeder.set(-0.4, T + 0.1, -rim + 0.2);
+    // (the skimmer and top-off need a 15 gal tank: never in the bowl, but keep their spots sane)
+    GEAR_SPOTS.skimmer.set(-0.3, T - 0.1, -rim + 0.3);
+    GEAR_SPOTS.ato.set(0.6, TANK.h, -rim + 0.1);
     return;
   }
   // the filter hooks over the rim (rim top = TANK.h + TANK.head + 0.35) and hangs down into the water
@@ -55,6 +59,9 @@ function placeGearSpots() {
   // hangs in the air gap above the water, clear of the surface and under the lid
   GEAR_SPOTS.light.set(0, TANK.h + 0.66, 0);
   GEAR_SPOTS.feeder.set(-TANK.w / 2 + 1.1, TANK.h + TANK.head + 0.3, -TANK.d / 2 + 0.45); // sits on the rim
+  // salt water: the skimmer hooks over the back rim like the filter, the top-off sensor clips on at the water line
+  GEAR_SPOTS.skimmer.set(TANK.w / 2 - 1.6, TANK.h + TANK.head + 0.2, -TANK.d / 2 + 0.28);
+  GEAR_SPOTS.ato.set(-TANK.w / 2 + 2.0, TANK.h, -TANK.d / 2 + 0.02);
 }
 placeGearSpots();
 
@@ -65,6 +72,8 @@ const MOVABLE_GEAR: Record<string, { free: boolean }> = {
   chiller: { free: false },
   bubbler: { free: true },
   feeder: { free: false }, // slides along the rim
+  skimmer: { free: false },
+  ato: { free: false },
 };
 
 /** items turn in 45° steps: 8 directions, north to north-east and so on all the way round */
@@ -253,7 +262,7 @@ export class ItemSystem {
       this.gearMeshes.get("light")!.add(face);
       this.lightFace = face;
     }
-    for (const g of ["heater", "chiller", "bubbler", "feeder"]) {
+    for (const g of ["heater", "chiller", "bubbler", "feeder", "skimmer", "ato"]) {
       if (has(g)) {
         const spot = GEAR_SPOTS[g].clone();
         if (g === "bubbler") {

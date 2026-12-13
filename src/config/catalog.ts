@@ -1,6 +1,7 @@
 // The Supplies catalog: plants, decor, gear, food and care items, plus Tank Light settings.
 
 import { tankAtLeast, type TankSize } from "./tank";
+import { tankWater, type WaterKind } from "./water";
 
 export type ItemKind = "plant" | "decor" | "gear" | "food" | "care";
 export type FoodType = "flake" | "pellet";
@@ -47,7 +48,17 @@ export interface CatalogItem {
   extraTank?: boolean;
   food?: { type: FoodType; amount: number };
   /** fish care supplies (medicine doses) */
-  care?: { type: "medicine" | "conditioner"; amount: number };
+  care?: { type: "medicine" | "conditioner" | "salt"; amount: number };
+  /**
+   * The water it is for. Plants and reef pieces only live in it; gear only works in it (packed away otherwise, like
+   * gear too big for the tank). Default: any water for decor, gear and supplies, fresh water for plants.
+   */
+  water?: WaterKind;
+  /** a living reef piece (coral, anemone): it photosynthesises under the Tank Light (o2 is what it makes in full light,
+   *  a little without), and fish like seahorses and clownfish look for it */
+  reef?: { anemone?: boolean };
+  /** live rock: bacteria in its pores clean the water, so the tank supports this much more bioload */
+  bio?: number;
 }
 
 /** Tank Light brightness levels: label and strength (1 = the original light) */
@@ -87,6 +98,12 @@ export const CATALOG: CatalogItem[] = [
   { id: "pirate", kind: "decor", name: "Pirate Ship", price: 1500, blurb: "A little sheep-headed pirate ship with a skull-and-crossbones sail.", radius: 1.15, height: 2.6, parts: [{ x: -0.55, z: 0, r: 0.4, h: 0.55, walk: true }, { x: 0, z: 0, r: 0.44, h: 0.62, walk: true }, { x: 0.55, z: 0, r: 0.38, h: 0.55, walk: true }, { x: 0.05, z: 0, r: 0.14, h: 2.6 }], minTank: "small", happyTank: "medium" },
   { id: "pineapple", kind: "decor", name: "Pineapple House", price: 1100, blurb: "A hollow pineapple hut. Small pets can swim in through the door.", radius: 0.62, height: 2.0, hollow: { cx: 0, cz: 0, r: 0.46, h: 1.15, door: 0, doorW: 0.17, doorH: 0.52 }, parts: [{ x: 0, z: 0, r: 0.52, h: 1.4 }, { x: 0, z: 0, r: 0.3, h: 2.0 }], happyTank: "small" },
   { id: "seiryu", kind: "decor", name: "Black Seiryu Stone", price: 600, blurb: "Craggy dark rock with white veins.", radius: 0.6, height: 1.2, parts: [{ x: 0, z: 0, r: 0.36, h: 1.2 }, { x: -0.5, z: 0.15, r: 0.26, h: 0.85 }, { x: 0.5, z: 0.1, r: 0.24, h: 0.5, walk: true }, { x: 0.12, z: 0.42, r: 0.16, h: 0.22, walk: true }], happyTank: "small" },
+  // ---- the reef: salt water only
+  { id: "caulerpa", kind: "plant", name: "Caulerpa", scientific: "Caulerpa prolifera", price: 500, blurb: "A saltwater macroalga: bright green blades on creeping runners. Soaks up waste. +O₂", o2: 0.18, radius: 0.45, height: 1.3, water: "salt" },
+  { id: "liverock", kind: "decor", name: "Live Rock", price: 900, blurb: "Porous reef rock full of helpful bacteria: it cleans the water, so the tank holds more fish. Caves and ledges to hide under.", radius: 0.7, height: 1.1, water: "salt", bio: 1.2, parts: [{ x: -0.25, z: 0, r: 0.42, h: 0.95 }, { x: 0.42, z: 0.1, r: 0.32, h: 0.6, walk: true }, { x: -0.6, z: 0.25, r: 0.22, h: 0.35, walk: true }], happyTank: "small" },
+  { id: "anemone", kind: "decor", name: "Bubble-tip Anemone", scientific: "Entacmaea quadricolor", price: 1800, blurb: "Soft swaying tentacles with bubble tips. A clownfish's home: it nestles in and is never stung. Needs the Tank Light. +O₂", o2: 0.08, radius: 0.45, height: 0.6, water: "salt", reef: { anemone: true }, soft: true, parts: [{ x: 0, z: 0, r: 0.4, h: 0.5, walk: true }] },
+  { id: "mushroom", kind: "decor", name: "Mushroom Coral", scientific: "Discosoma sp.", price: 1200, blurb: "Flat velvet discs on short stalks, an easy first coral. Needs the Tank Light. +O₂", o2: 0.1, radius: 0.45, height: 0.35, water: "salt", reef: {}, soft: true, parts: [{ x: 0, z: 0, r: 0.4, h: 0.3, walk: true }] },
+  { id: "staghorn", kind: "decor", name: "Staghorn Coral", scientific: "Acropora cervicornis", price: 2200, blurb: "Branching stony coral with pale growing tips. Seahorses hitch their tails to it. Needs the Tank Light. ++O₂", o2: 0.16, radius: 0.6, height: 1.5, water: "salt", reef: {}, parts: [{ x: 0, z: 0, r: 0.3, h: 1.0 }, { x: 0.35, z: 0.1, r: 0.2, h: 1.3 }, { x: -0.35, z: -0.05, r: 0.2, h: 1.2 }], happyTank: "small" },
   { id: "bubbler", kind: "gear", name: "Air Bubbler", price: 800, blurb: "Pumps bubbles. Big O₂ boost.", unique: true },
   { id: "heater", kind: "gear", name: "Heater", price: 1000, blurb: "Warms water toward your target temp.", unique: true },
   { id: "chiller", kind: "gear", name: "Chiller", price: 1200, blurb: "Cools water toward your target temp.", unique: true, minTank: "small" },
@@ -103,10 +120,15 @@ export const CATALOG: CatalogItem[] = [
   { id: "filter1", kind: "gear", name: "Filter Lv 1", price: 400, blurb: "Keeps the water cleaner and makes room for more fish.", unique: true },
   { id: "filter2", kind: "gear", name: "Filter Lv 2", price: 1000, blurb: "Cleaner water, room for more fish.", unique: true, requires: "filter1", minTank: "small" },
   { id: "filter3", kind: "gear", name: "Filter Lv 3", price: 2000, blurb: "Best filter. Even more room.", unique: true, requires: "filter2", minTank: "medium" },
+  { id: "hydrometer", kind: "gear", name: "Hydrometer", price: 500, blurb: "A swing-arm salinity meter: adds a Salinity gauge to Tank → Water, so you can see how salty the water is.", unique: true },
+  { id: "refractometer", kind: "gear", name: "Refractometer", price: 1500, blurb: "Reads salinity exactly, in specific gravity and parts per thousand, and shows the reef target.", unique: true, requires: "hydrometer" },
+  { id: "ato", kind: "gear", name: "Auto Top-Off", price: 2500, blurb: "A float sensor at the water line and a reservoir of fresh water: tops off what evaporates, so the salinity stays steady. Salt water only.", unique: true, water: "salt", minTank: "small" },
+  { id: "skimmer", kind: "gear", name: "Protein Skimmer", price: 3000, blurb: "Foams waste out of salt water before it rots: cleaner water, more oxygen and room for more fish. Salt water only.", unique: true, water: "salt", minTank: "small" },
   { id: "tankExtra", kind: "gear", name: "Extra Tank", price: 1000, blurb: "A new 5 gallon Bowl with its own pets, gear and look, ready to grow with the tank upgrades. Switch tanks from My Tanks, the button under the clock.", extraTank: true },
   { id: "flakes", kind: "food", name: "Flake Food ×25", price: 150, blurb: "Floats, then drifts down slowly.", food: { type: "flake", amount: 25 } },
   { id: "pellets", kind: "food", name: "Treat Pellets ×10", price: 250, blurb: "Sinks fast. Extra filling + happy!", food: { type: "pellet", amount: 10 } },
   { id: "conditioner", kind: "care", name: "Water Conditioner ×3", price: 300, blurb: "A quick fix for dirty water: +20% clean and slower dirt for 3 minutes. Use it in Tank → Water.", care: { type: "conditioner", amount: 3 } },
+  { id: "saltmix", kind: "care", name: "Reef Salt Mix ×6", price: 600, blurb: "Sea salt for a saltwater tank: each dose raises the salinity by 0.004. Six doses turn fresh water into a reef (SG 1.024). Use it in Tank → Water.", care: { type: "salt", amount: 6 } },
   { id: "medicine", kind: "care", name: "Fish Medicine ×2", price: 400, blurb: "Cures a sick fish. Treat from Tank → Pets.", care: { type: "medicine", amount: 2 } },
 ];
 
@@ -127,4 +149,11 @@ export const itemHappyTank = (c: CatalogItem): TankSize => c.happyTank ?? itemMi
  * Owned gear only works in a tank it suits: gear bought for a bigger tank (or owned from before the Bowl had limits)
  * stays packed away while the tank you're looking at is too small for it, and is set up again once it grows.
  */
-export const gearFits = (id: string) => tankAtLeast(itemMinTank(catalogById(id)));
+export const gearFits = (id: string) => tankAtLeast(itemMinTank(catalogById(id))) && waterFits(catalogById(id));
+/** the water an item is for (plants: fresh unless it says otherwise; anything else: any water) */
+export const itemWater = (c: CatalogItem): WaterKind | null => c.water ?? (c.kind === "plant" ? "fresh" : null);
+/** an item suits the water in the tank on screen */
+export const waterFits = (c: CatalogItem) => {
+  const w = itemWater(c);
+  return !w || w === tankWater();
+};

@@ -2,6 +2,7 @@
 // Behaviour that needs code (swim AI, crawling) lives in src/entities/pets; the 3D look in src/models.
 
 import type { TankSize } from "../tank";
+import type { WaterKind } from "../water";
 
 export type SpeciesId =
   | "betta" | "guppy" | "tetra" | "glofish" | "barb" | "goldfish" | "kuhli" | "silver" | "dwarf" | "axolotl" | "musk" | "angel" | "arowana" | "piranha" | "bala" | "flowerhorn"
@@ -13,7 +14,7 @@ export type SpeciesId =
 export type PetKind = "fish" | "shrimp" | "snail";
 
 /** Which shelf of the pet store it is sold on (one row per section): the third shelf is for unique and rare pets. */
-export type StoreSection = "fish" | "invertebrates" | "rare";
+export type StoreSection = "fish" | "invertebrates" | "rare" | "saltwater";
 
 /** One look a species comes in. Shape & colors live in src/models. */
 export interface Variant {
@@ -62,6 +63,12 @@ export interface HabitatContext {
   crowd: number;
   /** water cleanliness 0..100 */
   cleanliness: number;
+  /** corals and anemones in the tank (live reef pieces; see CatalogItem.reef) */
+  corals: number;
+  /** an anemone a clownfish can host in */
+  anemones: number;
+  /** pieces of live rock (caves and ledges to hide under) */
+  rock: number;
 }
 
 /** How well the tank suits a pet: `need` 0..1 (1 = all good) and why, if not. */
@@ -123,6 +130,11 @@ export interface SpeciesDef {
   stock: [number, number];
   /** pet store shelf (default: fish for kind "fish", invertebrates for shrimp and snails) */
   section?: StoreSection;
+  /** the water it lives in (default: fresh): it is only sold for a tank of that water, and suffers in any other */
+  water?: WaterKind;
+  /** picks parasites and dead skin off other fish: fish that come close are a little healthier and happier
+   *  (a cleaner shrimp's station, a cleaner wrasse's visits; see cleanStations in main.ts) */
+  cleaner?: boolean;
   /** shrimp & snails only */
   crawl?: CrawlDef;
   breeds?: BreedDef;
@@ -138,8 +150,9 @@ export interface SpeciesDef {
     snails?: boolean;
     /** shrimp it eats: "baby" = still growing, "small" = growing or a tiny species, "any" = every shrimp */
     shrimp?: "baby" | "small" | "any";
-    /** fish: "fry" eats growing ones, "slow" eats slow or bottom-dwelling ones, "nip" only hurts slow long-finned ones */
-    fish?: "fry" | "slow" | "nip";
+    /** fish: "fry" eats growing ones, "slow" eats slow or bottom-dwelling ones, "small" swallows any that fit its
+     *  mouth (a lionfish), "nip" only hurts slow long-finned ones */
+    fish?: "fry" | "slow" | "small" | "nip";
   };
   /** a fin nipper: now and then it picks a fish it stresses (see interactions.ts) and chases it, biting once */
   nips?: {

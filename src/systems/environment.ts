@@ -1,5 +1,5 @@
-// Tank water simulation: cleanliness, oxygen, temperature and population pressure.
-import { LIGHT_LEVELS, MOON_LEVELS, LIGHT_WHITE, TANK_SIZES, tankSize, catalogById, gearFits, itemHappyTank, tankAtLeast } from "../config";
+// Tank water simulation: cleanliness, oxygen, temperature, salinity and population pressure.
+import { LIGHT_LEVELS, MOON_LEVELS, LIGHT_WHITE, TANK_SIZES, tankSize, catalogById, gearFits, itemHappyTank, tankAtLeast, waterFits, sgOf, waterKind, salinityScore, EVAP_MAX, EVAP_RATE, SALT_DOSE, SALT_MAX, SG_RANGE, type SpeciesDef } from "../config";
 import { nightAmount } from "./daynight";
 import type { GameState } from "../save";
 
@@ -13,6 +13,8 @@ export interface EnvInputs {
   rottingFood: number; // settled food
   /** how much of the water surface floating plants cover (sum of raft sizes; ~2 is fine, more starts to smother) */
   surfaceCover?: number;
+  /** O₂ the corals and anemones make in full light (they need the Tank Light; see plantO2) */
+  reefO2?: number;
 }
 
 /** a level setting as a whole number in lo..hi (`def` when unset or not a number): some are used as array indexes */
@@ -41,8 +43,20 @@ export class Environment {
   /** Healthy bioload this tank supports. */
   capacity(plantCount: number) {
     const f = this.filterLevel;
-    const base = ((f === 0 ? 3 : 4 + (f - 1) * 2.5) + Math.min(plantCount, 8) * 0.5) * TANK_SIZES[tankSize()].capacity;
+    // salt water: live rock is the reef's biological filter, and a protein skimmer takes waste out before it rots
+    const reef = Math.min(this.liveRock, 3.6) + (this.skimmerActive() ? 2.5 : 0);
+    const base = ((f === 0 ? 3 : 4 + (f - 1) * 2.5) + Math.min(plantCount, 8) * 0.5 + reef) * TANK_SIZES[tankSize()].capacity;
     return base * (1 - Math.min(0.5, this.cramped * 0.15));
+  }
+
+  /** the cleaning power of the live rock in the tank (its `bio`), when the water suits it */
+  get liveRock() {
+    let b = 0;
+    for (const it of this.s.items) {
+      const c = catalogById(it.id);
+      if (c.bio && waterFits(c)) b += c.bio;
+    }
+    return b;
   }
 
   /** plants and decor too big to sit comfortably in this tank: each takes ~15% of the swimming room (half at most) */
@@ -63,6 +77,45 @@ export class Environment {
   chillerActive() {
     return this.has("chiller") && this.e.chillerOn && this.e.temp > this.e.targetTemp + 0.1;
   }
+  skimmerActive() {
+    return this.has("skimmer");
+  }
+  /** the Auto Top-Off keeps the water level up (salt water only, like the skimmer) */
+  atoActive() {
+    return this.has("ato");
+  }
+
+  // ---- salinity (see config/water.ts) ----
+  /** specific gravity of the water right now: 1.000 fresh, ~1.025 sea water */
+  get salinity() {
+    return sgOf(this.e.salt ?? 0, this.e.evap ?? 0);
+  }
+  get water() {
+    return waterKind(this.salinity);
+  }
+  /** 0..1: how well the water's salinity suits a species */
+  salinityScore(d: SpeciesDef) {
+    return salinityScore(this.salinity, SG_RANGE[d.water ?? "fresh"]);
+  }
+  /** pour in one dose of salt mix */
+  addSalt() {
+    this.e.salt = Math.min(SALT_MAX, (this.e.salt ?? 0) + SALT_DOSE);
+  }
+  /** fill back up to the line with fresh water: what evaporated comes back, the salt stays */
+  topOff() {
+    this.e.evap = 0;
+  }
+  /** swap half the water for fresh: half the salt goes out with it (and the level is topped up as it refills) */
+  freshWaterChange() {
+    const salt = (this.e.salt ?? 0) * 0.5;
+    this.e.salt = salt < 0.0008 ? 0 : salt; // a trace is as good as fresh
+    this.e.evap = 0;
+  }
+  /** how far the water level has dropped, 0..1 of the way to the most it can */
+  get evapShare() {
+    return Math.min(1, (this.e.evap ?? 0) / EVAP_MAX);
+  }
+
   bubblerActive() {
     return this.has("bubbler") && this.e.bubblerOn;
   }
@@ -186,22 +239,32 @@ export class Environment {
     if (this.chillerActive()) e.temp -= Math.min(0.06 * dt, e.temp - e.targetTemp);
     e.temp = Math.max(14, Math.min(34, e.temp));
 
+    // ---- salinity ----
+    // salty water evaporates and leaves its salt behind, so the salinity creeps up until it is topped off; a lid holds
+    // the water in, warm water goes faster. The Auto Top-Off refills as it goes.
+    if ((e.salt ?? 0) > 0) {
+      if (this.atoActive()) e.evap = 0;
+      else e.evap = Math.min(EVAP_MAX, (e.evap ?? 0) + EVAP_RATE * (this.lidActive() ? 0.5 : 1) * (1 + Math.max(0, e.temp - 24) * 0.08) * dt);
+    } else e.evap = 0;
+
     // ---- oxygen ----
     const hot = 1 + Math.max(0, e.temp - 26) * 0.15;
     const consume = inp.bioload * 0.11 * hot * over;
     // a thick mat of duckweed blocks the surface gas exchange
     const smother = 1 - Math.min(0.6, Math.max(0, ((inp.surfaceCover ?? 0) - 2) * 0.2));
-    const surface = ((100 - e.oxygen) * (0.006 + this.filterLevel * 0.0015) / (hot * 0.5 + 0.5)) * smother;
+    const surface = ((100 - e.oxygen) * (0.006 + this.filterLevel * 0.0015 + (this.skimmerActive() ? 0.002 : 0)) / (hot * 0.5 + 0.5)) * smother;
     // a thick mat of duckweed also shades the water: the Tank Light does much less for the plants, and they photosynthesise less
     const shade = matShade(inp.surfaceCover ?? 0);
     const produce = inp.plantO2 * (1 - 0.35 * shade) * (1 + 0.5 * this.lightPower * this.lightK(t) * this.lightSpectrum * (1 - shade)) + (this.bubblerActive() ? 0.9 : 0);
-    e.oxygen += (produce + surface - consume) * dt;
+    // corals and anemones live on the light their algae make sugar from: a little O₂ in the dark, full output under the lamp
+    const reef = (inp.reefO2 ?? 0) * (0.2 + 0.8 * Math.min(1.2, this.lightPower * this.lightK(t)));
+    e.oxygen += (produce + reef + surface - consume) * dt;
     e.oxygen = Math.max(0, Math.min(100, e.oxygen));
 
     // ---- cleanliness ----
     // tuned so a starter tank stays spotless ~6 min and takes about an hour to get really dirty
     const drain = 0.012 + this.lightExcess(t, inp.plantCount) * 0.0025 + inp.bioload * 0.014 * over + inp.wasteCount * 0.004 + inp.rottingFood * 0.008 + Math.min(inp.deadFish, 2) * 0.012; // a dead fish fouls the water (so algae blooms), but a few don't snowball into a wipe-out
-    const filter = this.filterLevel * 0.008;
+    const filter = this.filterLevel * 0.008 + (this.skimmerActive() ? 0.006 : 0);
     // water conditioner: dirt builds up much slower for a few minutes
     let calm = 1;
     if ((e.conditionerT ?? 0) > 0) {
@@ -220,15 +283,25 @@ export class Environment {
     return Math.max(0, 1 - off / 5);
   }
 
+  /**
+   * What the plants and reef pieces give: plant O₂ and how many plants, the reef's O₂ in full light, and how many
+   * corals, anemones and pieces of live rock there are. A plant in the wrong water (a freshwater plant in a reef)
+   * wilts: it makes nothing and doesn't count.
+   */
   plantO2(items: { id: string; up?: boolean; size?: number }[]) {
-    let o = 0, n = 0;
+    let o = 0, n = 0, reefO2 = 0, corals = 0, anemones = 0, rock = 0;
     for (const it of items) {
       const c = catalogById(it.id);
+      if (!waterFits(c)) continue;
       if (c.kind === "plant" && !it.up) {
         o += (c.o2 ?? 0) * (c.floating ? Math.min(1.3, it.size ?? 1) : 1);
         n++;
-      }
+      } else if (c.reef) {
+        reefO2 += c.o2 ?? 0;
+        corals++;
+        if (c.reef.anemone) anemones++;
+      } else if (c.bio) rock++;
     }
-    return { o2: o, count: n };
+    return { o2: o, count: n, reefO2, corals, anemones, rock };
   }
 }

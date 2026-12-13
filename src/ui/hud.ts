@@ -96,6 +96,7 @@ export class Hud {
       ["pop", "fish", "Population", "The tank is overcrowded. Add plants or a filter, or rehome a fish."],
       ["food", "feed", "Fullness", "Your fish are getting hungry. Time to feed them!"],
       ["mood", "heart", "Happiness", "Your fish are unhappy. Check the Tank panel for what they need."],
+      ["salt", "salt", "Salinity", "The salinity isn't right for your pets. Check Tank → Water."],
     ];
     for (const [key, ic, title, warning] of defs) {
       const el = document.createElement("div");
@@ -105,6 +106,18 @@ export class Hud {
       el.innerHTML = `<i>${icon(ic)}</i><div class="bar"><u></u></div><span></span>`;
       g.appendChild(el);
       this.gauges.set(key, { el, bar: el.querySelector("u")!, val: el.querySelector("span")!, last: "", lastLvl: "ok", warning, lastWarn: -1e9 });
+    }
+  }
+
+  /** show or hide a gauge (salinity only shows for a tank with salt in it, or saltwater pets) */
+  showGauge(key: string, on: boolean) {
+    const g = this.gauges.get(key)!;
+    if (g.el.hidden === !on) return;
+    g.el.hidden = !on;
+    if (!on) {
+      // hidden gauges raise no alarms: start from calm when it shows again
+      g.lastLvl = "ok";
+      g.el.classList.remove("warn", "bad");
     }
   }
 

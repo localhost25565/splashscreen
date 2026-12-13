@@ -18,6 +18,7 @@ import { graphics } from "./graphics";
 import { clearState, defaultState, exportSave, grownOnLoad, importSave, loadState, newTank, putSave, skipPausedTime, storedSave, switchTank, writeState, type FishSave, type GameState, type ItemSave, type TankSave } from "./save";
 import { CloudSync, noteSave, type Conflict } from "./net/cloud";
 import { BOWL_FOOT, bowlRadius, setTankSize, petMinTank, petHappyTank, itemMinTank, tankOrBigger, tankSteps, sizeAtLeast, tankSize, type TankSize } from "./config";
+import { EVAP_MAX, EVAP_RATE, SG_RANGE, SG_TARGET, WATER_NAMES, WATER_TANK, itemWater, petWater, pptOf, setTankWater, sgOf, sgText, tankWater, waterKind, type WaterKind } from "./config";
 import { $, Hud, fitApp, fmtMoney, appSize, sizeFrom, watchViewport, type GaugeLevel } from "./ui/hud";
 import { TankPip, pipSupported } from "./ui/pip";
 import { PetStore } from "./store/petStore";
@@ -151,6 +152,9 @@ stage.setFrame(state.look.frame ?? "framed");
 stage.setPhoto(state.photo);
 
 const env = new Environment(state);
+setTankWater(env.water); // before the gear is set up: salt-water gear only works in a salty tank
+/** the water kind the scene was last set up for (syncWater notices when salt mix or a water change turns it) */
+let lastWater: WaterKind = env.water;
 const items = new ItemSystem(state);
 const food = new FoodSystem();
 const bubbles = new BubbleSystem();
@@ -275,6 +279,8 @@ function applyOffline() {
   e.cleanliness = Math.min(e.cleanliness, Math.max(45, e.cleanliness - away * 0.008));
   for (const f of state.fish) f.hunger = Math.min(f.hunger, Math.max(15, f.hunger - away * 0.02));
   e.temp += (22 - e.temp) * Math.min(1, away / 1800);
+  // salt water kept evaporating (the Auto Top-Off kept up with it)
+  if ((e.salt ?? 0) > 0 && !env.atoActive()) e.evap = Math.min(EVAP_MAX, (e.evap ?? 0) + EVAP_RATE * (env.lidActive() ? 0.5 : 1) * away);
 
   // Fish can sicken while you're away, within sensible limits:
   //  - the first 20 minutes are a free pass
@@ -355,6 +361,23 @@ loadWorld();
 let plantStats = env.plantO2(state.items);
 const refreshPlants = () => (plantStats = env.plantO2(state.items));
 
+/**
+ * The water turned another kind (salt mix went in, or water changes took it out): salt-water gear sets up or packs
+ * away, plants of the other water stop counting, and the player hears what it means.
+ */
+function syncWater() {
+  const w = env.water;
+  if (w === lastWater) return;
+  lastWater = w;
+  setTankWater(w);
+  items.rebuildGear();
+  refreshPlants();
+  const wilt = state.items.some((it) => catalogById(it.id).kind === "plant" && itemWater(catalogById(it.id)) !== w);
+  if (w === "salt") hud.toast(`The water is salty now (SG ${sgText(env.salinity)}): it's a saltwater tank.${wilt ? " Freshwater plants wilt in it." : ""}`, "star");
+  else if (w === "fresh") hud.toast(`${state.tanks[state.active]?.name ?? "The tank"} is fresh water again.${wilt ? " Saltwater plants and corals wilt in it." : ""}`, "star");
+  else hud.toast("The water is brackish: too salty for freshwater pets, not salty enough for saltwater ones.", "worried");
+}
+
 // ------------------------------------------------------------------ economy
 function earn(cents: number, why: string | null, at: Vector3 | null, sx = 0, sy = 0, ic?: IconName) {
   if (cents <= 0 || visit) return; // nothing is earned in someone else's tank
@@ -434,6 +457,7 @@ function unusedName() {
 function addFish(species: SpeciesId, variant: string, seed: number, price: number, name?: string): string | null {
   if (fish.length >= maxPets()) return sound.nope(), "Tank full";
   if (!tankAtLeast(petMinTank(species))) return sound.nope(), `Needs ${tankOrBigger(petMinTank(species))}`;
+  if (petWater(species) !== env.water) return sound.nope(), `Needs ${WATER_TANK[petWater(species)]}`;
   if (state.cents < price) return sound.nope(), "Not enough";
   state.cents -= price;
   const s: FishSave = {
@@ -480,6 +504,9 @@ const panels = new Panels({
       return null;
     }
     if (!tankAtLeast(itemMinTank(c))) return sound.nope(), `Needs ${tankOrBigger(itemMinTank(c))}`;
+    // plants and reef pieces only live in their own water (gear for salt water can be bought ahead, and waits packed away)
+    const iw = itemWater(c);
+    if (iw && iw !== env.water && (c.kind === "plant" || c.kind === "decor")) return sound.nope(), `Needs ${WATER_TANK[iw]}`;
     if (state.cents < c.price) return sound.nope(), "Not enough";
     state.cents -= c.price;
     if (c.kind === "food") {
@@ -487,6 +514,7 @@ const panels = new Panels({
       updateFoodChips();
     } else if (c.kind === "care") {
       if (c.care!.type === "conditioner") state.conditioner = (state.conditioner ?? 0) + c.care!.amount;
+      else if (c.care!.type === "salt") state.saltMix = (state.saltMix ?? 0) + c.care!.amount;
       else state.medicine += c.care!.amount;
     } else if (c.kind === "gear") {
       state.gear.push(id);
@@ -551,6 +579,40 @@ const panels = new Panels({
     hud.toast("Water conditioner added. The water sparkles!", "bubbles");
     save();
     return null;
+  },
+  saltInfo: () => ({ sg: env.salinity, water: env.water, evap: env.evapShare, ato: env.atoActive(), meter: env.has("refractometer") ? 2 : env.has("hydrometer") ? 1 : 0, dosing: (state.env.salt ?? 0) > 0 }),
+  useSalt() {
+    if (!(state.saltMix ?? 0)) return sound.nope(), hud.toast("No salt mix. Buy some in Supplies → Food & Care", "pill"), "None left";
+    const before = env.salinity;
+    // a pet that lives in fresh water is in for a shock: say so before the salt goes in
+    const fresh = fish.filter((f) => !f.dead && petWater(f.def.id) === "fresh").length;
+    state.saltMix!--;
+    env.addSalt();
+    for (let i = 0; i < 14; i++) bubbles.emit((Math.random() - 0.5) * TANK.w * 0.7, TANK.h - 0.3, (Math.random() - 0.5) * TANK.d * 0.6, 0.05, 0.06, 0.6);
+    sound.buy();
+    haptics.buzz("buy");
+    const meter = env.has("hydrometer");
+    const now = meter ? ` SG ${sgText(before)} → ${sgText(env.salinity)}.` : "";
+    hud.toast(fresh && before < 1.004 ? `Salt mix added.${now} Careful: your freshwater pets can't live in salt water!` : `Salt mix added.${now}`, fresh ? "warning" : "bubbles");
+    syncWater();
+    save();
+    return null;
+  },
+  topOff() {
+    env.topOff();
+    for (let i = 0; i < 10; i++) bubbles.emit((Math.random() - 0.5) * TANK.w * 0.6, TANK.h - 0.2, (Math.random() - 0.5) * TANK.d * 0.5, 0.05, 0.05, 0.5);
+    ripples.emit(0, 0, 0.8, 0.5);
+    sound.click();
+    hud.toast("Topped off with fresh water: the salt stays, so the salinity drops back.", "bubbles");
+    save();
+  },
+  waterChange() {
+    env.freshWaterChange();
+    for (let i = 0; i < 16; i++) bubbles.emit((Math.random() - 0.5) * TANK.w * 0.8, TANK.sand + Math.random() * 2, (Math.random() - 0.5) * TANK.d * 0.6, 0.06, 0.1, 0.8);
+    sound.click();
+    hud.toast(env.water === "fresh" ? "Half the water swapped for fresh: it's fresh water now." : "Half the water swapped for fresh: half the salt went with it.", "bubbles");
+    syncWater();
+    save();
   },
   swimAs(id) {
     const f = fish.find((x) => x.id === id);
@@ -636,6 +698,7 @@ const panels = new Panels({
     const size = TANK_SIZES[t.tank];
     if (t.fish.filter((x) => !x.dead).length >= size.maxPets) return sound.nope(), `${t.name} is full`;
     if (!sizeAtLeast(t.tank, petMinTank(f.def.id))) return sound.nope(), `${t.name} is too small for ${f.name}`;
+    if (waterKind(sgOf(t.env.salt ?? 0, t.env.evap ?? 0)) !== petWater(f.def.id)) return sound.nope(), `${f.name} needs ${WATER_NAMES[petWater(f.def.id)]}`;
     // it arrives somewhere in the middle of the other tank (that tank may be a different size)
     const s = f.toSave();
     s.x = +((Math.random() - 0.5) * size.w * 0.5).toFixed(2);
@@ -798,7 +861,7 @@ function brownShare(plants = plantStats.count) {
   const brown = 0.25 + food.settledCount() * 0.35;
   return brown / (green + brown);
 }
-const envIn = { bioload: 0, fishCount: 0, plantO2: 0, plantCount: 0, wasteCount: 0, rottingFood: 0, deadFish: 0, surfaceCover: 0 };
+const envIn = { bioload: 0, fishCount: 0, plantO2: 0, plantCount: 0, wasteCount: 0, rottingFood: 0, deadFish: 0, surfaceCover: 0, reefO2: 0 };
 function envInputs() {
   let b = 0;
   for (const f of fish) b += f.bioload;
@@ -806,6 +869,7 @@ function envInputs() {
   envIn.fishCount = fish.length;
   envIn.plantO2 = plantStats.o2;
   envIn.plantCount = plantStats.count;
+  envIn.reefO2 = plantStats.reefO2;
   envIn.surfaceCover = items.surfaceCover();
   envIn.wasteCount = cleaning.waste + shells.count * 2; // a shell fouls the water like a couple of poops
   envIn.rottingFood = food.settledCount();
@@ -972,14 +1036,18 @@ function updateFish(dt: number) {
       e.cleanliness = Math.min(100, e.cleanliness + crawl.tidy * dt * (0.4 + 0.6 * f.grow));
       if (f.hunger < 85 && e.cleanliness > 35) f.hunger = Math.min(100, f.hunger + crawl.graze * dt);
     }
-    const target = 100 * (0.3 * MathUtils.clamp(f.hunger / 60, 0, 1) + 0.2 * cleanScore + 0.2 * o2Score + 0.2 * env.tempScore(f.def.tempMin, f.def.tempMax) + 0.1 * crowdScore);
-    speciesNeeds(f, species, ratio);
+    // the wrong salinity drags everything down: a pet in water far from its own can't be happy however well it's kept
+    const salty = env.salinityScore(f.def);
+    const target = 100 * (0.3 * MathUtils.clamp(f.hunger / 60, 0, 1) + 0.2 * cleanScore + 0.2 * o2Score + 0.2 * env.tempScore(f.def.tempMin, f.def.tempMax) + 0.1 * crowdScore) * (0.35 + 0.65 * salty);
+    speciesNeeds(f, species, ratio, salty);
     // a fish whose species needs aren't met is less happy (up to 30%)
     f.happiness += (target * (0.7 + 0.3 * f.need) - f.happiness) * Math.min(1, dt * 0.06);
     // trouble drains health gently and in proportion: starving or gasping hurts most, a gloomy mood only a little (a pet takes ~15 min to wear down)
     let drain = 0;
     if (f.hunger <= 0) drain += 0.1;
     if (e.oxygen < 10) drain += 0.15;
+    // osmotic shock: a freshwater pet in salt water (or the other way round) wears down fast
+    if (salty < 0.5) drain += 0.12 * (1 - salty / 0.5);
     if (f.happiness < 30) drain += 0.03 + ((30 - f.happiness) / 30) * 0.04;
     const suffering = drain > 0;
     // a sick fish heals slowly in good care, and quickly with medicine
@@ -1068,8 +1136,8 @@ function removeCorpse(f: Pet) {
 }
 
 /** What each species needs from the tank (plants, friends, space, no bullies) → f.need 0..1 and a note for the info card. */
-function speciesNeeds(f: Pet, count: Record<SpeciesId, number>, crowd: number) {
-  const r = f.def.habitat?.({ count, plants: plantStats.count, crowd, cleanliness: state.env.cleanliness }) ?? { need: 1, note: null };
+function speciesNeeds(f: Pet, count: Record<SpeciesId, number>, crowd: number, salty = 1) {
+  const r = f.def.habitat?.({ count, plants: plantStats.count, crowd, cleanliness: state.env.cleanliness, corals: plantStats.corals, anemones: plantStats.anemones, rock: plantStats.rock }) ?? { need: 1, note: null };
   const mix = mixedTank(f.def, count); // bullies and hunters in the same tank (config/species/interactions.ts)
   // a tank smaller than it's happy in: cramped, more so for each size it is short of
   const short = tankSteps(tankSize(), petHappyTank(f.def.id));
@@ -1080,6 +1148,17 @@ function speciesNeeds(f: Pet, count: Record<SpeciesId, number>, crowd: number) {
   }
   f.need = Math.max(0.2, r.need - mix.penalty);
   f.note = f.need < 0.95 ? (mix.note && mix.penalty >= 1 - r.need ? mix.note : r.note ?? mix.note) : null; // whichever problem is the bigger one
+  // the wrong water outranks everything else on the card
+  if (salty < 0.95) f.note = salinityNote(f.def.water ?? "fresh", salty);
+}
+
+/** what a pet's card says when the salinity is wrong for it */
+function salinityNote(want: WaterKind, salty: number) {
+  const sg = env.salinity, [lo, hi] = SG_RANGE[want];
+  const bad = salty < 0.5;
+  if (want === "fresh") return bad ? "Suffering: the water is salty, it needs fresh water" : "The water is a little salty for it";
+  if (sg < lo) return bad ? `Suffering: it needs ${WATER_NAMES[want]} (SG ${sgText(lo)}–${sgText(hi)})` : "The water isn't quite salty enough: add salt mix";
+  return bad ? "Suffering: the water is far too salty. Top it off or do a fresh water change" : "The water is too salty: top it off with fresh water";
 }
 
 const poopAt = new Vector3();
@@ -2247,6 +2326,8 @@ function rebuildActiveTank() {
   hungerHinted.clear();
   // ---- the new size: TANK, the stage, effects and everything placed from the glass
   setTankSize(state.tank ?? "tiny");
+  setTankWater(env.water);
+  lastWater = env.water;
   stage.rebuild();
   stage.setBackground(state.look.background);
   stage.setSubstrate(state.look.substrate);
@@ -2308,9 +2389,11 @@ function ownPets() {
   return out;
 }
 /** tank i has room for another pet (of a species that needs at least `min`, when given) */
-function ownRoom(i: number, min: TankSize = "tiny") {
+function ownRoom(i: number, min: TankSize = "tiny", water?: WaterKind) {
   const g = own();
   const size = i === g.active ? g.tank ?? "tiny" : g.tanks[i].tank;
+  const e = i === g.active ? g.env : g.tanks[i].env;
+  if (water && waterKind(sgOf(e.salt ?? 0, e.evap ?? 0)) !== water) return false;
   return sizeAtLeast(size, min) && ownTankPets(i).filter((p) => !p.dead).length < TANK_SIZES[size].maxPets;
 }
 
@@ -2347,12 +2430,16 @@ const mpHost: MpHost = {
     // the tank on screen if it has room (and is big enough for this pet), else the first one that does, else the
     // first one with room, else the one on screen anyway
     const min = SPECIES[p.species as SpeciesId] ? petMinTank(p.species as SpeciesId) : "tiny";
+    const water = SPECIES[p.species as SpeciesId] ? petWater(p.species as SpeciesId) : undefined;
+    // best: a tank of its own water that's big enough; then one of its water; then any big enough, any with room
     let i = g.active;
-    if (!ownRoom(i, min)) {
-      const j = g.tanks.findIndex((_, k) => ownRoom(k, min));
-      const k = g.tanks.findIndex((_, k) => ownRoom(k));
-      if (j >= 0) i = j;
-      else if (!ownRoom(i) && k >= 0) i = k;
+    if (!ownRoom(i, min, water)) {
+      const order = [(k: number) => ownRoom(k, min, water), (k: number) => ownRoom(k, "tiny", water), (k: number) => ownRoom(k, min), (k: number) => ownRoom(k)];
+      for (const ok of order) {
+        if (ok(i)) break;
+        const j = g.tanks.findIndex((_, k) => ok(k));
+        if (j >= 0) { i = j; break; }
+      }
     }
     const size = ownTankSize(i);
     const s: FishSave = { ...p, id: g.nextId++, x: +((Math.random() - 0.5) * size.w * 0.5).toFixed(2), y: +(size.h * 0.75).toFixed(2), z: 0 };
@@ -2519,6 +2606,15 @@ function refreshHud() {
   const n = Math.max(1, fish.length);
   hud.setGauge("food", hunger / n / 100, `${Math.round(hunger / n)}%`, lvl(hunger / n, 25, 45));
   hud.setGauge("mood", happy / n / 100, `${Math.round(happy / n)}%`, lvl(happy / n, 35, 55));
+  // salinity: only for a tank with salt in it (or saltwater pets in fresh water); a hydrometer reads the number
+  const salty = (e.salt ?? 0) > 0 || fish.some((f) => petWater(f.def.id) !== "fresh");
+  hud.showGauge("salt", salty);
+  if (salty) {
+    let worstSalt = 1;
+    for (const f of fish) if (!f.dead) worstSalt = Math.min(worstSalt, env.salinityScore(f.def));
+    const sg = env.salinity, meter = env.has("hydrometer");
+    hud.setGauge("salt", (sg - 1) / 0.03, meter ? sgText(sg) : "?", worstSalt < 0.6 ? "bad" : worstSalt < 1 ? "warn" : "ok");
+  }
   hud.setMoney(state.cents, checkinProgress());
   if (rig.fish) {
     ($("fcHunger") as HTMLElement).style.width = rig.fish.hunger + "%";
@@ -2782,7 +2878,10 @@ function frame() {
 
   // a visited tank is only shown: its water, pets and timers stand still and nothing is saved or paid
   const live = !visit;
-  if (live) env.update(dt, state.time, envInputs());
+  if (live) {
+    env.update(dt, state.time, envInputs());
+    syncWater();
+  }
   // the lid: shown only when it's bought and switched on. With it on you can swing round the sides but not look down through it.
   const lidOn = env.lidActive();
   stage.setLid(lidOn);

@@ -5,6 +5,7 @@
 // from its kind, a class in src/entities/pets/species). See "Adding a new pet" in wiki.md.
 import type { LookCodec, SpeciesDef, SpeciesId } from "./types";
 import type { TankSize } from "../tank";
+import type { WaterKind } from "../water";
 import { BETTA_BANDS, BETTA_PATTERNS, BETTA_TAILS, bettaVariant, colorsFor, parseBetta, type BettaLook } from "./fish/betta";
 import { GUPPY_COLORS, GUPPY_PATTERNS, GUPPY_TAILS, guppyVariant, parseGuppy, type GuppyLook } from "./fish/guppy";
 import { CRAYFISH_COLORS, CRAYFISH_PATTERNS } from "./crabs/crayfish";
@@ -89,6 +90,9 @@ export const lookFacts = (species: SpeciesId, variant: string) => LOOKS[species]
 
 /** A random look for a store pet (rarer looks turn up less often). */
 export const randomVariant = (species: SpeciesId) => LOOKS[species].random();
+
+/** the water a species lives in */
+export const petWater = (species: SpeciesId): WaterKind => SPECIES[species].water ?? "fresh";
 
 /** the smallest tank a species can live in (the pet store sells it only for one this size or bigger) */
 export const petMinTank = (species: SpeciesId): TankSize => SPECIES[species].minTank ?? "tiny";

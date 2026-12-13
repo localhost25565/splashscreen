@@ -101,6 +101,8 @@ const ICONS: Record<string, [Tone, string]> = {
   heartBroken: ["red", `<path d="${HEART}" ${T}/><path d="M12 6.9l-1.6 3.5 2.6 2.3-1.9 3.3.6 4"/>`],
   sparkle: ["teal", `<path d="M11 3l1.9 6.1 6.1 1.9-6.1 1.9L11 19l-1.9-6.1L3 11l6.1-1.9z" ${T}/><path d="M18.5 14.6l.7 1.9 1.9.7-1.9.7-.7 1.9-.7-1.9-1.9-.7 1.9-.7z" ${S}/>`],
   bubbles: ["blue", `<circle cx="9" cy="14.5" r="4.4" ${T}/><circle cx="16.6" cy="7.4" r="2.8" ${T}/><circle cx="17.4" cy="16.8" r="1.9" ${T}/>`],
+  // salt water: a drop with two little salt crystals
+  salt: ["teal", `<path d="M10 3.6c2.6 3.4 5.2 6.4 5.2 9.6a5.2 5.2 0 0 1-10.4 0c0-3.2 2.6-6.2 5.2-9.6z" ${T}/><rect x="15.6" y="13.6" width="4.2" height="4.2" rx=".8" transform="rotate(12 17.7 15.7)" ${T2}/><rect x="17.2" y="7.4" width="3" height="3" rx=".6" transform="rotate(-10 18.7 8.9)" ${T2}/>`],
   temp: ["red", `<path d="M10 14.4V5a2 2 0 0 1 4 0v9.4a4.2 4.2 0 1 1-4 0z" ${T}/><path d="M12 9.5v6.5"/><circle cx="12" cy="17.8" r="1.9" ${S}/>`],
   fish: ["orange", `<path d="M21 12c-1.6 3.2-4.4 5-7.8 5-2.6 0-4.8-1.2-6.6-3L3 16.6V7.4L6.6 10c1.8-1.8 4-3 6.6-3 3.4 0 6.2 1.8 7.8 5z" ${T}/>
     <path d="M10.4 9.4c1 1.7 1 3.5 0 5.2"/><circle cx="16.6" cy="11" r="1.05" ${S}/>`],
@@ -148,7 +150,7 @@ export type IconName =
   | "look" | "eyeOff" | "feed" | "clean" | "move" | "wave" | "tank" | "aquarium" | "tankStyle" | "swap" | "vibrate" | "joystick" | "calm" | "music" | "cloudSync" | "database" | "alert" | "shop" | "soundOn" | "soundOff" | "flake" | "pellet"
   | "heart" | "heartBroken" | "sparkle" | "bubbles" | "temp" | "fish" | "boost" | "close" | "trash" | "check" | "plant"
   | "sprout" | "decor" | "wrench" | "pill" | "flame" | "bulb" | "sun" | "moon" | "clock" | "snowflake" | "swirl" | "pencil" | "info" | "happy"
-  | "worried" | "sick" | "warning" | "star" | "money" | "flower" | "pause" | "play" | "gear" | "rotateCw" | "rotateCcw" | "up" | "players" | "gift";
+  | "worried" | "sick" | "warning" | "star" | "money" | "flower" | "pause" | "play" | "gear" | "rotateCw" | "rotateCcw" | "up" | "players" | "gift" | "salt";
 
 /** inline SVG markup for an icon (coloured with its default tone unless the context overrides it) */
 export function icon(name: IconName, cls = "") {

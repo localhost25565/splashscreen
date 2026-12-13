@@ -5,7 +5,7 @@
 // then Buy it or go Back. Stock is limited, random, and sometimes sold out (see stock.ts).
 import { BoxGeometry, CanvasTexture, Color, DirectionalLight, Group, HemisphereLight, MathUtils, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PerspectiveCamera, PlaneGeometry, Quaternion, SRGBColorSpace, Scene, Vector2, Vector3, WebGLRenderer } from "three";
 import { bubbleWipe } from "../ui/bubbleWipe";
-import { SPECIES, SPECIES_IDS, STORE, STORE_SECTIONS, maxPets, TANK_SIZES, lookFacts, petHappyTank, petMinTank, petTitle, sectionOf, stockPrice, tankAtLeast, tankLabel, type SpeciesId, type TankSize } from "../config";
+import { SPECIES, SPECIES_IDS, STORE, STORE_SECTIONS, maxPets, TANK_SIZES, lookFacts, petHappyTank, petMinTank, petTitle, petWater, sectionOf, stockPrice, tankAtLeast, tankLabel, tankWater, SG_RANGE, sgText, type SpeciesId, type TankSize } from "../config";
 import { buildFish, releaseFish, type FishModel } from "../models/fish";
 import { decorGeometry, plantGeometry } from "../models/items";
 import { decorMat, plantMat } from "../scene/materials";
@@ -327,28 +327,31 @@ export class PetStore {
     g.position.set(slotX(col), slotY(row), 0);
     const i = col; // alternates the water tint and plant along the shelf
     // water: a tinted back panel + light volume
+    // the saltwater shelf: clearer, bluer reef water over white sand
+    const salt = SPECIES[species].water === "salt";
     const water = new Mesh(
       new PlaneGeometry(W, H),
-      new MeshBasicMaterial({ color: new Color(0x8fd3e3).offsetHSL((i % 2) * 0.02, 0, 0) }),
+      new MeshBasicMaterial({ color: new Color(salt ? 0x6fc4ec : 0x8fd3e3).offsetHSL((i % 2) * 0.02, 0, 0) }),
     );
     water.position.set(0, H / 2, -D / 2);
     g.add(water);
-    const sideMat = new MeshBasicMaterial({ color: 0x6fbfd2 });
+    const sideMat = new MeshBasicMaterial({ color: salt ? 0x4fa8dc : 0x6fbfd2 });
     for (const sx of [-1, 1]) {
       const side = new Mesh(new PlaneGeometry(D, H), sideMat);
       side.rotation.y = -sx * Math.PI / 2;
       side.position.set(sx * W / 2, H / 2, 0);
       g.add(side);
     }
-    const gravel = new Mesh(new BoxGeometry(W, GRAVEL, D), new MeshStandardMaterial({ color: 0xd8c294, roughness: 1 }));
+    const gravel = new Mesh(new BoxGeometry(W, GRAVEL, D), new MeshStandardMaterial({ color: salt ? 0xf2ece0 : 0xd8c294, roughness: 1 }));
     gravel.position.y = GRAVEL / 2;
     g.add(gravel);
     // a plant and a few pebbles, from the same models as the home tank
-    const plant = new Mesh(plantGeometry(i % 2 ? "fern" : "grass"), plantMat);
-    plant.scale.setScalar(0.55);
+    // (the reef tanks get a coral and live rock instead of a plant and pebbles)
+    const plant = salt ? new Mesh(decorGeometry(i % 2 ? "staghorn" : "mushroom"), decorMat) : new Mesh(plantGeometry(i % 2 ? "fern" : "grass"), plantMat);
+    plant.scale.setScalar(salt ? 0.5 : 0.55);
     plant.position.set(i % 2 ? W / 2 - 0.5 : -W / 2 + 0.5, GRAVEL, -D / 2 + 0.4);
     g.add(plant);
-    const rocks = new Mesh(decorGeometry("rocks"), decorMat);
+    const rocks = new Mesh(decorGeometry(salt ? "liverock" : "rocks"), decorMat);
     rocks.scale.setScalar(0.5);
     rocks.position.set(i % 2 ? -W / 2 + 0.6 : W / 2 - 0.6, GRAVEL, -D / 2 + 0.45);
     g.add(rocks);
@@ -886,7 +889,7 @@ export class PetStore {
     const stock = this.card.querySelector<HTMLElement>(".sc-stock")!;
     stock.textContent = left ? `${left} in stock` : "Out of stock";
     stock.classList.toggle("none", !left);
-    this.card.querySelector(".sc-temp")!.textContent = `Likes ${sp.tempMin}–${sp.tempMax}°C · size ${sp.bioload} · ${tankNeed(tank.species)}`;
+    this.card.querySelector(".sc-temp")!.textContent = `${sp.water === "salt" ? "Salt water · " : ""}Likes ${sp.tempMin}–${sp.tempMax}°C · size ${sp.bioload} · ${tankNeed(tank.species)}`;
     this.card.querySelector(".sc-hint")!.textContent = hint;
   }
 
@@ -897,12 +900,14 @@ export class PetStore {
     const full = this.host.fishCount() >= maxPets();
     const min = petMinTank(f.species);
     const small = !tankAtLeast(min);
+    const wet = petWater(f.species) !== tankWater();
     const short = s.cents < price;
     const title = petTitle(f.species, f.stock.variant);
     // a few facts about this individual
     const facts: string[] = [...lookFacts(f.species, f.stock.variant)];
     facts.push(`Likes ${sp.tempMin}–${sp.tempMax}°C`);
     facts.push(`Tank: ${tankNeed(f.species)}`);
+    if (sp.water === "salt") facts.push(`Salt water: SG ${sgText(SG_RANGE.salt[0])}–${sgText(SG_RANGE.salt[1])}`);
     facts.push(`Needs: ${sp.needs}`);
     this.card.className = "store-card picked";
     this.card.innerHTML = `
@@ -919,8 +924,8 @@ export class PetStore {
       ul.appendChild(li);
     }
     const buy = this.card.querySelector<HTMLButtonElement>(".sc-buy")!;
-    buy.textContent = small ? `Needs a ${gal(min)}+ tank` : full ? "Your tank is full" : short ? `Need $${fmtMoney(price - s.cents)} more` : `Buy $${fmtMoney(price)}`;
-    buy.disabled = small || full || short;
+    buy.textContent = small ? `Needs a ${gal(min)}+ tank` : wet ? (petWater(f.species) === "salt" ? "Needs a saltwater tank" : "Needs a freshwater tank") : full ? "Your tank is full" : short ? `Need $${fmtMoney(price - s.cents)} more` : `Buy $${fmtMoney(price)}`;
+    buy.disabled = small || wet || full || short;
     buy.addEventListener("click", () => this.buy());
     this.card.querySelector(".sc-back")!.addEventListener("click", () => this.select(null));
   }

@@ -682,6 +682,7 @@ input[type="range"]:disabled { opacity: 0.4; }
 .pet-more p.temp-need { display: flex; align-items: center; gap: 6px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .pet-more p.temp-need .ic { width: 16px; height: 16px; flex: none; }
 .pet-more p.temp-need.bad { color: #c2253c; font-weight: 700; }
+.tgroup .row.bad small { color: #c2253c; font-weight: 700; }
 .pet-more .hintline { color: #c2253c; font-weight: 600; }
 .pet-more-actions { display: flex; gap: 8px; margin-top: 10px; }
 .pet-more-actions .btn { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 9px 8px; border-radius: 12px; }

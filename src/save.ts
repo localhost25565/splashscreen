@@ -4,7 +4,7 @@
 // sit beside the player's own (money, food, stats, …), so every system works on "the tank" as before. The other tanks
 // wait in `tanks`. On disk (version 2) the tank fields live only inside `tanks`; writeState packs the active tank in.
 import { isPhoto } from "./ui/photo";
-import { CATALOG, FISH_NAMES, MAX_TANKS, SPECIES, TANK_SIZES, TINY_GROWN, normalizeVariant, type SpeciesId, type TankSize } from "./config";
+import { CATALOG, EVAP_MAX, FISH_NAMES, MAX_TANKS, SALT_MAX, SPECIES, TANK_SIZES, TINY_GROWN, normalizeVariant, type SpeciesId, type TankSize } from "./config";
 
 export interface FishSave {
   id: number;
@@ -82,6 +82,8 @@ export interface GameState {
   medicine: number;
   /** water conditioner doses (older saves: none) */
   conditioner?: number;
+  /** doses of reef salt mix (older saves: none) */
+  saltMix?: number;
   env: {
     cleanliness: number;
     oxygen: number;
@@ -102,6 +104,11 @@ export interface GameState {
     feederHours?: number;
     /** seconds of slower dirt left after using water conditioner */
     conditionerT?: number;
+    /** salt in the water: the specific gravity above 1.000 it has at the full water level (missing = fresh water; see
+     *  config/water.ts) */
+    salt?: number;
+    /** share of the water evaporated since the last top-off, 0..EVAP_MAX (salt water only) */
+    evap?: number;
     heaterOn: boolean;
     chillerOn: boolean;
     lightOn: boolean;
@@ -372,6 +379,11 @@ const list = <T>(v: unknown, f: (x: unknown) => T | null, max: number): T[] => (
 
 /** settings that pick one of a few levels: whole numbers in range (the game looks some of them up by index, so 1.5
  *  or 7 from an edited save or a stranger's tank would crash it) */
+/** numbers with a fixed range (salinity) */
+const ENV_RANGES: Record<string, readonly [min: number, max: number]> = {
+  salt: [0, SALT_MAX],
+  evap: [0, EVAP_MAX],
+};
 export const ENV_STEPS: Record<string, readonly [min: number, max: number]> = {
   lightLevel: [0, 2],
   lightMoonLevel: [0, 2],
@@ -386,7 +398,8 @@ function cleanEnv(e: unknown): GameState["env"] | undefined {
     const v = e[k];
     if (typeof v === "number") {
       const r = Object.prototype.hasOwnProperty.call(ENV_STEPS, k) ? ENV_STEPS[k] : null;
-      if (Number.isFinite(v)) out[k] = r ? Math.min(r[1], Math.max(r[0], Math.round(v))) : v;
+      const f = Object.prototype.hasOwnProperty.call(ENV_RANGES, k) ? ENV_RANGES[k] : null;
+      if (Number.isFinite(v)) out[k] = r ? Math.min(r[1], Math.max(r[0], Math.round(v))) : f ? Math.min(f[1], Math.max(f[0], v)) : v;
     } else if (typeof v === "boolean") out[k] = v;
     else if (k === "feederFood") out[k] = v === "pellet" ? "pellet" : "flake";
     else if (k === "lightSchedule") out[k] = v === "night" ? "night" : "day";
@@ -448,6 +461,7 @@ export function sanitizeSave(raw: unknown): any | null {
     look: { background: str(isObj(raw.look) ? raw.look.background : "", "classic", 32), substrate: str(isObj(raw.look) ? raw.look.substrate : "", "sand", 32), frame: isObj(raw.look) && raw.look.frame === "glass" ? "glass" : undefined, owned: isObj(raw.look) && Array.isArray(raw.look.owned) ? raw.look.owned.filter((x): x is string => typeof x === "string" && x.length < 40).slice(0, 200) : [] },
   };
   if (raw.conditioner !== undefined) out.conditioner = int(raw.conditioner, 0, 0, 9999);
+  if (raw.saltMix !== undefined) out.saltMix = int(raw.saltMix, 0, 0, 9999);
   if (raw.paused === true) out.paused = true;
   if (out.paused && typeof raw.pausedAt === "number") out.pausedAt = num(raw.pausedAt, Date.now(), 0, Date.now());
   if (isPhoto(raw.photo)) out.photo = raw.photo;

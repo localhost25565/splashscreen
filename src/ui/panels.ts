@@ -30,8 +30,21 @@ import {
   randomSeed,
   randomVariant,
   withLookPart,
+  itemWater,
+  tankWater,
+  pptOf,
+  sgText,
+  petWater,
+  SG_RANGE,
+  SG_TARGET,
+  EVAP_MAX,
+  WATER_NAMES,
+  WATER_TANK,
+  sgOf,
+  waterKind,
   type CatalogItem,
   type SpeciesId,
+  type WaterKind,
 } from "../config";
 import type { GameState } from "../save";
 import { $, fmtMoney } from "./hud";
@@ -62,6 +75,14 @@ export interface PanelHost {
   rename(id: number, name: string): void;
   treat(id: number): string | null;
   useConditioner(): string | null;
+  /** salt water (see config/water.ts): the salinity and how far the water level has dropped */
+  saltInfo(): { sg: number; water: WaterKind; evap: number; ato: boolean; meter: 0 | 1 | 2; dosing: boolean };
+  /** pour in a dose of salt mix; an error message, or null */
+  useSalt(): string | null;
+  /** top the water back up with fresh water */
+  topOff(): void;
+  /** swap half the water for fresh water (halves the salt) */
+  waterChange(): void;
   envInfo(): { capacity: number; bioload: number; filter: number; plants: number };
   /** Tank Light: how well plants use its colour (1 = white), and how many more plants it wants than the tank has */
   lightInfo(): { spectrum: number; excess: number; wants: number; plants: number };
@@ -1050,12 +1071,13 @@ export class Panels {
     } else if (c.unique && s.gear.includes(c.id)) block = ribbon = "Owned";
     else if (c.requires && !s.gear.includes(c.requires)) block = "Needs " + catalogById(c.requires).name;
     else if (!tankAtLeast(itemMinTank(c))) block = `Needs ${tankOrBigger(itemMinTank(c))}`;
+    else if ((c.kind === "plant" || c.kind === "decor") && itemWater(c) && itemWater(c) !== tankWater()) block = `Needs ${WATER_TANK[itemWater(c)!]}`;
     else if ((c.kind === "plant" || c.kind === "decor") && s.items.length >= maxItems()) block = "No room";
     let meta: string | undefined;
     let have: number | undefined;
     if (c.kind === "plant") meta = `+${(c.o2! * 60).toFixed(0)} O₂/min`;
     if (c.kind === "food") have = c.food!.type === "flake" ? s.food.flake : s.food.pellet;
-    if (c.kind === "care") have = c.care!.type === "conditioner" ? s.conditioner ?? 0 : s.medicine;
+    if (c.kind === "care") have = c.care!.type === "conditioner" ? s.conditioner ?? 0 : c.care!.type === "salt" ? s.saltMix ?? 0 : s.medicine;
     if (c.extraTank) meta = `${s.tanks.length} of ${MAX_TANKS} tanks`;
     // how big a tank it wants: plants and decor fit from their smallest size and sit comfortably from another
     if (c.kind === "plant" || c.kind === "decor") {
@@ -1068,6 +1090,9 @@ export class Panels {
       // gear that doesn't suit a bowl: say so, and whether yours is packed away until the tank grows
       meta = s.gear.includes(c.id) && !gearFits(c.id) ? `Packed away: needs ${TANK_SIZES[c.minTank].gallons} gal+` : `For ${TANK_SIZES[c.minTank].gallons} gal tanks and up`;
     }
+    // gear for salt water: say so, and whether yours waits packed away until the water is salty
+    if (c.kind === "gear" && c.water && !level) meta = s.gear.includes(c.id) && c.water !== tankWater() ? `Packed away: needs ${WATER_NAMES[c.water]}` : [c.minTank ? `${TANK_SIZES[c.minTank].gallons} gal+` : "", `${WATER_NAMES[c.water][0].toUpperCase()}${WATER_NAMES[c.water].slice(1)} only`].filter(Boolean).join(" · ");
+    if ((c.kind === "plant" || c.kind === "decor") && c.water === "salt") meta = ["Salt water", meta].filter(Boolean).join(" · ");
     const price = c.extraTank ? extraTankPrice(s.tanks.length) : c.price;
     // the tank sizes grow the tank you already have, so even the first one is an upgrade
     const upgrade = !!level && level.got < level.chain.length && (level.got > 0 || level.chain[0].id in TANK_UPGRADES);
@@ -1195,6 +1220,59 @@ export class Panels {
     return el;
   }
 
+  /** Tank → Water: the salinity reading, salt mix, topping off and water changes (see config/water.ts) */
+  private saltRows(group: (ic?: IconName, title?: string) => HTMLElement, row: (html: string) => HTMLElement) {
+    const s = this.host.state;
+    const si = this.host.saltInfo();
+    group("salt", si.water === "fresh" ? "Salt water" : `Salinity · ${WATER_NAMES[si.water]}`);
+    // the reading: a hydrometer gives it to the nearest step, a refractometer exactly
+    const [lo, hi] = SG_RANGE.salt;
+    const band = si.sg < 1.004 ? "fresh water" : si.sg < lo ? "low for a reef" : si.sg > hi ? "too salty" : "good for a reef";
+    const rough = (Math.round((si.sg - 1) / 0.002) * 0.002 + 1).toFixed(3);
+    const read = row(`<div style="flex:1;min-width:0"><label></label><small></small></div>`);
+    read.querySelector("label")!.innerHTML = iconText("salt", si.meter === 2 ? `Salinity: SG ${sgText(si.sg)} · ${pptOf(si.sg).toFixed(1)} ppt` : si.meter === 1 ? `Salinity: SG about ${rough}` : "Salinity: no meter");
+    read.querySelector("small")!.textContent = si.meter === 2
+      ? `${band[0].toUpperCase() + band.slice(1)}. Reef target ${sgText(SG_TARGET)} (${sgText(lo)}–${sgText(hi)}).`
+      : si.meter === 1 ? `${band[0].toUpperCase() + band.slice(1)}. A Refractometer reads it exactly.`
+      : "Buy a Hydrometer in Supplies → Gear to read how salty the water is.";
+    if (si.water !== "fresh") read.classList.toggle("bad", si.meter > 0 && si.water === "salt" && (si.sg < lo || si.sg > hi));
+    // salt mix: what turns fresh water into a reef
+    const n = Math.trunc(Number(s.saltMix ?? 0)) || 0;
+    const fresh = this.host.fishList().filter((f) => petWater(f.species) === "fresh").length;
+    const sr = row(`<div style="flex:1;min-width:0"><label></label><small></small></div><button class="btn"></button>`);
+    sr.querySelector("label")!.innerHTML = iconText("salt", `Reef salt mix: ${n}`);
+    sr.querySelector("small")!.textContent = si.water === "fresh"
+      ? fresh ? "Turns the tank into a saltwater tank (6 doses). Not with freshwater pets in it!" : "Six doses turn this tank into a saltwater tank (SG 1.024) for reef pets and corals."
+      : "Each dose raises the salinity by 0.004.";
+    const sb = sr.querySelector("button")!;
+    sb.textContent = n ? "Add" : "Buy";
+    sb.addEventListener("click", () => {
+      if (n) {
+        this.host.useSalt();
+        this.renderTank();
+      } else this.host.buyMedicine();
+    });
+    if (!si.dosing) return;
+    // salt water evaporates and leaves the salt behind: the level drops and the salinity creeps up until topped off
+    const drop = Math.round(si.evap * EVAP_MAX * 100);
+    const tr = row(`<div style="flex:1;min-width:0"><label></label><small></small></div><button class="btn"></button>`);
+    tr.querySelector("label")!.innerHTML = iconText("bubbles", drop ? `Water level: ${drop}% evaporated` : "Water level: full");
+    tr.querySelector("small")!.textContent = si.ato ? "The Auto Top-Off keeps it full." : drop ? "Water evaporates but its salt stays: top off with fresh water to bring the salinity back down." : "Water evaporates and leaves its salt behind. A lid slows it; an Auto Top-Off refills it for you.";
+    tr.classList.toggle("bad", !si.ato && drop >= 8);
+    const tb = tr.querySelector("button")!;
+    tb.textContent = "Top off";
+    tb.disabled = si.ato || drop === 0;
+    tb.addEventListener("click", () => {
+      this.host.topOff();
+      this.renderTank();
+    });
+    const wr = row(`<div style="flex:1;min-width:0"><label>${icon("swirl")} Fresh water change</label><small>Swaps half the water for fresh: halves the salinity. Too salty, or going back to fresh water.</small></div><button class="btn">Change</button>`);
+    wr.querySelector("button")!.addEventListener("click", () => {
+      this.host.waterChange();
+      this.renderTank();
+    });
+  }
+
   // ------------------------------------------------------------ tank controls
   renderTank() {
     const s = this.host.state;
@@ -1273,6 +1351,7 @@ export class Panels {
           this.renderTank();
         } else this.host.buyMedicine();
       });
+      this.saltRows(group, row);
       return done();
     }
     if (tab === "Equipment") {
@@ -1748,6 +1827,17 @@ export class Panels {
         tz.className = "temp-need" + (cramped ? " bad" : "");
         tz.innerHTML = iconText("aquarium", `Happy in ${TANK_SIZES[happy].gallons} gal+ · this tank is ${TANK_SIZES[tankSize()].gallons} gal${cramped ? " (cramped)" : ""}`);
         tn.after(tz);
+        // the water it lives in, next to this tank's (shown for any tank with salt in it, and every saltwater pet)
+        const pw = petWater(f.species), si = this.host.saltInfo();
+        if (pw !== "fresh" || si.water !== "fresh") {
+          const wrong = pw !== si.water;
+          const [lo, hi] = SG_RANGE[pw];
+          const tw = document.createElement("p");
+          tw.className = "temp-need" + (wrong ? " bad" : "");
+          const reading = si.meter ? ` (SG ${sgText(si.sg)})` : "";
+          tw.innerHTML = iconText("salt", `Lives in ${WATER_NAMES[pw]}${pw === "fresh" ? "" : ` (SG ${sgText(lo)}–${sgText(hi)})`} · tank is ${WATER_NAMES[si.water]}${reading}`);
+          tz.after(tw);
+        }
         const noteEl = det.querySelector<HTMLElement>(".note")!;
         if (f.note && st[0] < 3) noteEl.remove(); // already shown on the card
         else noteEl.innerHTML = f.note ? iconText("worried", f.note) : iconText("happy", "Everything this pet needs is in the tank.");
@@ -1756,9 +1846,10 @@ export class Panels {
             const pets = t.fish.filter((x) => !x.dead).length;
             const max = TANK_SIZES[t.tank].maxPets;
             const small = sizeAtLeast(t.tank, petMinTank(f.species));
-            return { i, label: t.name, sub: `${tankLabel(t.tank)} · ${pets}/${max} pets`, full: pets >= max, small: !small };
+            const water = waterKind(sgOf(t.env.salt ?? 0, t.env.evap ?? 0));
+            return { i, label: t.name, sub: `${tankLabel(t.tank)} · ${pets}/${max} pets`, full: pets >= max, small: !small, wet: water !== petWater(f.species) };
           }).filter((o) => o.i !== s.active);
-          choicePopup(`Move ${f.name}?`, `${f.name} will swim in the other tank from now on.`, options.map((o) => ({ label: o.label, sub: o.full ? "Full" : o.small ? `Too small: needs ${TANK_SIZES[petMinTank(f.species)].gallons} gal+` : o.sub, disabled: o.full || o.small })), (k) => {
+          choicePopup(`Move ${f.name}?`, `${f.name} will swim in the other tank from now on.`, options.map((o) => ({ label: o.label, sub: o.full ? "Full" : o.small ? `Too small: needs ${TANK_SIZES[petMinTank(f.species)].gallons} gal+` : o.wet ? `Wrong water: needs ${WATER_NAMES[petWater(f.species)]}` : o.sub, disabled: o.full || o.small || o.wet })), (k) => {
             const err = this.host.moveToTank(f.id, options[k].i);
             if (err) return this.host.toast(err);
             this.openPets.delete(f.id);
