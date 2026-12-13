@@ -318,20 +318,31 @@ async function lets(owner: string, viewer: string): Promise<boolean> {
   return !!link;
 }
 
-/** your friends (most recently seen first; `addedYou`: whether they added you back, which lets you see their tanks
- *  and send them pets), and the players who added you that you haven't added back */
+/** a player on your friends list, as far as they let you see them: someone who hasn't added you back shows only
+ *  their name, not their tank and pet counts or whether and when they were online (adding a stranger by name must
+ *  tell you nothing about them) */
+const friendOut = (p: Pick<PlayerRow, "id" | "name" | "tank_count" | "pet_count" | "last_seen">, addedYou: boolean) =>
+  addedYou ? { ...playerOut(p), addedYou } : { id: p.id, name: p.name, addedYou };
+
+/** your friends (`addedYou`: whether they added you back, which lets you see their tanks and send them pets; those
+ *  first, most recently seen first, then the others in the order you added them, so the list's order doesn't give
+ *  away when they were online either), and the players who added you that you haven't added back */
 route("GET", "/api/friends", async (req) => {
   const me = await auth(req);
   const friends: (PlayerRow & { added_you: boolean })[] = await sql`
-    select p.id, p.name, p.tank_count, p.pet_count, p.last_seen,
-           exists (select 1 from friends g where g.player_id = p.id and g.friend_id = ${me.id}) as added_you
-    from friends f join players p on p.id = f.friend_id
-    where f.player_id = ${me.id} order by p.last_seen desc limit ${MAX_FRIENDS}`;
+    select id, name, tank_count, pet_count, last_seen, added_you from (
+      select p.id, p.name, p.tank_count, p.pet_count, p.last_seen, f.created_at,
+             exists (select 1 from friends g where g.player_id = p.id and g.friend_id = ${me.id}) as added_you
+      from friends f join players p on p.id = f.friend_id
+      where f.player_id = ${me.id}
+    ) mine
+    order by added_you desc, case when added_you then last_seen end desc nulls last, created_at desc
+    limit ${MAX_FRIENDS}`;
   const addedYou: PlayerRow[] = await sql`
     select p.id, p.name, p.tank_count, p.pet_count, p.last_seen from friends f join players p on p.id = f.player_id
     where f.friend_id = ${me.id} and not exists (select 1 from friends g where g.player_id = ${me.id} and g.friend_id = f.player_id)
     order by f.created_at desc limit ${MAX_ADDED_YOU}`;
-  return { friends: friends.map((p) => ({ ...playerOut(p), addedYou: !!p.added_you })), addedYou: addedYou.map(playerOut) };
+  return { friends: friends.map((p) => friendOut(p, !!p.added_you)), addedYou: addedYou.map(playerOut) };
 });
 
 /** add a friend by their exact player name (any capitals) */
@@ -342,7 +353,7 @@ route("POST", "/api/friends", async (req) => {
   const [p]: PlayerRow[] = await sql`select id, name, tank_count, pet_count, last_seen from players where name_key = ${name.toLowerCase()}`;
   if (!p) throw new HttpError(404, `Nobody is called "${name}"`);
   if (p.id === me.id) throw new HttpError(400, "That's you!");
-  const friend = async () => ({ friend: { ...playerOut(p), addedYou: await lets(p.id, me.id) } });
+  const friend = async () => ({ friend: friendOut(p, await lets(p.id, me.id)) });
   const [already] = await sql`select 1 from friends where player_id = ${me.id} and friend_id = ${p.id}`;
   if (already) return friend();
   const [{ n }] = await sql`select count(*)::int as n from friends where player_id = ${me.id}`;

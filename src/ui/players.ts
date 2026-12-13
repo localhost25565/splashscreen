@@ -4,7 +4,7 @@ import type { WebGLRenderer } from "three";
 import { SPECIES, TANK_SIZES, type SpeciesId } from "../config";
 import type { FishSave, TankSave } from "../save";
 import { ApiError } from "../net/api";
-import { nameProblem, petLabel, type Multiplayer, type Offer, type PetRef, type PlayerInfo, type VisitedPlayer } from "../net/multiplayer";
+import { nameProblem, petLabel, type Multiplayer, type FriendInfo, type Offer, type PetRef, type PlayerInfo, type VisitedPlayer } from "../net/multiplayer";
 import { $, fmtMoney } from "./hud";
 import { icon, iconText, type IconName } from "./icons";
 import { fishThumb, itemThumb } from "./thumbs";
@@ -51,7 +51,7 @@ const FRIENDS = 0, OFFERS = 1;
 export class PlayersUi {
   private view: View = { kind: "tabs" };
   private tabs: SwipeTabs;
-  private friends: PlayerInfo[] | null = null;
+  private friends: FriendInfo[] | null = null;
   private addedYou: PlayerInfo[] = [];
   private listError: string | null = null;
   private loading = false;
@@ -308,19 +308,22 @@ export class PlayersUi {
     if (!incoming.length && !outgoing.length) page.appendChild(el("p", "mp-note", "No offers right now. Open a friend to give, sell or trade them a pet."));
   }
 
-  /** one player: their initial, name, tanks and pets, and whether they're online (tap to see their tanks) */
-  private playerRow(p: PlayerInfo, extra?: HTMLElement) {
+  /** one player: their initial, name, tanks and pets, and whether they're online (tap to see their tanks). A friend
+   *  who hasn't added you back shows only their name: the server doesn't say more about them. */
+  private playerRow(p: FriendInfo, extra?: HTMLElement) {
     const b = el("div", "mp-row");
     b.setAttribute("role", "button");
     b.tabIndex = 0;
     b.innerHTML = `<span class="mp-avatar"></span><span class="mp-row-main"><b></b><small></small></span><span class="mp-seen"></span>`;
     b.querySelector(".mp-avatar")!.textContent = p.name.slice(0, 1).toUpperCase();
     b.querySelector("b")!.textContent = p.name;
-    b.querySelector("small")!.textContent =
-      p.addedYou === false ? "Hasn't added you back yet" : `${p.tanks} ${p.tanks === 1 ? "tank" : "tanks"} · ${p.pets} ${p.pets === 1 ? "pet" : "pets"}`;
+    const shown = p.addedYou !== false && "lastSeen" in p ? p : null;
+    b.querySelector("small")!.textContent = shown
+      ? `${shown.tanks} ${shown.tanks === 1 ? "tank" : "tanks"} · ${shown.pets} ${shown.pets === 1 ? "pet" : "pets"}`
+      : "Hasn't added you back yet";
     const seen = b.querySelector<HTMLElement>(".mp-seen")!;
-    seen.textContent = seenText(p.lastSeen, p.online);
-    seen.classList.toggle("on", p.online);
+    seen.textContent = shown ? seenText(shown.lastSeen, shown.online) : "";
+    seen.classList.toggle("on", !!shown?.online);
     if (extra) b.appendChild(extra);
     b.addEventListener("click", () => void this.openPlayer(p));
     b.addEventListener("keydown", (e) => {

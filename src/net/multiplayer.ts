@@ -14,7 +14,8 @@
 //   got:<id>   recipient, once accepted: the pet arrives (for a trade, the pet they asked for leaves; for a sale,
 //              the price is paid)
 //   paid:<id>  recipient of a sale: the price left your money when you tapped Buy (with cost:<id>:<cents>, what to
-//              give back if the sale doesn't go through)
+//              give back if the sale doesn't go through). A Buy that got no answer is sent again while the offer is
+//              still open, and the money only comes back once the sale is off
 //   gone:<id>  sender: the offered pet had already left this save another way (it died, moved on, or this copy of
 //              the game never had it), so nothing waits at the post office and nothing comes back
 // After applying a step the game "settles" the offer so the server stops reporting it.
@@ -60,6 +61,8 @@ export interface PlayerInfo {
    *  Left out by servers from before this rule. */
   addedYou?: boolean;
 }
+/** a friend as the list gives them: someone who hasn't added you back comes with their name only */
+export type FriendInfo = PlayerInfo | { id: string; name: string; addedYou: false };
 export interface VisitedPlayer {
   id: string;
   name: string;
@@ -154,7 +157,8 @@ export class Multiplayer {
   /** a name that couldn't be registered later on (taken meanwhile): the Players sheet asks for another */
   nameIssue: string | null = null;
   offers: Offer[] = [];
-  /** sales being bought: offer id → the moment (see `clock`) their accept request ended, Infinity while on its way */
+  /** sales being bought whose price is held (`paid:`): offer id → the moment (see `clock`) their latest accept
+   *  request ended, Infinity while one is on its way. Dropped once the pet arrives or the money comes back. */
   private accepting = new Map<string, number>();
   /** counts up for each accept that ends and each list of offers asked for, to tell which came first */
   private clock = 0;
@@ -404,20 +408,20 @@ export class Multiplayer {
 
   // ---- friends ---------------------------------------------------------------------------------------------------
   /** your friends list (kept on the server), and the players who added you that you haven't added back */
-  async friends(): Promise<{ friends: PlayerInfo[]; addedYou: PlayerInfo[] }> {
+  async friends(): Promise<{ friends: FriendInfo[]; addedYou: PlayerInfo[] }> {
     if (!this.profile) return { friends: [], addedYou: [] };
     const token = this.profile.token;
-    const r = await this.call(() => api<{ friends: PlayerInfo[]; addedYou: PlayerInfo[] }>("GET", "/friends", { token, timeout: 60_000 }));
+    const r = await this.call(() => api<{ friends: FriendInfo[]; addedYou: PlayerInfo[] }>("GET", "/friends", { token, timeout: 60_000 }));
     this.setOnline(true);
     this.addedYou = r.addedYou.length; // (the caller redraws the badges)
     return r;
   }
 
   /** add a friend by their player name (throws ApiError: 404 = nobody by that name) */
-  async addFriend(name: string): Promise<PlayerInfo> {
+  async addFriend(name: string): Promise<FriendInfo> {
     if (!this.profile) throw new ApiError(401, "Pick a player name first");
     const token = this.profile.token;
-    const r = await this.call(() => api<{ friend: PlayerInfo }>("POST", "/friends", { body: { name }, token }));
+    const r = await this.call(() => api<{ friend: FriendInfo }>("POST", "/friends", { body: { name }, token }));
     return r.friend;
   }
 
@@ -455,7 +459,7 @@ export class Multiplayer {
     this.offers = r.offers;
     this.addedYou = r.addedYou ?? 0;
     this.rescueLost();
-    this.refundUnaccepted(asked);
+    await this.settleUnsureBuys(asked);
     if ((await this.applyAll()) && replay) this.cloud?.replayDone();
     this.onChange();
   }
@@ -503,30 +507,61 @@ export class Multiplayer {
     if (!Number.isFinite(cents) || !cents || cents < 0) return false; // (unknown price: kept, as it may still go through)
     d.splice(k, 1);
     this.unmark(`cost:${id}:`);
+    this.accepting.delete(id);
     this.host.pay(cents!);
     this.host.save();
     return true;
   }
 
   /**
-   * A sale paid for when Buy was tapped whose accept didn't go through: the money comes back. When the accept got no
-   * answer (offline, timed out) it may still have gone through, so this is decided from a list of offers asked for
-   * after that attempt ended: the offer isn't accepted there (it is still waiting, or was withdrawn, declined or
-   * expired, which takes it off your list). An accepted one keeps the payment for the pet's arrival (`got:`).
+   * Sales paid for when Buy was tapped (`paid:`) that haven't arrived yet, decided from a list of offers asked for
+   * after their latest accept request ended (one asked for earlier can't know how it went):
+   *  - accepted there: the payment stays, and the pet arrives (applyAll, `got:`);
+   *  - still waiting there: the accept got no answer and may only have been slow, so it is sent again. The server
+   *    answers a repeat the same way, so either it goes through now or it gets a clear "no". (Refunding here instead
+   *    would let a slow first request land afterwards: the pet would then arrive with its price already given back.)
+   *  - not there (withdrawn, declined or expired, which takes it off your list), or a clear "no" to the repeat: the
+   *    money comes back.
+   * An accept that again gets no answer leaves the money set aside until a later list.
    */
-  private refundUnaccepted(asked: number) {
+  private async settleUnsureBuys(asked: number) {
+    if (this.host.busy()) return; // (like rescueLost and applyAll: at the next check-in)
     for (const k of this.host.done().filter((x) => x.startsWith("paid:"))) {
       const id = k.slice(5);
-      if (this.has("got:" + id)) continue;
+      if (this.has("got:" + id) || !this.has(k)) continue;
       const ended = this.accepting.get(id);
       if (ended !== undefined && asked < ended) continue; // still on its way, or this list was asked for before it ended
       const o = this.offers.find((x) => x.id === id);
       if (o?.status === "accepted") continue;
+      if (o?.status === "pending" && o.mine === "to" && o.kind === "sale") {
+        const r = await this.postAccept(o, null);
+        if (!("error" in r) || r.unsure) continue; // accepted now (applyAll brings the pet), or still no answer
+        this.failed(r.error);
+      }
       const price = o?.kind === "sale" ? Math.max(0, Math.round(o.price ?? 0)) : undefined;
       const cost = this.host.done().find((x) => x.startsWith(`cost:${id}:`));
       const cents = cost ? Number(cost.slice(`cost:${id}:`.length)) : price;
       if (!this.unpay(id, price)) continue;
       this.host.toast(`Buying ${o ? o.pet.name : "that pet"} didn't go through, so your $${money(cents ?? 0)} came back.`, "money");
+    }
+  }
+
+  /**
+   * Ask the server to accept an offer (a repeat of an accept that already went through gets the same answer).
+   * `unsure`: no answer, or a server error, so it may still have gone through; otherwise the error is a clear "no".
+   */
+  private async postAccept(o: Offer, pet: FishSave | null): Promise<{ offer: Offer } | { error: unknown; unsure: boolean }> {
+    const held = () => this.has("paid:" + o.id) && !this.has("got:" + o.id);
+    if (held()) this.accepting.set(o.id, Infinity);
+    try {
+      const r = await api<{ offer: Offer }>("POST", `/offers/${o.id}/accept`, { body: pet ? { pet, sales: true } : { sales: true }, token: this.profile!.token });
+      this.replace(r.offer);
+      return r;
+    } catch (e) {
+      return { error: e, unsure: !(e instanceof ApiError) || e.status === 0 || e.status >= 500 };
+    } finally {
+      if (held()) this.accepting.set(o.id, ++this.clock);
+      else this.accepting.delete(o.id);
     }
   }
 
@@ -615,6 +650,7 @@ export class Multiplayer {
           );
           this.mark("got:" + o.id);
           this.unmark(`cost:${o.id}:`);
+          this.accepting.delete(o.id);
           changed = true;
         }
         settle.push(o.id);
@@ -672,7 +708,8 @@ export class Multiplayer {
       if (!pet) return `${o.want?.name ?? "That pet"} isn't in your tanks any more, so this trade can't happen. Decline it instead.`;
     } else if (!this.host.hasRoom()) return "All your tanks are full. Make some room first.";
     const price = o.kind === "sale" ? Math.max(0, Math.round(o.price ?? 0)) : 0;
-    if (price && this.host.money() < price) return `You need $${money(price)} to buy ${o.pet.name}. You have $${money(this.host.money())}.`;
+    // (a Buy tapped again while its price is still set aside from the first tap costs nothing more)
+    if (price && !this.has("paid:" + o.id) && this.host.money() < price) return `You need $${money(price)} to buy ${o.pet.name}. You have $${money(this.host.money())}.`;
     // a sale's price is paid now, before asking the server, so it can't be spent while the answer is on its way
     // ("paid:" tells the arrival step it's done; a failed request gives it back)
     if (price && !this.has("paid:" + o.id)) {
@@ -681,26 +718,20 @@ export class Multiplayer {
       this.mark(`cost:${o.id}:${price}`);
       this.host.save();
     }
-    this.accepting.set(o.id, Infinity);
-    let r: { offer: Offer };
-    try {
-      r = await api<{ offer: Offer }>("POST", `/offers/${o.id}/accept`, { body: pet ? { pet, sales: true } : { sales: true }, token: this.profile.token });
-    } catch (e) {
-      this.accepting.set(o.id, ++this.clock);
-      // The server said no: the money comes back now. No answer, or a server error: it may still have gone through,
-      // so that waits for the next list of offers (refundUnaccepted), and the pet's arrival can't charge twice.
-      const unsure = !(e instanceof ApiError) || e.status === 0 || e.status >= 500;
-      if (price && !unsure && !this.has("got:" + o.id)) this.unpay(o.id, price);
-      this.failed(e);
-      if (e instanceof ApiError && e.status === 409) void this.refreshOffers().catch(() => {});
-      if (price && unsure) return `Can't reach the server right now. If the sale went through, ${o.pet.name} arrives soon; if not, your $${money(price)} comes back.`;
-      return e instanceof ApiError ? e.message : "Something went wrong";
+    const r = await this.postAccept(o, pet);
+    if (!("error" in r)) {
+      await this.applyAll();
+      this.onChange();
+      return null;
     }
-    this.accepting.set(o.id, ++this.clock);
-    this.replace(r.offer);
-    await this.applyAll();
-    this.onChange();
-    return null;
+    const e = r.error;
+    // A clear "no" from the server: the money comes back now. No answer, or a server error: it may still have gone
+    // through, so the next list of offers decides (settleUnsureBuys), sending the Buy again while the offer is open.
+    if (price && !r.unsure && !this.has("got:" + o.id)) this.unpay(o.id, price);
+    this.failed(e);
+    if (e instanceof ApiError && e.status === 409) void this.refreshOffers().catch(() => {});
+    if (price && r.unsure) return `Can't reach the server right now. Your $${money(price)} is set aside: ${o.pet.name} moves in once the server answers, or the money comes back if the sale is off.`;
+    return e instanceof ApiError ? e.message : "Something went wrong";
   }
 
   async decline(o: Offer): Promise<string | null> {

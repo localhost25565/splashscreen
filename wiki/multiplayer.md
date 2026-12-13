@@ -23,7 +23,7 @@ multiplayer server can be reached, you can also add friends, look at their tanks
   list until they add you back. Adding someone is also how you let them in: only players you added can see your
   tanks and frame picture and send you offers. So you can see the tanks of the players who added you, and a friend
   who hasn't added you back shows "Hasn't added you back yet" until they do. There is no list of everyone, and a
-  stranger who adds you by name sees nothing of yours. **Remove from friends** is at the bottom of a friend's page.
+  stranger who adds you by name sees nothing of yours: not your tanks or pets, nor whether or when you were online. **Remove from friends** is at the bottom of a friend's page.
 - **Hiding a tank.** In My Tanks, each tank has a **Friends can see it** / **Hidden from friends** switch. A hidden
   tank is never uploaded (the server drops its copy at the next upload, which happens straight away), so friends
   can't see or visit it, ask for its pets in a trade, or count its pets. Gifts you accept can still land in it.
@@ -118,8 +118,10 @@ Your whole saved game can live on the server too, so a phone and a laptop signed
   withdrawn / expired pet comes back), `paid:<id>` (you tapped Buy: the price left your money, with
   `cost:<id>:<cents>` noting it) and `got:<id>` (an accepted pet arrives; for a trade the pet they asked for leaves,
   for a sale the price is paid unless `paid` already did). If Buy gets a clear "no" the money comes back at once; if
-  it gets no answer at all, the sale may still have gone through, so the money comes back only once a list of offers
-  fetched after that shows it wasn't accepted. `gone:<id>` marks an offered pet that had already left the save some
+  it gets no answer at all, the sale may still have gone through, so the money stays set aside and a list of offers
+  fetched after that decides: accepted there, the pet arrives; still waiting there, Buy is sent again (the server
+  answers a repeat the same way, so a request that was only slow can't be refunded and then go through); gone from
+  the list (withdrawn, declined, expired) or a clear "no" to the repeat, the money comes back. `gone:<id>` marks an offered pet that had already left the save some
   other way (it died, or this copy of the game never had it): nothing waits at the post office for it, and a declined
   offer doesn't bring it back. Then the game
   **settles** the offer so the server stops reporting it. A reply that gets lost or a reload in between can't
@@ -142,8 +144,8 @@ All JSON. Calls marked 🔑 need `Authorization: Bearer <token>`.
 | POST | `/api/register` | `{ name }` → `{ id, name, token }` (409 if the name is taken) |
 | GET / PUT 🔑 | `/api/me` | who you are / `{ name }` to rename |
 | PUT 🔑 | `/api/me/tanks` | `{ tanks: TankSave[] }`, up to 10 tanks and 600 kB |
-| GET 🔑 | `/api/friends` | `{ friends, addedYou }`: your friends (each with `addedYou`: whether they added you back), and players who added you that you haven't added back |
-| POST 🔑 | `/api/friends` | `{ name }` → the friend, with `addedYou` (404 if nobody has that name) |
+| GET 🔑 | `/api/friends` | `{ friends, addedYou }`: your friends (each with `addedYou`: whether they added you back; one who hasn't comes as `{ id, name, addedYou: false }` only, without tank and pet counts or when they were online, and after the others), and players who added you that you haven't added back |
+| POST 🔑 | `/api/friends` | `{ name }` → the friend, with `addedYou` (only `{ id, name, addedYou: false }` until they add you back; 404 if nobody has that name) |
 | DELETE 🔑 | `/api/friends/:id` | remove a friend |
 | GET 🔑 | `/api/players/:id` | one player's tanks and picture (only for players they added; 403 otherwise) |
 | GET 🔑 | `/api/offers?sales=1` | your open offers and finished ones your game hasn't settled, plus `addedYou` (how many added you). Without `sales=1` (a game from before sales) sales sent to you are left out. `&all=1` also lists your finished offers of the last 30 days, settled or not (up to 200; each says `settled` for your side), for a cloud-save catch-up |
