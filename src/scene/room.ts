@@ -27,7 +27,9 @@ export interface Room {
   /** show the player's own picture (a data URL) in the frame, or the fish drawing again */
   setPhoto(url: string | undefined): void;
   /** hide each piece of furniture that stands between the camera and the tank (free flight: only one the camera is inside) */
-  cutaway(cam: Vector3, freeFly: boolean, wide?: boolean): void;
+  cutaway(cam: Vector3, freeFly: boolean, wide?: boolean, orbit?: boolean): void;
+  /** the furniture's boxes: the orbiting camera stops short of them */
+  propBoxes: Box3[];
   /**
    * Follow the clock: the sky, sun, moon and clouds outside the window, and the room's own lights. `hour` 0..24,
    * `night` 0 (day) .. 1 (night), `lights` 0 (off) .. 1 (on) for the ceiling lamp and the screens, `time` the play
@@ -176,6 +178,10 @@ const PLAN = { X: 500, Y: 300 };
 interface Prop {
   obj: Group;
   boxes: Box3[];
+  /** its own materials, so it can fade out on its own (and the opacity each has when fully shown) */
+  mats: { m: MeshBasicMaterial | MeshStandardMaterial; opacity: number }[];
+  /** 0 hidden .. 1 shown */
+  fade: number;
 }
 
 export function createRoom(): Room {
@@ -361,23 +367,32 @@ export function createRoom(): Room {
       glow.push(...(p.glow ?? []));
       for (const g of p.pool ?? []) pool.push(g.applyMatrix4(m));
     }
+    const mats: Prop["mats"] = [];
     if (pool.length) {
       const light = new Mesh(merge(pool), additive());
       screenPools.push(light.material);
+      mats.push({ m: light.material, opacity: 1 });
       obj.add(light);
     }
-    if (lit.length) obj.add(new Mesh(merge(lit), decorMat));
+    if (lit.length) {
+      // its own copy of the room's material, sharing its colour (the Tank Light's cancelling and the night tint)
+      const mat = decorMat.clone();
+      mat.color = decorMat.color;
+      mats.push({ m: mat, opacity: 1 });
+      obj.add(new Mesh(merge(lit), mat));
+    }
     if (glow.length) {
       // screens: their layers share one plane, so they draw in order (after the furniture) without writing depth;
       // each sits inside its bezel, whose depth still hides whatever is behind it
       const screen = new Mesh(merge(glow), basic({ depthWrite: false }));
       screen.material.color = new Color(1, 1, 1); // its own: the screens switch off at night
       screens.push(screen.material);
+      mats.push({ m: screen.material, opacity: 1 });
       screen.renderOrder = 1;
       obj.add(screen);
     }
     group.add(obj);
-    props.push({ obj, boxes });
+    props.push({ obj, boxes, mats, fade: 1 });
   };
   const WALL_GAP = 0.08; // just off the wall
   // 3: the bed, headboard against the east wall, along the south wall, its open side toward the room
@@ -433,8 +448,30 @@ export function createRoom(): Room {
     if (dc < r || dc - r > dist * 0.9) return dc < r;
     return Math.acos(MathUtils.clamp(_dir.dot(_toTank) / dc, -1, 1)) - Math.asin(Math.min(1, r / dc)) < 0.5;
   };
-  const cutaway = (cam: Vector3, freeFly: boolean, wide = false) => {
-    for (const p of props) p.obj.visible = !p.boxes.some((b) => b.containsPoint(cam) || (!freeFly && (blocks(cam, b) || inFront(cam, b) || (wide && inView(cam, b)))));
+  // (orbiting, the camera keeps clear of the furniture itself: see player.ts. Only a piece that hides the tank steps out
+  // then, so the wardrobe and shelf beside the camera don't blink out and back as it swings past them)
+  // A piece fades out and back in (over FADE seconds) rather than blinking. Half-faded it is drawn see-through
+  const FADE = 0.25;
+  let lastCut = 0;
+  const cutaway = (cam: Vector3, freeFly: boolean, wide = false, orbit = false) => {
+    const now = performance.now() / 1000, dt = lastCut ? Math.min(0.1, now - lastCut) : 1;
+    lastCut = now;
+    for (const p of props) {
+      const hide = p.boxes.some((b) => b.containsPoint(cam) || (!freeFly && (blocks(cam, b) || (!orbit && (inFront(cam, b) || (wide && inView(cam, b)))))));
+      const was = p.fade;
+      p.fade = MathUtils.clamp(p.fade + (hide ? -dt : dt) / FADE, 0, 1);
+      if (p.fade === was && (was === 0 || was === 1) && p.obj.visible === (was > 0)) continue;
+      p.obj.visible = p.fade > 0;
+      const k = p.fade * p.fade * (3 - 2 * p.fade), see = p.fade < 1;
+      for (const { m, opacity } of p.mats) {
+        m.opacity = opacity * k;
+        if (m.blending === AdditiveBlending) continue; // the light pools are see-through already
+        if (m.transparent !== see) {
+          m.transparent = see;
+          m.needsUpdate = true;
+        }
+      }
+    }
   };
 
   // ------------------------------------------------------------------ faces nobody can see
@@ -561,6 +598,7 @@ export function createRoom(): Room {
     photoHit: photo.hit,
     setPhoto: photo.setPhoto,
     cutaway,
+    propBoxes: props.flatMap((p) => p.boxes),
     setTime,
   };
 }

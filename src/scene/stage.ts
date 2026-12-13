@@ -1,5 +1,5 @@
 // Renderer, camera, lights, room, tank frame, gravel floor, water surface and fog.
-import { AdditiveBlending, BackSide, PCFShadowMap, ShaderMaterial, SpotLight, BoxGeometry, BufferAttribute, BufferGeometry, Color, CylinderGeometry, Float32BufferAttribute, LatheGeometry, TorusGeometry, Vector2, DirectionalLight, DoubleSide, Fog, Group, HemisphereLight, MathUtils, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PerspectiveCamera, PlaneGeometry, SRGBColorSpace, Scene, Vector3, WebGLRenderer } from "three";
+import { AdditiveBlending, type Box3, BackSide, PCFShadowMap, ShaderMaterial, SpotLight, BoxGeometry, BufferAttribute, BufferGeometry, Color, CylinderGeometry, Float32BufferAttribute, LatheGeometry, TorusGeometry, Vector2, DirectionalLight, DoubleSide, Fog, Group, HemisphereLight, MathUtils, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PerspectiveCamera, PlaneGeometry, SRGBColorSpace, Scene, Vector3, WebGLRenderer } from "three";
 import { BOWL_FOOT, TANK, bowlRadius, bowlRim } from "../config";
 import { lerpHex, paint, merge } from "../models/geo";
 import { floorMat, decorMat, plantMat } from "./materials";
@@ -102,7 +102,9 @@ export interface Stage {
   roomFrontZ: number;
   roomBounds: Room["bounds"];
   /** hide the furniture standing between the camera and the tank (free flight: only a piece the camera is inside) */
-  roomCutaway(cam: Vector3, freeFly: boolean, wide?: boolean): void;
+  roomCutaway(cam: Vector3, freeFly: boolean, wide?: boolean, orbit?: boolean): void;
+  /** the room's furniture boxes */
+  propBoxes: Box3[];
   /** opaque side panels of the tank, hidden in POV so the room shows through the glass */
   sidePanels: Object3D[];
   /** the tank size changed (setTankSize): rebuild the room and tank around it, in place, and refit the camera.
@@ -706,7 +708,8 @@ void main() {
     overhead: [t.room.overhead],
     roomFrontZ: t.room.frontZ,
     roomBounds: t.room.bounds,
-    roomCutaway: (cam, freeFly, wide) => t.room.cutaway(cam, freeFly, wide),
+    roomCutaway: (cam, freeFly, wide, orbit) => t.room.cutaway(cam, freeFly, wide, orbit),
+    propBoxes: t.room.propBoxes,
     sidePanels: t.sidePanels,
     floorHeight,
     setBackground(id) {
@@ -795,6 +798,7 @@ void main() {
     stage.overhead = [t.room.overhead];
     stage.roomFrontZ = t.room.frontZ;
     stage.roomBounds = t.room.bounds;
+    stage.propBoxes = t.room.propBoxes;
     stage.sidePanels = t.sidePanels;
     stage.resize();
   };
