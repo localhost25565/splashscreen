@@ -63,6 +63,9 @@ export interface Shelf {
   name: string;
   /** the tanks on this shelf, left to right */
   species: SpeciesId[];
+  /** which shelf height it stands on (0 = top), and the column its first tank is in */
+  row: number;
+  col0: number;
 }
 
 /** which rotation we're in (changes every STORE.rotateMinutes) */
@@ -88,20 +91,56 @@ function shuffled<T>(list: T[], seed: number): T[] {
   return out;
 }
 
-/** The shelves, top to bottom, with the species each one shows right now (empty sections get no shelf). */
+/**
+ * The saltwater pets are a block of their own to the right of the freshwater shelves, beside the shelf they'd be on in
+ * fresh water: salt fish beside Fish, the cleaner shrimp and sea star beside Invertebrates, the rarer ones beside Rare.
+ */
+function saltRow(id: SpeciesId) {
+  const d = SPECIES[id];
+  return d.kind !== "fish" ? 1 : d.rare !== undefined ? 2 : 0;
+}
+
+/** one shelf's tanks this rotation: a window of at most `max` that slides along a fixed shuffled cycle */
+function shelfWindow(all: SpeciesId[], key: number, epoch: number) {
+  const max = STORE.maxPerShelf;
+  const cycle = shuffled(all, 7919 + key * 101);
+  let window = cycle;
+  if (cycle.length > max) {
+    const start = (epoch * max) % cycle.length;
+    window = Array.from({ length: max }, (_, k) => cycle[(start + k) % cycle.length]);
+  }
+  return shuffled(window, epoch * 31 + key);
+}
+
+const FRESH = STORE_SECTIONS.filter((sec) => sec.id !== "saltwater");
+const isSalt = (id: SpeciesId) => sectionOf(id) === "saltwater";
+
+/** how the shelves are laid out: shelf heights, the freshwater shelves' width, and where the saltwater block starts */
+export function storeLayout() {
+  const max = STORE.maxPerShelf;
+  const fresh = FRESH.map((sec) => SPECIES_ORDER.filter((id) => sectionOf(id) === sec.id).length).filter((n) => n > 0);
+  const salt = [0, 1, 2].map((r) => SPECIES_ORDER.filter((id) => isSalt(id) && saltRow(id) === r).length);
+  const freshCols = Math.min(max, Math.max(0, ...fresh));
+  const saltCols = Math.min(max, Math.max(0, ...salt));
+  const rows = Math.max(fresh.length, ...salt.map((n, r) => (n ? r + 1 : 0)));
+  // one empty tank's width between the two blocks
+  const saltCol0 = freshCols + 1;
+  return { rows, freshCols, saltCols, saltCol0, cols: saltCols ? saltCol0 + saltCols : freshCols };
+}
+
+/** The shelves, top to bottom (freshwater on the left, the saltwater block on the right), with the species each shows now. */
 export function shelfLineup(now = Date.now()): Shelf[] {
-  const epoch = lineupEpoch(now), max = STORE.maxPerShelf;
-  return STORE_SECTIONS.map((sec, si) => {
-    const all = SPECIES_ORDER.filter((id) => sectionOf(id) === sec.id);
-    // a fixed cycle order per section; a full shelf shows the next `max` of it each rotation
-    const cycle = shuffled(all, 7919 + si * 101);
-    let window = cycle;
-    if (cycle.length > max) {
-      const start = (epoch * max) % cycle.length;
-      window = Array.from({ length: max }, (_, k) => cycle[(start + k) % cycle.length]);
-    }
-    return { id: sec.id, name: sec.name, species: shuffled(window, epoch * 31 + si) };
-  }).filter((s) => s.species.length);
+  const epoch = lineupEpoch(now);
+  const out: Shelf[] = [];
+  const fresh = FRESH.map((sec, si) => ({ sec, si, all: SPECIES_ORDER.filter((id) => sectionOf(id) === sec.id) })).filter((x) => x.all.length);
+  fresh.forEach(({ sec, si, all }, row) => out.push({ id: sec.id, name: sec.name, species: shelfWindow(all, si, epoch), row, col0: 0 }));
+  const { saltCol0 } = storeLayout();
+  const salt = STORE_SECTIONS.find((sec) => sec.id === "saltwater")!;
+  for (let row = 0; row < 3; row++) {
+    const all = SPECIES_ORDER.filter((id) => isSalt(id) && saltRow(id) === row);
+    if (all.length) out.push({ id: "saltwater", name: salt.name, species: shelfWindow(all, 10 + row, epoch), row, col0: saltCol0 });
+  }
+  return out;
 }
 
 /** Remove a bought fish; a sold-out tank gets its next delivery sooner. */

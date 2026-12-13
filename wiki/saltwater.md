@@ -36,8 +36,9 @@ moving a pet to a tank of the wrong water is blocked, and a gift goes to a tank 
 
 ## Saltwater pets
 
-They sit on their own **Saltwater** shelf in the [Pet Store](pet-store.md) (the shelf a species goes on follows from its
-water: `sectionOf` in `config/store.ts`). All like 23–28 °C.
+They have their own **Saltwater** block in the [Pet Store](pet-store.md), to the right of the freshwater shelves (a
+species goes there because of its water: `sectionOf` in `config/store.ts`). Salt fish stand beside the Fish shelf,
+invertebrates beside Invertebrates, and the rarer ones (those with a `rare` delivery chance) beside Rare & Unique. All like 23–28 °C.
 
 | Pet | Tank (sold / happy) | What it does and wants |
 | --- | --- | --- |

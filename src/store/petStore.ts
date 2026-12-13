@@ -1,18 +1,19 @@
 // The pet store: real fish tanks on wooden shelves, browsed like in a shop. One shelf per section:
-// fish on top, invertebrates (shrimp & snails) in the middle, rare and unique pets at the bottom. A shelf holds at most 8 tanks,
+// fish on top, invertebrates (shrimp & snails) in the middle, rare and unique pets at the bottom, and to the right of
+// them a block of saltwater shelves (salt fish, salt invertebrates, rarer salt pets). A shelf holds at most 8 tanks,
 // shuffled every rotation; a section with more species shows them in turns (see shelfLineup in stock.ts).
 // Swipe (or use the arrow keys) to move between tanks and shelves, tap a fish to look closer,
 // then Buy it or go Back. Stock is limited, random, and sometimes sold out (see stock.ts).
 import { BoxGeometry, CanvasTexture, Color, DirectionalLight, Group, HemisphereLight, MathUtils, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PerspectiveCamera, PlaneGeometry, Quaternion, SRGBColorSpace, Scene, Vector2, Vector3, WebGLRenderer } from "three";
 import { bubbleWipe } from "../ui/bubbleWipe";
-import { SPECIES, SPECIES_IDS, STORE, STORE_SECTIONS, maxPets, TANK_SIZES, lookFacts, petHappyTank, petMinTank, petTitle, petWater, sectionOf, stockPrice, tankAtLeast, tankLabel, tankWater, SG_RANGE, sgText, type SpeciesId, type TankSize } from "../config";
+import { SPECIES, maxPets, TANK_SIZES, lookFacts, petHappyTank, petMinTank, petTitle, petWater, stockPrice, tankAtLeast, tankLabel, tankWater, SG_RANGE, sgText, type SpeciesId, type TankSize } from "../config";
 import { buildFish, releaseFish, type FishModel } from "../models/fish";
 import { decorGeometry, plantGeometry } from "../models/items";
 import { decorMat, plantMat } from "../scene/materials";
 import type { GameState, StockFish } from "../save";
 import { $, fmtMoney } from "../ui/hud";
 import { sound } from "../audio";
-import { lineupEpoch, refreshStock, shelfLineup, takeFromStock, type Shelf } from "./stock";
+import { lineupEpoch, refreshStock, shelfLineup, storeLayout, takeFromStock, type Shelf } from "./stock";
 
 /** store tank interior (world units) */
 const W = 4.4, H = 2.7, D = 2.0;
@@ -21,10 +22,11 @@ const GRAVEL = 0.22;
 const SPACING = 5.6;
 /** vertical distance between shelves */
 const ROW_H = H + 1.7;
-/** how many shelves there are (one per section that has any species); which species stand on them rotates, see stock.ts */
-const ROWS = STORE_SECTIONS.filter((sec) => SPECIES_IDS.some((id) => sectionOf(id) === sec.id)).length;
-/** tanks on the longest shelf */
-const MAX_COLS = STORE.maxPerShelf;
+/** shelf heights and widths: the freshwater shelves, then the saltwater block to their right (see storeLayout in stock.ts) */
+const LAYOUT = storeLayout();
+const ROWS = LAYOUT.rows;
+/** columns across both blocks, the gap between them included */
+const MAX_COLS = LAYOUT.cols;
 const slotX = (col: number) => col * SPACING;
 const slotY = (row: number) => -row * ROW_H;
 /** store fish are shown a little smaller than at home so they fit the shop tanks */
@@ -315,6 +317,13 @@ export class PetStore {
       lip.position.set(cx, y - 0.5, D / 2 + 0.7);
       s.add(lip);
     }
+    // the saltwater block: a sea-blue panel on the wall behind it, so it reads as its own corner of the shop
+    if (LAYOUT.saltCols) {
+      const w = (LAYOUT.saltCols - 1) * SPACING + W + 1.6;
+      const panel = new Mesh(new PlaneGeometry(w, (rows - 1) * ROW_H + H + 2.2), new MeshStandardMaterial({ color: 0x2f6f8e, roughness: 1 }));
+      panel.position.set(slotX(LAYOUT.saltCol0) + ((LAYOUT.saltCols - 1) * SPACING) / 2, bottom + ((rows - 1) * ROW_H + H) / 2, -D / 2 - 0.58);
+      s.add(panel);
+    }
     // the cabinet under the bottom shelf
     const cabinet = new Mesh(new BoxGeometry(len + 30, 3, D + 1.0), edgeMat);
     cabinet.position.set(cx, bottom - 2.0, 0.05);
@@ -431,8 +440,9 @@ export class PetStore {
     this.shelves = shelfLineup(now);
     this.slots = {};
     this.tanks = [];
-    this.shelves.forEach((shelf, row) =>
-      shelf.species.forEach((id, col) => {
+    this.shelves.forEach((shelf) =>
+      shelf.species.forEach((id, i) => {
+        const row = shelf.row, col = shelf.col0 + i;
         this.slots[id] = { row, col };
         this.tanks.push(this.buildTank(id));
         const tag = shelfTag(SPECIES[id].name);
@@ -524,10 +534,35 @@ export class PetStore {
     return (t && this.slots[t.species]) || { row: 0, col: 0 };
   }
 
-  /** the tank at a shelf row and place, or -1 when there is none */
+  /** the tank at a shelf row and column, or -1 when there is none */
   private indexAt(row: number, col: number) {
-    const id = this.shelves[row]?.species[col];
+    const shelf = this.shelves.find((sh) => sh.row === row && col >= sh.col0 && col < sh.col0 + sh.species.length);
+    const id = shelf?.species[col - shelf.col0];
     return id ? this.tanks.findIndex((t) => t.species === id) : -1;
+  }
+
+  /** the next tank along a shelf row from `col` in direction `dir` (over the gap between the blocks), or -1 */
+  private nextAlong(row: number, col: number, dir: number) {
+    for (let c = col + dir; c >= 0 && c < MAX_COLS; c += dir) {
+      const i = this.indexAt(row, c);
+      if (i >= 0) return i;
+    }
+    return -1;
+  }
+
+  /** the tank on shelf row `row` closest to column `col` (staying in the same block when it can), or -1 */
+  private nearestOn(row: number, col: number) {
+    const salt = (c: number) => c >= LAYOUT.saltCol0;
+    for (const sameBlock of [true, false]) {
+      for (let d = 0; d < MAX_COLS; d++) {
+        for (const c of d ? [col - d, col + d] : [col]) {
+          if (sameBlock && salt(c) !== salt(col)) continue;
+          const i = this.indexAt(row, c);
+          if (i >= 0) return i;
+        }
+      }
+    }
+    return -1;
   }
 
   /** move along the shelves: dc tanks across, dr shelves down (stays put if there's no tank there) */
@@ -538,26 +573,28 @@ export class PetStore {
       const { c0, r0 } = this.block();
       if (dr) {
         const r = dr > 0 ? r0 + 2 : r0 - 1;
-        if (r < 0 || r >= this.shelves.length) return;
-        this.goTo(this.indexAt(r, Math.min(col, this.shelves[r].species.length - 1)));
+        if (r < 0 || r >= ROWS) return;
+        const i = this.nearestOn(r, col);
+        if (i >= 0) this.goTo(i);
         return;
       }
-      const c = dc > 0 ? c0 + 2 : c0 - 1;
-      if (c < 0) return;
-      // stay on this shelf if it reaches that far, else the other shelf of the block
-      for (const r of [row, r0, r0 + 1]) {
-        const i = this.indexAt(r, c);
-        if (i >= 0) return this.goTo(i);
+      // the next column with a tank in it, on this shelf or the other shelf of the block
+      for (let c = dc > 0 ? c0 + 2 : c0 - 1; c >= 0 && c < MAX_COLS; c += dc > 0 ? 1 : -1) {
+        for (const r of [row, r0, r0 + 1]) {
+          const i = this.indexAt(r, c);
+          if (i >= 0) return this.goTo(i);
+        }
       }
       return;
     }
     if (dr) {
       const r = row + dr;
-      if (r < 0 || r >= this.shelves.length) return;
-      this.goTo(this.indexAt(r, Math.min(col, this.shelves[r].species.length - 1)));
+      if (r < 0 || r >= ROWS) return;
+      const i = this.nearestOn(r, col);
+      if (i >= 0) this.goTo(i);
       return;
     }
-    const i = this.indexAt(row, col + dc);
+    const i = this.nextAlong(row, col, dc);
     if (i >= 0) this.goTo(i);
   }
 
@@ -565,8 +602,10 @@ export class PetStore {
   /** the 2×2 block of tanks that holds the current one (the last block shifts up so it always has two rows) */
   private block() {
     const { row, col } = this.slot();
-    const c0 = Math.floor(col / 2) * 2;
-    const r0 = Math.max(0, Math.min(Math.floor(row / 2) * 2, this.shelves.length - 2));
+    // pairs of columns counted from the start of the tank's own block
+    const base = col >= LAYOUT.saltCol0 ? LAYOUT.saltCol0 : 0;
+    const c0 = base + Math.floor((col - base) / 2) * 2;
+    const r0 = Math.max(0, Math.min(Math.floor(row / 2) * 2, ROWS - 2));
     return { c0, r0 };
   }
 
@@ -724,11 +763,11 @@ export class PetStore {
         const { row, col } = this.slot();
         if (axis === "x") {
           // rubber-band where there's no tank next door
-          const atEdge = (dx > 0 && col === 0) || (dx < 0 && this.indexAt(row, col + 1) < 0);
+          const atEdge = (dx > 0 && this.nextAlong(row, col, -1) < 0) || (dx < 0 && this.nextAlong(row, col, 1) < 0);
           this.drag = -dx * worldPerPx() * (atEdge ? 0.3 : 1);
           this.dragY = 0;
         } else {
-          const atEdge = (dy > 0 && row === 0) || (dy < 0 && row === this.shelves.length - 1);
+          const atEdge = (dy > 0 && row === 0) || (dy < 0 && row === ROWS - 1);
           this.dragY = dy * worldPerPx() * (atEdge ? 0.3 : 1);
           this.drag = 0;
         }
@@ -844,7 +883,7 @@ export class PetStore {
     $("storeMoney").textContent = fmtMoney(s.cents);
     const tank = this.tanks[this.index];
     // which shelf you're on, and what to do here
-    const shelf = tank ? this.shelves[this.slots[tank.species]?.row ?? 0]?.name ?? "" : "";
+    const shelf = tank ? this.shelves.find((sh) => sh.species.includes(tank.species))?.name ?? "" : "";
     const storeHint = $("storeHint");
     if (this.zoomTarget === 1) storeHint.textContent = "Tap a tank to zoom in";
     else {
