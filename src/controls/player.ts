@@ -1,5 +1,5 @@
 // Camera rig (2D front view <-> 3D fish POV) and the player swim controller.
-import { Euler, MathUtils, Quaternion, Vector3 } from "three";
+import { Box3, Euler, MathUtils, Quaternion, Ray, Vector3 } from "three";
 import { TANK, keepInTank } from "../config";
 import type { Pet, PetWorld } from "../entities/pets";
 import type { Stage } from "../scene/stage";
@@ -26,6 +26,7 @@ const _e = new Euler(0, 0, 0, "YXZ");
 const _q = new Quaternion();
 const _desired = new Vector3();
 const _front = new Vector3();
+const _ray = new Ray(), _box = new Box3(), _hit = new Vector3();
 
 /** how far the look-mode orbit may go, and how far a drag has to go before the view stays there (otherwise it springs back) */
 /** front-view zoom limits (multiples of the fitted camera distance) */
@@ -103,7 +104,10 @@ export class CameraRig {
   }
 
   /** the front camera, swung round the tank by the current orbit */
-  private frontPos(out: Vector3) {
+  /** the front camera's distance, eased while it steps in front of furniture (0: not set yet) */
+  private camDist = 0;
+
+  private frontPos(out: Vector3, dt: number) {
     const fr = this.stage.front;
     _a.subVectors(fr.pos, fr.target);
     const r = _a.length() * this.zoom;
@@ -121,8 +125,23 @@ export class CameraRig {
     // would open the top view right up, since the ceiling holds the camera so close there)
     const fz = Math.cos(p0), fy = Math.sin(p0), rest = Math.min(r, reach(fy, fr.target.y, b.yMin, b.yMax), reach(fz, fr.target.z, b.zMin, b.zMax));
     this.frontFov = Math.min(FRONT_FOV_MAX, 2 * MathUtils.radToDeg(Math.atan((Math.tan(MathUtils.degToRad(fr.fov / 2)) * r) / rest)));
-    this.frontDist = rr;
-    return out.set(fr.target.x + dx * rr, fr.target.y + dy * rr, fr.target.z + dz * rr);
+    // Swung round, it also stops short of the furniture (the wardrobe and shelf along the walls, the desk, the bed), so it
+    // never passes into or right up against a piece, which would then step out of view and back as it went by. Pieces
+    // close round the tank (the photo frame, the plant on the stand) don't count: the cutaway hides them if they're in
+    // the way. The distance eases, so the camera glides in front of a piece instead of jumping
+    let clear = rr;
+    const near = Math.hypot(TANK.w / 2, TANK.d / 2) + 3;
+    _ray.origin.copy(fr.target);
+    _ray.direction.set(dx, dy, dz);
+    for (const box of this.stage.propBoxes) {
+      if (!_ray.intersectBox(_box.copy(box).expandByScalar(1.5), _hit)) continue;
+      const t = _hit.distanceTo(fr.target);
+      if (t > near && t < clear) clear = t;
+    }
+    const want = MathUtils.lerp(rr, clear, MathUtils.smoothstep(Math.hypot(this.orbitYaw, this.orbitPitch), 0.03, 0.3));
+    this.camDist = Math.min(rr, this.camDist ? this.camDist + (want - this.camDist) * Math.min(1, dt * 8) : want);
+    this.frontDist = this.camDist;
+    return out.set(fr.target.x + dx * this.camDist, fr.target.y + dy * this.camDist, fr.target.z + dz * this.camDist);
   }
 
   enter(f: Pet) {
@@ -243,7 +262,7 @@ export class CameraRig {
     const ok = Math.min(1, dt * (this.orbitHeld ? 22 : 7));
     this.orbitYaw += (this.orbitYawT - this.orbitYaw) * ok;
     this.orbitPitch += (this.orbitPitchT - this.orbitPitch) * ok;
-    this.frontPos(_front);
+    this.frontPos(_front, dt);
 
     if (this.mode === "front" || !this.fish) {
       cam.position.copy(_front);

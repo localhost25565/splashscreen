@@ -2611,7 +2611,7 @@ function updateWater() {
   // the ceiling, though, is always there: a phone's front view, close in with a wide view, looks up at it
   // furniture between the camera and the tank steps out of the way (the desk chair in the front view, the bed or
   // wardrobe as the view swings round)
-  stage.roomCutaway(camera.position, noclip.enabled, inPov || rig.orbited);
+  stage.roomCutaway(camera.position, noclip.enabled, inPov || rig.orbited, rig.orbited && !inPov);
   for (const o of stage.sidePanels) o.visible = !inWater && !noclip.enabled;
   if (noclip.enabled) renderer.setClearColor(0xf3dcab);
 }

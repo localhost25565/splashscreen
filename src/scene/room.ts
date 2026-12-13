@@ -27,7 +27,9 @@ export interface Room {
   /** show the player's own picture (a data URL) in the frame, or the fish drawing again */
   setPhoto(url: string | undefined): void;
   /** hide each piece of furniture that stands between the camera and the tank (free flight: only one the camera is inside) */
-  cutaway(cam: Vector3, freeFly: boolean, wide?: boolean): void;
+  cutaway(cam: Vector3, freeFly: boolean, wide?: boolean, orbit?: boolean): void;
+  /** the furniture's boxes: the orbiting camera stops short of them */
+  propBoxes: Box3[];
   /**
    * Follow the clock: the sky, sun, moon and clouds outside the window, and the room's own lights. `hour` 0..24,
    * `night` 0 (day) .. 1 (night), `lights` 0 (off) .. 1 (on) for the ceiling lamp and the screens, `time` the play
@@ -433,8 +435,10 @@ export function createRoom(): Room {
     if (dc < r || dc - r > dist * 0.9) return dc < r;
     return Math.acos(MathUtils.clamp(_dir.dot(_toTank) / dc, -1, 1)) - Math.asin(Math.min(1, r / dc)) < 0.5;
   };
-  const cutaway = (cam: Vector3, freeFly: boolean, wide = false) => {
-    for (const p of props) p.obj.visible = !p.boxes.some((b) => b.containsPoint(cam) || (!freeFly && (blocks(cam, b) || inFront(cam, b) || (wide && inView(cam, b)))));
+  // (orbiting, the camera keeps clear of the furniture itself: see player.ts. Only a piece that hides the tank steps out
+  // then, so the wardrobe and shelf beside the camera don't blink out and back as it swings past them)
+  const cutaway = (cam: Vector3, freeFly: boolean, wide = false, orbit = false) => {
+    for (const p of props) p.obj.visible = !p.boxes.some((b) => b.containsPoint(cam) || (!freeFly && (blocks(cam, b) || (!orbit && (inFront(cam, b) || (wide && inView(cam, b)))))));
   };
 
   // ------------------------------------------------------------------ faces nobody can see
@@ -561,6 +565,7 @@ export function createRoom(): Room {
     photoHit: photo.hit,
     setPhoto: photo.setPhoto,
     cutaway,
+    propBoxes: props.flatMap((p) => p.boxes),
     setTime,
   };
 }
