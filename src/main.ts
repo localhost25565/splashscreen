@@ -354,15 +354,9 @@ const panels: Panels = new Panels({
     buyFeedback();
     hud.toast(`Bought ${c.name}!`);
     save();
-    if (TANK_UPGRADES[id]) {
-      // the bigger tank is built in place behind the bubbles (as switching tanks does), and you're back at the tank
-      behindBubbles(() => {
-        panels.close();
-        if (store.isOpen) store.closeNow();
-        save(); // the pets as they are now, to come back in the bigger tank
-        rebuildActiveTank();
-      });
-    }
+    // the bigger tank is built in place right away, with Supplies left open, so the next size can be bought straight
+    // after (the save above holds the pets as they are now, to come back in the bigger tank)
+    if (TANK_UPGRADES[id]) rebuildActiveTank();
     return null;
   },
   fishList: () => fish.map((f) => ({ id: f.id, name: f.name, species: f.def.id, variant: f.variant, seed: f.seed, hunger: f.hunger, happiness: f.happiness, sick: f.sick, treated: f.treated > 0, treatLeft: f.treated, health: f.health, note: f.note, grow: f.grow })),

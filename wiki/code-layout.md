@@ -121,7 +121,7 @@ src/
   systems/ripples.ts     surface ripples: food landing, gulps, bubble pops (instanced shader wave packets that ride the surface and bounce off the glass)
   systems/shells.ts      empty shells left by snails that died: sink, save, scrub for coins
   systems/items.ts       placing plants/decor/gear, obstacles, drag-to-move (decor and gear), uprooting
-  ui/bubbleWipe.ts       bubble loading screen (start, Pet Store doors, tank upgrades and switching)
+  ui/bubbleWipe.ts       bubble loading screen (start, Pet Store doors, switching tanks)
   ui/bubbleBoot.ts       inlined boot script that puts the bubble screen up before the game loads
   ui/hud.ts              gauges (shown in the Tank panel), gauge warnings, money, notification banners (tap or flick up to dismiss), floating +$
   ui/toolbar.ts          the Feed / Clean / Move toggles and the food chooser
