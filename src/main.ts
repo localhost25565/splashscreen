@@ -50,7 +50,8 @@ import { PetStore } from "./store/petStore";
 import { FishGlow, type Glower } from "./systems/fishGlow";
 import { fishFx } from "./models/fish/swimMaterial";
 import { backgroundById, substrateById } from "./scene/look";
-import { Panels, choicePopup, type DebugHost } from "./ui/panels";
+import { Panels, type DebugHost } from "./ui/panels";
+import { choicePopup, popupOpen } from "./ui/popups";
 import { bubbleBoot, bubbleOpen, bubbleWipe } from "./ui/bubbleWipe";
 import { applyUpdate, holdUpdatesWhile, initUpdates } from "./update";
 import { Noclip } from "./controls/noclip";
@@ -1040,7 +1041,7 @@ mp.cloud = cloud;
 
 /** another device saved newer progress while this one has progress of its own: the player picks one whole game */
 function askCloud(c: Conflict): boolean {
-  if (document.getElementById("confirmPopup")) return false; // (asked once that popup is gone)
+  if (popupOpen()) return false; // (asked once that popup is gone)
   const ago = (t: number) => {
     const m = Math.round((Date.now() - t) / 60000);
     return m < 1 ? "just now" : m < 60 ? `${m} min ago` : m < 48 * 60 ? `${Math.round(m / 60)} h ago` : new Date(t).toLocaleDateString();
@@ -1532,7 +1533,7 @@ requestAnimationFrame(() => {
         setTimeout(() => hud.toast(`${which} now a 15 gal Small Tank, free! New tanks start as a round 5 gal Bowl.`, "aquarium"), from ? 4200 : 1200);
       }
       // first start: ask for a player name (it can wait: "Later" plays on without one)
-      if (mp.needsName) setTimeout(() => !document.getElementById("confirmPopup") && playersUi.askName(true), 900);
+      if (mp.needsName) setTimeout(() => !popupOpen() && playersUi.askName(true), 900);
     }),
   );
 });

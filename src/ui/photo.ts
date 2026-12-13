@@ -1,6 +1,7 @@
 // The player's own picture in the sideboard frame: hold its window, pick a photo, crop it, and it is shrunk here on the device
 // to a small WebP (or JPEG) data URL that lives in the save file (so it goes along with backups too). With a player name,
 // it is uploaded along with the tanks so friends who visit see it in the frame (net/multiplayer.ts).
+import { popupFrame, popupOpen } from "./popups";
 
 /** the window's shape, and the size the cropped picture is saved at */
 const W = 150, H = 250;
@@ -47,10 +48,9 @@ const MAX_ZOOM = 4;
  * "Use picture" hands the compressed result to `onDone`.
  */
 export function cropPopup(img: HTMLImageElement, onDone: (url: string) => void) {
-  if (document.getElementById("confirmPopup")) return;
-  const wrap = document.createElement("div");
-  wrap.id = "confirmPopup";
-  wrap.innerHTML = `<div class="pill"><h2>Crop your picture</h2><p>Drag to move it, pinch or use the slider to zoom.</p><canvas class="crop" width="${W * 2}" height="${H * 2}"></canvas><input class="crop-zoom" type="range" min="1" max="${MAX_ZOOM}" step="0.01" value="1" aria-label="Zoom"><div class="actions"><button class="btn cancel">Cancel</button><button class="btn primary use">Use picture</button></div></div>`;
+  if (popupOpen()) return;
+  // (no closing from the backdrop: a drag on the picture may well end outside it)
+  const { wrap, close, show } = popupFrame(`<div class="pill"><h2></h2><p></p><canvas class="crop" width="${W * 2}" height="${H * 2}"></canvas><input class="crop-zoom" type="range" min="1" max="${MAX_ZOOM}" step="0.01" value="1" aria-label="Zoom"><div class="actions"><button class="btn cancel">Cancel</button><button class="btn primary use">Use picture</button></div></div>`, "Crop your picture", "Drag to move it, pinch or use the slider to zoom.");
   const view = wrap.querySelector("canvas")!;
   const slider = wrap.querySelector<HTMLInputElement>(".crop-zoom")!;
   const iw = img.naturalWidth, ih = img.naturalHeight;
@@ -109,7 +109,6 @@ export function cropPopup(img: HTMLImageElement, onDone: (url: string) => void) 
   }, { passive: false });
   slider.addEventListener("input", () => setZoom(+slider.value));
 
-  const close = () => wrap.remove();
   wrap.querySelector(".cancel")!.addEventListener("click", close);
   wrap.querySelector(".use")!.addEventListener("click", () => {
     const out = document.createElement("canvas");
@@ -119,17 +118,20 @@ export function cropPopup(img: HTMLImageElement, onDone: (url: string) => void) 
     close();
     onDone(compress(out));
   });
-  document.getElementById("app")!.appendChild(wrap);
+  show();
   setZoom(1);
 }
 
 /** The popup for the frame: choose a picture, put the fish drawing back, or cancel. */
 export function photoPopup(hasPhoto: boolean, onPick: (file: File) => void, onRemove: () => void) {
-  if (document.getElementById("confirmPopup")) return;
-  const wrap = document.createElement("div");
-  wrap.id = "confirmPopup";
-  wrap.innerHTML = `<div class="pill"><h2>Picture frame</h2><p>Put your own picture in the frame. It's shrunk on this device and kept with your saved game. Friends who visit your tank will see it too.</p><input type="file" accept="image/*" hidden><div class="choices"><button class="btn choice choose">Choose a picture</button>${hasPhoto ? '<button class="btn choice remove">Bring back the fish drawing</button>' : ""}</div><div class="actions"><button class="btn cancel">Cancel</button></div></div>`;
-  const close = () => wrap.remove();
+  if (popupOpen()) return;
+  const p = popupFrame(
+    `<div class="pill"><h2></h2><p></p><input type="file" accept="image/*" hidden><div class="choices"><button class="btn choice choose">Choose a picture</button>${hasPhoto ? '<button class="btn choice remove">Bring back the fish drawing</button>' : ""}</div><div class="actions"><button class="btn cancel">Cancel</button></div></div>`,
+    "Picture frame",
+    "Put your own picture in the frame. It's shrunk on this device and kept with your saved game. Friends who visit your tank will see it too.",
+    () => p.close(),
+  );
+  const { wrap, close } = p;
   const input = wrap.querySelector("input")!;
   wrap.querySelector(".choose")!.addEventListener("click", () => input.click());
   input.addEventListener("change", () => {
@@ -143,6 +145,5 @@ export function photoPopup(hasPhoto: boolean, onPick: (file: File) => void, onRe
     onRemove();
   });
   wrap.querySelector(".cancel")!.addEventListener("click", close);
-  wrap.addEventListener("click", (e) => e.target === wrap && close());
-  document.getElementById("app")!.appendChild(wrap);
+  p.show();
 }
