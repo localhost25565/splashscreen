@@ -545,7 +545,7 @@ export class TankLife {
         if (victim.remains === "shell") tank.dropShell(victim);
         else victim.dispose();
         hunter.hunger = Math.min(100, hunter.hunger + 30);
-        hud.toast(`${hunter.def.kind === "shrimp" ? "🦀" : "🐟"} ${who} caught ${victim.name} the ${victim.def.name.toLowerCase()}!`, "sick");
+        hud.toast(`${hunter.def.id === "mantis" ? "🦐" : hunter.def.kind === "shrimp" ? "🦀" : "🐟"} ${who} ${pr.verb ?? "caught"} ${victim.name} the ${victim.def.name.toLowerCase()}!`, "sick");
       }
       this.host.save();
     }

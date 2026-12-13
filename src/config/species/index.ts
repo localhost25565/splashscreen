@@ -57,6 +57,7 @@ import { lionfish } from "./marine/lionfish";
 import { wrasse } from "./marine/cleanerWrasse";
 import { lysmata } from "./marine/cleanerShrimp";
 import { nardoa } from "./marine/seaStar";
+import { mantis } from "./marine/mantisShrimp";
 
 /** Every species, in store / menu order. */
 export const SPECIES: Record<SpeciesId, SpeciesDef> = {
@@ -68,7 +69,7 @@ export const SPECIES: Record<SpeciesId, SpeciesDef> = {
   // crabs and crayfish
   pompom, panther, crayfish,
   // saltwater (their own store shelf)
-  clown, gramma, damsel, blenny, wrasse, lysmata, seahorse, butterfly, tang, nardoa, puffer, lionfish,
+  clown, gramma, damsel, blenny, wrasse, lysmata, seahorse, butterfly, tang, nardoa, puffer, lionfish, mantis,
 };
 
 export const SPECIES_IDS = Object.keys(SPECIES) as SpeciesId[];

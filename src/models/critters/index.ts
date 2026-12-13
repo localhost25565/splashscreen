@@ -7,6 +7,7 @@ import { buildCrab, buildCrayfish } from "./crab";
 import { buildShrimp } from "./shrimp";
 import { buildSnail } from "./snail";
 import { buildSeaStar } from "./seaStar";
+import { buildMantis } from "./mantis";
 import { padBounds } from "#models/geo";
 
 /** geometry pieces a builder returns (all in the animal's frame: +Z forward, origin on the ground) */
@@ -24,6 +25,8 @@ export interface CritterParts {
   hip: [number, number, number];
   /** crabs and crayfish: claw shoulder pivot (y, z), how far the claws lift (radians) and how fast */
   claw?: [number, number, number, number];
+  /** mantis shrimp: how far (radians) the clubs swing out from the elbow when they punch */
+  strike?: number;
 }
 
 interface Cached {
@@ -48,6 +51,7 @@ function cached(species: SpeciesId, variant: string): Cached {
     species === "pompom" || species === "panther" ? buildCrab(species)
     : species === "crayfish" ? buildCrayfish(variant)
     : species === "nardoa" ? buildSeaStar(variant)
+    : species === "mantis" ? buildMantis()
     : SPECIES[species].kind === "shrimp" ? buildShrimp(species, variant)
     : buildSnail(species, variant);
   const box = boxOf(parts.body);
@@ -97,6 +101,8 @@ export function buildCritter(species: SpeciesId, variant?: string): FishModel {
   // animation: `move` 0..1 how busy it is walking, `swim` 0..1 swimming (shrimp)
   let t = uJ.uT.value;
   let walk = uJ.uWalk.value;
+  /** mantis shrimp: runs the punch cycle (one punch per whole number); faster when alarmed, slow when sick */
+  let strikeClock = Math.random();
   const animate = (dt: number, move: number, swim: number, tuck = 0) => {
     t += dt;
     if (p.withdraw) {
@@ -110,6 +116,10 @@ export function buildCritter(species: SpeciesId, variant?: string): FishModel {
     walk += dt * (3 + move * 9);
     // crabs and crayfish raise their claws higher when alarmed
     if (p.claw) uJ.uClaw.value.z = p.claw[2] + 0.6 * uniforms.uFlare.value;
+    if (p.strike) {
+      strikeClock += dt * (0.1 + 0.55 * uniforms.uFlare.value) * (1 - 0.8 * uniforms.uClamp.value);
+      uJ.uClaw.value.set(strikeClock % 1, 0, p.strike, 0);
+    }
     // shrimp limbs are animated on the GPU (see jointShader)
     uJ.uT.value = t;
     uJ.uWalk.value = walk;
@@ -150,7 +160,9 @@ function jointShader(m: MeshStandardMaterial, u: Record<string, { value: number 
     Object.assign(shader.uniforms, u);
     shader.vertexShader = shader.vertexShader
       .replace("#include <common>", "#include <common>\nattribute vec4 aJ; uniform float uWalk; uniform float uMove; uniform float uSwim; uniform float uT; uniform vec4 uClaw;\n" +
-        "vec3 jRotX(vec3 p, vec2 pv, float a) { float dy = p.y - pv.x, dz = p.z - pv.y; float c = cos(a), s = sin(a); return vec3(p.x, pv.x + dy * c - dz * s, pv.y + dy * s + dz * c); }")
+        "vec3 jRotX(vec3 p, vec2 pv, float a) { float dy = p.y - pv.x, dz = p.z - pv.y; float c = cos(a), s = sin(a); return vec3(p.x, pv.x + dy * c - dz * s, pv.y + dy * s + dz * c); }\n" +
+        "vec3 jRotY(vec3 p, vec2 pv, float a) { float dx = p.x - pv.x, dz = p.z - pv.y; float c = cos(a), s = sin(a); return vec3(pv.x + dx * c + dz * s, p.y, pv.y - dx * s + dz * c); }\n" +
+        "float jHash(float n) { return fract(sin(n * 127.1) * 43758.5453); }")
       .replace(
         "#include <beginnormal_vertex>",
         `#include <beginnormal_vertex>
@@ -185,8 +197,21 @@ function jointShader(m: MeshStandardMaterial, u: Record<string, { value: number 
             }
           } else if (jk > 3.5) {
             // 4 = claw arm (lifts and waves from the shoulder), 5 = movable finger (pinches, then rides the arm),
-            // 6 = crayfish tail (lifts and flicks from its base)
-            if (jk > 5.5) {
+            // 6 = crayfish tail (lifts and flicks from its base),
+            // 7 = mantis shrimp eye (darts to a new heading every second or so, each eye on its own; aJ.z = pivot x),
+            // 8 = mantis shrimp club (folded back from the elbow; punches down and forward in a blink, then folds back slowly)
+            if (jk > 7.5) {
+              float f = fract(uClaw.x + aJ.z);
+              float k = f < 0.012 ? f / 0.012 : f < 0.05 ? 1.0 : max(0.0, 1.0 - (f - 0.05) / 0.12);
+              transformed = jRotX(transformed, pv, -k * k * (3.0 - 2.0 * k) * uClaw.z);
+            } else if (jk > 6.5) {
+              float n = uT * 0.8 + aJ.z * 60.0;
+              float i0 = floor(n), u = smoothstep(0.82, 1.0, fract(n));
+              float yaw = mix(jHash(i0), jHash(i0 + 1.0), u) - 0.5;
+              float tilt = mix(jHash(i0 + 17.0), jHash(i0 + 18.0), u) - 0.5;
+              transformed = jRotY(transformed, vec2(aJ.z, pv.y), yaw * 1.1 + sign(aJ.z) * 0.15);
+              transformed = jRotX(transformed, pv, tilt * 0.5);
+            } else if (jk > 5.5) {
               float flick = pow(max(0.0, sin(uT * 0.45 + 1.0)), 10.0) * 0.45 + sin(uT * 1.3) * 0.04;
               transformed = jRotX(transformed, pv, flick * aJ.z);
             } else {

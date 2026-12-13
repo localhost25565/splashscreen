@@ -195,6 +195,7 @@ the pom pom crab waves its pom-poms high and often, the panther crab and the cra
   takes growing fry and baby or tiny shrimp; the **panther crab** takes snails (leaving their empty shell), any shrimp and slow or
   bottom-dwelling fish; the **dwarf crayfish** only grabs baby shrimp and *nips* slow long-finned fish (−15 health, −20 happiness, never fatal).
   A catch fills the hunter's hunger by 30 and shows a toast. Other crabs and crayfish are never prey, and the panther crab is a rare store delivery (70% chance).
+  The saltwater **peacock mantis shrimp** hunts the same way (45%) and says it *smashed* its catch ([saltwater](saltwater.md)).
 - **Mixed-tank rules:** which species bully or hunt which lives in one table, `config/species/interactions.ts`. Every pet's
   stress comes from it (`mixedTank`, applied for all species in `speciesNeeds` in `game/tankLife.ts`), so the info card says why a
   pet is unhappy. The rules: a **betta** stresses every other fish (guppies most) and small shrimp; **tiger barbs** stress

@@ -94,6 +94,7 @@ export function tube(pts: V3[], r0: number, r1: number, paint: Paint, seg = 5) {
 /**
  * Tag parts as a moving joint for the critter shader: rotate about (py, pz) with a phase offset.
  * kind 1 = walking leg, 2 = swimmeret paddle, 3 = antenna (sways about the vertical axis at pz).
+ * Crabs, crayfish and the mantis shrimp add 4–8 (claw arm, finger, tail, eye, club: see jointShader in index.ts).
  * Untagged parts get kind 0 and never move, so a whole animal merges into ONE mesh and its
  * limbs stay attached to the body (no detached or floor-clipping pieces).
  */
