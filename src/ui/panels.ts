@@ -225,9 +225,9 @@ export class Panels {
   }
   /** the pet whose profile page shows on the Tank sheet (in place of its tabs), or null for the tabs */
   private profilePet: number | null = null;
-  /** the My Tanks list shows on the Tank sheet (in place of its tabs), opened from the tank's name in the header */
+  /** the My Aquariums list shows on the Tank sheet (in place of its tabs), opened from the tank's name in the header */
   private tanksPage = false;
-  /** the Tank sheet shows a page reached from somewhere else (a pet's profile or My Tanks) instead of its tabs */
+  /** the Tank sheet shows a page reached from somewhere else (a pet's profile or My Aquariums) instead of its tabs */
   private get subPage() {
     return this.profilePet !== null || this.tanksPage;
   }
@@ -240,10 +240,10 @@ export class Panels {
     for (const id of SHEETS) this.pullable($(id), id);
     this.shopTabs = new SwipeTabs($("shopTabs"), $("shopGrid"), TABS.map(([, l, ic]) => [l, ic]), () => this.renderShop());
     this.tankTabs = new SwipeTabs($("tankTabs"), $("tankBody"), TANK_TABS, () => this.renderTank());
-    this.tankTabs.enabled = () => !this.subPage; // a pet's profile or My Tanks swipes back to the tabs instead
+    this.tankTabs.enabled = () => !this.subPage; // a pet's profile or My Aquariums swipes back to the tabs instead
     $("tankBack").innerHTML = CHEV_LEFT;
     $("tankBack").addEventListener("click", () => this.back());
-    // the tank's name in the header opens My Tanks: every tank, to go to one, rename or remove it
+    // the tank's name in the header opens My Aquariums: every tank, to go to one, rename or remove it
     $("tankSwitch").insertAdjacentHTML("beforeend", CHEV_DOWN);
     $("tankSwitch").addEventListener("click", () => {
       sound.click();
@@ -448,18 +448,18 @@ export class Panels {
     this.swipeHint();
   }
 
-  /** the Tank sheet open on My Tanks */
+  /** the Tank sheet open on My Aquariums */
   openTanks() {
     this.openTank();
     this.showTanks(true);
   }
 
-  /** redraw My Tanks if it is showing (a tank was bought, removed or renamed) */
+  /** redraw My Aquariums if it is showing (a tank was bought, removed or renamed) */
   renderTanks() {
     if (this.tanksPage && this.isShown("tankPanel")) this.renderTank();
   }
 
-  /** the My Tanks page: every tank the player owns, go to one, rename or remove it, or hide it from friends */
+  /** the My Aquariums page: every tank the player owns, go to one, rename or remove it, or hide it from friends */
   private tanksList(body: HTMLElement) {
     const s = this.host.state;
     const thumb = { tiny: "tankExtra", small: "tankS", medium: "tankM", large: "tankL" } as const;
@@ -471,13 +471,27 @@ export class Panels {
       const size = TANK_SIZES[here ? s.tank ?? "tiny" : t.tank];
       const away = Math.max(0, Math.round((Date.now() - t.savedAt) / 60000));
       const card = document.createElement("div");
-      card.className = "tank-card" + (here ? " here" : "");
-      card.innerHTML = `<img alt=""><div class="tc-main"><h3><span></span><button class="tc-rename" aria-label="Rename">${icon("pencil")}</button></h3><small class="tc-size"></small><small class="tc-pets"></small><small class="tc-items"></small><small class="tc-when"></small></div>`;
+      card.className = "tank-card mine" + (here ? " here" : "");
+      // a big picture with the tank's size on it; the name; how full it is (pets, plants & decor) as meters; a footer
+      // with when it was last visited (or the Here badge) and the friends switch
+      card.innerHTML = `<div class="tc-pic"><img alt=""><span class="tc-size"></span></div>`
+        + `<div class="tc-main"><h3><span></span><button class="tc-rename" aria-label="Rename">${icon("pencil")}</button></h3>`
+        + `<div class="tc-meters"><div class="tc-meter tc-pets">${icon("fish")}<span></span><i><b></b></i></div>`
+        + `<div class="tc-meter tc-items">${icon("plant")}<span></span><i><b></b></i></div></div>`
+        + `<div class="tc-foot"><small class="tc-when"></small></div></div>`;
       card.querySelector("img")!.src = itemThumb(this.host.renderer, thumb[here ? s.tank ?? "tiny" : t.tank]);
       card.querySelector("h3 span")!.textContent = t.name;
       card.querySelector(".tc-size")!.textContent = size.name;
-      card.querySelector(".tc-pets")!.textContent = `${pets}/${size.maxPets} pets`;
-      card.querySelector(".tc-items")!.textContent = `${items}/${size.maxItems} plants & decor`;
+      const meter = (sel: string, n: number, max: number, label: string) => {
+        const m = card.querySelector<HTMLElement>(sel)!;
+        m.querySelector("span")!.textContent = `${n}/${max}`;
+        m.querySelector("b")!.style.width = `${Math.min(100, (n / Math.max(1, max)) * 100)}%`;
+        m.classList.toggle("full", n >= max);
+        m.setAttribute("aria-label", `${n} of ${max} ${label}`);
+        m.title = `${n} of ${max} ${label}`;
+      };
+      meter(".tc-pets", pets, size.maxPets, "pets");
+      meter(".tc-items", items, size.maxItems, "plants & decor");
       // the tank you're in has its "Here" badge instead
       // online play: whether friends can see this tank (tap to switch)
       if (this.host.sync) {
@@ -492,10 +506,9 @@ export class Panels {
           this.host.toast(t.hidden ? `${t.name} is hidden from friends` : `Friends can see ${t.name} again`);
           this.renderTank();
         });
-        card.querySelector(".tc-main")!.appendChild(share);
+        card.querySelector(".tc-foot")!.appendChild(share);
       }
-      if (here) card.querySelector(".tc-when")!.remove();
-      else card.querySelector(".tc-when")!.textContent = away < 1 ? "Visited just now" : away < 60 ? `Visited ${away} min ago` : `Visited ${Math.floor(away / 60)} h ago`;
+      if (!here) card.querySelector(".tc-when")!.textContent = away < 1 ? "Visited just now" : away < 60 ? `Visited ${away} min ago` : `Visited ${Math.floor(away / 60)} h ago`;
       // with more than one tank, any of them can be removed (typing its name to confirm); one with pets can't until
       // they are moved to another tank or rehomed
       if (s.tanks.length > 1) {
@@ -537,8 +550,8 @@ export class Panels {
       if (here) {
         const tag = document.createElement("span");
         tag.className = "tc-here";
-        tag.innerHTML = iconText("check", "Here");
-        card.appendChild(tag);
+        tag.innerHTML = iconText("check", "You're here");
+        card.querySelector(".tc-when")!.replaceWith(tag);
       } else {
         // the whole row switches to this tank
         card.classList.add("go");
@@ -1384,12 +1397,12 @@ export class Panels {
     $("tankTabs").classList.toggle("hidden", sub);
     $("tankBack").classList.toggle("hidden", !sub);
     $("tankBack").setAttribute("aria-label", pet ? "Back to pets" : "Back to the tank");
-    $("tankTitle").textContent = pet ? pet.name : tanks ? "My Tanks" : "Tank";
+    $("tankTitle").textContent = pet ? pet.name : tanks ? "My Aquariums" : "Tank";
     $("tankRename").classList.toggle("hidden", !pet);
-    // the tank's name, a button that opens My Tanks (only on the tabs)
+    // the tank's name, a button that opens My Aquariums (only on the tabs)
     $("tankSwitch").classList.toggle("hidden", sub);
     $("tankName").textContent = s.tanks[s.active]?.name ?? "";
-    $("tankSwitch").setAttribute("aria-label", `My tanks (now: ${s.tanks[s.active]?.name ?? ""})`);
+    $("tankSwitch").setAttribute("aria-label", `My aquariums (now: ${s.tanks[s.active]?.name ?? ""})`);
     // the Collection button sits at the bottom right of the Pets tab
     $("tankCollection").classList.toggle("hidden", sub || tab !== "Pets");
     body.classList.toggle("with-fab", !sub && tab === "Pets");
@@ -1410,13 +1423,13 @@ export class Panels {
    * Open a pet's profile page at its top, sliding in from the right; or, with null, go back to the Pets list where it
    * was scrolled to, sliding in from the left (`from`: how far the profile was already dragged, px, so it carries on).
    */
-  /** Back (the arrow or a drag to the right): from a pet's profile to the Pets list, from My Tanks to the tabs */
+  /** Back (the arrow or a drag to the right): from a pet's profile to the Pets list, from My Aquariums to the tabs */
   private back(from = 0) {
     if (this.tanksPage) this.showTanks(false, from);
     else this.showPet(null, from);
   }
 
-  /** open My Tanks on the Tank sheet, sliding in from the right; or go back to the tabs (from the left) */
+  /** open My Aquariums on the Tank sheet, sliding in from the right; or go back to the tabs (from the left) */
   private showTanks(open: boolean, from = 0) {
     const tb = $("tankBody");
     if (open) this.listScroll = tb.scrollTop;

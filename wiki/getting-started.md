@@ -131,9 +131,9 @@ The gear opens Settings, a side panel on desktop and a full-screen page on phone
 
 Choices are saved on the device (`localStorage`).
 
-### Tank: the header and My Tanks
+### Tank: the header and My Aquariums
 
-The Tank panel's header names the tank you're looking at, in a pill with a ▾. Tap it for **My Tanks**: a page of the
+The Tank panel's header names the tank you're looking at, in a pill with a ▾. Tap it for **My Aquariums**: a page of the
 same panel listing every tank (see [More tanks](supplies.md#more-tanks)). The back arrow, or a drag to the right,
 returns to the tabs.
 

@@ -186,7 +186,7 @@ html.reduce-motion #money .money-shop { transform: none; }
 .escape-mark.urgent::after { animation-duration: 0.6s; }
 @keyframes escPulse { from { transform: scale(0.8); opacity: 1; } to { transform: scale(1.7); opacity: 0; } }
 #hud2d.paused .escape-mark { display: none !important; }
-/* the Tank sheet's header: the tank's name is a button (with a ▾) that opens My Tanks in the sheet */
+/* the Tank sheet's header: the tank's name is a button (with a ▾) that opens My Aquariums in the sheet */
 .head-switch { display: inline-flex; align-items: center; gap: 2px; min-width: 0; padding: 4px 8px 4px 10px; margin: -4px 0; align-self: center; border-radius: 999px; background: #e6eef0; color: var(--muted); }
 .sheet-head h2 .head-switch small { color: inherit; }
 .head-switch .chev { flex: none; width: 15px; height: 15px; color: inherit; }
@@ -196,7 +196,7 @@ html.reduce-motion #money .money-shop { transform: none; }
 .sheet-fab .ic { width: 26px; height: 26px; color: #f2c38e; }
 .sheet-fab:active { transform: scale(0.94); }
 .tank-page.with-fab { padding-bottom: 72px; }
-/* the My Tanks page: one card per tank */
+/* the My Aquariums page: one card per tank */
 .tank-card { display: flex; gap: 12px; align-items: center; padding: 10px; margin: 0 0 10px; border-radius: 18px; background: #f3f8f9; }
 .tank-card.here { background: #e3f7ee; box-shadow: 0 0 0 2px #9fe3c3 inset; }
 .tank-card img { width: 72px; height: 72px; flex: none; border-radius: 14px; background: #d5ecf2; object-fit: cover; /* the 4:3 picture, cropped at the sides rather than squeezed (a squeezed bowl looks like an egg) */ }
@@ -838,7 +838,7 @@ html.reduce-motion .sheet.closing { animation: fadeOut 0.2s linear forwards !imp
 .pbar { grid-template-columns: 16px 68px 1fr 36px; }
 .pet-summary { margin: 0 0 10px; justify-content: center; }
 
-/* My Tanks: tidy cards, one info line that doesn't wrap mid-phrase */
+/* My Aquariums: tidy cards, one info line that doesn't wrap mid-phrase */
 .tank-card { gap: 12px; padding: 10px 12px 10px 10px; }
 .tank-card img { width: 64px; height: 64px; }
 .tank-card h3 { gap: 2px; line-height: 1.2; }
@@ -1194,3 +1194,26 @@ html[data-clock="bottom center"]:not(.no-wall-clock) #wallHint { bottom: calc(56
 .jr-chip { display: inline-flex; align-items: center; gap: 4px; padding: 5px 10px; border-radius: 999px; border: 1.5px dashed #c9b796; color: #b39a76; font-size: 12.5px; font-weight: 700; }
 .jr-chip.on { border: 1.5px solid #9cc9a8; background: #e6f8ee; color: #1e7a4b; }
 .jr-chip .ic { width: 14px; height: 14px; }
+
+/* My Aquariums: refreshed cards. A big rounded picture with the tank's size on it, the name, two fill meters (pets,
+   plants & decor) and a footer with the last visit (or You're here) and the friends switch */
+.tank-card.mine { align-items: stretch; gap: 14px; padding: 12px; margin: 0 0 12px; border-radius: 22px; background: linear-gradient(180deg, #f7fbfc, #eef6f8); box-shadow: 0 1px 0 rgba(255, 255, 255, 0.9) inset, 0 2px 10px rgba(0, 40, 55, 0.07); transition: transform 0.2s var(--spring-snappy), box-shadow 0.2s; }
+.tank-card.mine.here { background: linear-gradient(180deg, #effbf5, #e1f6eb); box-shadow: 0 0 0 2px #9fe3c3 inset, 0 2px 12px rgba(31, 157, 99, 0.14); }
+.tank-card.mine.go:active { transform: scale(0.985); background: linear-gradient(180deg, #eef5f7, #e4eff2); }
+.tank-card.mine .tc-pic { position: relative; flex: none; width: 92px; align-self: center; }
+.tank-card.mine .tc-pic img { display: block; width: 92px; height: 92px; border-radius: 18px; background: radial-gradient(circle at 50% 35%, #e6f6fa, #c7e6ef); box-shadow: 0 0 0 1px rgba(0, 60, 80, 0.06) inset; }
+.tank-card.mine .tc-size { position: absolute; left: 50%; bottom: -6px; transform: translateX(-50%); max-width: 100%; padding: 3px 9px; border-radius: 999px; background: var(--ink); color: #fff; font-size: 11px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; box-shadow: 0 2px 6px rgba(0, 20, 30, 0.2); }
+.tank-card.mine .tc-main { display: flex; flex-direction: column; gap: 8px; justify-content: center; }
+.tank-card.mine h3 { font-size: 17px; }
+.tank-card.mine .tc-meters { display: grid; gap: 6px; }
+.tank-card.mine .tc-meter { display: grid; grid-template-columns: 16px 3.6ch 1fr; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; }
+.tank-card.mine .tc-meter .ic { width: 16px; height: 16px; }
+.tank-card.mine .tc-meter i { display: block; height: 7px; border-radius: 999px; background: #dbe9ed; overflow: hidden; }
+.tank-card.mine .tc-meter b { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #5cc8e6, #2fa8cf); transition: width 0.4s var(--spring-smooth); }
+.tank-card.mine .tc-items b { background: linear-gradient(90deg, #8ddc8a, #4dbb6a); }
+.tank-card.mine .tc-meter.full { color: #b26a12; }
+.tank-card.mine .tc-meter.full b { background: linear-gradient(90deg, #ffc46b, #f29a2e); }
+.tank-card.mine .tc-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+.tank-card.mine .tc-foot small { margin: 0; }
+.tank-card.mine .tc-foot .tc-share { margin: 0 0 0 auto; }
+.tank-card.mine .tc-here { padding: 4px 10px 4px 8px; }

@@ -24,7 +24,7 @@ multiplayer server can be reached, you can also add friends, look at their tanks
   tanks and frame picture and send you offers. So you can see the tanks of the players who added you, and a friend
   who hasn't added you back shows "Hasn't added you back yet" until they do. There is no list of everyone, and a
   stranger who adds you by name sees nothing of yours: not your tanks or pets, nor whether or when you were online. **Remove from friends** is at the bottom of a friend's page.
-- **Hiding a tank.** In My Tanks, each tank has a **Friends can see it** / **Hidden from friends** switch. A hidden
+- **Hiding a tank.** In My Aquariums, each tank has a **Friends can see it** / **Hidden from friends** switch. A hidden
   tank is never uploaded (the server drops its copy at the next upload, which happens right away), so friends
   can't see or visit it, ask for its pets in a trade, or count its pets. Gifts you accept can still land in it.
 - **Sync now** (Settings → Online) sends your tanks and your cloud save and fetches your offers right away,

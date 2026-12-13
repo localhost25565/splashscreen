@@ -317,7 +317,7 @@ const panels: Panels = new Panels({
   buyItem(id: string) {
     const c = catalogById(id);
     if (c.extraTank) {
-      // a whole new tank: added to the list (the player goes to it from My Tanks: the tank's name on the Tank sheet)
+      // a whole new tank: added to the list (the player goes to it from My Aquariums: the tank's name on the Tank sheet)
       const price = extraTankPrice(state.tanks.length);
       if (state.tanks.length >= MAX_TANKS) return sound.nope(), "Owned";
       if (state.cents < price) return sound.nope(), "Not enough";

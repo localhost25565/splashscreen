@@ -56,7 +56,7 @@ sizes say Upgrade from the start, since they grow the tank you already have. The
 | | Small Tank · 15 gal | $25 | Moves the Bowl into a 15 gallon tank: 15 pets, 8 plants and decor, 0.7× capacity. It grows in place behind the bubbles |
 | | Medium Tank · 40 gal | $75 | 30 pets, 16 plants and decor, 1× capacity. Needs the Small Tank |
 | | Large Tank · 125 gal | $250 | Biggest tank, six feet long: 50 pets, 28 plants and decor, 2.6× capacity. Needs the Medium Tank |
-| | Extra Tank (last in Gear) | $10 | A whole new 5 gal **Bowl** with its own pets, gear and look (see [More tanks](#more-tanks)); its picture, here and in My Tanks, is a round fishbowl. The same price every time; shows *You have N of 4* |
+| | Extra Tank (last in Gear) | $10 | A whole new 5 gal **Bowl** with its own pets, gear and look (see [More tanks](#more-tanks)); its picture, here and in My Aquariums, is a round fishbowl. The same price every time; shows *You have N of 4* |
 | | Auto Feeder Lv 1 | $15 | Sits on the rim (drag it sideways with the Move tool). Drops pinches from your stock every 1–8 in-game hours (default 4, set in Tank → Equipment) and waits for morning rather than feeding at night. It drops one pinch for every 3 fish that will eat it (up to 10): fish hungry enough to swim over to food, and not pellet eaters such as the axolotl when it holds flakes. When nobody is hungry it skips that feeding, and it never drops more than the water has room for (90 flakes or 40 pellets at once), so you only pay for food that lands. **Pick the food**: flakes or pellets |
 | | Auto Feeder Lv 2 | $20 | Adds **portion control**: choose 1–10 pinches per feeding instead of Auto (needs Lv 1) |
 | | Auto Feeder Lv 3 | $30 | Adds a **hunger sensor**: when a fish begs at the top of the tank (see below) it dispenses right away, day or night, then rests 45 seconds so the food can be eaten. It only answers a fish that can eat the food it holds (an axolotl begging by a flake feeder needs pellets from you). Switch it on or off in Tank → Equipment (needs Lv 2) |
@@ -82,7 +82,7 @@ starts as a **Bowl, empty and with no gear**, and grows with the same size upgra
 
 Money, food, medicine, conditioner, stats, the Pet Store's stock and the day/night clock are shared by all tanks.
 
-**My Tanks** is a page of the Tank panel: tap the tank's name (the pill with a ▾) in the Tank panel's header. It
+**My Aquariums** is a page of the Tank panel: tap the tank's name (the pill with a ▾) in the Tank panel's header. It
 lists a card for every tank: its size, pets and plants & decor against
 the size's limits, and when you last visited it. Tap a tank's card to go to it, or its pencil to **rename** it
 (up to 16 characters; new tanks are called Tank 2, Tank 3, …). The bubble screen covers the switch while the scene is
@@ -123,7 +123,7 @@ about half an hour, then Medium about an hour and Large about two more, not coun
 they're happy or roomy in; the shop and Pet Store cards show both ("15 gal+, happiest in 40 gal+").
 
 - **Pets** below their smallest size aren't sold (the Buy button says *Needs a 15 gal+ tank*), and can't be moved there
-  from My Tanks; a gift from a friend goes to one of your tanks big enough for it when there is one. In a tank smaller
+  from My Aquariums; a gift from a friend goes to one of your tanks big enough for it when there is one. In a tank smaller
   than the one they're happy in they're **cramped**: −30% happiness need for each size short (−60% at most), shown on
   their card. See [Tank size](pets.md#tank-size) for every species.
 - **Plants and decor** too tall or big for the Bowl (vallisneria, java fern, sword plant, shipwreck, pirate ship) need
