@@ -1,10 +1,10 @@
 // Mixed-tank rules: which species bully, hunt or unsettle which. One table drives three things:
 //  - the stress a pet feels (and the note on its info card) while an aggressor shares its tank (see mixedTank, used by
-//    speciesNeeds in main.ts, so every species takes part without its own code);
+//    speciesNeeds in game/tankLife.ts, so every species takes part without its own code);
 //  - who a fin-nipper picks on (`nips` on a species, see Fish.nip);
 //  - the text players read on the cards (what each species lists under needs / lore matches these rules).
 // The actual hunting (crabs, turtle, axolotl, goldfish, betta eating shrimp and fry) is the `predator` data on the species,
-// see tryPredation in main.ts. These rules only say how nervous the others are about it.
+// see tryPredation in game/tankLife.ts. These rules only say how nervous the others are about it.
 import type { SpeciesDef, SpeciesId } from "./types";
 
 /** a rule: while any of `by` is in the tank, every pet `hits` returns a value for is stressed by that much (need points, 0..1) */

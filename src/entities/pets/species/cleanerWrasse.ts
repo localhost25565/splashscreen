@@ -1,5 +1,5 @@
 // Bluestreak cleaner wrasse: bobs up to one fish after another and picks it over: it hovers by the fish's side for a
-// few seconds while the other holds still (see the cleaning in main.ts, which makes the client healthier).
+// few seconds while the other holds still (see cleanStations in game/tankLife.ts, which makes the client healthier).
 import { Vector3 } from "three";
 import { Fish } from "../fish";
 import type { Pet } from "../pet";

@@ -6,11 +6,11 @@
 // One loft runs from the snout tip to the tail tip through the head, neck, belly and tail (no joints, closed at both
 // ends). The fins are thin membranes on their own pivots, so they can flutter.
 import { BufferGeometry, CatmullRomCurve3, Color, Float32BufferAttribute, Group, MathUtils, Mesh, MeshStandardMaterial, DoubleSide, Vector3 } from "three";
-import { BASE_FISH_SCALE, SPECIES, sizeFromSeed } from "../../../config";
+import { SPECIES } from "../../../config";
 import { blob, combine, hash3, type V3 } from "../../critters/kit";
 import type { FishModel } from "..";
 import { fin, tmpColor, type P2 } from "../kit";
-import type { FishUniforms } from "../swimMaterial";
+import { idleUniforms, rigModel } from "./kit";
 
 const sm = MathUtils.smoothstep;
 
@@ -148,22 +148,6 @@ export function buildSeahorse(seed?: number, variant?: string): FishModel {
     body.rotation.x = Math.sin(t * 0.9) * 0.04 + 0.12 * sick;
   };
 
-  const s = def.size * BASE_FISH_SCALE * sizeFromSeed(seed ?? 0);
-  root.scale.setScalar(s);
-  const u = (v = 0) => ({ value: v });
-  const uniforms: FishUniforms = { uPhase: u(), uAmp: u(), uPec: u(), uZ0: u(), uZ1: u(), uK: u(), uEA: u(), uWave: u(), uBend: u(), uClamp: u(), uFlare: u() };
-  animate(0, 0);
-  return {
-    root,
-    body,
-    material: mat,
-    uniforms,
-    length: 0.4 * s,
-    total: 0.45 * s,
-    noseZ: 0.3 * s,
-    radius: 0.32 * s,
-    up: 0.43 * s,
-    down: 0.32 * s,
-    animate,
-  };
+  const uniforms = idleUniforms();
+  return rigModel(def, seed, { root, body, material: mat, uniforms, animate }, { length: 0.4, total: 0.45, noseZ: 0.3, radius: 0.32, up: 0.43, down: 0.32 });
 }

@@ -6,6 +6,7 @@ import type { FishSave, TankSave } from "../save";
 import { ApiError } from "../net/api";
 import { nameProblem, petLabel, type Multiplayer, type FriendInfo, type Offer, type PetRef, type PlayerInfo, type VisitedPlayer } from "../net/multiplayer";
 import { $, fmtMoney } from "./hud";
+import { popupField, popupFrame } from "./popups";
 import { icon, iconText, type IconName } from "./icons";
 import { fishThumb, itemThumb } from "./thumbs";
 import type { Panels } from "./panels";
@@ -623,13 +624,9 @@ export class PlayersUi {
   /** a list of your living pets, each with its picture; calls onPick with the chosen one */
   private pickMyPet(title: string, text: string, onPick: (p: PetRef) => void) {
     const mine = this.host.myPets();
-    const wrap = el("div");
-    wrap.id = "confirmPopup";
-    wrap.innerHTML = `<div class="pill mp-pick"><h2></h2><p></p><div class="choices"></div><div class="actions"><button class="btn">Cancel</button></div></div>`;
-    wrap.querySelector("h2")!.textContent = title;
-    wrap.querySelector("p")!.textContent = mine.length ? text : "You have no pets to send right now.";
+    const p = popupFrame(`<div class="pill mp-pick"><h2></h2><p></p><div class="choices"></div><div class="actions"><button class="btn">Cancel</button></div></div>`, title, mine.length ? text : "You have no pets to send right now.", () => p.close());
+    const { wrap, close } = p;
     const list = wrap.querySelector(".choices")!;
-    const close = () => wrap.remove();
     for (const { pet, tank } of mine) {
       const b = el("button", "btn choice mp-choice");
       b.appendChild(this.petImg(pet));
@@ -644,8 +641,7 @@ export class PlayersUi {
       list.appendChild(b);
     }
     wrap.querySelector(".actions button")!.addEventListener("click", close);
-    wrap.addEventListener("click", (e) => e.target === wrap && close());
-    $("app").appendChild(wrap);
+    p.show();
   }
 
   // ---- your name ------------------------------------------------------------------------------------------------
@@ -690,11 +686,8 @@ export class PlayersUi {
  * returns is shown in the popup instead of closing it. With `input`, a text field (max 16 characters) is shown.
  */
 function popup(o: { title: string; text: string; ok: string; cancel?: string; input?: string; inputMode?: string; onOk: (value: string) => Promise<string | null>; onCancel?: () => void }) {
-  const wrap = el("div");
-  wrap.id = "confirmPopup";
-  wrap.innerHTML = `<div class="pill"><h2></h2><p></p>${o.input !== undefined ? '<input type="text" maxlength="16" autocomplete="off" spellcheck="false" autocapitalize="words">' : ""}<p class="mp-err" hidden></p><div class="actions"><button class="btn"></button><button class="btn primary"></button></div></div>`;
-  wrap.querySelector("h2")!.textContent = o.title;
-  wrap.querySelector("p")!.textContent = o.text;
+  const p = popupFrame(`<div class="pill"><h2></h2><p></p>${o.input !== undefined ? '<input type="text" maxlength="16" autocomplete="off" spellcheck="false" autocapitalize="words">' : ""}<p class="mp-err" hidden></p><div class="actions"><button class="btn"></button><button class="btn primary"></button></div></div>`, o.title, o.text, () => dismiss());
+  const { wrap, close } = p;
   const field = wrap.querySelector<HTMLInputElement>("input");
   if (field) {
     field.value = o.input!;
@@ -704,7 +697,6 @@ function popup(o: { title: string; text: string; ok: string; cancel?: string; in
   const [cancel, ok] = wrap.querySelectorAll<HTMLButtonElement>(".actions button");
   cancel.textContent = o.cancel ?? "Cancel";
   ok.textContent = o.ok;
-  const close = () => wrap.remove();
   const dismiss = () => {
     if (ok.disabled) return;
     close();
@@ -727,14 +719,9 @@ function popup(o: { title: string; text: string; ok: string; cancel?: string; in
   };
   cancel.addEventListener("click", dismiss);
   field?.addEventListener("input", () => (errEl.hidden = true)); // the last error was about the old text
-  wrap.addEventListener("click", (e) => e.target === wrap && dismiss());
   ok.addEventListener("click", () => void accept());
-  field?.addEventListener("keydown", (e) => {
-    e.stopPropagation(); // typing must not trigger game shortcuts
-    if (e.key === "Enter") void accept();
-    if (e.key === "Escape") dismiss();
-  });
-  $("app").appendChild(wrap);
+  if (field) popupField(field, () => void accept(), dismiss);
+  p.show();
   if (field) {
     field.focus();
     field.select();

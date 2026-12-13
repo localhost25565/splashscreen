@@ -182,12 +182,21 @@ export interface StoreTankSave {
 }
 
 export const SAVE_KEY = "splashscreen.save.v1";
-const KEY = SAVE_KEY;
 /** how many applied multiplayer steps a save remembers (`mpDone`). It must outlast the finished offers the server
  *  lists again for a cloud-sync catch-up (`/api/offers?all=1`: up to 200 offers, two steps each per side). */
 export const MP_DONE_MAX = 1000;
 /** save key from before the rename to Splashscreen: still read so nobody loses their tank */
 const OLD_KEY = "fishtank.save.v1";
+/** the saved game's text as stored (under the old key for a save from before the rename); throws when storage can't be read */
+const readStored = () => localStorage.getItem(SAVE_KEY) ?? localStorage.getItem(OLD_KEY);
+/** write the game to storage (packing the active tank into the list); full storage or private mode: not saved */
+function persist(s: GameState) {
+  try {
+    localStorage.setItem(SAVE_KEY, JSON.stringify(toDisk(s)));
+  } catch {
+    /* storage full / private mode: ignore */
+  }
+}
 
 /** the starter pets: one random pick from the original fish that are happy in the Bowl a new game starts with
  * (tetras want a school in a 15 gal tank, and goldfish a 40 gal one) */
@@ -394,13 +403,13 @@ function cleanItem(it: unknown): ItemSave | null {
 
 const list = <T>(v: unknown, f: (x: unknown) => T | null, max: number): T[] => (Array.isArray(v) ? v.slice(0, max).map(f).filter((x): x is T => x !== null) : []);
 
-/** settings that pick one of a few levels: whole numbers in range (the game looks some of them up by index, so 1.5
- *  or 7 from an edited save or a stranger's tank would crash it) */
 /** numbers with a fixed range (salinity) */
 const ENV_RANGES: Record<string, readonly [min: number, max: number]> = {
   salt: [0, SALT_MAX],
   evap: [0, EVAP_MAX],
 };
+/** settings that pick one of a few levels: whole numbers in range (the game looks some of them up by index, so 1.5
+ *  or 7 from an edited save or a stranger's tank would crash it) */
 export const ENV_STEPS: Record<string, readonly [min: number, max: number]> = {
   lightLevel: [0, 2],
   lightMoonLevel: [0, 2],
@@ -517,7 +526,7 @@ export function visitTank(raw: unknown, i: number): TankSave | null {
 
 export function loadState(): GameState {
   try {
-    const raw = localStorage.getItem(KEY) ?? localStorage.getItem(OLD_KEY);
+    const raw = readStored();
     if (!raw) return defaultState();
     let s = sanitizeSave(JSON.parse(raw)) as GameState | null;
     if (!s) return defaultState();
@@ -556,11 +565,7 @@ export function loadState(): GameState {
 
 export function writeState(s: GameState) {
   s.savedAt = Date.now();
-  try {
-    localStorage.setItem(KEY, JSON.stringify(toDisk(s)));
-  } catch {
-    /* storage full / private mode: ignore */
-  }
+  persist(s);
 }
 
 /** The game resumed after a pause of `ms`: the tanks on the shelf skip it too, so it isn't counted as time away when
@@ -576,27 +581,23 @@ export function switchTank(s: GameState, i: number) {
   s.tanks[s.active] = packTank(s);
   unpackTank(s, i);
   s.paused = false;
-  try {
-    localStorage.setItem(KEY, JSON.stringify(toDisk(s)));
-  } catch {
-    /* ignore */
-  }
+  persist(s);
 }
 
 export function clearState() {
-  localStorage.removeItem(KEY);
+  localStorage.removeItem(SAVE_KEY);
   localStorage.removeItem(OLD_KEY);
 }
 
 /** the saved game as text, for saving to a file */
 export function exportSave(): string {
-  return localStorage.getItem(KEY) ?? localStorage.getItem(OLD_KEY) ?? JSON.stringify(defaultState());
+  return readStored() ?? JSON.stringify(defaultState());
 }
 
 /** the saved game exactly as stored (null when there is none yet) */
 export function storedSave(): string | null {
   try {
-    return localStorage.getItem(KEY) ?? localStorage.getItem(OLD_KEY);
+    return readStored();
   } catch {
     return null;
   }
@@ -605,7 +606,7 @@ export function storedSave(): string | null {
 /** store a saved game's text as it is (cloud sync: an already sanitized copy from another device) */
 export function putSave(text: string): boolean {
   try {
-    localStorage.setItem(KEY, text);
+    localStorage.setItem(SAVE_KEY, text);
     return true;
   } catch {
     return false;
@@ -637,7 +638,7 @@ export function importSave(raw: string): string | null {
   const s = sanitizeSave(parsed);
   if (!s) return "That file isn't saved game data";
   try {
-    localStorage.setItem(KEY, JSON.stringify(s));
+    localStorage.setItem(SAVE_KEY, JSON.stringify(s));
   } catch {
     return "Couldn't store the data";
   }

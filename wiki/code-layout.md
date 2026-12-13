@@ -19,8 +19,20 @@ netlify.toml             Netlify build and cache settings
 scripts/build.ts         production build + PWA manifest, icons and service worker
 scripts/icon.ts          procedural app icon → PNG
 src/
-  main.ts                bootstrap, main loop, tools/input, economy, check-ins, predation (crabs), saving, switching tanks and moving pets,
-                         multiplayer visits (someone else's tank on screen, your game set aside) and pets arriving or leaving
+  main.ts                bootstrap and main loop: builds the scene, the tank and the UI and wires them together; earning money, the
+                         Supplies / Tank / debug panel actions, saving, POV mode, picture-in-picture, switching tanks and moving
+                         pets, multiplayer visits (someone else's tank on screen, your game set aside) and pets arriving or leaving
+  game/                  the rules of the game, on the tank on screen
+    tank.ts              Tank: the tank on screen: its state and water, the pets (and the dead), the systems in its water,
+                         plant stats, what the water simulation is told each tick, dead snails' shells and shrimps' remains,
+                         loading it from the save and packing it back
+    tankLife.ts          TankLife: each tick of pet life: what a pet sees of the tank (PetWorld), needs, eating, health,
+                         sickness and dying of neglect; babies, assassin snails, predators (crabs), cleaners; duckweed spreading
+    escapees.ts          snails that climb out of an open tank onto the sideboard (and their "!" markers)
+    feeder.ts            the auto feeder (timer, amount, hunger sensor)
+    checkin.ts           the parents' check-in: allowance for a well-kept tank, or a little help
+    offline.ts           catching a tank up on the time it was away
+    names.ts             pet names: "A, B and C" in messages, a free name for a new pet
   audio.ts               music and sound effects (wallpaper mode's splash in and drain out too), generated in code; recovers when the phone pauses audio (calls, lock screen, other apps)
   config/                game data, split by topic; `import … from "./config"` gets all of it (index.ts re-exports)
     tank.ts              tank sizes and the water volume (the active tank's size; setTankSize changes it in place)
@@ -37,7 +49,7 @@ src/
     store.ts             pet store restocking (stock ranges come from each species)
     catalog.ts           Supplies catalog, Tank Light levels and colors
     economy.ts           payouts, hunger pace, pet names
-  graphics.ts            Auto / Low / High quality switch and adaptive resolution
+  graphics.ts            Auto / Low / High quality switch
   haptics.ts             vibration feedback on supported phones (a system tick on iPhone)
   update.ts              seamless updates: registers the service worker; a new build waits, then switches on at start-up or when the app is backgrounded (saves first), never mid-play (also while paused or shopping)
   prefs.ts               comfort settings: reduce motion and the left-handed 3D layout
@@ -64,6 +76,10 @@ src/
   scene/fx.ts            light shafts (tinted by the Tank Light's color), motes and other High-quality effects
   scene/materials.ts     shared materials, plant sway + caustic shader patches
   scene/screenRipple.ts  the full-screen ripple for wallpaper mode (a post pass, only while it plays)
+  scene/waterLook.ts     the water's color and fog each frame (clean, green or brown murk), the room seen through it, and
+                         what shows in the 2D, 3D and free-fly views
+  scene/tankOutline.ts   the tank's outline on screen, for the night tint
+  scene/adaptiveResolution.ts  render resolution that steps down while frames are slow and back up while they're steady
   models/geo.ts          vertex-color painting & merge helpers, roundBar (smooth rounded bars: the Tank Light)
   models/fish/           index.ts (assembly, registries) · kit.ts (incl. the `glow` / `shine` design options) · swimMaterial.ts (fish shader: swim wave, rim light, glow, shimmer; `fishFx`)
     designs/             one FishDesign per species: betta.ts (+ bettaTails.ts, bettaPatterns.ts), guppy.ts (+ guppyTails.ts, guppyPatterns.ts), neonTetra.ts,
@@ -100,6 +116,10 @@ src/
   ui/bubbleWipe.ts       bubble loading screen (start, Pet Store doors, tank upgrades and switching)
   ui/bubbleBoot.ts       inlined boot script that puts the bubble screen up before the game loads
   ui/hud.ts              gauges (shown in the Tank panel), gauge warnings, money, notification banners (tap or flick up to dismiss), floating +$
+  ui/toolbar.ts          the Feed / Clean / Move toggles and the food chooser
+  ui/tankInput.ts        taps, drags, holds, pinches and the wheel on the tank for each tool; keyboard shortcuts; the photo frame
+  ui/wallpaper.ts        wallpaper mode: full screen, the clock, alerts, swiping between tanks, keeping the screen awake, 30 fps when idle
+  ui/settingsButton.ts   the Settings button, and the hidden debug mode behind it (hold 4 s)
   ui/icons.ts            SVG icon set, soft duotone (all UI icons; no emoji)
   ui/panels.ts           Supplies, Tank (Pets cards, Water gauges, Equipment), My Tanks (every tank: go, rename, remove) + Settings (graphics, sound, updates, start over)
                          + the hidden Debug panel (money, time, water, game speed, pet spawner with look pickers)

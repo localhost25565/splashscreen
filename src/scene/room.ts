@@ -42,7 +42,7 @@ export interface Room {
 const decorMat = tankDecorMat.clone();
 export const roomLitMat = decorMat;
 // The room is outside the water: the scene's water fog stops at the glass. Seen from inside the tank (the fish's-eye
-// view) the whole room takes one even tint instead (see main.ts), shared by every room material through this color
+// view) the whole room takes one even tint instead (see scene/waterLook.ts), shared by every room material through this color
 decorMat.fog = false;
 export const roomTint = new Color(1, 1, 1);
 
@@ -256,7 +256,7 @@ export function createRoom(): Room {
   }
 
   // the window behind the tank (north wall) and the door (south wall, open side: with its wall)
-  const win = windowSet(WINDOW.u0, WINDOW.u1, WINDOW.v0, WINDOW.v1, CREAM);
+  const win = windowSet(WINDOW.u0, WINDOW.u1, WINDOW.v0, WINDOW.v1);
   for (const g of [...win.lit, ...win.glass]) g.applyMatrix4(WALLS.north.m);
   group.add(new Mesh(merge(win.lit), decorMat)); // (the view outside follows the clock: see "time of day" below)
   const glass = new Mesh(merge(win.glass), basic({ color: 0xcfeaf5, transparent: true, opacity: 0.14, depthWrite: false }));
@@ -520,7 +520,7 @@ export function createRoom(): Room {
   // the screens' glow on the desk, the lamp's on the ceiling and floor), so no real light makes every material costlier.
   // The room's darkness itself is the night tint over the whole view (main.ts lightens and warms it while the lamp is on).
   // (Built after the pass above: none of this has faces to drop, and the sun, moon and clouds move.)
-  const wcu = (WINDOW.u0 + WINDOW.u1) / 2, wcv = (WINDOW.v0 + WINDOW.v1) / 2, ww = WINDOW.u1 - WINDOW.u0, wh = WINDOW.v1 - WINDOW.v0;
+  const wcu = (WINDOW.u0 + WINDOW.u1) / 2, ww = WINDOW.u1 - WINDOW.u0;
   // big enough to fill the opening from anywhere in the room, but no taller than the wall: seen from low down, the part
   // above it showed over the top of the wall
   const vw = ww + 14, vh = H - (WINDOW.v0 - 3), vz = -4, vy = (H + WINDOW.v0 - 3) / 2;

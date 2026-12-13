@@ -134,7 +134,7 @@ export interface SpeciesDef {
   /** the water it lives in (default: fresh): it is only sold for a tank of that water, and suffers in any other */
   water?: WaterKind;
   /** picks parasites and dead skin off other fish: fish that come close are a little healthier and happier
-   *  (a cleaner shrimp's station, a cleaner wrasse's visits; see cleanStations in main.ts) */
+   *  (a cleaner shrimp's station, a cleaner wrasse's visits; see cleanStations in game/tankLife.ts) */
   cleaner?: boolean;
   /** shrimp & snails only */
   crawl?: CrawlDef;
@@ -143,7 +143,7 @@ export interface SpeciesDef {
   rideable?: boolean;
   /** an assassin snail: hunts pest snails */
   hunts?: boolean;
-  /** a crab or crayfish that preys on tank mates now and then (checked every so often; see tryPredation in main.ts) */
+  /** a crab or crayfish that preys on tank mates now and then (checked every so often; see tryPredation in game/tankLife.ts) */
   predator?: {
     /** chance per check that it goes hunting (when not full up) */
     chance: number;

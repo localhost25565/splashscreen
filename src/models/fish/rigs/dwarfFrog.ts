@@ -6,13 +6,13 @@
 // The trunk is rigid. The back legs, knees and arms are separate parts posed from a
 // kick-and-glide cycle (see `animate`), so it moves like a frog and not like a fish.
 import { BufferGeometry, Group, MathUtils, Mesh, MeshStandardMaterial, Object3D } from "three";
-import { BASE_FISH_SCALE, SPECIES, sizeFromSeed } from "../../../config";
+import { SPECIES } from "../../../config";
 import { blob, combine, hash3, limb, tube, type V3 } from "../../critters/kit";
 import { Color } from "three";
 import { paint } from "../../geo";
 import type { FishModel } from "..";
 import { bodyGeometry, sample, tmpColor, type Profile } from "../kit";
-import type { FishUniforms } from "../swimMaterial";
+import { idleUniforms, rigModel } from "./kit";
 
 const EYE = 0x1a1a14;
 const sm = MathUtils.smoothstep;
@@ -235,22 +235,6 @@ export function buildDwarfFrog(seed?: number, variant?: string): FishModel {
     }
   };
 
-  const s = def.size * BASE_FISH_SCALE * sizeFromSeed(seed ?? 0);
-  root.scale.setScalar(s);
-  const u = (v = 0) => ({ value: v });
-  const uniforms: FishUniforms = { uPhase: u(), uAmp: u(), uPec: u(), uZ0: u(), uZ1: u(), uK: u(), uEA: u(), uWave: u(), uBend: u(), uClamp: u(), uFlare: u() };
-  animate(0, -1);
-  return {
-    root,
-    body,
-    material: mat,
-    uniforms,
-    length: P.len * s,
-    total: (P.len + 0.35) * s,
-    noseZ: HALF * s,
-    radius: 0.42 * s,
-    up: 0.09 * s,
-    down: 0.16 * s,
-    animate,
-  };
+  const uniforms = idleUniforms();
+  return rigModel(def, seed, { root, body, material: mat, uniforms, animate }, { length: P.len, total: P.len + 0.35, noseZ: HALF, radius: 0.42, up: 0.09, down: 0.16 }, -1);
 }

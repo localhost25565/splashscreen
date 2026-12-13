@@ -557,7 +557,7 @@ export function door(u0: number, u1: number, h: number, cream: number, handleAtS
  * A white two-pane casement window in a wall opening (u0..u1, v0..v1) with a dark sill, and the view outside it (sky,
  * sun, clouds, hills and trees) set back behind the wall. Returns the frame, the view and the panes of glass.
  */
-export function windowSet(u0: number, u1: number, v0: number, v1: number, cream: number) {
+export function windowSet(u0: number, u1: number, v0: number, v1: number) {
   const w = u1 - u0, h = v1 - v0, cu = (u0 + u1) / 2, cv = (v0 + v1) / 2;
   const WHITE = 0xf3f5f6, lit: BufferGeometry[] = [], glass: BufferGeometry[] = [];
   // the opening's reveal (the wall's depth) and the frame inside it

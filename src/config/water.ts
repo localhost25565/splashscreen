@@ -60,7 +60,7 @@ export const WATER_NAMES: Record<WaterKind, string> = { fresh: "fresh water", br
 export const WATER_TANK: Record<WaterKind, string> = { fresh: "a freshwater tank", brackish: "a brackish tank", salt: "a saltwater tank" };
 
 let active: WaterKind = "fresh";
-/** the water in the tank on screen (main.ts keeps it up to date as the salinity changes) */
+/** the water in the tank on screen (game/tank.ts keeps it up to date as the salinity changes) */
 export const tankWater = () => active;
 export function setTankWater(k: WaterKind) {
   active = k;

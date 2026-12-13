@@ -57,6 +57,7 @@ import { graphics, type GfxMode } from "../graphics";
 import { haptics } from "../haptics";
 import { CLOCK_SPOTS, prefs } from "../prefs";
 import { sound } from "../audio";
+import { choicePopup, confirmPopup } from "./popups";
 
 export interface PanelHost {
   state: GameState;
@@ -175,9 +176,10 @@ function upgradeChains(gear: CatalogItem[]): CatalogItem[][] {
   }
   return out;
 }
-function readFolded(): string[] {
+/** a list of strings kept on this device under `key` (empty when there is none, or it can't be read) */
+function readList(key: string): string[] {
   try {
-    const v = JSON.parse(localStorage.getItem(SHOP_FOLD_KEY) ?? "[]");
+    const v = JSON.parse(localStorage.getItem(key) ?? "[]");
     return Array.isArray(v) ? v.filter((x) => typeof x === "string") : [];
   } catch {
     return [];
@@ -187,15 +189,7 @@ function readFolded(): string[] {
 const SHEETS = ["shop", "tankPanel", "settingsPanel", "tanksPanel", "playersPanel"] as const;
 /** which sheets were left as full pages (desktop), saved on the device so each opens at the size you left it */
 const PAGES_KEY = "splashscreen.pages.v1";
-const fullPages = new Set<string>(savedPages());
-function savedPages(): string[] {
-  try {
-    const v = JSON.parse(localStorage.getItem(PAGES_KEY) ?? "[]");
-    return Array.isArray(v) ? v.filter((x) => typeof x === "string") : [];
-  } catch {
-    return [];
-  }
-}
+const fullPages = new Set<string>(readList(PAGES_KEY));
 function rememberPage(id: string, on: boolean) {
   if (on) fullPages.add(id);
   else fullPages.delete(id);
@@ -664,19 +658,8 @@ export class Panels {
     });
     q(".dbg-random").addEventListener("click", () => { pick.variant = randomVariant(pick.species); pick.seed = randomSeed(); draw(); sound.click(); });
     q(".dbg-reseed").addEventListener("click", () => { pick.seed = randomSeed(); draw(); sound.click(); });
-    const cnt = q(".dbg-count");
-    for (const n of [1, 3, 5]) {
-      const b = document.createElement("button");
-      b.textContent = "×" + n;
-      b.setAttribute("role", "radio");
-      b.classList.toggle("on", n === count);
-      b.setAttribute("aria-checked", String(n === count));
-      b.addEventListener("click", () => {
-        count = n;
-        cnt.querySelectorAll("button").forEach((x) => { const on = x === b; x.classList.toggle("on", on); x.setAttribute("aria-checked", String(on)); });
-      });
-      cnt.appendChild(b);
-    }
+    const counts = [1, 3, 5];
+    radios(q(".dbg-count"), counts.map((n) => "×" + n), counts.indexOf(count), (i) => (count = counts[i]));
     const nameIn = q<HTMLInputElement>(".dbg-name");
     q(".dbg-go").addEventListener("click", () => {
       say(d.spawn(pick.species, pick.variant, pick.seed, nameIn.value.trim(), count));
@@ -1002,7 +985,7 @@ export class Panels {
   /** the card the last purchase came from: it pops once the page is redrawn */
   private justBought: string | null = null;
   /** Supplies sections folded shut ("tab:Title"), remembered on this device */
-  private shopFolded = new Set<string>(readFolded());
+  private shopFolded = new Set<string>(readList(SHOP_FOLD_KEY));
 
   renderShop() {
     const s = this.host.state;
@@ -1297,15 +1280,15 @@ export class Panels {
   }
 
   /** Tank → Water: the salinity reading, salt mix, topping off and water changes (see config/water.ts) */
-  private saltRows(group: (ic?: IconName, title?: string) => HTMLElement, row: (html: string) => HTMLElement) {
+  private saltRows(r: TankRows) {
     const s = this.host.state;
     const si = this.host.saltInfo();
-    group("salt", si.water === "fresh" ? "Salt water" : `Salinity · ${WATER_NAMES[si.water]}`);
+    r.group("salt", si.water === "fresh" ? "Salt water" : `Salinity · ${WATER_NAMES[si.water]}`);
     // the reading: a hydrometer gives it to the nearest step, a refractometer exactly
     const [lo, hi] = SG_RANGE.salt;
     const band = si.sg < 1.004 ? "fresh water" : si.sg < lo ? "low for a reef" : si.sg > hi ? "too salty" : "good for a reef";
     const rough = (Math.round((si.sg - 1) / 0.002) * 0.002 + 1).toFixed(3);
-    const read = row(`<div style="flex:1;min-width:0"><label></label><small></small></div>`);
+    const read = r.row(`<div style="flex:1;min-width:0"><label></label><small></small></div>`);
     read.querySelector("label")!.innerHTML = iconText("salt", si.meter === 2 ? `Salinity: SG ${sgText(si.sg)} · ${pptOf(si.sg).toFixed(1)} ppt` : si.meter === 1 ? `Salinity: SG about ${rough}` : "Salinity: no meter");
     read.querySelector("small")!.textContent = si.meter === 2
       ? `${band[0].toUpperCase() + band.slice(1)}. Reef target ${sgText(SG_TARGET)} (${sgText(lo)}–${sgText(hi)}).`
@@ -1315,7 +1298,7 @@ export class Panels {
     // salt mix: what turns fresh water into a reef
     const n = Math.trunc(Number(s.saltMix ?? 0)) || 0;
     const fresh = this.host.fishList().filter((f) => petWater(f.species) === "fresh").length;
-    const sr = row(`<div style="flex:1;min-width:0"><label></label><small></small></div><button class="btn"></button>`);
+    const sr = r.row(`<div style="flex:1;min-width:0"><label></label><small></small></div><button class="btn"></button>`);
     sr.querySelector("label")!.innerHTML = iconText("salt", `Reef salt mix: ${n}`);
     sr.querySelector("small")!.textContent = si.water === "fresh"
       ? fresh ? "Turns the tank into a saltwater tank (6 doses). Not with freshwater pets in it!" : "Six doses turn this tank into a saltwater tank (SG 1.024) for reef pets and corals."
@@ -1331,7 +1314,7 @@ export class Panels {
     if (!si.dosing) return;
     // salt water evaporates and leaves the salt behind: the level drops and the salinity creeps up until topped off
     const drop = Math.round(si.evap * EVAP_MAX * 100);
-    const tr = row(`<div style="flex:1;min-width:0"><label></label><small></small></div><button class="btn"></button>`);
+    const tr = r.row(`<div style="flex:1;min-width:0"><label></label><small></small></div><button class="btn"></button>`);
     tr.querySelector("label")!.innerHTML = iconText("bubbles", drop ? `Water level: ${drop}% evaporated` : "Water level: full");
     tr.querySelector("small")!.textContent = si.ato ? "The Auto Top-Off keeps it full." : drop ? "Water evaporates but its salt stays: top off with fresh water to bring the salinity back down." : "Water evaporates and leaves its salt behind. A lid slows it; an Auto Top-Off refills it for you.";
     tr.classList.toggle("bad", !si.ato && drop >= 8);
@@ -1342,7 +1325,7 @@ export class Panels {
       this.host.topOff();
       this.renderTank();
     });
-    const wr = row(`<div style="flex:1;min-width:0"><label>${icon("swirl")} Fresh water change</label><small>Swaps half the water for fresh: halves the salinity. Too salty, or going back to fresh water.</small></div><button class="btn">Change</button>`);
+    const wr = r.row(`<div style="flex:1;min-width:0"><label>${icon("swirl")} Fresh water change</label><small>Swaps half the water for fresh: halves the salinity. Too salty, or going back to fresh water.</small></div><button class="btn">Change</button>`);
     wr.querySelector("button")!.addEventListener("click", () => {
       this.host.waterChange();
       this.renderTank();
@@ -1352,417 +1335,335 @@ export class Panels {
   // ------------------------------------------------------------ tank controls
   renderTank() {
     const s = this.host.state;
-    const e = s.env;
-    const has = (g: string) => s.gear.includes(g) && gearFits(g); // gear too big for this tank stays packed away
-    const info = this.host.envInfo();
     const body = document.createElement("div"); // this tab's page (swipes as one piece)
     body.className = "tank-page";
     const tab = TANK_TABS[this.tankTabs.index][0];
     $("tankName").textContent = s.tanks[s.active]?.name ?? "";
-    const done = () => {
-      if (tab !== "Water") this.gaugesEl.remove(); // only the Water tab shows the gauges
-      // a re-render (a pet's More / Less, a switch) keeps the page where it was scrolled to
-      const tb = $("tankBody"), y = tb.scrollTop;
-      tb.replaceChildren(body);
-      tb.scrollTop = y;
-      this.tankTabs.sync();
-    };
+    if (tab === "Water") this.waterTab(new TankRows(body, () => this.host.onChange()));
+    else if (tab === "Equipment") this.equipmentTab(new TankRows(body, () => this.host.onChange()));
+    else this.petsTab(body);
+    if (tab !== "Water") this.gaugesEl.remove(); // only the Water tab shows the gauges
+    // a re-render (a pet's More / Less, a switch) keeps the page where it was scrolled to
+    const tb = $("tankBody"), y = tb.scrollTop;
+    tb.replaceChildren(body);
+    tb.scrollTop = y;
+    this.tankTabs.sync();
+  }
 
-    /** where new rows go: the page itself, a group card, or the settings under a switch */
-    let into: HTMLElement = body;
-    const row = (html: string) => {
-      const d = document.createElement("div");
-      d.className = "row";
-      d.innerHTML = html;
-      into.appendChild(d);
-      return d;
-    };
-    /** a titled card that the next rows go into */
-    const group = (ic?: IconName, title?: string) => {
-      const g = document.createElement("section");
-      g.className = "tgroup";
-      if (ic && title) g.innerHTML = `<h4>${iconText(ic, title)}</h4>`;
-      body.appendChild(g);
-      into = g;
-      return g;
-    };
-    /** the settings that belong to a switch: the next rows go here, and they hide while the switch is off */
-    const subOf = (on: boolean) => {
-      const d = document.createElement("div");
-      d.className = "tsub";
-      d.hidden = !on;
-      into.appendChild(d);
-      into = d;
-      return d;
-    };
-    const toggle = (ic: IconName, label: string, sub: string, on: boolean, owned: boolean, set: (v: boolean) => void) => {
-      const r = row(`<div><label></label><small></small></div><button class="toggle"></button>`);
-      r.querySelector("label")!.innerHTML = iconText(ic, label);
-      r.querySelector("small")!.textContent = owned ? sub : "Buy it in Supplies → Gear";
-      const t = r.querySelector("button")!;
-      t.classList.toggle("on", on && owned);
-      t.disabled = !owned;
-      t.addEventListener("click", () => {
-        set(!t.classList.contains("on"));
-        t.classList.toggle("on");
+  /** Tank → Water: the six gauges, then the filter and conditioner, then salt water */
+  private waterTab(r: TankRows) {
+    const s = this.host.state;
+    const e = s.env;
+    const info = this.host.envInfo();
+    r.body.appendChild(this.gaugesEl);
+    r.group("swirl", "Water care");
+    r.row(info.filter
+      ? `<div><label>${icon("swirl")} Filter level ${info.filter}</label><small>Slows dirt buildup. Upgrade it in Supplies → Gear.</small></div>`
+      : `<div><label>${icon("swirl")} No filter</label><small>The water gets dirty fast. Buy a filter in Supplies → Gear.</small></div>`);
+    const cn = s.conditioner ?? 0;
+    const cr = r.row(`<div style="flex:1;min-width:0"><label>${icon("bubbles")} Water conditioner: ${Math.trunc(Number(cn)) || 0}</label><small>${(e.conditionerT ?? 0) > 0 ? "Working: dirt builds up slowly" : "+20% clean and slower dirt for 3 minutes"}</small></div><button class="btn"></button>`);
+    const cb = cr.querySelector("button")!;
+    cb.textContent = cn ? "Add" : "Buy";
+    cb.addEventListener("click", () => {
+      if (cn) {
+        this.host.useConditioner();
+        this.renderTank();
+      } else this.host.buyMedicine();
+    });
+    this.saltRows(r);
+  }
+
+  /** Tank → Equipment: cards for temperature and air, the feeder, the light and the tank's style. A switch's own
+   *  settings fold away while it is off. */
+  private equipmentTab(r: TankRows) {
+    const s = this.host.state;
+    const has = (g: string) => s.gear.includes(g) && gearFits(g); // gear too big for this tank stays packed away
+    this.heatRows(r, has);
+    this.feederRows(r, has);
+    this.lightRows(r, has);
+    this.styleRows(r);
+  }
+
+  private heatRows(r: TankRows, has: (g: string) => boolean) {
+    const e = this.host.state.env;
+    r.group("temp", "Heat & air");
+    const tr = r.row(`<div style="flex:1"><label>Target temperature: <b id="tt"></b></label><small>Heater warms, chiller cools toward this.</small><input id="ttr" type="range" min="18" max="30" step="0.5"></div>`);
+    const tt = tr.querySelector<HTMLElement>("#tt")!;
+    const ttr = tr.querySelector<HTMLInputElement>("#ttr")!;
+    ttr.value = String(e.targetTemp);
+    fillRange(ttr);
+    tt.textContent = e.targetTemp.toFixed(1) + "°C";
+    ttr.addEventListener("input", () => {
+      e.targetTemp = +ttr.value;
+      tt.textContent = e.targetTemp.toFixed(1) + "°C";
+    });
+    r.toggle("flame", "Heater", "Warms the water", e.heaterOn, has("heater"), (v) => (e.heaterOn = v));
+    r.toggle("snowflake", "Chiller", "Cools the water", e.chillerOn, has("chiller"), (v) => (e.chillerOn = v));
+    r.toggle("bubbles", "Air bubbler", "Adds lots of oxygen", e.bubblerOn, has("bubbler"), (v) => (e.bubblerOn = v));
+  }
+
+  private feederRows(r: TankRows, has: (g: string) => boolean) {
+    const e = this.host.state.env;
+    const feederTier = has("feeder3") ? 3 : has("feeder2") ? 2 : has("feeder") ? 1 : 0;
+    r.group("feed", "Feeding");
+    let feederSub: HTMLElement | null = null;
+    r.toggle("feed", `Auto feeder${feederTier ? ` Lv ${feederTier}` : ""}`, "Drops food on a timer (uses your stock)", e.feederOn !== false, feederTier > 0, (v) => {
+      e.feederOn = v;
+      if (feederSub) feederSub.hidden = !v;
+    });
+    if (feederTier >= 1) {
+      feederSub = r.subOf(e.feederOn !== false);
+      // Lv 1: which food it drops
+      const foods = ["flake", "pellet"] as const;
+      r.choice("feed", "Feeder food", "What the feeder drops.", ["Flakes", "Pellets"], e.feederFood === "pellet" ? 1 : 0, (i) => {
+        e.feederFood = foods[i];
         this.host.onChange();
       });
-      return r;
+    }
+    if (feederTier >= 2) {
+      // Lv 2: how many pinches each feeding
+      const ar = r.row(`<div style="flex:1"><label>Amount: <b id="fa"></b></label><small>Pinches dropped each feeding. Auto drops a pinch for every 3 hungry fish, and skips a feeding when nobody is hungry. More means more waste if it isn't eaten.</small><input id="far" type="range" min="0" max="10" step="1"></div>`);
+      const fa = ar.querySelector<HTMLElement>("#fa")!;
+      const far = ar.querySelector<HTMLInputElement>("#far")!;
+      // (read the same way the feeder does: a whole number 0..10, anything else is auto)
+      const a = e.feederAmount;
+      const amt = typeof a === "number" && Number.isFinite(a) ? Math.min(10, Math.max(0, Math.round(a))) : 0;
+      const alabel = (n: number) => (n === 0 ? "Auto (by hungry fish)" : `${n} ${n === 1 ? "pinch" : "pinches"}`);
+      far.value = String(amt);
+      fillRange(far);
+      fa.textContent = alabel(amt);
+      far.addEventListener("input", () => {
+        e.feederAmount = +far.value;
+        fa.textContent = alabel(e.feederAmount);
+      });
+    }
+    if (feederTier >= 3) {
+      r.toggle("heart", "Hunger sensor", "Dispenses food right away when a fish begs at the top of the tank", e.feederSensor !== false, true, (v) => (e.feederSensor = v));
+    }
+    if (has("feeder")) {
+      const fr = r.row(`<div style="flex:1"><label>Feeds every: <b id="fh"></b></label><small>In-game hours. Waits for morning rather than feeding at night.</small><input id="fhr" type="range" min="1" max="8" step="1"></div>`);
+      const fh = fr.querySelector<HTMLElement>("#fh")!;
+      const fhr = fr.querySelector<HTMLInputElement>("#fhr")!;
+      const hours = Math.min(8, Math.max(1, e.feederHours ?? 4));
+      const label = (h: number) => `${h} ${h === 1 ? "hour" : "hours"}`;
+      fhr.value = String(hours);
+      fillRange(fhr);
+      fh.textContent = label(hours);
+      fhr.addEventListener("input", () => {
+        e.feederHours = +fhr.value;
+        fh.textContent = label(e.feederHours);
+      });
+    }
+  }
+
+  private lightRows(r: TankRows, has: (g: string) => boolean) {
+    const e = this.host.state.env;
+    const lightTier = has("light3") ? 3 : has("light2") ? 2 : has("light") ? 1 : 0;
+    r.group("bulb", "Light");
+    let lightSub: HTMLElement | null = null;
+    r.toggle("bulb", `Tank light${lightTier ? ` Lv ${lightTier}` : ""}`, "Plants make more oxygen; glows at night", e.lightOn, lightTier > 0, (v) => {
+      e.lightOn = v;
+      if (lightSub) lightSub.hidden = !v;
+    });
+    if (lightTier < 1) return;
+    lightSub = r.subOf(e.lightOn);
+    let lightNote: HTMLElement | null = null;
+    const refreshLightNote = () => {
+      if (!lightNote) return;
+      const li = this.host.lightInfo();
+      const use = li.spectrum >= 1.1 ? "very well" : li.spectrum >= 0.98 ? "well" : "a little less well than white";
+      const algae = li.excess > 0.05
+        ? `Too bright for ${li.plants ? `${li.plants} ${li.plants === 1 ? "plant" : "plants"}` : "a tank with no plants"}: green glass algae grows faster. Add plants or turn it down. (Overfeeding grows brown diatoms instead: feed less.)`
+        : "Your plants can use all this light: no extra algae.";
+      lightNote.textContent = (lightTier >= 2 ? `Plants use this color ${use}. ` : "") + algae;
     };
-
-    if (tab === "Water") {
-      // ---- Water: the six gauges, then the filter and conditioner
-      body.appendChild(this.gaugesEl);
-      group("swirl", "Water care");
-      row(info.filter
-        ? `<div><label>${icon("swirl")} Filter level ${info.filter}</label><small>Slows dirt buildup. Upgrade it in Supplies → Gear.</small></div>`
-        : `<div><label>${icon("swirl")} No filter</label><small>The water gets dirty fast. Buy a filter in Supplies → Gear.</small></div>`);
-      const cn = s.conditioner ?? 0;
-      const cr = row(`<div style="flex:1;min-width:0"><label>${icon("bubbles")} Water conditioner: ${Math.trunc(Number(cn)) || 0}</label><small>${(e.conditionerT ?? 0) > 0 ? "Working: dirt builds up slowly" : "+20% clean and slower dirt for 3 minutes"}</small></div><button class="btn"></button>`);
-      const cb = cr.querySelector("button")!;
-      cb.textContent = cn ? "Add" : "Buy";
-      cb.addEventListener("click", () => {
-        if (cn) {
-          this.host.useConditioner();
-          this.renderTank();
-        } else this.host.buyMedicine();
-      });
-      this.saltRows(group, row);
-      return done();
+    // brightness: Low / Medium / High
+    r.choice("sun", "Brightness", "Brighter light means more oxygen from your plants.", LIGHT_LEVELS.map((lv) => lv.name), Math.min(2, Math.max(0, e.lightLevel ?? 1)), (i) => {
+      e.lightLevel = i;
+      refreshLightNote();
+      this.host.onChange();
+    }, "Light brightness");
+    if (lightTier >= 2) {
+      this.lightColorRow(r, refreshLightNote);
+      this.lightBeamRows(r);
     }
-    if (tab === "Equipment") {
-      // ---- Equipment: cards for temperature, air, the feeder, the light and the tank's style.
-      //      A switch's own settings fold away while it is off.
-      group("temp", "Heat & air");
-      const tr = row(`<div style="flex:1"><label>Target temperature: <b id="tt"></b></label><small>Heater warms, chiller cools toward this.</small><input id="ttr" type="range" min="18" max="30" step="0.5"></div>`);
-      const tt = tr.querySelector<HTMLElement>("#tt")!;
-      const ttr = tr.querySelector<HTMLInputElement>("#ttr")!;
-      ttr.value = String(e.targetTemp);
-      fillRange(ttr);
-      tt.textContent = e.targetTemp.toFixed(1) + "°C";
-      ttr.addEventListener("input", () => {
-        e.targetTemp = +ttr.value;
-        tt.textContent = e.targetTemp.toFixed(1) + "°C";
-      });
-      toggle("flame", "Heater", "Warms the water", e.heaterOn, has("heater"), (v) => (e.heaterOn = v));
-      toggle("snowflake", "Chiller", "Cools the water", e.chillerOn, has("chiller"), (v) => (e.chillerOn = v));
-      toggle("bubbles", "Air bubbler", "Adds lots of oxygen", e.bubblerOn, has("bubbler"), (v) => (e.bubblerOn = v));
-      const feederTier = has("feeder3") ? 3 : has("feeder2") ? 2 : has("feeder") ? 1 : 0;
-      group("feed", "Feeding");
-      let feederSub: HTMLElement | null = null;
-      toggle("feed", `Auto feeder${feederTier ? ` Lv ${feederTier}` : ""}`, "Drops food on a timer (uses your stock)", e.feederOn !== false, feederTier > 0, (v) => {
-        e.feederOn = v;
-        if (feederSub) feederSub.hidden = !v;
-      });
-      if (feederTier >= 1) feederSub = subOf(e.feederOn !== false);
-      if (feederTier >= 1) {
-        // Lv 1: which food it drops
-        const fo = row(`<div><label></label><small>What the feeder drops.</small></div><div class="seg" role="radiogroup" aria-label="Feeder food"></div>`);
-        fo.classList.add("stack");
-        fo.querySelector("label")!.innerHTML = iconText("feed", "Feeder food");
-        const fseg = fo.querySelector(".seg")!;
-        for (const [id, name] of [["flake", "Flakes"], ["pellet", "Pellets"]] as const) {
-          const b = document.createElement("button");
-          b.textContent = name;
-          b.setAttribute("role", "radio");
-          const on = (e.feederFood ?? "flake") === id;
-          b.classList.toggle("on", on);
-          b.setAttribute("aria-checked", String(on));
-          b.addEventListener("click", () => {
-            e.feederFood = id;
-            fseg.querySelectorAll("button").forEach((x) => {
-              x.classList.toggle("on", x === b);
-              x.setAttribute("aria-checked", String(x === b));
-            });
-            this.host.onChange();
-          });
-          fseg.appendChild(b);
-        }
-      }
-      if (feederTier >= 2) {
-        // Lv 2: how many pinches each feeding
-        const ar = row(`<div style="flex:1"><label>Amount: <b id="fa"></b></label><small>Pinches dropped each feeding. Auto drops a pinch for every 3 hungry fish, and skips a feeding when nobody is hungry. More means more waste if it isn't eaten.</small><input id="far" type="range" min="0" max="10" step="1"></div>`);
-        const fa = ar.querySelector<HTMLElement>("#fa")!;
-        const far = ar.querySelector<HTMLInputElement>("#far")!;
-        // (read the same way the feeder does: a whole number 0..10, anything else is auto)
-        const a = e.feederAmount;
-        const amt = typeof a === "number" && Number.isFinite(a) ? Math.min(10, Math.max(0, Math.round(a))) : 0;
-        const alabel = (n: number) => (n === 0 ? "Auto (by hungry fish)" : `${n} ${n === 1 ? "pinch" : "pinches"}`);
-        far.value = String(amt);
-        fillRange(far);
-        fa.textContent = alabel(amt);
-        far.addEventListener("input", () => {
-          e.feederAmount = +far.value;
-          fa.textContent = alabel(e.feederAmount);
-        });
-      }
-      if (feederTier >= 3) {
-        toggle("heart", "Hunger sensor", "Dispenses food right away when a fish begs at the top of the tank", e.feederSensor !== false, true, (v) => (e.feederSensor = v));
-      }
-      if (has("feeder")) {
-        const fr = row(`<div style="flex:1"><label>Feeds every: <b id="fh"></b></label><small>In-game hours. Waits for morning rather than feeding at night.</small><input id="fhr" type="range" min="1" max="8" step="1"></div>`);
-        const fh = fr.querySelector<HTMLElement>("#fh")!;
-        const fhr = fr.querySelector<HTMLInputElement>("#fhr")!;
-        const hours = Math.min(8, Math.max(1, e.feederHours ?? 4));
-        const label = (h: number) => `${h} ${h === 1 ? "hour" : "hours"}`;
-        fhr.value = String(hours);
-        fillRange(fhr);
-        fh.textContent = label(hours);
-        fhr.addEventListener("input", () => {
-          e.feederHours = +fhr.value;
-          fh.textContent = label(e.feederHours);
-        });
-      }
-      const lightTier = has("light3") ? 3 : has("light2") ? 2 : has("light") ? 1 : 0;
-      group("bulb", "Light");
-      let lightSub: HTMLElement | null = null;
-      toggle("bulb", `Tank light${lightTier ? ` Lv ${lightTier}` : ""}`, "Plants make more oxygen; glows at night", e.lightOn, lightTier > 0, (v) => {
-        e.lightOn = v;
-        if (lightSub) lightSub.hidden = !v;
-      });
-      if (lightTier >= 1) lightSub = subOf(e.lightOn);
-      let lightNote: HTMLElement | null = null;
-      const refreshLightNote = () => {
-        if (!lightNote) return;
-        const li = this.host.lightInfo();
-        const use = li.spectrum >= 1.1 ? "very well" : li.spectrum >= 0.98 ? "well" : "a little less well than white";
-        const algae = li.excess > 0.05
-          ? `Too bright for ${li.plants ? `${li.plants} ${li.plants === 1 ? "plant" : "plants"}` : "a tank with no plants"}: green glass algae grows faster. Add plants or turn it down. (Overfeeding grows brown diatoms instead: feed less.)`
-          : "Your plants can use all this light: no extra algae.";
-        lightNote.textContent = (lightTier >= 2 ? `Plants use this color ${use}. ` : "") + algae;
+    if (lightTier >= 3) {
+      // Lv 3: auto mode switches the light by day or by night, and moonlight fills the time it's off
+      const autoRows: HTMLElement[] = [], moonRows: HTMLElement[] = [];
+      const sync = () => {
+        const auto = !!e.lightAuto;
+        autoRows.forEach((row) => (row.hidden = !auto));
+        moonRows.forEach((row) => (row.hidden = !auto || !e.lightMoon));
       };
-      if (lightTier >= 1) {
-        // brightness: Low / Medium / High
-        const br = row(`<div><label></label><small>Brighter light means more oxygen from your plants.</small></div><div class="seg" role="radiogroup" aria-label="Light brightness"></div>`);
-        br.classList.add("stack");
-        br.querySelector("label")!.innerHTML = iconText("sun", "Brightness");
-        const seg = br.querySelector(".seg")!;
-        const cur = Math.min(2, Math.max(0, e.lightLevel ?? 1));
-        LIGHT_LEVELS.forEach((lv, i) => {
-          const b = document.createElement("button");
-          b.textContent = lv.name;
-          b.setAttribute("role", "radio");
-          b.classList.toggle("on", i === cur);
-          b.setAttribute("aria-checked", String(i === cur));
-          b.addEventListener("click", () => {
-            e.lightLevel = i;
-            refreshLightNote();
-            seg.querySelectorAll("button").forEach((x, j) => {
-              x.classList.toggle("on", j === i);
-              x.setAttribute("aria-checked", String(j === i));
-            });
-            this.host.onChange();
-          });
-          seg.appendChild(b);
-        });
-      }
-      if (lightTier >= 2) {
-        // Lv 2: RGB. Preset swatches plus a custom color picker
-        const cr = row(`<div><label></label><small>Pick a color for the tank light.</small></div><div class="swatches"></div>`);
-        cr.classList.add("stack");
-        cr.querySelector("label")!.innerHTML = iconText("sparkle", "Color");
-        const box = cr.querySelector(".swatches")!;
-        box.classList.add("light-swatches");
-        const hex = (n: number) => "#" + n.toString(16).padStart(6, "0");
-        const cur = e.lightColor ?? LIGHT_WHITE;
-        const mark = (n: number) => box.querySelectorAll<HTMLElement>("button.sw").forEach((b) => b.classList.toggle("on", +b.dataset.c! === n));
-        const setColor = (n: number) => {
-          e.lightColor = n;
-          refreshLightNote();
-          mark(n);
-          this.host.onChange();
-        };
-        for (const n of LIGHT_COLORS) {
-          const b = document.createElement("button");
-          b.className = "sw";
-          b.dataset.c = String(n);
-          b.style.background = hex(n);
-          b.setAttribute("aria-label", "Light color " + hex(n));
-          b.addEventListener("click", () => setColor(n));
-          box.appendChild(b);
-        }
-        // custom color: a rainbow circle (a dot of your color in the middle once picked) over the browser's own color picker
-        const pick = document.createElement("label");
-        pick.className = "sw-pick";
-        pick.innerHTML = '<i></i><input type="color" aria-label="Pick a custom light color">';
-        const input = pick.querySelector("input")!;
-        const dot = pick.querySelector("i") as HTMLElement;
-        const paintPick = () => {
-          const c = e.lightColor ?? LIGHT_WHITE;
-          const custom = !LIGHT_COLORS.includes(c as never);
-          pick.classList.toggle("on", custom);
-          dot.style.background = custom ? hex(c) : "";
-          input.value = hex(c);
-        };
-        input.addEventListener("input", () => { setColor(parseInt(input.value.slice(1), 16)); paintPick(); });
-        box.appendChild(pick);
-        paintPick();
-        mark(cur);
-      }
-      if (lightTier >= 2) {
-        // Lv 2: move the lamp. A top-down map of the tank (back at the top): drag the dot to where the beam should start
-        const pr = row(`<div class="row-head"><div><label></label><small>Drag to move where the beam shines from.</small></div><button class="btn">Center</button></div><div class="lamp-pad" role="slider" tabindex="0" aria-label="Light position"><span class="lamp-pad-back">Back</span><span class="lamp-pad-front">Front</span><i class="lamp-pad-bar"></i><b class="lamp-pad-dot"></b></div>`);
-        pr.classList.add("stack");
-        pr.querySelector("label")!.innerHTML = iconText("move", "Position");
-        const pad = pr.querySelector<HTMLElement>(".lamp-pad")!;
-        const dot = pad.querySelector<HTMLElement>(".lamp-pad-dot")!;
-        const bar = pad.querySelector<HTMLElement>(".lamp-pad-bar")!;
-        pad.style.aspectRatio = `${TANK.w} / ${TANK.d}`;
-        // the bar spans the lamp's real width; the dot slides along it, and the bar slides front/back with it
-        bar.style.width = (lightBarLength() / TANK.w) * 100 + "%";
-        const clamp1 = (v: number) => Math.min(1, Math.max(-1, v));
-        const place = () => {
-          const sx = e.lightX ?? 0, sz = e.lightZ ?? 0;
-          const z = sz < 0 ? sz * BEAM_RANGE.zBack : sz * BEAM_RANGE.zFront;
-          const v = (z / TANK.d + 0.5) * 100;
-          dot.style.left = ((sx * BEAM_RANGE.x) / TANK.w + 0.5) * 100 + "%";
-          dot.style.top = bar.style.top = v + "%";
-          pad.setAttribute("aria-valuetext", `${Math.round(sx * 100)}% right, ${Math.round(sz * 100)}% front`);
-        };
-        const setFrom = (cx: number, cy: number) => {
-          const r = pad.getBoundingClientRect();
-          const x = ((cx - r.left) / r.width - 0.5) * TANK.w, z = ((cy - r.top) / r.height - 0.5) * TANK.d;
-          e.lightX = BEAM_RANGE.x ? clamp1(x / BEAM_RANGE.x) : 0;
-          e.lightZ = z < 0 ? (BEAM_RANGE.zBack ? clamp1(z / BEAM_RANGE.zBack) : 0) : BEAM_RANGE.zFront ? clamp1(z / BEAM_RANGE.zFront) : 0;
-          place();
-        };
-        pad.addEventListener("pointerdown", (ev) => {
-          ev.preventDefault();
-          pad.setPointerCapture(ev.pointerId);
-          pad.classList.add("drag");
-          setFrom(ev.clientX, ev.clientY);
-        });
-        pad.addEventListener("pointermove", (ev) => {
-          if (pad.hasPointerCapture(ev.pointerId)) setFrom(ev.clientX, ev.clientY);
-        });
-        const end = (ev: PointerEvent) => {
-          if (!pad.classList.contains("drag")) return;
-          pad.classList.remove("drag");
-          if (pad.hasPointerCapture(ev.pointerId)) pad.releasePointerCapture(ev.pointerId);
-          this.host.onChange();
-        };
-        pad.addEventListener("pointerup", end);
-        pad.addEventListener("pointercancel", end);
-        // arrow keys nudge the lamp
-        pad.addEventListener("keydown", (ev) => {
-          const step = 0.1, d = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[ev.key];
-          if (!d) return;
-          ev.preventDefault();
-          e.lightX = clamp1((e.lightX ?? 0) + d[0]);
-          e.lightZ = clamp1((e.lightZ ?? 0) + d[1]);
-          place();
-          this.host.onChange();
-        });
-        pr.querySelector<HTMLButtonElement>(".btn")!.addEventListener("click", () => {
-          e.lightX = 0;
-          e.lightZ = 0;
-          place();
-          this.host.onChange();
-        });
-        place();
-        // Lv 2: how wide the cone is. Wide reaches the top corners; narrow makes a focused spotlight
-        const wr = row(`<div style="flex:1"><label></label><small>Wide reaches the corners; narrow makes a focused spotlight.</small><input type="range" min="0" max="1" step="0.05" aria-label="Beam width"></div>`);
-        const wl = wr.querySelector("label")!;
-        const wIn = wr.querySelector<HTMLInputElement>("input")!;
-        const wName = (v: number) => (v < 0.3 ? "Narrow" : v < 0.7 ? "Medium" : "Wide");
-        const showW = () => (wl.innerHTML = iconText("sun", "Beam width: ") + `<b>${wName(+wIn.value)}</b>`);
-        wIn.value = String(Math.min(1, Math.max(0, e.lightWidth ?? 0.5)));
-        fillRange(wIn);
-        showW();
-        wIn.addEventListener("input", () => {
-          e.lightWidth = +wIn.value;
-          showW();
-        });
-        wIn.addEventListener("change", () => this.host.onChange());
-      }
-      if (lightTier >= 3) {
-        // Lv 3: auto mode switches the light by day or by night, and moonlight fills the time it's off
-        const autoRows: HTMLElement[] = [], moonRows: HTMLElement[] = [];
-        const sync = () => {
-          const auto = !!e.lightAuto;
-          autoRows.forEach((r) => (r.hidden = !auto));
-          moonRows.forEach((r) => (r.hidden = !auto || !e.lightMoon));
-        };
-        const seg = (ic: IconName, label: string, sub: string, names: readonly string[], cur: number, pick: (i: number) => void) => {
-          const r = row(`<div><label></label><small></small></div><div class="seg" role="radiogroup"></div>`);
-          r.classList.add("stack");
-          r.querySelector("label")!.innerHTML = iconText(ic, label);
-          r.querySelector("small")!.textContent = sub;
-          const box = r.querySelector(".seg")!;
-          box.setAttribute("aria-label", label);
-          names.forEach((n, i) => {
-            const b = document.createElement("button");
-            b.textContent = n;
-            b.setAttribute("role", "radio");
-            b.classList.toggle("on", i === cur);
-            b.setAttribute("aria-checked", String(i === cur));
-            b.addEventListener("click", () => {
-              pick(i);
-              box.querySelectorAll("button").forEach((x, j) => {
-                x.classList.toggle("on", j === i);
-                x.setAttribute("aria-checked", String(j === i));
-              });
-              sync();
-              this.host.onChange();
-            });
-            box.appendChild(b);
-          });
-          return r;
-        };
-        toggle("clock", "Auto day / night", "Turns the light on and off by itself", !!e.lightAuto, true, (v) => {
-          e.lightAuto = v;
+      const seg = (ic: IconName, label: string, sub: string, names: readonly string[], cur: number, pick: (i: number) => void) =>
+        r.choice(ic, label, sub, names, cur, (i) => {
+          pick(i);
           sync();
+          this.host.onChange();
         });
-        autoRows.push(seg("sun", "Shine during", "On by day and off at night, or the other way round. It fades over dusk and dawn.",
-          ["Day", "Night"], e.lightSchedule === "night" ? 1 : 0, (i) => (e.lightSchedule = i ? "night" : "day")));
-        toggle("moon", "Moonlight", "While auto mode has the light off, it glows a dim blue instead, fading in as the light fades out", !!e.lightMoon, true, (v) => {
-          e.lightMoon = v;
-          sync();
-        });
-        autoRows.push(into.lastElementChild as HTMLElement);
-        moonRows.push(seg("moon", "Moonlight brightness", "Just for looks: moonlight doesn't feed plants or algae.",
-          MOON_LEVELS.map((m) => m.name), Math.min(2, Math.max(0, e.lightMoonLevel ?? 1)), (i) => (e.lightMoonLevel = i)));
+      r.toggle("clock", "Auto day / night", "Turns the light on and off by itself", !!e.lightAuto, true, (v) => {
+        e.lightAuto = v;
         sync();
-      }
-      if (lightTier >= 1) {
-        const nr = row(`<small class="light-note"></small>`);
-        lightNote = nr.querySelector<HTMLElement>(".light-note")!;
-        refreshLightNote();
-      }
-      group();
-      if (TANK.round) {
-        // a bowl is one piece of glass: no trim to show or hide (the tank keeps its setting for when it's swapped)
-        const br = row(`<div><label></label><small>A round bowl is one piece of glass, with no frame to choose. Framed or rimless comes with the Small Tank and up.</small></div>`);
-        br.querySelector("label")!.innerHTML = iconText("tankStyle", "Tank style");
-        return done();
-      }
-      const fr = row(`<div><label></label><small>Dark trim around the glass, or a clean rimless look.</small></div><div class="seg" role="radiogroup" aria-label="Tank style"></div>`);
-      fr.classList.add("stack");
-      fr.querySelector("label")!.innerHTML = iconText("tankStyle", "Tank style");
-      const fseg2 = fr.querySelector(".seg")!;
-      const curFrame = s.look.frame ?? "framed";
-      (["framed", "glass"] as const).forEach((st) => {
-        const b = document.createElement("button");
-        b.textContent = st === "framed" ? "Framed" : "Glass";
-        b.setAttribute("role", "radio");
-        b.classList.toggle("on", st === curFrame);
-        b.setAttribute("aria-checked", String(st === curFrame));
-        b.addEventListener("click", () => {
-          this.host.setFrame(st);
-          fseg2.querySelectorAll("button").forEach((x) => {
-            const on = x === b;
-            x.classList.toggle("on", on);
-            x.setAttribute("aria-checked", String(on));
-          });
-        });
-        fseg2.appendChild(b);
       });
-      return done();
+      autoRows.push(seg("sun", "Shine during", "On by day and off at night, or the other way round. It fades over dusk and dawn.",
+        ["Day", "Night"], e.lightSchedule === "night" ? 1 : 0, (i) => (e.lightSchedule = i ? "night" : "day")));
+      r.toggle("moon", "Moonlight", "While auto mode has the light off, it glows a dim blue instead, fading in as the light fades out", !!e.lightMoon, true, (v) => {
+        e.lightMoon = v;
+        sync();
+      });
+      autoRows.push(r.into.lastElementChild as HTMLElement);
+      moonRows.push(seg("moon", "Moonlight brightness", "Just for looks: moonlight doesn't feed plants or algae.",
+        MOON_LEVELS.map((m) => m.name), Math.min(2, Math.max(0, e.lightMoonLevel ?? 1)), (i) => (e.lightMoonLevel = i)));
+      sync();
     }
+    const nr = r.row(`<small class="light-note"></small>`);
+    lightNote = nr.querySelector<HTMLElement>(".light-note")!;
+    refreshLightNote();
+  }
 
-    // ---- Pets: a summary, then one card per pet (the ones that need you first)
+  /** Tank Light Lv 2: preset color swatches plus a custom color picker */
+  private lightColorRow(r: TankRows, colorChanged: () => void) {
+    const e = this.host.state.env;
+    const cr = r.row(`<div><label></label><small>Pick a color for the tank light.</small></div><div class="swatches"></div>`);
+    cr.classList.add("stack");
+    cr.querySelector("label")!.innerHTML = iconText("sparkle", "Color");
+    const box = cr.querySelector(".swatches")!;
+    box.classList.add("light-swatches");
+    const hex = (n: number) => "#" + n.toString(16).padStart(6, "0");
+    const cur = e.lightColor ?? LIGHT_WHITE;
+    const mark = (n: number) => box.querySelectorAll<HTMLElement>("button.sw").forEach((b) => b.classList.toggle("on", +b.dataset.c! === n));
+    const setColor = (n: number) => {
+      e.lightColor = n;
+      colorChanged();
+      mark(n);
+      this.host.onChange();
+    };
+    for (const n of LIGHT_COLORS) {
+      const b = document.createElement("button");
+      b.className = "sw";
+      b.dataset.c = String(n);
+      b.style.background = hex(n);
+      b.setAttribute("aria-label", "Light color " + hex(n));
+      b.addEventListener("click", () => setColor(n));
+      box.appendChild(b);
+    }
+    // custom color: a rainbow circle (a dot of your color in the middle once picked) over the browser's own color picker
+    const pick = document.createElement("label");
+    pick.className = "sw-pick";
+    pick.innerHTML = '<i></i><input type="color" aria-label="Pick a custom light color">';
+    const input = pick.querySelector("input")!;
+    const dot = pick.querySelector("i") as HTMLElement;
+    const paintPick = () => {
+      const c = e.lightColor ?? LIGHT_WHITE;
+      const custom = !LIGHT_COLORS.includes(c as never);
+      pick.classList.toggle("on", custom);
+      dot.style.background = custom ? hex(c) : "";
+      input.value = hex(c);
+    };
+    input.addEventListener("input", () => { setColor(parseInt(input.value.slice(1), 16)); paintPick(); });
+    box.appendChild(pick);
+    paintPick();
+    mark(cur);
+  }
+
+  /** Tank Light Lv 2: where the beam shines from (a top-down map of the tank to drag the lamp on) and how wide it is */
+  private lightBeamRows(r: TankRows) {
+    const e = this.host.state.env;
+    // move the lamp. A top-down map of the tank (back at the top): drag the dot to where the beam should start
+    const pr = r.row(`<div class="row-head"><div><label></label><small>Drag to move where the beam shines from.</small></div><button class="btn">Center</button></div><div class="lamp-pad" role="slider" tabindex="0" aria-label="Light position"><span class="lamp-pad-back">Back</span><span class="lamp-pad-front">Front</span><i class="lamp-pad-bar"></i><b class="lamp-pad-dot"></b></div>`);
+    pr.classList.add("stack");
+    pr.querySelector("label")!.innerHTML = iconText("move", "Position");
+    const pad = pr.querySelector<HTMLElement>(".lamp-pad")!;
+    const dot = pad.querySelector<HTMLElement>(".lamp-pad-dot")!;
+    const bar = pad.querySelector<HTMLElement>(".lamp-pad-bar")!;
+    pad.style.aspectRatio = `${TANK.w} / ${TANK.d}`;
+    // the bar spans the lamp's real width; the dot slides along it, and the bar slides front/back with it
+    bar.style.width = (lightBarLength() / TANK.w) * 100 + "%";
+    const clamp1 = (v: number) => Math.min(1, Math.max(-1, v));
+    const place = () => {
+      const sx = e.lightX ?? 0, sz = e.lightZ ?? 0;
+      const z = sz < 0 ? sz * BEAM_RANGE.zBack : sz * BEAM_RANGE.zFront;
+      const v = (z / TANK.d + 0.5) * 100;
+      dot.style.left = ((sx * BEAM_RANGE.x) / TANK.w + 0.5) * 100 + "%";
+      dot.style.top = bar.style.top = v + "%";
+      pad.setAttribute("aria-valuetext", `${Math.round(sx * 100)}% right, ${Math.round(sz * 100)}% front`);
+    };
+    const setFrom = (cx: number, cy: number) => {
+      const rect = pad.getBoundingClientRect();
+      const x = ((cx - rect.left) / rect.width - 0.5) * TANK.w, z = ((cy - rect.top) / rect.height - 0.5) * TANK.d;
+      e.lightX = BEAM_RANGE.x ? clamp1(x / BEAM_RANGE.x) : 0;
+      e.lightZ = z < 0 ? (BEAM_RANGE.zBack ? clamp1(z / BEAM_RANGE.zBack) : 0) : BEAM_RANGE.zFront ? clamp1(z / BEAM_RANGE.zFront) : 0;
+      place();
+    };
+    pad.addEventListener("pointerdown", (ev) => {
+      ev.preventDefault();
+      pad.setPointerCapture(ev.pointerId);
+      pad.classList.add("drag");
+      setFrom(ev.clientX, ev.clientY);
+    });
+    pad.addEventListener("pointermove", (ev) => {
+      if (pad.hasPointerCapture(ev.pointerId)) setFrom(ev.clientX, ev.clientY);
+    });
+    const end = (ev: PointerEvent) => {
+      if (!pad.classList.contains("drag")) return;
+      pad.classList.remove("drag");
+      if (pad.hasPointerCapture(ev.pointerId)) pad.releasePointerCapture(ev.pointerId);
+      this.host.onChange();
+    };
+    pad.addEventListener("pointerup", end);
+    pad.addEventListener("pointercancel", end);
+    // arrow keys nudge the lamp
+    pad.addEventListener("keydown", (ev) => {
+      const step = 0.1, d = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[ev.key];
+      if (!d) return;
+      ev.preventDefault();
+      e.lightX = clamp1((e.lightX ?? 0) + d[0]);
+      e.lightZ = clamp1((e.lightZ ?? 0) + d[1]);
+      place();
+      this.host.onChange();
+    });
+    pr.querySelector<HTMLButtonElement>(".btn")!.addEventListener("click", () => {
+      e.lightX = 0;
+      e.lightZ = 0;
+      place();
+      this.host.onChange();
+    });
+    place();
+    // how wide the cone is. Wide reaches the top corners; narrow makes a focused spotlight
+    const wr = r.row(`<div style="flex:1"><label></label><small>Wide reaches the corners; narrow makes a focused spotlight.</small><input type="range" min="0" max="1" step="0.05" aria-label="Beam width"></div>`);
+    const wl = wr.querySelector("label")!;
+    const wIn = wr.querySelector<HTMLInputElement>("input")!;
+    const wName = (v: number) => (v < 0.3 ? "Narrow" : v < 0.7 ? "Medium" : "Wide");
+    const showW = () => (wl.innerHTML = iconText("sun", "Beam width: ") + `<b>${wName(+wIn.value)}</b>`);
+    wIn.value = String(Math.min(1, Math.max(0, e.lightWidth ?? 0.5)));
+    fillRange(wIn);
+    showW();
+    wIn.addEventListener("input", () => {
+      e.lightWidth = +wIn.value;
+      showW();
+    });
+    wIn.addEventListener("change", () => this.host.onChange());
+  }
+
+  /** framed or rimless glass (a bowl has no choice) */
+  private styleRows(r: TankRows) {
+    const s = this.host.state;
+    r.group();
+    if (TANK.round) {
+      // a bowl is one piece of glass: no trim to show or hide (the tank keeps its setting for when it's swapped)
+      const br = r.row(`<div><label></label><small>A round bowl is one piece of glass, with no frame to choose. Framed or rimless comes with the Small Tank and up.</small></div>`);
+      br.querySelector("label")!.innerHTML = iconText("tankStyle", "Tank style");
+      return;
+    }
+    const styles = ["framed", "glass"] as const;
+    r.choice("tankStyle", "Tank style", "Dark trim around the glass, or a clean rimless look.", ["Framed", "Glass"], (s.look.frame ?? "framed") === "glass" ? 1 : 0, (i) => this.host.setFrame(styles[i]));
+  }
+
+  /** Tank → Pets: a summary, then one card per pet (the ones that need you first) */
+  private petsTab(body: HTMLElement) {
+    const s = this.host.state;
     const pets = this.host.fishList();
-    const status = (f: (typeof pets)[number]): [rank: number, cls: string, ic: IconName, label: string] =>
+    const status = (f: PetInfo): PetStatus =>
       f.sick && !f.treated ? [0, "bad", "sick", "Sick"]
       : f.treated ? [1, "info", "pill", "Getting better"]
       : f.hunger < 30 ? [2, "warn", "feed", "Hungry"]
@@ -1790,19 +1691,18 @@ export class Panels {
       empty.textContent = "No pets yet. Visit the Pet Store to bring one home!";
       body.appendChild(empty);
     }
+    for (const { f, st } of sorted) body.appendChild(this.petCard(f, st));
+  }
 
-    // a labeled stat bar with its value; green, amber below 45%, red below 25%
-    const bar = (ic: IconName, label: string, v: number) => {
-      const lvl = v < 25 ? "bad" : v < 45 ? "warn" : "good";
-      return `<div class="pbar ${lvl}">${icon(ic)}<span class="pbar-l">${label}</span><div class="bar"><i style="width:${Math.round(v)}%"></i></div><span class="pbar-v">${Math.round(v)}%</span></div>`;
-    };
-    for (const { f, st } of sorted) {
-      const sp = SPECIES[f.species];
-      const open = this.openPets.has(f.id);
-      const needsMed = f.sick && !f.treated;
-      const card = document.createElement("div");
-      card.className = "petcard" + (st[0] === 0 ? " alert" : "") + (open ? " open" : "");
-      card.innerHTML = `
+  /** one pet's card on Tank → Pets: its picture, name and stats, care, actions, and (opened) its details */
+  private petCard(f: PetInfo, st: PetStatus) {
+    const s = this.host.state;
+    const sp = SPECIES[f.species];
+    const open = this.openPets.has(f.id);
+    const needsMed = f.sick && !f.treated;
+    const card = document.createElement("div");
+    card.className = "petcard" + (st[0] === 0 ? " alert" : "") + (open ? " open" : "");
+    card.innerHTML = `
         <div class="pet-main">
           <img alt="">
           <div class="pet-id">
@@ -1811,220 +1711,245 @@ export class Panels {
             <span class="pstatus ${st[1]}">${iconText(st[2], st[3])}</span>
           </div>
         </div>
-        <div class="pet-stats">${bar("heart", "Health", f.health)}${bar("feed", "Fullness", f.hunger)}${bar("happy", "Happiness", f.happiness)}</div>
+        <div class="pet-stats">${statBar("heart", "Health", f.health)}${statBar("feed", "Fullness", f.hunger)}${statBar("happy", "Happiness", f.happiness)}</div>
         <div class="pet-note" hidden></div>
         <div class="pet-care"></div>
         <div class="pet-actions"></div>
         <div class="pet-more"></div>`;
-      (card.querySelector("img") as HTMLImageElement).src = fishThumb(this.host.renderer, f.species, f.variant, false, f.seed);
-      card.querySelector("b")!.textContent = f.name;
-      card.querySelector(".pet-sp")!.textContent = (f.grow !== undefined && f.grow < 1 ? "Baby " : "") + petTitle(f.species, f.variant);
-      // what's bothering them, right on the card (so you know what to fix without opening the details)
-      if (f.note && st[0] < 3) {
-        const n = card.querySelector<HTMLElement>(".pet-note")!;
-        n.hidden = false;
-        n.innerHTML = iconText("worried", f.note);
-      }
-      const rename = () =>
-        confirmPopup("Rename pet", `What should ${f.name} be called?`, "Save", (n) => {
-          this.host.rename(f.id, n);
-          this.renderTank();
-        }, f.name, false);
-      card.querySelector(".pet-rename")!.addEventListener("click", rename);
-
-      // ---- care: medicine for a sick pet, or how far along the treatment is
-      const care = card.querySelector<HTMLElement>(".pet-care")!;
-      if (needsMed) {
-        const b = document.createElement("button");
-        b.className = "btn care-btn " + (s.medicine ? "medicine" : "buy-med");
-        b.innerHTML = s.medicine
-          ? `${icon("pill")}<span>Give medicine</span><small>${Math.trunc(Number(s.medicine)) || 0} left</small>`
-          : `${icon("shop")}<span>Buy medicine</span><small>none left</small>`;
-        b.addEventListener("click", () => {
-          if (!s.medicine) return this.host.buyMedicine();
-          this.host.treat(f.id);
-          this.renderTank();
-        });
-        care.appendChild(b);
-      } else if (f.treated) {
-        const pct = Math.max(8, Math.round(100 - (Math.min(45, f.treatLeft) / 45) * 100));
-        care.innerHTML = `<div class="healing">${iconText("pill", "Medicine working")}<div class="bar"><i style="width:${pct}%"></i></div><small></small></div>`;
-        care.querySelector("small")!.textContent = `Keep the water clean while ${f.name} heals`;
-      }
-      if (!care.childElementCount) care.remove();
-
-      // ---- main actions: swim (or control) and the details toggle
-      const actions = card.querySelector(".pet-actions")!;
-      if (sp.kind === "fish" || sp.rideable) {
-        const swim = document.createElement("button");
-        swim.className = "btn primary";
-        swim.innerHTML = iconText(sp.kind === "fish" ? "look" : "move", sp.kind === "fish" ? "Swim as " + f.name : "Control " + f.name);
-        swim.addEventListener("click", () => {
-          this.close();
-          this.host.swimAs(f.id);
-        });
-        actions.appendChild(swim);
-      } else {
-        const tiny = document.createElement("small");
-        tiny.className = "pet-tiny";
-        tiny.textContent = "Too tiny to control";
-        actions.appendChild(tiny);
-      }
-      const more = document.createElement("button");
-      more.className = "btn ghost more-btn";
-      more.setAttribute("aria-label", open ? "Hide details" : "Details");
-      more.setAttribute("aria-expanded", String(open));
-      more.innerHTML = `${iconText("info", open ? "Less" : "More")}<svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9.5l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
-      const toggle = () => {
-        if (this.openPets.has(f.id)) this.openPets.delete(f.id);
-        else this.openPets.add(f.id);
-        this.renderTank();
-      };
-      more.addEventListener("click", toggle);
-      actions.appendChild(more);
-
-      // ---- details: who they are, what they need, and the rarely used actions
-      const det = card.querySelector<HTMLElement>(".pet-more")!;
-      det.hidden = !open;
-      if (open) {
-        det.innerHTML = `<small class="sci"></small><p class="lore"></p><p class="needs"></p><p class="temp-need"></p><p class="note"></p>
-          <div class="pet-more-actions">${s.tanks.length > 1 ? `<button class="btn ghost move">${iconText("move", "Move tank")}</button>` : ""}<button class="btn danger give">${iconText("wave", "Give to a friend")}</button></div>`;
-        det.querySelector(".sci")!.textContent = sp.scientific;
-        det.querySelector(".lore")!.textContent = sp.lore;
-        det.querySelector(".needs")!.textContent = "Needs: " + sp.needs;
-        // the water this species likes, next to what the tank is now (red when it's outside that range)
-        const w = s.env.temp, cold = w < sp.tempMin, hot = w > sp.tempMax;
-        const tn = det.querySelector<HTMLElement>(".temp-need")!;
-        tn.innerHTML = iconText("temp", `Likes ${sp.tempMin}–${sp.tempMax}°C · tank is ${w.toFixed(1)}°C${cold ? " (too cold)" : hot ? " (too warm)" : ""}`);
-        tn.classList.toggle("bad", cold || hot);
-        // the tank size it's happy in, next to this tank's
-        const happy = petHappyTank(f.species), cramped = !tankAtLeast(happy);
-        const tz = document.createElement("p");
-        tz.className = "temp-need" + (cramped ? " bad" : "");
-        tz.innerHTML = iconText("aquarium", `Happy in ${TANK_SIZES[happy].gallons} gal+ · this tank is ${TANK_SIZES[tankSize()].gallons} gal${cramped ? " (cramped)" : ""}`);
-        tn.after(tz);
-        // the water it lives in, next to this tank's (shown for any tank with salt in it, and every saltwater pet)
-        const pw = petWater(f.species), si = this.host.saltInfo();
-        if (pw !== "fresh" || si.water !== "fresh") {
-          const wrong = pw !== si.water;
-          const [lo, hi] = SG_RANGE[pw];
-          const tw = document.createElement("p");
-          tw.className = "temp-need" + (wrong ? " bad" : "");
-          const reading = si.meter ? ` (SG ${sgText(si.sg)})` : "";
-          tw.innerHTML = iconText("salt", `Lives in ${WATER_NAMES[pw]}${pw === "fresh" ? "" : ` (SG ${sgText(lo)}–${sgText(hi)})`} · tank is ${WATER_NAMES[si.water]}${reading}`);
-          tz.after(tw);
-        }
-        const noteEl = det.querySelector<HTMLElement>(".note")!;
-        if (f.note && st[0] < 3) noteEl.remove(); // already shown on the card
-        else noteEl.innerHTML = f.note ? iconText("worried", f.note) : iconText("happy", "Everything this pet needs is in the tank.");
-        det.querySelector(".move")?.addEventListener("click", () => {
-          const options = s.tanks.map((t, i) => {
-            const pets = t.fish.filter((x) => !x.dead).length;
-            const max = TANK_SIZES[t.tank].maxPets;
-            const small = sizeAtLeast(t.tank, petMinTank(f.species));
-            const water = waterKind(sgOf(t.env.salt ?? 0, t.env.evap ?? 0));
-            return { i, label: t.name, sub: `${tankLabel(t.tank)} · ${pets}/${max} pets`, full: pets >= max, small: !small, wet: water !== petWater(f.species) };
-          }).filter((o) => o.i !== s.active);
-          choicePopup(`Move ${f.name}?`, `${f.name} will swim in the other tank from now on.`, options.map((o) => ({ label: o.label, sub: o.full ? "Full" : o.small ? `Too small: needs ${TANK_SIZES[petMinTank(f.species)].gallons} gal+` : o.wet ? `Wrong water: needs ${WATER_NAMES[petWater(f.species)]}` : o.sub, disabled: o.full || o.small || o.wet })), (k) => {
-            const err = this.host.moveToTank(f.id, options[k].i);
-            if (err) return this.host.toast(err);
-            this.openPets.delete(f.id);
-            this.renderTank();
-          });
-        });
-        det.querySelector(".give")!.addEventListener("click", () => {
-          confirmPopup(`Give ${f.name} away?`, `${f.name} will go live in a friend's tank. This frees up space.`, "Give away", () => {
-            this.openPets.delete(f.id);
-            this.host.rehome(f.id);
-            this.renderTank();
-          });
-        });
-      }
-      // tapping the picture also opens the details
-      card.querySelector("img")!.addEventListener("click", toggle);
-      body.appendChild(card);
+    (card.querySelector("img") as HTMLImageElement).src = fishThumb(this.host.renderer, f.species, f.variant, false, f.seed);
+    card.querySelector("b")!.textContent = f.name;
+    card.querySelector(".pet-sp")!.textContent = (f.grow !== undefined && f.grow < 1 ? "Baby " : "") + petTitle(f.species, f.variant);
+    // what's bothering them, right on the card (so you know what to fix without opening the details)
+    if (f.note && st[0] < 3) {
+      const n = card.querySelector<HTMLElement>(".pet-note")!;
+      n.hidden = false;
+      n.innerHTML = iconText("worried", f.note);
     }
-  done();
-  }
-}
+    const rename = () =>
+      confirmPopup("Rename pet", `What should ${f.name} be called?`, "Save", (n) => {
+        this.host.rename(f.id, n);
+        this.renderTank();
+      }, f.name, false);
+    card.querySelector(".pet-rename")!.addEventListener("click", rename);
 
-/**
- * In-game popup (instead of the browser's confirm/prompt boxes).
- * With `input`, it shows a text field (prefilled, max 16 chars) and passes the typed text to `onOk`.
- */
-/**
- * In-game popup asking to confirm something. With `input` it has a text field holding that text. With `match` the field
- * starts empty (showing `match` grayed as a hint) and the button only works once it holds that exact text (any case):
- * for something that can't be undone, like removing a tank by typing its name.
- */
-export function confirmPopup(title: string, text: string, okLabel: string, onOk: (value: string) => void, input?: string, danger = true, match?: string) {
-  if (match !== undefined) input = "";
-  const wrap = document.createElement("div");
-  wrap.id = "confirmPopup";
-  wrap.innerHTML = `<div class="pill"><h2></h2><p></p>${input !== undefined ? '<input type="text" maxlength="16" autocomplete="off" spellcheck="false">' : ""}<div class="actions"><button class="btn">Cancel</button><button class="btn"></button></div></div>`;
-  wrap.querySelector("h2")!.textContent = title;
-  wrap.querySelector("p")!.textContent = text;
-  const field = wrap.querySelector<HTMLInputElement>("input");
-  if (field) field.value = input!;
-  const [cancel, ok] = wrap.querySelectorAll<HTMLButtonElement>("button");
-  ok.textContent = okLabel;
-  ok.classList.add(danger ? "danger" : "primary");
-  const matches = () => !field || match === undefined || field.value.trim().toLowerCase() === match.trim().toLowerCase();
-  if (field && match !== undefined) {
-    field.placeholder = match;
-    field.setAttribute("aria-label", `Type ${match} to confirm`);
-    ok.disabled = true;
-    field.addEventListener("input", () => (ok.disabled = !matches()));
-  }
-  const close = () => wrap.remove();
-  const accept = () => {
-    const v = field ? field.value.trim().slice(0, 16) : "";
-    if (field && !v) return;
-    if (!matches()) return;
-    close();
-    onOk(v);
-  };
-  cancel.addEventListener("click", close);
-  wrap.addEventListener("click", (e) => e.target === wrap && close());
-  ok.addEventListener("click", accept);
-  field?.addEventListener("keydown", (e) => {
-    e.stopPropagation(); // typing must not trigger game shortcuts
-    if (e.key === "Enter") accept();
-    if (e.key === "Escape") close();
-  });
-  document.getElementById("app")!.appendChild(wrap);
-  if (field) {
-    field.focus();
-    field.select();
-  }
-}
+    // ---- care: medicine for a sick pet, or how far along the treatment is
+    const care = card.querySelector<HTMLElement>(".pet-care")!;
+    if (needsMed) {
+      const b = document.createElement("button");
+      b.className = "btn care-btn " + (s.medicine ? "medicine" : "buy-med");
+      b.innerHTML = s.medicine
+        ? `${icon("pill")}<span>Give medicine</span><small>${Math.trunc(Number(s.medicine)) || 0} left</small>`
+        : `${icon("shop")}<span>Buy medicine</span><small>none left</small>`;
+      b.addEventListener("click", () => {
+        if (!s.medicine) return this.host.buyMedicine();
+        this.host.treat(f.id);
+        this.renderTank();
+      });
+      care.appendChild(b);
+    } else if (f.treated) {
+      const pct = Math.max(8, Math.round(100 - (Math.min(45, f.treatLeft) / 45) * 100));
+      care.innerHTML = `<div class="healing">${iconText("pill", "Medicine working")}<div class="bar"><i style="width:${pct}%"></i></div><small></small></div>`;
+      care.querySelector("small")!.textContent = `Keep the water clean while ${f.name} heals`;
+    }
+    if (!care.childElementCount) care.remove();
 
-/** In-game popup with a list of choices (one button each) and Cancel (`cancel` renames it). */
-export function choicePopup(title: string, text: string, options: { label: string; sub: string; disabled?: boolean }[], onPick: (index: number) => void, cancel = "Cancel") {
-  const wrap = document.createElement("div");
-  wrap.id = "confirmPopup";
-  wrap.innerHTML = `<div class="pill"><h2></h2><p></p><div class="choices"></div><div class="actions"><button class="btn"></button></div></div>`;
-  wrap.querySelector(".actions button")!.textContent = cancel;
-  wrap.querySelector("h2")!.textContent = title;
-  wrap.querySelector("p")!.textContent = text;
-  const close = () => wrap.remove();
-  const list = wrap.querySelector(".choices")!;
-  options.forEach((o, k) => {
-    const b = document.createElement("button");
-    b.className = "btn choice";
-    b.disabled = !!o.disabled;
-    b.innerHTML = "<b></b><small></small>";
-    b.querySelector("b")!.textContent = o.label;
-    b.querySelector("small")!.textContent = o.sub;
-    b.addEventListener("click", () => {
-      close();
-      onPick(k);
+    // ---- main actions: swim (or control) and the details toggle
+    const actions = card.querySelector(".pet-actions")!;
+    if (sp.kind === "fish" || sp.rideable) {
+      const swim = document.createElement("button");
+      swim.className = "btn primary";
+      swim.innerHTML = iconText(sp.kind === "fish" ? "look" : "move", sp.kind === "fish" ? "Swim as " + f.name : "Control " + f.name);
+      swim.addEventListener("click", () => {
+        this.close();
+        this.host.swimAs(f.id);
+      });
+      actions.appendChild(swim);
+    } else {
+      const tiny = document.createElement("small");
+      tiny.className = "pet-tiny";
+      tiny.textContent = "Too tiny to control";
+      actions.appendChild(tiny);
+    }
+    const more = document.createElement("button");
+    more.className = "btn ghost more-btn";
+    more.setAttribute("aria-label", open ? "Hide details" : "Details");
+    more.setAttribute("aria-expanded", String(open));
+    more.innerHTML = `${iconText("info", open ? "Less" : "More")}<svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9.5l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+    const toggle = () => {
+      if (this.openPets.has(f.id)) this.openPets.delete(f.id);
+      else this.openPets.add(f.id);
+      this.renderTank();
+    };
+    more.addEventListener("click", toggle);
+    actions.appendChild(more);
+
+    // ---- details: who they are, what they need, and the rarely used actions
+    const det = card.querySelector<HTMLElement>(".pet-more")!;
+    det.hidden = !open;
+    if (open) this.petDetails(det, f, st);
+    // tapping the picture also opens the details
+    card.querySelector("img")!.addEventListener("click", toggle);
+    return card;
+  }
+
+  /** a pet card's details: who they are, what they need, and the rarely used actions (moving, giving away) */
+  private petDetails(det: HTMLElement, f: PetInfo, st: PetStatus) {
+    const s = this.host.state;
+    const sp = SPECIES[f.species];
+    det.innerHTML = `<small class="sci"></small><p class="lore"></p><p class="needs"></p><p class="temp-need"></p><p class="note"></p>
+          <div class="pet-more-actions">${s.tanks.length > 1 ? `<button class="btn ghost move">${iconText("move", "Move tank")}</button>` : ""}<button class="btn danger give">${iconText("wave", "Give to a friend")}</button></div>`;
+    det.querySelector(".sci")!.textContent = sp.scientific;
+    det.querySelector(".lore")!.textContent = sp.lore;
+    det.querySelector(".needs")!.textContent = "Needs: " + sp.needs;
+    // the water this species likes, next to what the tank is now (red when it's outside that range)
+    const w = s.env.temp, cold = w < sp.tempMin, hot = w > sp.tempMax;
+    const tn = det.querySelector<HTMLElement>(".temp-need")!;
+    tn.innerHTML = iconText("temp", `Likes ${sp.tempMin}–${sp.tempMax}°C · tank is ${w.toFixed(1)}°C${cold ? " (too cold)" : hot ? " (too warm)" : ""}`);
+    tn.classList.toggle("bad", cold || hot);
+    // the tank size it's happy in, next to this tank's
+    const happy = petHappyTank(f.species), cramped = !tankAtLeast(happy);
+    const tz = document.createElement("p");
+    tz.className = "temp-need" + (cramped ? " bad" : "");
+    tz.innerHTML = iconText("aquarium", `Happy in ${TANK_SIZES[happy].gallons} gal+ · this tank is ${TANK_SIZES[tankSize()].gallons} gal${cramped ? " (cramped)" : ""}`);
+    tn.after(tz);
+    // the water it lives in, next to this tank's (shown for any tank with salt in it, and every saltwater pet)
+    const pw = petWater(f.species), si = this.host.saltInfo();
+    if (pw !== "fresh" || si.water !== "fresh") {
+      const wrong = pw !== si.water;
+      const [lo, hi] = SG_RANGE[pw];
+      const tw = document.createElement("p");
+      tw.className = "temp-need" + (wrong ? " bad" : "");
+      const reading = si.meter ? ` (SG ${sgText(si.sg)})` : "";
+      tw.innerHTML = iconText("salt", `Lives in ${WATER_NAMES[pw]}${pw === "fresh" ? "" : ` (SG ${sgText(lo)}–${sgText(hi)})`} · tank is ${WATER_NAMES[si.water]}${reading}`);
+      tz.after(tw);
+    }
+    const noteEl = det.querySelector<HTMLElement>(".note")!;
+    if (f.note && st[0] < 3) noteEl.remove(); // already shown on the card
+    else noteEl.innerHTML = f.note ? iconText("worried", f.note) : iconText("happy", "Everything this pet needs is in the tank.");
+    det.querySelector(".move")?.addEventListener("click", () => {
+      const options = s.tanks.map((t, i) => {
+        const pets = t.fish.filter((x) => !x.dead).length;
+        const max = TANK_SIZES[t.tank].maxPets;
+        const small = sizeAtLeast(t.tank, petMinTank(f.species));
+        const water = waterKind(sgOf(t.env.salt ?? 0, t.env.evap ?? 0));
+        return { i, label: t.name, sub: `${tankLabel(t.tank)} · ${pets}/${max} pets`, full: pets >= max, small: !small, wet: water !== petWater(f.species) };
+      }).filter((o) => o.i !== s.active);
+      choicePopup(`Move ${f.name}?`, `${f.name} will swim in the other tank from now on.`, options.map((o) => ({ label: o.label, sub: o.full ? "Full" : o.small ? `Too small: needs ${TANK_SIZES[petMinTank(f.species)].gallons} gal+` : o.wet ? `Wrong water: needs ${WATER_NAMES[petWater(f.species)]}` : o.sub, disabled: o.full || o.small || o.wet })), (k) => {
+        const err = this.host.moveToTank(f.id, options[k].i);
+        if (err) return this.host.toast(err);
+        this.openPets.delete(f.id);
+        this.renderTank();
+      });
     });
-    list.appendChild(b);
+    det.querySelector(".give")!.addEventListener("click", () => {
+      confirmPopup(`Give ${f.name} away?`, `${f.name} will go live in a friend's tank. This frees up space.`, "Give away", () => {
+        this.openPets.delete(f.id);
+        this.host.rehome(f.id);
+        this.renderTank();
+      });
+    });
+  }
+}
+
+/** a pet as the Tank sheet lists it */
+type PetInfo = ReturnType<PanelHost["fishList"]>[number];
+/** how a pet is doing: its sort rank (those that need you first), the badge's color class, icon and label */
+type PetStatus = [rank: number, cls: string, ic: IconName, label: string];
+
+/** a labeled stat bar with its value; green, amber below 45%, red below 25% */
+function statBar(ic: IconName, label: string, v: number) {
+  const lvl = v < 25 ? "bad" : v < 45 ? "warn" : "good";
+  return `<div class="pbar ${lvl}">${icon(ic)}<span class="pbar-l">${label}</span><div class="bar"><i style="width:${Math.round(v)}%"></i></div><span class="pbar-v">${Math.round(v)}%</span></div>`;
+}
+
+/** Builds a Tank tab's rows: into the page itself, a group card, or the settings under a switch. */
+class TankRows {
+  /** where new rows go */
+  into: HTMLElement;
+
+  constructor(readonly body: HTMLElement, private readonly onChange: () => void) {
+    this.into = body;
+  }
+
+  row(html: string) {
+    const d = document.createElement("div");
+    d.className = "row";
+    d.innerHTML = html;
+    this.into.appendChild(d);
+    return d;
+  }
+
+  /** a titled card that the next rows go into */
+  group(ic?: IconName, title?: string) {
+    const g = document.createElement("section");
+    g.className = "tgroup";
+    if (ic && title) g.innerHTML = `<h4>${iconText(ic, title)}</h4>`;
+    this.body.appendChild(g);
+    this.into = g;
+    return g;
+  }
+
+  /** the settings that belong to a switch: the next rows go here, and they hide while the switch is off */
+  subOf(on: boolean) {
+    const d = document.createElement("div");
+    d.className = "tsub";
+    d.hidden = !on;
+    this.into.appendChild(d);
+    this.into = d;
+    return d;
+  }
+
+  /** a gear's on/off switch (grayed out until it's bought) */
+  toggle(ic: IconName, label: string, sub: string, on: boolean, owned: boolean, set: (v: boolean) => void) {
+    const r = this.row(`<div><label></label><small></small></div><button class="toggle"></button>`);
+    r.querySelector("label")!.innerHTML = iconText(ic, label);
+    r.querySelector("small")!.textContent = owned ? sub : "Buy it in Supplies → Gear";
+    const t = r.querySelector("button")!;
+    t.classList.toggle("on", on && owned);
+    t.disabled = !owned;
+    t.addEventListener("click", () => {
+      set(!t.classList.contains("on"));
+      t.classList.toggle("on");
+      this.onChange();
+    });
+    return r;
+  }
+
+  /** a setting with a few named choices: its title and a line under it, then a segmented control (`cur` chosen) */
+  choice(ic: IconName, label: string, sub: string, names: readonly string[], cur: number, pick: (i: number) => void, ariaLabel = label) {
+    const r = this.row(`<div><label></label><small></small></div><div class="seg" role="radiogroup"></div>`);
+    r.classList.add("stack");
+    r.querySelector("label")!.innerHTML = iconText(ic, label);
+    r.querySelector("small")!.textContent = sub;
+    const box = r.querySelector(".seg")!;
+    box.setAttribute("aria-label", ariaLabel);
+    radios(box, names, cur, pick);
+    return r;
+  }
+}
+
+/** Fill a segmented control (a role="radiogroup") with one radio button per name, `cur` chosen. A click marks the
+ *  clicked one and calls `pick` with its index. */
+function radios(box: Element, names: readonly string[], cur: number, pick: (i: number) => void) {
+  names.forEach((name, i) => {
+    const b = document.createElement("button");
+    b.textContent = name;
+    b.setAttribute("role", "radio");
+    b.addEventListener("click", () => {
+      markRadios(box, i);
+      pick(i);
+    });
+    box.appendChild(b);
   });
-  wrap.querySelector(".actions button")!.addEventListener("click", close);
-  wrap.addEventListener("click", (e) => e.target === wrap && close());
-  document.getElementById("app")!.appendChild(wrap);
+  markRadios(box, cur);
+}
+
+/** show button `cur` of a segmented control as the chosen one */
+function markRadios(box: Element, cur: number) {
+  box.querySelectorAll("button").forEach((b, j) => {
+    b.classList.toggle("on", j === cur);
+    b.setAttribute("aria-checked", String(j === cur));
+  });
 }
 
 /** keep a range input's pink fill in step with its value (the track is painted from --fill) */
