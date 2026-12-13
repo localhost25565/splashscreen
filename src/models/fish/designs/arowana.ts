@@ -1,6 +1,9 @@
-// Arowana (silver, green, golden, super red): a long, flat-sided surface hunter. Big mirror-like scales, a steep head with an upturned
-// mouth (the lower jaw juts out ahead of the snout), two chin barbels, long dorsal and anal fins set far back
-// and a small rounded tail.
+// Arowanas: long, flat-sided surface hunters with big mirror-like scales, a steep head with an upturned mouth (the
+// lower jaw juts out ahead of the snout) and two chin barbels.
+// - Silver arowana (Osteoglossum): slender and tapering, with very long dorsal and anal fins that run back into a
+//   small tail, and many rows of smaller scales.
+// - Asian arowana (Scleropages; green, golden, super red): deeper, with five rows of huge coloured-rimmed scales,
+//   shorter fins set far back and a big rounded fan of a tail.
 import { MathUtils } from "three";
 import type { BufferGeometry } from "three";
 import { blob, tube } from "../../critters/kit";
@@ -23,8 +26,8 @@ interface AroLook {
   fin1: number;
   tail: number;
 }
-const LOOKS: Record<string, AroLook> = {
-  silver: { id: "silver", body: 0xcbd5d8, sheen: 0xf4f8f8, back: 0x748a92, belly: 0xf0f4f3, rim: 0x8fa4aa, rimAmt: 0.3, fin0: 0xaebcbe, fin1: 0xe0e8e8, tail: 0xc9b0aa },
+const SILVER: AroLook = { id: "silver", body: 0xcbd5d8, sheen: 0xf4f8f8, back: 0x748a92, belly: 0xf0f4f3, rim: 0x8fa4aa, rimAmt: 0.3, fin0: 0xaebcbe, fin1: 0xe0e8e8, tail: 0xc9b0aa };
+const ASIAN: Record<string, AroLook> = {
   green: { id: "green", body: 0xb6c7a8, sheen: 0xe6f0d0, back: 0x4f6a52, belly: 0xe4ecd8, rim: 0x5f8a4a, rimAmt: 0.55, fin0: 0x8aa488, fin1: 0xcfdcc4, tail: 0x9db08e },
   golden: { id: "golden", body: 0xd8bc6c, sheen: 0xfff0b4, back: 0x8f7230, belly: 0xf6e8b8, rim: 0xb88a22, rimAmt: 0.65, fin0: 0xd6b45e, fin1: 0xf2e2a8, tail: 0xd9a64a },
   red: { id: "red", body: 0xc9886a, sheen: 0xf4c8a8, back: 0x6a2418, belly: 0xefcdb8, rim: 0xc42a14, rimAmt: 0.85, fin0: 0xc43a24, fin1: 0xf08a6a, tail: 0xd0301c },
@@ -37,21 +40,58 @@ function plain(g: BufferGeometry) {
   return n;
 }
 
-const PROFILE = {
-  len: 1,
-  t: [0, 0.1, 0.3, 0.55, 0.8, 0.93, 1],
-  h: [0.036, 0.068, 0.095, 0.108, 0.1, 0.075, 0.04],
-  w: [0.016, 0.03, 0.048, 0.058, 0.054, 0.04, 0.016],
-  // the belly sags a little and the head tips up, so the mouth faces the surface
-  y: [0, -0.002, -0.006, -0.008, 0, 0.012, NOSE_UP],
+/** the body plan of each species: outline, scale rows and fins */
+interface AroForm {
+  profile: { len: number; t: number[]; h: number[]; w: number[]; y: number[] };
+  /** scale rows up the flank, and scales along it */
+  rows: number;
+  along: number;
+  /** dorsal and anal fins: where they start (body t, 1 = nose) and how far they stand out */
+  dorsal: [number, number];
+  anal: [number, number];
+  /** tail: half height and the z of its rear edge */
+  tail: [number, number];
+}
+const SILVER_FORM: AroForm = {
+  profile: {
+    len: 1,
+    t: [0, 0.1, 0.3, 0.55, 0.8, 0.93, 1],
+    h: [0.036, 0.068, 0.095, 0.108, 0.1, 0.075, 0.04],
+    w: [0.016, 0.03, 0.048, 0.058, 0.054, 0.04, 0.016],
+    // the belly sags a little and the head tips up, so the mouth faces the surface
+    y: [0, -0.002, -0.006, -0.008, 0, 0.012, NOSE_UP],
+  },
+  rows: 7,
+  along: 22,
+  dorsal: [0.4, 1],
+  anal: [0.64, 1],
+  tail: [0.12, -0.72],
+};
+const ASIAN_FORM: AroForm = {
+  profile: {
+    len: 1,
+    // deeper through the middle and a thicker tail root that carries the big tail
+    t: [0, 0.1, 0.3, 0.55, 0.8, 0.93, 1],
+    h: [0.052, 0.086, 0.122, 0.138, 0.126, 0.086, 0.044],
+    w: [0.02, 0.034, 0.052, 0.062, 0.058, 0.042, 0.017],
+    y: [0, -0.002, -0.006, -0.01, -0.002, 0.01, NOSE_UP * 0.8],
+  },
+  rows: 5,
+  along: 15,
+  dorsal: [0.34, 0.85],
+  anal: [0.44, 0.85],
+  tail: [0.17, -0.8],
 };
 
-export function arowanaDesign(variant?: string): FishDesign {
-  const L = LOOKS[variant ?? "silver"] ?? LOOKS.silver;
+export function arowanaDesign(species: "arowana" | "asianArowana", variant?: string): FishDesign {
+  const asian = species === "asianArowana";
+  const L = asian ? ASIAN[variant ?? "green"] ?? ASIAN.green : SILVER;
+  const F = asian ? ASIAN_FORM : SILVER_FORM;
+  const PROFILE = F.profile;
   const CLEAR0 = L.fin0, CLEAR1 = L.fin1;
   return {
-    id: "arowana",
-    key: `arowana-${L.id}`,
+    id: species,
+    key: `${species}-${L.id}`,
     shine: L.id === "silver" ? 0.8 : 0.55,
     palette: { body: [L.body, L.sheen], fin: [CLEAR0, CLEAR1] },
     profile: PROFILE,
@@ -67,10 +107,10 @@ export function arowanaDesign(variant?: string): FishDesign {
       o.lerp(tmpColor.setHex(L.back), sm(vy, 0.45, 0.98) * 0.85);
       o.lerp(tmpColor.setHex(L.belly), sm(-vy, 0.45, 0.95) * 0.9);
       // big scales in staggered rows, each rimmed (coloured rims on the red, golden and green: kept soft so it never aliases)
-      const rows = 7;
+      const rows = F.rows;
       const row = (vy * 0.5 + 0.5) * rows;
       const r = Math.floor(row);
-      const u = t * 22 + (r % 2) * 0.5;
+      const u = t * F.along + (r % 2) * 0.5;
       const cx = 0.5 - 0.5 * Math.cos((u - Math.floor(u)) * Math.PI * 2);
       const cy = 0.5 - 0.5 * Math.cos((row - r) * Math.PI * 2);
       const rim = 1 - Math.min(cx, cy) ** 0.5;
@@ -82,21 +122,27 @@ export function arowanaDesign(variant?: string): FishDesign {
     },
 
     fins({ top, bot, z, tz, tail, DX }) {
+      // the tail: a small rounded paddle on the silver, a big rounded fan on the Asian arowana
+      const [th, tl] = F.tail;
       const tailFin = tail(
-        [[0.03, tz - 0.01], [0.08, -0.54], [0.12, -0.62], [0.09, -0.69], [0.0, -0.72], [-0.09, -0.69], [-0.12, -0.62], [-0.08, -0.54], [-0.03, tz - 0.01]],
+        [[0.03, tz - 0.01], [th * 0.67, -0.54], [th, -0.62], [th * 0.75, tl + 0.03], [0.0, tl], [-th * 0.75, tl + 0.03], [-th, -0.62], [-th * 0.67, -0.54], [-0.03, tz - 0.01]],
         L.tail, CLEAR1,
       );
-      // long dorsal, far back, rising to a rounded lobe near the tail
-      const dr: P2 = [top(0.3) - 0.03, z(0.3)];
+      // dorsal, far back, rising to a rounded lobe near the tail (long on the silver, shorter on the Asian)
+      const [d0, dk] = F.dorsal;
+      const dt = (u: number) => 0.08 + (u - 0.08) * (d0 - 0.08) / 0.32; // the silver's fin stations, squeezed back to start at d0
+      const dr: P2 = [top(dt(0.3)) - 0.03, z(dt(0.3))];
       const dorsal = place(
-        fin(dr, [[top(0.4) - 0.01, z(0.4)], [top(0.36) + 0.04, z(0.37)], [top(0.28) + 0.08, z(0.28)], [top(0.18) + 0.09, z(0.18)], [top(0.1) + 0.04, z(0.1)], [top(0.08) - 0.01, z(0.12)]], CLEAR0, CLEAR1, 28),
+        fin(dr, [[top(d0) - 0.01, z(d0)], [top(dt(0.36)) + 0.04 * dk, z(dt(0.37))], [top(dt(0.28)) + 0.08 * dk, z(dt(0.28))], [top(dt(0.18)) + 0.09 * dk, z(dt(0.18))], [top(0.1) + 0.04 * dk, z(0.1)], [top(0.08) - 0.01, z(0.12)]], CLEAR0, CLEAR1, 28),
         dr,
         DX,
       );
-      // long anal fin: from just behind the belly nearly to the tail
-      const ar: P2 = [bot(0.36) + 0.03, z(0.36)];
+      // anal fin: on the silver from just behind the belly nearly to the tail; on the Asian, a shorter, deeper fin far back
+      const [a0, ak] = F.anal;
+      const at = (u: number) => 0.1 + (u - 0.1) * (a0 - 0.1) / 0.54;
+      const ar: P2 = [bot(at(0.36)) + 0.03, z(at(0.36))];
       const anal = place(
-        fin(ar, [[bot(0.64) + 0.01, z(0.64)], [bot(0.58) - 0.05, z(0.56)], [bot(0.44) - 0.08, z(0.42)], [bot(0.28) - 0.09, z(0.26)], [bot(0.14) - 0.05, z(0.13)], [bot(0.1) + 0.01, z(0.14)]], CLEAR0, CLEAR1, 40),
+        fin(ar, [[bot(a0) + 0.01, z(a0)], [bot(at(0.58)) - 0.05 * ak, z(at(0.56))], [bot(at(0.44)) - 0.08 * ak, z(at(0.42))], [bot(at(0.28)) - 0.09 * ak, z(at(0.26))], [bot(0.14) - 0.05 * ak, z(0.13)], [bot(0.1) + 0.01, z(0.14)]], CLEAR0, CLEAR1, 40),
         ar,
         -DX,
       );

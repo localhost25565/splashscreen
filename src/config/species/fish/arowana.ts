@@ -1,4 +1,5 @@
-// Silver arowana: a long, armoured-looking surface hunter with an upturned mouth and chin barbels.
+// Silver arowana (South America): a long, tapering surface hunter with an upturned mouth and chin barbels.
+// The green, golden and red arowanas are a different species from Asia: see asianArowana.ts.
 import type { SpeciesDef } from "../types";
 
 export const arowana: SpeciesDef = {
@@ -6,9 +7,9 @@ export const arowana: SpeciesDef = {
   minTank: "large",
   kind: "fish",
   scientific: "Osteoglossum bicirrhosum",
-  name: "Arowana",
+  name: "Silver Arowana",
   price: 3500,
-  blurb: "A long, silver surface cruiser with big scales and chin barbels.",
+  blurb: "A long, silver surface cruiser from the Amazon, with big scales and chin barbels.",
   facts: ["Upturned mouth for snatching things at the surface", "Two barbels on the chin feel for prey", "Big, mirror-like scales"],
   speed: 1.2,
   turn: 2.2,
@@ -23,13 +24,10 @@ export const arowana: SpeciesDef = {
   finBeat: 3,
   rare: 0.3,
   section: "rare",
-  lore: "A big, shy predator that patrols just under the surface, watching for insects and small fish. Anything that fits in its mouth is food, and it can leap clear of the water, so a lid helps.",
+  lore: "A big, shy predator from the flooded forests of the Amazon that patrols just under the surface, watching for insects and small fish. Anything that fits in its mouth is food, and it can leap clear of the water, so a lid helps.",
   needs: "Plenty of room, warm water (24–30 °C) and no small fish for tank mates. It likes a lid over the tank.",
   variants: [
-    { id: "silver", name: "Silver", weight: 5 },
-    { id: "green", name: "Green", extra: 1000, weight: 2 },
-    { id: "golden", name: "Golden", extra: 2500, weight: 2 },
-    { id: "red", name: "Super Red", extra: 4000, weight: 1 },
+    { id: "silver", name: "Silver", weight: 1 },
   ],
   stock: [1, 2],
   habitat({ crowd }) {
