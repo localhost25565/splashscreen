@@ -1,5 +1,6 @@
 // Camera rig (2D front view <-> 3D fish POV) and the player swim controller.
 import { Euler, MathUtils, Quaternion, Vector3 } from "three";
+import { PV } from "../phoneView";
 import { TANK, keepInTank } from "../config";
 import type { Pet, PetWorld } from "../entities/pets";
 import type { Stage } from "../scene/stage";
@@ -41,6 +42,7 @@ export class CameraRig {
   boostTime = 0;
   boostCooldown = 0;
   /** Look-mode orbit (lid off): yaw swings round the tank, pitch lifts the camera toward the top view. */
+  frontFov = 20;
   orbitYaw = 0;
   orbitPitch = 0;
   private orbitYawT = 0;
@@ -73,7 +75,7 @@ export class CameraRig {
 
   /** zoom the front view by a factor (< 1 in, > 1 out); eases to the new distance */
   zoomBy(factor: number) {
-    this.zoomT = MathUtils.clamp(this.zoomT * factor, ZOOM.min, ZOOM.max);
+    this.zoomT = MathUtils.clamp(this.zoomT * factor, ZOOM.min, PV === "b" && innerWidth < innerHeight ? 1 : ZOOM.max);
   }
 
   /** the finger lifted: a light peek springs back to the front, a hard drag stays where it was left (drag back toward the middle to return). Returns true if it stays. */
@@ -113,7 +115,8 @@ export class CameraRig {
     // when swung to the top view, showing the ceiling lamp from above)
     const fit = Math.min(r, reach(dx, fr.target.x, b.xMin, b.xMax), reach(dy, fr.target.y, b.yMin, b.yMax), reach(dz, fr.target.z, b.zMin, b.zMax));
     const swing = MathUtils.smoothstep(Math.hypot(this.orbitYaw, this.orbitPitch), 0.03, 0.3);
-    const rr = MathUtils.lerp(r, fit, swing);
+    const rr = PV === "a" ? fit : MathUtils.lerp(r, fit, swing);
+    this.frontFov = PV === "a" ? Math.min(95, 2 * MathUtils.radToDeg(Math.atan((Math.tan(MathUtils.degToRad(fr.fov / 2)) * r) / rr))) : fr.fov;
     return out.set(fr.target.x + dx * rr, fr.target.y + dy * rr, fr.target.z + dz * rr);
   }
 
@@ -239,7 +242,7 @@ export class CameraRig {
 
     if (this.mode === "front" || !this.fish) {
       cam.position.copy(_front);
-      cam.fov = fr.fov;
+      cam.fov = this.frontFov;
       cam.near = 1;
       cam.far = 200 + cam.position.distanceTo(fr.target); // a phone's front camera can stand far back (zoomed out)
       cam.lookAt(fr.target);
@@ -258,7 +261,7 @@ export class CameraRig {
     // the fish-cam fov is vertical: on a tall phone screen that would be a narrow, zoomed-in slice, so widen it
     // until the horizontal view matches a desktop window (capped so it does not fish-eye)
     const povFov = Math.min(100, 2 * MathUtils.radToDeg(Math.atan(Math.tan(MathUtils.degToRad(34)) * Math.max(1, 1.5 / cam.aspect))));
-    cam.fov = MathUtils.lerp(fr.fov, povFov + (this.boostTime > 0 ? 8 : 0), s);
+    cam.fov = MathUtils.lerp(this.frontFov, povFov + (this.boostTime > 0 ? 8 : 0), s);
     // On a phone the front camera starts far beyond the room's open south side: while it is still out there, a widening
     // view would take in the empty space round the room. Keep the view inside that opening until the camera is through
     // it (the limit eases off as the camera nears it, so there is no jump)

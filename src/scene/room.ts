@@ -1,3 +1,4 @@
+import { PV } from "../phoneView";
 // The room around the tank: a small bedroom laid out from the owner's floor plan, widened to 5 × 3 m (1 unit = 10 cm). The tank
 // stands on its drawer-and-door stand under the window; the desk (monitor, keyboard, mouse, laptop) and its chair are
 // against the wall to its right with the messy bed beyond, the bookshelf and wardrobe on the left, and a closed door.
@@ -298,6 +299,11 @@ export function createRoom(): Room {
     }
   }
   group.add(new Mesh(merge(planks), basic()));
+  if (PV === "b") {
+    // diorama: the floor's cut edge along the open side, a slab under the boards
+    const slab = paint(new PlaneGeometry(eX - wX, 1.4).translate((wX + eX) / 2, floorY - 0.7, southZ), (_x, y, _z, o) => o.setHex(0x5a3e26).multiplyScalar(0.75 + 0.25 * sstep(y, floorY - 1.4, floorY)));
+    group.add(new Mesh(slab, basic()));
+  }
   // the ceiling (the lamp's warm glow on it is a light of its own, which switches off: see "time of day" below)
   const lightX = (wX + eX) / 2, lightZ = midZ;
   const ceil = paint(new PlaneGeometry(eX - wX, fd), col(0xf3f1ea));
@@ -503,7 +509,7 @@ export function createRoom(): Room {
   // The room's darkness itself is the night tint over the whole view (main.ts lightens and warms it while the lamp is on).
   // (Built after the pass above: none of this has faces to drop, and the sun, moon and clouds move.)
   const wcu = (WINDOW.u0 + WINDOW.u1) / 2, wcv = (WINDOW.v0 + WINDOW.v1) / 2, ww = WINDOW.u1 - WINDOW.u0, wh = WINDOW.v1 - WINDOW.v0;
-  const vw = ww + 14, vh = wh + 10, vz = -4, vy = wcv + 2; // big enough to fill the opening from anywhere in the room
+  const vw = ww + 14, vh = H - (WINDOW.v0 - 3), vz = -4, vy = (H + WINDOW.v0 - 3) / 2; // big enough to fill the opening from anywhere in the room
   const skyGeo = paint(new PlaneGeometry(vw, vh, 1, 6), col(0xffffff)).translate(wcu, vy, vz).applyMatrix4(WALLS.north.m);
   const skyCol = skyGeo.getAttribute("color") as BufferAttribute, skyPos = skyGeo.getAttribute("position") as BufferAttribute;
   const skyBottom = floorY + vy - vh / 2;

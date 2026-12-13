@@ -1,3 +1,4 @@
+import { PV } from "../phoneView";
 // Renderer, camera, lights, room, tank frame, gravel floor, water surface and fog.
 import { AdditiveBlending, BackSide, PCFShadowMap, ShaderMaterial, SpotLight, BoxGeometry, BufferAttribute, BufferGeometry, Color, CylinderGeometry, Float32BufferAttribute, LatheGeometry, TorusGeometry, Vector2, DirectionalLight, DoubleSide, Fog, Group, HemisphereLight, MathUtils, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PerspectiveCamera, PlaneGeometry, SRGBColorSpace, Scene, Vector3, WebGLRenderer } from "three";
 import { BOWL_FOOT, TANK, bowlRadius, bowlRim } from "../config";
@@ -746,7 +747,7 @@ void main() {
       const fov = front.fov;
       const tan = Math.tan(MathUtils.degToRad(fov / 2));
       const portrait = aspect < 1;
-      const fitW = portrait ? W / 2 / 0.66 : (W + 0.9) / 2; // phones: the tank fills ~2/3 of the width, so the room shows round it like on desktop
+      const fitW = portrait ? W / 2 / (PV === "a" ? 0.97 : 0.66) : (W + 0.9) / 2; // phones: the tank fills ~2/3 of the width, so the room shows round it like on desktop
       const fitH = (T + 1.2) / 2 / (portrait ? 0.62 : 0.78); // reserve room for HUD
       const dist = Math.max(fitH / tan, fitW / (tan * aspect));
       const cy = T / 2 + (portrait ? 0.15 : 0.05);

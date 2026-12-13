@@ -1,3 +1,4 @@
+import { PV } from "./phoneView";
 // Splashscreen: pet fish tank game. Bootstrap + main loop.
 import { Color, MathUtils, MeshBasicMaterial, Plane, Raycaster, Vector2, Vector3 } from "three";
 import { FISH_NAMES, HUNGER_PACE, maxPets, LIGHT_MOON, LIGHT_WHITE, maxItems, PAY, SPECIES, TANK, catalogById, type FoodType, type SpeciesId, GLOW_COLORS, mixedTank, normalizeVariant, petTitle, randomSeed, sizeFromSeed, TANK_SIZES, tankAtLeast, TANK_UPGRADES, MAX_TANKS, extraTankPrice } from "./config";
@@ -2611,9 +2612,9 @@ function updateWater() {
   // the ceiling, though, is needed while the camera flies in from out there: without it the view looks past the tops
   // of the walls into empty space
   // (and while the camera stands outside the room, as a phone's front view does: there it is seen above the far wall)
-  for (const o of stage.overhead) o.visible = inPov || rig.orbited || noclip.enabled || !inRoom;
+  for (const o of stage.overhead) o.visible = inPov || rig.orbited || noclip.enabled || (PV === "b" ? false : PV === "a" ? true : !inRoom);
   // out there the floor, ceiling and side walls carry on toward the camera, so the view never looks past the room's edges
-  for (const o of stage.frontOnly) o.visible = !inRoom && !noclip.enabled;
+  for (const o of stage.frontOnly) o.visible = PV === "ext" && !inRoom && !noclip.enabled;
   // furniture between the camera and the tank steps out of the way (the desk chair in the front view, the bed or
   // wardrobe as the view swings round)
   stage.roomCutaway(camera.position, noclip.enabled, inPov || rig.orbited);
