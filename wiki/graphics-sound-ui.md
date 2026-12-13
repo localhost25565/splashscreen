@@ -76,11 +76,19 @@ room's brown (`html.booted`) only comes in after. With Settings → Reduce motio
   time (never below 1) when frames average slower than 50 fps, steps back up after about 7 s of steady 57+ fps, and stops retrying a level that failed soon after a raise.
 - `InstancedMesh` for bubbles, flakes, pellets, algae and waste. Preallocated typed arrays, swap-remove pools and
   reused vectors/quaternions/matrices, so the frame loop doesn't allocate.
-- Merged per-model geometries (one fish ≈ 4 small meshes). Plant sway and floor caustics run in shaders via
-  `onBeforeCompile`.
+- Merged per-model geometries: one mesh per fish, and the hand-built rigs (frog, axolotl, turtle) merge every piece
+  that moves on the same pivot, so each pivot is one draw call (and one shadow draw). Plant sway and floor caustics run
+  in shaders via `onBeforeCompile`.
 - Pointer Events with `touch-action: none` for unified touch and mouse input.
-- Fish that are not in view of the store camera are culled. While the store or pause is open the home tank is
-  simulated only about 5 times a second; the shader clock still advances every frame so the plants sway smoothly.
+- Pets are frustum-culled like the rest of the scene, by the camera and by the Tank Light's shadow camera. Models whose
+  vertices move after they are built (the fish swim wave, critter joints, the axolotl's tail) get bounds grown once to
+  cover the movement (`padBounds` in `models/geo.ts`). Instanced effects (bubbles, flakes, algae…) spread over the
+  whole tank and stay unculled.
+- In the store, whole tanks off screen are skipped, their fish updates included. While the store or pause is open the
+  home tank is simulated only about 5 times a second; the shader clock still advances every frame so the plants sway
+  smoothly.
+- High-quality shadows are redrawn every frame, but no more than about 60 times a second, so a 120 or 144 Hz screen
+  doesn't draw every pet into the shadow map twice as often.
 - Bubbles use a small fresnel shader (clear centre, bright rim, glints) and ease toward a size-based rise speed.
 - Notifications ignore the same message for 3 s, and food drops are debounced, so mashing a button can't spam.
 

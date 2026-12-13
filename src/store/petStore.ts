@@ -612,8 +612,8 @@ export class PetStore {
     this.curDist = MathUtils.lerp(this.dist * zoom, this.distAll, z);
     this.camera.position.set(this.camX, this.camY + look + 0.35, this.curDist + D / 2);
     this.camera.lookAt(this.camX, this.camY + look, 0);
-    // tanks off screen are skipped (fish meshes are never frustum-culled). Judged from where the camera actually is, so
-    // nothing pops in or out while it glides between tanks or blocks
+    // tanks off screen are skipped, fish updates included (the renderer would only skip drawing them). Judged from where
+    // the camera actually is, so nothing pops in or out while it glides between tanks or blocks
     const halfH = this.curDist * Math.tan(MathUtils.degToRad(this.camera.fov / 2)) * 1.1;
     const halfW = halfH * this.camera.aspect;
     const lookY = this.camY + look;

@@ -6,8 +6,8 @@
 // travels down it (see `animate`). Legs paddle when it potters about and tuck back along the body when it swims fast.
 import { BufferGeometry, Color, Float32BufferAttribute, Group, MathUtils, Mesh, MeshStandardMaterial, Quaternion, Vector3, type Object3D } from "three";
 import { BASE_FISH_SCALE, SPECIES, sizeFromSeed } from "../../../config";
-import { blob, hash3, limb, type V3 } from "../../critters/kit";
-import { paint } from "../../geo";
+import { blob, combine, hash3, limb, type V3 } from "../../critters/kit";
+import { padBounds, paint } from "../../geo";
 import type { FishModel } from "..";
 import { bodyGeometry, sample, type Profile } from "../kit";
 import type { FishUniforms } from "../swimMaterial";
@@ -198,15 +198,13 @@ function starHand(toes: number, ro: number, ri: number, spread: number, th: numb
   return g;
 }
 
+// The pieces that move together (one pivot, one material) are merged into a single mesh: one draw call (and one
+// shadow draw) per pivot rather than one per blob, so the 41 pieces of the mouth draw as one. All parts but the tail
+// are rigid, so normal frustum culling is safe; the tail's bounds are grown to cover its swing (buildAxolotl).
 const mesh = (g: BufferGeometry[], mat: MeshStandardMaterial, parent: Object3D) => {
-  const out: Mesh[] = [];
-  for (const x of g) {
-    const m = new Mesh(x.index ? x.toNonIndexed() : x, mat);
-    m.frustumCulled = false;
-    parent.add(m);
-    out.push(m);
-  }
-  return out;
+  const m = new Mesh(combine(g), mat);
+  parent.add(m);
+  return m;
 };
 
 export function buildAxolotl(seed?: number, variant?: string): FishModel {
@@ -240,18 +238,40 @@ export function buildAxolotl(seed?: number, variant?: string): FishModel {
     const l = Math.hypot(nx, ny, nz);
     return [HC[0] + (HR[0] * nx * out) / l, HC[1] + (HR[1] * ny * out) / l, HC[2] + (HR[2] * nz * out) / l];
   };
-  mesh([blob(HC, HR, skin, [0, 0, 0], [40, 26])], mat, body);
+  // head, eyes and mouth are rigid on the body: one mesh (drawn once the mouth is added below)
+  const face: BufferGeometry[] = [blob(HC, HR, skin, [0, 0, 0], [40, 26])];
 
   // ---- body + tail: one seamless loft. Keep its rest shape so the tail can be bent each frame.
-  const [trunk] = mesh([trunkLoft(skinAt)], mat, body);
+  const trunk = mesh([trunkLoft(skinAt)], mat, body);
   const tPos = trunk.geometry.getAttribute("position") as Float32BufferAttribute;
   const tNor = trunk.geometry.getAttribute("normal") as Float32BufferAttribute;
   const restPos = Float32Array.from(tPos.array as Float32Array);
   const restNor = Float32Array.from(tNor.array as Float32Array);
+  // measured at rest, then grown: the tail tip swings up to ~0.13 to either side (see `animate`)
+  padBounds(trunk.geometry, 1, 0.2);
+  // The bend depends only on a vertex's rest z, and the loft's vertices sit on rings of equal z: list the rings once, so
+  // each frame works the wave out per ring (a few dozen) instead of per vertex (thousands)
+  const ringZ: number[] = [];
+  const ringOf = new Int32Array(restPos.length / 3).fill(-1);
+  {
+    const seen = new Map<number, number>();
+    for (let v = 0; v < ringOf.length; v++) {
+      const z = restPos[v * 3 + 2];
+      if (z >= TAIL_Z0) continue;
+      let r = seen.get(z);
+      if (r === undefined) {
+        r = ringZ.length;
+        ringZ.push(z);
+        seen.set(z, r);
+      }
+      ringOf[v] = r;
+    }
+  }
+  const ringOff = new Float64Array(ringZ.length), ringCos = new Float64Array(ringZ.length), ringSin = new Float64Array(ringZ.length);
 
   // ---- eyes: small black dots on the sides of the head, set high and forward
   for (const s of [1, -1] as const) {
-    mesh([blob(onHead(s * 0.8, 0.38, 0.5, 0.995), [0.009, 0.019, 0.019], 0x1c1c20, [0, 0, 0], [12, 10])], mat, body);
+    face.push(blob(onHead(s * 0.8, 0.38, 0.5, 0.995), [0.009, 0.019, 0.019], 0x1c1c20, [0, 0, 0], [12, 10]));
   }
 
   // ---- mouth: a thin dark line set into the face, curving up at the corners (flush, so it reads as a mouth)
@@ -266,7 +286,7 @@ export function buildAxolotl(seed?: number, variant?: string): FishModel {
     mouth.push(blob(p, [r, r, r], 0x6e2a32, [0, 0, 0], [6, 5])); // round joints, no gaps
     prev = p;
   }
-  mesh(mouth, mat, body);
+  mesh([...face, ...mouth], mat, body);
 
   // ---- gills: three thin pointed leaves per side, rooted just inside the head, fanned up / out / down-out and back
   const gills: { sw: Group; s: 1 | -1; k: number }[] = [];
@@ -286,7 +306,6 @@ export function buildAxolotl(seed?: number, variant?: string): FishModel {
       const sw = new Group();
       g.add(sw);
       const leaf = new Mesh(leafGeometry(len, 0.032, 0.006, L.gill, L.gillTip), gillMat);
-      leaf.frustumCulled = false;
       sw.add(leaf);
       body.add(g);
       gills.push({ sw, s, k });
@@ -338,14 +357,20 @@ export function buildAxolotl(seed?: number, variant?: string): FishModel {
     const amp = 0.035 + 0.075 * swim + 0.02 * Math.min(1, sp);
 
     // bend the tail: shift each vertex sideways by the wave and turn its normal to match the slope
-    const p = tPos.array as Float32Array, n = tNor.array as Float32Array;
-    for (let i = 0; i < p.length; i += 3) {
-      const z = restPos[i + 2];
-      if (z >= TAIL_Z0) continue;
-      const off = wave(z, amp);
+    for (let r = 0; r < ringZ.length; r++) {
+      const z = ringZ[r];
       const slope = (wave(z + 0.004, amp) - wave(z - 0.004, amp)) / 0.008;
-      const c = 1 / Math.sqrt(1 + slope * slope), s = slope * c; // cos / sin of the bend angle
-      p[i] = restPos[i] + off;
+      const c = 1 / Math.sqrt(1 + slope * slope); // cos / sin of the bend angle
+      ringOff[r] = wave(z, amp);
+      ringCos[r] = c;
+      ringSin[r] = slope * c;
+    }
+    const p = tPos.array as Float32Array, n = tNor.array as Float32Array;
+    for (let v = 0, i = 0; v < ringOf.length; v++, i += 3) {
+      const r = ringOf[v];
+      if (r < 0) continue; // ahead of the tail: never moves
+      const c = ringCos[r], s = ringSin[r];
+      p[i] = restPos[i] + ringOff[r];
       const nx = restNor[i], nz = restNor[i + 2];
       n[i] = nx * c + nz * s;
       n[i + 2] = -nx * s + nz * c;

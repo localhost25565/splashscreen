@@ -164,10 +164,9 @@ export function buildMuskTurtle(seed?: number): FishModel {
   const root = new Group();
   const body = new Group();
   root.add(body);
+  // every part is rigid on its pivot, so normal frustum culling is safe
   const put = (parts: BufferGeometry[], parent: Group) => {
-    const m = new Mesh(combine(parts), mat);
-    m.frustumCulled = false;
-    parent.add(m);
+    parent.add(new Mesh(combine(parts), mat));
   };
   /** mottled dark skin for blobs and legs */
   const skin = (x: number, y: number, z: number, o: Color) => {

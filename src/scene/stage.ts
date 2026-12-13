@@ -70,7 +70,7 @@ export interface Stage {
   setRoomTime(hour: number, night: number, lights: number, time: number): void;
   /** move the lamp's vertex (Lv 2 Position, -1..1 each way) and set the cone's width (0..1); the spotlight and the light shafts both follow */
   setBeamSpot(sx: number, sz: number, width: number): void;
-  /** real shadows from the Tank Light, only while it shines (Low graphics: a smaller map, refreshed less often) */
+  /** real shadows from the Tank Light, only while it shines (Low graphics: a smaller map, refreshed a third as often; High: every frame, up to ~60 a second) */
   setShadows(on: boolean): void;
   /** show or hide the lid (the hood and its strip) */
   setLid(on: boolean): void;
@@ -173,7 +173,7 @@ export function createStage(container: HTMLElement): Stage {
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = PCFShadowMap;
   beam.castShadow = true;
-  let lowShadows = false, shadowTick = 0;
+  let lowShadows = false, shadowTick = 0, lastShadow = -1e9;
   beam.shadow.autoUpdate = false;
   beam.shadow.mapSize.set(1024, 1024);
   beam.shadow.camera.near = 0.4;
@@ -190,6 +190,7 @@ export function createStage(container: HTMLElement): Stage {
       beam.shadow.mapSize.set(size, size);
       beam.shadow.map?.dispose();
       beam.shadow.map = null;
+      beam.shadow.needsUpdate = true; // redraw the new map on the next frame, whatever the refresh rate
     }
     beam.shadow.radius = lowShadows ? 2 : 5;
   });
@@ -676,10 +677,19 @@ void main() {
       beam.shadow.needsUpdate = true;
     },
     setShadows(on) {
+      beam.shadow.autoUpdate = false;
+      if (!on) return;
       if (lowShadows) {
-        beam.shadow.autoUpdate = false;
-        if (on && ++shadowTick % 3 === 0) beam.shadow.needsUpdate = true;
-      } else beam.shadow.autoUpdate = on;
+        if (++shadowTick % 3 === 0) beam.shadow.needsUpdate = true;
+        return;
+      }
+      // High: every frame, but no more than about 60 a second. On a 120 or 144 Hz screen every pet would otherwise be
+      // drawn into the map twice as often, for a soft shadow on the gravel that can't look any different
+      const now = performance.now();
+      if (now - lastShadow >= 1000 / 72) {
+        lastShadow = now;
+        beam.shadow.needsUpdate = true;
+      }
     },
     setLid(on) {
       t.hood.visible = on;

@@ -41,6 +41,19 @@ export function merge(list: BufferGeometry[]) {
 }
 
 /**
+ * Let a mesh whose vertices move after it is built (a swim wave or joints in the shader, a bent tail) keep its frustum
+ * culling: grow the bounding sphere once, from the rest shape, to cover the movement (`scale` times the radius, plus
+ * `extra`). Too big only costs a draw now and then; too small would make a pet blink out at the edge of the screen.
+ * Safe to call again on a shared geometry: it grows it only the first time.
+ */
+export function padBounds(g: BufferGeometry, scale: number, extra = 0) {
+  if (g.userData.padded) return;
+  g.computeBoundingSphere();
+  g.boundingSphere!.radius = g.boundingSphere!.radius * scale + extra;
+  g.userData.padded = true;
+}
+
+/**
  * A bar along x (length `len`, height `h`, depth `d`) with every edge and corner rounded to radius `r`, smooth-shaded.
  * Like a rounded box, but cut into rings about `step` apart along its length, so colours painted along it (a rainbow
  * strip) stay smooth. `arc` steps round each rounded edge. Centred on the origin; indexed, with its own normals.

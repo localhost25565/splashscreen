@@ -7,7 +7,7 @@
 // kick-and-glide cycle (see `animate`), so it moves like a frog and not like a fish.
 import { BufferGeometry, Group, MathUtils, Mesh, MeshStandardMaterial, Object3D } from "three";
 import { BASE_FISH_SCALE, SPECIES, sizeFromSeed } from "../../../config";
-import { blob, hash3, limb, tube, type V3 } from "../../critters/kit";
+import { blob, combine, hash3, limb, tube, type V3 } from "../../critters/kit";
 import { Color } from "three";
 import { paint } from "../../geo";
 import type { FishModel } from "..";
@@ -80,13 +80,10 @@ const P: Profile = {
 };
 const HALF = P.len / 2;
 
-const flat = (g: BufferGeometry) => (g.index ? g.toNonIndexed() : g);
+// The pieces that move together (one pivot, one material) are merged into a single mesh: one draw call (and one
+// shadow draw) per pivot rather than one per blob and toe. Every part is rigid, so normal frustum culling is safe.
 const mesh = (g: BufferGeometry[], mat: MeshStandardMaterial, parent: Object3D) => {
-  for (const x of g) {
-    const m = new Mesh(flat(x), mat);
-    m.frustumCulled = false;
-    parent.add(m);
-  }
+  parent.add(new Mesh(combine(g), mat));
 };
 
 /** a pose, 0..1 of how folded the hind legs are; p in 0..1 is the kick cycle, p < 0 is resting (treading water) */
@@ -154,15 +151,16 @@ export function buildDwarfFrog(seed?: number, variant?: string): FishModel {
     },
     true,
   );
-  mesh([torso], mat, body);
+  const head: BufferGeometry[] = [torso];
 
   // ---- tiny eyes perched on top of the head, looking up and out
   for (const s of [1, -1] as const) {
     const eyeAt: V3 = [s * 0.05, 0.045, 0.27];
-    mesh([blob(eyeAt, [0.03, 0.026, 0.03], pal.eye, [0, 0, 0], [9, 7]), blob([s * 0.05, 0.062, 0.275], [0.012, 0.01, 0.012], 0xf2efe0, [0, 0, 0], [6, 5])], mat, body);
+    head.push(blob(eyeAt, [0.03, 0.026, 0.03], pal.eye, [0, 0, 0], [9, 7]), blob([s * 0.05, 0.062, 0.275], [0.012, 0.01, 0.012], 0xf2efe0, [0, 0, 0], [6, 5]));
     // a little nostril bump on the snout
-    mesh([blob([s * 0.012, 0.02, 0.395], [0.007, 0.007, 0.007], pal.spot, [0, 0, 0], [5, 4])], mat, body);
+    head.push(blob([s * 0.012, 0.02, 0.395], [0.007, 0.007, 0.007], pal.spot, [0, 0, 0], [5, 4]));
   }
+  mesh(head, mat, body); // the rigid trunk, eyes and nostrils: one mesh
 
   // ---- hind legs: hip → thigh → knee → shin → webbed foot, each its own pivot
   const legs: { hip: Group; knee: Group; ankle: Group; s: 1 | -1 }[] = [];

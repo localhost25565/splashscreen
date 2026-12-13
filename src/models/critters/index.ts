@@ -6,6 +6,7 @@ import type { FishModel } from "../fish";
 import { buildCrab, buildCrayfish } from "./crab";
 import { buildShrimp } from "./shrimp";
 import { buildSnail } from "./snail";
+import { padBounds } from "../geo";
 
 /** geometry pieces a builder returns (all in the animal's frame: +Z forward, origin on the ground) */
 export interface CritterParts {
@@ -65,6 +66,8 @@ export function buildCritter(species: SpeciesId, variant?: string): FishModel {
   // animated pieces swing around their own pivot
   if (!c.ready) {
     p.head?.translate(-hip.x, -hip.y, -hip.z);
+    // legs, feelers and claws swing in the shader (jointShader): grow the bounds to cover them, so critters can be culled
+    for (const g of [p.body, p.foot, p.head]) if (g) padBounds(g, 1.5);
     c.ready = true;
   }
   const uJ = { uWalk: { value: Math.random() * 10 }, uMove: { value: 0 }, uSwim: { value: 0 }, uT: { value: Math.random() * 10 }, uClaw: { value: new Vector4(...(p.claw ?? [0, 0, 0, 0])) } };
@@ -76,7 +79,6 @@ export function buildCritter(species: SpeciesId, variant?: string): FishModel {
   const uniforms = { uPhase: { value: 0 }, uAmp: { value: 0 }, uPec: { value: 0 }, uZ0: { value: 0 }, uZ1: { value: 0 }, uK: { value: 3.6 }, uEA: { value: 0.2 }, uWave: { value: 1 }, uBend: { value: 0 }, uClamp: { value: 0 }, uFlare: { value: 0 } };
   const mesh = (g: BufferGeometry, parent: Object3D, at?: Vector3 | [number, number, number]) => {
     const m = new Mesh(g, material);
-    m.frustumCulled = false;
     if (at) m.position.set(...(at instanceof Vector3 ? at.toArray() : at));
     parent.add(m);
     return m;

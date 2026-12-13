@@ -5,7 +5,7 @@
 import { Box3, BufferAttribute, BufferGeometry, Color, Float32BufferAttribute, Group, MathUtils, Mesh, MeshStandardMaterial, Object3D, TorusGeometry, Vector3 } from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { BASE_FISH_SCALE, SPECIES, normalizeVariant, sizeFromSeed, type SpeciesId } from "../../config";
-import { paint } from "../geo";
+import { padBounds, paint } from "../geo";
 import { betta, bettaDesign } from "./designs/betta";
 import { fancyGoldfish } from "./designs/fancyGoldfish";
 import { bodyGeometry, eye, fin, pectoral, sample, type FinKit, type FinShade, type FishDesign, type P2 } from "./kit";
@@ -269,7 +269,8 @@ function buildGeometry(d: FishDesign): Built {
   const dz = -(geo.boundingBox!.max.z + geo.boundingBox!.min.z) / 2;
   geo.translate(0, 0, dz);
   geo.computeBoundingBox();
-  geo.computeBoundingSphere();
+  // the swim wave, turns and fin flares move vertices beyond the rest shape: room for them, so fish can be culled
+  padBounds(geo, 1.75);
   const alpha = geo.getAttribute("aAlpha");
   // fin rims fade with a dither inside the opaque pass, so no fish needs sorting
   const seeThrough = alpha.count > 0;
@@ -320,9 +321,8 @@ export function buildFish(species: SpeciesId, variant?: string, seed?: number): 
   const material = swimMaterial(uniforms, b.seeThrough, d.glow ?? 0, d.shine ?? 0);
   b.refs++;
   const root = new Group();
+  // frustum-culled like everything else: its bounds were grown to cover the swim wave (buildGeometry)
   const body = new Mesh(b.geo, material);
-  // the wave displaces vertices a little beyond the static bounds
-  body.frustumCulled = false;
   root.add(body);
   const s = SPECIES[species].size * BASE_FISH_SCALE * sizeFromSeed(seed ?? 0);
   root.scale.setScalar(s);
