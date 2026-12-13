@@ -190,13 +190,13 @@ the pom pom crab waves its pom-poms high and often, the panther crab and the cra
   floating dead fish, so algae spreads on the glass. Several dead shrimp stack. A dead shrimp in an older save
   is removed on load.
 - **Crabs and crayfish hunt:** the crabs and the dwarf crayfish are `kind: "shrimp"` pets with a `predator` entry in their data.
-  About every so often (`tryPredation` in `main.ts`) each healthy, grown one that isn't full may go hunting, with its own
+  About every so often (`tryPredation` in `game/tankLife.ts`) each healthy, grown one that isn't full may go hunting, with its own
   `chance` per check (pom pom 25%, crayfish 20%, panther 50%). What it may catch depends on the species: the **pom pom crab**
   takes growing fry and baby or tiny shrimp; the **panther crab** takes snails (leaving their empty shell), any shrimp and slow or
   bottom-dwelling fish; the **dwarf crayfish** only grabs baby shrimp and *nips* slow long-finned fish (−15 health, −20 happiness, never fatal).
   A catch fills the hunter's hunger by 30 and shows a toast. Other crabs and crayfish are never prey, and the panther crab is a rare store delivery (70% chance).
 - **Mixed-tank rules:** which species bully or hunt which lives in one table, `config/species/interactions.ts`. Every pet's
-  stress comes from it (`mixedTank`, applied for all species in `speciesNeeds` in `main.ts`), so the info card says why a
+  stress comes from it (`mixedTank`, applied for all species in `speciesNeeds` in `game/tankLife.ts`), so the info card says why a
   pet is unhappy. The rules: a **betta** stresses every other fish (guppies most) and small shrimp; **tiger barbs** stress
   slow and long-finned fish (axolotl, turtle, betta, guppy, goldfish, dwarf frog most; a gang under five is nastier); **goldfish,
   axolotl and musk turtle** make small shrimp nervous, and the turtle small snails; **angelfish** worry tiny fish (not bettas)

@@ -56,7 +56,7 @@ invertebrates beside Invertebrates, and the rarer ones (those with a `rare` deli
 | Red Lionfish | Medium / Large | Drifts with its fans spread and swallows any fish under about half its length, and shrimp. Wants rock to hang under. Eats pellets. |
 
 **Cleaners** (`cleaner: true`): any fish close to a cleaner shrimp or a cleaner wrasse slowly gains health and
-happiness while it's there (`cleanStations` in `main.ts`).
+happiness while it's there (`cleanStations` in `game/tankLife.ts`).
 
 ## Reef supplies
 

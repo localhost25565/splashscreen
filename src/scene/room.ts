@@ -42,7 +42,7 @@ export interface Room {
 const decorMat = tankDecorMat.clone();
 export const roomLitMat = decorMat;
 // The room is outside the water: the scene's water fog stops at the glass. Seen from inside the tank (the fish's-eye
-// view) the whole room takes one even tint instead (see main.ts), shared by every room material through this color
+// view) the whole room takes one even tint instead (see scene/waterLook.ts), shared by every room material through this color
 decorMat.fog = false;
 export const roomTint = new Color(1, 1, 1);
 

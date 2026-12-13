@@ -135,22 +135,23 @@ server.ts         static server for ./dist (bun run preview)
 server/           multiplayer server: names, tank copies, gifts and trades (Bun + Postgres)
 scripts/          production build (PWA manifest, icons, service worker) and the icon generator
 src/
-  main.ts         bootstrap, main loop, input, economy, check-ins
+  main.ts         bootstrap: builds the scene, tank and UI, wires them together, runs the main loop
+  game/           the rules: the tank on screen, pet life (needs, babies, hunts), check-ins, the feeder, escaped snails
   config/         tank sizes, one data file per species (stats, looks, needs), store, shop catalog, payouts
   save.ts         localStorage saves
   audio.ts        music and sound effects, generated in code
-  graphics.ts     Auto / Low / High quality and adaptive resolution
+  graphics.ts     Auto / Low / High quality
   haptics.ts      vibration feedback on supported phones
   prefs.ts        reduce motion and left-handed 3D layout settings
   styles.css      HUD and panel styles
-  scene/          renderer and tank, bedroom and its furniture, backdrops and substrates, light shafts and other effects, shared materials
+  scene/          renderer and tank, bedroom and its furniture, backdrops and substrates, water look, light shafts and other effects, adaptive resolution
   controls/       2D / 3D camera rig and player swim controller
   entities/pets/  the pet classes: Pet → Fish / Critter (Shrimp, Snail) → species with their own habits
   systems/        water simulation, day/night, food and bubbles, surface ripples, cleaning, snail shells, placed items
   models/         procedural fish (designs and rigs), shrimp and snails, plants, decor and gear
   store/          the Pet Store and its random stock
   net/            multiplayer: server calls, check-ins, gifts and trades, cloud save sync
-  ui/             HUD, panels, SVG icons, 3D controls, thumbnails, loader, Friends sheet
+  ui/             HUD, panels, toolbar, tank input, wallpaper mode, SVG icons, 3D controls, thumbnails, loader, Friends sheet
 ```
 
 The full file-by-file layout and how to add a species or shop item are in the [wiki](wiki/code-layout.md).
@@ -162,7 +163,7 @@ The full file-by-file layout and how to add a species or shop item are in the [w
 - **Low**: light and smooth. Soft grounding shadows under pets, a gentle vignette, resolution capped at 1.25×, half-rate water ripples.
 - **High**: everything in Low plus slow light shafts from the lid when the Tank Light is bought and on (dimmer at night and in dirty water), drifting motes, a finer second caustic layer on the gravel, rim-lit fish, a warm top glow and up to full device resolution.
 
-The adaptive resolution still lowers the pixel ratio if the frame rate dips, on either setting. All effects are generated in code (`src/graphics.ts`, `src/scene/fx.ts`).
+The adaptive resolution still lowers the pixel ratio if the frame rate dips, on either setting. All effects are generated in code (`src/graphics.ts`, `src/scene/fx.ts`, `src/scene/adaptiveResolution.ts`).
 
 ### Auto graphics & haptics
 
