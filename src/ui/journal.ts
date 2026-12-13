@@ -310,35 +310,60 @@ export class Journal {
   private looks(page: HTMLElement, id: SpeciesId, looks: string[], pick: string | undefined, gen: number) {
     const jobs: (() => void)[] = [];
     const list = lookList(id);
-    const card = section("sparkle", "Looks");
-    const note = document.createElement("p");
-    note.className = "pp-needs";
-    note.textContent = looks.length
-      ? "Tap a look to see it. Looks still missing come in at the Pet Store now and then, or are bred in your tanks."
-      : "None found yet. Get one from the Pet Store, or from a friend.";
-    card.appendChild(note);
-    const grid = document.createElement("div");
-    grid.className = "jr-looks";
-    // a short list: every look, found or not; looks built from parts: the ones found
-    for (const v of list ?? looks) {
-      const has = looks.includes(v);
-      const tile = document.createElement("button");
-      tile.className = "jr-look" + (has ? "" : " missing") + (v === pick ? " on" : "");
-      tile.innerHTML = `<img alt=""><span></span>`;
-      tile.querySelector("span")!.textContent = has ? variantName(id, v) : "?";
-      const img = tile.querySelector("img")!;
+    const tile = (v: string, has: boolean) => {
+      const t = document.createElement("button");
+      t.className = "jr-look" + (has ? "" : " missing") + (v === pick ? " on" : "");
+      t.innerHTML = `<img alt=""><span></span>`;
+      t.querySelector("span")!.textContent = has ? variantName(id, v) : "?";
+      const img = t.querySelector("img")!;
       jobs.push(() => (img.src = has ? fishThumb(this.host.renderer, id, v) : silhouetteThumb(this.host.renderer, id, v)));
       if (has) {
-        tile.addEventListener("click", () => {
+        t.setAttribute("aria-pressed", String(v === pick));
+        t.addEventListener("click", () => {
           sound.click();
           this.pick = v;
           this.render();
         });
-      } else tile.disabled = true;
-      grid.appendChild(tile);
+      } else {
+        t.disabled = true;
+        t.setAttribute("aria-label", "Not found yet");
+      }
+      return t;
+    };
+    const grid = (vs: string[], has: boolean) => {
+      const g = document.createElement("div");
+      g.className = "jr-looks";
+      for (const v of vs) g.appendChild(tile(v, has));
+      return g;
+    };
+
+    // the looks you have found, in the order you found them (tap one to show it big at the top)
+    const mine = section("check", `Found · ${looks.length}${list ? ` / ${list.length}` : ""}`);
+    if (looks.length) {
+      const note = document.createElement("p");
+      note.className = "pp-needs";
+      note.textContent = "Every look you've had, bought, bred or gifted. Tap one to see it up top.";
+      mine.appendChild(note);
+      mine.appendChild(grid(looks, true));
+    } else {
+      const note = document.createElement("p");
+      note.className = "pp-needs";
+      note.textContent = "None found yet. Get one from the Pet Store, or from a friend.";
+      mine.appendChild(note);
     }
-    if (grid.children.length) card.appendChild(grid);
-    page.appendChild(card);
+    page.appendChild(mine);
+
+    // a short list: the looks still missing, as silhouettes
+    const left = list?.filter((v) => !looks.includes(v)) ?? [];
+    if (left.length) {
+      const c = section("sparkle", `Still to find · ${left.length}`);
+      const note = document.createElement("p");
+      note.className = "pp-needs";
+      note.textContent = "These come in at the Pet Store now and then, or are bred in your tanks.";
+      c.appendChild(note);
+      c.appendChild(grid(left, false));
+      page.appendChild(c);
+    }
 
     // looks built from parts: how many of each part's options have turned up
     if (!list) {
