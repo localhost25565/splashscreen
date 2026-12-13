@@ -359,7 +359,7 @@ const panels: Panels = new Panels({
     if (TANK_UPGRADES[id]) rebuildActiveTank();
     return null;
   },
-  fishList: () => fish.map((f) => ({ id: f.id, name: f.name, species: f.def.id, variant: f.variant, seed: f.seed, hunger: f.hunger, happiness: f.happiness, sick: f.sick, treated: f.treated > 0, treatLeft: f.treated, health: f.health, note: f.note, grow: f.grow })),
+  fishList: () => fish.map((f) => ({ id: f.id, name: f.name, species: f.def.id, variant: f.variant, seed: f.seed, hunger: f.hunger, happiness: f.happiness, sick: f.sick, treated: f.treated > 0, treatLeft: f.treated, health: f.health, note: f.note, grow: f.grow, expecting: !!f.brood })),
   buyMedicine() {
     // through the Pet Store's door, so its opening hours still apply
     openStore();

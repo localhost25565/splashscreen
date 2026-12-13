@@ -6,9 +6,11 @@
 
 Ideas, in rough order. Nothing here is built yet unless marked.
 
-### Breeding system (planned, fish only)
+### Breeding system (fish: guppies built, the rest planned)
 
-Shrimp and snails already breed (see [Shrimp & snails](pets.md#shrimp--snails)). This plan is for fish.
+Shrimp and snails already breed (see [Shrimp & snails](pets.md#shrimp--snails)). This plan is for fish. **Guppies are
+built** (see [Guppy breeding](pets.md#guppy-breeding)): sex, courtship, pregnancy, live fry, growth and mixed looks.
+Next: egg scatterers (eggs on plants, eaten without cover), then bettas' bubble nests and cave spawners.
 
 The plan builds on pieces that already exist: the chase system, the betta bubble nest, per-fish seeds, species needs
 and the pet store's price tiers.
@@ -31,8 +33,9 @@ and the pet store's price tiers.
 5. **Cost and balance.** Fry count toward population, so a tank can get overcrowded. Extras can be rehomed for
    money, with a small payout for good-looking fish.
 
-**First step:** a spike on guppies, since they're live-bearing and simple. That proves out `sex`, growth and fry
-before bettas are tackled.
+**First step (done):** guppies, since they're live-bearing and simple. Their sex lives in the look (`-f` on a
+female's variant), so the store, thumbnails, Collection and visits all show it without a new field; `brood` in
+`FishSave` holds a pregnancy, and `LookCodec.cross` mixes the parents' looks.
 
 ### Other ideas
 

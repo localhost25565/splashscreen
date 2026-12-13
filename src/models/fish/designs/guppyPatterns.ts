@@ -198,3 +198,38 @@ export function guppyPaint(look: GuppyLook, seed = 0): GuppyPaint {
       return solid(def);
   }
 }
+
+// Females: olive-gray on the back, silvery flanks, a pale belly; their line's color and pattern only faintly on the body,
+// a little more on the short tail, which is half clear.
+const F_BACK = new Color(0x979678);
+const F_FLANK = new Color(0xcdcfc2);
+const F_BELLY = new Color(0xe9e8de);
+const F_FIN = new Color(0xc9c6b2);
+const line = new Color();
+
+export function femaleGuppyPaint(look: GuppyLook, seed = 0): GuppyPaint {
+  const male = guppyPaint({ ...look, sex: "m" }, seed);
+  const fin: FinShade = (y, z, u, ang, o) => {
+    male.fin(y, z, u, ang, line);
+    o.copy(F_FIN).lerp(line, 0.35 + 0.3 * u);
+    // faint rays
+    o.lerp(tmp.copy(o).offsetHSL(0, 0, -0.06), rays(u, ang) * 0.3);
+    return 0.55 + 0.35 * (1 - u);
+  };
+  fin.rings = male.fin.rings;
+  return {
+    main: tmp.setHex(0xc9c6b2).lerp(line.setHex(male.main), 0.3).getHex(),
+    pec: [0xe2e3da, 0xd4d6c8],
+    body(sp, o) {
+      const vy = sp.vy;
+      o.copy(F_FLANK);
+      if (vy > 0) o.lerp(F_BACK, ss(vy, 0.15, 0.95));
+      else o.lerp(F_BELLY, ss(-vy, 0.2, 0.85));
+      male.body(sp, line);
+      o.lerp(line, 0.16);
+      // the tail's color creeps a little up the peduncle
+      if (sp.t < 0.18) o.lerp(line.setHex(male.main), (0.18 - sp.t) * 1.2);
+    },
+    fin,
+  };
+}

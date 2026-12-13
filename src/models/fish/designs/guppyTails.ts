@@ -74,4 +74,11 @@ const lyre: FinSet = (k, shade, segs) => {
   return [t, ...dorsalAnal(k, shade, 1.2)];
 };
 
+/** a female's tail, whatever her line: short and rounded, with small dorsal and anal fins */
+export const femaleFins: FinSet = (k, shade, segs) => {
+  const { tz, tail } = k;
+  const t = tail(mirror([0.05, tz - 0.01], [-0.05, tz - 0.01], [[0.13, -0.6], [0.2, -0.7], [0.21, -0.8], [0.15, -0.88]], [[0, -0.91]]), 0, 0, shade, segs);
+  return [t, ...dorsalAnal(k, shade, 0.65)];
+};
+
 export const GUPPY_FINS: Record<GuppyTail, FinSet> = { delta, fan, veil, doublesword, round, lyre };

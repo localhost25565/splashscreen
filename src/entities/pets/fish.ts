@@ -359,7 +359,7 @@ export class Fish extends Pet {
   }
 
   /** fins spread while chasing: fully in a fight, partly in a game of tag */
-  protected override get excitement() {
+  protected override get excitement(): number {
     return this.chaseT > 0 ? (this.chaseHostile ? 1 : 0.7) : 0;
   }
 

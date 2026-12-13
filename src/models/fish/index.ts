@@ -339,6 +339,11 @@ export function buildFish(species: SpeciesId, variant?: string, seed?: number): 
     uClamp: { value: 0 },
     uFlare: { value: 0 },
     uGill: { value: 0 },
+    // the belly sits a little behind the middle (t 0.42 of the way from tail to nose)
+    uGravid: { value: 0 },
+    uBellyZ: { value: b.nose - 0.58 * d.profile.len },
+    uBellyL: { value: d.profile.len },
+    uFry: { value: 0 },
   };
   const material = swimMaterial(uniforms, b.seeThrough, d.glow ?? 0, d.shine ?? 0);
   b.refs++;

@@ -3,11 +3,11 @@
 // Adding a pet: write its data file (fish/, shrimp/, snails/, crabs/ or marine/), add its id to SpeciesId in types.ts and list it
 // below. TypeScript then points at what else is missing (a model in src/models, and, if it behaves differently
 // from its kind, a class in src/entities/pets/species). See "Adding a new pet" in wiki.md.
-import type { LookCodec, SpeciesDef, SpeciesId } from "./types";
+import type { LookCodec, Sex, SpeciesDef, SpeciesId } from "./types";
 import type { TankSize } from "#config/tank";
 import type { WaterKind } from "#config/water";
 import { BETTA_BANDS, BETTA_PATTERNS, BETTA_TAILS, bettaVariant, colorsFor, parseBetta, type BettaLook } from "./fish/betta";
-import { GUPPY_COLORS, GUPPY_PATTERNS, GUPPY_TAILS, guppyVariant, parseGuppy, type GuppyLook } from "./fish/guppy";
+import { GUPPY_COLORS, GUPPY_PATTERNS, GUPPY_SEXES, GUPPY_TAILS, guppyVariant, parseGuppy, type GuppyLook } from "./fish/guppy";
 import { CRAYFISH_COLORS, CRAYFISH_PATTERNS } from "./crabs/crayfish";
 import { pickWeighted } from "./util";
 export { mixedTank, stressFrom } from "./interactions";
@@ -108,6 +108,18 @@ export const lookFacts = (species: SpeciesId, variant: string) => LOOKS[species]
 /** A random look for a store pet (rarer looks turn up less often). */
 export const randomVariant = (species: SpeciesId) => LOOKS[species].random();
 
+/** How a pet looks while it is still young (the grown look for most species) */
+export const youngLook = (species: SpeciesId, variant: string): string => LOOKS[species].young?.(variant) ?? variant;
+
+/** how grown (Pet.grow) a pet must be to show its grown look */
+export const GROWN_LOOK = 0.7;
+
+/** A pet's sex, for species that pair up to breed (null for the rest) */
+export const sexOf = (species: SpeciesId, variant: string): Sex | null => LOOKS[species].sex?.(variant) ?? null;
+
+/** A baby's look from its parents' (the mother's own look where the species has no way to mix them) */
+export const crossLooks = (species: SpeciesId, mom: string, dad: string): string => LOOKS[species].cross?.(mom, dad) ?? normalizeVariant(species, mom);
+
 /** the water a species lives in */
 export const petWater = (species: SpeciesId): WaterKind => SPECIES[species].water ?? "fresh";
 
@@ -147,6 +159,7 @@ export function lookParts(species: SpeciesId, variant: string): LookPart[] {
   if (species === "guppy") {
     const l = parseGuppy(variant);
     return [
+      { key: "sex", label: "Sex", value: l.sex ?? "m", options: opts(GUPPY_SEXES) },
       { key: "tail", label: "Tail", value: l.tail, options: opts(GUPPY_TAILS) },
       { key: "pattern", label: "Pattern", value: l.pattern, options: opts(GUPPY_PATTERNS) },
       { key: "color", label: "Color", value: l.color, options: opts(GUPPY_COLORS) },

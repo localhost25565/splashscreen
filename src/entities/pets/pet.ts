@@ -4,8 +4,8 @@
 // Kinds of pet extend this: Fish (free swimmers, fish.ts) and Critter (crawlers on gravel and glass, critter.ts),
 // and species with their own habits extend those (species/). Always make pets with createPet() (index.ts), never
 // with `new`: it picks the right class and places the pet once every subclass field exists.
-import { Color, MathUtils, Matrix4, Quaternion, Vector3 } from "three";
-import { SPECIES, TANK, type SpeciesDef, normalizeVariant, keepInTank, pastGlass } from "#config";
+import { Color, Group, MathUtils, Matrix4, Quaternion, Vector3 } from "three";
+import { GROWN_LOOK, SPECIES, TANK, type Sex, type SpeciesDef, normalizeVariant, keepInTank, pastGlass, sexOf, youngLook } from "#config";
 import { buildFish, releaseFish, type FishModel } from "#models/fish";
 import type { FishSave } from "#save";
 import { hollowCollide, inDoorway, inRoom, type Obstacle, type PetWorld } from "./world";
@@ -30,10 +30,16 @@ export abstract class Pet {
   readonly variant: string;
   /** pattern seed: makes each koi betta one of a kind */
   readonly seed: number;
-  /** babies are small: 0.4 .. 1 of full size (shrimp & snails) */
+  /** babies are small: 0.2 .. 1 of full size (guppy fry start smallest, baby shrimp & snails at 0.4) */
   grow = 1;
   /** hatched in the player's tank, not bought */
   bred = false;
+  /** male or female, for species that pair up to breed (guppies); null for the rest */
+  readonly sex: Sex | null;
+  /** pregnant (livebearers): how far along, 0..1, and the father's look (the fry take after both) */
+  brood: { t: number; sire: string } | null = null;
+  /** the model's full-grown size, which `grow` scales down for babies */
+  private base: { scale: number; length: number; total: number; noseZ: number; radius: number; up: number; down: number };
   name: string;
   model: FishModel;
   hunger: number;
@@ -93,15 +99,20 @@ export abstract class Pet {
     this.seed = s.seed ?? s.id; // fish saved before seeds existed keep their id-based look
     this.grow = s.grow ?? 1;
     this.bred = !!s.bred;
+    this.sex = sexOf(s.species, this.variant);
+    this.brood = this.sex === "f" && s.brood && !s.dead ? { ...s.brood } : null;
     this.sick = !!s.sick && !s.dead;
     this.critical = s.health <= 0 && !s.dead ? Math.max(0, s.critical ?? 0) : 0;
-    this.model = buildFish(s.species, this.variant, this.seed);
+    this.model = buildFish(s.species, this.lookNow, this.seed);
     this.pos = this.model.root.position;
     this.pos.set(s.x, s.y, s.z);
+    const m = this.model;
+    this.base = { scale: m.root.scale.x, length: m.length, total: m.total, noseZ: m.noseZ, radius: m.radius, up: m.up, down: m.down };
   }
 
   /** Called once by createPet() after construction, when every subclass field exists. */
   init(s: FishSave) {
+    this.applyGrow();
     this.place();
     if (s.dead) this.die(true);
   }
@@ -153,9 +164,58 @@ export abstract class Pet {
     return Math.min(Math.max(TANK.margin, this.model.radius * 0.95), TANK.d / 2 - 0.25);
   }
 
+  // ------------------------------------------------------------ size
+  /** scale the model (and the sizes the swim code steers by) to `grow` */
+  protected applyGrow() {
+    const g = this.grow, b = this.base, m = this.model;
+    m.root.scale.setScalar(b.scale * g);
+    m.length = b.length * g;
+    m.total = b.total * g;
+    m.noseZ = b.noseZ * g;
+    m.radius = b.radius * g;
+    m.up = b.up * g;
+    m.down = b.down * g;
+  }
+
+  /** the look it shows at its age: young guppies all look like little females until the males color up */
+  private get lookNow() {
+    return this.grow < GROWN_LOOK ? youngLook(this.def.id, this.variant) : this.variant;
+  }
+
+  /** a baby grows a little toward full size (in the species' `breeds.grows` seconds, default three minutes) */
+  protected growUp(dt: number) {
+    if (this.grow >= 1 || this.dead) return;
+    const young = this.lookNow;
+    this.grow = Math.min(1, this.grow + dt / (this.def.breeds?.grows ?? 180));
+    if (this.lookNow !== young) this.restyle(this.lookNow);
+    this.applyGrow();
+  }
+
+  /**
+   * Swap the model for another look of the same pet (a young male growing his tail). The root stays (`pos` is its
+   * position, and the tank holds it): only the parts inside it change.
+   */
+  private restyle(variant: string) {
+    const old = this.model;
+    const m = buildFish(this.def.id, variant, this.seed);
+    const oldParts = new Group();
+    for (const k of [...old.root.children]) oldParts.add(k);
+    releaseFish({ ...old, root: oldParts });
+    for (const k of [...m.root.children]) old.root.add(k);
+    this.model = { ...m, root: old.root };
+    this.base = { ...this.base, length: m.length, total: m.total, noseZ: m.noseZ, radius: m.radius, up: m.up, down: m.down };
+  }
+
+  /** 0..1 how much of a fry it still is: see-through and colorless at first, the colors coming in as it grows */
+  get fry() {
+    return this.swims ? MathUtils.clamp((0.75 - this.grow) / 0.45, 0, 1) : 0;
+  }
+
   // ------------------------------------------------------------ events (kinds that care override these)
   /** per-frame upkeep that runs for every pet (growing up, leg animation) */
-  tick(_dt: number) {}
+  tick(dt: number) {
+    this.growUp(dt);
+  }
   /** player control for crawlers (see Critter); swimmers use CameraRig.drive */
   povCrawl(_moveY: number, _yaw: number, _pitch: number, _boost: number, _w: PetWorld) {}
   /** something happened at (x, z) on the surface (food landed) */
@@ -179,6 +239,7 @@ export abstract class Pet {
       seed: this.seed,
       ...(this.grow < 1 ? { grow: +this.grow.toFixed(2) } : {}),
       ...(this.bred ? { bred: true } : {}),
+      ...(this.brood && !this.dead ? { brood: { t: +this.brood.t.toFixed(3), sire: this.brood.sire } } : {}),
       name: this.name,
       hunger: this.hunger,
       happiness: this.happiness,
@@ -366,12 +427,16 @@ export abstract class Pet {
     u.uClamp.value += (clamp - u.uClamp.value) * Math.min(1, dt * 1.5);
     const flare = this.sick ? 0 : this.excitement;
     u.uFlare.value += (flare - u.uFlare.value) * Math.min(1, dt * 7);
+    // a pregnant livebearer rounds out as the brood grows
+    if (u.uGravid) u.uGravid.value = this.brood ? MathUtils.smoothstep(this.brood.t, 0.05, 0.95) : 0;
   }
 
   // ------------------------------------------------------------ health & death
   /** Pass away: stop moving and drift up belly-up. `instant` snaps the pose (used when loading a save). */
   die(instant = false) {
     this.dead = true;
+    this.brood = null;
+    if (this.model.uniforms.uGravid) this.model.uniforms.uGravid.value = 0;
     this.sick = false;
     this.begging = false;
     this.playerControlled = false;
@@ -417,12 +482,17 @@ export abstract class Pet {
     // asleep: colors fade to a dull, cool gray, like real fish at night
     const s = this.sleep;
     const k = 1 - 0.35 * this.stress;
+    // newborn fry: their colors haven't come in yet (grayed in the shader, uFry; a little silvery glow below)
+    const y = this.fry;
+    if (this.model.uniforms.uFry) this.model.uniforms.uFry.value = y;
     this.paleTint.setRGB(t * k * (1 - 0.42 * s), t * k * (1 - 0.38 * s), (t + (1 - t) * 0.5) * k * (1 - 0.24 * s));
     this.model.material.color.lerp(this.paleTint, 0.05);
     // ...and a faint gray glow on top washes the colors out (paler, not just darker)
     // the same gray wash, stronger, for a stressed pet
     const g = this.stress;
-    this.model.material.emissive.setRGB(0.05 * s + 0.09 * g, 0.055 * s + 0.09 * g, 0.065 * s + 0.095 * g);
+    this.model.material.emissive.setRGB(0.05 * s + 0.09 * g + 0.06 * y, 0.055 * s + 0.09 * g + 0.065 * y, 0.065 * s + 0.095 * g + 0.07 * y);
+    // ...and they are see-through, like real fry (only the eyes and gut show)
+    if (this.swims) this.model.material.opacity = 1 - 0.35 * y;
   }
 
   dispose() {

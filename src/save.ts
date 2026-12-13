@@ -12,8 +12,10 @@ export interface FishSave {
   variant: string;
   /** random pattern seed (koi patches). Older saves don't have one and fall back to the id. */
   seed?: number;
-  /** babies: 0.4..1 of full size (missing = grown up) */
+  /** babies: 0.2..1 of full size (missing = grown up; livebearer fry start smallest) */
   grow?: number;
+  /** a pregnant livebearer (guppy): `t` 0..1 of the way to the fry, `sire` the father's look */
+  brood?: { t: number; sire: string };
   /** hatched in the player's tank rather than bought: rehoming it pays a much smaller gift */
   bred?: boolean;
   name: string;
@@ -388,7 +390,8 @@ export function cleanFish(f: unknown): FishSave | null {
     z: num(f.z, 0, -50, 50),
   };
   if (typeof f.seed === "number" && Number.isFinite(f.seed)) out.seed = f.seed;
-  if (typeof f.grow === "number" && Number.isFinite(f.grow)) out.grow = num(f.grow, 1, 0.4, 1);
+  if (typeof f.grow === "number" && Number.isFinite(f.grow)) out.grow = num(f.grow, 1, 0.2, 1);
+  if (isObj(f.brood) && typeof f.brood.sire === "string") out.brood = { t: num(f.brood.t, 0, 0, 1), sire: normalizeVariant(species, f.brood.sire) };
   if (f.bred === true) out.bred = true;
   if (f.sick === true) out.sick = true;
   if (f.dead === true) out.dead = true;

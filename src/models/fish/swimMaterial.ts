@@ -26,6 +26,13 @@ export interface FishUniforms {
   uFlare: { value: number };
   /** 0..1 gill covers erected (bettas have the geometry for it) */
   uGill?: { value: number };
+  /** 0..1 how far along a pregnant livebearer is: her belly swells and the gravid spot darkens behind it */
+  uGravid?: { value: number };
+  /** where the belly is along the body (model z) and the body's length, for the swell */
+  uBellyZ?: { value: number };
+  uBellyL?: { value: number };
+  /** 0..1 a newborn fry: its colors haven't come in yet (clear and silvery gray) */
+  uFry?: { value: number };
 }
 
 /** shared by every fish: how brightly the Tank Light shines (0..1), how strongly it shines blue (0..1: moonlight or
@@ -127,6 +134,7 @@ export function swimMaterial(u: FishUniforms, _seeThrough = false, glow = 0, shi
         `#include <common>
         uniform float uPhase; uniform float uAmp; uniform float uPec; uniform float uZ0; uniform float uZ1;
         uniform float uK; uniform float uEA; uniform float uWave; uniform float uBend; uniform float uHead; uniform float uClamp; uniform float uFlare; uniform float uGill;
+        uniform float uGravid; uniform float uBellyZ; uniform float uBellyL; uniform float uFry;
         attribute vec3 aGill;
         attribute float aPec; attribute float aFin; attribute float aAlpha; attribute float aMem; attribute float aFold;
         varying vec3 vObj; varying float vAlpha; varying float vMem; varying vec3 vAxisV; varying vec3 vDirV;
@@ -136,6 +144,20 @@ export function swimMaterial(u: FishUniforms, _seeThrough = false, glow = 0, shi
         "#include <begin_vertex>",
         `#include <begin_vertex>
         vAlpha = aAlpha; vMem = aMem; vObj = position;
+        // fry: colorless at first (gray, a touch silvery), the colors coming in as it grows; the eyes stay dark
+        if (uFry > 0.0) vColor.rgb = mix(vColor.rgb, vec3(dot(vColor.rgb, vec3(0.3, 0.59, 0.11))) * vec3(0.94, 0.98, 1.0) * 0.85 + 0.12, uFry * 0.9 * step(0.12, dot(vColor.rgb, vec3(0.33))));
+        // pregnant: the belly rounds out downward and sideways, most just in front of the anal fin (the fins
+        // there move with it, so nothing comes apart)
+        if (uGravid > 0.0) {
+          float bl = max(uBellyL, 0.001);
+          float bump = exp(-pow((position.z - uBellyZ) / (0.2 * bl), 2.0)) * uGravid;
+          float low = smoothstep(0.02 * bl, -0.12 * bl, position.y);
+          transformed.y -= bump * low * 0.07 * bl;
+          transformed.x *= 1.0 + bump * (0.1 + 0.2 * low);
+          // the gravid spot: a dark patch low on the flank behind the swelling, darker as the fry grow inside
+          float spot = exp(-pow((position.z - uBellyZ + 0.12 * bl) / (0.07 * bl), 2.0)) * smoothstep(-0.01 * bl, -0.07 * bl, position.y) * (1.0 - aMem);
+          vColor.rgb *= 1.0 - spot * (0.15 + 0.55 * uGravid);
+        }
         // mood: aFold is how far a fin vertex stands above (+) or below (-) the body, so fins fold down or spread
         transformed.y += aFold * (0.55 * uFlare - 0.7 * uClamp);
         transformed += aGill * uGill;

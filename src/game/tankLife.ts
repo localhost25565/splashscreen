@@ -1,7 +1,7 @@
 // Life in the tank, tick by tick: what each pet sees of the tank (PetWorld), its needs, eating, health, sickness and
 // dying of neglect; babies, assassin snails, predators and cleaners; and duckweed spreading over the surface.
 import { MathUtils, Vector3, type Camera } from "three";
-import { HUNGER_PACE, PAY, SG_RANGE, SPECIES, TANK, WATER_NAMES, catalogById, maxItems, maxPets, mixedTank, petHappyTank, randomSeed, sgText, sizeFromSeed, tankOrBigger, tankSize, tankSteps, type FoodType, type SpeciesId, type WaterKind } from "#config";
+import { HUNGER_PACE, PAY, SG_RANGE, SPECIES, TANK, WATER_NAMES, catalogById, crossLooks, maxItems, maxPets, mixedTank, petHappyTank, randomSeed, sgText, sizeFromSeed, tankOrBigger, tankSize, tankSteps, type FoodType, type SpeciesId, type WaterKind } from "#config";
 import type { Pet, PetWorld } from "#entities/pets";
 import { sound } from "#audio";
 import type { CameraRig } from "#controls/player";
@@ -28,6 +28,8 @@ export interface TankLifeHost {
 
 /** seconds between tries at a baby, and at a hunt (assassin snails, crabs and other predators) */
 const BREED_EVERY = 25, HUNT_EVERY = 40;
+/** seconds a livebearer mother rests after a brood before she can carry another */
+const MOTHER_REST = 150;
 /** cleanliness below which the water itself wears pets down */
 const FILTHY = 25;
 
@@ -38,6 +40,10 @@ export class TankLife {
   private readonly hungerHinted = new Set<number>();
   /** species whose first baby has been explained already */
   private readonly hinted = new Set<SpeciesId>();
+  /** other one-time explanations already given ("guppy:mated") */
+  private readonly hintedLines = new Set<string>();
+  /** livebearer mothers resting after a brood: pet id → seconds left before she can carry another */
+  private readonly resting = new Map<number, number>();
   private readonly schoolSum = new Map<SpeciesId, { x: number; y: number; z: number; n: number }>();
   private breedTimer = BREED_EVERY;
   private huntTimer = HUNT_EVERY;
@@ -153,6 +159,7 @@ export class TankLife {
     this.updatePets(dt);
     this.separatePets();
     if (live) this.cleanStations(dt);
+    if (live) this.carryBroods(dt);
     if (live) this.breedTimer -= dt;
     if (live) this.huntTimer -= dt;
     if (this.breedTimer <= 0) {
@@ -421,25 +428,30 @@ export class TankLife {
   // Pest snails (ramshorn, trumpet, pond) boom in a dirty or overfed tank; cherry shrimp breed when
   // the tank is clean and everyone is happy; assassin snails keep the pest snails in check.
 
-  private addBaby(parent: Pet) {
+  /** A newborn next to its mother (or its one parent): a baby of `variant`, `grow` of full size. */
+  private newborn(parent: Pet, variant: string, grow: number) {
     const { state, fish } = this.tank;
     const s: FishSave = {
       id: state.nextId++,
       species: parent.def.id,
-      variant: parent.variant,
+      variant,
       seed: randomSeed(),
-      grow: 0.4,
+      grow,
       bred: true,
       name: unusedName(fish),
       hunger: 80,
       happiness: 75,
       health: 100,
       x: parent.pos.x + (Math.random() - 0.5) * 0.3,
-      y: parent.pos.y,
-      z: parent.pos.z,
+      y: parent.pos.y - (parent.swims ? 0.1 : 0),
+      z: parent.pos.z + (parent.swims ? (Math.random() - 0.5) * 0.2 : 0),
     };
     state.fish.push(s);
-    this.tank.spawn(s);
+    return this.tank.spawn(s);
+  }
+
+  private addBaby(parent: Pet) {
+    this.newborn(parent, parent.variant, 0.4);
     const dirty = parent.def.breeds!.when === "dirty";
     this.host.hud.toast(
       this.hinted.has(parent.def.id)
@@ -451,25 +463,107 @@ export class TankLife {
     this.hinted.add(parent.def.id);
   }
 
+  /** the tank suits a clean-water breeder right now: its kind happy, fed and warm enough, the water clean */
+  private goodForBabies(id: SpeciesId, mine: Pet[]) {
+    const { env, state } = this.tank;
+    const happy = mine.reduce((a, f) => a + f.happiness, 0) / mine.length;
+    const fed = mine.reduce((a, f) => a + f.hunger, 0) / mine.length;
+    return happy >= 65 && fed >= 40 && state.env.cleanliness >= 60 && env.tempScore(SPECIES[id].tempMin, SPECIES[id].tempMax) >= 1;
+  }
+
   private tryBreed() {
-    const { state, env, fish, food } = this.tank;
+    const { state, fish, food } = this.tank;
     const e = state.env;
     for (const id of Object.keys(SPECIES) as SpeciesId[]) {
       if (fish.length >= maxPets()) return;
       const b = SPECIES[id].breeds;
       if (!b) continue;
-      const mine = fish.filter((f) => f.def.id === id);
+      const mine = fish.filter((f) => f.def.id === id && !f.dead);
+      if (!mine.length) continue;
+      if (b.style === "livebearer") {
+        this.tryMate(id, mine);
+        continue;
+      }
       const adults = mine.filter((f) => f.grow >= 1 && !f.sick);
       if (adults.length < b.need || mine.length >= b.max) continue;
       let ok: boolean;
       if (b.when === "dirty") ok = e.cleanliness < 70 || food.settledCount() >= 6;
-      else {
-        const happy = mine.reduce((a, f) => a + f.happiness, 0) / mine.length;
-        const fed = mine.reduce((a, f) => a + f.hunger, 0) / mine.length;
-        ok = happy >= 65 && fed >= 40 && e.cleanliness >= 60 && env.tempScore(SPECIES[id].tempMin, SPECIES[id].tempMax) >= 1;
-      }
+      else ok = this.goodForBabies(id, mine);
       if (ok && Math.random() < (b.when === "dirty" ? 0.55 : 0.3)) this.addBaby(adults[Math.floor(Math.random() * adults.length)]);
     }
+  }
+
+  // ---- livebearers (guppies)
+  // A grown, healthy female with a grown male in a clean, happy tank may fall pregnant. She carries the brood for the
+  // species' gestation (her belly swells and the gravid spot darkens: see uGravid), then drops a few live fry whose
+  // looks mix hers and the father's. Grown fish eat newborn fry they find in the open, so plants decide how many live.
+
+  /** a grown, healthy female in a tank fit for babies may fall pregnant by one of the grown males */
+  private tryMate(id: SpeciesId, mine: Pet[]) {
+    const b = SPECIES[id].breeds!;
+    const ready = (f: Pet) => f.grow >= 1 && !f.sick && f.health >= 60;
+    const males = mine.filter((f) => f.sex === "m" && ready(f));
+    const females = mine.filter((f) => f.sex === "f" && ready(f) && !f.brood && !this.resting.has(f.id));
+    const carrying = mine.filter((f) => f.brood).length;
+    // fry already on the way count toward the species' cap
+    if (!males.length || !females.length || mine.length + carrying * (b.brood?.[0] ?? 1) >= b.max) return;
+    // crowded fish don't breed
+    if (!this.goodForBabies(id, mine) || this.tank.env.crowd(this.tank.envInputs()) >= 1 || Math.random() >= 0.3) return;
+    const mom = females[Math.floor(Math.random() * females.length)];
+    const dad = males[Math.floor(Math.random() * males.length)];
+    mom.brood = { t: 0, sire: dad.variant };
+    const key = `${id}:mated`;
+    if (!this.hintedLines.has(key)) {
+      this.hintedLines.add(key);
+      this.host.hud.toast(`💕 ${mom.name} is expecting! Watch her belly grow round. Plants give the fry somewhere to hide when they come.`);
+    }
+    this.host.save();
+  }
+
+  /** pregnancies move along (paused while she is ill or starving); a brood that is due is born */
+  private carryBroods(dt: number) {
+    for (const [id, left] of this.resting) {
+      if (left <= dt) this.resting.delete(id);
+      else this.resting.set(id, left - dt);
+    }
+    for (const f of this.tank.fish) {
+      const br = f.brood;
+      if (!br || f.dead) continue;
+      if (f.sick || f.hunger < 10) continue;
+      br.t = Math.min(1, br.t + dt / (f.def.breeds?.gestation ?? 240));
+      if (br.t >= 1) this.giveBirth(f);
+    }
+  }
+
+  /** she drops her fry: their looks mix both parents; grown fish snap up some of those with nowhere to hide */
+  private giveBirth(mom: Pet) {
+    const { fish, plants, items } = this.tank;
+    const b = mom.def.breeds!;
+    const sire = mom.brood!.sire;
+    mom.brood = null;
+    this.resting.set(mom.id, MOTHER_REST);
+    const [lo, hi] = b.brood ?? [2, 4];
+    const n = lo + Math.floor(Math.random() * (hi - lo + 1));
+    // cover: rooted plants and floating ones (fry hide right under the surface too)
+    const cover = plants.count + Math.round(items.surfaceCover());
+    const hungry = fish.some((o) => o !== mom && !o.dead && o.swims && o.grow >= 1);
+    const lives = hungry ? MathUtils.clamp(0.4 + 0.15 * cover, 0.4, 0.95) : 1;
+    let born = 0, eaten = 0;
+    for (let i = 0; i < n; i++) {
+      if (fish.length >= maxPets() || fish.filter((o) => o.def.id === mom.def.id).length >= b.max) break;
+      if (Math.random() >= lives) { eaten++; continue; }
+      this.newborn(mom, crossLooks(mom.def.id, mom.variant, sire), 0.22);
+      born++;
+    }
+    const name = mom.name;
+    const hint = !this.hinted.has(mom.def.id);
+    this.hinted.add(mom.def.id);
+    let msg = born ? `🐟 ${name} had ${born === 1 ? "a baby" : `${born} babies`}!` : `🐟 ${name} gave birth, but none of the fry made it.`;
+    if (eaten) msg += ` ${eaten === 1 ? "One was" : `${eaten} were`} eaten: ${cover ? "more plants" : "plants"} give fry somewhere to hide.`;
+    else if (born && hint) msg += " Their looks mix both parents: watch their colors come in as they grow.";
+    this.host.hud.toast(msg);
+    if (born) sound.welcome();
+    this.host.save();
   }
 
   private tryHunt() {

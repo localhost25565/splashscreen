@@ -74,7 +74,7 @@ behaves differently when nothing urgent is going on.
 | Species | Behavior | Needs |
 | --- | --- | --- |
 | **Betta** | Territorial loner. Flares and chases other bettas first, and otherwise often goes after any tank mate that swims close; the victim bolts away, and each catch nips it (−7 health, −12 happiness). Swims up every 45–90 s to gulp air, over a plant when there is one, leaving a small bubble nest. | Plants to hide in, and no other betta. |
-| **Fancy Guppy** | Playful: quick darts in random directions and games of tag with other guppies. Nervous around bettas. | Plants for cover, and a betta-free tank. |
+| **Fancy Guppy** | Playful: quick darts in random directions and games of tag with other guppies. Males court the females, swinging round in front of them with fins spread. Nervous around bettas. Breeds (see [Guppy breeding](#guppy-breeding)). | Plants for cover (and for fry to hide in), and a betta-free tank. |
 | **Neon Tetra** | Swims in a tight school: matches headings, stays together, keeps a little space. Scatters when a betta flares nearby or a fast fish swoops past. | A school of 3 or more tetras. |
 | **Glow Tetra** | Schools like the neon tetra and is startled the same way. Comes in six colors: red, blue, green, orange, purple and pink; any mix schools together. | A school of 3 or more glow tetras. Tiger barbs and bettas make it nervous. |
 | **Tiger Barb** | Fast, striped shoaler. Unhappy kept in a small group. | A school of 5 or more tiger barbs. A betta in the tank makes it edgy. |
@@ -308,6 +308,27 @@ A guppy is described by a tail shape, a color pattern and a color. Variant ids l
   contrasting with the front). Cobra, Grass and Mosaic are one of a kind: a per-fish seed (saved with the fish) picks the
   markings. The other patterns look the same for every fish of a color.
 - **Colors:** red, blue, yellow/gold, green, purple, black, orange and multicolored (cyan to orange to magenta).
+- **Sex:** a female's id ends in `-f` (`delta-solid-red-f`); ids without it, including every guppy saved before
+  breeding, are males. Females are longer and deeper-bodied, olive-gray with a pale belly, and have a short, half-clear
+  tail that shows only a trace of their line's color and pattern. About 3 in 10 store guppies are female, and they cost
+  less ($3.50 plus a little for a rare line).
+
+#### Guppy breeding
+
+- **Mating:** about every 25 seconds, a grown, healthy female (health 60+) with a grown male may fall pregnant (30%
+  chance) when the guppies are happy (65+) and fed (40+), the water is 60%+ clean and warm enough, and the tank isn't
+  overcrowded. Males court females all the time, swinging round in front of them with fins spread.
+- **Pregnancy:** about 4 minutes. Her belly rounds out and a dark gravid spot grows behind it; late on she swims slowly,
+  low down near plants. It pauses while she is ill or starving. Saved as `brood` (`t` 0..1 and the father's look).
+- **Birth:** 2 to 4 fry. If other grown fish are in the tank, each fry survives with a chance of 40% plus 15% per plant
+  (floating duckweed counts by its cover), up to 95%; the toast says how many were eaten. After a brood she rests
+  2½ minutes. Guppies are capped at 14 in a tank, and the tank's pet limit still applies.
+- **Looks:** each of a fry's tail, pattern and color comes from one parent at random (6% chance each of a new one), and
+  its sex is 50/50, so breeding turns up looks the store hasn't brought.
+- **Fry:** born at 22% size, clear and colorless, hiding in plants (or under duckweed). Colors come in as they grow;
+  they are grown in 7 minutes. Every young guppy looks like a small female until 70% grown, when the males get their
+  long tails. Fry count less toward bioload, and crabs and crayfish that eat fry can catch them. Bred guppies are
+  marked `bred`, so rehoming them pays the small bred share.
 
 ### African dwarf frog looks
 

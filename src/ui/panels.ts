@@ -63,7 +63,7 @@ export interface PanelHost {
   state: GameState;
   renderer: WebGLRenderer;
   buyItem(id: string): string | null;
-  fishList(): { id: number; name: string; species: SpeciesId; variant: string; seed: number; hunger: number; happiness: number; sick: boolean; treated: boolean; treatLeft: number; health: number; note: string | null; grow?: number }[];
+  fishList(): { id: number; name: string; species: SpeciesId; variant: string; seed: number; hunger: number; happiness: number; sick: boolean; treated: boolean; treatLeft: number; health: number; note: string | null; grow?: number; expecting?: boolean }[];
   /** open the Pet Store's Supplies on Food & Care (if the store is open) */
   buyMedicine(): void;
   swimAs(id: number): void;
@@ -1821,7 +1821,7 @@ export class Panels {
         <div class="pet-care"></div>`;
     (card.querySelector("img") as HTMLImageElement).src = fishThumb(this.host.renderer, f.species, f.variant, false, f.seed);
     card.querySelector("b")!.textContent = f.name;
-    card.querySelector(".pet-sp")!.textContent = (f.grow !== undefined && f.grow < 1 ? "Baby " : "") + petTitle(f.species, f.variant);
+    card.querySelector(".pet-sp")!.textContent = (f.grow !== undefined && f.grow < 1 ? "Baby " : f.expecting ? "Expecting · " : "") + petTitle(f.species, f.variant);
     // what's bothering them, right on the card (so you know what to fix without opening the profile)
     if (f.note && st[0] < 3) {
       const n = card.querySelector<HTMLElement>(".pet-note")!;
@@ -1890,7 +1890,7 @@ export class Panels {
         </div>`;
     hero.querySelector("img")!.src = fishThumb(this.host.renderer, f.species, f.variant, true, f.seed);
     const tags = hero.querySelector(".pp-tags")!;
-    for (const t of [cap(WATER_NAMES[pw]), baby ? "Baby" : ""]) {
+    for (const t of [cap(WATER_NAMES[pw]), baby ? "Baby" : "", f.expecting ? "Expecting" : ""]) {
       if (!t) continue;
       const c = document.createElement("span");
       c.textContent = t;

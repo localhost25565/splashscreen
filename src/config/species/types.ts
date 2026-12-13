@@ -52,7 +52,21 @@ export interface BreedDef {
   max: number;
   /** adults needed before there are babies */
   need: number;
+  /**
+   * how the babies come (default "clone": a baby that looks like its one parent just appears, as shrimp and snails do).
+   * "livebearer": a male and a female pair up (the look codec's `sex`); she carries the brood, her belly swells, then she
+   * drops live fry whose looks mix both parents (the look codec's `cross`). Guppies.
+   */
+  style?: "clone" | "livebearer";
+  /** livebearers: fry in one brood [min, max] */
+  brood?: [number, number];
+  /** livebearers: seconds from mating to the fry */
+  gestation?: number;
+  /** seconds a baby takes to grow up (default 180) */
+  grows?: number;
 }
+
+export type Sex = "m" | "f";
 
 /** What a species can see of the tank when it judges whether it's happy there. */
 export interface HabitatContext {
@@ -93,6 +107,12 @@ export interface LookCodec {
   facts(variant: string): string[];
   /** extra cents on top of the species price */
   extra(variant: string): number;
+  /** species told apart by sex (livebearers): which one this look is */
+  sex?(variant: string): Sex;
+  /** the look while still young, if it differs (young guppies all look like small females until the males color up) */
+  young?(variant: string): string;
+  /** a baby's look from its mother's and father's (each part from one parent, now and then a new one), of either sex */
+  cross?(mom: string, dad: string): string;
 }
 
 export interface SpeciesDef {
