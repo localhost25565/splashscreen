@@ -1034,3 +1034,35 @@ html.reduce-motion #wallHint { transition: none; }
 .visit-bar .btn { display: inline-flex; align-items: center; gap: 8px; padding: 13px 18px; border-radius: 16px; font-size: 15px; box-shadow: 0 4px 14px rgba(0, 20, 30, 0.25); white-space: nowrap; }
 .visit-bar .btn:not(.primary) { background: var(--panel); }
 .visit-bar .btn:disabled { opacity: 0.5; }
+
+/* ---------- landscape phones: a short screen, so a compact HUD that leaves the tank in view ---------- */
+@media (orientation: landscape) and (max-height: 500px) {
+  #topbar { padding: calc(6px + var(--safe-t)) 8px 0; gap: 6px; }
+  #leftCol, #btnRow { gap: 6px; }
+  #money { height: 34px; padding: 0 12px 0 4px; font-size: 15px; gap: 6px; }
+  #money .coin { left: 4px; width: 26px; height: 26px; margin-top: -13px; }
+  #money .coin .ic { width: 15px; height: 15px; }
+  #money .ring { width: 26px; height: 26px; }
+  #leftCol #money { min-width: 80px; }
+  #btnRow .round { height: 34px; min-width: 34px; border-radius: 17px; }
+  #btnPause .ic, #btnSettings .ic { width: 18px; height: 18px; }
+  #clock { top: calc(6px + var(--safe-t)); right: 8px; height: 34px; padding: 0 12px; gap: 6px; font-size: 15px; }
+  #clock svg { width: 19px; height: 19px; }
+  #btnTanks, #btnPlayers { top: calc(46px + var(--safe-t)); width: 44px; height: 34px; border-radius: 17px; }
+  #btnTanks { right: 8px; }
+  #btnPlayers { right: 58px; }
+  #btnTanks .ic, #btnPlayers .ic { width: 20px; height: 20px; }
+  #toolbar { bottom: calc(6px + var(--safe-b)); padding: 4px; gap: 2px; border-radius: 17px; }
+  .tool { width: 48px; height: 44px; border-radius: 13px; font-size: 10px; }
+  .tool .ic { width: 20px; height: 20px; }
+  .chooser { bottom: calc(60px + var(--safe-b)); }
+  .chip { padding: 6px 11px; font-size: 12.5px; }
+  .chip .ic { width: 17px; height: 17px; }
+  .hint { bottom: calc(60px + var(--safe-b)); }
+  #hud2d.moving .hint, .chooser:not(.hidden) ~ .hint, #hud2d.feeding .hint { bottom: calc(98px + var(--safe-b)); }
+  #toasts { top: calc(6px + var(--safe-t)); width: min(380px, calc(100% - 16px)); gap: 4px; }
+  .toast { gap: 9px; padding: 6px 12px 6px 6px; border-radius: 16px; }
+  .toast-ic { width: 28px; height: 28px; border-radius: 8px; }
+  .toast-ic .ic { width: 17px; height: 17px; }
+  .toast p { font-size: 12.5px; }
+}
