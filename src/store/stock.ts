@@ -1,8 +1,8 @@
 // Pet store stock: which fish are waiting in each store tank, deliveries, and sell-outs.
 // Every store fish is an individual (bettas get a random tail / pattern / color / band
 // and their own pattern seed), so what you see in the tank is exactly what you buy.
-import { SPECIES, STORE, STORE_SECTIONS, randomSeed, randomVariant, sectionOf, type SpeciesId, type StoreSection } from "../config";
-import type { GameState, StockFish, StoreTankSave } from "../save";
+import { SPECIES, STORE, STORE_SECTIONS, randomSeed, randomVariant, sectionOf, type SpeciesId, type StoreSection } from "#config";
+import type { GameState, StockFish, StoreTankSave } from "#save";
 
 const MIN = 60_000;
 const SPECIES_ORDER = Object.keys(SPECIES) as SpeciesId[];

@@ -1,10 +1,10 @@
 // Betta: a territorial loner. Chases other bettas (and tank mates that swim too close), and gulps air at the
 // surface, over a plant when there is one (a bubble nest).
 import { MathUtils, Quaternion, Vector3 } from "three";
-import { TANK } from "../../../config";
-import { Fish } from "../fish";
-import type { Pet } from "../pet";
-import type { PetWorld } from "../world";
+import { TANK } from "#config";
+import { Fish } from "#entities/pets/fish";
+import type { Pet } from "#entities/pets/pet";
+import type { PetWorld } from "#entities/pets/world";
 
 const _tmp = new Vector3();
 const _face = new Quaternion();

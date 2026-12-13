@@ -1,14 +1,14 @@
 // Snails that climbed out of an open tank: they crawl slowly along the sideboard with a "!" marker above them. Tap one
 // (Look tool) to put it back, or it dries out. A lid keeps them in.
 import { MathUtils, Vector3, type PerspectiveCamera } from "three";
-import { TANK, type SpeciesId } from "../config";
-import { sound } from "../audio";
-import type { CameraRig } from "../controls/player";
-import { Critter, createPet } from "../entities/pets";
-import { haptics } from "../haptics";
-import type { GameState } from "../save";
-import { castShadows } from "../scene/stage";
-import { $, appSize, type Hud } from "../ui/hud";
+import { TANK, type SpeciesId } from "#config";
+import { sound } from "#audio";
+import type { CameraRig } from "#controls/player";
+import { Critter, createPet } from "#entities/pets";
+import { haptics } from "#haptics";
+import type { GameState } from "#save";
+import { castShadows } from "#scene/stage";
+import { $, appSize, type Hud } from "#ui/hud";
 import type { Tank } from "./tank";
 
 export interface Escapee {

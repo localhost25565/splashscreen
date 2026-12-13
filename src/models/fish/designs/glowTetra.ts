@@ -1,9 +1,9 @@
 // Glow Tetra: a deep-bodied tetra in one fluorescent color. The body is a bright, saturated glow with a
 // lighter, almost white-hot belly and a darker spine; the fins are tinted the same color and see-through.
 import { Color, MathUtils } from "three";
-import { GLOW_COLORS } from "../../../config";
-import type { FishDesign, P2 } from "../kit";
-import { fin, place, tmpColor } from "../kit";
+import { GLOW_COLORS } from "#config";
+import type { FishDesign, P2 } from "#models/fish/kit";
+import { fin, place, tmpColor } from "#models/fish/kit";
 
 const sm = MathUtils.smoothstep;
 const cache = new Map<string, FishDesign>();

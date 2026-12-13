@@ -3,9 +3,9 @@
 // It lives entirely in the water: with a Basking Platform in the tank it now and then rests in the shelter under the
 // deck, and never climbs out.
 import { MathUtils, Vector3 } from "three";
-import { TANK } from "../../../config";
-import { Fish } from "../fish";
-import type { BaskDeck, PetWorld } from "../world";
+import { TANK } from "#config";
+import { Fish } from "#entities/pets/fish";
+import type { BaskDeck, PetWorld } from "#entities/pets/world";
 
 const _deck: BaskDeck = { x0: 0, z0: 0, dir: 1, y: 0, len: 1, hw: 0.5 };
 /** how far a basking platform's underside is below the top of its deck */

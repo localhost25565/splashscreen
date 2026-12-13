@@ -1,5 +1,5 @@
 // Neon tetra: a glowing little schooling fish.
-import type { SpeciesDef } from "../types";
+import type { SpeciesDef } from "#config/species/types";
 
 export const tetra: SpeciesDef = {
   id: "tetra",

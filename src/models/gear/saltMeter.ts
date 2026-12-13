@@ -2,7 +2,7 @@
 //  - Hydrometer: a swing-arm meter, a clear plastic box with a scale and a pointer that floats on the sample
 //  - Refractometer: a hand-held tube with a rubber eyepiece and a blue prism flap at the far end
 import { BoxGeometry, BufferGeometry, CylinderGeometry, MathUtils } from "three";
-import { lerpHex, merge, paint, roundBar } from "../geo";
+import { lerpHex, merge, paint, roundBar } from "#models/geo";
 
 export function hydrometer(): BufferGeometry {
   return merge([

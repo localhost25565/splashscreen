@@ -3,7 +3,7 @@
 // swimmerets, eye stalks and long antennae. Big filter feeders (bamboo, vampire) get fan hands.
 // Body length is 1 (rostrum → tail fan); the species' `size` scales it to the tank.
 import { BufferGeometry, Color } from "three";
-import type { SpeciesId } from "../../config";
+import type { SpeciesId } from "#config";
 import { blob, combine, hash3, joint, lerpColor, limb, pair, tube, type Paint, type V3 } from "./kit";
 import type { CritterParts } from "./index";
 

@@ -1,7 +1,7 @@
 // Duckweed: a floating raft of tiny round leaves with fine roots trailing underneath.
 // Origin = the water line; the leaves lie flat just above it.
 import { BufferGeometry, CircleGeometry, ConeGeometry } from "three";
-import { lerpHex, merge, paint, rng } from "../geo";
+import { lerpHex, merge, paint, rng } from "#models/geo";
 
 export function duckweed(): BufferGeometry {
   const r = rng(77);

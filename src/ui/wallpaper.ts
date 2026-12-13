@@ -2,11 +2,11 @@
 // across the screen, the HUD hides, the camera settles on the front view and the page goes full screen. Orbiting and
 // zooming are off, but the scrub brush still works. Hold the tank again (or press Esc, or leave full screen) to go back.
 // iPhone Safari has no full-screen API for pages, so there it only hides the HUD (the installed app is already full screen).
-import { sound } from "../audio";
-import { haptics } from "../haptics";
-import { prefs } from "../prefs";
-import type { GameState } from "../save";
-import type { ScreenRipple } from "../scene/screenRipple";
+import { sound } from "#audio";
+import { haptics } from "#haptics";
+import { prefs } from "#prefs";
+import type { GameState } from "#save";
+import type { ScreenRipple } from "#scene/screenRipple";
 import { $, appSize } from "./hud";
 import { icon } from "./icons";
 import type { Tool } from "./toolbar";

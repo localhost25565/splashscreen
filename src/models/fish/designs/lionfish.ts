@@ -3,8 +3,8 @@
 // crown of separate venomous dorsal spines with frilly webbing; clear soft dorsal, anal and tail fins dotted with
 // dark spots; and small leafy tentacles over the eyes.
 import { MathUtils, Vector3 } from "three";
-import type { FinShade, FishDesign, P2 } from "../kit";
-import { fin, fringe, place, sample, tmpColor } from "../kit";
+import type { FinShade, FishDesign, P2 } from "#models/fish/kit";
+import { fin, fringe, place, sample, tmpColor } from "#models/fish/kit";
 import { spike } from "./marineParts";
 
 const sm = MathUtils.smoothstep;

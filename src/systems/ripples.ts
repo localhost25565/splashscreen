@@ -3,7 +3,7 @@
 // fading wavelets trailing behind. The packet rides the same rolling surface as the water mesh (surfaceWave in
 // scene/stage.ts), stops at the glass, and bounces back off it as a fainter mirrored ring.
 import { DynamicDrawUsage, InstancedBufferAttribute, InstancedMesh, Matrix4, PlaneGeometry, Quaternion, ShaderMaterial, DoubleSide, Vector3 } from "three";
-import { TANK, bowlRadius } from "../config";
+import { TANK, bowlRadius } from "#config";
 
 const _m = new Matrix4();
 const _q = new Quaternion();

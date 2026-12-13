@@ -1,14 +1,14 @@
 // Places plants, decor and gear in the tank from saved state; provides obstacles & drag-to-move.
 import { Box3, BoxGeometry, BufferGeometry, Camera, Color, Group, MathUtils, Mesh, MeshBasicMaterial, Object3D, Plane, Quaternion, Raycaster, Vector2, Vector3 } from "three";
-import { bowlRadius, bowlRim, catalogById, gearFits, keepInTank, randomInTank, TANK } from "../config";
-import { decorGeometry, gearGeometry, plantGeometry } from "../models/items";
-import { baskingLayout } from "../models/decor/baskingPlatform";
-import type { BaskDeck, Obstacle } from "../entities/pets";
-import { decorMat, plantMat } from "../scene/materials";
-import { castShadows, floorHeight, lightBarLength, surfaceWave } from "../scene/stage";
-import { light, lightFace } from "../models/gear/light";
-import { bubbler } from "../models/gear/bubbler";
-import type { GameState, ItemSave } from "../save";
+import { bowlRadius, bowlRim, catalogById, gearFits, keepInTank, randomInTank, TANK } from "#config";
+import { decorGeometry, gearGeometry, plantGeometry } from "#models/items";
+import { baskingLayout } from "#models/decor/baskingPlatform";
+import type { BaskDeck, Obstacle } from "#entities/pets";
+import { decorMat, plantMat } from "#scene/materials";
+import { castShadows, floorHeight, lightBarLength, surfaceWave } from "#scene/stage";
+import { light, lightFace } from "#models/gear/light";
+import { bubbler } from "#models/gear/bubbler";
+import type { GameState, ItemSave } from "#save";
 
 const geoCache = new Map<string, BufferGeometry>();
 function geometryFor(id: string) {

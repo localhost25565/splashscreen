@@ -1,6 +1,6 @@
 // Sunken Statue: an ancient stone head on a pedestal, green with algae at the bottom.
 import { BoxGeometry, BufferGeometry, Color, CylinderGeometry } from "three";
-import { lerpHex, merge, paint } from "../geo";
+import { lerpHex, merge, paint } from "#models/geo";
 
 export function sunkenStatue(): BufferGeometry {
   const stone = (_x: number, y: number, _z: number, o: Color) => {

@@ -5,9 +5,9 @@
 // belly and anal fin, a dark dorsal and a gray forked tail with a black edge band.
 import { CircleGeometry, ConeGeometry, MathUtils, Quaternion, Vector3 } from "three";
 import type { BufferGeometry } from "three";
-import { paint } from "../../geo";
-import type { FishDesign, FinShade, P2 } from "../kit";
-import { fin, place, sample, tmpColor } from "../kit";
+import { paint } from "#models/geo";
+import type { FishDesign, FinShade, P2 } from "#models/fish/kit";
+import { fin, place, sample, tmpColor } from "#models/fish/kit";
 
 const sm = MathUtils.smoothstep;
 const BACK = 0x3f4f58;

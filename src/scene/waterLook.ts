@@ -1,7 +1,7 @@
 // How the water looks each frame: its color and fog (clean, green or brown murk), the room seen through it from
 // inside the tank, the time of day's tone on the room, and what shows in the 2D, 3D and free-fly views.
 import { Color, MathUtils } from "three";
-import { TANK } from "../config";
+import { TANK } from "#config";
 import { causticStrength } from "./materials";
 import { MURK_BROWN, MURK_GREEN, WATER_BROWN, WATER_CLEAN, WATER_DIRTY, type Stage } from "./stage";
 

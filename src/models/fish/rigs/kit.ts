@@ -1,9 +1,9 @@
 // What the hand-built rigs (axolotl, dwarf frog, musk turtle, seahorse) share. They pose their own parts in `animate`,
 // so the fish swim shader's uniforms are only read for the pet's mood (clamped when sick, flared when excited).
 import type { Group, MeshStandardMaterial, Object3D } from "three";
-import { BASE_FISH_SCALE, sizeFromSeed, type SpeciesDef } from "../../../config";
+import { BASE_FISH_SCALE, sizeFromSeed, type SpeciesDef } from "#config";
 import type { FishModel } from "..";
-import type { FishUniforms } from "../swimMaterial";
+import type { FishUniforms } from "#models/fish/swimMaterial";
 
 /** a rig's reach at scale 1 (what each means: see FishModel) */
 export interface RigSize {

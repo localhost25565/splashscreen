@@ -2,8 +2,8 @@
 // fresh-water reservoir. When the level drops the float falls and the pump tops it off. Built at the water line
 // (origin = the line itself, on the glass), so it sits right however tall the tank is.
 import { BufferGeometry, CylinderGeometry } from "three";
-import { blob, combine, limb } from "../critters/kit";
-import { lerpHex, paint, roundBar } from "../geo";
+import { blob, combine, limb } from "#models/critters/kit";
+import { lerpHex, paint, roundBar } from "#models/geo";
 
 export function ato(): BufferGeometry {
   const parts: BufferGeometry[] = [];

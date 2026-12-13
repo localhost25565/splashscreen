@@ -1,4 +1,4 @@
-import type { SpeciesDef } from "../types";
+import type { SpeciesDef } from "#config/species/types";
 
 export const nerite: SpeciesDef = {
   lore: "Grazes algae off the glass and decor. Won't multiply in fresh water.",

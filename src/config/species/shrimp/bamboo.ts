@@ -1,4 +1,4 @@
-import type { SpeciesDef } from "../types";
+import type { SpeciesDef } from "#config/species/types";
 
 export const bamboo: SpeciesDef = {
   lore: "Calm filter feeder: perches in the flow and combs food from the water with its fans.",

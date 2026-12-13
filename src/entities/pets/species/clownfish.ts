@@ -2,8 +2,8 @@
 // tentacles, hovers over them and darts out a little way to look around. Without one it just wanders, close to the
 // bottom half of the tank.
 import { Vector3 } from "three";
-import { Fish } from "../fish";
-import type { PetWorld } from "../world";
+import { Fish } from "#entities/pets/fish";
+import type { PetWorld } from "#entities/pets/world";
 
 const _host = new Vector3();
 

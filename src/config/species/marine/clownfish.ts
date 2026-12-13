@@ -1,5 +1,5 @@
 // Ocellaris clownfish: a small orange reef fish with three white bands edged in black. It lives in an anemone.
-import type { SpeciesDef } from "../types";
+import type { SpeciesDef } from "#config/species/types";
 
 export const clown: SpeciesDef = {
   id: "clown",

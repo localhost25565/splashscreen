@@ -1,7 +1,7 @@
 // Asian arowana (Southeast Asia): the "dragon fish". A different species and genus from the silver arowana: a deeper
 // body, five rows of very large scales, shorter fins set far back and a big rounded tail. Comes in Green, Golden and
 // the rare Super Red.
-import type { SpeciesDef } from "../types";
+import type { SpeciesDef } from "#config/species/types";
 
 export const asianArowana: SpeciesDef = {
   id: "asianArowana",

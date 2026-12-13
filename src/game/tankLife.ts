@@ -1,15 +1,15 @@
 // Life in the tank, tick by tick: what each pet sees of the tank (PetWorld), its needs, eating, health, sickness and
 // dying of neglect; babies, assassin snails, predators and cleaners; and duckweed spreading over the surface.
 import { MathUtils, Vector3, type Camera } from "three";
-import { HUNGER_PACE, PAY, SG_RANGE, SPECIES, TANK, WATER_NAMES, catalogById, maxItems, maxPets, mixedTank, petHappyTank, randomSeed, sgText, sizeFromSeed, tankOrBigger, tankSize, tankSteps, type FoodType, type SpeciesId, type WaterKind } from "../config";
-import type { Pet, PetWorld } from "../entities/pets";
-import { sound } from "../audio";
-import type { CameraRig } from "../controls/player";
-import type { FishSave } from "../save";
-import { isRestTime } from "../systems/daynight";
-import { fmtMoney, type Hud } from "../ui/hud";
-import type { IconName } from "../ui/icons";
-import type { PovControls } from "../ui/joystick";
+import { HUNGER_PACE, PAY, SG_RANGE, SPECIES, TANK, WATER_NAMES, catalogById, maxItems, maxPets, mixedTank, petHappyTank, randomSeed, sgText, sizeFromSeed, tankOrBigger, tankSize, tankSteps, type FoodType, type SpeciesId, type WaterKind } from "#config";
+import type { Pet, PetWorld } from "#entities/pets";
+import { sound } from "#audio";
+import type { CameraRig } from "#controls/player";
+import type { FishSave } from "#save";
+import { isRestTime } from "#systems/daynight";
+import { fmtMoney, type Hud } from "#ui/hud";
+import type { IconName } from "#ui/icons";
+import type { PovControls } from "#ui/joystick";
 import { nameList, unusedName } from "./names";
 import type { Tank } from "./tank";
 

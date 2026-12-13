@@ -1,13 +1,13 @@
 // Shrimp and snail models: assembled from the parametric builders into a small group of
 // meshes (body + a few animated parts) that share one vertex-colored material.
 import { Box3, BufferGeometry, Group, MathUtils, Mesh, MeshStandardMaterial, Object3D, Vector3, Vector4 } from "three";
-import { SPECIES, type SpeciesId } from "../../config";
-import type { FishModel } from "../fish";
+import { SPECIES, type SpeciesId } from "#config";
+import type { FishModel } from "#models/fish";
 import { buildCrab, buildCrayfish } from "./crab";
 import { buildShrimp } from "./shrimp";
 import { buildSnail } from "./snail";
 import { buildSeaStar } from "./seaStar";
-import { padBounds } from "../geo";
+import { padBounds } from "#models/geo";
 
 /** geometry pieces a builder returns (all in the animal's frame: +Z forward, origin on the ground) */
 export interface CritterParts {

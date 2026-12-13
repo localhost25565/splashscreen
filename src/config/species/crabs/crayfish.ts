@@ -1,5 +1,5 @@
-import type { LookCodec, SpeciesDef } from "../types";
-import { pickWeighted } from "../util";
+import type { LookCodec, SpeciesDef } from "#config/species/types";
+import { pickWeighted } from "#config/species/util";
 
 /** Dwarf crayfish (Cambarellus) colors. */
 export const CRAYFISH_COLORS = [

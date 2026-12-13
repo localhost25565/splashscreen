@@ -1,7 +1,7 @@
 // Fancy guppy: species data and the guppy designer (caudal fin shape + color pattern + color).
 // Variant ids look like "delta-solid-red" or "lyre-cobra-blue".
-import type { LookCodec, SpeciesDef } from "../types";
-import { pickOne, pickWeighted } from "../util";
+import type { LookCodec, SpeciesDef } from "#config/species/types";
+import { pickOne, pickWeighted } from "#config/species/util";
 
 export type GuppyTail = "delta" | "fan" | "veil" | "doublesword" | "round" | "lyre";
 export type GuppyPattern = "solid" | "cobra" | "grass" | "mosaic" | "tuxedo" | "halfblack";

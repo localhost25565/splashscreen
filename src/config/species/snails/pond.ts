@@ -1,4 +1,4 @@
-import type { SpeciesDef } from "../types";
+import type { SpeciesDef } from "#config/species/types";
 
 export const pond: SpeciesDef = {
   lore: "Small hitchhiker that eats algae and waste. Booms when the tank is overfed.",

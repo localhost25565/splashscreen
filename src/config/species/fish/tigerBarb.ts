@@ -1,5 +1,5 @@
 // Tiger barb: a fast, stripy, nippy little shoaler.
-import type { SpeciesDef } from "../types";
+import type { SpeciesDef } from "#config/species/types";
 
 export const barb: SpeciesDef = {
   id: "barb",

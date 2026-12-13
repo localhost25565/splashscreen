@@ -2,7 +2,7 @@
 // A lofted spiral shell on a soft foot, with a head that bobs and feelers that sway.
 // Length is about 1 (head → foot tail); the species' `size` scales it to the tank.
 import { BufferGeometry, Color, MathUtils, Matrix4, Vector3 } from "three";
-import type { SpeciesId } from "../../config";
+import type { SpeciesId } from "#config";
 import { blob, combine, hash3, lerpColor, spiralShell, tube, type ShellSpec, type V3 } from "./kit";
 import type { CritterParts } from "./index";
 

@@ -17,7 +17,7 @@
 // Only the save itself is synced. Sound, graphics, haptics, motion, left-handed controls and the server address are
 // separate keys on each device, and so is the player sign-in (splashscreen.player).
 import { api, ApiError, API_BASE } from "./api";
-import { saveSummary, sanitizeSave, storedSave } from "../save";
+import { saveSummary, sanitizeSave, storedSave } from "#save";
 
 const KEY = "splashscreen.cloud";
 /** after something the player did, the save is uploaded this soon */

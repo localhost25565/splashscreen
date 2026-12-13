@@ -1,4 +1,4 @@
-import type { SpeciesDef } from "../types";
+import type { SpeciesDef } from "#config/species/types";
 
 export const amano: SpeciesDef = {
   lore: "Scrubs algae off the glass and plants. Rarely breeds at home.",

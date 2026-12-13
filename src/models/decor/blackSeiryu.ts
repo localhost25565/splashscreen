@@ -1,6 +1,6 @@
 // Black Seiryu Stone: a craggy cluster of dark charcoal rock, crossed by thin white calcite veins.
 import { BufferGeometry, Color } from "three";
-import { lerpHex, merge, paint } from "../geo";
+import { lerpHex, merge, paint } from "#models/geo";
 import { rock } from "./kit";
 
 /** One tall angular stone: dark base to slate top, with diagonal white veins. */

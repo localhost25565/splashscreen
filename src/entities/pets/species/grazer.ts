@@ -1,8 +1,8 @@
 // Saltwater grazers and pickers: the blue tang grazes Caulerpa and algae as it swims its laps; the longnose
 // butterflyfish picks at the live rock with its snout.
 import { Vector3 } from "three";
-import { Fish } from "../fish";
-import type { PetWorld } from "../world";
+import { Fish } from "#entities/pets/fish";
+import type { PetWorld } from "#entities/pets/world";
 
 const _rock = new Vector3();
 

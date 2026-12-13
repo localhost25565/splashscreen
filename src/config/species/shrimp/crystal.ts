@@ -1,4 +1,4 @@
-import type { SpeciesDef } from "../types";
+import type { SpeciesDef } from "#config/species/types";
 
 export const crystal: SpeciesDef = {
   lore: "A prized banded shrimp: fussy about clean water, and not easy to breed.",

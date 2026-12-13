@@ -1,5 +1,5 @@
 // Four-stripe damselfish: a tough little black-and-white barred reef fish that defends its patch.
-import type { SpeciesDef } from "../types";
+import type { SpeciesDef } from "#config/species/types";
 
 export const damsel: SpeciesDef = {
   id: "damsel",

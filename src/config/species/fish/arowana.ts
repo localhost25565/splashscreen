@@ -1,6 +1,6 @@
 // Silver arowana (South America): a long, tapering surface hunter with an upturned mouth and chin barbels.
 // The green, golden and red arowanas are a different species from Asia: see asianArowana.ts.
-import type { SpeciesDef } from "../types";
+import type { SpeciesDef } from "#config/species/types";
 
 export const arowana: SpeciesDef = {
   id: "arowana",

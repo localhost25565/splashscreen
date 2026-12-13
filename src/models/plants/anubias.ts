@@ -1,6 +1,6 @@
 // Anubias: a tuft of thick, dark, oval leaves on short stems.
 import { BufferGeometry, CircleGeometry, LineCurve3, TubeGeometry, Vector3 } from "three";
-import { lerpHex, merge, paint } from "../geo";
+import { lerpHex, merge, paint } from "#models/geo";
 
 const v = (x: number, y: number, z: number) => new Vector3(x, y, z);
 

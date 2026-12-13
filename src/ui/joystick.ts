@@ -1,6 +1,6 @@
 // Virtual joystick + boost button + keyboard + drag-look for 3D POV mode.
 // Swimming up/down: drag the view (finger or mouse) to tilt, then swim forward.
-import type { PlayerInput } from "../controls/player";
+import type { PlayerInput } from "#controls/player";
 import { $ } from "./hud";
 
 export class PovControls {

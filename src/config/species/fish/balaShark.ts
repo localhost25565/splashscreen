@@ -1,5 +1,5 @@
 // Bala shark: a fast, silver, torpedo-shaped shoaler with big eyes, a tall dorsal and black-edged fins.
-import type { SpeciesDef } from "../types";
+import type { SpeciesDef } from "#config/species/types";
 
 export const bala: SpeciesDef = {
   id: "bala",

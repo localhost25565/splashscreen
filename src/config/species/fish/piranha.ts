@@ -1,5 +1,5 @@
 // Red piranha (red-bellied): a deep-bodied, silver shoaling predator with a red belly and an underbite.
-import type { SpeciesDef } from "../types";
+import type { SpeciesDef } from "#config/species/types";
 
 export const piranha: SpeciesDef = {
   id: "piranha",

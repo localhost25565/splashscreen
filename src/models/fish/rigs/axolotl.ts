@@ -5,11 +5,11 @@
 // Body and tail are ONE smooth loft, so there is no seam: the tail swims by bending that mesh with a wave that
 // travels down it (see `animate`). Legs paddle when it potters about and tuck back along the body when it swims fast.
 import { BufferGeometry, Color, Float32BufferAttribute, Group, MathUtils, Mesh, MeshStandardMaterial, Quaternion, Vector3, type Object3D } from "three";
-import { SPECIES } from "../../../config";
-import { blob, combine, hash3, limb, type V3 } from "../../critters/kit";
-import { padBounds, paint } from "../../geo";
+import { SPECIES } from "#config";
+import { blob, combine, hash3, limb, type V3 } from "#models/critters/kit";
+import { padBounds, paint } from "#models/geo";
 import type { FishModel } from "..";
-import { bodyGeometry, sample, type Profile } from "../kit";
+import { bodyGeometry, sample, type Profile } from "#models/fish/kit";
 import { idleUniforms, rigModel } from "./kit";
 
 const sm = MathUtils.smoothstep;

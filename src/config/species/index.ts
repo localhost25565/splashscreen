@@ -4,8 +4,8 @@
 // below. TypeScript then points at what else is missing (a model in src/models, and, if it behaves differently
 // from its kind, a class in src/entities/pets/species). See "Adding a new pet" in wiki.md.
 import type { LookCodec, SpeciesDef, SpeciesId } from "./types";
-import type { TankSize } from "../tank";
-import type { WaterKind } from "../water";
+import type { TankSize } from "#config/tank";
+import type { WaterKind } from "#config/water";
 import { BETTA_BANDS, BETTA_PATTERNS, BETTA_TAILS, bettaVariant, colorsFor, parseBetta, type BettaLook } from "./fish/betta";
 import { GUPPY_COLORS, GUPPY_PATTERNS, GUPPY_TAILS, guppyVariant, parseGuppy, type GuppyLook } from "./fish/guppy";
 import { CRAYFISH_COLORS, CRAYFISH_PATTERNS } from "./crabs/crayfish";

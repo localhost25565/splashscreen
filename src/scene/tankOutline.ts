@@ -1,8 +1,8 @@
 // Where the tank sits on screen, for the night tint (systems/daynight.ts): the glass box, or the bowl's glass,
 // projected through the camera as a convex outline.
 import { Vector3, type PerspectiveCamera } from "three";
-import { BOWL_FOOT, TANK, bowlRadius } from "../config";
-import type { TankOutline } from "../systems/daynight";
+import { BOWL_FOOT, TANK, bowlRadius } from "#config";
+import type { TankOutline } from "#systems/daynight";
 
 const cross = (o: number[], a: number[], b: number[]) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
 /** one half of a monotone-chain convex hull */

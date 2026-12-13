@@ -20,10 +20,10 @@
 //              the game never had it), so nothing waits at the post office and nothing comes back
 // After applying a step the game "settles" the offer so the server stops reporting it.
 import { api, ApiError, API_BASE } from "./api";
-import { cleanFish, visitTank, MP_DONE_MAX, type FishSave, type TankSave } from "../save";
-import { petTitle, SPECIES, type SpeciesId } from "../config";
-import type { IconName } from "../ui/icons";
-import { isPhoto } from "../ui/photo";
+import { cleanFish, visitTank, MP_DONE_MAX, type FishSave, type TankSave } from "#save";
+import { petTitle, SPECIES, type SpeciesId } from "#config";
+import type { IconName } from "#ui/icons";
+import { isPhoto } from "#ui/photo";
 import type { CloudSync } from "./cloud";
 
 const money = (cents: number) => (cents / 100).toFixed(2);

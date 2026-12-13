@@ -1,5 +1,5 @@
 // Kuhli loach: a shy, eel-like bottom dweller.
-import type { SpeciesDef } from "../types";
+import type { SpeciesDef } from "#config/species/types";
 
 export const kuhli: SpeciesDef = {
   id: "kuhli",

@@ -1,5 +1,5 @@
 // Axolotl: slow and gentle. Its tail, gills and little legs sway with how fast it swims.
-import { Fish } from "../fish";
+import { Fish } from "#entities/pets/fish";
 
 export class Axolotl extends Fish {
   /** perks up at feeding time (see the rig for how it shows) */

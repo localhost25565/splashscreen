@@ -2,8 +2,8 @@
 // Each species file (betta.ts, guppy.ts, ...) describes its own shape and colors with these.
 import { BufferAttribute, BufferGeometry, Color, Float32BufferAttribute, MathUtils, SphereGeometry, SplineCurve, Vector2 } from "three";
 import type { Vector3 } from "three";
-import type { SpeciesId } from "../../config";
-import { lerpHex, paint } from "../geo";
+import type { SpeciesId } from "#config";
+import { lerpHex, paint } from "#models/geo";
 
 /** [y, z] point in the fish's side plane. Nose points toward +Z. */
 export type P2 = [number, number];

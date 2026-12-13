@@ -1,6 +1,6 @@
 // Shared helpers for decor models: smooth bumpy rocks and vertex welding.
 import { BufferAttribute, BufferGeometry, CylinderGeometry, Float32BufferAttribute, IcosahedronGeometry, Quaternion, Vector3 } from "three";
-import { lerpHex, paint, rng, solid } from "../geo";
+import { lerpHex, paint, rng, solid } from "#models/geo";
 
 /** Smooth rock: subdivided icosahedron with fixed seeded bumps (same shape every time). */
 export function rock(seed: number, r: number, sx: number, sy: number, sz: number, base = 0x6f7f8a, light = 0xb9c6cc) {

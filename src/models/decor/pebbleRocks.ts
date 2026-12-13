@@ -1,6 +1,6 @@
 // Pebble Rocks: a cozy pile of three gray stones and one sandy pebble.
 import type { BufferGeometry } from "three";
-import { merge } from "../geo";
+import { merge } from "#models/geo";
 import { rock } from "./kit";
 
 export function pebbleRocks(): BufferGeometry {

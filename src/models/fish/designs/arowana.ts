@@ -8,9 +8,9 @@
 //   shorter fins set far back and a big rounded fan of a tail.
 import { MathUtils } from "three";
 import type { BufferGeometry, Color } from "three";
-import { blob, tube } from "../../critters/kit";
-import type { FinShade, FishDesign, P2 } from "../kit";
-import { fin, place, sample, tmpColor } from "../kit";
+import { blob, tube } from "#models/critters/kit";
+import type { FinShade, FishDesign, P2 } from "#models/fish/kit";
+import { fin, place, sample, tmpColor } from "#models/fish/kit";
 
 const sm = MathUtils.smoothstep;
 const NOSE_UP = 0.03;

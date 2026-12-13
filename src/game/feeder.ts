@@ -2,9 +2,9 @@
 // rather than feeding a sleeping tank. Lv 1 picks the food, Lv 2 the number of pinches, and the Lv 3 sensor also
 // dispenses at once when a fish begs (then rests a while so the food can be eaten). On auto it drops a pinch for
 // every 3 fish that will eat it now (hungry enough to go for food, and not a pellet eater by a flake feeder).
-import { sound } from "../audio";
-import { GAME_HOUR } from "../systems/daynight";
-import type { IconName } from "../ui/icons";
+import { sound } from "#audio";
+import { GAME_HOUR } from "#systems/daynight";
+import type { IconName } from "#ui/icons";
 import type { Tank } from "./tank";
 
 export interface FeederHost {

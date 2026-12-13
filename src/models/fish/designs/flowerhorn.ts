@@ -2,9 +2,9 @@
 // flank, sparkling blue-green spangles, and big rounded dorsal, anal and tail fins. Looks: Red Dragon, Golden, Pearl.
 import { MathUtils } from "three";
 import type { BufferGeometry } from "three";
-import { blob } from "../../critters/kit";
-import type { FishDesign, FinShade, P2 } from "../kit";
-import { fin, place, sample, tmpColor } from "../kit";
+import { blob } from "#models/critters/kit";
+import type { FishDesign, FinShade, P2 } from "#models/fish/kit";
+import { fin, place, sample, tmpColor } from "#models/fish/kit";
 
 const sm = MathUtils.smoothstep;
 const BLACK = 0x14110f;

@@ -1,9 +1,9 @@
 // Musk turtle: a bottom-walker that rarely leaves the water. It plods along the gravel, rests for long spells,
 // and now and then floats up to rest near the surface. With a Basking Platform it walks up its ramp and rests on the deck, half out of the water.
 import { MathUtils, Vector3 } from "three";
-import { TANK } from "../../../config";
-import { Fish } from "../fish";
-import type { PetWorld } from "../world";
+import { TANK } from "#config";
+import { Fish } from "#entities/pets/fish";
+import type { PetWorld } from "#entities/pets/world";
 
 const _spot = new Vector3();
 const _path: Vector3[] = [];

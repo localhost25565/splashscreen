@@ -1,8 +1,8 @@
 // Time away: when a tank is loaded after a break, what happened to it while nobody was looking.
-import { EVAP_MAX, EVAP_RATE } from "../config";
-import type { GameState } from "../save";
-import type { Environment } from "../systems/environment";
-import type { IconName } from "../ui/icons";
+import { EVAP_MAX, EVAP_RATE } from "#config";
+import type { GameState } from "#save";
+import type { Environment } from "#systems/environment";
+import type { IconName } from "#ui/icons";
 import { nameList } from "./names";
 
 /** longest break that counts (s): after an hour away, the tank is as it would be after one */

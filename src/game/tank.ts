@@ -2,17 +2,17 @@
 // decor and gear; food; bubbles; surface ripples; silt; algae and waste; empty shells). main.ts builds it once and
 // reloads it in place when switching tanks; the other game modules work on it.
 import type { Scene } from "three";
-import { catalogById, itemWater, setTankWater, type WaterKind } from "../config";
-import { createPet, type Pet } from "../entities/pets";
-import type { FishSave, GameState } from "../save";
-import { castShadows, floorHeight } from "../scene/stage";
-import { CleaningSystem } from "../systems/cleaning";
-import type { EnvInputs, Environment } from "../systems/environment";
-import { ItemSystem } from "../systems/items";
-import { BubbleSystem, FoodSystem, SiltSystem } from "../systems/particles";
-import { RippleSystem } from "../systems/ripples";
-import { ShellSystem } from "../systems/shells";
-import { sound } from "../audio";
+import { catalogById, itemWater, setTankWater, type WaterKind } from "#config";
+import { createPet, type Pet } from "#entities/pets";
+import type { FishSave, GameState } from "#save";
+import { castShadows, floorHeight } from "#scene/stage";
+import { CleaningSystem } from "#systems/cleaning";
+import type { EnvInputs, Environment } from "#systems/environment";
+import { ItemSystem } from "#systems/items";
+import { BubbleSystem, FoodSystem, SiltSystem } from "#systems/particles";
+import { RippleSystem } from "#systems/ripples";
+import { ShellSystem } from "#systems/shells";
+import { sound } from "#audio";
 
 /** a dead shrimp: the seconds its remains keep fouling the water, and the cleanliness lost at once */
 const SHRIMP_DECAY = 120, SHRIMP_HIT = 6;

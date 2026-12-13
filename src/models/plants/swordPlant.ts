@@ -1,6 +1,6 @@
 // Sword Plant: a rosette of nine big broad leaves arching outward.
 import type { BufferGeometry } from "three";
-import { merge } from "../geo";
+import { merge } from "#models/geo";
 import { broadLeaf } from "./kit";
 
 export function swordPlant(): BufferGeometry {

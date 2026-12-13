@@ -7,6 +7,13 @@
 Follow the [pet model guide](../CLAUDE.md#pet-model-guide) (photos first, no floating parts or sharp joints, how pets
 move and show mood) and the [art style](../README.md#art-style).
 
+## Imports
+
+Code outside a file's own folder is imported through the subpath imports in `package.json` (`"imports"`), never with
+`../`: `#config`, `#save`, `#ui/hud`, `#scene/stage`, `#models/fish` and so on (one entry per top-level `src/` folder, plus
+the files at the top of `src/` and the folders imported through their `index.ts`). A file in the same folder is still
+imported with `./`. A new top-level folder under `src/` needs its own `"#name/*"` entry.
+
 ## Project layout
 
 ```
@@ -17,7 +24,7 @@ server/                  multiplayer server (bun run server): index.ts (API rout
 Dockerfile, render.yaml  the multiplayer server (API only) as a Render Blueprint (web service + Postgres)
 netlify.toml             Netlify build and cache settings
 scripts/build.ts         production build + PWA manifest, icons and service worker
-scripts/icon.ts          procedural app icon → PNG
+scripts/icon.ts          procedural app icon → PNG: a fish bowl with the picture frame's fish doodle in it
 src/
   main.ts                bootstrap and main loop: builds the scene, the tank and the UI and wires them together; earning money, the
                          Supplies / Tank / debug panel actions, saving, POV mode, picture-in-picture, switching tanks and moving
@@ -60,6 +67,7 @@ src/
   save.ts                localStorage state: save version 2 keeps a list of tanks (TankSave); the active one is unpacked flat into GameState
   scene/stage.ts         renderer, camera fit, soft lights, the Tank Light spotlight (BEAM, movable from Lv 2), tank frame or rimless
                          glass edges, glass sheen, lid, back panel, gravel, water surface, fog
+  scene/fishDoodle.ts    the hand-drawn fish (its pen strokes), drawn on the photo stand's card and on the app icon
   scene/room.ts          the bedroom, laid out from the owner's floor plan, widened to 5 × 3 m (1 unit = 10 cm): ivory white walls,
                          light oak floor, a 2.5 m ceiling, the drawer-and-door stand the tank sits on under the window
                          (photo stand and plant, sized to the tank) with a trash can beside it, a wall clock over the bed, the flush round

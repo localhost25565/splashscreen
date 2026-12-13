@@ -1,9 +1,9 @@
 // Bala Shark: a slim, silver torpedo with big eyes. A tall, pointed dorsal, a deeply forked tail, and every fin
 // yellowish at the base with a bold black edge.
 import { MathUtils } from "three";
-import type { FishDesign, P2 } from "../kit";
-import type { FinShade } from "../kit";
-import { fin, place, tmpColor } from "../kit";
+import type { FishDesign, P2 } from "#models/fish/kit";
+import type { FinShade } from "#models/fish/kit";
+import { fin, place, tmpColor } from "#models/fish/kit";
 
 const sm = MathUtils.smoothstep;
 const SILVER = 0xc9cfcc;

@@ -1,6 +1,7 @@
-// Procedural app icon: draws a round glass fish bowl of water, pixel by pixel,
-// and encodes it as PNG. No image files live in the repo; icons are generated at build time.
+// Procedural app icon: draws a round glass fish bowl of water with the picture frame's hand-drawn fish swimming in it,
+// pixel by pixel, and encodes it as PNG. No image files live in the repo; icons are generated at build time.
 import { deflateSync } from "node:zlib";
+import { DOODLE_CENTER, DOODLE_EYE, DOODLE_STROKES, strokePath } from "#scene/fishDoodle";
 
 type RGB = [number, number, number];
 const hex = (h: number): RGB => [(h >> 16) & 255, (h >> 8) & 255, h & 255];
@@ -10,6 +11,35 @@ const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
 const WATER_TOP = hex(0x3aa3ad), WATER_BOT = hex(0x14424c), SAND = hex(0xe6cf98), WHITE = hex(0xffffff);
 const BG0 = hex(0x7fd1d6), BG1 = hex(0x2a7f8c), GLASS = hex(0xeaf9fb);
 const BCX = 0.5, BCY = 0.56, BR = 0.36, RIM_Y = 0.27;
+
+// ---- the fish: the frame's doodle (scene/fishDoodle.ts), drawn in cream so it reads on the water
+const INK = hex(0xfbf4e4);
+/** where the doodle sits in the bowl, and how big: icon units per pixel of the drawing */
+const FISH_U = 0.5, FISH_V = 0.575, FISH_K = 0.0052;
+/** the body line's half width, in icon units */
+const FISH_HALF = 0.0085;
+/** each stroke as straight segments in icon units [x0, y0, x1, y1, half width] */
+const fishSegs: number[][] = [];
+for (const s of DOODLE_STROKES) {
+  const pts = strokePath(s).map(([x, y]) => [FISH_U + (x - DOODLE_CENTER[0]) * FISH_K, FISH_V + (y - DOODLE_CENTER[1]) * FISH_K]);
+  for (let i = 1; i < pts.length; i++) fishSegs.push([...pts[i - 1], ...pts[i], FISH_HALF * s.width]);
+}
+const eyeU = FISH_U + (DOODLE_EYE.at[0] - DOODLE_CENTER[0]) * FISH_K, eyeV = FISH_V + (DOODLE_EYE.at[1] - DOODLE_CENTER[1]) * FISH_K;
+const eyeR = FISH_HALF * 2 * DOODLE_EYE.r;
+// a box round the whole fish, so pixels away from it skip the segment tests
+const pad = FISH_HALF * 3;
+const box = fishSegs.reduce((b, [x0, y0, x1, y1]) => [Math.min(b[0], x0, x1), Math.min(b[1], y0, y1), Math.max(b[2], x0, x1), Math.max(b[3], y0, y1)], [1, 1, 0, 0]);
+/** the point (u, v) is on the fish's ink */
+function onFish(u: number, v: number) {
+  if (u < box[0] - pad || u > box[2] + pad || v < box[1] - pad || v > box[3] + pad) return false;
+  if (Math.hypot(u - eyeU, v - eyeV) < eyeR) return true;
+  for (const [x0, y0, x1, y1, h] of fishSegs) {
+    const dx = x1 - x0, dy = y1 - y0;
+    const t = clamp01(((u - x0) * dx + (v - y0) * dy) / (dx * dx + dy * dy || 1));
+    if (Math.hypot(u - (x0 + dx * t), v - (y0 + dy * t)) < h) return true; // (round ends: the joins stay smooth)
+  }
+  return false;
+}
 
 /** color at (u, v) in [0,1]², v down: a round glass bowl of water. Everything sits inside the maskable safe circle. */
 function shade(u: number, v: number): RGB {
@@ -29,6 +59,7 @@ function shade(u: number, v: number): RGB {
       c = mix(c, WHITE, ray);
       // sand at the bottom of the bowl
       if (v > 0.82 - Math.sin(u * 9) * 0.01) c = mix(SAND, hex(0xc9ad72), clamp01((v - 0.82) * 5));
+      if (onFish(u, v)) c = INK;
     }
     // glass: darker edge ring + highlight arc on the upper left
     c = mix(c, GLASS, clamp01((d - (BR - 0.025)) / 0.025) * 0.55);

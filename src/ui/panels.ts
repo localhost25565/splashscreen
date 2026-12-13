@@ -45,18 +45,18 @@ import {
   type CatalogItem,
   type SpeciesId,
   type WaterKind,
-} from "../config";
-import type { GameState } from "../save";
+} from "#config";
+import type { GameState } from "#save";
 import { $, fmtMoney } from "./hud";
-import { BEAM_RANGE, lightBarLength } from "../scene/stage";
-import { BACKGROUNDS, SUBSTRATES, backgroundTexture, substrateThumb } from "../scene/look";
+import { BEAM_RANGE, lightBarLength } from "#scene/stage";
+import { BACKGROUNDS, SUBSTRATES, backgroundTexture, substrateThumb } from "#scene/look";
 import { fishThumb, itemThumb } from "./thumbs";
 import { icon, iconText, type IconName } from "./icons";
 import { SwipeTabs } from "./swipeTabs";
-import { graphics, type GfxMode } from "../graphics";
-import { haptics } from "../haptics";
-import { CLOCK_SPOTS, prefs } from "../prefs";
-import { sound } from "../audio";
+import { graphics, type GfxMode } from "#graphics";
+import { haptics } from "#haptics";
+import { CLOCK_SPOTS, prefs } from "#prefs";
+import { sound } from "#audio";
 import { choicePopup, confirmPopup } from "./popups";
 
 export interface PanelHost {

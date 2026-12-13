@@ -1,6 +1,6 @@
 // Treasure Chest: wooden chest with gold trim, lid propped open on a heap of coins.
 import { BoxGeometry, BufferGeometry, Color, CylinderGeometry, IcosahedronGeometry, SphereGeometry } from "three";
-import { lerpHex, merge, paint, solid } from "../geo";
+import { lerpHex, merge, paint, solid } from "#models/geo";
 
 export function treasureChest(): BufferGeometry {
   const wood = (_x: number, y: number, _z: number, o: Color) => lerpHex(0x5b3a22, 0x93633a, y / 0.8, o);

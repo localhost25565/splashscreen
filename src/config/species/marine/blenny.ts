@@ -1,5 +1,5 @@
 // Bicolor blenny: a little rock-perching fish, dark blue in front and orange behind, with a comical face.
-import type { SpeciesDef } from "../types";
+import type { SpeciesDef } from "#config/species/types";
 
 export const blenny: SpeciesDef = {
   id: "blenny",

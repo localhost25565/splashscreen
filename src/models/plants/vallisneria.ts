@@ -1,6 +1,6 @@
 // Vallisneria: a clump of nine tall curving ribbons, dark green at the base → lime tips.
 import type { BufferGeometry } from "three";
-import { merge, rng } from "../geo";
+import { merge, rng } from "#models/geo";
 import { ribbon } from "./kit";
 
 export function vallisneria(): BufferGeometry {

@@ -2,7 +2,7 @@
 // right by it, a chase) makes it gulp water and swell into a round ball of spines; it bobs about slowly like that
 // for a few seconds, then lets the water out.
 import { MathUtils, type Vector3 } from "three";
-import { Fish } from "../fish";
+import { Fish } from "#entities/pets/fish";
 
 export class PorcupinePuffer extends Fish {
   private puffT = 0;

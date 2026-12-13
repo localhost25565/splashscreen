@@ -1,7 +1,7 @@
 // Clay Pot: a terracotta pot lying on its side: a hollow hideout small pets can swim into.
 // One lathe runs up the outside, over the lip and back down the inside, so the wall has thickness and the inside shows.
 import { BufferGeometry, Color, LatheGeometry, Vector2 } from "three";
-import { lerpHex, paint } from "../geo";
+import { lerpHex, paint } from "#models/geo";
 
 const OUTER: [number, number][] = [[0, 0], [0.18, 0], [0.3, 0.1], [0.37, 0.36], [0.31, 0.58], [0.27, 0.64], [0.34, 0.66], [0.34, 0.76], [0.27, 0.76]];
 const INNER: [number, number][] = [[0.25, 0.72], [0.24, 0.64], [0.28, 0.58], [0.33, 0.36], [0.26, 0.13], [0.15, 0.05], [0, 0.05]];

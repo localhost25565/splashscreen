@@ -1,5 +1,5 @@
 // Flowerhorn: a big, bold, hump-headed cichlid hybrid. Territorial: it bullies tank mates.
-import type { SpeciesDef } from "../types";
+import type { SpeciesDef } from "#config/species/types";
 
 export const flowerhorn: SpeciesDef = {
   id: "flowerhorn",

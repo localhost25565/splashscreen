@@ -1,8 +1,8 @@
 // The shape of a species: everything the game needs to know about one kind of pet, as plain data.
 // Behavior that needs code (swim AI, crawling) lives in src/entities/pets; the 3D look in src/models.
 
-import type { TankSize } from "../tank";
-import type { WaterKind } from "../water";
+import type { TankSize } from "#config/tank";
+import type { WaterKind } from "#config/water";
 
 export type SpeciesId =
   | "betta" | "guppy" | "tetra" | "glow" | "barb" | "goldfish" | "kuhli" | "silver" | "dwarf" | "axolotl" | "musk" | "angel" | "arowana" | "asianArowana" | "blackArowana" | "piranha" | "bala" | "flowerhorn"

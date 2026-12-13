@@ -6,10 +6,10 @@
 // One loft runs from the snout tip to the tail tip through the head, neck, belly and tail (no joints, closed at both
 // ends). The fins are thin membranes on their own pivots, so they can flutter.
 import { BufferGeometry, CatmullRomCurve3, Color, Float32BufferAttribute, Group, MathUtils, Mesh, MeshStandardMaterial, DoubleSide, Vector3 } from "three";
-import { SPECIES } from "../../../config";
-import { blob, combine, hash3, type V3 } from "../../critters/kit";
+import { SPECIES } from "#config";
+import { blob, combine, hash3, type V3 } from "#models/critters/kit";
 import type { FishModel } from "..";
-import { fin, tmpColor, type P2 } from "../kit";
+import { fin, tmpColor, type P2 } from "#models/fish/kit";
 import { idleUniforms, rigModel } from "./kit";
 
 const sm = MathUtils.smoothstep;

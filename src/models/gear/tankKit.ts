@@ -1,6 +1,6 @@
 // Shop thumbnails for the tank upgrades: a little glass tank with water, sized by the upgrade.
 import { BoxGeometry, BufferGeometry, Color } from "three";
-import { lerpHex, merge, paint } from "../geo";
+import { lerpHex, merge, paint } from "#models/geo";
 
 export function tankKit(w: number, h: number, d: number): BufferGeometry {
   const t = 0.12;

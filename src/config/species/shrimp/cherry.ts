@@ -1,4 +1,4 @@
-import type { SpeciesDef } from "../types";
+import type { SpeciesDef } from "#config/species/types";
 
 export const cherry: SpeciesDef = {
   lore: "Busy little grazer that pecks at everything. Breeds in a clean, happy tank.",

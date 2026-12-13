@@ -1,9 +1,9 @@
 // Live Rock: a porous stack of reef rock, pale limestone crusted with pink and purple coralline algae and dotted with
 // dark pores. Three rounded stones lean together into a ledge with a cave under it, the way reef keepers build it.
 import { BufferAttribute, BufferGeometry, Color, IcosahedronGeometry, MathUtils } from "three";
-import { hash3 } from "../critters/kit";
-import { lerpHex, merge, paint, rng } from "../geo";
-import { weld } from "../decor/kit";
+import { hash3 } from "#models/critters/kit";
+import { lerpHex, merge, paint, rng } from "#models/geo";
+import { weld } from "#models/decor/kit";
 
 const STONE = 0xcbbd9c;
 const SHADE = 0x8f8068;

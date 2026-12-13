@@ -1,8 +1,8 @@
 // Tiger Barb: a short, deep golden-yellow body with four bold black vertical bars, a red snout,
 // a black dorsal fin edged in red, and red-orange ventral, anal and tail fins.
 import { MathUtils } from "three";
-import type { FishDesign, P2 } from "../kit";
-import { fin, place, tmpColor } from "../kit";
+import type { FishDesign, P2 } from "#models/fish/kit";
+import { fin, place, tmpColor } from "#models/fish/kit";
 
 const GOLD = 0xe8b43a;
 const BAR = 0x15130f;

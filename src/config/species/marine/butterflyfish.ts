@@ -1,5 +1,5 @@
 // Yellow longnose butterflyfish: a bright yellow disc with a black-and-white mask, a long pointed snout and an eye spot.
-import type { SpeciesDef } from "../types";
+import type { SpeciesDef } from "#config/species/types";
 
 export const butterfly: SpeciesDef = {
   id: "butterfly",

@@ -1,6 +1,6 @@
 // Heads-up display: money, environment gauges, toasts, floating "+$" text, 2D/3D layer switching.
-import { prefs } from "../prefs";
-import { sound } from "../audio";
+import { prefs } from "#prefs";
+import { sound } from "#audio";
 import { Camera, Vector3 } from "three";
 import { icon, iconText, type IconName } from "./icons";
 

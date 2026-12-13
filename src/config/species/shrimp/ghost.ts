@@ -1,4 +1,4 @@
-import type { SpeciesDef } from "../types";
+import type { SpeciesDef } from "#config/species/types";
 
 export const ghost: SpeciesDef = {
   lore: "Clear scavenger that picks over the gravel and takes short swims.",

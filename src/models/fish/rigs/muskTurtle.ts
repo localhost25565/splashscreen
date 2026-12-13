@@ -5,11 +5,11 @@
 //  · sturdy, elbowed legs with broad feet and long curved claws, a small pale plastron and a stubby tail
 // The head and legs are separate pivots that animate() poses: legs walk in diagonal pairs and the head sways.
 import { BufferGeometry, Color, Float32BufferAttribute, Group, MathUtils, Mesh, MeshStandardMaterial, TorusGeometry } from "three";
-import { SPECIES } from "../../../config";
-import { blob, combine, hash3, limb, tube, type V3 } from "../../critters/kit";
-import { paint } from "../../geo";
+import { SPECIES } from "#config";
+import { blob, combine, hash3, limb, tube, type V3 } from "#models/critters/kit";
+import { paint } from "#models/geo";
 import type { FishModel } from "..";
-import { bodyGeometry, sample, type Profile } from "../kit";
+import { bodyGeometry, sample, type Profile } from "#models/fish/kit";
 import { idleUniforms, rigModel } from "./kit";
 
 const sm = MathUtils.smoothstep;

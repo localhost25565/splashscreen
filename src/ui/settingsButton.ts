@@ -3,8 +3,8 @@
 // Holding the button for 4 s toggles debug mode (the click after the hold is swallowed). While it's on, the button is
 // red: a single tap still opens Settings, a double tap opens the debug panel. It survives reloads in this browser tab
 // (handy while the dev server reloads on every edit) and is gone once the tab is closed.
-import { sound } from "../audio";
-import { haptics } from "../haptics";
+import { sound } from "#audio";
+import { haptics } from "#haptics";
 import { $ } from "./hud";
 import { icon } from "./icons";
 import type { DebugHost, Panels } from "./panels";

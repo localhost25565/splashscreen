@@ -1,10 +1,10 @@
 // Extra tank looks, all procedural: grounding shadows under pets (Low + High),
 // and on High: slow light shafts from the lid and drifting motes of floating particles.
 import { AdditiveBlending, BackSide, BoxGeometry, BufferAttribute, BufferGeometry, CanvasTexture, CircleGeometry, Color, DynamicDrawUsage, Euler, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, Points, PointsMaterial, Quaternion, SRGBColorSpace, Scene, ShaderMaterial, Vector3 } from "three";
-import { TANK, keepInTank } from "../config";
+import { TANK, keepInTank } from "#config";
 import { BEAM, floorHeight } from "./stage";
-import type { Pet } from "../entities/pets";
-import { graphics } from "../graphics";
+import type { Pet } from "#entities/pets";
+import { graphics } from "#graphics";
 
 const MAX_SHADOWS = 48;
 const MOTES = 150;

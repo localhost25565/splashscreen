@@ -1,4 +1,4 @@
-import type { SpeciesDef } from "../types";
+import type { SpeciesDef } from "#config/species/types";
 
 export const mts: SpeciesDef = {
   lore: "Cone-shaped snail that works the gravel. Gives live birth when there is lots of food.",

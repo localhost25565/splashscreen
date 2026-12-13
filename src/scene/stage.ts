@@ -1,11 +1,11 @@
 // Renderer, camera, lights, room, tank frame, gravel floor, water surface and fog.
 import { AdditiveBlending, type Box3, BackSide, PCFShadowMap, ShaderMaterial, SpotLight, BoxGeometry, BufferAttribute, BufferGeometry, Color, CylinderGeometry, Float32BufferAttribute, LatheGeometry, TorusGeometry, Vector2, DirectionalLight, DoubleSide, Fog, Group, HemisphereLight, MathUtils, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PerspectiveCamera, PlaneGeometry, SRGBColorSpace, Scene, Vector3, WebGLRenderer } from "three";
-import { BOWL_FOOT, TANK, bowlRadius, bowlRim } from "../config";
-import { lerpHex, paint, merge } from "../models/geo";
+import { BOWL_FOOT, TANK, bowlRadius, bowlRim } from "#config";
+import { lerpHex, paint, merge } from "#models/geo";
 import { floorMat, decorMat, plantMat } from "./materials";
 import { backgroundTexture, skirtColor, substrateById, substrateColor } from "./look";
 import { createRoom, roomLitMat, roomTint, type Room } from "./room";
-import { graphics } from "../graphics";
+import { graphics } from "#graphics";
 
 /** let a pet or an item throw and catch real shadows from the Tank Light (High graphics) */
 /** the spotlight's strength per unit of lamp brightness, and how much of it reaches the room's furniture (to cancel it there) */

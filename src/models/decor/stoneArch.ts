@@ -1,6 +1,6 @@
 // Stone Arch: a half-torus of sandstone on two boulder feet, with a pebble on top.
 import { BufferGeometry, TorusGeometry } from "three";
-import { lerpHex, merge, paint } from "../geo";
+import { lerpHex, merge, paint } from "#models/geo";
 import { rock, weld } from "./kit";
 
 export function stoneArch(): BufferGeometry {

@@ -1,5 +1,5 @@
 // Silver dollar: a tall, shiny shoaling fish with a taste for plants.
-import type { SpeciesDef } from "../types";
+import type { SpeciesDef } from "#config/species/types";
 
 export const silver: SpeciesDef = {
   id: "silver",

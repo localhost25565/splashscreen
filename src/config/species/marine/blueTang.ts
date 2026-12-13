@@ -1,5 +1,5 @@
 // Blue tang: a royal-blue surgeonfish with a black "palette" mark and a yellow tail. Needs room to swim.
-import type { SpeciesDef } from "../types";
+import type { SpeciesDef } from "#config/species/types";
 
 export const tang: SpeciesDef = {
   id: "tang",

@@ -1,5 +1,5 @@
 // Seahorse: an upright fish with a horse's head, a curled grasping tail and a fluttering dorsal fin.
-import type { SpeciesDef } from "../types";
+import type { SpeciesDef } from "#config/species/types";
 
 export const seahorse: SpeciesDef = {
   id: "seahorse",

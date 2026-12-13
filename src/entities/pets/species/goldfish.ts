@@ -1,7 +1,7 @@
 // Goldfish: a messy bottom-feeder. Pecks the gravel (kicking up sand and waste, sometimes digging up a plant)
 // and keeps duckweed in check.
-import { Fish } from "../fish";
-import type { PetWorld } from "../world";
+import { Fish } from "#entities/pets/fish";
+import type { PetWorld } from "#entities/pets/world";
 
 export class Goldfish extends Fish {
   private peckT = 0;

@@ -2,9 +2,9 @@
 // eight colors. Each paints the body (per vertex) and the fins (per vertex, with faint rays).
 // Cobra, Grass and Mosaic are one of a kind: a per-fish seed picks where the markings fall.
 import { Color, MathUtils } from "three";
-import { GUPPY_COLORS, type GuppyColorDef, type GuppyLook } from "../../../config";
+import { GUPPY_COLORS, type GuppyColorDef, type GuppyLook } from "#config";
 import { patch, rays, ss, withRings } from "./bettaPatterns";
-import type { BodySpot, FinShade } from "../kit";
+import type { BodySpot, FinShade } from "#models/fish/kit";
 
 export interface GuppyPaint {
   body(spot: BodySpot, out: Color): void;

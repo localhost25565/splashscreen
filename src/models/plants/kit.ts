@@ -1,6 +1,6 @@
 // Shared leaf builders for the plant models.
 import { BufferGeometry, Color, Float32BufferAttribute } from "three";
-import { lerpHex, paint } from "../geo";
+import { lerpHex, paint } from "#models/geo";
 
 export function gradientY(lo: number, hi: number, h: number) {
   return (_x: number, y: number, _z: number, o: Color) => lerpHex(lo, hi, y / h, o);

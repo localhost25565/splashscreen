@@ -4,12 +4,12 @@
 // This file turns a FishDesign into one merged, swimming mesh.
 import { Box3, BufferAttribute, BufferGeometry, Color, Float32BufferAttribute, Group, MathUtils, Mesh, MeshStandardMaterial, Object3D, TorusGeometry, Vector3 } from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { BASE_FISH_SCALE, SPECIES, normalizeVariant, sizeFromSeed, type SpeciesId } from "../../config";
-import { padBounds, paint } from "../geo";
+import { BASE_FISH_SCALE, SPECIES, normalizeVariant, sizeFromSeed, type SpeciesId } from "#config";
+import { padBounds, paint } from "#models/geo";
 import { betta, bettaDesign } from "./designs/betta";
 import { fancyGoldfish } from "./designs/fancyGoldfish";
 import { bodyGeometry, eye, fin, pectoral, sample, type FinKit, type FinShade, type FishDesign, type P2 } from "./kit";
-import { buildCritter } from "../critters";
+import { buildCritter } from "#models/critters";
 import { guppy, guppyDesign } from "./designs/guppy";
 import { silverDollar } from "./designs/silverDollar";
 import { angelDesign } from "./designs/angelfish";

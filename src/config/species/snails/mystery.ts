@@ -1,4 +1,4 @@
-import type { SpeciesDef } from "../types";
+import type { SpeciesDef } from "#config/species/types";
 
 export const mystery: SpeciesDef = {
   lore: "Big and slow: eats algae and leftovers and holds a breathing tube up toward the surface.",

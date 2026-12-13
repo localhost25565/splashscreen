@@ -4,7 +4,7 @@
 // from) it has no posts: it lies across the bowl's lip.
 //   Lv 1 plain cool-white diffuser · Lv 2 an RGB rainbow strip · Lv 3 RGB strip plus a little day/night sensor dome
 import { BufferGeometry, CylinderGeometry, SphereGeometry } from "three";
-import { lerpHex, merge, paint, roundBar } from "../geo";
+import { lerpHex, merge, paint, roundBar } from "#models/geo";
 
 const RAINBOW = [0xff5a5a, 0xffb347, 0xfff06a, 0x6fe07a, 0x4de3d0, 0x6aa8ff, 0xc07bff];
 /** the glowing strip is this much shorter than the housing */

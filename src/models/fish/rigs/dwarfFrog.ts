@@ -6,12 +6,12 @@
 // The trunk is rigid. The back legs, knees and arms are separate parts posed from a
 // kick-and-glide cycle (see `animate`), so it moves like a frog and not like a fish.
 import { BufferGeometry, Group, MathUtils, Mesh, MeshStandardMaterial, Object3D } from "three";
-import { SPECIES } from "../../../config";
-import { blob, combine, hash3, limb, tube, type V3 } from "../../critters/kit";
+import { SPECIES } from "#config";
+import { blob, combine, hash3, limb, tube, type V3 } from "#models/critters/kit";
 import { Color } from "three";
-import { paint } from "../../geo";
+import { paint } from "#models/geo";
 import type { FishModel } from "..";
-import { bodyGeometry, sample, tmpColor, type Profile } from "../kit";
+import { bodyGeometry, sample, tmpColor, type Profile } from "#models/fish/kit";
 import { idleUniforms, rigModel } from "./kit";
 
 const EYE = 0x1a1a14;

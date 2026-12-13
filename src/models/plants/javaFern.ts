@@ -2,7 +2,7 @@
 // from it on short stalks. Each leaf has a wavy edge, a raised midrib and faint slanting side veins; the youngest is
 // small and pale at the growing end of the rhizome.
 import { BufferAttribute, BufferGeometry, CatmullRomCurve3, Color, CubicBezierCurve3, Curve, TubeGeometry, Vector3 } from "three";
-import { lerpHex, merge, rng } from "../geo";
+import { lerpHex, merge, rng } from "#models/geo";
 
 const v = (x: number, y: number, z: number) => new Vector3(x, y, z);
 

@@ -1,6 +1,6 @@
 // Air Bubbler: a round air stone on the gravel with a thin air line running up to the lid.
 import { BufferGeometry, CylinderGeometry } from "three";
-import { lerpHex, merge, paint } from "../geo";
+import { lerpHex, merge, paint } from "#models/geo";
 
 export function bubbler(lineH = 4.4): BufferGeometry {
   return merge([

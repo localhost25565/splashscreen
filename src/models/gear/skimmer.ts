@@ -2,8 +2,8 @@
 // reaction tube full of fine white bubbles, crowned by the collection cup where brown skimmate (the foamed-out waste)
 // collects. Built from the top of the rim down (origin = where it hooks over the back glass), like the filter.
 import { BufferGeometry, Color, CylinderGeometry, MathUtils } from "three";
-import { blob, combine, hash3 } from "../critters/kit";
-import { lerpHex, paint, roundBar } from "../geo";
+import { blob, combine, hash3 } from "#models/critters/kit";
+import { lerpHex, paint, roundBar } from "#models/geo";
 
 const WHITE = new Color(0xffffff);
 

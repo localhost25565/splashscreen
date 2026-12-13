@@ -6,9 +6,9 @@
 // They share the Pet stats (hunger, happiness, sickness) so the rest of the game needs no special cases.
 // Shrimp and Snail (species/) add what differs between the two.
 import { Euler, MathUtils, Matrix4, Quaternion, Vector3 } from "three";
-import { TANK, bowlRadius, glassZ, keepInTank, randomInTank } from "../../config";
-import { floorHeight } from "../../scene/stage";
-import type { FishSave } from "../../save";
+import { TANK, bowlRadius, glassZ, keepInTank, randomInTank } from "#config";
+import { floorHeight } from "#scene/stage";
+import type { FishSave } from "#save";
 import { Pet } from "./pet";
 import { type BaskDeck, hollowCollide, type PetWorld } from "./world";
 

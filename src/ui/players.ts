@@ -1,17 +1,17 @@
 // Multiplayer UI: the name prompt, the Friends sheet (friends list with an "add friend" box, and offers), the visit
 // HUD and pet pickers. The networking and the gift / trade steps live in net/multiplayer.ts; visits are done by main.ts.
 import type { WebGLRenderer } from "three";
-import { SPECIES, TANK_SIZES, type SpeciesId } from "../config";
-import type { FishSave, TankSave } from "../save";
-import { ApiError } from "../net/api";
-import { nameProblem, petLabel, type Multiplayer, type FriendInfo, type Offer, type PetRef, type PlayerInfo, type VisitedPlayer } from "../net/multiplayer";
+import { SPECIES, TANK_SIZES, type SpeciesId } from "#config";
+import type { FishSave, TankSave } from "#save";
+import { ApiError } from "#net/api";
+import { nameProblem, petLabel, type Multiplayer, type FriendInfo, type Offer, type PetRef, type PlayerInfo, type VisitedPlayer } from "#net/multiplayer";
 import { $, fmtMoney } from "./hud";
 import { popupField, popupFrame } from "./popups";
 import { icon, iconText, type IconName } from "./icons";
 import { fishThumb, itemThumb } from "./thumbs";
 import type { Panels } from "./panels";
 import { SwipeTabs } from "./swipeTabs";
-import { sound } from "../audio";
+import { sound } from "#audio";
 
 export interface PlayersHost {
   renderer: WebGLRenderer;

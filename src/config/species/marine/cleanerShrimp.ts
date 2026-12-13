@@ -1,5 +1,5 @@
 // Pacific cleaner shrimp: red-backed with a white stripe and long white feelers. Fish line up to be cleaned.
-import type { SpeciesDef } from "../types";
+import type { SpeciesDef } from "#config/species/types";
 
 export const lysmata: SpeciesDef = {
   lore: "Sets up a cleaning station: it waves its long white feelers and fish come by to have parasites picked off.",

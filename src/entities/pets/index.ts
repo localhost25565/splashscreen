@@ -9,8 +9,8 @@
 //
 // A species without its own class uses its kind's class (the kuhli loach is a plain Fish). To give a species
 // its own habits, extend its kind's class in species/ and list it in SPECIES_CLASSES below.
-import { SPECIES, type PetKind, type SpeciesId } from "../../config";
-import type { FishSave } from "../../save";
+import { SPECIES, type PetKind, type SpeciesId } from "#config";
+import type { FishSave } from "#save";
 import type { Pet } from "./pet";
 import { Fish } from "./fish";
 import { Shrimp } from "./shrimp";

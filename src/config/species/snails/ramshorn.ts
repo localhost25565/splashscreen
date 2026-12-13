@@ -1,4 +1,4 @@
-import type { SpeciesDef } from "../types";
+import type { SpeciesDef } from "#config/species/types";
 
 export const ramshorn: SpeciesDef = {
   lore: "Tiny coiled snail that eats algae and old plant bits. Booms when food is plentiful.",

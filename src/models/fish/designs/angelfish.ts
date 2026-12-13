@@ -3,8 +3,8 @@
 // the throat. Comes in the aquarium color morphs: silver, zebra, gold, blue, koi and marble.
 import { MathUtils } from "three";
 import type { Color } from "three";
-import type { FishDesign, FinShade, P2 } from "../kit";
-import { fin, place, tmpColor } from "../kit";
+import type { FishDesign, FinShade, P2 } from "#models/fish/kit";
+import { fin, place, tmpColor } from "#models/fish/kit";
 
 const BAR = 0x17171a;
 const sm = MathUtils.smoothstep;

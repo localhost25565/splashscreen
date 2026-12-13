@@ -2,7 +2,7 @@
 // a crown of broad layered green leaves, an open arched doorway into a hollow inside and porthole windows (navy frames with white studs,
 // warm orange inside) and a blue elbow pipe on the side.
 import { BufferGeometry, CatmullRomCurve3, CircleGeometry, CylinderGeometry, Float32BufferAttribute, LatheGeometry, MathUtils, SphereGeometry, TorusGeometry, TubeGeometry, Vector2, Vector3 } from "three";
-import { lerpHex, merge, paint, solid, tris } from "../geo";
+import { lerpHex, merge, paint, solid, tris } from "#models/geo";
 
 const PROFILE: [number, number][] = [[0.5, 0], [0.57, 0.18], [0.59, 0.42], [0.55, 0.8], [0.46, 1.1], [0.33, 1.3], [0.16, 1.4], [0.01, 1.42]];
 function rAt(y: number) {

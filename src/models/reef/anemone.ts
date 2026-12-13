@@ -4,8 +4,8 @@
 // at the ends, like a real one open in good light.
 import type { BufferGeometry } from "three";
 import { Color, MathUtils } from "three";
-import { blob, combine, type V3 } from "../critters/kit";
-import { rng } from "../geo";
+import { blob, combine, type V3 } from "#models/critters/kit";
+import { rng } from "#models/geo";
 import { sweep } from "./kit";
 
 const COLUMN = 0xa8705c;

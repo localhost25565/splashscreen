@@ -1,6 +1,6 @@
 // Black arowana (Rio Negro, South America): the silver arowana's close cousin in the same genus, with the same long,
 // tapering body and fins, but blue-gray with a dark back and dark fins edged in yellow-orange. A little smaller.
-import type { SpeciesDef } from "../types";
+import type { SpeciesDef } from "#config/species/types";
 
 export const blackArowana: SpeciesDef = {
   id: "blackArowana",

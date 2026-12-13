@@ -2,9 +2,9 @@
 // Two kinds of algae: green glass algae (too much light; anywhere on the glass; fish and snails graze it) and
 // brown diatoms (overfeeding; a dusty film low on the glass that spreads fast; only snails and shrimp eat it).
 import { Camera, Color, DoubleSide, Euler, InstancedMesh, Matrix4, MeshBasicMaterial, MeshStandardMaterial, Quaternion, Vector3 } from "three";
-import { TANK, bowlRadius } from "../config";
-import { SHARED } from "../models/particles";
-import { floorHeight } from "../scene/stage";
+import { TANK, bowlRadius } from "#config";
+import { SHARED } from "#models/particles";
+import { floorHeight } from "#scene/stage";
 
 const _m = new Matrix4();
 const _q = new Quaternion();

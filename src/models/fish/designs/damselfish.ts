@@ -2,8 +2,8 @@
 // (through the eye, behind the head, and over the rear body) and a fourth black band across the tail, black ventral
 // fins and a black-edged dorsal.
 import { MathUtils } from "three";
-import type { FinShade, FishDesign, P2 } from "../kit";
-import { fin, place, tmpColor } from "../kit";
+import type { FinShade, FishDesign, P2 } from "#models/fish/kit";
+import { fin, place, tmpColor } from "#models/fish/kit";
 
 const sm = MathUtils.smoothstep;
 const WHITE = 0xf3f3ee;

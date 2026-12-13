@@ -5,14 +5,14 @@
 // Swipe (or use the arrow keys) to move between tanks and shelves, tap a fish to look closer,
 // then Buy it or go Back. Stock is limited, random, and sometimes sold out (see stock.ts).
 import { BoxGeometry, CanvasTexture, Color, DirectionalLight, Group, HemisphereLight, MathUtils, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PerspectiveCamera, PlaneGeometry, Quaternion, SRGBColorSpace, Scene, Vector2, Vector3, WebGLRenderer } from "three";
-import { bubbleWipe } from "../ui/bubbleWipe";
-import { SPECIES, maxPets, TANK_SIZES, lookFacts, petHappyTank, petMinTank, petTitle, petWater, stockPrice, tankAtLeast, tankLabel, tankWater, SG_RANGE, sgText, type SpeciesId, type TankSize } from "../config";
-import { buildFish, releaseFish, type FishModel } from "../models/fish";
-import { decorGeometry, plantGeometry } from "../models/items";
-import { decorMat, plantMat } from "../scene/materials";
-import type { GameState, StockFish } from "../save";
-import { $, fmtMoney } from "../ui/hud";
-import { sound } from "../audio";
+import { bubbleWipe } from "#ui/bubbleWipe";
+import { SPECIES, maxPets, TANK_SIZES, lookFacts, petHappyTank, petMinTank, petTitle, petWater, stockPrice, tankAtLeast, tankLabel, tankWater, SG_RANGE, sgText, type SpeciesId, type TankSize } from "#config";
+import { buildFish, releaseFish, type FishModel } from "#models/fish";
+import { decorGeometry, plantGeometry } from "#models/items";
+import { decorMat, plantMat } from "#scene/materials";
+import type { GameState, StockFish } from "#save";
+import { $, fmtMoney } from "#ui/hud";
+import { sound } from "#audio";
 import { lineupEpoch, refreshStock, shelfLineup, storeLayout, takeFromStock, type Shelf } from "./stock";
 
 /** store tank interior (world units) */

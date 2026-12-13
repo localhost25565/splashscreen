@@ -1,6 +1,6 @@
 // Shared materials + small shader patches (sway for plants, caustics for the floor).
 import { DoubleSide, MeshStandardMaterial } from "three";
-import { gfxUniforms } from "../graphics";
+import { gfxUniforms } from "#graphics";
 
 export const timeUniform = { value: 0 };
 

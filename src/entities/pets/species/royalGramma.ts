@@ -1,8 +1,8 @@
 // Royal gramma: keeps to the rocks. It hangs at the mouth of a ledge, turning so its belly faces the nearest rock,
 // which under an overhang means hanging upside down.
 import { MathUtils, Vector3 } from "three";
-import { Fish } from "../fish";
-import type { PetWorld } from "../world";
+import { Fish } from "#entities/pets/fish";
+import type { PetWorld } from "#entities/pets/world";
 
 const _rock = new Vector3();
 

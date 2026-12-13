@@ -1,5 +1,5 @@
 // Glow tetra: a fluorescent, schooling tetra that comes in six glowing colors.
-import type { SpeciesDef } from "../types";
+import type { SpeciesDef } from "#config/species/types";
 
 /** The six glow colors: `color` is the main body hex, used by the model. */
 export const GLOW_COLORS = [

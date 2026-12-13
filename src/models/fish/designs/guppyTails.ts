@@ -3,8 +3,8 @@
 // Outlines are [y, z] points in the side plane (nose toward +z); the first and last
 // points sit inside the body so fins grow out of it with no visible seam.
 import type { BufferGeometry } from "three";
-import type { GuppyTail } from "../../../config";
-import { fin, place, type FinKit, type FinShade, type P2 } from "../kit";
+import type { GuppyTail } from "#config";
+import { fin, place, type FinKit, type FinShade, type P2 } from "#models/fish/kit";
 
 type FinSet = (k: FinKit, shade: FinShade, segs: number) => BufferGeometry[];
 

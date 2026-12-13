@@ -1,5 +1,5 @@
 // Nardoa sea star: a slow, five-armed star with knobbly, rust-and-cream banded arms that grazes film off the rock.
-import type { SpeciesDef } from "../types";
+import type { SpeciesDef } from "#config/species/types";
 
 export const nardoa: SpeciesDef = {
   lore: "Glides on hundreds of tiny tube feet, grazing the film off rock and glass. It needs very stable water.",

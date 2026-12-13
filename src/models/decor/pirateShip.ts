@@ -2,7 +2,7 @@
 // sheep-head figurehead with spiral horns on a curved neck, a big pale-green sail with a skull and crossbones (facing the
 // viewer), a striped red-and-yellow back sail, crow's nests with black flags and a big dark anchor.
 import { BoxGeometry, BufferGeometry, CatmullRomCurve3, CircleGeometry, Color, CylinderGeometry, MathUtils, SphereGeometry, TorusGeometry, TubeGeometry, Vector3 } from "three";
-import { lerpHex, merge, paint, solid, tris } from "../geo";
+import { lerpHex, merge, paint, solid, tris } from "#models/geo";
 import { rod } from "./kit";
 
 const HL = 0.9; // half length

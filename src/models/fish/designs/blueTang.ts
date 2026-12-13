@@ -3,8 +3,8 @@
 // pectoral fin, enclosing a blue patch), a bright yellow tail edged black above and below, black-rimmed dorsal and
 // anal fins, and yellow-tinted pectorals.
 import { MathUtils } from "three";
-import type { FinShade, FishDesign, P2 } from "../kit";
-import { fin, place, tmpColor } from "../kit";
+import type { FinShade, FishDesign, P2 } from "#models/fish/kit";
+import { fin, place, tmpColor } from "#models/fish/kit";
 
 const sm = MathUtils.smoothstep;
 const BLUE = 0x1f58e8;

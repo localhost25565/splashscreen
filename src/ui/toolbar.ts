@@ -1,6 +1,6 @@
 // The 2D toolbar: Feed / Clean / Move are toggles (tap one to switch it on, tap it again to switch it off; with none on,
 // the game is in "look" mode), and the food chooser that shows with Feed.
-import type { FoodType } from "../config";
+import type { FoodType } from "#config";
 import { $ } from "./hud";
 
 export type Tool = "look" | "feed" | "clean" | "move";

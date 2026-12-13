@@ -3,8 +3,8 @@
 // with thin black rims, and a notched dorsal. Comes in orange, black (Darwin) and snowflake (merged white blotches).
 import { MathUtils } from "three";
 import type { Color } from "three";
-import type { FinShade, FishDesign, P2 } from "../kit";
-import { fin, place, tmpColor } from "../kit";
+import type { FinShade, FishDesign, P2 } from "#models/fish/kit";
+import { fin, place, tmpColor } from "#models/fish/kit";
 
 const sm = MathUtils.smoothstep;
 const WHITE = 0xfbfaf4;

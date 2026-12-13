@@ -1,5 +1,5 @@
 // Pet names in messages, and names for new pets.
-import { FISH_NAMES } from "../config";
+import { FISH_NAMES } from "#config";
 
 /** "Nemo", "Nemo and Dory", "Nemo, Dory and Bubbles" */
 export function nameList(names: string[]): string {

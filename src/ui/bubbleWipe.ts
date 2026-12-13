@@ -2,7 +2,7 @@
 // changes behind them, then they pop one by one to reveal it. It is the first thing you see on load (see bubbleBoot.ts),
 // and plays again for the Pet Store doors and the tank-upgrade restart. Drawn on one canvas, no images.
 // With "reduce motion" it is a plain fade.
-import { prefs } from "../prefs";
+import { prefs } from "#prefs";
 
 interface Bubble {
   x: number;

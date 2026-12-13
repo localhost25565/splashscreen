@@ -2,7 +2,7 @@
 // narrow along its length and that closes in a rounded tip, colored per vertex. Cheaper than critters/kit's tube()
 // (no separate tip ball, few sides), since a reef piece has dozens of them.
 import { BufferGeometry, CatmullRomCurve3, Color, Float32BufferAttribute, Vector3 } from "three";
-import type { V3 } from "../critters/kit";
+import type { V3 } from "#models/critters/kit";
 
 const _c = new Color();
 const _p = new Vector3();

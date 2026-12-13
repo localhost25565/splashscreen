@@ -1,5 +1,5 @@
 // Axolotl: a rare, cool-water salamander that never leaves its larval look. Fully aquatic, and only eats pellets.
-import type { SpeciesDef } from "../types";
+import type { SpeciesDef } from "#config/species/types";
 
 export const AXOLOTL_COLORS = [
   { id: "wild", name: "Wild Type", weight: 3 },

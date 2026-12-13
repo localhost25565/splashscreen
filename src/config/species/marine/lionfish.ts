@@ -1,5 +1,5 @@
 // Red lionfish: a slow, striped hunter with fans of feathery pectoral fins and long venomous dorsal spines.
-import type { SpeciesDef } from "../types";
+import type { SpeciesDef } from "#config/species/types";
 
 export const lionfish: SpeciesDef = {
   id: "lionfish",

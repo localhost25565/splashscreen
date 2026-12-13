@@ -1,4 +1,4 @@
-import type { SpeciesDef } from "../types";
+import type { SpeciesDef } from "#config/species/types";
 
 export const vampire: SpeciesDef = {
   lore: "Big, gentle and nocturnal-ish. Catches drifting scraps with its fans.",

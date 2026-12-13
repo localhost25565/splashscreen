@@ -4,11 +4,12 @@
 // Ivory white walls and a light oak floor. Faces the camera can never see in play are dropped. All vertex-colored geometry built in code (the
 // furniture itself is in furniture.ts), merged into a few meshes.
 import type { MeshBasicMaterialParameters } from "three";
-import { AdditiveBlending, Box3, BufferAttribute, BufferGeometry, CatmullRomCurve3, CircleGeometry, Color, CylinderGeometry, DoubleSide, ExtrudeGeometry, FrontSide, Group, MathUtils, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, Path, PlaneGeometry, Ray, Shape, SphereGeometry, SRGBColorSpace, Texture, TextureLoader, Vector3 } from "three";
-import { TANK } from "../config";
-import { paint, merge } from "../models/geo";
+import { AdditiveBlending, Box3, BufferAttribute, BufferGeometry, CircleGeometry, Color, CylinderGeometry, DoubleSide, ExtrudeGeometry, FrontSide, Group, MathUtils, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, Path, PlaneGeometry, Ray, Shape, SphereGeometry, SRGBColorSpace, Texture, TextureLoader, Vector3 } from "three";
+import { TANK } from "#config";
+import { paint, merge } from "#models/geo";
 import { decorMat as tankDecorMat } from "./materials";
 import { createSky } from "./sky";
+import { DOODLE_CENTER, DOODLE_EYE, DOODLE_STROKES, strokePath } from "./fishDoodle";
 import { bed, box, chair, closet, col, desk, door, lightPool, pottedPlant, shelf, trashCan, windowSet, type Part } from "./furniture";
 
 export interface Room {
@@ -62,15 +63,16 @@ const hash = (n: number) => {
 const CREAM = 0xfbf4e4;
 const GLOW = new Color(0xffe2b0); // the ceiling light's warm white
 
-/** A hand-drawn fish: one looping line for the body and tail, a dot eye and a little smile. Centered, facing +z. */
+/** The hand-drawn fish (scene/fishDoodle.ts, also on the app icon) in black ink. Centered, facing +z. */
 function fishDoodle(): BufferGeometry[] {
-  const INK = 0x1c1a1a, S = 0.0096;
-  // points are traced off the drawing in its own pixels (y down)
-  const at = (x: number, y: number) => new Vector3((x - 42) * S, (35 - y) * S, 0);
+  const INK = 0x1c1a1a, S = 0.0096, LINE = 0.017;
+  const [cx, cy] = DOODLE_CENTER;
+  const at = (x: number, y: number) => new Vector3((x - cx) * S, (cy - y) * S, 0); // (the drawing's y runs down)
   const out: BufferGeometry[] = [];
   const dot = (p: Vector3, r: number) => out.push(paint(new CircleGeometry(r, 6), col(INK)).translate(p.x, p.y, p.z));
-  const line = (pts: [number, number][], width = 0.017) => {
-    const path = new CatmullRomCurve3(pts.map(([x, y]) => at(x, y)), false, "centripetal").getPoints(pts.length * 8);
+  for (const stroke of DOODLE_STROKES) {
+    const width = LINE * stroke.width;
+    const path = strokePath(stroke).map(([x, y]) => at(x, y));
     for (let i = 1; i < path.length; i++) {
       const a = path[i - 1], b = path[i];
       const len = a.distanceTo(b);
@@ -78,12 +80,8 @@ function fishDoodle(): BufferGeometry[] {
       out.push(paint(seg, col(INK)));
     }
     for (const p of path) dot(p, width / 2); // round the joints and ends
-  };
-  // one stroke from the tail's lower tip, over the body, round the nose and under to the upper tip
-  line([[80, 51], [71, 45], [60, 35], [47, 24], [32, 18], [18, 19], [8, 25], [4, 35], [8, 45], [19, 52], [33, 52], [48, 46], [60, 35], [70, 25], [79, 18]]);
-  line([[79, 18], [81, 34], [80, 51]]); // the tail's back edge
-  line([[12, 40], [16, 43], [21, 40]], 0.012); // smile
-  dot(at(15, 32), 0.022); // eye
+  }
+  dot(at(...DOODLE_EYE.at), LINE * DOODLE_EYE.r); // eye
   return out;
 }
 

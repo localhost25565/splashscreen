@@ -1,8 +1,8 @@
 // Instanced, allocation-free particle pools: food (flakes + pellets) and bubbles.
 import { BufferGeometry, Color, DoubleSide, DynamicDrawUsage, Euler, Group, InstancedBufferAttribute, InstancedMesh, MathUtils, Matrix4, MeshStandardMaterial, PlaneGeometry, Quaternion, ShaderMaterial, Vector3 } from "three";
-import { TANK, keepInTank, type FoodType } from "../config";
-import { SHARED } from "../models/particles";
-import { floorHeight } from "../scene/stage";
+import { TANK, keepInTank, type FoodType } from "#config";
+import { SHARED } from "#models/particles";
+import { floorHeight } from "#scene/stage";
 
 const _m = new Matrix4();
 const _q = new Quaternion();

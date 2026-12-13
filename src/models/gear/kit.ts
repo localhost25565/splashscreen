@@ -1,6 +1,6 @@
 // Shared gear piece: an upright glass thermostat tube with a dark cap.
 import { BufferGeometry, CylinderGeometry } from "three";
-import { lerpHex, merge, paint } from "../geo";
+import { lerpHex, merge, paint } from "#models/geo";
 
 export function thermoTube(bottom: number, top: number): BufferGeometry {
   return merge([

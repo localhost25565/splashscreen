@@ -1,7 +1,7 @@
 // Small solid parts the saltwater fish add to their lofted bodies: spines, cirri, tentacles.
 import { Color, ConeGeometry, Quaternion, Vector3 } from "three";
 import type { BufferGeometry } from "three";
-import { paint } from "../../geo";
+import { paint } from "#models/geo";
 
 const _q = new Quaternion();
 const _up = new Vector3(0, 1, 0);

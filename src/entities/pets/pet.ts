@@ -5,9 +5,9 @@
 // and species with their own habits extend those (species/). Always make pets with createPet() (index.ts), never
 // with `new`: it picks the right class and places the pet once every subclass field exists.
 import { Color, MathUtils, Matrix4, Quaternion, Vector3 } from "three";
-import { SPECIES, TANK, type SpeciesDef, normalizeVariant, keepInTank, pastGlass } from "../../config";
-import { buildFish, releaseFish, type FishModel } from "../../models/fish";
-import type { FishSave } from "../../save";
+import { SPECIES, TANK, type SpeciesDef, normalizeVariant, keepInTank, pastGlass } from "#config";
+import { buildFish, releaseFish, type FishModel } from "#models/fish";
+import type { FishSave } from "#save";
 import { hollowCollide, inDoorway, inRoom, type Obstacle, type PetWorld } from "./world";
 
 /** What is left behind when a pet dies: a body that floats up (fish), an empty shell (snails), or nothing (shrimp). */

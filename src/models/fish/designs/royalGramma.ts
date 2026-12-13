@@ -3,8 +3,8 @@
 // rounded, slightly forked gold tail.
 import { MathUtils } from "three";
 import type { Color } from "three";
-import type { FinShade, FishDesign, P2 } from "../kit";
-import { fin, place, tmpColor } from "../kit";
+import type { FinShade, FishDesign, P2 } from "#models/fish/kit";
+import { fin, place, tmpColor } from "#models/fish/kit";
 
 const sm = MathUtils.smoothstep;
 const VIOLET = 0x7a2bd8;

@@ -1,7 +1,7 @@
 // Adaptive resolution: the frame loop reports each frame's time, and the render resolution steps down while frames are
 // slow and back up while they are steady. Each graphics quality (graphics.ts) has its own ceiling, and Auto mode drops
 // to Low when even the lowest resolution can't keep up.
-import { graphics } from "../graphics";
+import { graphics } from "#graphics";
 import type { Stage } from "./stage";
 
 export class AdaptiveResolution {

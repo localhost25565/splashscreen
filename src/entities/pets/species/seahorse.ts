@@ -1,8 +1,8 @@
 // Seahorse: a poor swimmer that drifts upright, steered by its fluttering dorsal fin, and spends most of its time with
 // its tail wrapped round coral or a plant. It stays upright when it rises or sinks (it doesn't tip nose-up like a fish).
 import { MathUtils, Vector3 } from "three";
-import { Fish } from "../fish";
-import type { PetWorld } from "../world";
+import { Fish } from "#entities/pets/fish";
+import type { PetWorld } from "#entities/pets/world";
 
 const _hold = new Vector3();
 const _fwd = new Vector3();

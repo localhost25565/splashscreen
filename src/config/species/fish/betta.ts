@@ -1,7 +1,7 @@
 // Betta: species data and the betta designer (tail type + color pattern + color).
 // Variant ids look like "crowntail-koi" or "halfmoon-butterfly-blue-white".
-import type { LookCodec, SpeciesDef } from "../types";
-import { pickOne, pickWeighted } from "../util";
+import type { LookCodec, SpeciesDef } from "#config/species/types";
+import { pickOne, pickWeighted } from "#config/species/util";
 
 export type BettaTail = "halfmoon" | "crowntail" | "plakat" | "veiltail" | "delta";
 export type BettaPattern = "solid" | "marble" | "butterfly" | "koi";

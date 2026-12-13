@@ -3,8 +3,8 @@
 // long spines folded back flat against the skin all over. Small, rounded, fluttering fins set far back.
 // When frightened it gulps water and swells into a ball (see the PorcupinePuffer class).
 import { MathUtils, Vector3 } from "three";
-import type { FinShade, FishDesign, P2 } from "../kit";
-import { fin, place, sample, tmpColor } from "../kit";
+import type { FinShade, FishDesign, P2 } from "#models/fish/kit";
+import { fin, place, sample, tmpColor } from "#models/fish/kit";
 import { spike } from "./marineParts";
 
 const sm = MathUtils.smoothstep;

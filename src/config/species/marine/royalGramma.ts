@@ -1,5 +1,5 @@
 // Royal gramma: a small fish, violet at the front and yellow at the back, that hovers by rocky caves.
-import type { SpeciesDef } from "../types";
+import type { SpeciesDef } from "#config/species/types";
 
 export const gramma: SpeciesDef = {
   id: "gramma",

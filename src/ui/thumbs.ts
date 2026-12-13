@@ -1,10 +1,10 @@
 // Shop/fish-list thumbnails rendered from the real procedural models (no image files).
 import { Box3, BoxGeometry, CircleGeometry, Color, CylinderGeometry, DirectionalLight, DoubleSide, Group, HemisphereLight, IcosahedronGeometry, MathUtils, Mesh, MeshStandardMaterial, Object3D, PerspectiveCamera, Scene, Sphere, SphereGeometry, Vector2, WebGLRenderer } from "three";
-import { catalogById, type SpeciesId } from "../config";
-import { buildFish, releaseFish } from "../models/fish";
-import { meshFor } from "../systems/items";
-import { bubbler } from "../models/gear/bubbler";
-import { decorMat } from "../scene/materials";
+import { catalogById, type SpeciesId } from "#config";
+import { buildFish, releaseFish } from "#models/fish";
+import { meshFor } from "#systems/items";
+import { bubbler } from "#models/gear/bubbler";
+import { decorMat } from "#scene/materials";
 
 const cache = new Map<string, string>();
 /** most pictures kept: store fish are one of a kind, so a long visit would otherwise fill the cache without end */

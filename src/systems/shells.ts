@@ -1,9 +1,9 @@
 // Empty shells left behind when a snail dies. They sink to the gravel, foul the water like waste,
 // and the player scrubs them up with the cleaning tool for a little pocket money.
 import { Camera, Group, Mesh, MeshStandardMaterial, Vector3 } from "three";
-import type { SpeciesId } from "../config";
-import { buildEmptyShell } from "../models/critters/snail";
-import { floorHeight } from "../scene/stage";
+import type { SpeciesId } from "#config";
+import { buildEmptyShell } from "#models/critters/snail";
+import { floorHeight } from "#scene/stage";
 
 export interface ShellSave {
   s: SpeciesId;

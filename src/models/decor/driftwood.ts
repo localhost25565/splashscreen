@@ -1,6 +1,6 @@
 // Driftwood: a twisty branch rising from the gravel with two side twigs.
 import { BufferGeometry, CatmullRomCurve3, Color, TubeGeometry, Vector3 } from "three";
-import { lerpHex, merge, paint } from "../geo";
+import { lerpHex, merge, paint } from "#models/geo";
 
 const v = (x: number, y: number, z: number) => new Vector3(x, y, z);
 

@@ -3,7 +3,7 @@
 // their own, flat in their colors on black, and that picture is laid softened above the tint with a "screen" blend
 // (black adds nothing): each glow has the exact shape of its fish, fins, tail beat and all.
 import { Color, MathUtils, PerspectiveCamera, type Object3D, type Scene, type Vector3, type WebGLRenderer } from "three";
-import { fishFx } from "../models/fish/swimMaterial";
+import { fishFx } from "#models/fish/swimMaterial";
 
 export interface Glower {
   /** the fish's mesh, drawn with the fish material */

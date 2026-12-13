@@ -1,6 +1,6 @@
 // What a pet can see and do in the tank (implemented by game/tankLife.ts), and decor collision shapes.
 import type { Vector3 } from "three";
-import { TANK, type SpeciesId } from "../../config";
+import { TANK, type SpeciesId } from "#config";
 import type { Pet } from "./pet";
 
 export interface Obstacle {

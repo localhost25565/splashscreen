@@ -1,5 +1,5 @@
 // Fancy goldfish: a round, messy, cool-water fish.
-import type { SpeciesDef } from "../types";
+import type { SpeciesDef } from "#config/species/types";
 
 export const goldfish: SpeciesDef = {
   id: "goldfish",

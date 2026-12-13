@@ -1,8 +1,8 @@
 // Camera rig (2D front view <-> 3D fish POV) and the player swim controller.
 import { Box3, Euler, MathUtils, Quaternion, Ray, Vector3 } from "three";
-import { TANK, keepInTank } from "../config";
-import type { Pet, PetWorld } from "../entities/pets";
-import type { Stage } from "../scene/stage";
+import { TANK, keepInTank } from "#config";
+import type { Pet, PetWorld } from "#entities/pets";
+import type { Stage } from "#scene/stage";
 
 export interface PlayerInput {
   moveX: number; // turn (-1 left .. 1 right)

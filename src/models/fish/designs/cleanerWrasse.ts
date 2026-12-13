@@ -3,8 +3,8 @@
 // yellow-white at the head turning electric blue toward the tail; a white belly; the tail fan blue with the stripe
 // running through its middle.
 import { Color, MathUtils } from "three";
-import type { FinShade, FishDesign, P2 } from "../kit";
-import { fin, place, tmpColor } from "../kit";
+import type { FinShade, FishDesign, P2 } from "#models/fish/kit";
+import { fin, place, tmpColor } from "#models/fish/kit";
 
 const sm = MathUtils.smoothstep;
 const BLUE = 0x2c7cf0;

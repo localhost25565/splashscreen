@@ -1,8 +1,8 @@
 // Bicolor blenny, after photos: a long, soft, rounded little fish with a blunt, steep face, big eyes set high, a
 // tiny fringed cirrus over each eye, dark slate-blue in front and orange behind, a long low dorsal and a rounded tail.
 import { MathUtils, Vector3 } from "three";
-import type { FinShade, FishDesign, P2 } from "../kit";
-import { fin, place, sample, tmpColor } from "../kit";
+import type { FinShade, FishDesign, P2 } from "#models/fish/kit";
+import { fin, place, sample, tmpColor } from "#models/fish/kit";
 import { spike } from "./marineParts";
 
 const sm = MathUtils.smoothstep;

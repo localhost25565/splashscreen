@@ -3,8 +3,8 @@
 // Each branch is one smooth tube whose root sinks deep into the branch it grows from, so the colony is one shape.
 import type { BufferGeometry } from "three";
 import { Color, MathUtils, Vector3 } from "three";
-import { blob, combine, type V3 } from "../critters/kit";
-import { rng } from "../geo";
+import { blob, combine, type V3 } from "#models/critters/kit";
+import { rng } from "#models/geo";
 import { sweep } from "./kit";
 
 const BASE = 0x8f6e50;

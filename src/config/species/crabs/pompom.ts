@@ -1,4 +1,4 @@
-import type { SpeciesDef } from "../types";
+import type { SpeciesDef } from "#config/species/types";
 
 export const pompom: SpeciesDef = {
   lore: "A tiny crab that waves its fluffy claws like pom-poms. Peaceful with fast fish, but it may grab slow fry or very small shrimp.",

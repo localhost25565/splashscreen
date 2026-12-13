@@ -1,7 +1,7 @@
 // Fish material: smooth vertex-colored standard material with a swim-wave vertex shader.
 // The whole fish bends as one piece (no hinged tail), and pectoral fins flutter.
 import { FrontSide, MeshStandardMaterial } from "three";
-import { gfxUniforms } from "../../graphics";
+import { gfxUniforms } from "#graphics";
 
 export interface FishUniforms {
   uPhase: { value: number };

@@ -1,6 +1,6 @@
 // Musk turtles (Sternotherus species): small, almost wholly aquatic turtles. They walk the bottom rather than swim,
 // rarely leave the water, and go months without hauling out. Swims like a fish as far as the game is concerned.
-import type { SpeciesDef } from "../types";
+import type { SpeciesDef } from "#config/species/types";
 
 export const muskTurtle: SpeciesDef = {
   id: "musk",

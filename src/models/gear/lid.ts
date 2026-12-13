@@ -1,6 +1,6 @@
 // Tank lid: a dark hood with a slim front strip. Shop thumbnail only: the in-tank lid is part of the stage.
 import { BoxGeometry, BufferGeometry } from "three";
-import { lerpHex, merge, paint } from "../geo";
+import { lerpHex, merge, paint } from "#models/geo";
 
 export function lid(): BufferGeometry {
   return merge([

@@ -4,7 +4,7 @@
 //   drag           look        mouse wheel  speed     R           back to the normal view
 //   touch: drag to look, hold a second finger to fly forward
 import { Euler, MathUtils, Vector3 } from "three";
-import type { Stage } from "../scene/stage";
+import type { Stage } from "#scene/stage";
 
 const _fwd = new Vector3();
 const _right = new Vector3();

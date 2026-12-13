@@ -1,7 +1,7 @@
 // Castle: lilac keep with two round towers and a center turret, blue cone roofs,
 // an arched door and tower windows.
 import { BoxGeometry, BufferGeometry, Color, ConeGeometry, CylinderGeometry } from "three";
-import { lerpHex, merge, paint } from "../geo";
+import { lerpHex, merge, paint } from "#models/geo";
 
 export function castle(): BufferGeometry {
   const wallC = (_x: number, y: number, _z: number, o: Color) => lerpHex(0xb9a9c9, 0xe9e1f0, y / 2, o);

@@ -1,6 +1,6 @@
 // Guppy: playful and zippy. Darts off in quick bursts and plays tag with other guppies.
-import { Fish } from "../fish";
-import type { PetWorld } from "../world";
+import { Fish } from "#entities/pets/fish";
+import type { PetWorld } from "#entities/pets/world";
 
 export class Guppy extends Fish {
   private dartT = 0;

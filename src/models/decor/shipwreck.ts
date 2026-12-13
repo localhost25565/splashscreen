@@ -1,6 +1,6 @@
 // Shipwreck: a half-buried wooden hull with portholes, a broken mast and a ragged sail.
 import { BoxGeometry, BufferAttribute, BufferGeometry, CircleGeometry, Color, CylinderGeometry, Group, SphereGeometry } from "three";
-import { lerpHex, merge, paint, solid } from "../geo";
+import { lerpHex, merge, paint, solid } from "#models/geo";
 
 export function shipwreck(): BufferGeometry {
   const planks = (_x: number, y: number, _z: number, o: Color) => {

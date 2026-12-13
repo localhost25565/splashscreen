@@ -1,19 +1,19 @@
 // Input on the tank in the 2D views: what a tap, drag, hold, pinch or wheel does with each tool (Look, Feed, Clean,
 // Move), in wallpaper mode and on a visit, and the keyboard shortcuts.
 import { MathUtils, Plane, Raycaster, Vector2, Vector3 } from "three";
-import { PAY, TANK, catalogById } from "../config";
-import { sound } from "../audio";
-import type { CameraRig } from "../controls/player";
-import type { Noclip } from "../controls/noclip";
-import type { Pet } from "../entities/pets";
-import type { Escapees } from "../game/escapees";
-import type { Tank } from "../game/tank";
-import type { TankLife } from "../game/tankLife";
-import { haptics } from "../haptics";
-import type { ItemSave } from "../save";
-import { substrateById } from "../scene/look";
-import type { Stage } from "../scene/stage";
-import type { PetStore } from "../store/petStore";
+import { PAY, TANK, catalogById } from "#config";
+import { sound } from "#audio";
+import type { CameraRig } from "#controls/player";
+import type { Noclip } from "#controls/noclip";
+import type { Pet } from "#entities/pets";
+import type { Escapees } from "#game/escapees";
+import type { Tank } from "#game/tank";
+import type { TankLife } from "#game/tankLife";
+import { haptics } from "#haptics";
+import type { ItemSave } from "#save";
+import { substrateById } from "#scene/look";
+import type { Stage } from "#scene/stage";
+import type { PetStore } from "#store/petStore";
 import { $, appSize, type Hud } from "./hud";
 import type { Panels } from "./panels";
 import { confirmPopup } from "./popups";

@@ -4,7 +4,7 @@
 // Species with habits of their own (territory, darting, digging…) extend this class in species/ and override the
 // protected hooks: speciesLife, cool, interrupt, stroke, sleepsAtNight, pickWander, pose and finAmp.
 import { MathUtils, Vector3 } from "three";
-import { TANK, stressFrom, type SpeciesId, keepInTank, randomInTank } from "../../config";
+import { TANK, stressFrom, type SpeciesId, keepInTank, randomInTank } from "#config";
 import { Pet } from "./pet";
 import { inRoom, type Obstacle, type PetWorld } from "./world";
 

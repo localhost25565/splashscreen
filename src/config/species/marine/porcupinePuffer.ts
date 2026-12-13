@@ -1,5 +1,5 @@
 // Porcupine pufferfish (long-spine porcupinefish): a big-eyed, spotted puffer covered in spines that inflates into a ball.
-import type { SpeciesDef } from "../types";
+import type { SpeciesDef } from "#config/species/types";
 
 export const puffer: SpeciesDef = {
   id: "puffer",

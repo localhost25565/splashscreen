@@ -1,4 +1,4 @@
-import type { SpeciesDef } from "../types";
+import type { SpeciesDef } from "#config/species/types";
 
 export const panther: SpeciesDef = {
   lore: "A bold, spotted crab and a real hunter. It eats snails, shrimp and slow or bottom-dwelling fish.",

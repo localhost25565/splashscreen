@@ -1,6 +1,6 @@
 // Java Moss Carpet: a low, fuzzy mat of overlapping green mounds.
 import { BufferGeometry, IcosahedronGeometry } from "three";
-import { lerpHex, merge, paint, rng } from "../geo";
+import { lerpHex, merge, paint, rng } from "#models/geo";
 
 export function javaMoss(): BufferGeometry {
   const r = rng(41);

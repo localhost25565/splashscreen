@@ -1,10 +1,10 @@
 // The parents' check-in: Mom or Dad looks in at random times between 8 AM and 8 PM in-game and pays allowance for a
 // well-kept tank (or, for a struggling one, leaves a little help instead).
 import type { Vector3 } from "three";
-import { PAY, checkinWeight } from "../config";
-import { GAME_HOUR, nextCheckinTime } from "../systems/daynight";
-import { appSize, type Hud } from "../ui/hud";
-import type { IconName } from "../ui/icons";
+import { PAY, checkinWeight } from "#config";
+import { GAME_HOUR, nextCheckinTime } from "#systems/daynight";
+import { appSize, type Hud } from "#ui/hud";
+import type { IconName } from "#ui/icons";
 import type { Tank } from "./tank";
 
 export interface CheckinHost {

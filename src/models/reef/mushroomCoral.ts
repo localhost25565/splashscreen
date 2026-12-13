@@ -2,8 +2,8 @@
 // fine radial streaks and a slightly darker, frilled rim. Blue-purple with green speckles, a common aquarium form.
 import type { BufferGeometry } from "three";
 import { BufferAttribute, Color, MathUtils, SphereGeometry } from "three";
-import { blob, combine, hash3, limb } from "../critters/kit";
-import { lerpHex } from "../geo";
+import { blob, combine, hash3, limb } from "#models/critters/kit";
+import { lerpHex } from "#models/geo";
 
 const FACE = 0x4c5ad0;
 const RIM = 0x2c2a8a;

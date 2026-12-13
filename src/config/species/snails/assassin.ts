@@ -1,4 +1,4 @@
-import type { SpeciesDef } from "../types";
+import type { SpeciesDef } from "#config/species/types";
 
 export const assassin: SpeciesDef = {
   lore: "Striped hunter that eats pest snails (ramshorn, trumpet, pond).",

@@ -2,9 +2,9 @@
 // itself on its fins and sits there looking about, now and then grazing film algae off the glass.
 // (Perches are picked in pickWander, so it needs to have seen the tank once: `w` is kept from speciesLife.)
 import { MathUtils, Vector3 } from "three";
-import { TANK } from "../../../config";
-import { Fish } from "../fish";
-import type { PetWorld } from "../world";
+import { TANK } from "#config";
+import { Fish } from "#entities/pets/fish";
+import type { PetWorld } from "#entities/pets/world";
 
 const _rock = new Vector3();
 

@@ -3,8 +3,8 @@
 // of the snout, the throat and lower snout silvery white; tall spiny dorsal and soft anal fins in yellow with a
 // round black eye spot near the back of the anal fin, and a clear tail.
 import { MathUtils } from "three";
-import type { FinShade, FishDesign, P2 } from "../kit";
-import { fin, place, tmpColor } from "../kit";
+import type { FinShade, FishDesign, P2 } from "#models/fish/kit";
+import { fin, place, tmpColor } from "#models/fish/kit";
 
 const sm = MathUtils.smoothstep;
 const YELLOW = 0xffd40e;

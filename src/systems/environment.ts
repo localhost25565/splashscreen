@@ -1,7 +1,7 @@
 // Tank water simulation: cleanliness, oxygen, temperature, salinity and population pressure.
-import { LIGHT_LEVELS, MOON_LEVELS, LIGHT_WHITE, TANK_SIZES, tankSize, catalogById, gearFits, itemHappyTank, tankAtLeast, waterFits, sgOf, waterKind, salinityScore, EVAP_MAX, EVAP_RATE, SALT_DOSE, SALT_MAX, SG_RANGE, type SpeciesDef } from "../config";
+import { LIGHT_LEVELS, MOON_LEVELS, LIGHT_WHITE, TANK_SIZES, tankSize, catalogById, gearFits, itemHappyTank, tankAtLeast, waterFits, sgOf, waterKind, salinityScore, EVAP_MAX, EVAP_RATE, SALT_DOSE, SALT_MAX, SG_RANGE, type SpeciesDef } from "#config";
 import { nightAmount } from "./daynight";
-import type { GameState } from "../save";
+import type { GameState } from "#save";
 
 export interface EnvInputs {
   bioload: number; // sum of fish bioload

@@ -3,7 +3,7 @@
 // lip. Opaque like the other tank pictures (tankKit): the water is drawn as the ball's color, with a window
 // reflection curving across the front glass. Origin = the middle of the foot's underside.
 import { BufferGeometry, CircleGeometry, Color, CylinderGeometry, LatheGeometry, TorusGeometry, Vector2 } from "three";
-import { lerpHex, merge, paint } from "../geo";
+import { lerpHex, merge, paint } from "#models/geo";
 
 const _white = new Color(0xffffff);
 // Most of the ball shows, so its outline reads round in a small picture: the foot is about half the bowl's width and the

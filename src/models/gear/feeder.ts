@@ -1,7 +1,7 @@
 // Auto feeder: a small clip-on box that sits on the tank's rim, with a food hopper on top and a
 // chute that drops a pinch of flakes into the water. Origin = bottom center of the box.
 import { BoxGeometry, BufferGeometry, CylinderGeometry } from "three";
-import { lerpHex, merge, paint } from "../geo";
+import { lerpHex, merge, paint } from "#models/geo";
 
 export function feeder(): BufferGeometry {
   return merge([

@@ -1,7 +1,7 @@
 // Filter: hang-on box at the back of the tank. Bigger with a colored intake strip per level
 // (1 = gray, 2 = blue, 3 = green). Built from the top down (origin = top of the box).
 import { BoxGeometry, BufferGeometry } from "three";
-import { lerpHex, merge, paint } from "../geo";
+import { lerpHex, merge, paint } from "#models/geo";
 
 const SIZE = { 1: 0.9, 2: 1.1, 3: 1.3 } as const;
 const STRIP = { 1: 0xb0b8c0, 2: 0x7fc8ff, 3: 0x7de0a0 } as const;

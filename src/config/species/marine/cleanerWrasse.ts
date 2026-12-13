@@ -1,5 +1,5 @@
 // Bluestreak cleaner wrasse: a slim fish with a black stripe nose to tail, on blue. Visits other fish to clean them.
-import type { SpeciesDef } from "../types";
+import type { SpeciesDef } from "#config/species/types";
 
 export const wrasse: SpeciesDef = {
   id: "wrasse",

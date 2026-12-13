@@ -1,5 +1,5 @@
 // Freshwater angelfish: a tall, triangular, silver cichlid with black bars and long trailing fins.
-import type { SpeciesDef } from "../types";
+import type { SpeciesDef } from "#config/species/types";
 
 export const angel: SpeciesDef = {
   id: "angel",

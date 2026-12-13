@@ -1,9 +1,9 @@
 // Caulerpa (Caulerpa prolifera): a saltwater macroalga. Pale green runners creep over the sand, and from them rise
 // flat, bright green blades on short stalks: long ovals with a softly rippled edge and a faint midrib.
 import { BufferGeometry, Float32BufferAttribute } from "three";
-import { lerpHex, merge, paint, rng } from "../geo";
-import type { V3 } from "../critters/kit";
-import { sweep } from "../reef/kit";
+import { lerpHex, merge, paint, rng } from "#models/geo";
+import type { V3 } from "#models/critters/kit";
+import { sweep } from "#models/reef/kit";
 
 /** one upright blade: a lens-shaped strip of `h` height, gently curving forward, with a wavy edge */
 function blade(h: number, w: number, lean: number, seed: number) {

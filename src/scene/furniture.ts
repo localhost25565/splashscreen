@@ -5,7 +5,7 @@
 // Hard-edged boxes for small bits, rounded boxes and smooth lofts for the soft parts, all vertex-colored.
 import { BoxGeometry, BufferAttribute, BufferGeometry, CatmullRomCurve3, CircleGeometry, Color, CylinderGeometry, MathUtils, Matrix4, PlaneGeometry, Quaternion, SphereGeometry, TorusGeometry, TubeGeometry, Vector3 } from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
-import { paint, type ColorFn } from "../models/geo";
+import { paint, type ColorFn } from "#models/geo";
 import { penguinToy } from "./penguinToy";
 
 /** a piece's geometry: `lit` is shaded by the room's lights, `glow` is unlit (screens, the view out of the window) */
