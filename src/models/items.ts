@@ -1,10 +1,10 @@
 // Plant / decor / gear model registry. Each model lives in its own file:
-//   plants/  vallisneria · javaFern · swordPlant · javaMoss · anubias · duckweed
+//   plants/  vallisneria · javaFern · swordPlant · javaMoss · anubias · luckyBamboo · duckweed
 //   decor/   pebbleRocks · stoneArch · castle · driftwood · treasureChest · shipwreck · clayPot · sunkenStatue · baskingPlatform · pirateShip · pineappleHouse · blackSeiryu
 //   reef/    liveRock · anemone · mushroomCoral · staghornCoral (salt water only)
 //   gear/    bubbler · heater · chiller · filter · light · feeder · fishbowl (the Extra Tank picture) · skimmer · ato · saltMeter
 // Every model is deterministic (same shape every time): smooth-shaded vertex colors, no textures.
-import type { BufferGeometry } from "three";
+import { BufferAttribute, type BufferGeometry } from "three";
 import { baskingPlatform } from "./decor/baskingPlatform";
 import { blackSeiryu } from "./decor/blackSeiryu";
 import { castle } from "./decor/castle";
@@ -33,6 +33,7 @@ import { javaMoss } from "./plants/javaMoss";
 import { vallisneria } from "./plants/vallisneria";
 import { swordPlant } from "./plants/swordPlant";
 import { caulerpa } from "./plants/caulerpa";
+import { luckyBamboo } from "./plants/luckyBamboo";
 import { liveRock } from "./reef/liveRock";
 import { anemone } from "./reef/anemone";
 import { mushroomCoral } from "./reef/mushroomCoral";
@@ -50,6 +51,7 @@ export const PLANT_MODELS: Record<string, Builder> = {
   sword: swordPlant,
   moss: javaMoss,
   anubias,
+  bamboo: luckyBamboo,
   duckweed,
   caulerpa,
 };
@@ -103,6 +105,12 @@ function build(table: Record<string, Builder>, kind: string, id: string) {
   return b();
 }
 
-export const plantGeometry = (id: string) => build(PLANT_MODELS, "plant", id);
+/** A plant's model. Every one carries `aRoot`, the height each vertex sways about (plantMat): 0 (from the gravel up)
+ *  unless the model sets its own, as Lucky Bamboo does for leaves on stiff canes. */
+export function plantGeometry(id: string) {
+  const g = build(PLANT_MODELS, "plant", id);
+  if (!g.getAttribute("aRoot")) g.setAttribute("aRoot", new BufferAttribute(new Float32Array(g.getAttribute("position").count), 1));
+  return g;
+}
 export const decorGeometry = (id: string) => build(DECOR_MODELS, "decor", id);
 export const gearGeometry = (id: string) => build(GEAR_MODELS, "gear", id);

@@ -32,6 +32,7 @@ sizes say Upgrade from the start, since they grow the tank you already have. The
 | | Sword Plant (*Echinodorus bleheri*) | $5 | Big broad leaves, ++O₂ (fish can't swim through it) |
 | | Java Moss Carpet (*Taxiphyllum barbieri*) | $3.50 | A soft green mat for the floor, +O₂ |
 | | Anubias (*Anubias barteri*) | $4.50 | Thick, dark, rounded leaves, +O₂ |
+| | Lucky Bamboo (*Dracaena sanderiana*) | $4.50 | Three stiff, jointed canes cut to stepped heights, with leafy side shoots and red-orange water roots, +O₂. The canes stand still in the current; only the leaves stir. Pets swim around the canes, not through them |
 | | Duckweed (*Lemna minor*) | $2.50 | A raft of tiny leaves floating on the surface, +O₂. It floats at the water line (drag it sideways with the Move tool), so fish can't dig it up. It **grows and spreads** (see below). Silver dollars love to nibble it (it never gets chewed loose), and with no standing plant in the tank fish sleep under it at night and bettas blow their bubble nest beneath it |
 | | Pebble Rocks | $2 | A cozy rock pile |
 | | Stone Arch | $7 | Fish swim through it |
