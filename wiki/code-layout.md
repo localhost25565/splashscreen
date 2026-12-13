@@ -133,7 +133,9 @@ src/
                          + the hidden Debug panel (money, time, water, game speed, pet spawner with look pickers)
   ui/swipeTabs.ts        tab row with a sliding highlight + swipe between pages (Supplies, Tank)
   ui/joystick.ts         3D controls (joystick, buttons, keyboard, drag-look)
-  ui/thumbs.ts           shop thumbnails rendered from the real models
+  ui/thumbs.ts           shop thumbnails rendered from the real models, and sand-colored silhouettes of them (Field Journal)
+  ui/journal.ts          Field Journal: every species, found (its picture) or not (a silhouette), by store shelf, with a page
+                         per species (about it; every look found, or how many of each look part for bettas, guppies, crayfish)
   ui/players.ts          multiplayer UI: first-start name prompt, Friends sheet (add friend, friends, offers, their tanks), visit bar, pet pickers
   ui/photo.ts            your own picture for the sideboard frame: shrinks it to a small JPEG, and its popup
   ui/pip.ts              picture-in-picture (desktop Chrome / Edge): moves the tank's canvas into a floating window and back

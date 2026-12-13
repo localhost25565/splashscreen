@@ -42,7 +42,7 @@ import { NightTint, clockInfo, gameHour, LAMP_DIM, isShopOpen, nextCheckinTime, 
 import { TankFx } from "./scene/fx";
 import { haptics } from "./haptics";
 import { graphics } from "./graphics";
-import { clearState, defaultState, exportSave, grownOnLoad, importSave, loadState, newTank, putSave, skipPausedTime, switchTank, writeState, type FishSave, type GameState, type TankSave } from "./save";
+import { clearState, defaultState, exportSave, grownOnLoad, importSave, loadState, newTank, noteJournal, putSave, skipPausedTime, switchTank, writeState, type FishSave, type GameState, type TankSave } from "./save";
 import { CloudSync, noteSave, type Conflict } from "./net/cloud";
 import { $, Hud, fitApp, fmtMoney, sizeFrom, watchViewport, type GaugeLevel } from "./ui/hud";
 import { TankPip, pipSupported } from "./ui/pip";
@@ -51,6 +51,7 @@ import { FishGlow, type Glower } from "./systems/fishGlow";
 import { fishFx } from "./models/fish/swimMaterial";
 import { backgroundById, substrateById } from "./scene/look";
 import { Panels, type DebugHost } from "./ui/panels";
+import { Journal } from "./ui/journal";
 import { choicePopup, popupOpen } from "./ui/popups";
 import { bubbleBoot, bubbleOpen, bubbleWipe } from "./ui/bubbleWipe";
 import { applyUpdate, holdUpdatesWhile, initUpdates } from "./update";
@@ -838,6 +839,7 @@ function save() {
   tank.pack();
   state.escaped = escapees.toSave();
   state.paused = paused && !upgrading;
+  noteFinds();
   writeState(state);
   noteSave(autoSaving);
 }
@@ -918,6 +920,29 @@ $("btnTanks").addEventListener("click", () => {
   else panels.openTanks();
 });
 renderTankSwitch();
+
+// ------------------------------------------------------------------ Field Journal
+/** write the pets you have now into the Field Journal, and say so for a species you never had before */
+function noteFinds() {
+  for (const id of noteJournal(state)) hud.toast(`New in your Field Journal: ${SPECIES[id].name}!`, "book");
+}
+const journal = new Journal({
+  state,
+  renderer,
+  note() {
+    if (visit) return; // the scene holds someone else's tank
+    tank.pack();
+    noteFinds();
+  },
+});
+$("btnJournal").addEventListener("click", () => {
+  if (store.isOpen || rig.inPov || upgrading) return;
+  sound.unlock();
+  sound.click();
+  if (panels.isShown("journalPanel")) return panels.close("journalPanel");
+  panels.openSheet("journalPanel");
+  journal.opened();
+});
 
 // ------------------------------------------------------------------ multiplayer: visits, gifts and trades
 // (net/multiplayer.ts talks to the server; ui/players.ts draws the Players sheet and the visit bar)

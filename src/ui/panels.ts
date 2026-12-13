@@ -52,7 +52,7 @@ import { BEAM_RANGE, lightBarLength } from "#scene/stage";
 import { BACKGROUNDS, SUBSTRATES, backgroundTexture, substrateThumb } from "#scene/look";
 import { fishThumb, itemThumb } from "./thumbs";
 import { icon, iconText, type IconName } from "./icons";
-import { SwipeTabs } from "./swipeTabs";
+import { SwipeTabs, swipeBack } from "./swipeTabs";
 import { graphics, type GfxMode } from "#graphics";
 import { haptics } from "#haptics";
 import { CLOCK_SPOTS, prefs } from "#prefs";
@@ -186,7 +186,7 @@ function readList(key: string): string[] {
   }
 }
 /** every sheet (a full page on phones, a side panel that pulls out into one on desktop); only one is open at a time */
-const SHEETS = ["shop", "tankPanel", "settingsPanel", "tanksPanel", "playersPanel"] as const;
+const SHEETS = ["shop", "tankPanel", "settingsPanel", "tanksPanel", "playersPanel", "journalPanel"] as const;
 /** which sheets were left as full pages (desktop), saved on the device so each opens at the size you left it */
 const PAGES_KEY = "splashscreen.pages.v1";
 const fullPages = new Set<string>(readList(PAGES_KEY));
@@ -235,7 +235,7 @@ export class Panels {
     this.tankTabs.enabled = () => this.profilePet === null; // a pet's profile page swipes back to the list instead
     $("tankBack").innerHTML = CHEV_LEFT;
     $("tankBack").addEventListener("click", () => this.showPet(null));
-    this.swipeBack($("tankBody"));
+    swipeBack($("tankBody"), () => this.profilePet !== null, (dx) => this.showPet(null, dx));
     graphics.onChange(() => this.gfxSync?.());
   }
 
@@ -1381,60 +1381,6 @@ export class Panels {
     page.style.transform = "translateX(0)";
   }
 
-  /** On a pet's profile, drag the page to the right to go back to the Pets list (like the back button). Vertical drags
-   *  still scroll it. */
-  private swipeBack(body: HTMLElement) {
-    let pid = -1, x0 = 0, y0 = 0, dx = 0, t0 = 0, mode: "" | "x" | "y" = "";
-    let page: HTMLElement | null = null;
-    body.addEventListener("pointerdown", (e) => {
-      if (pid !== -1 || this.profilePet === null || (e.pointerType === "mouse" && e.button !== 0)) return;
-      pid = e.pointerId;
-      x0 = e.clientX;
-      y0 = e.clientY;
-      dx = 0;
-      t0 = e.timeStamp;
-      mode = "";
-      page = body.firstElementChild as HTMLElement | null;
-    });
-    body.addEventListener("pointermove", (e) => {
-      if (e.pointerId !== pid || !page) return;
-      const mx = e.clientX - x0, my = e.clientY - y0;
-      if (!mode) {
-        if (Math.hypot(mx, my) < 10) return;
-        mode = mx > 0 && mx > Math.abs(my) * 1.2 ? "x" : "y";
-        if (mode === "x") {
-          body.setPointerCapture(pid);
-          page.style.transition = "none";
-        }
-      }
-      if (mode !== "x") return;
-      dx = mx > 0 ? mx : mx * 0.3; // dragged back past where it started: rubber-band
-      page.style.transform = `translateX(${dx}px)`;
-    });
-    const end = (e: PointerEvent) => {
-      if (e.pointerId !== pid) return;
-      const p = page, wasX = mode === "x";
-      pid = -1;
-      mode = "";
-      page = null;
-      if (!wasX || !p) return;
-      const fast = dx / Math.max(1, e.timeStamp - t0) > 0.5;
-      if (e.type === "pointerup" && (dx > body.clientWidth * 0.3 || (fast && dx > 40))) this.showPet(null, dx);
-      else {
-        p.style.transition = "transform 0.4s var(--spring-snappy)"; // let go too early: it springs back
-        p.style.transform = "translateX(0)";
-      }
-      // a drag is not a tap: don't let it press a button on the page
-      if (Math.abs(dx) > 6) {
-        const eat = (c: Event) => (c.stopPropagation(), c.preventDefault());
-        body.addEventListener("click", eat, { capture: true, once: true });
-        setTimeout(() => body.removeEventListener("click", eat, { capture: true }), 60);
-      }
-    };
-    body.addEventListener("pointerup", end);
-    body.addEventListener("pointercancel", end);
-  }
-
   /** Tank → Water: the six gauges, then the filter and conditioner, then salt water */
   private waterTab(r: TankRows) {
     const s = this.host.state;
@@ -2004,8 +1950,8 @@ function petStatus(f: PetInfo): PetStatus {
 }
 
 const chev = (d: string) => `<svg class="ic chev" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
-const CHEV_LEFT = chev("M15 5.5l-6.5 6.5 6.5 6.5");
-const CHEV_RIGHT = chev("M9 5.5l6.5 6.5-6.5 6.5");
+export const CHEV_LEFT = chev("M15 5.5l-6.5 6.5 6.5 6.5");
+export const CHEV_RIGHT = chev("M9 5.5l6.5 6.5-6.5 6.5");
 
 /** "fresh water" → "Fresh water" */
 const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);

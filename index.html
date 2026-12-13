@@ -72,6 +72,7 @@
           <span class="money-store" aria-hidden="true"><span class="money-div"></span><span class="money-shop"><i data-icon="shop"></i></span></span>
         </button>
         <button id="btnTanks" class="round" aria-label="My tanks"><i data-icon="aquarium"></i></button>
+        <button id="btnJournal" class="round" aria-label="Field Journal"><i data-icon="book"></i></button>
         <button id="btnPlayers" class="round hidden" aria-label="Friends"><i data-icon="players"></i><span id="playersBadge" class="badge hidden"></span></button>
         <div id="pauseOverlay" class="hidden"><div class="pill">Paused · tap anywhere to resume</div></div>
         <div id="hint" class="hint"></div>
@@ -158,6 +159,11 @@
         <div class="sheet-head"><h2 id="playersTitle">Friends</h2><button class="close" data-close="playersPanel" data-icon="close"></button></div>
         <div id="playersTabs"></div>
         <div class="sheet-body" id="playersBody"></div>
+      </div>
+
+      <div id="journalPanel" class="sheet hidden">
+        <div class="sheet-head"><button id="journalBack" class="head-back hidden" aria-label="Back to all species"></button><h2>Field Journal</h2><span id="journalCount" class="pill jr-count"></span><button class="close" data-close="journalPanel" data-icon="close"></button></div>
+        <div class="sheet-body" id="journalBody"></div>
       </div>
 
       <div id="settingsPanel" class="sheet hidden">
