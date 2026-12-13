@@ -38,7 +38,7 @@ const SPECIES_CLASSES: Partial<Record<SpeciesId, PetClass>> = {
   betta: Betta,
   guppy: Guppy,
   tetra: Tetra,
-  glofish: Tetra,
+  glow: Tetra,
   silver: SilverDollar,
   goldfish: Goldfish,
   dwarf: DwarfFrog,

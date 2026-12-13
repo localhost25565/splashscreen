@@ -14,7 +14,7 @@ export { mixedTank, stressFrom } from "./interactions";
 import { betta } from "./fish/betta";
 import { guppy } from "./fish/guppy";
 import { tetra } from "./fish/tetra";
-import { glofish } from "./fish/glofish";
+import { glowTetra } from "./fish/glowTetra";
 import { barb } from "./fish/tigerBarb";
 import { axolotl } from "./fish/axolotl";
 import { goldfish } from "./fish/goldfish";
@@ -45,7 +45,7 @@ import { pond } from "./snails/pond";
 
 /** Every species, in store / menu order. */
 export const SPECIES: Record<SpeciesId, SpeciesDef> = {
-  betta, guppy, tetra, glofish, barb, goldfish, kuhli, dwarf, axolotl, musk: muskTurtle, silver, angel, arowana, piranha, bala, flowerhorn,
+  betta, guppy, tetra, glow: glowTetra, barb, goldfish, kuhli, dwarf, axolotl, musk: muskTurtle, silver, angel, arowana, piranha, bala, flowerhorn,
   // freshwater shrimp
   cherry, amano, bamboo, vampire, ghost, crystal,
   // snails
@@ -161,6 +161,6 @@ export { pickWeighted, pickOne, randomSeed, BASE_FISH_SCALE, sizeFromSeed } from
 export * from "./fish/betta";
 export * from "./fish/guppy";
 export { DWARF_COLORS, DWARF_PATTERNS } from "./fish/dwarfFrog";
-export { GLOFISH_COLORS } from "./fish/glofish";
+export { GLOW_COLORS } from "./fish/glowTetra";
 export { CRAYFISH_COLORS, CRAYFISH_PATTERNS } from "./crabs/crayfish";
 export { AXOLOTL_COLORS } from "./fish/axolotl";

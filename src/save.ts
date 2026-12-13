@@ -336,7 +336,17 @@ const ITEM_KINDS = new Set(["plant", "decor"]);
 const GEAR_IDS = new Set(CATALOG.filter((c) => c.kind === "gear" && !c.extraTank).map((c) => c.id));
 const ITEM_IDS = new Set(CATALOG.filter((c) => ITEM_KINDS.has(c.kind)).map((c) => c.id));
 
+// MIGRATION (remove after 2027-03-01, see README: Temporary code to remove):
+// the GloFish tetra became the glow tetra ("glofish" -> "glow") and its colours lost their brand names.
+const OLD_SPECIES: Record<string, string> = { glofish: "glow" };
+const OLD_GLOW: Record<string, string> = { starfire: "red", cosmic: "blue", electric: "green", sunburst: "orange", galactic: "purple", moonrise: "pink" };
+const oldSpecies = (s: unknown) => (typeof s === "string" && Object.prototype.hasOwnProperty.call(OLD_SPECIES, s) ? OLD_SPECIES[s] : s);
+const oldVariant = (species: unknown, v: unknown) => (species === "glow" && typeof v === "string" && Object.prototype.hasOwnProperty.call(OLD_GLOW, v) ? OLD_GLOW[v] : v);
+/** a saved species id and variant, renamed to today's ids */
+const renamed = (s: unknown, v: unknown): [unknown, unknown] => { const sp = oldSpecies(s); return [sp, oldVariant(sp, v)]; };
+
 export function cleanFish(f: unknown): FishSave | null {
+  if (isObj(f)) [f.species, f.variant] = renamed(f.species, f.variant);
   if (!isObj(f) || typeof f.species !== "string" || !Object.prototype.hasOwnProperty.call(SPECIES, f.species)) return null;
   const species = f.species as SpeciesId;
   const out: FishSave = {
@@ -394,7 +404,7 @@ function cleanEnv(e: unknown): GameState["env"] | undefined {
       const a = nums(v, 2000);
       if (a) out[k] = a;
     } else if (k === "shells") {
-      out[k] = list(v, (x) => (isObj(x) && typeof x.s === "string" && Object.prototype.hasOwnProperty.call(SPECIES, x.s) ? { s: x.s as SpeciesId, v: normalizeVariant(x.s as SpeciesId, typeof x.v === "string" ? x.v : undefined), x: num(x.x, 0, -50, 50), z: num(x.z, 0, -50, 50), k: num(x.k, 1, 0.1, 5), r: num(x.r, 0, -100, 100) } : null), 100);
+      out[k] = list(v, (x) => (isObj(x) && ([x.s, x.v] = renamed(x.s, x.v)) && typeof x.s === "string" && Object.prototype.hasOwnProperty.call(SPECIES, x.s) ? { s: x.s as SpeciesId, v: normalizeVariant(x.s as SpeciesId, typeof x.v === "string" ? x.v : undefined), x: num(x.x, 0, -50, 50), z: num(x.z, 0, -50, 50), k: num(x.k, 1, 0.1, 5), r: num(x.r, 0, -100, 100) } : null), 100);
     }
   }
   return out as GameState["env"];
@@ -460,7 +470,7 @@ export function sanitizeSave(raw: unknown): any | null {
   }
   for (const k of ["checkinAt", "checkinFrom", "checkinTimer"]) if (typeof raw[k] === "number" && Number.isFinite(raw[k])) out[k] = raw[k];
   if (Array.isArray(raw.store)) {
-    out.store = list(raw.store, (t) => (isObj(t) && typeof t.species === "string" && Object.prototype.hasOwnProperty.call(SPECIES, t.species) ? { species: t.species as SpeciesId, restockAt: num(t.restockAt, 0, 0, 1e14), fish: list(t.fish, (f) => (isObj(f) ? { variant: normalizeVariant(t.species as SpeciesId, typeof f.variant === "string" ? f.variant : undefined), seed: num(f.seed, 0) } : null), 50) } : null), 50);
+    out.store = list(raw.store, (t) => (isObj(t) && (t.species = oldSpecies(t.species), true) && typeof t.species === "string" && Object.prototype.hasOwnProperty.call(SPECIES, t.species) ? { species: t.species as SpeciesId, restockAt: num(t.restockAt, 0, 0, 1e14), fish: list(t.fish, (f) => (isObj(f) ? { variant: normalizeVariant(t.species as SpeciesId, (f.variant = oldVariant(t.species, f.variant), typeof f.variant === "string" ? f.variant : undefined)), seed: num(f.seed, 0) } : null), 50) } : null), 50);
   }
   if (raw.version === 2) {
     if (!Array.isArray(raw.tanks)) return null;

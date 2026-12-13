@@ -19,7 +19,7 @@ Each fish has **hunger**, **happiness** and **health**.
 | Neon Tetra | *Paracheirodon innesi* | $4 | 21–27 °C | 0.4 |
 | Fancy Goldfish | *Carassius auratus* | $15 | 18–24 °C | 2 |
 | Kuhli Loach | *Pangio kuhlii* | $7 | 24–30 °C | 0.5 |
-| GloFish Tetra | *Gymnocorymbus ternetzi* | $6 | 21–27 °C | 0.5 |
+| Glow Tetra | *Gymnocorymbus ternetzi* | $6 | 21–27 °C | 0.5 |
 | Tiger Barb | *Puntigrus tetrazona* | $6 | 22–27 °C | 0.6 |
 | Axolotl | *Ambystoma mexicanum* | $35 | 14–21 °C | 1.4 |
 | Silver Dollar | *Metynnis argenteus* | $9 | 22–28 °C | 1.2 |
@@ -34,13 +34,13 @@ Each fish has **hunger**, **happiness** and **health**.
 **Sizes** are sensible rather than true to life (real goldfish and silver dollars would crowd these tanks), but they are
 calibrated together: a pet's on-screen length follows its real adult length on a compressed curve (gentler below the betta so the
 small fish stay small, stronger above it so the big ones fit a tank), anchored on the betta (`size` 0.9, about 6.5 cm). From the top: arowana 3.3 (the biggest pet, about 2.4× a goldfish's length), axolotl 1.6, bala shark 1.45, flowerhorn 1.45, piranha 1.4, angelfish 1.4 (no longer than a goldfish, but its
-fins make it the tallest), kuhli loach 1.53, silver dollar 1.35, musk turtle 1.3, goldfish 1.25, tiger barb and GloFish 1.14, betta 0.9,
+fins make it the tallest), kuhli loach 1.53, silver dollar 1.35, musk turtle 1.3, goldfish 1.25, tiger barb and glow tetra 1.14, betta 0.9,
 dwarf frog 0.9, neon tetra 0.76 and guppy 0.75. (Sizes are per-model scale, so a fish with a long tail, like the goldfish or guppy, looks bigger than its number.) Shrimp run from 0.27 (crystal) to 0.72 (vampire),
 crabs and crayfish from 0.2 (pom pom) to 0.42 (panther), and snails from 0.2 (pond) to 0.4 (mystery). Each pet also varies 0.85–1.15× from its seed. The sizes are the `size` values in `SPECIES`.
 
 Each species is one fixed, hand-authored stylized 3D model: smooth-shaded, with soft vertex-color gradients (see
 [Art style](../README.md#art-style)). Bettas and guppies are the
-exception: every store betta and guppy has its own random look (see [Looks](pets.md)). GloFish glow in the dark, and
+exception: every store betta and guppy has its own random look (see [Looks](pets.md)). Glow tetras glow in the dark, and
 silver dollars and neon tetras shimmer under the Tank Light (see [Glow and shimmer](#glow-and-shimmer)).
 
 ### Tank size
@@ -53,7 +53,7 @@ pet is **cramped** (see [Tank sizes](supplies.md#tank-sizes-and-the-lid)).
 | --- | --- | --- |
 | any tank | 5 gal Bowl | betta, fancy guppy, cherry, crystal and ghost shrimp, every snail |
 | any tank | 15 gal | African dwarf frog, Amano shrimp, pom pom crab, dwarf crayfish |
-| 15 gal | 15 gal | neon tetra, GloFish tetra, bamboo shrimp |
+| 15 gal | 15 gal | neon tetra, glow tetra, bamboo shrimp |
 | 15 gal | 40 gal | tiger barb, fancy goldfish, kuhli loach, vampire shrimp, panther crab |
 | 40 gal | 40 gal | axolotl, musk turtle, freshwater angelfish |
 | 40 gal | 125 gal | silver dollar, red piranha, bala shark, flowerhorn |
@@ -71,7 +71,7 @@ behaves differently when nothing urgent is going on.
 | **Betta** | Territorial loner. Flares and chases other bettas first, and otherwise often goes after any tank mate that swims close; the victim bolts away, and each catch nips it (−7 health, −12 happiness). Swims up every 45–90 s to gulp air, over a plant when there is one, leaving a small bubble nest. | Plants to hide in, and no other betta. |
 | **Fancy Guppy** | Playful: quick darts in random directions and games of tag with other guppies. Nervous around bettas. | Plants for cover, and a betta-free tank. |
 | **Neon Tetra** | Swims in a tight school: matches headings, stays together, keeps a little space. Scatters when a betta flares nearby or a fast fish swoops past. | A school of 3 or more tetras. |
-| **GloFish Tetra** | Schools like the neon tetra and is startled the same way. Comes in six colours: Starfire Red, Cosmic Blue, Electric Green, Sunburst Orange, Galactic Purple and Moonrise Pink; any mix schools together. | A school of 3 or more GloFish. Tiger barbs and bettas make it nervous. |
+| **Glow Tetra** | Schools like the neon tetra and is startled the same way. Comes in six colours: red, blue, green, orange, purple and pink; any mix schools together. | A school of 3 or more glow tetras. Tiger barbs and bettas make it nervous. |
 | **Tiger Barb** | Fast, striped shoaler. Unhappy kept in a small group. | A school of 5 or more tiger barbs. A betta in the tank makes it edgy. |
 | **Axolotl** | Rare in the store (about 1 delivery in 4 brings one) and sold on the Rare & Unique shelf. Slow, gentle, loves cool water. **Only eats treat pellets**: it ignores flakes. Five colours: Wild Type, Leucistic, Golden Albino, Melanoid and Copper (the last three cost extra). | Cool water (14–21 °C, so a chiller helps), treat pellets, some plants. Tiger barbs stress it badly (they nip its gills); a betta stresses it too. |
 | **Silver Dollar** | Peaceful shoaler: swims in a school like the tetras, cruising the middle of the tank. Every 25–50 s it swims to a plant and nibbles it for about 6 seconds (leaf bits drift off, now and then it leaves a little waste, and about 1 bite in 25 chews the plant loose; tap it to replant, like a goldfish dig). | A school of 3 or more silver dollars, and an uncrowded tank. |
@@ -109,7 +109,7 @@ Each species has a "needs score" from 0 to 1. Unmet needs reduce happiness by up
 - **Kuhli loach:** −0.4 without another kuhli loach, −0.25 with no plants.
 - **Musk turtle:** −0.2 with no plants, −0.3 with a tiger barb.
 - **African dwarf frog:** −0.35 without another dwarf frog, −0.25 with no plants.
-- **GloFish tetra:** drops to 0.3 if alone, 0.65 with only two GloFish, −0.2 if any betta is in the tank, −0.15 if any tiger barb is.
+- **Glow tetra:** drops to 0.3 if alone, 0.65 with only two glow tetras, −0.2 if any betta is in the tank, −0.15 if any tiger barb is.
 - **Tiger barb:** drops to 0.35 with fewer than 3 barbs, 0.7 with 3 or 4 (it wants 5 or more), and −0.15 if any betta is in the tank.
 - **Axolotl:** −0.4 if any tiger barb is in the tank, −0.2 for a betta, −0.15 with no plants.
 - **Freshwater angelfish:** −0.35 with fewer than 2 plants, and falls as the tank gets crowded past 80% of capacity.
@@ -309,15 +309,15 @@ Each store frog is an individual: a **body colour** (Olive, Brown, Gray, Light T
 
 Five colours, picked at random when the store restocks: Wild Type, Leucistic, Golden Albino (+$5), Melanoid (+$5) and Copper (+$15). Defined in `AXOLOTL_COLORS` (`config/species/fish/axolotl.ts`) and built as a hand rig in `models/fish/rigs/axolotl.ts`, whose tail, gills and little legs sway with how fast it swims.
 
-### GloFish colours
+### Glow tetra colours
 
-Six colours (`GLOFISH_COLORS` in `config/species/fish/glofish.ts`): Starfire Red, Cosmic Blue, Electric Green, Sunburst Orange, Galactic Purple and Moonrise Pink. The design (`models/fish/designs/glofish.ts`) paints a saturated body with a light-hot belly and a glowing flank line.
+Six colours (`GLOW_COLORS` in `config/species/fish/glowTetra.ts`): red, blue, green, orange, purple and pink. The design (`models/fish/designs/glowTetra.ts`) paints a saturated body with a light-hot belly and a glowing flank line.
 
 ### Glow and shimmer
 
 Two optional effects on a `FishDesign` (`models/fish/kit.ts`), done in the fish fragment shader (`models/fish/swimMaterial.ts`). Both read `fishFx`, a pair of shared uniforms that `main.ts` updates every frame: how brightly the Tank Light shines (0 to 1, after duckweed shade) and the clock.
 
-- **`glow`** (GloFish, 1): the body colour lights itself. A little shows all the time and much more under the Tank Light, with a slow pulse along the body.
+- **`glow`** (glow tetras, 1): the body colour lights itself. A little shows all the time and much more under the Tank Light, with a slow pulse along the body.
 - **`shine`** (silver dollar 1, silver arowana 0.8, other arowanas 0.55, neon tetra 0.55, silver and zebra angelfish 0.5, other angelfish 0.2): drifting, mirror-like glints and brighter edges that sweep along the flank. They show **only under the Tank Light** (no light, no shimmer).
 
-**GloFish glow in the dark.** The night tint is a multiply layer over the whole 3D view, so a fish can't get brighter than it allows from inside the scene. Instead `systems/glowHalos.ts` (`GlowHalos`) puts a soft radial halo of the fish's own colour on each living GloFish, in DOM elements above the tint with `mix-blend-mode: screen` (`.glow-halo` in `styles.css`). Their strength is the night amount times how little the Tank Light is shining, so they fade away when the light comes on (the shader glow takes over) and by day. They are hidden in the Pet Store.
+**Glow tetras glow in the dark.** The night tint is a multiply layer over the whole 3D view, so a fish can't get brighter than it allows from inside the scene. Instead `systems/glowHalos.ts` (`GlowHalos`) puts a soft radial halo of the fish's own colour on each living glow tetra, in DOM elements above the tint with `mix-blend-mode: screen` (`.glow-halo` in `styles.css`). Their strength is the night amount times how little the Tank Light is shining, so they fade away when the light comes on (the shader glow takes over) and by day. They are hidden in the Pet Store.

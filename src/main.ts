@@ -1,6 +1,6 @@
 // Splashscreen: pet fish tank game. Bootstrap + main loop.
 import { Color, MathUtils, MeshBasicMaterial, Plane, Raycaster, Vector2, Vector3 } from "three";
-import { FISH_NAMES, HUNGER_PACE, maxPets, LIGHT_MOON, LIGHT_WHITE, maxItems, PAY, SPECIES, TANK, catalogById, type FoodType, type SpeciesId, GLOFISH_COLORS, mixedTank, normalizeVariant, petTitle, randomSeed, sizeFromSeed, TANK_SIZES, tankAtLeast, TANK_UPGRADES, MAX_TANKS, extraTankPrice } from "./config";
+import { FISH_NAMES, HUNGER_PACE, maxPets, LIGHT_MOON, LIGHT_WHITE, maxItems, PAY, SPECIES, TANK, catalogById, type FoodType, type SpeciesId, GLOW_COLORS, mixedTank, normalizeVariant, petTitle, randomSeed, sizeFromSeed, TANK_SIZES, tankAtLeast, TANK_UPGRADES, MAX_TANKS, extraTankPrice } from "./config";
 import { Critter, createPet, type Pet, type PetWorld } from "./entities/pets";
 import { CameraRig, BOOST } from "./controls/player";
 import { BEAM, castShadows, createStage, floorHeight, MURK_BROWN, MURK_GREEN, WATER_BROWN, WATER_CLEAN, WATER_DIRTY } from "./scene/stage";
@@ -2686,16 +2686,16 @@ function setTankOffstage(on: boolean) {
 
 /** the cheapest pet in the store (prices are fixed), for the game-over check every frame */
 const CHEAPEST_PET = Math.min(...Object.values(SPECIES).map((d) => d.price));
-/** glofish to glow at night: the list and its entries are reused each frame rather than made anew */
+/** glow tetras to glow at night: the list and its entries are reused each frame rather than made anew */
 const glowList: { pos: Vector3; radius: number; color: number }[] = [];
 function glowers() {
   let n = 0;
   for (const f of fish) {
-    if (f.def.id !== "glofish" || f.dead) continue;
+    if (f.def.id !== "glow" || f.dead) continue;
     const g = (glowList[n] ??= { pos: f.pos, radius: 0, color: 0 });
     g.pos = f.pos;
     g.radius = f.model.total * 0.5;
-    g.color = GLOFISH_COLORS.find((c) => c.id === f.variant)?.color ?? 0xff2a3a;
+    g.color = GLOW_COLORS.find((c) => c.id === f.variant)?.color ?? 0xff2a3a;
     n++;
   }
   glowList.length = n;

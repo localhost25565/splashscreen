@@ -1,4 +1,4 @@
-// Night glow for fluorescent fish (GloFish). The night tint is a multiply layer over the whole 3D view, so a fish can't
+// Night glow for fluorescent fish (glow tetras). The night tint is a multiply layer over the whole 3D view, so a fish can't
 // get brighter than the tint allows from inside the scene. Instead each glowing fish gets a soft halo of its own
 // colour, drawn above the tint with a "screen" blend: in the dark the fish seems to light itself and the water around it.
 import { Vector3, type Camera } from "three";
