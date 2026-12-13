@@ -11,6 +11,7 @@ export const AXOLOTL_COLORS = [
 
 export const axolotl: SpeciesDef = {
   id: "axolotl",
+  minTank: "medium",
   kind: "fish",
   curiosity: 0.9,
   scientific: "Ambystoma mexicanum",

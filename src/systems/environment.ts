@@ -1,5 +1,5 @@
 // Tank water simulation: cleanliness, oxygen, temperature and population pressure.
-import { LIGHT_LEVELS, MOON_LEVELS, LIGHT_WHITE, TANK_SIZES, TANK_SIZE, catalogById } from "../config";
+import { LIGHT_LEVELS, MOON_LEVELS, LIGHT_WHITE, TANK_SIZES, tankSize, catalogById, gearFits, itemHappyTank, tankAtLeast } from "../config";
 import { nightAmount } from "./daynight";
 import type { GameState } from "../save";
 
@@ -29,8 +29,9 @@ export class Environment {
     return this.s.env;
   }
 
+  /** the gear is owned and set up (gear too big for this tank stays packed away: see gearFits) */
   has(gear: string) {
-    return this.s.gear.includes(gear);
+    return this.s.gear.includes(gear) && gearFits(gear);
   }
 
   get filterLevel() {
@@ -40,7 +41,15 @@ export class Environment {
   /** Healthy bioload this tank supports. */
   capacity(plantCount: number) {
     const f = this.filterLevel;
-    return ((f === 0 ? 3 : 4 + (f - 1) * 2.5) + Math.min(plantCount, 8) * 0.5) * TANK_SIZES[TANK_SIZE].capacity;
+    const base = ((f === 0 ? 3 : 4 + (f - 1) * 2.5) + Math.min(plantCount, 8) * 0.5) * TANK_SIZES[tankSize()].capacity;
+    return base * (1 - Math.min(0.5, this.cramped * 0.15));
+  }
+
+  /** plants and decor too big to sit comfortably in this tank: each takes ~15% of the swimming room (half at most) */
+  get cramped() {
+    let n = 0;
+    for (const it of this.s.items) if (!tankAtLeast(itemHappyTank(catalogById(it.id)))) n++;
+    return n;
   }
 
   /** ambient room temperature drifts slowly through the "day" */

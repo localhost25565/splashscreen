@@ -4,7 +4,7 @@
 // Species with habits of their own (territory, darting, digging…) extend this class in species/ and override the
 // protected hooks: speciesLife, cool, interrupt, stroke, sleepsAtNight, pickWander, pose and finAmp.
 import { MathUtils, Vector3 } from "three";
-import { TANK, stressFrom, type SpeciesId } from "../../config";
+import { TANK, stressFrom, type SpeciesId, keepInTank, randomInTank } from "../../config";
 import { Pet } from "./pet";
 import { inRoom, type Obstacle, type PetWorld } from "./world";
 
@@ -101,11 +101,8 @@ export class Fish extends Pet {
     const floor = TANK.sand + this.model.down + 0.2;
     const top = TANK.h - this.model.up - 0.15;
     const band = (v: number) => floor + (top - floor) * v;
-    this.target.set(
-      MathUtils.randFloat(-TANK.w / 2 + m, TANK.w / 2 - m),
-      MathUtils.randFloat(band(lo), band(hi)),
-      MathUtils.randFloat(-TANK.d / 2 + m, TANK.d / 2 - m),
-    );
+    this.target.y = MathUtils.randFloat(band(lo), band(hi));
+    randomInTank(this.target, this.target.y, m); // anywhere across the box, or the bowl's circle at that height
     this.wanderTimer = MathUtils.randFloat(3, 8);
   }
 
@@ -142,6 +139,7 @@ export class Fish extends Pet {
       this.begging = true;
       if (this.wanderTimer <= 0 || this.target.y < TANK.h - 0.9) {
         this.target.set((Math.random() - 0.5) * TANK.w * 0.6, TANK.h - 0.45, TANK.d / 2 - 0.6);
+        keepInTank(this.target, this.target.y, this.wallMargin + 0.1); // (the bowl narrows toward the top)
         this.wanderTimer = 2 + Math.random() * 2;
       }
     } else {
@@ -314,7 +312,8 @@ export class Fish extends Pet {
         // swim to the glass beside the spot
         const hw = TANK.w / 2, hd = TANK.d / 2, m = this.wallMargin + 0.05;
         this.target.copy(this.idleSpot);
-        if (Math.abs(this.idleSpot.z) > hd - 0.1) this.target.z = Math.sign(this.idleSpot.z) * (hd - m);
+        if (TANK.round) keepInTank(this.target, this.target.y, m); // straight in from the curved glass
+        else if (Math.abs(this.idleSpot.z) > hd - 0.1) this.target.z = Math.sign(this.idleSpot.z) * (hd - m);
         else this.target.x = Math.sign(this.idleSpot.x) * (hw - m);
         this.keepTargetInside(w);
       } else this.idleCool = 12;
@@ -557,9 +556,9 @@ export class Fish extends Pet {
   protected keepTargetInside(w: PetWorld) {
     const m = this.wallMargin;
     const t = this.target;
-    t.x = MathUtils.clamp(t.x, -TANK.w / 2 + m, TANK.w / 2 - m);
-    t.z = MathUtils.clamp(t.z, -TANK.d / 2 + m, TANK.d / 2 - m);
+    keepInTank(t, t.y, m);
     t.y = MathUtils.clamp(t.y, w.floorAt(t.x, t.z) + this.model.down + 0.3, TANK.h - this.model.up - 0.2);
+    keepInTank(t, t.y, m);
     for (const o of w.obstacles)
       if (o.hollow && inRoom(o, t.x, t.z, TANK.sand + 0.05) && this.fitsIn(o)) {
         t.y = MathUtils.clamp(t.y, w.floorAt(t.x, t.z) + this.model.down + 0.08, TANK.sand + o.hollow.dh - this.model.up - 0.05);

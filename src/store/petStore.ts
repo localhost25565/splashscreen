@@ -5,7 +5,7 @@
 // then Buy it or go Back. Stock is limited, random, and sometimes sold out (see stock.ts).
 import { BoxGeometry, CanvasTexture, Color, DirectionalLight, Group, HemisphereLight, MathUtils, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PerspectiveCamera, PlaneGeometry, Quaternion, SRGBColorSpace, Scene, Vector2, Vector3, WebGLRenderer } from "three";
 import { bubbleWipe } from "../ui/bubbleWipe";
-import { SPECIES, SPECIES_IDS, STORE, STORE_SECTIONS, MAX_FISH, lookFacts, petTitle, sectionOf, stockPrice, type SpeciesId } from "../config";
+import { SPECIES, SPECIES_IDS, STORE, STORE_SECTIONS, maxPets, TANK_SIZES, lookFacts, petHappyTank, petMinTank, petTitle, sectionOf, stockPrice, tankAtLeast, tankLabel, type SpeciesId, type TankSize } from "../config";
 import { buildFish, releaseFish, type FishModel } from "../models/fish";
 import { decorGeometry, plantGeometry } from "../models/items";
 import { decorMat, plantMat } from "../scene/materials";
@@ -854,7 +854,7 @@ export class PetStore {
     const f = this.selected;
     if (f) {
       // rebuild only when something on it changes, so a Buy tap is never lost to a re-render
-      const key = `fish:${f.stock.seed}:${s.cents}:${this.host.fishCount()}`;
+      const key = `fish:${f.stock.seed}:${s.cents}:${this.host.fishCount()}:${s.tank}`;
       if (key !== this.cardKey) {
         this.cardKey = key;
         this.renderFishCard(f);
@@ -886,7 +886,7 @@ export class PetStore {
     const stock = this.card.querySelector<HTMLElement>(".sc-stock")!;
     stock.textContent = left ? `${left} in stock` : "Out of stock";
     stock.classList.toggle("none", !left);
-    this.card.querySelector(".sc-temp")!.textContent = `Likes ${sp.tempMin}–${sp.tempMax}°C · size ${sp.bioload}`;
+    this.card.querySelector(".sc-temp")!.textContent = `Likes ${sp.tempMin}–${sp.tempMax}°C · size ${sp.bioload} · ${tankNeed(tank.species)}`;
     this.card.querySelector(".sc-hint")!.textContent = hint;
   }
 
@@ -894,12 +894,15 @@ export class PetStore {
     const s = this.host.state;
     const sp = SPECIES[f.species];
     const price = stockPrice(f.species, f.stock.variant);
-    const full = this.host.fishCount() >= MAX_FISH;
+    const full = this.host.fishCount() >= maxPets();
+    const min = petMinTank(f.species);
+    const small = !tankAtLeast(min);
     const short = s.cents < price;
     const title = petTitle(f.species, f.stock.variant);
     // a few facts about this individual
     const facts: string[] = [...lookFacts(f.species, f.stock.variant)];
     facts.push(`Likes ${sp.tempMin}–${sp.tempMax}°C`);
+    facts.push(`Tank: ${tankNeed(f.species)}`);
     facts.push(`Needs: ${sp.needs}`);
     this.card.className = "store-card picked";
     this.card.innerHTML = `
@@ -916,9 +919,18 @@ export class PetStore {
       ul.appendChild(li);
     }
     const buy = this.card.querySelector<HTMLButtonElement>(".sc-buy")!;
-    buy.textContent = full ? "Your tank is full" : short ? `Need $${fmtMoney(price - s.cents)} more` : `Buy $${fmtMoney(price)}`;
-    buy.disabled = full || short;
+    buy.textContent = small ? `Needs a ${gal(min)}+ tank` : full ? "Your tank is full" : short ? `Need $${fmtMoney(price - s.cents)} more` : `Buy $${fmtMoney(price)}`;
+    buy.disabled = small || full || short;
     buy.addEventListener("click", () => this.buy());
     this.card.querySelector(".sc-back")!.addEventListener("click", () => this.select(null));
   }
+}
+
+const gal = (size: TankSize) => `${TANK_SIZES[size].gallons} gal`;
+/** the tank a species needs, for the store cards: "any tank", "15 gal+", "15 gal+, happiest in 40 gal+" */
+function tankNeed(species: SpeciesId) {
+  const min = petMinTank(species), happy = petHappyTank(species);
+  const fits = min === "tiny" ? "any tank" : `${gal(min)}+`;
+  if (happy === min) return min === "large" ? `a ${tankLabel(min)}` : fits;
+  return `${fits}, happiest in ${gal(happy)}+`;
 }

@@ -9,7 +9,7 @@ decor, tank backgrounds, substrates, gear, food and medicine.
 Neglected pets get sick, and can die: a dead snail leaves its empty shell to scrub up, and a dead shrimp quietly fouls the water.
 The tank has a day/night cycle (6 minutes each); at night pets rest among the plants, behind decor or tucked into a corner
 (snails pull into their shells). You start with one
-random fish (a betta, guppy, neon tetra or goldfish) in an empty tank, with no filter (the Lv 1 filter is your first gear to buy). Lose every fish and can't afford another, and it's game over.
+random fish (a betta or a guppy) in an empty round 5 gal Bowl, with no filter (the Lv 1 filter is your first gear to buy). Lose every fish and can't afford another, and it's game over.
 
 **Everything about the game is in the [wiki](wiki/README.md)**: how to play, the simulation, species behaviour,
 the shop, the code layout and the roadmap.
@@ -36,6 +36,10 @@ bun run server       # multiplayer server (needs DATABASE_URL; see wiki/multipla
 
 - With no tool on, tap a fish to swim as it. **Feed** tap or drag over the water · **Clean** drag to scrub ·
   **Move** drag decor and gear · **Tank** your pets (Pets), the water (Water) and the gear (Equipment) · **Shop** the Pet Store (tanks on shelves) and Supplies.
+- Tanks come in real sizes, grown in order from Supplies → Gear: the round **5 gal Bowl** you start with, then a 15, 40
+  and 125 gal tank. Each pet, plant and decor piece has a smallest tank it's sold for and a size it's happy in (smaller
+  and it's cramped). Own up to four tanks (Extra Tank), switch between them in **My Tanks**, and remove an empty one
+  there by typing its name ([wiki](wiki/supplies.md#more-tanks)).
 - Keyboard: `1`–`3` tools (press again to switch off), `S` shop, `Tab` the Tank panel, `Esc` closes panels or resumes a paused game.
 - Wallpaper mode: with the Look tool, hold the tank away from any fish. A ripple rolls across the screen, the HUD hides, the camera locks to the front view and the page goes full screen; you can still scrub. Hold again (or `Esc`) to leave. Swipe the bottom of the screen or press `A`/`D` for your other tanks, tap to knock on the glass, and the screen stays awake. Pets that need you (escaped, sick, hungry, dead) or bad water pulse as markers at the top centre: tap one to go fix it. iPhone Safari can't go full screen, so there it only hides the HUD (the installed app is full screen already).
 - Picture-in-picture (desktop Chrome and Edge): press `P` and the tank floats in a small window above your other apps, still running. Click it to knock on the glass; `P`, `Esc` or the window's close button bring it back.
@@ -89,6 +93,21 @@ One-time setup: **Settings → Pages → Source: GitHub Actions**.
 The multiplayer server (API only) deploys to Render as a Blueprint (`render.yaml`: a Docker web service plus a Postgres
 database), at `https://splashscreen-5tu0.onrender.com`; `netlify.toml` and the GitHub Pages workflow point their builds there with
 `MP_SERVER_URL` (see [wiki](wiki/multiplayer.md#hosting-the-server-on-render)).
+
+## Temporary code to remove
+
+**After Jan 1 2027, remove the Tiny Tank → Bowl migration.** When the Tiny Tank became the round 5 gal Bowl, saves
+from before then got a free 15 gal Small Tank for each Tiny Tank, once. By 2027 every active player has loaded the game
+since, so the code can go. Each piece is marked `MIGRATION (remove after 2027-01-01)`:
+
+- `src/save.ts`: the block in `loadState` that turns `"tiny"` tanks into `"small"`, `grownOnLoad`, and `TINY_GROWN` in
+  `defaultState`'s owned looks.
+- `src/config/tank.ts`: `TINY_GROWN` and its check in `savedTankSize()`.
+- `src/main.ts`: the one-time "now a 15 gal Small Tank" message after start-up.
+- `wiki/supplies.md`: the paragraph on saves from before the Bowl.
+
+Saves that still carry the `"tinyGrown"` entry in their owned looks are harmless once the code is gone (only
+`includes()` checks read that list), so it needs no clean-up.
 
 ## Project layout
 

@@ -43,6 +43,22 @@ Each species is one fixed, hand-authored stylized 3D model: smooth-shaded, with 
 exception: every store betta and guppy has its own random look (see [Looks](pets.md)). GloFish glow in the dark, and
 silver dollars and neon tetras shimmer under the Tank Light (see [Glow and shimmer](#glow-and-shimmer)).
 
+### Tank size
+
+Each species has a smallest tank it is sold for and a smallest tank it is happy in, from what keepers advise for an
+adult (set by `minTank` and `happyTank` in its file in `src/config/species`). In a smaller tank than it's happy in a
+pet is **cramped** (see [Tank sizes](supplies.md#tank-sizes-and-the-lid)).
+
+| Sold for | Happy in | Species |
+| --- | --- | --- |
+| any tank | 5 gal Bowl | betta, fancy guppy, cherry, crystal and ghost shrimp, every snail |
+| any tank | 15 gal | African dwarf frog, Amano shrimp, pom pom crab, dwarf crayfish |
+| 15 gal | 15 gal | neon tetra, GloFish tetra, bamboo shrimp |
+| 15 gal | 40 gal | tiger barb, fancy goldfish, kuhli loach, vampire shrimp, panther crab |
+| 40 gal | 40 gal | axolotl, musk turtle, freshwater angelfish |
+| 40 gal | 125 gal | silver dollar, red piranha, bala shark, flowerhorn |
+| 125 gal | 125 gal | arowana |
+
 ---
 
 ## Species behaviour and needs

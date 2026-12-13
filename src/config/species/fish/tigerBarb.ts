@@ -3,6 +3,8 @@ import type { SpeciesDef } from "../types";
 
 export const barb: SpeciesDef = {
   id: "barb",
+  minTank: "small",
+  happyTank: "medium",
   kind: "fish",
   curiosity: 1.2,
   scientific: "Puntigrus tetrazona",

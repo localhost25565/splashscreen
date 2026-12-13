@@ -23,10 +23,11 @@ are getting hungry. Time to feed them!"), at most once every 90 seconds per gaug
 - **Temperature** drifts with the room's day cycle. The heater and chiller pull it toward your target. Cold makes
   fish slow. Hot makes them jittery and stressed, and uses more oxygen. Each species has its own comfort range.
 - **Population** is total fish bioload against capacity. Capacity is `4 + 2.5 × (filter level − 1) + 0.5 × plants`, or `3 + 0.5 × plants` with no filter
-  (up to 8 plants count). Overcrowding speeds up dirt, drains oxygen, lowers happiness and cuts allowance.
+  (up to 8 plants count), times the tank size's capacity (Bowl 0.5×, Small 0.7×, Medium 1×, Large 2.6×), less about
+  15% for each plant or decor piece too big to sit comfortably in the tank (half at most). Overcrowding speeds up dirt, drains oxygen, lowers happiness and cuts allowance.
 - **Food** that isn't eaten sinks, rots on the gravel and turns into waste.
 
-Limits depend on the [tank size](supplies.md#tank-sizes-and-the-lid): Tiny **4 pets / 4 plants + decor**, Small **12 / 10**, Medium **30 / 16**, Large **40 / 24** (pets are fish, shrimp and snails together; gear is separate).
+Limits depend on the [tank size](supplies.md#tank-sizes-and-the-lid): 5 gal Bowl **5 pets / 3 plants + decor**, 15 gal Small **15 / 8**, 40 gal Medium **30 / 16**, 125 gal Large **50 / 28** (pets are fish, shrimp and snails together; gear is separate).
 
 ## Day and night
 

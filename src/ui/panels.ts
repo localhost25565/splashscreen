@@ -7,8 +7,17 @@ import {
   LIGHT_LEVELS,
   MOON_LEVELS,
   LIGHT_WHITE,
-  MAX_ITEMS,
+  maxItems,
   tankAtLeast,
+  tankLabel,
+  sizeAtLeast,
+  tankOrBigger,
+  gearFits,
+  itemMinTank,
+  itemHappyTank,
+  petMinTank,
+  petHappyTank,
+  tankSize,
   MAX_TANKS,
   extraTankPrice,
   SPECIES,
@@ -26,7 +35,7 @@ import {
 } from "../config";
 import type { GameState } from "../save";
 import { $, fmtMoney } from "./hud";
-import { BEAM_RANGE } from "../scene/stage";
+import { BEAM_RANGE, lightBarLength } from "../scene/stage";
 import { BACKGROUNDS, SUBSTRATES, backgroundTexture, substrateThumb } from "../scene/look";
 import { fishThumb, itemThumb } from "./thumbs";
 import { icon, iconText, type IconName } from "./icons";
@@ -59,6 +68,10 @@ export interface PanelHost {
   resetGame(): void;
   /** show or hide one of your tanks from friends (online play only) */
   setTankHidden(tank: number, hidden: boolean): void;
+  /** how many pets tank i still holds (in the water, or escaped onto the sideboard): it can't be removed until none */
+  tankPets(tank: number): number;
+  /** remove tank i for good (with its plants, decor and gear). Null when done, else why not */
+  removeTank(tank: number): string | null;
   /** Settings → Sync now (null when this copy of the game has no online server) */
   sync: null | {
     run(): Promise<string | null>;
@@ -386,6 +399,37 @@ export class Panels {
       }
       if (here) card.querySelector(".tc-when")!.remove();
       else card.querySelector(".tc-when")!.textContent = away < 1 ? "Visited just now" : away < 60 ? `Visited ${away} min ago` : `Visited ${Math.floor(away / 60)} h ago`;
+      // with more than one tank, any of them can be removed (typing its name to confirm); one with pets can't until
+      // they are moved to another tank or rehomed
+      if (s.tanks.length > 1) {
+        const del = document.createElement("button");
+        del.className = "tc-remove";
+        del.setAttribute("aria-label", `Remove ${t.name}`);
+        del.innerHTML = icon("trash");
+        del.addEventListener("click", (e) => {
+          e.stopPropagation();
+          const n = this.host.tankPets(i);
+          if (n > 0) {
+            sound.nope();
+            this.host.toast(`${t.name} still has ${n} pet${n === 1 ? "" : "s"}: move ${n === 1 ? "it" : "them"} to another tank or rehome ${n === 1 ? "it" : "them"} first`);
+            return;
+          }
+          confirmPopup(
+            `Remove ${t.name}?`,
+            `It goes for good, with its plants, decor and gear. This can't be undone. Type the tank's name to confirm.`,
+            "Remove",
+            () => {
+              const err = this.host.removeTank(i);
+              if (err) this.host.toast(err);
+              else this.renderTanks();
+            },
+            undefined,
+            true,
+            t.name,
+          );
+        });
+        card.querySelector("h3")!.appendChild(del);
+      }
       card.querySelector(".tc-rename")!.addEventListener("click", (e) => {
         e.stopPropagation();
         confirmPopup("Rename tank", "What should this tank be called?", "Save", (n) => {
@@ -900,7 +944,7 @@ export class Panels {
     };
     /** fill in each section's count once its cards are in */
     const counts = () => {
-      for (const sec of grid.querySelectorAll(".shop-sec")) sec.querySelector("small")!.textContent = String(sec.querySelector(".shop-sec-grid")!.childElementCount);
+      for (const sec of grid.querySelectorAll(".shop-sec")) sec.querySelector("small")!.textContent = String(sec.querySelectorAll(".shop-sec-grid > :not(.shop-note)").length);
     };
     const of = (kinds: string[]) => CATALOG.filter((x) => kinds.includes(x.kind));
     const items = (list: CatalogItem[]) => {
@@ -910,7 +954,9 @@ export class Panels {
       for (const d of bg ? BACKGROUNDS : SUBSTRATES) {
         const key = (bg ? "bg:" : "sub:") + d.id;
         const owned = s.look.owned.includes(key);
-        const inUse = (bg ? s.look.background : s.look.substrate) === d.id;
+        // a bowl is clear all round: backdrops can be bought (for a box tank) but not put up in it
+        const inUse = (bg ? s.look.background : s.look.substrate) === d.id && !(bg && TANK.round);
+        const noBack = bg && TANK.round;
         const img = bg ? (backgroundTexture(d.id).image as HTMLCanvasElement).toDataURL() : substrateThumb(d as (typeof SUBSTRATES)[number]);
         const kind = bg ? "background" : "substrate";
         const el = this.card({
@@ -920,9 +966,9 @@ export class Panels {
           name: d.name,
           blurb: d.blurb,
           price: d.price,
-          block: inUse ? "In use" : null,
+          block: inUse ? "In use" : noBack && owned ? "Not for a bowl" : null,
           ribbon: inUse ? "In use" : owned ? "Owned" : undefined,
-          action: owned && !inUse ? "Use" : undefined,
+          action: owned && !inUse && !noBack ? "Use" : undefined,
           buy: () => (owned ? (this.host.setLook(kind, d.id), null) : this.host.buyLook(kind, d.id)),
         });
         el.classList.add("look");
@@ -959,16 +1005,23 @@ export class Panels {
     } else {
       const used = s.items.length;
       const room = document.createElement("div");
-      room.className = "shop-room" + (used >= MAX_ITEMS ? " full" : "");
+      room.className = "shop-room" + (used >= maxItems() ? " full" : "");
       room.innerHTML = `<span>${iconText("aquarium", "Room in this tank")}</span><b></b><div class="bar"><i></i></div>`;
-      room.querySelector("b")!.textContent = `${used} / ${MAX_ITEMS}`;
-      room.querySelector<HTMLElement>(".bar i")!.style.width = `${Math.min(100, (used / MAX_ITEMS) * 100)}%`;
+      room.querySelector("b")!.textContent = `${used} / ${maxItems()}`;
+      room.querySelector<HTMLElement>(".bar i")!.style.width = `${Math.min(100, (used / maxItems()) * 100)}%`;
       grid.appendChild(room);
       section("plant", "Plants");
       items(of(["plant"]));
       section("decor", "Decorations");
       items(of(["decor"]));
       section("look", "Backdrops");
+      if (TANK.round) {
+        // the bowl is clear all round: say so above the cards (they can still be bought for a box tank)
+        const note = document.createElement("p");
+        note.className = "shop-note";
+        note.textContent = "A round bowl has no back panel, so it takes no backdrop. Backdrops you buy go up in a Small Tank or bigger.";
+        into.appendChild(note);
+      }
       looks(true);
       section("sparkle", "Substrates");
       looks(false);
@@ -991,18 +1044,30 @@ export class Panels {
     let ribbon: string | undefined;
     if (level) {
       if (level.got === level.chain.length) block = ribbon = "Owned";
+      else if (!tankAtLeast(itemMinTank(c))) block = `Needs ${tankOrBigger(itemMinTank(c))}`; // the next level is too big for this tank
     } else if (c.extraTank) {
       if (s.tanks.length >= MAX_TANKS) block = ribbon = "Owned";
     } else if (c.unique && s.gear.includes(c.id)) block = ribbon = "Owned";
     else if (c.requires && !s.gear.includes(c.requires)) block = "Needs " + catalogById(c.requires).name;
-    else if (c.minTank && !tankAtLeast(c.minTank)) block = `Needs a ${TANK_SIZES[c.minTank].name} Tank`;
-    else if ((c.kind === "plant" || c.kind === "decor") && s.items.length >= MAX_ITEMS) block = "No room";
+    else if (!tankAtLeast(itemMinTank(c))) block = `Needs ${tankOrBigger(itemMinTank(c))}`;
+    else if ((c.kind === "plant" || c.kind === "decor") && s.items.length >= maxItems()) block = "No room";
     let meta: string | undefined;
     let have: number | undefined;
     if (c.kind === "plant") meta = `+${(c.o2! * 60).toFixed(0)} O₂/min`;
     if (c.kind === "food") have = c.food!.type === "flake" ? s.food.flake : s.food.pellet;
     if (c.kind === "care") have = c.care!.type === "conditioner" ? s.conditioner ?? 0 : s.medicine;
     if (c.extraTank) meta = `${s.tanks.length} of ${MAX_TANKS} tanks`;
+    // how big a tank it wants: plants and decor fit from their smallest size and sit comfortably from another
+    if (c.kind === "plant" || c.kind === "decor") {
+      const min = itemMinTank(c), happy = itemHappyTank(c);
+      const fit = min === "tiny" ? "Any tank" : `${TANK_SIZES[min].gallons} gal+`;
+      const room = happy !== min ? ` · roomy in ${TANK_SIZES[happy].gallons} gal+` : "";
+      const tight = tankAtLeast(min) && !tankAtLeast(happy) ? " (cramps this tank)" : "";
+      meta = [meta, fit + room + tight].filter(Boolean).join(" · ");
+    } else if (c.kind === "gear" && !(c.id in TANK_UPGRADES) && !c.extraTank && c.minTank) {
+      // gear that doesn't suit a bowl: say so, and whether yours is packed away until the tank grows
+      meta = s.gear.includes(c.id) && !gearFits(c.id) ? `Packed away: needs ${TANK_SIZES[c.minTank].gallons} gal+` : `For ${TANK_SIZES[c.minTank].gallons} gal tanks and up`;
+    }
     const price = c.extraTank ? extraTankPrice(s.tanks.length) : c.price;
     // the tank sizes grow the tank you already have, so even the first one is an upgrade
     const upgrade = !!level && level.got < level.chain.length && (level.got > 0 || level.chain[0].id in TANK_UPGRADES);
@@ -1134,7 +1199,7 @@ export class Panels {
   renderTank() {
     const s = this.host.state;
     const e = s.env;
-    const has = (g: string) => s.gear.includes(g);
+    const has = (g: string) => s.gear.includes(g) && gearFits(g); // gear too big for this tank stays packed away
     const info = this.host.envInfo();
     const body = document.createElement("div"); // this tab's page (swipes as one piece)
     body.className = "tank-page";
@@ -1389,7 +1454,7 @@ export class Panels {
         const bar = pad.querySelector<HTMLElement>(".lamp-pad-bar")!;
         pad.style.aspectRatio = `${TANK.w} / ${TANK.d}`;
         // the bar spans the lamp's real width; the dot slides along it, and the bar slides front/back with it
-        bar.style.width = (Math.min(5.6, TANK.w - 0.6) / TANK.w) * 100 + "%";
+        bar.style.width = (lightBarLength() / TANK.w) * 100 + "%";
         const clamp1 = (v: number) => Math.min(1, Math.max(-1, v));
         const place = () => {
           const sx = e.lightX ?? 0, sz = e.lightZ ?? 0;
@@ -1510,6 +1575,12 @@ export class Panels {
         refreshLightNote();
       }
       group();
+      if (TANK.round) {
+        // a bowl is one piece of glass: no trim to show or hide (the tank keeps its setting for when it's swapped)
+        const br = row(`<div><label></label><small>A round bowl is one piece of glass, with no frame to choose. Framed or rimless comes with the Small Tank and up.</small></div>`);
+        br.querySelector("label")!.innerHTML = iconText("tankStyle", "Tank style");
+        return done();
+      }
       const fr = row(`<div><label></label><small>Dark trim around the glass, or a clean rimless look.</small></div><div class="seg" role="radiogroup" aria-label="Tank style"></div>`);
       fr.classList.add("stack");
       fr.querySelector("label")!.innerHTML = iconText("tankStyle", "Tank style");
@@ -1671,6 +1742,12 @@ export class Panels {
         const tn = det.querySelector<HTMLElement>(".temp-need")!;
         tn.innerHTML = iconText("temp", `Likes ${sp.tempMin}–${sp.tempMax}°C · tank is ${w.toFixed(1)}°C${cold ? " (too cold)" : hot ? " (too warm)" : ""}`);
         tn.classList.toggle("bad", cold || hot);
+        // the tank size it's happy in, next to this tank's
+        const happy = petHappyTank(f.species), cramped = !tankAtLeast(happy);
+        const tz = document.createElement("p");
+        tz.className = "temp-need" + (cramped ? " bad" : "");
+        tz.innerHTML = iconText("aquarium", `Happy in ${TANK_SIZES[happy].gallons} gal+ · this tank is ${TANK_SIZES[tankSize()].gallons} gal${cramped ? " (cramped)" : ""}`);
+        tn.after(tz);
         const noteEl = det.querySelector<HTMLElement>(".note")!;
         if (f.note && st[0] < 3) noteEl.remove(); // already shown on the card
         else noteEl.innerHTML = f.note ? iconText("worried", f.note) : iconText("happy", "Everything this pet needs is in the tank.");
@@ -1678,9 +1755,10 @@ export class Panels {
           const options = s.tanks.map((t, i) => {
             const pets = t.fish.filter((x) => !x.dead).length;
             const max = TANK_SIZES[t.tank].maxPets;
-            return { i, label: t.name, sub: `${TANK_SIZES[t.tank].name} · ${pets}/${max} pets`, full: pets >= max };
+            const small = sizeAtLeast(t.tank, petMinTank(f.species));
+            return { i, label: t.name, sub: `${tankLabel(t.tank)} · ${pets}/${max} pets`, full: pets >= max, small: !small };
           }).filter((o) => o.i !== s.active);
-          choicePopup(`Move ${f.name}?`, `${f.name} will swim in the other tank from now on.`, options.map((o) => ({ label: o.label, sub: o.full ? "Full" : o.sub, disabled: o.full })), (k) => {
+          choicePopup(`Move ${f.name}?`, `${f.name} will swim in the other tank from now on.`, options.map((o) => ({ label: o.label, sub: o.full ? "Full" : o.small ? `Too small: needs ${TANK_SIZES[petMinTank(f.species)].gallons} gal+` : o.sub, disabled: o.full || o.small })), (k) => {
             const err = this.host.moveToTank(f.id, options[k].i);
             if (err) return this.host.toast(err);
             this.openPets.delete(f.id);
@@ -1707,7 +1785,13 @@ export class Panels {
  * In-game popup (instead of the browser's confirm/prompt boxes).
  * With `input`, it shows a text field (prefilled, max 16 chars) and passes the typed text to `onOk`.
  */
-export function confirmPopup(title: string, text: string, okLabel: string, onOk: (value: string) => void, input?: string, danger = true) {
+/**
+ * In-game popup asking to confirm something. With `input` it has a text field holding that text. With `match` the field
+ * starts empty (showing `match` greyed as a hint) and the button only works once it holds that exact text (any case):
+ * for something that can't be undone, like removing a tank by typing its name.
+ */
+export function confirmPopup(title: string, text: string, okLabel: string, onOk: (value: string) => void, input?: string, danger = true, match?: string) {
+  if (match !== undefined) input = "";
   const wrap = document.createElement("div");
   wrap.id = "confirmPopup";
   wrap.innerHTML = `<div class="pill"><h2></h2><p></p>${input !== undefined ? '<input type="text" maxlength="16" autocomplete="off" spellcheck="false">' : ""}<div class="actions"><button class="btn">Cancel</button><button class="btn"></button></div></div>`;
@@ -1718,10 +1802,18 @@ export function confirmPopup(title: string, text: string, okLabel: string, onOk:
   const [cancel, ok] = wrap.querySelectorAll<HTMLButtonElement>("button");
   ok.textContent = okLabel;
   ok.classList.add(danger ? "danger" : "primary");
+  const matches = () => !field || match === undefined || field.value.trim().toLowerCase() === match.trim().toLowerCase();
+  if (field && match !== undefined) {
+    field.placeholder = match;
+    field.setAttribute("aria-label", `Type ${match} to confirm`);
+    ok.disabled = true;
+    field.addEventListener("input", () => (ok.disabled = !matches()));
+  }
   const close = () => wrap.remove();
   const accept = () => {
     const v = field ? field.value.trim().slice(0, 16) : "";
     if (field && !v) return;
+    if (!matches()) return;
     close();
     onOk(v);
   };

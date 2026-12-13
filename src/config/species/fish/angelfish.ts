@@ -3,6 +3,7 @@ import type { SpeciesDef } from "../types";
 
 export const angel: SpeciesDef = {
   id: "angel",
+  minTank: "medium",
   kind: "fish",
   scientific: "Pterophyllum scalare",
   name: "Freshwater Angelfish",

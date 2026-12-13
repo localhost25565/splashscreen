@@ -45,17 +45,17 @@ sizes say Upgrade from the start, since they grow the tank you already have. The
 | | Pirate Ship | $15 | Chibi toy-style pirate ship: sheep-head figurehead with spiral horns, a pale-green sail with a skull and crossbones, striped back sail, crow's nests, anchor |
 | | Pineapple House | $11 | A quilted pineapple hut: leafy crown, arched doorway and porthole windows with navy studded frames, a blue pipe. It is hollow: small pets swim in through the doorway, and rest inside at night |
 | | Black Seiryu Stone | $6 | A craggy cluster of charcoal stones with thin white calcite veins |
-| Gear | Air Bubbler | $8 | Big O₂ boost, fish play in its bubbles |
+| Gear | Air Bubbler | $8 | Big O₂ boost, fish play in its bubbles. Its air line runs up to the rim (in the Bowl, out through the opening, so the stone stays under it) |
 | | Heater | $10 | Warms water toward your target |
 | | Chiller | $12 | Cools water toward your target |
-| | Tank Light Lv 1 | $9 | LED bar hanging in the air gap under the lid, clear of the water (it shrinks to fit the Tiny and Small tanks). **3 brightness levels** (Low / Medium / High, set in Tank → Equipment): plants make +30% / +50% / +70% O₂, the night tint is softer, and the light shafts and the water's glow get stronger. The glow is a soft wash over the water only, so a brighter light lights the tank without brightening the whole room. **Too much light for your plants lets algae bloom**: the light "wants" about 1.5 / 2.5 / 3.5 plants (Low / Medium / High; duckweed rafts count), and each plant it is short of makes the water get dirty a little faster. A note in Tank → Equipment tells you when it is too bright. Without it the tank has no light at all: no lit lid strip and no light shafts. It also makes **silver dollars and neon tetras shimmer** and brightens **GloFish** (see [Glow and shimmer](pets.md#glow-and-shimmer)) |
+| | Tank Light Lv 1 | $9 | LED bar hanging in the air gap under the lid, clear of the water: a rounded aluminium housing with a soft diffuser under it, on round hanger posts (built to the length of each tank, end to end; in the Bowl, with no lid to hang from, a short bar lies across the glass lip). **3 brightness levels** (Low / Medium / High, set in Tank → Equipment): plants make +30% / +50% / +70% O₂, the night tint is softer, and the light shafts and the water's glow get stronger. The glow is a soft wash over the water only, so a brighter light lights the tank without brightening the whole room. **Too much light for your plants lets algae bloom**: the light "wants" about 1.5 / 2.5 / 3.5 plants (Low / Medium / High; duckweed rafts count), and each plant it is short of makes the water get dirty a little faster. A note in Tank → Equipment tells you when it is too bright. Without it the tank has no light at all: no lit lid strip and no light shafts. It also makes **silver dollars and neon tetras shimmer** and brightens **GloFish** (see [Glow and shimmer](pets.md#glow-and-shimmer)) |
 | | Tank Light Lv 2 | $15 | Adds **RGB**: pick one of 8 preset colours or any colour with the picker. The bar's face, the lid strip, the light shafts and the tank's glow take the colour. **Plants use some colours better than others**: red and blue (and mixes like magenta) boost the plant oxygen up to ×1.2, white is ×1, and green is poor (down to ×0.55), as in real life. Also adds **Position**: drag the dot on a top-down map of the tank (Tank → Equipment) to move where the beam shines from, left/right along the bar and the bar itself back/front; the spotlight, shadows and light shafts follow. And **Beam width**: a slider from a narrow, focused spotlight to a wide cone that also reaches the top corners |
 | | Tank Light Lv 3 | $25 | Adds **Auto day / night**: the light turns itself on and off so you never have to switch it. **Shine during** picks **Day** (on 6 AM to 6 PM, off at night) or **Night** (the other way round); either way it fades over dusk and dawn. A **Moonlight** option makes it glow a dim blue whenever auto mode has it off, fading in exactly as the light fades out; pick its brightness (**Faint**, **Soft** or **Bright**). Moonlight is just for looks (no oxygen or algae effect) |
 | | Tank Lid | $6 | Starts the game without one. Tap the top of the tank (no tool selected) to put it on or take it off (see [Tank sizes and the lid](#tank-sizes-and-the-lid)) |
-| | Small Tank | $20 | Grows the Tiny Tank: 12 pets, 10 plants and decor, 0.85× capacity. It grows in place behind the bubbles |
-| | Medium Tank | $60 | 30 pets, 16 plants and decor, 1× capacity. Needs the Small Tank |
-| | Large Tank | $150 | Biggest tank: 40 pets, 24 plants and decor, 1.8× capacity. Needs the Medium Tank |
-| | Extra Tank (last in Gear) | $10 | A whole new **Tiny** tank with its own pets, gear and look (see [More tanks](#more-tanks)). The same price every time; shows *You have N of 4* |
+| | Small Tank · 15 gal | $25 | Moves the Bowl into a 15 gallon tank: 15 pets, 8 plants and decor, 0.7× capacity. It grows in place behind the bubbles |
+| | Medium Tank · 40 gal | $75 | 30 pets, 16 plants and decor, 1× capacity. Needs the Small Tank |
+| | Large Tank · 125 gal | $250 | Biggest tank, six feet long: 50 pets, 28 plants and decor, 2.6× capacity. Needs the Medium Tank |
+| | Extra Tank (last in Gear) | $10 | A whole new 5 gal **Bowl** with its own pets, gear and look (see [More tanks](#more-tanks)); its picture, here and in My Tanks, is a round fishbowl. The same price every time; shows *You have N of 4* |
 | | Auto Feeder Lv 1 | $15 | Sits on the rim (drag it sideways with the Move tool). Drops pinches from your stock every 1–8 in-game hours (default 4, set in Tank → Equipment) and waits for morning rather than feeding at night. It drops one pinch for every 3 fish that will eat it (up to 10): fish hungry enough to swim over to food, and not pellet eaters such as the axolotl when it holds flakes. When nobody is hungry it skips that feeding, and it never drops more than the water has room for (90 flakes or 40 pellets at once), so you only pay for food that lands. **Pick the food**: flakes or treat pellets |
 | | Auto Feeder Lv 2 | $20 | Adds **portion control**: choose 1–10 pinches per feeding instead of Auto (needs Lv 1) |
 | | Auto Feeder Lv 3 | $30 | Adds a **hunger sensor**: when a fish begs at the top of the tank (see below) it dispenses straight away, day or night, then rests 45 seconds so the food can be eaten. It only answers a fish that can eat the food it holds (an axolotl begging by a flake feeder needs pellets from you). Switch it on or off in Tank → Equipment (needs Lv 2) |
@@ -72,7 +72,7 @@ Gear is one per kind **in each tank** (owned gear shows *Owned* with a tick); th
 ### More tanks
 
 You can own up to **four tanks**. Buy them with the **Extra Tank** item in Supplies → Gear ($10 each). Each new tank
-starts **Tiny, empty and with no gear**, and grows with the same size upgrades as any tank. It keeps its own:
+starts as a **Bowl, empty and with no gear**, and grows with the same size upgrades as any tank. It keeps its own:
 
 - pets (including dead ones and snails waiting on the sideboard), plants and decor
 - gear (filter, heater, light, feeder, lid, …), with their positions and settings, and its own Small / Medium / Large upgrades
@@ -89,6 +89,12 @@ the size's limits, and when you last visited it. Tap a tank's card to go to it, 
 rebuilt for that tank (no page reload; in wallpaper mode a ripple covers it instead). The button can't be used inside
 the Pet Store or the fish cam.
 
+**Removing a tank.** With more than one tank, each card has a red bin. A tank that still has pets (in the water, or a
+snail escaped onto the sideboard) can't be removed: move them to another tank or rehome them first. Otherwise a popup
+asks you to **type the tank's name** (any capitals) before Remove works; the tank goes for good with its plants, decor
+and gear, and there is no refund (a free slot can be filled again with another Extra Tank, at the usual $10). Removing the tank you're looking at first moves you to the one beside it, behind the bubbles. Friends stop
+seeing a removed tank straight away.
+
 **Only the tank you're looking at runs.** The others wait on the shelf and count **time away** from when you left them,
 exactly as if the game had been closed (see [Saving and time away](saving.md)): capped at an hour, and no pet dies.
 Pets bought in the Pet Store go into the tank you're looking at, and the parents' check-ins and payouts judge only that
@@ -99,13 +105,48 @@ full (its size's pet limit) can't be picked. The pet turns up in the middle of t
 
 ### Tank sizes and the lid
 
-A new game starts with the **Tiny Tank** (4 pets, 4 plants and decor, 0.7× capacity) and **no lid**. The sizes are
-bought in order in Supplies → Gear, as one-time upgrades for the tank you're looking at: **Small $20 → Medium $60 →
-Large $150**. Upgrading is the game's long-term goal: at roughly $1 a minute of allowance and chores, Small takes about
-20 minutes, Medium about an hour and Large two hours or more. Every piece of gear fits in the Tiny Tank (filter, heater,
-chiller, bubbler, light bar, feeder and lid all scale to it), so nothing is locked by size. Saves from before the Tiny
-Tank keep their Small tank (and own the Small upgrade); saves from before sizes existed keep the original tank, which is
-now called **Medium**. Buying one saves the game and rebuilds the tank at its new size in place, behind the bubbles (no
+Each size is a real tank, built to the room's scale (one world unit is 10 cm), and holds its real gallons of water:
+
+| Size | Gallons | Like a real… | Inside (w × d, water depth) | Pets | Plants + decor | Capacity |
+| --- | --- | --- | --- | --- | --- | --- |
+| **Bowl** | 5 gal (20 L) | round fishbowl, a glass ball with a flat foot and an open top | 35 cm across, 25 cm of water | 5 | 3 | 0.5× |
+| **Small Tank** | 15 gal (57 L) | standard 24 × 12 × 12 in | 61 × 30 cm, 31 cm | 15 | 8 | 0.7× |
+| **Medium Tank** | 40 gal (151 L) | 40 gal breeder, 36 × 18 × 16 in | 91 × 46 cm, 36 cm | 30 | 16 | 1× |
+| **Large Tank** | 125 gal (471 L) | six-footer, 72 × 18 × 21 in | 183 × 46 cm, 56 cm | 50 | 28 | 2.6× |
+
+A new game starts with the **Bowl** and **no lid**. The sizes are bought in order in Supplies → Gear, as one-time
+upgrades for the tank you're looking at: **Small $25 → Medium $75 → Large $250**. Upgrading is the game's long-term
+goal: at roughly $1 a minute of allowance and chores, Small takes about 25 minutes, Medium over an hour and Large about
+four hours.
+
+**What fits where.** Pets, plants and decor each have a smallest tank they're sold for, and a (sometimes bigger) tank
+they're happy or roomy in; the shop and Pet Store cards show both ("15 gal+, happiest in 40 gal+").
+
+- **Pets** below their smallest size aren't sold (the Buy button says *Needs a 15 gal+ tank*), and can't be moved there
+  from My Tanks; a gift from a friend goes to one of your tanks big enough for it when there is one. In a tank smaller
+  than the one they're happy in they're **cramped**: −30% happiness need for each size short (−60% at most), shown on
+  their card. See [Tank size](pets.md#tank-size) for every species.
+- **Plants and decor** too tall or big for the Bowl (ribbon grass, fern stem, sword plant, shipwreck, pirate ship) need
+  the Small Tank; the Basking Platform needs the Medium. A piece in a tank smaller than its roomy size still fits, but
+  each one takes about 15% of the swimming room (the tank's capacity; half at most).
+- **Gear that doesn't suit a bowl** isn't sold for it: the **chiller, lid, auto feeder** and **Lv 2 filter** need the Small
+  Tank, and the **Lv 3 filter** (a canister) the Medium. A Bowl that owns one anyway (a gift, say) keeps it packed
+  away: it doesn't show or work until the tank grows. The air bubbler, heater, Lv 1 filter and every Tank Light level
+  work in the Bowl.
+
+**The Bowl is round.** Its glass is part of a ball: pets swim and crawl inside the circle at each height (shrimp and
+snails climb the curved glass, front and back), plants and decor stay on the round bed (a tall piece can't go as near
+the glass, since the bowl narrows toward the top), algae grows on the curve, and ripples stop at the round water line.
+The filter hooks over the back of the lip and the heater stands at the back left. A bowl is clear all round, so it
+takes no backdrop: backdrops can still be bought there, and go up in a Small Tank or bigger.
+
+Saves from before the Bowl: every **Tiny Tank becomes a 15 gal Small Tank, free**, once, the first time the game loads
+(a message says so). The old Tiny Tank was bigger than the Bowl (35 L against 20 L) and could have a lid, feeder and
+chiller, so this way nobody's pets or gear lose out. The save keeps a mark (`tinyGrown`, in its list of owned
+looks, which older copies of the game keep as it is when they save) so it happens only once: new games start with it,
+and their Bowls stay Bowls. Older Small and Medium tanks keep their size, each a little
+reshaped to its real tank (plants and decor are moved in from the glass if the new shape needs it). Saves from before
+sizes existed keep the original tank, which is called **Medium**. Buying one saves the game and rebuilds the tank at its new size in place, behind the bubbles (no
 restart), then takes you back to it from the Pet Store. Your pets, plants and gear stay where they are and the tank grows
 around them.
 

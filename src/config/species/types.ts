@@ -1,6 +1,8 @@
 // The shape of a species: everything the game needs to know about one kind of pet, as plain data.
 // Behaviour that needs code (swim AI, crawling) lives in src/entities/pets; the 3D look in src/models.
 
+import type { TankSize } from "../tank";
+
 export type SpeciesId =
   | "betta" | "guppy" | "tetra" | "glofish" | "barb" | "goldfish" | "kuhli" | "silver" | "dwarf" | "axolotl" | "musk" | "angel" | "arowana" | "piranha" | "bala" | "flowerhorn"
   | "cherry" | "amano" | "bamboo" | "vampire" | "ghost" | "crystal"
@@ -110,6 +112,13 @@ export interface SpeciesDef {
   variants: Variant[];
   /** looks built from parts (bettas, guppies); species without one use `variants` */
   look?: LookCodec;
+  /** the smallest tank it can live in: the pet store only sells it for a tank this size or bigger (default: the Bowl) */
+  minTank?: TankSize;
+  /**
+   * the smallest tank it is happy in, as keepers advise for an adult (default: minTank). In a smaller one it is
+   * cramped: unhappy, more so the more sizes it is short of.
+   */
+  happyTank?: TankSize;
   /** how many the store tank holds after a delivery [min, max] */
   stock: [number, number];
   /** pet store shelf (default: fish for kind "fish", invertebrates for shrimp and snails) */

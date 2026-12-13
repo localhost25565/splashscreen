@@ -3,6 +3,8 @@ import type { SpeciesDef } from "../types";
 
 export const bala: SpeciesDef = {
   id: "bala",
+  minTank: "medium",
+  happyTank: "large",
   kind: "fish",
   curiosity: 1.1,
   scientific: "Balantiocheilos melanopterus",

@@ -4,6 +4,7 @@ import type { SpeciesDef } from "../types";
 
 export const muskTurtle: SpeciesDef = {
   id: "musk",
+  minTank: "medium",
   kind: "fish",
   curiosity: 0.7,
   scientific: "Sternotherus species",

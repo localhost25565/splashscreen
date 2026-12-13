@@ -1,7 +1,7 @@
 // Plant / decor / gear model registry. Each model lives in its own file:
 //   plants/  ribbonGrass · fernStem · swordPlant · javaMoss · anubias · duckweed
 //   decor/   pebbleRocks · stoneArch · castle · driftwood · treasureChest · shipwreck · clayPot · sunkenStatue · baskingPlatform · pirateShip · pineappleHouse · blackSeiryu
-//   gear/    bubbler · heater · chiller · filter · light · feeder
+//   gear/    bubbler · heater · chiller · filter · light · feeder · fishbowl (the Extra Tank picture)
 // Every model is deterministic (same shape every time): smooth-shaded vertex colors, no textures.
 import type { BufferGeometry } from "three";
 import { baskingPlatform } from "./decor/baskingPlatform";
@@ -23,6 +23,7 @@ import { filter } from "./gear/filter";
 import { heater } from "./gear/heater";
 import { lid } from "./gear/lid";
 import { light } from "./gear/light";
+import { fishbowl } from "./gear/fishbowl";
 import { tankKit } from "./gear/tankKit";
 import { anubias } from "./plants/anubias";
 import { duckweed } from "./plants/duckweed";
@@ -72,7 +73,7 @@ export const GEAR_MODELS: Record<string, Builder> = {
   tankS: () => tankKit(3, 2.2, 1.8),
   tankM: () => tankKit(4, 2.6, 2.2),
   tankL: () => tankKit(5.4, 3, 2.6),
-  tankExtra: () => tankKit(2.2, 1.9, 1.5),
+  tankExtra: fishbowl, // an Extra Tank is a new Bowl
   filter1: () => filter(1),
   filter2: () => filter(2),
   filter3: () => filter(3),

@@ -1,6 +1,6 @@
 // Camera rig (2D front view <-> 3D fish POV) and the player swim controller.
 import { Euler, MathUtils, Quaternion, Vector3 } from "three";
-import { TANK } from "../config";
+import { TANK, keepInTank } from "../config";
 import type { Pet, PetWorld } from "../entities/pets";
 import type { Stage } from "../scene/stage";
 
@@ -143,9 +143,8 @@ export class CameraRig {
     pos.y += 0.32 + f.model.length * 0.3;
     // keep the camera inside the water
     const m = 0.08;
-    pos.x = MathUtils.clamp(pos.x, -TANK.w / 2 + m, TANK.w / 2 - m);
-    pos.z = MathUtils.clamp(pos.z, -TANK.d / 2 + m, TANK.d / 2 - m);
     pos.y = MathUtils.clamp(pos.y, TANK.sand + 0.25, TANK.h - 0.08);
+    keepInTank(pos, pos.y, m);
     look.copy(f.pos).addScaledVector(_fwd, 2.2);
   }
 

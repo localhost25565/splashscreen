@@ -3,6 +3,8 @@ import type { SpeciesDef } from "../types";
 
 export const flowerhorn: SpeciesDef = {
   id: "flowerhorn",
+  minTank: "medium",
+  happyTank: "large",
   kind: "fish",
   scientific: "Cichlid hybrid",
   name: "Flowerhorn",

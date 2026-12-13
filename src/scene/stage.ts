@@ -1,7 +1,7 @@
 // Renderer, camera, lights, room, tank frame, gravel floor, water surface and fog.
-import { AdditiveBlending, BackSide, PCFShadowMap, ShaderMaterial, SpotLight, BoxGeometry, BufferAttribute, BufferGeometry, Color, DirectionalLight, DoubleSide, Fog, Group, HemisphereLight, MathUtils, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PerspectiveCamera, PlaneGeometry, SRGBColorSpace, Scene, Vector3, WebGLRenderer } from "three";
-import { TANK } from "../config";
-import { paint, merge } from "../models/geo";
+import { AdditiveBlending, BackSide, PCFShadowMap, ShaderMaterial, SpotLight, BoxGeometry, BufferAttribute, BufferGeometry, Color, CylinderGeometry, Float32BufferAttribute, LatheGeometry, TorusGeometry, Vector2, DirectionalLight, DoubleSide, Fog, Group, HemisphereLight, MathUtils, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PerspectiveCamera, PlaneGeometry, SRGBColorSpace, Scene, Vector3, WebGLRenderer } from "three";
+import { BOWL_FOOT, TANK, bowlRadius, bowlRim } from "../config";
+import { lerpHex, paint, merge } from "../models/geo";
 import { floorMat, decorMat, plantMat } from "./materials";
 import { backgroundTexture, skirtColor, substrateById, substrateColor } from "./look";
 import { createRoom, roomLitMat, roomTint, type Room } from "./room";
@@ -14,17 +14,20 @@ const BEAM_POWER = 30;
 export const BEAM = { pos: new Vector3(0, TANK.h + 0.6, 0.2), target: new Vector3(0, 0, -0.4), angle: 1.05, penumbra: 0.8 };
 /** the default aim, kept when the lamp moves: straight down and a little towards the back */
 const BEAM_AIM = BEAM.target.clone().sub(BEAM.pos);
+/** how long the Tank Light's bar is: it spans the tank, 0.3 in from each end glass */
+export const lightBarLength = () => (TANK.round ? 2 * bowlRim() + 0.6 : Math.max(1.4, TANK.w - 0.6)); // a bowl's rests across its rim
 /** how far the lamp's vertex may travel (Lv 2 "Position"): along the bar left/right, and the bar itself front/back,
  *  kept clear of the filter and feeder on the back rim and the lid strip at the front */
-export const BEAM_RANGE = { x: Math.min(5.6, TANK.w - 0.6) / 2 - 0.35, zBack: Math.max(0, TANK.d / 2 - 0.85), zFront: Math.max(0, TANK.d / 2 - 0.45) };
+export const BEAM_RANGE = { x: lightBarLength() / 2 - 0.35, zBack: TANK.round ? 0 : Math.max(0, TANK.d / 2 - 0.85), zFront: TANK.round ? 0 : Math.max(0, TANK.d / 2 - 0.45) };
 /** put the lamp back over the middle of the (new) tank and work out its range again: after the tank size changes */
 function resetBeam() {
   BEAM.pos.set(0, TANK.h + 0.6, 0.2);
   BEAM.target.set(0, 0, -0.4);
   BEAM_AIM.copy(BEAM.target).sub(BEAM.pos);
-  BEAM_RANGE.x = Math.min(5.6, TANK.w - 0.6) / 2 - 0.35;
-  BEAM_RANGE.zBack = Math.max(0, TANK.d / 2 - 0.85);
-  BEAM_RANGE.zFront = Math.max(0, TANK.d / 2 - 0.45);
+  BEAM_RANGE.x = lightBarLength() / 2 - 0.35;
+  // the bowl's bar lies across the rim, so it can't move front or back
+  BEAM_RANGE.zBack = TANK.round ? 0 : Math.max(0, TANK.d / 2 - 0.85);
+  BEAM_RANGE.zFront = TANK.round ? 0 : Math.max(0, TANK.d / 2 - 0.45);
 }
 /** the cone's half-angle for a 0..1 Beam width (Lv 2): 0.5 is the original 1.05 rad, 1 floods the top corners too */
 export function beamAngle(width: number) {
@@ -86,7 +89,7 @@ export interface Stage {
   /** framed (dark trim) or glass (rimless) tank */
   setFrame(style: "framed" | "glass"): void;
   /** green murk overlay just inside the front glass (2D view only) */
-  murk: Mesh<PlaneGeometry, MeshBasicMaterial>;
+  murk: Mesh<BufferGeometry, MeshBasicMaterial>;
   /** the water between a camera inside the tank and the glass: hazes the room seen out through it (show it only then) */
   haze: Mesh;
   /** the haze's least strength (0..1) however near the glass: set it from how dirty the water is */
@@ -245,6 +248,35 @@ void main() {
     depthWrite: false,
     fog: false,
   });
+  // The bowl's curved glass: nearly clear where you look straight through it, brighter toward its outline (glass seen
+  // edge-on reflects more), with a soft window reflection that stays put as the camera moves round. It clouds with the
+  // tank's glass (uBase follows glassMat's opacity, which a dirty tank raises).
+  const bowlGlassMat = new ShaderMaterial({
+    uniforms: { uBase: { value: 0.06 } },
+    vertexShader: `varying vec3 vN; varying vec3 vW;
+void main() {
+  vec4 w = modelMatrix * vec4(position, 1.0);
+  vW = w.xyz; vN = normalize(mat3(modelMatrix) * normal);
+  gl_Position = projectionMatrix * viewMatrix * w;
+}`,
+    fragmentShader: `varying vec3 vN; varying vec3 vW;
+uniform float uBase;
+void main() {
+  vec3 v = normalize(cameraPosition - vW);
+  vec3 n = normalize(vN);
+  float f = pow(1.0 - abs(dot(n, v)), 2.6);
+  // the window behind the camera, up and to the left, reflected in the near side of the glass only
+  vec3 r = reflect(-v, n);
+  float win = gl_FrontFacing ? smoothstep(0.86, 0.97, dot(r, normalize(vec3(-0.45, 0.55, 0.7)))) : 0.0;
+  float a = uBase * 0.5 + f * 0.42 + win * 0.35;
+  gl_FragColor = vec4(mix(vec3(0.72, 0.92, 0.95), vec3(1.0), win), a);
+}`,
+    transparent: true,
+    depthWrite: false,
+    side: DoubleSide,
+    fog: false,
+  });
+  bowlGlassMat.onBeforeRender = () => (bowlGlassMat.uniforms.uBase.value = glassMat.opacity);
   const topFlags = new WeakMap<BufferGeometry, Uint8Array>();
   const _col = new Color();
   function recolor(geo: BufferGeometry, fn: (x: number, y: number, z: number, o: Color) => void) {
@@ -269,6 +301,7 @@ void main() {
     const HEAD = TANK.head, T = H + HEAD;
     const room = createRoom();
     root.add(room.group, room.povOnly, room.overhead);
+    if (TANK.round) return buildBowl(root, room);
 
     // ---- tank frame (rounded black-ish trim) ----
     const trim = 0.14;
@@ -450,6 +483,142 @@ void main() {
 
     return { root, W, T, D, room, hood, lidStrip, lidHit, frame, glassEdges, sidePanels, floor, skirt, sideSkirts, surface, sg, sPos, sBase, murk, haze, sideSkirtMat };
   }
+
+  // ---- the round fishbowl (the Bowl size): a glass ball with a flat foot and an open top. TANK.w / d are its widest
+  // diameter and bowlRadius(y) the glass's inner radius at each height; the rest of the game keeps inside it with
+  // keepInTank() and friends (config/tank.ts).
+  /** a band of the bowl's wall from y0 to y1, `off` out from the inside of the glass (closed round, open top and bottom) */
+  function bowlWall(y0: number, y1: number, off: number, rows = 24, segs = 64) {
+    const pts: Vector2[] = [];
+    for (let i = 0; i <= rows; i++) {
+      const y = y0 + ((y1 - y0) * i) / rows;
+      pts.push(new Vector2(bowlRadius(y) + off, y));
+    }
+    return new LatheGeometry(pts, segs);
+  }
+  /** a round, flat grid (rings × segments), so it can be bent (the gravel, the water surface) */
+  function disc(radius: (a: number) => number, rings: number, segs: number, y: (x: number, z: number) => number) {
+    const pos: number[] = [], idx: number[] = [];
+    pos.push(0, y(0, 0), 0);
+    for (let r = 1; r <= rings; r++)
+      for (let s = 0; s < segs; s++) {
+        const a = (s / segs) * Math.PI * 2, k = (r / rings) * radius(a);
+        const x = Math.sin(a) * k, z = Math.cos(a) * k;
+        pos.push(x, y(x, z), z);
+      }
+    const at = (r: number, s: number) => (r === 0 ? 0 : 1 + (r - 1) * segs + (s % segs));
+    for (let r = 0; r < rings; r++)
+      for (let s = 0; s < segs; s++) {
+        if (r === 0) idx.push(0, at(1, s), at(1, s + 1));
+        else idx.push(at(r, s), at(r + 1, s), at(r + 1, s + 1), at(r, s), at(r + 1, s + 1), at(r, s + 1));
+      }
+    const g = new BufferGeometry();
+    g.setAttribute("position", new Float32BufferAttribute(pos, 3));
+    g.setIndex(idx);
+    g.computeVertexNormals();
+    return g;
+  }
+  function buildBowl(root: Group, room: Room) {
+    const W = TANK.w, H = TANK.h, D = TANK.d, T = H + TANK.head;
+    const FOOT = BOWL_FOOT, BASE = -0.375; // the inside of the glass foot, and the stand's top it rests on
+    const rim = bowlRadius(T), rFoot = bowlRadius(FOOT);
+    const col = (hex: number) => (_x: number, _y: number, _z: number, o: Color) => o.setHex(hex);
+
+    // ---- glass: one smooth wall from the foot to the rim; its thick base and rolled lip are tinted like glass edge-on
+    const glass = new Mesh(bowlWall(FOOT, T, 0.03, 40, 72), bowlGlassMat);
+    glass.renderOrder = 5;
+    root.add(glass);
+    const edges = merge([
+      // the thick glass foot it stands on (a little wider than the inside, like a real bowl's base)
+      paint(new CylinderGeometry(rFoot + 0.03, rFoot - 0.06, FOOT - BASE, 56, 1), (_x, y, _z, o) => lerpHex(0x8fdcc8, 0x5cc3aa, 0.5 - y * 2, o), true).translate(0, (FOOT + BASE) / 2, 0),
+      // the rolled lip round the opening
+      paint(new TorusGeometry(rim + 0.04, 0.045, 10, 72).rotateX(Math.PI / 2), col(0xb6f0e2), true).translate(0, T, 0),
+    ]);
+    const glassEdges = new Mesh(edges, new MeshStandardMaterial({ vertexColors: true, transparent: true, opacity: 0.55, roughness: 0.1, depthWrite: false }));
+    glassEdges.renderOrder = 4;
+    root.add(glassEdges);
+    // (a bowl has no frame and no lid: these stay empty, so the frame style switch has nothing to show or hide)
+    const frame = new Mesh(new BufferGeometry(), new MeshBasicMaterial({ visible: false }));
+    const hood = new Mesh(new BufferGeometry(), new MeshBasicMaterial({ visible: false }));
+    const lidStrip = new Mesh(new BufferGeometry(), new MeshBasicMaterial({ color: 0x2a3840 }));
+    const lidHit = new Mesh(new CylinderGeometry(rim + 0.4, rim + 0.4, 1, 24), new MeshBasicMaterial({ visible: false }));
+    lidHit.position.set(0, T + 0.55, 0);
+    root.add(frame, hood, lidStrip, lidHit);
+
+    // (no backdrop: a bowl is clear all round, with the room seen through its far side. The tank keeps its background
+    // setting for when it is swapped for a box tank.)
+
+    // the water seen through the far side of the bowl: the inside of the wall up to the water line, facing in (so from
+    // outside only the far half draws), in the water's colour. It tints what's behind the bowl, a little less than a
+    // tank's side panes do, since a bowl is all glass
+    const bowlWaterMat = new MeshBasicMaterial({ transparent: true, opacity: 0.3, depthWrite: false, fog: false, side: BackSide });
+    bowlWaterMat.color = fog.color;
+    const water = new Mesh(bowlWall(FOOT, H, -0.01, 24, 56), bowlWaterMat);
+    water.onBeforeRender = () => (bowlWaterMat.opacity = sideWaterMat.opacity * 0.6);
+    root.add(water);
+    const sidePanels: Object3D[] = [glass, water]; // hidden from inside the water (fish cam), so the room shows clean
+
+    // ---- gravel: a round bed out to the glass, bending with the same procedural floor as the tanks
+    const bedR = (a: number) => {
+      const r0 = bowlRadius(TANK.sand) - 0.01;
+      return bowlRadius(floorHeight(Math.sin(a) * r0, Math.cos(a) * r0)) - 0.01;
+    };
+    const floor = paint(disc(bedR, 22, 72, floorHeight), (_x, _y, _z, o) => o.setHex(0xffffff), true);
+    const floorMesh = new Mesh(floor, floorMat);
+    floorMesh.receiveShadow = true;
+    root.add(floorMesh);
+    // the bed's side, seen through the curved glass: a band from the foot up to the gravel's edge, hugging the glass
+    const skirtPos: number[] = [], skirtIdx: number[] = [];
+    const SEG = 72;
+    for (let s = 0; s <= SEG; s++) {
+      const a = (s / SEG) * Math.PI * 2, top = bedR(a);
+      const ty = floorHeight(Math.sin(a) * top, Math.cos(a) * top), bot = bowlRadius(FOOT) - 0.008;
+      skirtPos.push(Math.sin(a) * bot, FOOT, Math.cos(a) * bot, Math.sin(a) * (top + 0.002), ty, Math.cos(a) * (top + 0.002));
+      if (s < SEG) skirtIdx.push(s * 2, s * 2 + 2, s * 2 + 1, s * 2 + 1, s * 2 + 2, s * 2 + 3);
+    }
+    const sk = new BufferGeometry();
+    sk.setAttribute("position", new Float32BufferAttribute(skirtPos, 3));
+    sk.setIndex(skirtIdx);
+    const skirt = paint(sk, (_x, _y, _z, o) => o.setHex(0xffffff), true);
+    const skPos = skirt.getAttribute("position") as BufferAttribute;
+    const top = new Uint8Array(skPos.count);
+    for (let i = 0; i < skPos.count; i++) top[i] = skPos.getY(i) > FOOT + 0.01 ? 1 : 0;
+    topFlags.set(skirt, top);
+    const sideSkirtMat = decorMat.clone();
+    sideSkirtMat.side = DoubleSide;
+    root.add(new Mesh(skirt, sideSkirtMat));
+
+    // ---- water surface: a round sheet filling the bowl at the water line
+    const rW = bowlRadius(H) - 0.01;
+    const sg = disc(() => rW, 8, 48, () => 0);
+    const surface = new Mesh(sg, new MeshStandardMaterial({ color: 0xbfefff, transparent: true, opacity: 0.45, roughness: 0.15, side: DoubleSide, depthWrite: false }));
+    surface.position.y = H;
+    surface.renderOrder = 2;
+    root.add(surface);
+    const sPos = sg.getAttribute("position") as BufferAttribute;
+    const sBase = Float32Array.from(sPos.array as Float32Array);
+
+    // ---- algae film just inside the glass, facing out (from outside only the near half shows), and one under the
+    // water line facing up for the view from above
+    const murk = new Mesh(bowlWall(TANK.sand - 0.1, H, -0.03, 16, 56), new MeshBasicMaterial({ color: 0x5f7f2a, transparent: true, opacity: 0, depthWrite: false, fog: false }));
+    murk.renderOrder = 6;
+    const murkTop = new Mesh(disc(() => rW - 0.03, 4, 40, () => 0), murk.material);
+    murkTop.position.y = H - 0.04;
+    murkTop.renderOrder = 6;
+    murk.add(murkTop);
+    root.add(murk);
+    // the water haze seen from inside (fish cam): the wall and the underside of the surface, facing in
+    const haze = new Mesh(bowlWall(FOOT, H - 0.06, -0.05, 16, 48), hazeMat);
+    const hazeTop = new Mesh(disc(() => bowlRadius(H - 0.06) - 0.05, 4, 40, () => 0), hazeMat);
+    hazeTop.position.y = H - 0.06;
+    hazeTop.renderOrder = 1;
+    haze.add(hazeTop);
+    haze.renderOrder = 1;
+    haze.visible = false;
+    root.add(haze);
+
+    return { root, W, T, D, room, hood, lidStrip, lidHit, frame, glassEdges, sidePanels, floor, skirt, sideSkirts: [] as BufferGeometry[], surface, sg, sPos, sBase, murk, haze, sideSkirtMat };
+  }
   let t = buildTank();
   scene.add(t.root);
 
@@ -539,7 +708,8 @@ void main() {
     },
     setFrame(style) {
       t.frame.visible = style !== "glass";
-      t.glassEdges.visible = style === "glass";
+      // (the bowl's "edges" are its glass foot and lip: always there, whatever the style)
+      t.glassEdges.visible = style === "glass" || TANK.round;
     },
     setSubstrate(id) {
       const def = substrateById(id);
@@ -585,7 +755,7 @@ void main() {
   };
   let photoUrl: string | undefined;
   // materials made fresh by each build (shared ones such as the gravel's are reused, so they're left alone)
-  const keep = new Set<unknown>([glassMat, sideWaterMat, hazeMat, backdropMat, sheenMat, floorMat, decorMat, plantMat, roomLitMat]);
+  const keep = new Set<unknown>([glassMat, bowlGlassMat, sideWaterMat, hazeMat, backdropMat, sheenMat, floorMat, decorMat, plantMat, roomLitMat]);
   stage.rebuild = () => {
     const old = t;
     scene.remove(old.root);

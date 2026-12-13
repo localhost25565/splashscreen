@@ -1,6 +1,6 @@
 // Instanced, allocation-free particle pools: food (flakes + pellets) and bubbles.
 import { BufferGeometry, Color, DoubleSide, DynamicDrawUsage, Euler, Group, InstancedBufferAttribute, InstancedMesh, MathUtils, Matrix4, MeshStandardMaterial, PlaneGeometry, Quaternion, ShaderMaterial, Vector3 } from "three";
-import { TANK, type FoodType } from "../config";
+import { TANK, keepInTank, type FoodType } from "../config";
 import { SHARED } from "../models/particles";
 import { floorHeight } from "../scene/stage";
 
@@ -80,8 +80,9 @@ export class FoodSystem {
     const pieces = type === "flake" ? 4 : 1;
     for (let k = 0; k < pieces && pool.n < pool.max; k++) {
       const i = pool.n++;
-      pool.x[i] = MathUtils.clamp(x + (Math.random() - 0.5) * 0.5, -TANK.w / 2 + 0.2, TANK.w / 2 - 0.2);
-      pool.z[i] = MathUtils.clamp(z + (Math.random() - 0.5) * 0.6, -TANK.d / 2 + 0.2, TANK.d / 2 - 0.2);
+      const at = keepInTank({ x: x + (Math.random() - 0.5) * 0.5, z: z + (Math.random() - 0.5) * 0.6 }, TANK.h, 0.2);
+      pool.x[i] = at.x;
+      pool.z[i] = at.z;
       pool.y[i] = TANK.h + 0.02;
       pool.vx[i] = (Math.random() - 0.5) * 0.15;
       pool.vz[i] = (Math.random() - 0.5) * 0.15;
@@ -110,8 +111,9 @@ export class FoodSystem {
       if (pool.n >= pool.max) continue;
       const i = pool.n++;
       // a saved game can hold anything: keep every piece inside the water
-      pool.x[i] = MathUtils.clamp(data[k + 1], -TANK.w / 2 + 0.2, TANK.w / 2 - 0.2);
-      pool.z[i] = MathUtils.clamp(data[k + 3], -TANK.d / 2 + 0.2, TANK.d / 2 - 0.2);
+      const at = keepInTank({ x: data[k + 1], z: data[k + 3] }, Math.min(TANK.h, data[k + 2]), 0.2);
+      pool.x[i] = at.x;
+      pool.z[i] = at.z;
       pool.vx[i] = pool.vz[i] = 0;
       pool.spin[i] = Math.random() * 6;
       const settled = data[k + 4] === 1 || away > 0;

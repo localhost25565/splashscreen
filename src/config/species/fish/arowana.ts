@@ -3,6 +3,7 @@ import type { SpeciesDef } from "../types";
 
 export const arowana: SpeciesDef = {
   id: "arowana",
+  minTank: "large",
   kind: "fish",
   scientific: "Osteoglossum bicirrhosum",
   name: "Arowana",

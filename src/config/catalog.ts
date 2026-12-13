@@ -1,6 +1,6 @@
 // The Supplies catalog: plants, decor, gear, food and care items, plus Tank Light settings.
 
-import type { TankSize } from "./tank";
+import { tankAtLeast, type TankSize } from "./tank";
 
 export type ItemKind = "plant" | "decor" | "gear" | "food" | "care";
 export type FoodType = "flake" | "pellet";
@@ -35,8 +35,13 @@ export interface CatalogItem {
   /** a plant that floats on the water surface instead of rooting in the gravel */
   floating?: boolean;
   unique?: boolean;
-  /** too big for the small tanks: only sold (and placed) once the tank is this size or bigger */
+  /** the smallest tank it fits in: only sold once the tank you're looking at is this size or bigger (default: the Bowl) */
   minTank?: TankSize;
+  /**
+   * Plants and decor: the smallest tank it sits comfortably in (default: minTank). In a smaller one it fits, but it
+   * eats into the swimming room: it lowers the bioload the tank supports, as if the tank were more crowded.
+   */
+  happyTank?: TankSize;
   requires?: string;
   /** a whole new tank: bought again for each one (up to MAX_TANKS), at a price that rises with the tanks already owned */
   extraTank?: boolean;
@@ -64,41 +69,41 @@ export const MOON_LEVELS = [
 ] as const;
 
 export const CATALOG: CatalogItem[] = [
-  { id: "grass", kind: "plant", name: "Ribbon Grass", scientific: "Vallisneria spiralis", price: 300, blurb: "Tall swaying ribbons. +O₂", o2: 0.16, radius: 0.35, height: 3 },
-  { id: "fern", kind: "plant", name: "Fern Stem", scientific: "Microsorum pteropus", price: 400, blurb: "Leafy stems with lots of leaves. +O₂", o2: 0.2, radius: 0.35, height: 2.6 },
-  { id: "sword", kind: "plant", name: "Sword Plant", scientific: "Echinodorus bleheri", price: 500, blurb: "Big broad leaves. ++O₂", o2: 0.26, radius: 0.55, height: 2.2, parts: [{ x: 0, z: 0, r: 0.28, h: 2.2 }] },
+  { id: "grass", kind: "plant", name: "Ribbon Grass", scientific: "Vallisneria spiralis", price: 300, blurb: "Tall swaying ribbons. +O₂", o2: 0.16, radius: 0.35, height: 3, minTank: "small", happyTank: "small" },
+  { id: "fern", kind: "plant", name: "Fern Stem", scientific: "Microsorum pteropus", price: 400, blurb: "Leafy stems with lots of leaves. +O₂", o2: 0.2, radius: 0.35, height: 2.6, minTank: "small", happyTank: "small" },
+  { id: "sword", kind: "plant", name: "Sword Plant", scientific: "Echinodorus bleheri", price: 500, blurb: "Big broad leaves. ++O₂", o2: 0.26, radius: 0.55, height: 2.2, parts: [{ x: 0, z: 0, r: 0.28, h: 2.2 }], minTank: "small", happyTank: "medium" },
   { id: "moss", kind: "plant", name: "Java Moss Carpet", scientific: "Taxiphyllum barbieri", price: 350, blurb: "A soft green mat for the floor. +O₂", o2: 0.12, radius: 0.6, height: 0.25, parts: [{ x: 0, z: 0, r: 0.6, h: 0.25, walk: true }], soft: true },
   { id: "anubias", kind: "plant", name: "Anubias", scientific: "Anubias barteri", price: 450, blurb: "Thick, dark, rounded leaves. +O₂", o2: 0.18, radius: 0.4, height: 1.1, parts: [{ x: 0, z: 0, r: 0.38, h: 0.4, walk: true }], soft: true },
   { id: "duckweed", kind: "plant", name: "Duckweed", scientific: "Lemna minor", price: 250, blurb: "Tiny leaves floating on the surface. +O₂", o2: 0.1, radius: 0.5, height: 0.05, floating: true },
   { id: "rocks", kind: "decor", name: "Pebble Rocks", price: 200, blurb: "A cozy rock pile.", radius: 0.55, height: 0.7, parts: [{ x: 0, z: 0, r: 0.45, h: 0.52, walk: true }, { x: 0.5, z: 0.15, r: 0.3, h: 0.38, walk: true }, { x: -0.42, z: 0.25, r: 0.23, h: 0.26, walk: true }, { x: 0.15, z: 0.45, r: 0.17, h: 0.2, walk: true }] },
-  { id: "arch", kind: "decor", name: "Stone Arch", price: 700, blurb: "Fish love to swim through it!", radius: 0.3, height: 1.6, parts: [{ x: -0.78, z: 0, r: 0.34, h: 0.3, walk: true }, { x: 0.78, z: 0, r: 0.34, h: 0.3, walk: true }, { x: -0.76, z: 0, r: 0.2, h: 1.15 }, { x: 0.76, z: 0, r: 0.2, h: 1.15 }] },
-  { id: "castle", kind: "decor", name: "Castle", price: 1000, blurb: "A tiny castle with towers.", radius: 0.75, height: 2.2, parts: [{ x: 0, z: 0, r: 0.45, h: 1.1 }, { x: -0.6, z: 0, r: 0.28, h: 2.1 }, { x: 0.6, z: 0, r: 0.28, h: 2.1 }] },
-  { id: "wood", kind: "decor", name: "Driftwood", price: 500, blurb: "Twisty old branch.", radius: 0.6, height: 1.1, parts: [{ x: -0.8, z: 0.02, r: 0.15, h: 0.28, walk: true }, { x: -0.3, z: 0.08, r: 0.16, h: 0.5, walk: true }, { x: 0.2, z: -0.03, r: 0.15, h: 0.75 }, { x: 0.65, z: 0.03, r: 0.15, h: 1.15 }] },
+  { id: "arch", kind: "decor", name: "Stone Arch", price: 700, blurb: "Fish love to swim through it!", radius: 0.3, height: 1.6, parts: [{ x: -0.78, z: 0, r: 0.34, h: 0.3, walk: true }, { x: 0.78, z: 0, r: 0.34, h: 0.3, walk: true }, { x: -0.76, z: 0, r: 0.2, h: 1.15 }, { x: 0.76, z: 0, r: 0.2, h: 1.15 }], happyTank: "small" },
+  { id: "castle", kind: "decor", name: "Castle", price: 1000, blurb: "A tiny castle with towers.", radius: 0.75, height: 2.2, parts: [{ x: 0, z: 0, r: 0.45, h: 1.1 }, { x: -0.6, z: 0, r: 0.28, h: 2.1 }, { x: 0.6, z: 0, r: 0.28, h: 2.1 }], happyTank: "small" },
+  { id: "wood", kind: "decor", name: "Driftwood", price: 500, blurb: "Twisty old branch.", radius: 0.6, height: 1.1, parts: [{ x: -0.8, z: 0.02, r: 0.15, h: 0.28, walk: true }, { x: -0.3, z: 0.08, r: 0.16, h: 0.5, walk: true }, { x: 0.2, z: -0.03, r: 0.15, h: 0.75 }, { x: 0.65, z: 0.03, r: 0.15, h: 1.15 }], happyTank: "small" },
   { id: "chest", kind: "decor", name: "Treasure Chest", price: 800, blurb: "Gold coins and a gem inside!", radius: 0.55, height: 0.85, parts: [{ x: -0.25, z: 0, r: 0.32, h: 0.42, walk: true }, { x: 0.25, z: 0, r: 0.32, h: 0.42, walk: true }, { x: 0, z: -0.3, r: 0.3, h: 0.8 }] },
-  { id: "wreck", kind: "decor", name: "Shipwreck", price: 1200, blurb: "A sunken ship with a ragged sail.", radius: 1.0, height: 1.6, parts: [{ x: -0.65, z: 0, r: 0.45, h: 0.36, walk: true }, { x: 0, z: 0, r: 0.5, h: 0.42, walk: true }, { x: 0.65, z: 0, r: 0.42, h: 0.32, walk: true }, { x: -0.7, z: 0, r: 0.28, h: 0.58 }, { x: 0.15, z: 0, r: 0.1, h: 1.6 }] },
+  { id: "wreck", kind: "decor", name: "Shipwreck", price: 1200, blurb: "A sunken ship with a ragged sail.", radius: 1.0, height: 1.6, parts: [{ x: -0.65, z: 0, r: 0.45, h: 0.36, walk: true }, { x: 0, z: 0, r: 0.5, h: 0.42, walk: true }, { x: 0.65, z: 0, r: 0.42, h: 0.32, walk: true }, { x: -0.7, z: 0, r: 0.28, h: 0.58 }, { x: 0.15, z: 0, r: 0.1, h: 1.6 }], minTank: "small", happyTank: "medium" },
   { id: "pot", kind: "decor", name: "Clay Pot", price: 400, blurb: "A cozy hideout on its side. Small pets can swim inside.", radius: 0.45, height: 0.75, hollow: { cx: 0, cz: 0.1, r: 0.27, h: 0.66, door: 0, doorW: 0.22, doorH: 0.62 }, parts: [{ x: 0, z: 0, r: 0.34, h: 0.75 }] },
-  { id: "statue", kind: "decor", name: "Sunken Statue", price: 900, blurb: "An ancient stone head, mossy at the base.", radius: 0.5, height: 1.5, parts: [{ x: 0, z: 0, r: 0.45, h: 0.2, walk: true }, { x: 0, z: 0, r: 0.3, h: 1.6 }] },
-  { id: "basking", kind: "decor", name: "Basking Platform", price: 700, blurb: "A turf ramp that hangs on the left or right glass from suction cups: a long deck and a short ramp down into the water. Turtles walk up it to rest mostly out of the water. Needs a Medium or Large Tank.", radius: 1.5, height: 0.5, minTank: "medium" },
-  { id: "pirate", kind: "decor", name: "Pirate Ship", price: 1500, blurb: "A little sheep-headed pirate ship with a skull-and-crossbones sail.", radius: 1.15, height: 2.6, parts: [{ x: -0.55, z: 0, r: 0.4, h: 0.55, walk: true }, { x: 0, z: 0, r: 0.44, h: 0.62, walk: true }, { x: 0.55, z: 0, r: 0.38, h: 0.55, walk: true }, { x: 0.05, z: 0, r: 0.14, h: 2.6 }] },
-  { id: "pineapple", kind: "decor", name: "Pineapple House", price: 1100, blurb: "A hollow pineapple hut. Small pets can swim in through the door.", radius: 0.62, height: 2.0, hollow: { cx: 0, cz: 0, r: 0.46, h: 1.15, door: 0, doorW: 0.17, doorH: 0.52 }, parts: [{ x: 0, z: 0, r: 0.52, h: 1.4 }, { x: 0, z: 0, r: 0.3, h: 2.0 }] },
-  { id: "seiryu", kind: "decor", name: "Black Seiryu Stone", price: 600, blurb: "Craggy dark rock with white veins.", radius: 0.6, height: 1.2, parts: [{ x: 0, z: 0, r: 0.36, h: 1.2 }, { x: -0.5, z: 0.15, r: 0.26, h: 0.85 }, { x: 0.5, z: 0.1, r: 0.24, h: 0.5, walk: true }, { x: 0.12, z: 0.42, r: 0.16, h: 0.22, walk: true }] },
+  { id: "statue", kind: "decor", name: "Sunken Statue", price: 900, blurb: "An ancient stone head, mossy at the base.", radius: 0.5, height: 1.5, parts: [{ x: 0, z: 0, r: 0.45, h: 0.2, walk: true }, { x: 0, z: 0, r: 0.3, h: 1.6 }], happyTank: "small" },
+  { id: "basking", kind: "decor", name: "Basking Platform", price: 700, blurb: "A turf ramp that hangs on the left or right glass from suction cups: a long deck and a short ramp down into the water. Turtles walk up it to rest mostly out of the water.", radius: 1.5, height: 0.5, minTank: "medium" },
+  { id: "pirate", kind: "decor", name: "Pirate Ship", price: 1500, blurb: "A little sheep-headed pirate ship with a skull-and-crossbones sail.", radius: 1.15, height: 2.6, parts: [{ x: -0.55, z: 0, r: 0.4, h: 0.55, walk: true }, { x: 0, z: 0, r: 0.44, h: 0.62, walk: true }, { x: 0.55, z: 0, r: 0.38, h: 0.55, walk: true }, { x: 0.05, z: 0, r: 0.14, h: 2.6 }], minTank: "small", happyTank: "medium" },
+  { id: "pineapple", kind: "decor", name: "Pineapple House", price: 1100, blurb: "A hollow pineapple hut. Small pets can swim in through the door.", radius: 0.62, height: 2.0, hollow: { cx: 0, cz: 0, r: 0.46, h: 1.15, door: 0, doorW: 0.17, doorH: 0.52 }, parts: [{ x: 0, z: 0, r: 0.52, h: 1.4 }, { x: 0, z: 0, r: 0.3, h: 2.0 }], happyTank: "small" },
+  { id: "seiryu", kind: "decor", name: "Black Seiryu Stone", price: 600, blurb: "Craggy dark rock with white veins.", radius: 0.6, height: 1.2, parts: [{ x: 0, z: 0, r: 0.36, h: 1.2 }, { x: -0.5, z: 0.15, r: 0.26, h: 0.85 }, { x: 0.5, z: 0.1, r: 0.24, h: 0.5, walk: true }, { x: 0.12, z: 0.42, r: 0.16, h: 0.22, walk: true }], happyTank: "small" },
   { id: "bubbler", kind: "gear", name: "Air Bubbler", price: 800, blurb: "Pumps bubbles. Big O₂ boost.", unique: true },
   { id: "heater", kind: "gear", name: "Heater", price: 1000, blurb: "Warms water toward your target temp.", unique: true },
-  { id: "chiller", kind: "gear", name: "Chiller", price: 1200, blurb: "Cools water toward your target temp.", unique: true },
+  { id: "chiller", kind: "gear", name: "Chiller", price: 1200, blurb: "Cools water toward your target temp.", unique: true, minTank: "small" },
   { id: "light", kind: "gear", name: "Tank Light Lv 1", price: 900, blurb: "LED bar with 3 brightness levels: plants make more O₂, and the tank glows at night.", unique: true },
   { id: "light2", kind: "gear", name: "Tank Light Lv 2", price: 1500, blurb: "Adds RGB: pick any colour for your tank, move where the beam shines from, and make it narrow or wide.", unique: true, requires: "light" },
   { id: "light3", kind: "gear", name: "Tank Light Lv 3", price: 2500, blurb: "Auto mode: turns itself on and off with day and night (shine by day or by night), with an optional moonlight glow.", unique: true, requires: "light2" },
-  { id: "feeder", kind: "gear", name: "Auto Feeder Lv 1", price: 1500, blurb: "Feeds on a timer you set: a pinch for every 3 hungry fish, and you pick the food: flakes or treat pellets. Uses your stock.", unique: true },
-  { id: "feeder2", kind: "gear", name: "Auto Feeder Lv 2", price: 2000, blurb: "Adds portion control: choose how many pinches it drops each time.", unique: true, requires: "feeder" },
-  { id: "feeder3", kind: "gear", name: "Auto Feeder Lv 3", price: 3000, blurb: "Adds a hunger sensor: when a fish begs at the top of the tank, it dispenses food straight away.", unique: true, requires: "feeder2" },
-  { id: "lid", kind: "gear", name: "Tank Lid", price: 600, blurb: "Keeps snails from climbing out and holds the heat in. Tap the top of the tank to put it on or take it off. Off lets you look in from the side and top.", unique: true },
-  { id: "tankS", kind: "gear", name: "Small Tank", price: 2000, blurb: "Grows the tank you're looking at out of the Tiny Tank: 12 pets, 10 plants and decor. Your pets and gear stay.", unique: true },
-  { id: "tankM", kind: "gear", name: "Medium Tank", price: 6000, blurb: "A roomier tank: 30 pets, 16 plants and decor. Your pets and gear stay. Needs the Small Tank.", unique: true, requires: "tankS" },
-  { id: "tankL", kind: "gear", name: "Large Tank", price: 15000, blurb: "The biggest tank: 40 pets, 24 plants and decor, a real underwater garden. Needs the Medium Tank.", unique: true, requires: "tankM" },
+  { id: "feeder", kind: "gear", name: "Auto Feeder Lv 1", price: 1500, blurb: "Feeds on a timer you set: a pinch for every 3 hungry fish, and you pick the food: flakes or treat pellets. Uses your stock.", unique: true, minTank: "small" },
+  { id: "feeder2", kind: "gear", name: "Auto Feeder Lv 2", price: 2000, blurb: "Adds portion control: choose how many pinches it drops each time.", unique: true, requires: "feeder", minTank: "small" },
+  { id: "feeder3", kind: "gear", name: "Auto Feeder Lv 3", price: 3000, blurb: "Adds a hunger sensor: when a fish begs at the top of the tank, it dispenses food straight away.", unique: true, requires: "feeder2", minTank: "small" },
+  { id: "lid", kind: "gear", name: "Tank Lid", price: 600, blurb: "Keeps snails from climbing out and holds the heat in. Tap the top of the tank to put it on or take it off. Off lets you look in from the side and top.", unique: true, minTank: "small" },
+  { id: "tankS", kind: "gear", name: "Small Tank · 15 gal", price: 2500, blurb: "Moves the Bowl you're looking at into a proper 15 gallon tank: 15 pets, 8 plants and decor, and room for schooling fish, a lid and the bigger gear. Your pets and gear come along.", unique: true },
+  { id: "tankM", kind: "gear", name: "Medium Tank · 40 gal", price: 7500, blurb: "A 40 gallon tank: 30 pets, 16 plants and decor, and room for turtles, axolotls and angelfish. Your pets and gear come along. Needs the Small Tank.", unique: true, requires: "tankS" },
+  { id: "tankL", kind: "gear", name: "Large Tank · 125 gal", price: 25000, blurb: "A six-foot, 125 gallon show tank: 50 pets, 28 plants and decor, and the only home big enough for an arowana. Your pets and gear come along. Needs the Medium Tank.", unique: true, requires: "tankM" },
   { id: "filter1", kind: "gear", name: "Filter Lv 1", price: 400, blurb: "Keeps the water cleaner and makes room for more fish.", unique: true },
-  { id: "filter2", kind: "gear", name: "Filter Lv 2", price: 1000, blurb: "Cleaner water, room for more fish.", unique: true, requires: "filter1" },
-  { id: "filter3", kind: "gear", name: "Filter Lv 3", price: 2000, blurb: "Best filter. Even more room.", unique: true, requires: "filter2" },
-  { id: "tankExtra", kind: "gear", name: "Extra Tank", price: 1000, blurb: "A new Tiny Tank with its own pets, gear and look, ready to grow with the tank upgrades. Switch tanks from My Tanks, the button under the clock.", extraTank: true },
+  { id: "filter2", kind: "gear", name: "Filter Lv 2", price: 1000, blurb: "Cleaner water, room for more fish.", unique: true, requires: "filter1", minTank: "small" },
+  { id: "filter3", kind: "gear", name: "Filter Lv 3", price: 2000, blurb: "Best filter. Even more room.", unique: true, requires: "filter2", minTank: "medium" },
+  { id: "tankExtra", kind: "gear", name: "Extra Tank", price: 1000, blurb: "A new 5 gallon Bowl with its own pets, gear and look, ready to grow with the tank upgrades. Switch tanks from My Tanks, the button under the clock.", extraTank: true },
   { id: "flakes", kind: "food", name: "Flake Food ×25", price: 150, blurb: "Floats, then drifts down slowly.", food: { type: "flake", amount: 25 } },
   { id: "pellets", kind: "food", name: "Treat Pellets ×10", price: 250, blurb: "Sinks fast. Extra filling + happy!", food: { type: "pellet", amount: 10 } },
   { id: "conditioner", kind: "care", name: "Water Conditioner ×3", price: 300, blurb: "A quick fix for dirty water: +20% clean and slower dirt for 3 minutes. Use it in Tank → Water.", care: { type: "conditioner", amount: 3 } },
@@ -107,9 +112,19 @@ export const CATALOG: CatalogItem[] = [
 
 /** the most tanks a player can own */
 export const MAX_TANKS = 4;
-/** what an Extra Tank costs (cents): the same every time; it arrives Tiny, and growing it is the real expense */
+/** what an Extra Tank costs (cents): the same every time; it arrives as a Bowl, and growing it is the real expense */
 export function extraTankPrice(_owned: number): number {
   return 1000;
 }
 
 export const catalogById = (id: string) => CATALOG.find((c) => c.id === id)!;
+
+/** the smallest tank an item is sold for (the Bowl when it has no limit) */
+export const itemMinTank = (c: CatalogItem): TankSize => c.minTank ?? "tiny";
+/** the smallest tank a plant or decor piece sits comfortably in */
+export const itemHappyTank = (c: CatalogItem): TankSize => c.happyTank ?? itemMinTank(c);
+/**
+ * Owned gear only works in a tank it suits: gear bought for a bigger tank (or owned from before the Bowl had limits)
+ * stays packed away while the tank you're looking at is too small for it, and is set up again once it grows.
+ */
+export const gearFits = (id: string) => tankAtLeast(itemMinTank(catalogById(id)));

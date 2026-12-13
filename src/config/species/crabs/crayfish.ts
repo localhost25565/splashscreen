@@ -47,6 +47,7 @@ export const crayfish: SpeciesDef = {
   lore: "A small, bold crayfish. Fine with active, upper-swimming fish, but it may nip slow long-finned fish or baby shrimp.",
   needs: "Active tank mates that swim up high, and somewhere to hide. Keep slow long-finned fish and baby shrimp away.",
   id: "crayfish", kind: "shrimp", scientific: "Cambarellus species", name: "Dwarf Crayfish", price: 900,
+  happyTank: "small",
   blurb: "Bold but generally safe with active, upper-swimming fish; may occasionally nip slow long-finned fish or baby shrimp.",
   facts: ["Orange, brown, chocolate or blue", "Striped or marbled", "May nip slow long-finned fish or baby shrimp"],
   speed: 0.6, turn: 4, size: 0.3, bioload: 0.35, hungerRate: 0.11, tempMin: 18, tempMax: 26, depth: [0, 0], schooling: false,

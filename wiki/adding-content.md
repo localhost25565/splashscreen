@@ -39,7 +39,7 @@ Always make pets with `createPet(save)`, never `new`: it picks the species' clas
 ### Adding a new pet
 
 1. **Data:** a file in `src/config/species/<kind>/` exporting a `SpeciesDef`: stats, `lore`, `needs`, `variants`,
-   `stock` (store range), `section` (its Pet Store shelf, if not the default for its kind), and optionally `habitat()` (what makes it happy: gets plant count, species counts,
+   `stock` (store range), `section` (its Pet Store shelf, if not the default for its kind), `minTank` and `happyTank` (the smallest tank it is sold for and the smallest it is happy in, from real keeping advice; both default to the Bowl), and optionally `habitat()` (what makes it happy: gets plant count, species counts,
    crowding and cleanliness), `finBeat`, `messy`, `curiosity`, `crawl` / `breeds` / `rideable` / `hunts` / `predator` (who it eats), `nips` (fin nipping: rate, damage, mood), `facts` (short card lines), `rare` (store delivery chance), `diet` (`"pellet"` for the axolotl). Looks built
    from parts (like bettas) supply a `look` codec instead of relying on the variant list.
    If it bullies, hunts or unsettles other species (or is bothered by one), add a rule to `RULES` in

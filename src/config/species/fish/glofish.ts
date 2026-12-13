@@ -13,6 +13,7 @@ export const GLOFISH_COLORS = [
 
 export const glofish: SpeciesDef = {
   id: "glofish",
+  minTank: "small",
   kind: "fish",
   curiosity: 1.0,
   scientific: "Gymnocorymbus ternetzi",

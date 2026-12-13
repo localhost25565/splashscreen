@@ -3,6 +3,8 @@ import type { SpeciesDef } from "../types";
 
 export const silver: SpeciesDef = {
   id: "silver",
+  minTank: "medium",
+  happyTank: "large",
   kind: "fish",
   curiosity: 0.9,
   scientific: "Metynnis argenteus",

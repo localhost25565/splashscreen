@@ -5,7 +5,7 @@
 // and species with their own habits extend those (species/). Always make pets with createPet() (index.ts), never
 // with `new`: it picks the right class and places the pet once every subclass field exists.
 import { Color, MathUtils, Matrix4, Quaternion, Vector3 } from "three";
-import { SPECIES, TANK, type SpeciesDef, normalizeVariant } from "../../config";
+import { SPECIES, TANK, type SpeciesDef, normalizeVariant, keepInTank, pastGlass } from "../../config";
 import { buildFish, releaseFish, type FishModel } from "../../models/fish";
 import type { FishSave } from "../../save";
 import { hollowCollide, inDoorway, inRoom, type Obstacle, type PetWorld } from "./world";
@@ -14,6 +14,7 @@ import { hollowCollide, inDoorway, inRoom, type Obstacle, type PetWorld } from "
 export type Remains = "corpse" | "shell" | "dissolve";
 
 // scratch objects (shared, never allocated in the loop)
+const _past = { x: 0, z: 0 };
 const _tmp = new Vector3();
 const _m = new Matrix4();
 const _q = new Quaternion();
@@ -230,11 +231,10 @@ export abstract class Pet {
   avoid(w: PetWorld, desired: Vector3, speed: number) {
     const m = this.wallMargin + this.glassGap;
     const p = this.pos;
-    const hw = TANK.w / 2, hd = TANK.d / 2;
-    if (p.x > hw - m) desired.x -= ((p.x - (hw - m)) / m) * speed * 2;
-    if (p.x < -hw + m) desired.x += ((-hw + m - p.x) / m) * speed * 2;
-    if (p.z > hd - m) desired.z -= ((p.z - (hd - m)) / m) * speed * 2;
-    if (p.z < -hd + m) desired.z += ((-hd + m - p.z) / m) * speed * 2;
+    // the glass: the box's four panes, or the bowl's curve (pushed straight back toward the middle)
+    pastGlass(p.x, p.y, p.z, m, _past);
+    desired.x += (_past.x / m) * speed * 2;
+    desired.z += (_past.z / m) * speed * 2;
     const floor = w.floorAt(p.x, p.z) + this.model.down;
     // ease off the floor and surface: cancel the dive, then push back harder the deeper in we are,
     // so seeking and avoiding never cancel out into a stuck, shaking fish
@@ -340,8 +340,7 @@ export abstract class Pet {
   clampToTank(w?: PetWorld) {
     const m = this.wallMargin;
     const p = this.pos;
-    p.x = MathUtils.clamp(p.x, -TANK.w / 2 + m, TANK.w / 2 - m);
-    p.z = MathUtils.clamp(p.z, -TANK.d / 2 + m, TANK.d / 2 - m);
+    keepInTank(p, p.y, m);
     // keep fins out of the gravel and below the water surface (tilting raises the nose/tail)
     _tmp.set(0, 0, 1).applyQuaternion(this.model.root.quaternion);
     // banking rolls the fins sideways-up, and the fin ripple lifts tips a little

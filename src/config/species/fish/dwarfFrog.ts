@@ -23,6 +23,7 @@ const DWARF_VARIANTS: Variant[] = [
 
 export const dwarf: SpeciesDef = {
   id: "dwarf",
+  happyTank: "small",
   kind: "fish",
   curiosity: 0.8,
   scientific: "Hymenochirus boettgeri",

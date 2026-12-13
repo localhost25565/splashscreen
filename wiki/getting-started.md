@@ -11,8 +11,7 @@ colors. There are **no image or texture files** in the project.
 You're a kid looking after a fish tank. Feed your fish, scrub the glass and keep the water healthy. Your parents
 drop by at random times during the day (8 AM to 8 PM in-game) and pay allowance for good care. Spend it at the Pet Store: browse its tanks for new fish, shrimp and snails, or pick up
 plants, decor, tank backgrounds, substrates, gear, food and medicine from Supplies. Neglect has consequences: pets
-get sick, and if it goes on long enough they can die. A new game starts with **one random fish** (a betta, guppy, neon tetra or goldfish; never a
-loach, silver dollar, frog, shrimp or snail) in an empty **Tiny Tank** with **no filter**, **no lid** and $5.00, so every plant, decor piece and bit of gear (the Lv 1 filter included) is something you buy. If your tank is
+get sick, and if it goes on long enough they can die. A new game starts with **one random fish** (a betta or a guppy, the original fish that are happy in a bowl) in an empty 5 gal **Bowl** with **no filter**, **no lid** and $5.00, so every plant, decor piece and bit of gear (the Lv 1 filter included) is something you buy. If your tank is
 empty and you can't afford even the cheapest pet, it's [game over](economy.md#game-over).
 
 ## How to play
@@ -122,7 +121,7 @@ The gear opens Settings, a side sheet on desktop and a bottom drawer on phones:
 - **Updates:** **Check for updates** saves your tank and reloads the game, picking up the newest version if there is one.
 - **Backup:** **Save backup** downloads your whole game (every tank) as a `.json` file; **Load backup** asks you to confirm, then replaces the current game with a file you pick and reloads. A file that isn't saved-game data is refused with a message.
 - **Start over (reset save):** an in-game confirmation popup, then it wipes the tank and begins a new one with a random starter fish
-  and the beginner kit ($5.00, Tiny Tank). Music, sound, graphics, haptics, motion and layout settings are kept.
+  and the beginner kit ($5.00, the Bowl). Music, sound, graphics, haptics, motion and layout settings are kept.
 
 Choices are saved on the device (`localStorage`).
 

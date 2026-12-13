@@ -3,6 +3,8 @@ import type { SpeciesDef } from "../types";
 
 export const kuhli: SpeciesDef = {
   id: "kuhli",
+  minTank: "small",
+  happyTank: "medium",
   kind: "fish",
   curiosity: 0.7,
   scientific: "Pangio kuhlii",

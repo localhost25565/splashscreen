@@ -1,7 +1,7 @@
 // Extra tank looks, all procedural: grounding shadows under pets (Low + High),
 // and on High: slow light shafts from the lid and drifting motes of floating particles.
 import { AdditiveBlending, BackSide, BoxGeometry, BufferAttribute, BufferGeometry, CanvasTexture, CircleGeometry, Color, DynamicDrawUsage, Euler, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, Points, PointsMaterial, Quaternion, SRGBColorSpace, Scene, ShaderMaterial, Vector3 } from "three";
-import { TANK } from "../config";
+import { TANK, keepInTank } from "../config";
 import { BEAM, floorHeight } from "./stage";
 import type { Pet } from "../entities/pets";
 import { graphics } from "../graphics";
@@ -36,6 +36,7 @@ void main() { vec4 w = modelMatrix * vec4(position, 1.0); vWorld = w.xyz; gl_Pos
 const BEAM_FRAG = `varying vec3 vWorld;
 uniform vec3 uCam, uLightPos, uLightDir, uColor, uMin, uMax;
 uniform float uCosO, uCosI, uTime, uPower, uSurf, uSteps;
+uniform vec3 uBall; // the round bowl: x = 1 when there is one, y = its ball's middle height, z = its radius
 float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 void main() {
   vec3 ro = uCam;
@@ -61,7 +62,9 @@ void main() {
     float r1 = sin(s.x * 4.7 + uTime * 0.35 + sin(s.y * 3.1 + uTime * 0.22));
     float r2 = sin(s.y * 6.3 - uTime * 0.27 + sin(s.x * 2.3 - uTime * 0.18));
     float rays = 0.05 + 0.95 * smoothstep(0.38, 0.95, 0.5 + 0.25 * (r1 + r2));
-    acc += cone * exp(-0.3 * d) * rays * dt;
+    // (in the bowl, only the water inside the glass ball lights up, not the corners of the box around it)
+    float inBall = uBall.x > 0.5 ? step(length(p - vec3(0.0, uBall.y, 0.0)), uBall.z) : 1.0;
+    acc += cone * exp(-0.3 * d) * rays * dt * inBall;
   }
   gl_FragColor = vec4(uColor * acc * uPower, 1.0);
   #include <colorspace_fragment>
@@ -128,6 +131,7 @@ export class TankFx {
         uPower: { value: 0 },
         uSurf: { value: H },
         uSteps: { value: this.high ? 20 : 8 },
+        uBall: { value: new Vector3(TANK.round ? 1 : 0, TANK.cy, TANK.R - 0.03) },
       },
       side: BackSide,
       transparent: true,
@@ -149,6 +153,7 @@ export class TankFx {
       pa[i * 3] = (Math.random() - 0.5) * (W - 0.4);
       pa[i * 3 + 1] = TANK.sand + Math.random() * (H - TANK.sand);
       pa[i * 3 + 2] = (Math.random() - 0.5) * (D - 0.4);
+      if (TANK.round) this.intoBowl(pa, i);
       this.moteData.set([Math.random() * 6.3, 0.02 + Math.random() * 0.05, 0.4 + Math.random() * 0.6, Math.random()], i * 4);
     }
     pg.setAttribute("position", new BufferAttribute(pa, 3));
@@ -183,6 +188,7 @@ export class TankFx {
     const u = this.beamMat.uniforms;
     u.uMin.value.set(-W / 2, TANK.sand, -D / 2);
     u.uMax.value.set(W / 2, H, D / 2);
+    u.uBall.value.set(TANK.round ? 1 : 0, TANK.cy, TANK.R - 0.03);
     u.uSurf.value = H;
     this.beamMesh.geometry.dispose();
     this.beamMesh.geometry = new BoxGeometry(W, H - TANK.sand, D);
@@ -193,6 +199,7 @@ export class TankFx {
       a[i * 3] = (Math.random() - 0.5) * (W - 0.4);
       a[i * 3 + 1] = TANK.sand + Math.random() * (H - TANK.sand);
       a[i * 3 + 2] = (Math.random() - 0.5) * (D - 0.4);
+      if (TANK.round) this.intoBowl(a, i);
     }
     pos.needsUpdate = true;
     this.shadows.count = 0;
@@ -203,6 +210,13 @@ export class TankFx {
     this.shadows.visible = v;
     this.group.visible = v && this.high;
     this.shown = v;
+  }
+
+  /** a dust speck that landed outside the bowl's glass (it fills a box round the ball): pull it in toward the middle */
+  private intoBowl(a: Float32Array, i: number) {
+    const at = keepInTank({ x: a[i * 3], z: a[i * 3 + 2] }, a[i * 3 + 1], 0.15);
+    a[i * 3] = at.x;
+    a[i * 3 + 2] = at.z;
   }
 
   update(dt: number, t: number, fish: readonly Pet[], mood: FxMood) {

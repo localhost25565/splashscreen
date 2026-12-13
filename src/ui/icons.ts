@@ -108,6 +108,7 @@ const ICONS: Record<string, [Tone, string]> = {
   pause: ["slate", `<rect x="6.5" y="5" width="3.6" height="14" rx="1.2" ${T2}/><rect x="13.9" y="5" width="3.6" height="14" rx="1.2" ${T2}/>`],
   play: ["green", `<path d="M8 5.2v13.6a1 1 0 0 0 1.5.9l10.6-6.8a1 1 0 0 0 0-1.7L9.5 4.3a1 1 0 0 0-1.5.9z" ${T2}/>`],
   boost: ["blue", `<path d="M3 8.5h9.5a2.6 2.6 0 1 0-2.6-2.6M3 12.5h14.5a2.6 2.6 0 1 1-2.6 2.6M3 16.5h6.5"/>`],
+  trash: ["red", `<path d="M4 7h16M9.5 7V4.8h5V7M6.5 7l.9 12.2a1.8 1.8 0 0 0 1.8 1.6h5.6a1.8 1.8 0 0 0 1.8-1.6L17.5 7M10.2 10.8v6M13.8 10.8v6"/>`],
   close: ["slate", `<path d="M6.5 6.5l11 11M17.5 6.5l-11 11" stroke-width="2.4"/>`],
   check: ["green", `<path d="M5 12.5l4.5 4.5L19 7.5" stroke-width="2.4"/>`],
   up: ["green", `<path d="M12 19.5V5.5M6 11.5l6-6 6 6" stroke-width="2.4"/>`],
@@ -145,7 +146,7 @@ const ICONS: Record<string, [Tone, string]> = {
 
 export type IconName =
   | "look" | "eyeOff" | "feed" | "clean" | "move" | "wave" | "tank" | "aquarium" | "tankStyle" | "swap" | "vibrate" | "joystick" | "calm" | "music" | "cloudSync" | "database" | "alert" | "shop" | "soundOn" | "soundOff" | "flake" | "pellet"
-  | "heart" | "heartBroken" | "sparkle" | "bubbles" | "temp" | "fish" | "boost" | "close" | "check" | "plant"
+  | "heart" | "heartBroken" | "sparkle" | "bubbles" | "temp" | "fish" | "boost" | "close" | "trash" | "check" | "plant"
   | "sprout" | "decor" | "wrench" | "pill" | "flame" | "bulb" | "sun" | "moon" | "clock" | "snowflake" | "swirl" | "pencil" | "info" | "happy"
   | "worried" | "sick" | "warning" | "star" | "money" | "flower" | "pause" | "play" | "gear" | "rotateCw" | "rotateCcw" | "up" | "players" | "gift";
 

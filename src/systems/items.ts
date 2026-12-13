@@ -1,11 +1,13 @@
 // Places plants, decor and gear in the tank from saved state; provides obstacles & drag-to-move.
-import { Box3, BoxGeometry, BufferGeometry, Camera, Color, Group, MathUtils, Mesh, MeshBasicMaterial, Plane, Quaternion, Raycaster, Vector2, Vector3 } from "three";
-import { catalogById, TANK } from "../config";
+import { Box3, BoxGeometry, BufferGeometry, Camera, Color, Group, MathUtils, Mesh, MeshBasicMaterial, Object3D, Plane, Quaternion, Raycaster, Vector2, Vector3 } from "three";
+import { bowlRadius, bowlRim, catalogById, gearFits, keepInTank, randomInTank, TANK } from "../config";
 import { decorGeometry, gearGeometry, plantGeometry } from "../models/items";
 import { baskingLayout } from "../models/decor/baskingPlatform";
 import type { BaskDeck, Obstacle } from "../entities/pets";
 import { decorMat, plantMat } from "../scene/materials";
-import { castShadows, floorHeight, surfaceWave } from "../scene/stage";
+import { castShadows, floorHeight, lightBarLength, surfaceWave } from "../scene/stage";
+import { light, lightFace } from "../models/gear/light";
+import { bubbler } from "../models/gear/bubbler";
 import type { GameState, ItemSave } from "../save";
 
 const geoCache = new Map<string, BufferGeometry>();
@@ -33,6 +35,18 @@ export const GEAR_SPOTS: Record<string, Vector3> = {
 /** where each piece of gear sits by default, from the current tank size (again whenever the gear is rebuilt, as the
  *  size can change without a reload) */
 function placeGearSpots() {
+  if (TANK.round) {
+    // the bowl: the filter hooks over the back of the rolled lip, the heater stands at the back left (the wall curves
+    // out above it), the bubbler sits on the gravel behind the middle and the lamp lies across the opening
+    const rim = bowlRim(), T = TANK.h + TANK.head;
+    GEAR_SPOTS.filter.set(0.25, T - 0.1, -rim + 0.3);
+    GEAR_SPOTS.heater.set(-0.75, TANK.sand + 0.05, -0.95);
+    GEAR_SPOTS.chiller.set(0.75, TANK.sand + 0.05, -0.95);
+    GEAR_SPOTS.bubbler.set(0.2, 0, -0.35); // under the opening, so its air line rises straight out of it
+    GEAR_SPOTS.light.set(0, T + 0.23, 0); // lying across the lip: the diffuser's underside on the glass's rolled top
+    GEAR_SPOTS.feeder.set(-0.4, T + 0.1, -rim + 0.2);
+    return;
+  }
   // the filter hooks over the rim (rim top = TANK.h + TANK.head + 0.35) and hangs down into the water
   GEAR_SPOTS.filter.set(TANK.w / 2 - 0.6, TANK.h + TANK.head + 0.2, -TANK.d / 2 + 0.3);
   GEAR_SPOTS.heater.set(-TANK.w / 2 + 0.35, TANK.sand + 0.05, -TANK.d / 2 + 0.3);
@@ -73,7 +87,35 @@ const _tilt = new Quaternion();
 
 /** the Basking Platform hangs on the left (-1) or right (+1) end glass; this is where its origin sits */
 const GLASS_X = (side: number) => side * (TANK.w / 2 - 0.05);
+
+/**
+ * The bowl: move a piece (its centre at x, z) in from the curved glass, so its footprint (`reach` from the centre)
+ * stays inside the glass from its foot (y0) to its top (y1), where the bowl is narrowest. `alongX` keeps z and only
+ * slides x (gear hung on the back glass or rim).
+ */
+function fitInBowl(p: { x: number; z: number }, reach: number, y0: number, y1: number, alongX = false) {
+  const r = Math.max(0.05, Math.min(bowlRadius(y0), bowlRadius(y1)) - reach);
+  if (alongX) {
+    const half = Math.sqrt(Math.max(0, r * r - p.z * p.z));
+    p.x = MathUtils.clamp(p.x, -half, half);
+    return;
+  }
+  const d = Math.hypot(p.x, p.z);
+  if (d > r) {
+    p.x *= r / d;
+    p.z *= r / d;
+  }
+}
 const glassSide = (x: number) => (x >= 0 ? 1 : -1);
+/** the bowl: the air stone stays under the opening, so its straight air line rises out of it without touching the glass */
+function bubblerInBowl(p: { x: number; z: number }) {
+  // the line runs 0.18 right of and 0.2 behind the stone's middle
+  const lx = p.x + 0.18, lz = p.z - 0.2, r = bowlRim() - 0.12, d = Math.hypot(lx, lz);
+  if (d > r) {
+    p.x = (lx * r) / d - 0.18;
+    p.z = (lz * r) / d + 0.2;
+  }
+}
 
 export class ItemSystem {
   readonly group = new Group();
@@ -86,10 +128,21 @@ export class ItemSystem {
     this.rebuild();
   }
 
-  /** take a gear mesh out of the scene and free its private grab-box geometry (the model geometry is shared) */
+  /**
+   * Take a gear mesh out of the scene and free what was made for it: its model (each gear mesh builds its own, some to
+   * this tank's size), its grab box, and the light's glowing pad.
+   */
   private dropGear(m: Mesh) {
     m.removeFromParent();
-    for (const c of m.children) if ((c as Mesh).material === GRAB_MAT) (c as Mesh).geometry.dispose();
+    m.geometry.dispose();
+    for (const ch of m.children) {
+      const c = ch as Mesh;
+      if (c.material === GRAB_MAT) c.geometry.dispose();
+      else if (c.userData.own) {
+        c.geometry.dispose();
+        (c.material as MeshBasicMaterial).dispose();
+      }
+    }
   }
 
   rebuild() {
@@ -119,6 +172,7 @@ export class ItemSystem {
     m.userData.glass = it.id === "basking"; // hangs on an end glass: it only slides along it
     this.poseUproot(it, m);
     this.applySize(it, m);
+    if (it.id !== "basking") this.keepInside(it, m); // a save from a tank of another shape (the sizes changed) may sit past the glass
     castShadows(m);
     this.group.add(m);
     this.meshes.set(it.uid, m);
@@ -153,17 +207,26 @@ export class ItemSystem {
     placeGearSpots();
     for (const m of this.gearMeshes.values()) this.dropGear(m);
     this.gearMeshes.clear();
-    const has = (g: string) => this.s.gear.includes(g);
+    const has = (g: string) => this.s.gear.includes(g) && gearFits(g); // gear too big for this tank stays packed away
     const lightId = has("light3") ? "light3" : has("light2") ? "light2" : has("light") ? "light" : null;
     this.lightFace = null;
     const filterId = has("filter3") ? "filter3" : has("filter2") ? "filter2" : has("filter1") ? "filter1" : null;
-    const add = (key: string, geoId: string, spot: Vector3) => {
-      const m = new Mesh(gearGeometry(geoId), decorMat);
+    // (`geo`: a model built to this tank's size; else the gear's usual model. dropGear frees either)
+    const add = (key: string, geoId: string, spot: Vector3, geo?: BufferGeometry) => {
+      const m = new Mesh(geo ?? gearGeometry(geoId), decorMat);
       m.position.copy(spot);
       const moved = this.s.gearPos?.[key];
       if (moved && MOVABLE_GEAR[key]) {
         m.position.x = moved.x;
         if (MOVABLE_GEAR[key].free) m.position.z = moved.z;
+        if (key === "bubbler" && TANK.round) bubblerInBowl(m.position);
+        else if (TANK.round) {
+          // a spot saved in a box tank (the Tiny Tank before it became the Bowl): slid in along the back of the bowl
+          m.geometry.computeBoundingBox();
+          const b = m.geometry.boundingBox!;
+          const reach = Math.max(-b.min.x, b.max.x, -b.min.z, b.max.z) * 0.8 + 0.04;
+          fitInBowl(m.position, reach, Math.max(TANK.sand, m.position.y + b.min.y), Math.min(TANK.h + TANK.head, m.position.y + b.max.y), true);
+        }
         if (key === "bubbler") m.position.y = floorHeight(m.position.x, m.position.z) - 0.04;
       }
       m.userData.gear = key;
@@ -181,21 +244,24 @@ export class ItemSystem {
     };
     if (filterId) add("filter", filterId, GEAR_SPOTS.filter);
     if (lightId) {
-      add("light", lightId, GEAR_SPOTS.light);
-      // the bar is 5.6 wide: on a narrower tank it would poke into the side frame, so shrink it to fit
-      this.gearMeshes.get("light")!.scale.x = Math.min(1, (TANK.w - 0.6) / 5.6);
-      // a glowing face just under the bar that takes the light's colour. It is a hair smaller and lower than the
-      // bar's strip so no faces share a plane (they flickered against each other when the view moved).
-      const face = new Mesh(new BoxGeometry(5.28, 0.03, 0.28), new MeshBasicMaterial({ color: 0x2a3840, fog: false }));
-      face.position.y = -0.185;
+      // the bar is built to span this tank, whatever its length
+      const len = lightBarLength();
+      add("light", lightId, GEAR_SPOTS.light, light(lightId === "light3" ? 3 : lightId === "light2" ? 2 : 1, len, !TANK.round));
+      // a glowing face just under the bar that takes the light's colour (see lightFace)
+      const face = new Mesh(lightFace(len), new MeshBasicMaterial({ color: 0x2a3840, fog: false }));
+      face.userData.own = true;
       this.gearMeshes.get("light")!.add(face);
       this.lightFace = face;
     }
     for (const g of ["heater", "chiller", "bubbler", "feeder"]) {
-      if (this.s.gear.includes(g)) {
+      if (has(g)) {
         const spot = GEAR_SPOTS[g].clone();
-        if (g === "bubbler") spot.y = floorHeight(spot.x, spot.z) - 0.04;
-        add(g, g, spot);
+        if (g === "bubbler") {
+          if (TANK.round) bubblerInBowl(spot);
+          spot.y = floorHeight(spot.x, spot.z) - 0.04;
+          // its air line runs up to the rim (a tank's, under the lid), or out through the bowl's opening
+          add(g, g, spot, bubbler(TANK.h + TANK.head + (TANK.round ? 0.3 : 0.1) - spot.y));
+        } else add(g, g, spot);
       }
     }
   }
@@ -353,8 +419,8 @@ export class ItemSystem {
       if (next >= 1 && size < 1 && !born && this.floaters().length < maxRafts && this.s.items.length < maxItems) {
         // bud: parent shrinks back a bit, a small new raft appears beside it
         const a = Math.random() * Math.PI * 2;
-        const nx = MathUtils.clamp(it.x + Math.cos(a) * 0.9, -TANK.w / 2 + 0.6, TANK.w / 2 - 0.6);
-        const nz = MathUtils.clamp(it.z + Math.sin(a) * 0.7, -TANK.d / 2 + 0.5, TANK.d / 2 - 0.5);
+        const bud = keepInTank({ x: it.x + Math.cos(a) * 0.9, z: it.z + Math.sin(a) * 0.7 }, TANK.h, 0.55);
+        const nx = bud.x, nz = bud.z;
         born = { uid: this.s.nextId++, id: it.id, x: +nx.toFixed(2), z: +nz.toFixed(2), rot: +(Math.random() * 6.28).toFixed(2), size: 0.35 };
         this.s.items.push(born);
         this.addMesh(born);
@@ -444,8 +510,9 @@ export class ItemSystem {
   freeSpot(radius: number): { x: number; z: number } {
     let best = { x: 0, z: 0 }, bestScore = -1;
     for (let k = 0; k < 40; k++) {
-      const x = (Math.random() - 0.5) * (TANK.w - 1.2);
-      const z = -TANK.d / 2 + 0.6 + Math.random() * (TANK.d * 0.6);
+      let x = (Math.random() - 0.5) * (TANK.w - 1.2);
+      let z = -TANK.d / 2 + 0.6 + Math.random() * (TANK.d * 0.6);
+      if (TANK.round) ({ x, z } = randomInTank({ x, z }, TANK.sand, radius + 0.15)); // anywhere on the bowl's round bed
       let minD = 99;
       for (const it of this.s.items) minD = Math.min(minD, Math.hypot(it.x - x, it.z - z) - (catalogById(it.id).radius ?? 0.4));
       if (minD - radius > bestScore) {
@@ -476,7 +543,7 @@ export class ItemSystem {
     offX: number;
     startZ: number;
     startY: number;
-    ext: { x0: number; x1: number; z0: number; z1: number };
+    ext: { x0: number; x1: number; z0: number; z1: number; y0: number; y1: number };
     /** gear: its key, and whether it may leave the back glass */
     gear?: { key: string; free: boolean };
   } | null = null;
@@ -525,7 +592,7 @@ export class ItemSystem {
   /** real model extents relative to its origin, so wide decor never pokes through the glass */
   private extents(mesh: Mesh) {
     const box = new Box3().setFromObject(mesh);
-    return { x0: box.min.x - mesh.position.x, x1: box.max.x - mesh.position.x, z0: box.min.z - mesh.position.z, z1: box.max.z - mesh.position.z };
+    return { x0: box.min.x - mesh.position.x, x1: box.max.x - mesh.position.x, z0: box.min.z - mesh.position.z, z1: box.max.z - mesh.position.z, y0: box.min.y, y1: box.max.y };
   }
 
   drag(ndc: Vector2, camera: Camera, screenY: number) {
@@ -547,13 +614,18 @@ export class ItemSystem {
       return;
     }
     d.it.x = MathUtils.clamp(this.hit.x + d.offX, -TANK.w / 2 - e.x0 + pad, TANK.w / 2 - e.x1 - pad);
+    // the bowl: the footprint stays inside the curved glass, all the way up the piece (a quarter in, for a rounded shape)
+    const reach = Math.max(-e.x0, e.x1, -e.z0, e.z1) * 0.8 + pad;
     if (d.gear && !d.gear.free) {
       // filter, heater, chiller and feeder stay on the back glass / rim: they only slide sideways
+      if (TANK.round) fitInBowl(d.it, reach, Math.max(TANK.sand, e.y0), Math.min(TANK.h + TANK.head, e.y1), true); // (no higher than the rim it hangs on)
       d.mesh.position.x = d.it.x;
       return;
     }
     // dragging up pushes the item toward the back, down brings it forward
     d.it.z = MathUtils.clamp(d.startZ + (screenY - d.startY) * 0.012, -TANK.d / 2 - e.z0 + pad, TANK.d / 2 - e.z1 - pad);
+    if (TANK.round) fitInBowl(d.it, reach, d.mesh.userData.floating ? TANK.h : TANK.sand, d.mesh.userData.floating ? TANK.h : TANK.sand + (e.y1 - e.y0));
+    if (d.gear && TANK.round) bubblerInBowl(d.it);
     if (d.gear) d.mesh.position.set(d.it.x, floorHeight(d.it.x, d.it.z) - 0.04, d.it.z); // the bubbler stone
     else d.mesh.position.set(d.it.x, d.mesh.userData.floating ? TANK.h : floorHeight(d.it.x, d.it.z) - 0.05 + (d.it.up ? 0.22 : 0), d.it.z);
   }
@@ -574,15 +646,27 @@ export class ItemSystem {
     const n = ((Math.round(it.rot / ROT_STEP) - steps) % ROT_STEPS + ROT_STEPS) % ROT_STEPS;
     it.rot = +(n * ROT_STEP).toFixed(4);
     m.rotation.y = it.rot;
-    // a wide piece turned side-on must not poke through the glass
+    this.keepInside(it, m); // a wide piece turned side-on must not poke through the glass
+    this.refreshObstacles();
+  }
+
+  /** move a placed item in from the glass so none of it pokes through (it stays centred if it is wider than the tank) */
+  private keepInside(it: ItemSave, m: Object3D) {
+    m.updateMatrixWorld(true);
     const box = new Box3().setFromObject(m);
     const pad = 0.04;
     const x0 = box.min.x - m.position.x, x1 = box.max.x - m.position.x;
     const z0 = box.min.z - m.position.z, z1 = box.max.z - m.position.z;
-    it.x = +MathUtils.clamp(it.x, -TANK.w / 2 - x0 + pad, TANK.w / 2 - x1 - pad).toFixed(2);
-    it.z = +MathUtils.clamp(it.z, -TANK.d / 2 - z0 + pad, TANK.d / 2 - z1 - pad).toFixed(2);
+    const fit = (v: number, lo: number, hi: number) => (lo > hi ? (lo + hi) / 2 : MathUtils.clamp(v, lo, hi));
+    it.x = +fit(it.x, -TANK.w / 2 - x0 + pad, TANK.w / 2 - x1 - pad).toFixed(2);
+    it.z = +fit(it.z, -TANK.d / 2 - z0 + pad, TANK.d / 2 - z1 - pad).toFixed(2);
+    if (TANK.round) {
+      const floating = !!m.userData.floating, y0 = floating ? TANK.h : TANK.sand;
+      fitInBowl(it, Math.max(-x0, x1, -z0, z1) * 0.8 + pad, y0, floating ? TANK.h : y0 + (box.max.y - box.min.y));
+      it.x = +it.x.toFixed(2);
+      it.z = +it.z.toFixed(2);
+    }
     m.position.set(it.x, this.baseY(it), it.z);
-    this.refreshObstacles();
   }
 
   /** where a placed item stands (its mesh position), or null */

@@ -3,7 +3,7 @@
 // fading wavelets trailing behind. The packet rides the same rolling surface as the water mesh (surfaceWave in
 // scene/stage.ts), stops at the glass, and bounces back off it as a fainter mirrored ring.
 import { DynamicDrawUsage, InstancedBufferAttribute, InstancedMesh, Matrix4, PlaneGeometry, Quaternion, ShaderMaterial, DoubleSide, Vector3 } from "three";
-import { TANK } from "../config";
+import { TANK, bowlRadius } from "../config";
 
 const _m = new Matrix4();
 const _q = new Quaternion();
@@ -32,11 +32,13 @@ const vertexShader = /* glsl */ `
 
 const fragmentShader = /* glsl */ `
   uniform vec2 uHalf; // inner half-width and half-depth of the tank: ripples stop at the glass
+  uniform float uRound; // the bowl: ripples stop at its round water line (radius uRound; 0 for a tank)
   varying vec2 vLocal;
   varying vec3 vWorld;
   varying vec4 vRip;
   void main() {
     if (abs(vWorld.x) > uHalf.x || abs(vWorld.z) > uHalf.y || vRip.z <= 0.0) discard;
+    if (uRound > 0.0 && length(vWorld.xz) > uRound) discard;
     float d = length(vLocal) * vRip.w;
     float x = (vRip.x - d) / vRip.y; // 0 on the crest, positive inside it
     // ahead of the crest the water is still (sharp fall-off); behind it a few wavelets ring down
@@ -76,7 +78,7 @@ export class RippleSystem {
     this.mat = new ShaderMaterial({
       vertexShader,
       fragmentShader,
-      uniforms: { uTime: { value: 0 }, uHalf: { value: [TANK.w / 2 - 0.01, TANK.d / 2 - 0.01] } },
+      uniforms: { uTime: { value: 0 }, uHalf: { value: [TANK.w / 2 - 0.01, TANK.d / 2 - 0.01] }, uRound: { value: TANK.round ? bowlRadius(TANK.h) - 0.01 : 0 } },
       transparent: true,
       depthWrite: false,
       side: DoubleSide, // seen from below too, in the fish cam
@@ -91,6 +93,7 @@ export class RippleSystem {
   /** the tank size changed: rings stop at the new glass; any rings still spreading are dropped */
   resize() {
     this.mat.uniforms.uHalf.value = [TANK.w / 2 - 0.01, TANK.d / 2 - 0.01];
+    this.mat.uniforms.uRound.value = TANK.round ? bowlRadius(TANK.h) - 0.01 : 0;
     this.n = 0;
     this.mesh.count = 0;
   }
@@ -101,6 +104,12 @@ export class RippleSystem {
     // near the glass the ring bounces back: a mirrored copy behind the glass, clipped, shows only the reflected part
     const hw = TANK.w / 2, hd = TANK.d / 2;
     const p = power * BOUNCE;
+    if (TANK.round) {
+      // the bowl's round edge: the ring bounces back from the glass, mirrored across the water line's circle
+      const R = bowlRadius(TANK.h), d = Math.hypot(x, z);
+      if (R - d < size && d > 1e-3) this.ring((x / d) * (2 * R - d), (z / d) * (2 * R - d), size, p);
+      return;
+    }
     if (hw - x < size) this.ring(2 * hw - x, z, size, p);
     if (x + hw < size) this.ring(-2 * hw - x, z, size, p);
     if (hd - z < size) this.ring(x, 2 * hd - z, size, p);

@@ -2,7 +2,7 @@
 // Two kinds of algae: green glass algae (too much light; anywhere on the glass; fish and snails graze it) and
 // brown diatoms (overfeeding; a dusty film low on the glass that spreads fast; only snails and shrimp eat it).
 import { Camera, Color, DoubleSide, Euler, InstancedMesh, Matrix4, MeshBasicMaterial, MeshStandardMaterial, Quaternion, Vector3 } from "three";
-import { TANK } from "../config";
+import { TANK, bowlRadius } from "../config";
 import { SHARED } from "../models/particles";
 import { floorHeight } from "../scene/stage";
 
@@ -15,6 +15,9 @@ const _c = new Color();
 const _c2 = new Color();
 const _r = new Quaternion();
 const _z = new Vector3(0, 0, 1);
+const _n = new Vector3();
+/** the bowl: the middle of each quarter of its glass, as an angle round from the front (front, back, left, right) */
+const BOWL_QUARTER = [0, Math.PI, -Math.PI / 2, Math.PI / 2];
 
 const WALL_Q = [
   new Quaternion(), // front (faces +z/-z, circle is in XY plane)
@@ -95,7 +98,12 @@ export class CleaningSystem {
     const y = TANK.sand + 0.25 + (brown ? Math.pow(Math.random(), 1.6) * 0.5 : Math.pow(Math.random(), 0.7)) * (TANK.h - TANK.sand - 0.4);
     const hw = TANK.w / 2, hd = TANK.d / 2;
     const e = 0.02;
-    if (w < 2) {
+    if (TANK.round) {
+      // the bowl: somewhere on that quarter of the curved glass
+      const a = BOWL_QUARTER[w] + (Math.random() - 0.5) * (Math.PI / 2), r = bowlRadius(TANK.h - y + TANK.sand) - e;
+      this.ax[i] = Math.sin(a) * r;
+      this.az[i] = Math.cos(a) * r;
+    } else if (w < 2) {
       this.ax[i] = (Math.random() - 0.5) * (TANK.w - 0.4);
       this.az[i] = w === 0 ? hd - e : -hd + e;
     } else {
@@ -172,6 +180,14 @@ export class CleaningSystem {
   private onGlass(i: number) {
     const hw = TANK.w / 2, hd = TANK.d / 2, e = 0.02, w = this.aw[i];
     const clamp = (v: number, lim: number) => Math.max(-lim, Math.min(lim, v));
+    if (TANK.round) {
+      // the bowl: pressed back onto the curve at its height (it keeps its angle round the bowl)
+      this.ay[i] = Math.max(TANK.sand + 0.15, Math.min(TANK.h - 0.2, this.ay[i]));
+      const r = bowlRadius(this.ay[i]) - e, d = Math.hypot(this.ax[i], this.az[i]) || 1;
+      this.ax[i] *= r / d;
+      this.az[i] *= r / d;
+      return;
+    }
     if (w < 2) {
       this.ax[i] = clamp(this.ax[i], hw - 0.2);
       this.az[i] = w === 0 ? hd - e : -hd + e;
@@ -269,7 +285,10 @@ export class CleaningSystem {
       const k = this.as[i] * (0.25 + 0.75 * g);
       _s.set(k * this.aa[i], k / this.aa[i], 1);
       _p.set(this.ax[i], this.ay[i], this.az[i]);
-      this.algaeMesh.setMatrixAt(i, _m.compose(_p, _q.copy(WALL_Q[this.aw[i]]).multiply(_r.setFromAxisAngle(_z, this.ar[i])), _s));
+      // flat against the glass: a tank's pane, or the bowl's curve where the spot is
+      if (TANK.round) _q.setFromUnitVectors(_z, _n.set(this.ax[i], this.ay[i] - TANK.cy, this.az[i]).normalize());
+      else _q.copy(WALL_Q[this.aw[i]]);
+      this.algaeMesh.setMatrixAt(i, _m.compose(_p, _q.multiply(_r.setFromAxisAngle(_z, this.ar[i])), _s));
       // real films are rarely pure: a green patch has some brown in it and the other way round (a fixed mix per spot)
       const ci = (i * 7 + this.aw[i]) % ALGAE_COLORS.length, mix = ((i * 37 + this.aw[i] * 11) % 10) / 10 * 0.45;
       _c.setHex((this.at[i] ? DIATOM_COLORS : ALGAE_COLORS)[ci]).lerp(_c2.setHex((this.at[i] ? ALGAE_COLORS : DIATOM_COLORS)[ci]), mix);

@@ -3,6 +3,8 @@ import type { SpeciesDef } from "../types";
 
 export const goldfish: SpeciesDef = {
   id: "goldfish",
+  minTank: "small",
+  happyTank: "medium",
   kind: "fish",
   curiosity: 1.5,
   scientific: "Carassius auratus",

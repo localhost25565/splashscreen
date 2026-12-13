@@ -14,6 +14,13 @@
 
 Switching is live (shader uniforms change, no reload). Adaptive resolution runs on either mode: see [Technical notes](#technical-notes).
 
+**The Bowl** (`buildBowl` in `scene/stage.ts`) is a lathe of the ball its glass is part of (`bowlRadius()` in
+`config/tank.ts`): its own glass shader is nearly clear face-on and brighter toward the outline, with a fixed window
+reflection; a thick tinted glass foot and a rolled lip; and a round gravel bed and water surface. It has no backdrop: the room shows
+through its far side. Everything that keeps things inside the tank (`keepInTank`, `pastGlass`, `randomInTank`,
+`glassZ`) handles both shapes. The bowl has no frame, so Tank → Equipment shows a note in place of the Tank style
+switch (the tank keeps its setting), and its glass foot and lip show whatever the style.
+
 **Glass** (`scene/stage.ts`): the front and both side panes carry a soft **sheen**, a faint diagonal reflection that
 drifts with the viewing angle (capped so it stays on the pane), brightens a little at glancing angles and fades out well
 before the edges of the pane, so it never shows as a shape. It's only drawn from outside the tank, not in the fish cam.

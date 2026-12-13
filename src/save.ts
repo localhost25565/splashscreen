@@ -4,7 +4,7 @@
 // sit beside the player's own (money, food, stats, …), so every system works on "the tank" as before. The other tanks
 // wait in `tanks`. On disk (version 2) the tank fields live only inside `tanks`; writeState packs the active tank in.
 import { isPhoto } from "./ui/photo";
-import { CATALOG, FISH_NAMES, MAX_TANKS, SPECIES, TANK_SIZES, normalizeVariant, type SpeciesId, type TankSize } from "./config";
+import { CATALOG, FISH_NAMES, MAX_TANKS, SPECIES, TANK_SIZES, TINY_GROWN, normalizeVariant, type SpeciesId, type TankSize } from "./config";
 
 export interface FishSave {
   id: number;
@@ -182,8 +182,9 @@ export const MP_DONE_MAX = 1000;
 /** save key from before the rename to Splashscreen: still read so nobody loses their tank */
 const OLD_KEY = "fishtank.save.v1";
 
-/** the starter pets: one random pick from the original fish; a tetra comes as a school of 3, since a lone one is unhappy */
-const STARTERS: SpeciesId[] = ["betta", "guppy", "tetra", "goldfish"];
+/** the starter pets: one random pick from the original fish that are happy in the Bowl a new game starts with
+ * (tetras want a school in a 15 gal tank, and goldfish a 40 gal one) */
+const STARTERS: SpeciesId[] = ["betta", "guppy"];
 function starterFish(): FishSave[] {
   const species = STARTERS[Math.floor(Math.random() * STARTERS.length)];
   const n = SPECIES[species].schooling ? 3 : 1;
@@ -229,7 +230,7 @@ export function defaultState(): GameState {
     food: { flake: 25, pellet: 3 },
     medicine: 1,
     env: freshEnv(),
-    look: { background: "classic", substrate: "sand", owned: ["bg:classic", "sub:sand"] },
+    look: { background: "classic", substrate: "sand", owned: ["bg:classic", "sub:sand", TINY_GROWN] }, // MIGRATION (remove after 2027-01-01): TINY_GROWN, a new game's Bowls stay Bowls
     nextId: 10,
     time: 0,
     savedAt: Date.now(),
@@ -278,12 +279,16 @@ function toDisk(s: GameState) {
   return { ...rest, version: 2, look: { owned: s.look.owned }, savedAt: Date.now() };
 }
 
+/** MIGRATION (remove after 2027-01-01, see README: Temporary code to remove): names of the tanks this load turned from the old Tiny Tank into a Small Tank (main.ts tells the
+ *  player once) */
+export const grownOnLoad: string[] = [];
+
 /** fill keys added in later versions of a tank */
 function fixTank(t: TankSave, d: TankSave) {
   t.gear = t.gear ?? [];
   // saves from before tank sizes have the original (medium) tank, and so own that upgrade
   if (!t.tank) t.tank = "medium";
-  // every size above Tiny owns the upgrades below it (saves from before the Tiny Tank started Small)
+  // every size above the Bowl owns the upgrades below it (saves from before the Bowl, then the Tiny Tank, started Small)
   if (t.tank !== "tiny" && !t.gear.includes("tankS")) t.gear.push("tankS");
   if (t.tank !== "tiny" && t.tank !== "small" && !t.gear.includes("tankM")) t.gear.push("tankM");
   if (t.tank === "large" && !t.gear.includes("tankL")) t.gear.push("tankL");
@@ -490,6 +495,21 @@ export function loadState(): GameState {
     const d = defaultState();
     const dt = d.tanks[0];
     for (const t of s.tanks) fixTank(t, dt);
+    // MIGRATION (remove after 2027-01-01, see README: Temporary code to remove):
+    // Once: the Tiny Tank (35 L) became the Bowl (20 L, round: 5 gal), which fits less and has no room for the lid,
+    // feeder or chiller. A save from before then gets the 15 gal Small Tank free for each Tiny Tank, so nobody's pets
+    // or gear lose out. (The Bowl is still saved as "tiny": the TINY_GROWN mark in the owned looks tells the two apart.)
+    grownOnLoad.length = 0;
+    const owned = (s.look.owned ??= []);
+    if (!owned.includes(TINY_GROWN)) {
+      for (const t of s.tanks) {
+        if (t.tank !== "tiny") continue;
+        t.tank = "small";
+        if (!t.gear.includes("tankS")) t.gear.push("tankS");
+        grownOnLoad.push(t.name);
+      }
+      owned.push(TINY_GROWN);
+    }
     s.active = Math.min(Math.max(0, s.active | 0), s.tanks.length - 1);
     // a game saved while paused stays paused; the tanks on the shelf skip the paused time when it resumes
     // (saves from before pausedAt counted the pause from the last save)

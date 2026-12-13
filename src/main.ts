@@ -1,6 +1,6 @@
 // Splashscreen: pet fish tank game. Bootstrap + main loop.
 import { Color, MathUtils, MeshBasicMaterial, Plane, Raycaster, Vector2, Vector3 } from "three";
-import { FISH_NAMES, HUNGER_PACE, MAX_FISH, LIGHT_MOON, LIGHT_WHITE, MAX_ITEMS, PAY, SPECIES, TANK, catalogById, type FoodType, type SpeciesId, GLOFISH_COLORS, mixedTank, normalizeVariant, petTitle, randomSeed, sizeFromSeed, TANK_SIZES, tankAtLeast, TANK_UPGRADES, MAX_TANKS, extraTankPrice } from "./config";
+import { FISH_NAMES, HUNGER_PACE, maxPets, LIGHT_MOON, LIGHT_WHITE, maxItems, PAY, SPECIES, TANK, catalogById, type FoodType, type SpeciesId, GLOFISH_COLORS, mixedTank, normalizeVariant, petTitle, randomSeed, sizeFromSeed, TANK_SIZES, tankAtLeast, TANK_UPGRADES, MAX_TANKS, extraTankPrice } from "./config";
 import { Critter, createPet, type Pet, type PetWorld } from "./entities/pets";
 import { CameraRig, BOOST } from "./controls/player";
 import { BEAM, castShadows, createStage, floorHeight, MURK_BROWN, MURK_GREEN, WATER_BROWN, WATER_CLEAN, WATER_DIRTY } from "./scene/stage";
@@ -15,9 +15,9 @@ import { DAY_SECONDS, GAME_HOUR, NIGHT_SECONDS, NightTint, type TankOutline, clo
 import { TankFx } from "./scene/fx";
 import { haptics } from "./haptics";
 import { graphics } from "./graphics";
-import { clearState, defaultState, exportSave, importSave, loadState, newTank, putSave, skipPausedTime, storedSave, switchTank, writeState, type FishSave, type GameState, type ItemSave, type TankSave } from "./save";
+import { clearState, defaultState, exportSave, grownOnLoad, importSave, loadState, newTank, putSave, skipPausedTime, storedSave, switchTank, writeState, type FishSave, type GameState, type ItemSave, type TankSave } from "./save";
 import { CloudSync, noteSave, type Conflict } from "./net/cloud";
-import { setTankSize } from "./config";
+import { BOWL_FOOT, bowlRadius, setTankSize, petMinTank, petHappyTank, itemMinTank, tankOrBigger, tankSteps, sizeAtLeast, tankSize, type TankSize } from "./config";
 import { $, Hud, fitApp, fmtMoney, appSize, sizeFrom, watchViewport, type GaugeLevel } from "./ui/hud";
 import { TankPip, pipSupported } from "./ui/pip";
 import { PetStore } from "./store/petStore";
@@ -173,9 +173,23 @@ scene.add(items.group, food.group, bubbles.mesh, ripples.mesh, silt.mesh, cleani
 let lampK = env.lightK(state.time);
 /** the glass box (gravel to rim) as a convex outline on screen, in 0..1 view coordinates; null when the camera is in or right up against it */
 const tankCorners: Vector3[] = [];
-/** the glass box's corners (again after switching to a tank of another size) */
+/** the glass box's corners, or rings round the bowl's glass (again after switching to a tank of another size) */
 function placeTankCorners() {
   tankCorners.length = 0;
+  if (TANK.round) {
+    // the bowl: its outline is round, so the lit cut-out follows the ball (a box round it would light a patch of wall)
+    const foot = BOWL_FOOT - 0.23, top = TANK.h + TANK.head; // from under its glass foot up to the rim
+    for (let i = 0; i <= 8; i++) {
+      const y = foot + ((top - foot) * i) / 8, r = bowlRadius(Math.max(BOWL_FOOT, y)) + 0.05;
+      for (let k = 0; k < 20; k++) tankCorners.push(new Vector3(Math.cos((k / 20) * Math.PI * 2) * r, y, Math.sin((k / 20) * Math.PI * 2) * r));
+    }
+    for (let k = 0; k < 20; k++) {
+      // its widest ring, so the hull reaches the ball's full width
+      const a = (k / 20) * Math.PI * 2;
+      tankCorners.push(new Vector3(Math.cos(a) * (TANK.R + 0.05), TANK.cy, Math.sin(a) * (TANK.R + 0.05)));
+    }
+    return;
+  }
   for (const sx of [-1, 1]) for (const y of [-0.2, TANK.h + TANK.head]) for (const sz of [-1, 1]) tankCorners.push(new Vector3((sx * TANK.w) / 2, y, (sz * TANK.d) / 2));
 }
 placeTankCorners();
@@ -418,7 +432,8 @@ function unusedName() {
 
 /** a fish bought in the pet store moves into your tank */
 function addFish(species: SpeciesId, variant: string, seed: number, price: number, name?: string): string | null {
-  if (fish.length >= MAX_FISH) return sound.nope(), "Tank full";
+  if (fish.length >= maxPets()) return sound.nope(), "Tank full";
+  if (!tankAtLeast(petMinTank(species))) return sound.nope(), `Needs ${tankOrBigger(petMinTank(species))}`;
   if (state.cents < price) return sound.nope(), "Not enough";
   state.cents -= price;
   const s: FishSave = {
@@ -464,7 +479,7 @@ const panels = new Panels({
       renderTankSwitch();
       return null;
     }
-    if (c.minTank && !tankAtLeast(c.minTank)) return sound.nope(), `Needs a ${TANK_SIZES[c.minTank].name} Tank`;
+    if (!tankAtLeast(itemMinTank(c))) return sound.nope(), `Needs ${tankOrBigger(itemMinTank(c))}`;
     if (state.cents < c.price) return sound.nope(), "Not enough";
     state.cents -= c.price;
     if (c.kind === "food") {
@@ -569,6 +584,45 @@ const panels = new Panels({
     save();
     void mp.upload().catch(() => {}); // friends see the change straight away
   },
+  tankPets(i) {
+    const t = state.tanks[i];
+    if (!t) return 0;
+    // the tank on screen is live: its running pets and the snails out on the sideboard
+    if (i === state.active) return fish.length + escaped.length;
+    return t.fish.filter((p) => !p.dead).length + (t.escaped?.length ?? 0);
+  },
+  removeTank(i) {
+    const t = state.tanks[i];
+    if (!t || state.tanks.length < 2) return "You need at least one tank";
+    if (upgrading || resetting || store.isOpen || rig.inPov || visit) return "Try again in a moment";
+    if (this.tankPets(i) > 0) return `Move or rehome the pets in ${t.name} first`;
+    const name = t.name;
+    const drop = () => {
+      // (the tank on screen was already switched away from: i is never the active one here)
+      state.tanks.splice(i, 1);
+      if (state.active > i) state.active--;
+      renderTankSwitch();
+      save();
+      void mp.upload().catch(() => {}); // friends stop seeing it straight away
+      sound.click();
+      hud.toast(`${name} was removed`, "check");
+      if (panels.isShown("tanksPanel")) panels.renderTanks();
+    };
+    if (i !== state.active) {
+      save(); // the tank on screen, packed into the list before the list changes
+      drop();
+      return null;
+    }
+    // removing the tank you're looking at: move to the one beside it first (behind the bubbles), then remove it
+    const to = i > 0 ? i - 1 : 1;
+    panels.close();
+    upgrading = true;
+    void bubbleWipe(() => {
+      swapTank(to);
+      drop();
+    }).finally(() => (upgrading = false));
+    return null;
+  },
   renameTank(i, name) {
     if (!state.tanks[i] || !name.trim()) return;
     state.tanks[i].name = name.trim().slice(0, 16);
@@ -581,6 +635,7 @@ const panels = new Panels({
     if (!t || to === state.active || !f) return null;
     const size = TANK_SIZES[t.tank];
     if (t.fish.filter((x) => !x.dead).length >= size.maxPets) return sound.nope(), `${t.name} is full`;
+    if (!sizeAtLeast(t.tank, petMinTank(f.def.id))) return sound.nope(), `${t.name} is too small for ${f.name}`;
     // it arrives somewhere in the middle of the other tank (that tank may be a different size)
     const s = f.toSave();
     s.x = +((Math.random() - 0.5) * size.w * 0.5).toFixed(2);
@@ -1016,6 +1071,13 @@ function removeCorpse(f: Pet) {
 function speciesNeeds(f: Pet, count: Record<SpeciesId, number>, crowd: number) {
   const r = f.def.habitat?.({ count, plants: plantStats.count, crowd, cleanliness: state.env.cleanliness }) ?? { need: 1, note: null };
   const mix = mixedTank(f.def, count); // bullies and hunters in the same tank (config/species/interactions.ts)
+  // a tank smaller than it's happy in: cramped, more so for each size it is short of
+  const short = tankSteps(tankSize(), petHappyTank(f.def.id));
+  if (short > 0) {
+    const cramp = Math.min(0.6, short * 0.3);
+    if (cramp > Math.max(1 - r.need, mix.penalty)) { r.note = `Cramped: wants ${tankOrBigger(petHappyTank(f.def.id))}`; }
+    r.need -= cramp;
+  }
   f.need = Math.max(0.2, r.need - mix.penalty);
   f.note = f.need < 0.95 ? (mix.note && mix.penalty >= 1 - r.need ? mix.note : r.note ?? mix.note) : null; // whichever problem is the bigger one
 }
@@ -1100,7 +1162,7 @@ function addBaby(parent: Pet) {
 function tryBreed() {
   const e = state.env;
   for (const id of Object.keys(SPECIES) as SpeciesId[]) {
-    if (fish.length >= MAX_FISH) return;
+    if (fish.length >= maxPets()) return;
     const b = SPECIES[id].breeds;
     if (!b) continue;
     const mine = fish.filter((f) => f.def.id === id);
@@ -1461,7 +1523,7 @@ let coverWarned = false;
 function growDuckweed(dt: number) {
   if (!state.items.some((it) => catalogById(it.id).floating)) return;
   const rate = (0.4 + 0.6 * (state.env.cleanliness / 100)) * (1 + 0.25 * env.lightPower * env.lightK(state.time));
-  const born = items.growFloaters(dt, rate, 6, MAX_ITEMS);
+  const born = items.growFloaters(dt, rate, 6, maxItems());
   if (born) {
     refreshPlants();
     ripples.emit(born.x, born.z, 0.4, 0.3);
@@ -2245,8 +2307,11 @@ function ownPets() {
   });
   return out;
 }
-function ownRoom(i: number) {
-  return ownTankPets(i).filter((p) => !p.dead).length < ownTankSize(i).maxPets;
+/** tank i has room for another pet (of a species that needs at least `min`, when given) */
+function ownRoom(i: number, min: TankSize = "tiny") {
+  const g = own();
+  const size = i === g.active ? g.tank ?? "tiny" : g.tanks[i].tank;
+  return sizeAtLeast(size, min) && ownTankPets(i).filter((p) => !p.dead).length < TANK_SIZES[size].maxPets;
 }
 
 const mpHost: MpHost = {
@@ -2279,11 +2344,15 @@ const mpHost: MpHost = {
   },
   givePet(p) {
     const g = own();
-    // the tank on screen if it has room, else the first one that does (else the one on screen anyway)
+    // the tank on screen if it has room (and is big enough for this pet), else the first one that does, else the
+    // first one with room, else the one on screen anyway
+    const min = SPECIES[p.species as SpeciesId] ? petMinTank(p.species as SpeciesId) : "tiny";
     let i = g.active;
-    if (!ownRoom(i)) {
-      const j = g.tanks.findIndex((_, k) => ownRoom(k));
+    if (!ownRoom(i, min)) {
+      const j = g.tanks.findIndex((_, k) => ownRoom(k, min));
+      const k = g.tanks.findIndex((_, k) => ownRoom(k));
       if (j >= 0) i = j;
+      else if (!ownRoom(i) && k >= 0) i = k;
     }
     const size = ownTankSize(i);
     const s: FishSave = { ...p, id: g.nextId++, x: +((Math.random() - 0.5) * size.w * 0.5).toFixed(2), y: +(size.h * 0.75).toFixed(2), z: 0 };
@@ -2920,6 +2989,12 @@ requestAnimationFrame(() => {
       void bubbleOpen();
       const from = cloud.takeLoaded();
       if (from) setTimeout(() => hud.toast(`Picked up your game from ${from}`, "cloudSync"), 700);
+      // MIGRATION (remove after 2027-01-01, see README: Temporary code to remove):
+      // a save from before the Bowl: its Tiny Tank was made a Small Tank (save.ts loadState). Say so once.
+      if (grownOnLoad.length) {
+        const which = grownOnLoad.length === 1 ? `Your Tiny Tank "${grownOnLoad[0]}" is` : `Your ${grownOnLoad.length} Tiny Tanks are`;
+        setTimeout(() => hud.toast(`${which} now a 15 gal Small Tank, free! New tanks start as a round 5 gal Bowl.`, "aquarium"), from ? 4200 : 1200);
+      }
       // first start: ask for a player name (it can wait: "Later" plays on without one)
       if (mp.needsName) setTimeout(() => !document.getElementById("confirmPopup") && playersUi.askName(true), 900);
     }),

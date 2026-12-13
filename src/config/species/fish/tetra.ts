@@ -3,6 +3,7 @@ import type { SpeciesDef } from "../types";
 
 export const tetra: SpeciesDef = {
   id: "tetra",
+  minTank: "small",
   kind: "fish",
   curiosity: 1.0,
   scientific: "Paracheirodon innesi",

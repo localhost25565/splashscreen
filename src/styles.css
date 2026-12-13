@@ -169,12 +169,16 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 /* the My Tanks list: one card per tank */
 .tank-card { display: flex; gap: 12px; align-items: center; padding: 10px; margin: 0 0 10px; border-radius: 18px; background: #f3f8f9; }
 .tank-card.here { background: #e3f7ee; box-shadow: 0 0 0 2px #9fe3c3 inset; }
-.tank-card img { width: 72px; height: 72px; flex: none; border-radius: 14px; background: #d5ecf2; }
+.tank-card img { width: 72px; height: 72px; flex: none; border-radius: 14px; background: #d5ecf2; object-fit: cover; /* the 4:3 picture, cropped at the sides rather than squeezed (a squeezed bowl looks like an egg) */ }
 .tank-card .tc-main { flex: 1; min-width: 0; }
 .tank-card h3 { margin: 0; font-size: 16px; display: flex; align-items: center; gap: 6px; }
 .tank-card h3 span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tank-card .tc-rename { flex: none; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 50%; color: var(--muted); }
 .tank-card .tc-rename .ic, .tank-card .tc-rename svg { width: 16px; height: 16px; }
+/* remove: at the far end of the name row, out of the way of the rename pencil */
+.tank-card .tc-remove { flex: none; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 50%; margin-left: auto; color: #c2253c; }
+.tank-card .tc-remove .ic, .tank-card .tc-remove svg { width: 17px; height: 17px; }
+#confirmPopup .btn:disabled { opacity: 0.45; cursor: default; }
 .tank-card small { display: block; color: var(--muted); font-size: 12px; font-weight: 600; margin-top: 2px; }
 .tank-card.go { cursor: pointer; }
 .tank-card.go:active { background: #e6f0f2; }
@@ -895,6 +899,8 @@ html.reduce-motion *, html.reduce-motion *::before, html.reduce-motion *::after 
   transition: padding 0.3s var(--ease-out), margin 0.3s var(--ease-out), visibility 0s 0.3s;
 }
 .shop-room { margin-bottom: 4px; }
+/* a line of explanation across a shop section (e.g. why the bowl takes no backdrop) */
+.shop-note { grid-column: 1 / -1; margin: 0 2px; font-size: 13px; line-height: 1.35; color: var(--muted); }
 @media (prefers-reduced-motion: reduce) { .shop-sec-body, .shop-sec-grid, .shop-sec.folded .shop-sec-grid, .shop-section .chev { transition: none; } }
 
 /* levelled gear: one card per chain, with a pip per level and an Upgrade button once you own a level */

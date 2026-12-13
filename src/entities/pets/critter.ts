@@ -6,7 +6,7 @@
 // They share the Pet stats (hunger, happiness, sickness) so the rest of the game needs no special cases.
 // Shrimp and Snail (species/) add what differs between the two.
 import { Euler, MathUtils, Matrix4, Quaternion, Vector3 } from "three";
-import { TANK } from "../../config";
+import { TANK, bowlRadius, glassZ, keepInTank, randomInTank } from "../../config";
 import { floorHeight } from "../../scene/stage";
 import type { FishSave } from "../../save";
 import { Pet } from "./pet";
@@ -17,9 +17,14 @@ type Task = "wander" | "food" | "graze" | "climb" | "descend" | "tuck" | "bask";
 
 /** feet rest this far off the glass */
 const SKIN = 0.02;
-// the glass the crawlers climb (read live: the tank size can change without a reload)
-const frontZ = () => TANK.d / 2 - SKIN;
-const backZ = () => -TANK.d / 2 + SKIN;
+// the glass the crawlers climb, at (x, y): flat panes on a tank, the curve of the bowl (read live: the tank size can
+// change without a reload)
+const frontZ = (x = 0, y = TANK.sand) => glassZ(1, x, y, SKIN);
+const backZ = (x = 0, y = TANK.sand) => glassZ(-1, x, y, SKIN);
+/** how far a crawler on the glass may go along it at height y, keeping `m` from the side panes or the bowl's curve */
+const glassHalf = (y: number, m: number) => (TANK.round ? Math.max(0, bowlRadius(y) - m) : TANK.w / 2 - m);
+/** close to the glass all round the bowl (a tank's front and back panes are just the z) */
+const nearBowlGlass = (p: Vector3, gap: number) => TANK.round && Math.hypot(p.x, p.z) > bowlRadius(p.y) - gap;
 const PI = Math.PI;
 
 const _f = new Vector3();
@@ -70,8 +75,9 @@ export abstract class Critter extends Pet {
     // where was it? (saves only keep x / y / z)
     const floor = floorHeight(this.pos.x, this.pos.z);
     if (this.pos.y > floor + 0.45) {
-      if (this.pos.z > frontZ() - 0.25) this.mode = "front";
-      else if (this.pos.z < backZ() + 0.25) this.mode = "back";
+      if (nearBowlGlass(this.pos, 0.3)) this.mode = this.pos.z >= 0 ? "front" : "back";
+      else if (this.pos.z > frontZ(this.pos.x, this.pos.y) - 0.25) this.mode = "front";
+      else if (this.pos.z < backZ(this.pos.x, this.pos.y) + 0.25) this.mode = "back";
       else this.mode = "swim"; // dropped in from the top: plops to the gravel
     }
     if (this.mode === "swim") this.swimLeft = 0;
@@ -157,22 +163,24 @@ export abstract class Critter extends Pet {
   override clampToTank(w?: PetWorld) {
     const p = this.pos;
     const m = this.wallMargin;
-    if (this.mode !== "wall" && this.mode !== "deck") p.x = MathUtils.clamp(p.x, -TANK.w / 2 + m, TANK.w / 2 - m);
+    if (this.mode !== "wall" && this.mode !== "deck" && this.mode !== "front" && this.mode !== "back") p.x = MathUtils.clamp(p.x, -TANK.w / 2 + m, TANK.w / 2 - m);
     const edge = TANK.d / 2 - m;
     const fl = this.floorAt(w ?? null, p.x, p.z);
     switch (this.mode) {
       case "floor":
         p.z = MathUtils.clamp(p.z, -edge, edge);
+        keepInTank(p, this.floorAt(w ?? null, p.x, p.z), m); // (the bowl: inside its circle at the gravel)
         p.y = this.floorAt(w ?? null, p.x, p.z) + 0.01;
         break;
       case "front":
-        p.z = frontZ();
+      case "back": {
+        // on the glass: up to just under the water line, along it as far as the side panes or the bowl's curve
         p.y = MathUtils.clamp(p.y, fl + 0.02, TANK.h - 0.6);
+        const half = glassHalf(p.y, m);
+        p.x = MathUtils.clamp(p.x, -half, half);
+        p.z = this.mode === "front" ? frontZ(p.x, p.y) : backZ(p.x, p.y);
         break;
-      case "back":
-        p.z = backZ();
-        p.y = MathUtils.clamp(p.y, fl + 0.02, TANK.h - 0.6);
-        break;
+      }
       case "wall":
         p.x = this.glassX();
         p.z = MathUtils.clamp(p.z, -edge, edge);
@@ -184,6 +192,7 @@ export abstract class Critter extends Pet {
       default:
         p.z = MathUtils.clamp(p.z, -edge, edge);
         p.y = MathUtils.clamp(p.y, this.floorAt(w ?? null, p.x, p.z) + 0.01, TANK.h - 0.35);
+        keepInTank(p, p.y, m);
     }
   }
 
@@ -226,7 +235,8 @@ export abstract class Critter extends Pet {
       _f.set(Math.sin(this.hd), 0, Math.cos(this.hd));
     } else {
       // on the glass: the back faces into the tank, the foot is on the glass (you see the underside from the front)
-      _n.set(0, 0, this.mode === "front" ? -1 : 1);
+      if (TANK.round) _n.set(-p.x, TANK.cy - p.y, -p.z).normalize(); // the bowl's glass faces the middle of the ball
+      else _n.set(0, 0, this.mode === "front" ? -1 : 1);
       _f.set(Math.cos(this.hd), Math.sin(this.hd), 0);
     }
     _f.addScaledVector(_n, -_f.dot(_n)).normalize();
@@ -255,16 +265,22 @@ export abstract class Critter extends Pet {
     if (r < c.climb) {
       // walk to the front or back glass and climb it
       const wall = Math.random() < 0.7 ? 1 : -1;
-      this.goal.set(rand(-TANK.w / 2 + 0.6, TANK.w / 2 - 0.6), 0, wall * edge);
+      if (TANK.round) {
+        // the bowl: somewhere round its front or back, where the gravel meets the glass
+        const x = rand(-1, 1) * glassHalf(TANK.sand, 0.6);
+        this.goal.set(x, 0, glassZ(wall, x, TANK.sand, this.wallMargin));
+      } else this.goal.set(rand(-TANK.w / 2 + 0.6, TANK.w / 2 - 0.6), 0, wall * edge);
       this.task = "climb";
     } else if (allowHop && r < c.climb + c.hop) {
       // a short swim
       this.mode = "swim";
       this.swimLeft = rand(2, 5);
       this.goal.set(rand(-TANK.w / 2 + 0.8, TANK.w / 2 - 0.8), rand(TANK.sand + 0.8, TANK.h * 0.7), rand(-edge, edge));
+      if (TANK.round) randomInTank(this.goal, this.goal.y, 0.8);
       this.task = "wander";
     } else {
       this.goal.set(rand(-TANK.w / 2 + 0.5, TANK.w / 2 - 0.5), 0, rand(-edge, edge));
+      if (TANK.round) randomInTank(this.goal, TANK.sand, Math.max(0.5, this.wallMargin));
       this.task = "wander";
     }
     this.stuck = 0;
@@ -291,19 +307,18 @@ export abstract class Critter extends Pet {
       const m = this.wallMargin + 0.1;
       out.set(Math.sign(p.x || 1) * (TANK.w / 2 - m - Math.random() * 0.4), 0, -(TANK.d / 2 - m));
     }
-    const m = this.wallMargin;
-    out.x = MathUtils.clamp(out.x, -TANK.w / 2 + m, TANK.w / 2 - m);
-    out.z = MathUtils.clamp(out.z, -TANK.d / 2 + m, TANK.d / 2 - m);
+    keepInTank(out, TANK.sand, this.wallMargin);
   }
 
   private glassGoal(w: PetWorld) {
     const wall: 1 | -1 = this.mode === "front" ? 1 : -1;
-    const z = wall > 0 ? frontZ() : backZ();
+    const z = wall > 0 ? frontZ(this.pos.x, this.pos.y) : backZ(this.pos.x, this.pos.y);
     if (this.def.crawl!.climb > 0 && w.algaeNear(this.pos, _t, wall)) {
       this.goal.set(_t.x, _t.y, z);
       this.task = "graze";
     } else {
-      this.goal.set(rand(-TANK.w / 2 + 0.6, TANK.w / 2 - 0.6), rand(TANK.sand + 0.6, TANK.h * 0.75), z);
+      const y = rand(TANK.sand + 0.6, TANK.h * 0.75);
+      this.goal.set(rand(-1, 1) * glassHalf(y, 0.6), y, z);
       this.task = "wander";
     }
   }
@@ -514,7 +529,7 @@ export abstract class Critter extends Pet {
     const dist = Math.hypot(dx, dy);
     if (this.task !== "descend" && this.stay <= 0) {
       this.task = "descend";
-      this.goal.set(p.x, 0, front ? frontZ() : backZ());
+      this.goal.set(p.x, 0, front ? frontZ(p.x, p.y) : backZ(p.x, p.y));
     }
     if (this.task === "descend") {
       this.goal.y = this.floorAt(w, p.x, p.z) + 0.01;
@@ -569,6 +584,7 @@ export abstract class Critter extends Pet {
       const dist = _d.length();
       if (dist < 0.2 && this.task !== "food") {
         this.goal.set(rand(-TANK.w / 2 + 0.8, TANK.w / 2 - 0.8), rand(TANK.sand + 0.8, TANK.h * 0.7), rand(-TANK.d / 2 + 0.5, TANK.d / 2 - 0.5));
+        if (TANK.round) randomInTank(this.goal, this.goal.y, 0.6);
       }
       if (dist > 1e-4) _d.multiplyScalar(Math.min(speed, dist * 1.2 + 0.1) / dist);
       this.avoid(w, _d, speed);
@@ -620,7 +636,11 @@ export abstract class Critter extends Pet {
     // walk into the front or back glass and keep going: up the wall
     if (this.mode === "floor" && c.climb > 0 && mv > 0.1) {
       const edge = TANK.d / 2 - this.wallMargin;
-      if (p.z >= edge - 0.03 && Math.cos(yaw) > 0.3) this.mode = "front";
+      if (TANK.round) {
+        // the bowl: at its edge and heading out of the middle (front half or back half)
+        const out = p.x * Math.sin(yaw) + p.z * Math.cos(yaw) > 0;
+        if (nearBowlGlass(p, this.wallMargin + 0.05) && out) this.mode = p.z >= 0 ? "front" : "back";
+      } else if (p.z >= edge - 0.03 && Math.cos(yaw) > 0.3) this.mode = "front";
       else if (p.z <= -edge + 0.03 && Math.cos(yaw) < -0.3) this.mode = "back";
       if (this.mode === "front" || this.mode === "back") {
         this.vel.set(0, 0, 0);
