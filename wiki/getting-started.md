@@ -178,6 +178,7 @@ you swoop past fast.
 - **Desktop (mouse, 700px+):** Supplies, Tank, Settings, My Tanks and Friends open as a side panel docked to the right
   edge. **Pull the panel left** by the grip on its edge (or its header), or click the grip, to turn it into a full-screen
   page. Pull it right to turn it back into a panel, and right again to close it.
+  Each panel remembers its size and opens that way next time.
 - **Phones and touch screens:** they open as full-screen pages. Close one with its **X**, or pull its header down.
 - **One at a time:** opening a panel closes whichever one was open, and tapping the button that opened a panel
   (Tank, Settings, My Tanks) closes it again.

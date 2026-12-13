@@ -1884,7 +1884,11 @@ const wallHint = $("wallHint");
 let wallClockTimer = 0;
 function drawWallClock() {
   const now = new Date();
-  $("wallTime").textContent = now.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+  // "9:05 PM": the digits big, AM/PM small beside them
+  const [digits, half] = now.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }).split(/\s/);
+  const small = document.createElement("small");
+  small.textContent = half;
+  $("wallTime").replaceChildren(digits, small);
   $("wallDate").textContent = now.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
 }
 // ---- wallpaper alerts: the HUD is hidden, so anything that needs the player pulses as a marker at the top center.

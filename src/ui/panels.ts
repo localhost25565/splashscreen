@@ -164,6 +164,31 @@ function readFolded(): string[] {
 }
 /** every sheet (a full page on phones, a side panel that pulls out into one on desktop); only one is open at a time */
 const SHEETS = ["shop", "tankPanel", "settingsPanel", "tanksPanel", "playersPanel"] as const;
+/** which sheets were left as full pages (desktop), saved on the device so each opens at the size you left it */
+const PAGES_KEY = "splashscreen.pages.v1";
+const fullPages = new Set<string>(savedPages());
+function savedPages(): string[] {
+  try {
+    const v = JSON.parse(localStorage.getItem(PAGES_KEY) ?? "[]");
+    return Array.isArray(v) ? v.filter((x) => typeof x === "string") : [];
+  } catch {
+    return [];
+  }
+}
+function rememberPage(id: string, on: boolean) {
+  if (on) fullPages.add(id);
+  else fullPages.delete(id);
+  try {
+    localStorage.setItem(PAGES_KEY, JSON.stringify([...fullPages]));
+  } catch {
+    /* private mode: remembered until the page reloads */
+  }
+}
+/** make a sheet a full page or a side panel, and name its grip for what a click does next */
+function showAsPage(sheet: HTMLElement, on: boolean) {
+  sheet.classList.toggle("page", on);
+  sheet.querySelector(".sheet-grip")?.setAttribute("aria-label", on ? "Shrink to a side panel" : "Expand to full screen");
+}
 // Tank: how the water is doing, the equipment, and your pets
 const TANK_TABS: [string, IconName][] = [
   ["Pets", "fish"],
@@ -227,13 +252,12 @@ export class Panels {
     const side = matchMedia("(min-width: 700px) and (pointer: fine)");
     const grip = document.createElement("button");
     grip.className = "sheet-grip";
-    const label = () => grip.setAttribute("aria-label", sheet.classList.contains("page") ? "Shrink to a side panel" : "Expand to full screen");
-    label();
     sheet.appendChild(grip);
     const setPage = (on: boolean) => {
-      sheet.classList.toggle("page", on);
-      label();
+      showAsPage(sheet, on);
+      rememberPage(id, on);
     };
+    setPage(fullPages.has(id));
     // the keyboard's way in (pointer presses are handled below, and their click has a detail)
     grip.addEventListener("click", (e) => { if (e.detail === 0) setPage(!sheet.classList.contains("page")); });
 
@@ -358,11 +382,8 @@ export class Panels {
     clearTimeout(this.closeTimers.get(id));
     const el = $(id);
     el.classList.remove("closing");
-    // a fresh open starts as a panel again, and drops anything a drag left behind
-    if (el.classList.contains("hidden")) {
-      el.classList.remove("page");
-      el.querySelector(".sheet-grip")?.setAttribute("aria-label", "Expand to full screen");
-    }
+    // a fresh open takes the size it was left at, and drops anything a drag left behind
+    if (el.classList.contains("hidden")) showAsPage(el, fullPages.has(id));
     el.style.transform = el.style.width = "";
     if (el.classList.contains("hidden")) el.classList.remove("hidden");
   }
