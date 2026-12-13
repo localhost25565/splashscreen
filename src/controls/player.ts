@@ -109,7 +109,9 @@ export class CameraRig {
     // of the walls and ceiling (blended in over the first part of the swing, so there is no jump)
     const b = this.stage.roomBounds, m = 1.5;
     const reach = (d: number, from: number, lo: number, hi: number) => (d > 1e-4 ? (hi - m - from) / d : d < -1e-4 ? (lo + m - from) / d : Infinity);
-    const fit = Math.max(r * 0.3, Math.min(r, reach(dx, fr.target.x, b.xMin, b.xMax), reach(dy, fr.target.y, b.yMin, b.yMax), reach(dz, fr.target.z, b.zMin, b.zMax)));
+    // (no minimum distance here: a floor such as r * 0.3 would push a phone's far-back camera up through the ceiling
+    // when swung to the top view, showing the ceiling lamp from above)
+    const fit = Math.min(r, reach(dx, fr.target.x, b.xMin, b.xMax), reach(dy, fr.target.y, b.yMin, b.yMax), reach(dz, fr.target.z, b.zMin, b.zMax));
     const swing = MathUtils.smoothstep(Math.hypot(this.orbitYaw, this.orbitPitch), 0.03, 0.3);
     const rr = MathUtils.lerp(r, fit, swing);
     return out.set(fr.target.x + dx * rr, fr.target.y + dy * rr, fr.target.z + dz * rr);
