@@ -133,11 +133,13 @@ Choices are saved on the device (`localStorage`).
 ### Tank → Pets
 
 At the top, chips show how many pets you have, how many need care, and your medicine. Pets that need you come first
-(sick, then getting better, then hungry or unhappy, then happy ones). Each pet has a card with its picture, name
-(tap it, or the pencil, to rename; up to 16 characters), species, a status badge (**Sick**, **Getting better**,
-**Hungry**, **Unhappy** or **Happy**) and three color-coded bars with percentages: **Health**, **Fullness** and
+(sick, then getting better, then hungry or unhappy, then happy ones). Each pet has a card with its picture, name,
+species, a status badge (**Sick**, **Getting better**, **Hungry**, **Unhappy** or **Happy**) and three color-coded bars with percentages: **Health**, **Fullness** and
 **Happiness** (green, amber below 45%, red below 25%). If something is bothering the pet, an amber line under the
 bars says what (for example "Wants more room: the tank is crowded").
+
+Tap a card to open that pet's **profile**: its name heads the page, with a pencil beside it to **rename** it (up to 16
+characters), and the actions below are on the profile.
 
 - **Give medicine · N left** (big red button): on a sick, untreated pet when you have medicine.
 - **Buy medicine · none left**: the same spot when you have none; it opens Supplies → Food & Care.

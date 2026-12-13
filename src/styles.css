@@ -704,9 +704,7 @@ input[type="range"]:disabled { opacity: 0.4; }
 .pp-tags { position: absolute; z-index: 2; top: 10px; left: 10px; display: flex; gap: 6px; }
 .pp-tags span { padding: 5px 10px; border-radius: 999px; background: rgba(255, 255, 255, 0.9); font-size: 12px; font-weight: 800; color: var(--ink); }
 .pp-id { padding: 12px 16px 14px; }
-.pp-id .pet-rename b { font-size: 22px; }
-.pp-id .pet-rename .ic { width: 20px; height: 20px; }
-.pp-id .pet-sp { font-size: 14px; margin-top: 2px; white-space: normal; }
+.pp-id .pet-sp { display: block; font-size: 19px; color: var(--ink); white-space: normal; }
 .pp-id .sci { font-size: 12px; margin-top: 2px; }
 .pp-id .pstatus { margin-top: 9px; font-size: 12.5px; padding: 5px 10px; }
 .pp-actions { display: grid; gap: 8px; margin: 0 0 12px; }
@@ -801,6 +799,10 @@ html.reduce-motion .sheet.closing { animation: fadeOut 0.2s linear forwards !imp
 .sheet-head h2 { display: flex; align-items: baseline; gap: 8px; min-width: 0; line-height: 1.2; }
 .sheet-head h2 small { font-size: 14px; font-weight: 700; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .sheet-head h2 small:empty { display: none; }
+/* a pet's profile: its name is the title (cut short if long), with the rename pencil right after it */
+#tankTitle { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.head-rename { flex: none; align-self: center; width: 30px; height: 30px; margin: -4px 0 -4px -4px; display: grid; place-items: center; border-radius: 50%; padding: 0; background: none; color: var(--muted); }
+.head-rename .ic { width: 18px; height: 18px; }
 .close { flex: none; display: grid; place-items: center; }
 
 /* sheet tabs: icon beside the label, a slimmer bar */

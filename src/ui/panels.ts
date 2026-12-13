@@ -235,6 +235,16 @@ export class Panels {
     this.tankTabs.enabled = () => this.profilePet === null; // a pet's profile page swipes back to the list instead
     $("tankBack").innerHTML = CHEV_LEFT;
     $("tankBack").addEventListener("click", () => this.showPet(null));
+    // on a pet's profile the header is its name, with a pencil beside it to rename it
+    $("tankRename").innerHTML = icon("pencil");
+    $("tankRename").addEventListener("click", () => {
+      const f = this.host.fishList().find((p) => p.id === this.profilePet);
+      if (!f) return;
+      confirmPopup("Rename pet", `What should ${f.name} be called?`, "Save", (n) => {
+        this.host.rename(f.id, n);
+        this.renderTank();
+      }, f.name, false);
+    });
     swipeBack($("tankBody"), () => this.profilePet !== null, (dx) => this.showPet(null, dx));
     graphics.onChange(() => this.gfxSync?.());
   }
@@ -1348,7 +1358,8 @@ export class Panels {
     if (!pet) this.profilePet = null;
     $("tankTabs").classList.toggle("hidden", !!pet);
     $("tankBack").classList.toggle("hidden", !pet);
-    $("tankTitle").textContent = pet ? "Pet profile" : "Tank";
+    $("tankTitle").textContent = pet ? pet.name : "Tank";
+    $("tankRename").classList.toggle("hidden", !pet);
     $("tankName").textContent = pet ? "" : s.tanks[s.active]?.name ?? "";
     if (pet) this.petProfile(body, pet);
     else if (tab === "Water") this.waterTab(new TankRows(body, () => this.host.onChange()));
@@ -1797,7 +1808,7 @@ export class Panels {
     const st = petStatus(f);
     body.classList.add("pet-profile");
 
-    // ---- who they are: a big picture over the water, its tags, name (tap to rename) and species
+    // ---- who they are: a big picture over the water, its tags and species (its name heads the sheet, with the rename button)
     const pw = petWater(f.species);
     const baby = f.grow !== undefined && f.grow < 1;
     const hero = document.createElement("section");
@@ -1805,8 +1816,7 @@ export class Panels {
     hero.innerHTML = `
         <div class="pp-pic"><div class="pp-tags"></div><img alt=""></div>
         <div class="pp-id">
-          <button class="pet-rename" aria-label="Rename"><b></b>${icon("pencil")}</button>
-          <small class="pet-sp"></small>
+          <b class="pet-sp"></b>
           <i class="sci"></i>
           <span class="pstatus ${st[1]}">${iconText(st[2], st[3])}</span>
         </div>`;
@@ -1818,14 +1828,8 @@ export class Panels {
       c.textContent = t;
       tags.appendChild(c);
     }
-    hero.querySelector("b")!.textContent = f.name;
     hero.querySelector(".pet-sp")!.textContent = petTitle(f.species, f.variant);
     hero.querySelector(".sci")!.textContent = sp.scientific;
-    hero.querySelector(".pet-rename")!.addEventListener("click", () =>
-      confirmPopup("Rename pet", `What should ${f.name} be called?`, "Save", (n) => {
-        this.host.rename(f.id, n);
-        this.renderTank();
-      }, f.name, false));
     body.appendChild(hero);
 
     // ---- swim as them (or drive a big crawler), and medicine when they're sick
