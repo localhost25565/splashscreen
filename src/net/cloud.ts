@@ -73,7 +73,8 @@ export interface CloudHost {
   save(): void;
   /** store this (sanitised) save and restart the game on it */
   load(text: string): void;
-  /** nothing is in the way of a popup or a reload (not visiting, swimming as a pet, switching tanks) */
+  /** nothing is in the way of a popup or a reload (not visiting, swimming as a pet, switching tanks, a wallpaper or
+   *  floating window that a reload would end) */
   quiet(): boolean;
   /** ask the player which game to keep (false: it can't be shown right now, e.g. another popup is open) */
   ask(c: Conflict): boolean;

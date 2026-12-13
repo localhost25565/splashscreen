@@ -1261,11 +1261,13 @@ export class Panels {
       }
       if (feederTier >= 2) {
         // Lv 2: how many pinches each feeding
-        const ar = row(`<div style="flex:1"><label>Amount: <b id="fa"></b></label><small>Pinches dropped each feeding. Auto adds a pinch for every 3 fish. More means more waste if it isn't eaten.</small><input id="far" type="range" min="0" max="8" step="1"></div>`);
+        const ar = row(`<div style="flex:1"><label>Amount: <b id="fa"></b></label><small>Pinches dropped each feeding. Auto drops a pinch for every 3 hungry fish, and skips a feeding when nobody is hungry. More means more waste if it isn't eaten.</small><input id="far" type="range" min="0" max="10" step="1"></div>`);
         const fa = ar.querySelector<HTMLElement>("#fa")!;
         const far = ar.querySelector<HTMLInputElement>("#far")!;
-        const amt = Math.min(8, Math.max(0, Math.round(e.feederAmount ?? 0)));
-        const alabel = (n: number) => (n === 0 ? "Auto (by fish count)" : `${n} ${n === 1 ? "pinch" : "pinches"}`);
+        // (read the same way the feeder does: a whole number 0..10, anything else is auto)
+        const a = e.feederAmount;
+        const amt = typeof a === "number" && Number.isFinite(a) ? Math.min(10, Math.max(0, Math.round(a))) : 0;
+        const alabel = (n: number) => (n === 0 ? "Auto (by hungry fish)" : `${n} ${n === 1 ? "pinch" : "pinches"}`);
         far.value = String(amt);
         fillRange(far);
         fa.textContent = alabel(amt);

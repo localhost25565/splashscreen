@@ -65,7 +65,14 @@ function cors(req: Request): Record<string, string> {
   };
 }
 
+/** the largest request body Bun reads at all (the biggest route takes a saved game of MAX_SAVE_CHARS characters, at
+ *  most 3 bytes each in UTF-8); anything bigger is refused before it is read into memory */
+const MAX_BODY_BYTES = 3 * (MAX_SAVE_CHARS + 2000);
+
 async function body(req: Request, max = 20_000): Promise<Record<string, any>> {
+  // refuse an oversized body from its declared length, before reading it (each character is 1 to 3 bytes)
+  const declared = Number(req.headers.get("content-length") ?? 0);
+  if (declared > max * 3) throw new HttpError(413, "Too much data");
   const text = await req.text();
   if (text.length > max) throw new HttpError(413, "Too much data");
   try {
@@ -87,20 +94,49 @@ async function auth(req: Request): Promise<{ id: string; name: string }> {
   return p;
 }
 
-// ---- simple per-IP rate limits (in memory: fine for one small instance)
+// ---- the caller's address, for rate limits
+/** Headers that carry the caller's address, set by the proxy in front of the server in a way callers can't fake
+ *  (comma-separated; the first one present wins). On Render, which sits behind Cloudflare, that is
+ *  `cf-connecting-ip,true-client-ip` (see render.yaml). Unset (e.g. the server faces the internet directly): the
+ *  connection's own address. `x-forwarded-for` may be listed too: its LAST entry is used, the one the proxy added.
+ *  The first entry of X-Forwarded-For is never used, as the caller can write anything there. */
+const IP_HEADERS = (process.env.CLIENT_IP_HEADER ?? "").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
+function clientIp(req: Request): string {
+  for (const h of IP_HEADERS) {
+    const v = req.headers.get(h);
+    if (!v) continue;
+    const parts = v.split(",").map((s) => s.trim()).filter(Boolean);
+    const ip = h === "x-forwarded-for" ? parts[parts.length - 1] : parts[0];
+    if (ip) return ip.slice(0, 64);
+  }
+  return server.requestIP(req)?.address ?? "?";
+}
+
+// ---- simple rate limits (in memory: fine for one small instance)
+/** most rate-limit counters kept at once; past it the oldest go first, so the table can't grow without end */
+const MAX_BUCKETS = 20_000;
 const buckets = new Map<string, { n: number; reset: number }>();
-function limit(req: Request, key: string, max: number, windowMs: number) {
-  const ip = (req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim() || server.requestIP(req)?.address || "?";
-  const k = key + "|" + ip;
+/** count one request for `key` from this caller (by default its address; `who` counts a player instead) */
+function limit(req: Request, key: string, max: number, windowMs: number, who = clientIp(req)) {
+  const k = key + "|" + who;
   const now = Date.now();
   let b = buckets.get(k);
-  if (!b || b.reset < now) buckets.set(k, (b = { n: 0, reset: now + windowMs }));
+  if (!b || b.reset < now) {
+    buckets.delete(k); // (re-added below, so it counts as the newest)
+    if (buckets.size >= MAX_BUCKETS) pruneBuckets(now);
+    buckets.set(k, (b = { n: 0, reset: now + windowMs }));
+  }
   if (++b.n > max) throw new HttpError(429, "Slow down a little");
 }
-setInterval(() => {
-  const now = Date.now();
+function pruneBuckets(now: number) {
   for (const [k, b] of buckets) if (b.reset < now) buckets.delete(k);
-}, 60_000);
+  // still full: drop the oldest counters (a Map keeps insertion order)
+  for (const k of buckets.keys()) {
+    if (buckets.size < MAX_BUCKETS * 0.9) break;
+    buckets.delete(k);
+  }
+}
+setInterval(() => pruneBuckets(Date.now()), 60_000);
 
 // ---- validation
 /** 3–16 letters, digits, spaces, dots, dashes or underscores */
@@ -235,7 +271,10 @@ route("GET", "/api/me", async (req) => {
 
 /** change your name */
 route("PUT", "/api/me", async (req) => {
+  // (throttled per player and per address: a "name is taken" answer would otherwise let names be tried endlessly)
+  limit(req, "rename-ip", 20, 3600_000);
   const me = await auth(req);
+  limit(req, "rename", 10, 3600_000, me.id);
   const name = cleanName((await body(req)).name);
   try {
     await sql`update players set name = ${name}, name_key = ${name.toLowerCase()} where id = ${me.id}`;
@@ -272,17 +311,27 @@ const playerOut = (p: Pick<PlayerRow, "id" | "name" | "tank_count" | "pet_count"
   online: Date.now() - new Date(p.last_seen).getTime() < ONLINE_MS,
 });
 
-/** your friends (most recently seen first), and the players who added you that you haven't added back */
+/** has `owner` added `viewer`? Only then may the viewer see the owner's tanks and picture, and send them offers:
+ *  adding someone is how a player lets them in. (Someone adding you lets you see THEM, not the other way round.) */
+async function lets(owner: string, viewer: string): Promise<boolean> {
+  const [link] = await sql`select 1 from friends where player_id = ${owner} and friend_id = ${viewer} limit 1`;
+  return !!link;
+}
+
+/** your friends (most recently seen first; `addedYou`: whether they added you back, which lets you see their tanks
+ *  and send them pets), and the players who added you that you haven't added back */
 route("GET", "/api/friends", async (req) => {
   const me = await auth(req);
-  const friends: PlayerRow[] = await sql`
-    select p.id, p.name, p.tank_count, p.pet_count, p.last_seen from friends f join players p on p.id = f.friend_id
+  const friends: (PlayerRow & { added_you: boolean })[] = await sql`
+    select p.id, p.name, p.tank_count, p.pet_count, p.last_seen,
+           exists (select 1 from friends g where g.player_id = p.id and g.friend_id = ${me.id}) as added_you
+    from friends f join players p on p.id = f.friend_id
     where f.player_id = ${me.id} order by p.last_seen desc limit ${MAX_FRIENDS}`;
   const addedYou: PlayerRow[] = await sql`
     select p.id, p.name, p.tank_count, p.pet_count, p.last_seen from friends f join players p on p.id = f.player_id
     where f.friend_id = ${me.id} and not exists (select 1 from friends g where g.player_id = ${me.id} and g.friend_id = f.player_id)
     order by f.created_at desc limit ${MAX_ADDED_YOU}`;
-  return { friends: friends.map(playerOut), addedYou: addedYou.map(playerOut) };
+  return { friends: friends.map((p) => ({ ...playerOut(p), addedYou: !!p.added_you })), addedYou: addedYou.map(playerOut) };
 });
 
 /** add a friend by their exact player name (any capitals) */
@@ -293,12 +342,13 @@ route("POST", "/api/friends", async (req) => {
   const [p]: PlayerRow[] = await sql`select id, name, tank_count, pet_count, last_seen from players where name_key = ${name.toLowerCase()}`;
   if (!p) throw new HttpError(404, `Nobody is called "${name}"`);
   if (p.id === me.id) throw new HttpError(400, "That's you!");
+  const friend = async () => ({ friend: { ...playerOut(p), addedYou: await lets(p.id, me.id) } });
   const [already] = await sql`select 1 from friends where player_id = ${me.id} and friend_id = ${p.id}`;
-  if (already) return { friend: playerOut(p) };
+  if (already) return friend();
   const [{ n }] = await sql`select count(*)::int as n from friends where player_id = ${me.id}`;
   if (n >= MAX_FRIENDS) throw new HttpError(429, `You already have ${MAX_FRIENDS} friends`);
   await sql`insert into friends (player_id, friend_id) values (${me.id}, ${p.id}) on conflict do nothing`;
-  return { friend: playerOut(p) };
+  return friend();
 });
 
 route("DELETE", "/api/friends/:id", async (req, { id }) => {
@@ -308,13 +358,13 @@ route("DELETE", "/api/friends/:id", async (req, { id }) => {
   return { ok: true };
 });
 
-/** one player's tanks and frame picture, to visit: only for their friends, and for players they added (to see who added you) */
+/** one player's tanks and frame picture, to visit: only for the players they added (so someone who adds you by name
+ *  sees nothing of yours until you add them back) */
 route("GET", "/api/players/:id", async (req, { id }) => {
   limit(req, "visit", 60, 60_000);
   const me = await auth(req);
   if (!UUID.test(id)) throw new HttpError(404, "No such player");
-  const [link] = await sql`select 1 from friends where (player_id = ${me.id} and friend_id = ${id}) or (player_id = ${id} and friend_id = ${me.id}) limit 1`;
-  if (!link) throw new HttpError(404, "Add them as a friend to see their tanks");
+  if (!(await lets(id, me.id))) throw new HttpError(403, "They haven't added you back yet. Once they do, you can see their tanks and send them pets.");
   const [p]: PlayerRow[] = await sql`select id, name, tanks, photo, tank_count, pet_count, updated_at, last_seen from players where id = ${id}`;
   if (!p) throw new HttpError(404, "No such player");
   return { id: p.id, name: p.name, tanks: p.tanks, photo: p.photo, lastSeen: p.last_seen, updatedAt: p.updated_at, online: Date.now() - new Date(p.last_seen).getTime() < ONLINE_MS };
@@ -396,7 +446,7 @@ route("GET", "/api/offers", async (req) => {
   return { offers: rows.map((o) => offerOut(o, me.id)), addedYou: n };
 });
 
-/** send a gift, offer a pet for sale, or propose a trade for one of their pets (only to players on your friends list).
+/** send a gift, offer a pet for sale, or propose a trade for one of their pets (only to players who added you).
  *  The id is made by the game so a retry can't send twice. */
 route("POST", "/api/offers", async (req) => {
   limit(req, "offer", 20, 60_000);
@@ -422,8 +472,7 @@ route("POST", "/api/offers", async (req) => {
   }
   const [to]: PlayerRow[] = await sql`select id, tanks from players where id = ${b.to}`;
   if (!to) throw new HttpError(404, "No such player");
-  const [friend] = await sql`select 1 from friends where player_id = ${me.id} and friend_id = ${to.id}`;
-  if (!friend) throw new HttpError(403, "Add them as a friend first");
+  if (!(await lets(to.id, me.id))) throw new HttpError(403, "They haven't added you back yet. Once they do, you can send them pets.");
   let wantId: number | null = null, want: Record<string, unknown> | null = null;
   if (kind === "trade") {
     if (!Number.isInteger(b.wantId)) throw new HttpError(400, "Pick a pet to trade for");
@@ -504,6 +553,7 @@ await migrate();
 
 const server = Bun.serve({
   port: PORT,
+  maxRequestBodySize: MAX_BODY_BYTES, // (Bun's default is 128 MB: a few such bodies would run a small instance out of memory)
   async fetch(req) {
     const url = new URL(req.url);
     let path: string;

@@ -1120,7 +1120,7 @@ function tryBreed() {
 function tryHunt() {
   const hunters = fish.filter((f) => f.def.hunts && !f.sick && f.grow >= 1);
   if (!hunters.length) return;
-  const prey = fish.filter((f) => f.def.kind === "snail" && f.def.breeds?.when === "dirty").sort((a, b) => a.grow - b.grow);
+  const prey = fish.filter((f) => f.def.kind === "snail" && f.def.breeds?.when === "dirty" && f !== rig.fish).sort((a, b) => a.grow - b.grow);
   if (!prey.length) return;
   const hunter = hunters[Math.floor(Math.random() * hunters.length)];
   if (hunter.hunger > 85 && Math.random() < 0.6) return; // full up
@@ -1142,6 +1142,7 @@ function tryPredation() {
     if (Math.random() > pr.chance) continue;
     const prey = fish.filter((v) => {
       if (v === hunter || v.dead || (v.def.predator && v.def.kind === "shrimp")) return false; // (crabs and crayfish stay out of each other's way)
+      if (v === rig.fish) return false; // the pet you're swimming as is safe (as from dying and climbing out)
       const d = v.def;
       if (d.kind === "snail") return !!pr.snails;
       if (d.kind === "shrimp") return pr.shrimp === "any" || (pr.shrimp === "small" && (v.grow < 1 || d.size <= 0.3)) || (pr.shrimp === "baby" && v.grow < 1);
@@ -1441,6 +1442,11 @@ function dropFood(x: number, y: number, dragging = false) {
   if (!ray.ray.intersectPlane(dropPlane, _hit)) return;
   if (_hit.y < TANK.sand - 0.5 || _hit.y > TANK.h + 1.5 || Math.abs(_hit.x) > TANK.w / 2 + 0.3) return;
   lastDrop = now;
+  if (food.room(foodType) < 1) {
+    // (the water already holds as much food as it can: a pinch now would vanish but still cost one)
+    hud.toast("There's plenty of food in the water already!");
+    return;
+  }
   state.food[foodType]--;
   sound.plop();
   updateFoodChips();
@@ -2314,7 +2320,8 @@ const cloud = new CloudSync({
     putSave(text);
     location.reload();
   },
-  quiet: () => !visit && !upgrading && !resetting && !rig.inPov && !store.isOpen,
+  // (nor while the tank is a wallpaper or floats in its own window: a reload would end either; it waits until then)
+  quiet: () => !visit && !upgrading && !resetting && !rig.inPov && !store.isOpen && !wallpaper && !tankPip.isOpen,
   ask: askCloud,
   changed: () => panels.refreshSync(),
 });
@@ -2357,15 +2364,38 @@ function visitTank(player: VisitedPlayer, i: number) {
       save(); // your tank as it is now (it kept running under the bubbles)
       visit = { player, tank: i, home: JSON.parse(JSON.stringify(state)) as GameState };
     } else Object.assign(visit, { player, tank: i });
-    // the scene is built from the flat tank fields, as for your own tanks: they now hold a copy of theirs
-    const c = JSON.parse(JSON.stringify(t)) as TankSave;
-    Object.assign(state, { tank: c.tank, fish: c.fish, items: c.items, gear: c.gear, gearPos: c.gearPos, gearV: c.gearV, env: c.env, escaped: [], savedAt: Date.now() });
-    state.look = { ...c.look, owned: state.look.owned };
-    $("app").classList.add("visiting");
-    stage.setPhoto(player.photo); // their picture in the frame (or the fish drawing)
-    rebuildActiveTank();
-    playersUi.showVisit(visit);
+    try {
+      // the scene is built from the flat tank fields, as for your own tanks: they now hold a copy of theirs
+      const c = JSON.parse(JSON.stringify(t)) as TankSave;
+      Object.assign(state, { tank: c.tank, fish: c.fish, items: c.items, gear: c.gear, gearPos: c.gearPos, gearV: c.gearV, env: c.env, escaped: [], savedAt: Date.now() });
+      state.look = { ...c.look, owned: state.look.owned };
+      $("app").classList.add("visiting");
+      stage.setPhoto(player.photo); // their picture in the frame (or the fish drawing)
+      rebuildActiveTank();
+      playersUi.showVisit(visit);
+    } catch (err) {
+      // a tank this game can't show: straight back home rather than a half-built copy of theirs
+      console.error(err);
+      restoreHome();
+      hud.toast(`Couldn't show ${player.name}'s tank`);
+    }
   }).finally(() => (upgrading = false));
+}
+
+/** put your own game back after a visit, exactly as you left it (time away on a visit counts like a pause) */
+function restoreHome() {
+  if (!visit) return;
+  const home = visit.home;
+  const time = state.time; // the room's clock kept going
+  visit = null;
+  for (const k of Object.keys(state)) delete (state as unknown as Record<string, unknown>)[k];
+  Object.assign(state, home, { time, savedAt: Date.now() });
+  $("app").classList.remove("visiting");
+  playersUi.showVisit(null);
+  stage.setPhoto(state.photo); // your own picture back in the frame
+  rebuildActiveTank();
+  setTool("look");
+  mp.kick(500); // offers that arrived during the visit
 }
 
 /** Go home: your own game comes back exactly as you left it (time away on a visit counts like a pause). */
@@ -2374,19 +2404,7 @@ function leaveVisit() {
   if (rig.inPov) return exitPov();
   panels.close();
   upgrading = true;
-  void bubbleWipe(() => {
-    const home = visit!.home;
-    const time = state.time; // the room's clock kept going
-    visit = null;
-    for (const k of Object.keys(state)) delete (state as unknown as Record<string, unknown>)[k];
-    Object.assign(state, home, { time, savedAt: Date.now() });
-    $("app").classList.remove("visiting");
-    playersUi.showVisit(null);
-    stage.setPhoto(state.photo); // your own picture back in the frame
-    rebuildActiveTank();
-    setTool("look");
-    mp.kick(500); // offers that arrived during the visit
-  }).finally(() => (upgrading = false));
+  void bubbleWipe(restoreHome).finally(() => (upgrading = false));
 }
 
 const playersUi = new PlayersUi(mp, panels, {
@@ -2790,18 +2808,29 @@ function frame() {
   if (live) updateEscaped(dt);
   // auto feeder: every N in-game hours (set in Tank → Equipment) it drops food from your stock. It waits for morning
   // rather than feeding a sleeping tank. Lv 1 picks the food, Lv 2 the number of pinches, and the Lv 3 sensor also
-  // dispenses at once when a fish begs (then rests a while so the food can be eaten).
+  // dispenses at once when a fish begs (then rests a while so the food can be eaten). On auto it drops a pinch for
+  // every 3 fish that will eat it now (hungry enough to go for food, and not a pellet eater by a flake feeder).
   feederCool -= dt;
   feederSensorCool -= dt;
   const fdp = items.feederPos();
   if (live && fdp && env.feederActive()) {
-    const alive = fish.some((f) => f.def.kind === "fish" && !f.dead);
-    const timed = feederCool <= 0 && !world.night && alive;
-    const sensed = feederSensorCool <= 0 && env.feederSensorActive() && fish.some((f) => f.begging && !f.dead);
+    const type = env.feederFood;
+    let eaters = 0, hungry = 0, begging = false;
+    for (const f of fish) {
+      if (f.def.kind !== "fish" || f.dead || (f.def.diet && f.def.diet !== type)) continue;
+      eaters++;
+      if (f.hunger < 80) hungry++; // (the hunger below which a fish swims over to food)
+      if (f.begging) begging = true;
+    }
+    const timed = feederCool <= 0 && !world.night && eaters > 0;
+    // (a fish begging for food the feeder doesn't hold, like an axolotl by a flake feeder, can't be helped by it)
+    const sensed = feederSensorCool <= 0 && env.feederSensorActive() && begging;
     if (timed || sensed) {
-      const type = env.feederFood;
-      const n = Math.min(env.feederPinches(fish.filter((f) => f.def.kind === "fish" && !f.dead).length), state.food[type]);
-      if (n > 0) {
+      const want = env.feederPinches(hungry);
+      const n = Math.min(want, state.food[type], food.room(type));
+      if (want === 0) {
+        feederCool = env.feederHours * GAME_HOUR; // on auto with nobody hungry: skip this feeding (it would only rot)
+      } else if (n > 0) {
         state.food[type] -= n;
         updateFoodChips();
         for (let i = 0; i < n; i++) {
@@ -2816,7 +2845,8 @@ function frame() {
       } else {
         feederCool = 30;
         feederSensorCool = 30;
-        if (!feederWarned) { feederWarned = true; hud.toast(`The auto feeder is out of ${type === "flake" ? "flakes" : "treats"}! Buy more in Supplies → Food & Care`, "shop"); }
+        // (or the water already holds all the food it can: then it just tries again in a moment)
+        if (state.food[type] <= 0 && !feederWarned) { feederWarned = true; hud.toast(`The auto feeder is out of ${type === "flake" ? "flakes" : "treats"}! Buy more in Supplies → Food & Care`, "shop"); }
       }
     }
   }

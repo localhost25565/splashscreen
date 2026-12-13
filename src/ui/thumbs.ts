@@ -88,6 +88,15 @@ export function itemThumb(renderer: WebGLRenderer, id: string) {
   if (!url) {
     const c = catalogById(id);
     let obj: Object3D;
+    // what this picture made for itself is freed once it's taken (the shared model geometry and materials are kept)
+    let free = () => {};
+    const freeAll = () =>
+      obj.traverse((o) => {
+        const m = o as Mesh;
+        if (!m.isMesh) return;
+        m.geometry.dispose();
+        (m.material as MeshStandardMaterial).dispose();
+      });
     if (c.kind === "food") {
       obj = new Group();
       const isFlake = id === "flakes";
@@ -105,6 +114,7 @@ export function itemThumb(renderer: WebGLRenderer, id: string) {
         p.rotation.set(i, i * 2, 0);
         obj.add(p);
       }
+      free = freeAll;
     } else if (c.kind === "care") {
       // a little medicine bottle (green with a cross), or a blue water-conditioner bottle (with a drop)
       const cond = c.care?.type === "conditioner";
@@ -126,11 +136,15 @@ export function itemThumb(renderer: WebGLRenderer, id: string) {
         drop.scale.set(1, 1.3, 0.3);
         obj.add(bottle, neck, cap, label, drop);
       } else obj.add(bottle, neck, cap, label, crossH, crossV);
-    } else {
+      free = freeAll;
+    } else if (id === "bubbler") {
       // the bubbler's air line runs the full tank height, which shrinks the stone to a speck: show a short one
-      obj = id === "bubbler" ? new Mesh(bubbler(0.75), decorMat) : meshFor(id);
-    }
+      const geo = bubbler(0.75);
+      obj = new Mesh(geo, decorMat);
+      free = () => geo.dispose();
+    } else obj = meshFor(id); // (shared geometry and material: nothing to free)
     url = snap(renderer, obj, c.kind === "gear", 1, id.startsWith("tank") ? WATER_BG : KIND_BG[c.kind]);
+    free();
     remember(key, url);
   }
   return url;

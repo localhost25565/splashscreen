@@ -57,7 +57,7 @@ The **Pet Store is open from 8 AM to 8 PM** in-game. Outside those hours the Sho
    water still hurts a medicated fish.
 3. **Very weak.** If health stays at zero for 90 seconds you get a warning.
 4. **Death.** If health stays at zero for 240 seconds (4 minutes), the fish dies. It turns grey, flips belly-up and drifts to the
-   surface. The fish you're swimming as can't die. A snail instead leaves its
+   surface. The fish you're swimming as can't die, and no predator catches it. A snail instead leaves its
    [empty shell](pets.md#shrimp--snails) on the gravel to scrub up, and a shrimp simply vanishes (see below).
 5. **Goodbye.** Tap the dead fish (in look mode) to remove it. Dead fish are saved with the tank.
 6. **Neglect has a price.** A dead fish makes the cleanliness drain much faster (algae blooms) and, after about

@@ -13,6 +13,10 @@
 //              offer's pet comes back
 //   got:<id>   recipient, once accepted: the pet arrives (for a trade, the pet they asked for leaves; for a sale,
 //              the price is paid)
+//   paid:<id>  recipient of a sale: the price left your money when you tapped Buy (with cost:<id>:<cents>, what to
+//              give back if the sale doesn't go through)
+//   gone:<id>  sender: the offered pet had already left this save another way (it died, moved on, or this copy of
+//              the game never had it), so nothing waits at the post office and nothing comes back
 // After applying a step the game "settles" the offer so the server stops reporting it.
 import { api, ApiError, API_BASE } from "./api";
 import { cleanFish, visitTank, MP_DONE_MAX, type FishSave, type TankSave } from "../save";
@@ -52,6 +56,9 @@ export interface PlayerInfo {
   pets: number;
   lastSeen: string;
   online: boolean;
+  /** (on your friends list) whether they added you back: only then can you see their tanks and send them pets.
+   *  Left out by servers from before this rule. */
+  addedYou?: boolean;
 }
 export interface VisitedPlayer {
   id: string;
@@ -147,6 +154,10 @@ export class Multiplayer {
   /** a name that couldn't be registered later on (taken meanwhile): the Players sheet asks for another */
   nameIssue: string | null = null;
   offers: Offer[] = [];
+  /** sales being bought: offer id → the moment (see `clock`) their accept request ended, Infinity while on its way */
+  private accepting = new Map<string, number>();
+  /** counts up for each accept that ends and each list of offers asked for, to tell which came first */
+  private clock = 0;
   /** players who added you as a friend that you haven't added back (from the last check-in) */
   addedYou = 0;
   /** the cloud save (net/cloud.ts), checked at every check-in; set by main.ts */
@@ -438,11 +449,13 @@ export class Multiplayer {
     const token = this.profile.token;
     const get = (all: boolean) => this.call(() => api<{ offers: Offer[]; addedYou?: number }>("GET", "/offers?sales=1" + (all ? "&all=1" : ""), { token }));
     const replay = all || !!this.cloud?.replayWanted;
+    const asked = ++this.clock;
     let r = await get(replay);
     if (!replay && this.seemsLost(r.offers)) r = await get(true);
     this.offers = r.offers;
     this.addedYou = r.addedYou ?? 0;
     this.rescueLost();
+    this.refundUnaccepted(asked);
     if ((await this.applyAll()) && replay) this.cloud?.replayDone();
     this.onChange();
   }
@@ -479,14 +492,47 @@ export class Multiplayer {
     }
   }
 
-  /** give back a sale's price paid for an accept that didn't go through */
-  private unpay(id: string, price: number) {
+  /** give back a sale's price paid for an accept that didn't go through (the price as noted when it was paid, else
+   *  `price`); false if there was nothing to give back */
+  private unpay(id: string, price?: number) {
     const d = this.host.done();
     const k = d.indexOf("paid:" + id);
-    if (k < 0) return;
+    if (k < 0) return false;
+    const noted = d.find((x) => x.startsWith(`cost:${id}:`));
+    const cents = noted ? Number(noted.slice(`cost:${id}:`.length)) : price;
+    if (!Number.isFinite(cents) || !cents || cents < 0) return false; // (unknown price: kept, as it may still go through)
     d.splice(k, 1);
-    this.host.pay(price);
+    this.unmark(`cost:${id}:`);
+    this.host.pay(cents!);
     this.host.save();
+    return true;
+  }
+
+  /**
+   * A sale paid for when Buy was tapped whose accept didn't go through: the money comes back. When the accept got no
+   * answer (offline, timed out) it may still have gone through, so this is decided from a list of offers asked for
+   * after that attempt ended: the offer isn't accepted there (it is still waiting, or was withdrawn, declined or
+   * expired, which takes it off your list). An accepted one keeps the payment for the pet's arrival (`got:`).
+   */
+  private refundUnaccepted(asked: number) {
+    for (const k of this.host.done().filter((x) => x.startsWith("paid:"))) {
+      const id = k.slice(5);
+      if (this.has("got:" + id)) continue;
+      const ended = this.accepting.get(id);
+      if (ended !== undefined && asked < ended) continue; // still on its way, or this list was asked for before it ended
+      const o = this.offers.find((x) => x.id === id);
+      if (o?.status === "accepted") continue;
+      const price = o?.kind === "sale" ? Math.max(0, Math.round(o.price ?? 0)) : undefined;
+      const cost = this.host.done().find((x) => x.startsWith(`cost:${id}:`));
+      const cents = cost ? Number(cost.slice(`cost:${id}:`.length)) : price;
+      if (!this.unpay(id, price)) continue;
+      this.host.toast(`Buying ${o ? o.pet.name : "that pet"} didn't go through, so your $${money(cents ?? 0)} came back.`, "money");
+    }
+  }
+
+  private unmark(prefix: string) {
+    const d = this.host.done();
+    for (let i = d.length - 1; i >= 0; i--) if (d[i].startsWith(prefix)) d.splice(i, 1);
   }
 
   private has(k: string) {
@@ -510,13 +556,24 @@ export class Multiplayer {
     for (const o of this.offers) {
       if (o.mine === "from") {
         if (!this.has("sent:" + o.id)) {
-          const pet = this.host.takePet(o.pet) ?? cleanFish(o.pet);
+          const pet = this.host.takePet(o.pet);
+          // (not in this save any more: it died, moved on, or this copy of the game never had it. Nothing waits at the
+          // post office for it then, and a declined offer must not bring it back to life)
           if (pet) this.host.outbox().push({ id: o.id, pet, at: Date.now() });
+          else this.mark("gone:" + o.id);
           this.mark("sent:" + o.id);
           changed = true;
         }
         if (o.status === "pending") continue;
         if (!this.has("done:" + o.id)) {
+          const gone = this.has("gone:" + o.id);
+          if (gone && o.status !== "accepted") {
+            // the offer came back, but its pet had already left this save: nothing to bring home
+            this.mark("done:" + o.id);
+            settle.push(o.id);
+            changed = true;
+            continue;
+          }
           const back = o.status === "accepted" ? (o.kind === "trade" ? cleanFish(o.wantPet) : null) : cleanFish(o.pet);
           const price = o.kind === "sale" ? Math.max(0, Math.round(o.price ?? 0)) : 0;
           if (o.status !== "accepted" || o.kind === "trade") {
@@ -557,6 +614,7 @@ export class Multiplayer {
             o.kind === "trade" ? "swap" : o.kind === "sale" ? "money" : "gift",
           );
           this.mark("got:" + o.id);
+          this.unmark(`cost:${o.id}:`);
           changed = true;
         }
         settle.push(o.id);
@@ -620,20 +678,29 @@ export class Multiplayer {
     if (price && !this.has("paid:" + o.id)) {
       this.host.pay(-price);
       this.mark("paid:" + o.id);
+      this.mark(`cost:${o.id}:${price}`);
       this.host.save();
     }
+    this.accepting.set(o.id, Infinity);
+    let r: { offer: Offer };
     try {
-      const r = await api<{ offer: Offer }>("POST", `/offers/${o.id}/accept`, { body: pet ? { pet, sales: true } : { sales: true }, token: this.profile.token });
-      this.replace(r.offer);
-      await this.applyAll();
-      this.onChange();
-      return null;
+      r = await api<{ offer: Offer }>("POST", `/offers/${o.id}/accept`, { body: pet ? { pet, sales: true } : { sales: true }, token: this.profile.token });
     } catch (e) {
-      if (price && !this.has("got:" + o.id)) this.unpay(o.id, price);
+      this.accepting.set(o.id, ++this.clock);
+      // The server said no: the money comes back now. No answer, or a server error: it may still have gone through,
+      // so that waits for the next list of offers (refundUnaccepted), and the pet's arrival can't charge twice.
+      const unsure = !(e instanceof ApiError) || e.status === 0 || e.status >= 500;
+      if (price && !unsure && !this.has("got:" + o.id)) this.unpay(o.id, price);
       this.failed(e);
       if (e instanceof ApiError && e.status === 409) void this.refreshOffers().catch(() => {});
+      if (price && unsure) return `Can't reach the server right now. If the sale went through, ${o.pet.name} arrives soon; if not, your $${money(price)} comes back.`;
       return e instanceof ApiError ? e.message : "Something went wrong";
     }
+    this.accepting.set(o.id, ++this.clock);
+    this.replace(r.offer);
+    await this.applyAll();
+    this.onChange();
+    return null;
   }
 
   async decline(o: Offer): Promise<string | null> {

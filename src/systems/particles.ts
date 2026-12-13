@@ -68,6 +68,13 @@ export class FoodSystem {
     }
   }
 
+  /** how many more whole pinches of this food the water has room for (pieces past the pool's size would be lost, so
+   *  a pinch that doesn't fit is neither dropped nor taken from the stock) */
+  room(type: FoodType) {
+    const pool = type === "flake" ? this.flakes : this.pellets;
+    return Math.floor((pool.max - pool.n) / (type === "flake" ? 4 : 1));
+  }
+
   drop(type: FoodType, x: number, z: number) {
     const pool = type === "flake" ? this.flakes : this.pellets;
     const pieces = type === "flake" ? 4 : 1;

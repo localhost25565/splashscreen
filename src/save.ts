@@ -94,7 +94,7 @@ export interface GameState {
     feederOn?: boolean;
     /** auto feeder food (Lv 1+; older saves: flake) */
     feederFood?: "flake" | "pellet";
-    /** pinches per feeding, 1..8, or 0/unset = auto by fish count (Lv 2+) */
+    /** pinches per feeding, 1..10, or 0/unset = auto: enough for the fish that are hungry (Lv 2+) */
     feederAmount?: number;
     /** hunger sensor switch (Lv 3; default on) */
     feederSensor?: boolean;
@@ -365,13 +365,23 @@ function cleanItem(it: unknown): ItemSave | null {
 
 const list = <T>(v: unknown, f: (x: unknown) => T | null, max: number): T[] => (Array.isArray(v) ? v.slice(0, max).map(f).filter((x): x is T => x !== null) : []);
 
+/** settings that pick one of a few levels: whole numbers in range (the game looks some of them up by index, so 1.5
+ *  or 7 from an edited save or a stranger's tank would crash it) */
+export const ENV_STEPS: Record<string, readonly [min: number, max: number]> = {
+  lightLevel: [0, 2],
+  lightMoonLevel: [0, 2],
+  feederAmount: [0, 10],
+  feederHours: [1, 8],
+};
+
 function cleanEnv(e: unknown): GameState["env"] | undefined {
   if (!isObj(e)) return undefined;
   const out: Record<string, unknown> = {};
   for (const k of Object.keys(e)) {
     const v = e[k];
     if (typeof v === "number") {
-      if (Number.isFinite(v)) out[k] = v;
+      const r = Object.prototype.hasOwnProperty.call(ENV_STEPS, k) ? ENV_STEPS[k] : null;
+      if (Number.isFinite(v)) out[k] = r ? Math.min(r[1], Math.max(r[0], Math.round(v))) : v;
     } else if (typeof v === "boolean") out[k] = v;
     else if (k === "feederFood") out[k] = v === "pellet" ? "pellet" : "flake";
     else if (k === "lightSchedule") out[k] = v === "night" ? "night" : "day";

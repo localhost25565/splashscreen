@@ -280,13 +280,17 @@ export function bubbleReveal(): Promise<void> {
   return new Promise((res) => w.reveal(res));
 }
 
-/** cover, change the scene, hold a beat, then reveal. Re-entrant calls are ignored. */
+/** cover, change the scene, hold a beat, then reveal. Re-entrant calls are ignored. If `swap` throws, the bubbles still
+ *  pop (and the error is passed on): a cover left up would hide the game and ignore every later wipe. */
 export async function bubbleWipe(swap: () => void, hold = 260) {
   if (current) return;
   await bubbleCover();
-  swap();
-  await new Promise((r) => setTimeout(r, hold));
-  await bubbleReveal();
+  try {
+    swap();
+    await new Promise((r) => setTimeout(r, hold));
+  } finally {
+    await bubbleReveal();
+  }
 }
 
 /** the first load: the page starts under a screen of bubbles (bubbleBoot.ts); once the game has drawn, they pop away */

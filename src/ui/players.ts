@@ -232,7 +232,7 @@ export class PlayersUi {
       page.appendChild(el("p", "mp-note", this.mp.pendingName ? "Signing you in… friends show up here once you're connected." : "Pick a player name to add friends. Your friends add you with it too."));
       return;
     }
-    page.appendChild(el("p", "mp-note", "Tell your friends your player name so they can add you."));
+    page.appendChild(el("p", "mp-note", "Tell your friends your player name so they can add you. Only players you add can see your tanks and send you pets."));
 
     // ---- add a friend by their player name
     const form = el("form", "mp-add");
@@ -316,7 +316,8 @@ export class PlayersUi {
     b.innerHTML = `<span class="mp-avatar"></span><span class="mp-row-main"><b></b><small></small></span><span class="mp-seen"></span>`;
     b.querySelector(".mp-avatar")!.textContent = p.name.slice(0, 1).toUpperCase();
     b.querySelector("b")!.textContent = p.name;
-    b.querySelector("small")!.textContent = `${p.tanks} ${p.tanks === 1 ? "tank" : "tanks"} · ${p.pets} ${p.pets === 1 ? "pet" : "pets"}`;
+    b.querySelector("small")!.textContent =
+      p.addedYou === false ? "Hasn't added you back yet" : `${p.tanks} ${p.tanks === 1 ? "tank" : "tanks"} · ${p.pets} ${p.pets === 1 ? "pet" : "pets"}`;
     const seen = b.querySelector<HTMLElement>(".mp-seen")!;
     seen.textContent = seenText(p.lastSeen, p.online);
     seen.classList.toggle("on", p.online);
@@ -344,7 +345,12 @@ export class PlayersUi {
     this.render();
     try {
       const p = await this.mp.addFriend(name);
-      this.addMsg = { text: `${p.name} is your friend now! Tap them to see their tanks.`, bad: false };
+      this.addMsg = {
+        text: p.addedYou === false
+          ? `Added ${p.name}! Once they add you back, you can see each other's tanks and send each other pets.`
+          : `${p.name} is your friend now! Tap them to see their tanks.`,
+        bad: false,
+      };
       this.addValue = "";
       this.friends = [p, ...(this.friends ?? []).filter((f) => f.id !== p.id)];
       this.addedYou = this.addedYou.filter((f) => f.id !== p.id);
@@ -450,7 +456,12 @@ export class PlayersUi {
     });
     body.appendChild(back);
     const p = this.player;
-    if (!p) return void body.appendChild(el("p", "mp-note" + (this.playerError ? " warn" : ""), this.playerError ?? "Loading their tanks…"));
+    if (!p) {
+      body.appendChild(el("p", "mp-note" + (this.playerError ? " warn" : ""), this.playerError ?? "Loading their tanks…"));
+      // (e.g. a friend who hasn't added you back: you can still remove them)
+      if (this.playerError && this.view.kind === "player") this.friendButton(body, this.view);
+      return;
+    }
     const seen = el("p", "mp-note", seenText(p.lastSeen, p.online));
     body.appendChild(seen);
     if (!p.tanks.length) {

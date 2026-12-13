@@ -115,10 +115,13 @@ self.addEventListener("fetch", (e) => {
   const req = e.request;
   if (req.method !== "GET" || new URL(req.url).origin !== location.origin) return;
   if (req.mode === "navigate") {
-    // page: try the network first so updates arrive, fall back to the cached copy offline
+    // page: try the network first so updates arrive, fall back to the cached copy offline (or when the host has an
+    // outage). The page fetched here is never stored: each build's cache keeps the page it was installed with, which
+    // matches the scripts in that cache. (Storing every answer once let a newer build's page, whose scripts this cache
+    // doesn't have, or a host's 404 page take the place of the offline copy.)
     e.respondWith(
       fetch(req)
-        .then((res) => { const copy = res.clone(); caches.open(CACHE).then((c) => c.put("./", copy)); return res; })
+        .then((res) => (res.status >= 500 ? caches.match("./").then((hit) => hit || res) : res))
         .catch(() => caches.match("./")),
     );
     return;

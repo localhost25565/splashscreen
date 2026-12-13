@@ -20,9 +20,10 @@ multiplayer server can be reached, you can also add friends, look at their tanks
   - **Offers**: the gifts, sales and trades for you, and the ones you sent that are still waiting. The sheet opens on
     this tab when an offer is waiting.
 - **Friends are one-way**, like following: adding someone puts them on your list and shows you on their "Added you"
-  list until they add you back. There is no list of everyone: you can only see the tanks of your friends and of
-  players who added you, and only send offers to your friends. **Remove from
-  friends** is at the bottom of a friend's page.
+  list until they add you back. Adding someone is also how you let them in: only players you added can see your
+  tanks and frame picture and send you offers. So you can see the tanks of the players who added you, and a friend
+  who hasn't added you back shows "Hasn't added you back yet" until they do. There is no list of everyone, and a
+  stranger who adds you by name sees nothing of yours. **Remove from friends** is at the bottom of a friend's page.
 - **Hiding a tank.** In My Tanks, each tank has a **Friends can see it** / **Hidden from friends** switch. A hidden
   tank is never uploaded (the server drops its copy at the next upload, which happens straight away), so friends
   can't see or visit it, ask for its pets in a trade, or count its pets. Gifts you accept can still land in it.
@@ -71,7 +72,9 @@ Your whole saved game can live on the server too, so a phone and a laptop signed
   it was made from, and the server refuses it (409) if another device uploaded since: one device never silently
   overwrites another. When the cloud copy is newer than the one this device last synced:
   - if this device has nothing of its own since then (you didn't do anything here, and it didn't start from a game it
-    played offline), it **loads the newer game** (the page reloads onto it and says "Picked up your game from …");
+    played offline), it **loads the newer game** (the page reloads onto it and says "Picked up your game from …").
+    Not while the tank is a wallpaper or floats in its own window, which a reload would end: then it waits until
+    you leave that mode;
   - otherwise **it asks**: "Which game do you want?", with each game's money, pets, tanks and when it was played.
     **Use this device** uploads this game over the other one; **Use the other device** loads that one here. Either
     way the one you pick becomes your game everywhere; the other device follows at its next check. **Decide later**
@@ -112,9 +115,13 @@ Your whole saved game can live on the server too, so a phone and a laptop signed
 - **Moving pets safely.** The save is the truth for your pets, so moving one is done in steps that each game applies
   to its own save exactly once. The steps are keyed by the offer's id and remembered in the save (`mpDone`):
   `sent:<id>` (your offered pet leaves), `done:<id>` (a traded pet or a sale's money arrives, or a declined /
-  withdrawn / expired pet comes back), `paid:<id>` (you tapped Buy: the price left your money) and `got:<id>` (an
-  accepted pet arrives; for a trade the pet they asked for leaves, for a sale the price is paid unless `paid` already
-  did). Then the game
+  withdrawn / expired pet comes back), `paid:<id>` (you tapped Buy: the price left your money, with
+  `cost:<id>:<cents>` noting it) and `got:<id>` (an accepted pet arrives; for a trade the pet they asked for leaves,
+  for a sale the price is paid unless `paid` already did). If Buy gets a clear "no" the money comes back at once; if
+  it gets no answer at all, the sale may still have gone through, so the money comes back only once a list of offers
+  fetched after that shows it wasn't accepted. `gone:<id>` marks an offered pet that had already left the save some
+  other way (it died, or this copy of the game never had it): nothing waits at the post office for it, and a declined
+  offer doesn't bring it back. Then the game
   **settles** the offer so the server stops reporting it. A reply that gets lost or a reload in between can't
   duplicate or lose a pet: the step is simply applied at the next check-in. Offer ids are made by the game, so a
   retried send can't send twice. Pets waiting at the post office are also copied into the save (`mpOut`): if the
@@ -135,15 +142,15 @@ All JSON. Calls marked 🔑 need `Authorization: Bearer <token>`.
 | POST | `/api/register` | `{ name }` → `{ id, name, token }` (409 if the name is taken) |
 | GET / PUT 🔑 | `/api/me` | who you are / `{ name }` to rename |
 | PUT 🔑 | `/api/me/tanks` | `{ tanks: TankSave[] }`, up to 10 tanks and 600 kB |
-| GET 🔑 | `/api/friends` | `{ friends, addedYou }`: your friends, and players who added you that you haven't added back |
-| POST 🔑 | `/api/friends` | `{ name }` → the friend (404 if nobody has that name) |
+| GET 🔑 | `/api/friends` | `{ friends, addedYou }`: your friends (each with `addedYou`: whether they added you back), and players who added you that you haven't added back |
+| POST 🔑 | `/api/friends` | `{ name }` → the friend, with `addedYou` (404 if nobody has that name) |
 | DELETE 🔑 | `/api/friends/:id` | remove a friend |
-| GET 🔑 | `/api/players/:id` | one player's tanks (only for their friends and players they added) |
+| GET 🔑 | `/api/players/:id` | one player's tanks and picture (only for players they added; 403 otherwise) |
 | GET 🔑 | `/api/offers?sales=1` | your open offers and finished ones your game hasn't settled, plus `addedYou` (how many added you). Without `sales=1` (a game from before sales) sales sent to you are left out. `&all=1` also lists your finished offers of the last 30 days, settled or not (up to 200; each says `settled` for your side), for a cloud-save catch-up |
 | GET 🔑 | `/api/save?have=<rev>` | your cloud save: `{ rev, updatedAt, device, deviceLabel, data }`, without `data` when your game already has that `rev`; `{ rev: 0 }` when there is none. Only your own token reads it (120 a minute) |
 | PUT 🔑 | `/api/save` | `{ base, data, device, label }`: the whole save (up to 1 MB) made from revision `base` (0 = none yet) → `{ rev, updatedAt, … }`. 409 with the newer revision's details if the cloud moved on since `base` (30 a minute) |
 | POST | `/api/transfer` · `/api/transfer/claim` | park a save and player under a one-time 8-letter code (15 minutes) · fetch it once |
-| POST 🔑 | `/api/offers` | `{ id, to, kind: "gift" \| "sale" \| "trade", pet, wantId?, price? }` (`to` must be on your friends list; `price` in cents) |
+| POST 🔑 | `/api/offers` | `{ id, to, kind: "gift" \| "sale" \| "trade", pet, wantId?, price? }` (`to` must have added you; `price` in cents) |
 | POST 🔑 | `/api/offers/:id/accept` | recipient, `{ sales: true }`; a trade also sends `pet`, the pet they asked for |
 | POST 🔑 | `/api/offers/:id/decline` · `/cancel` · `/settle` | recipient says no · sender takes it back · your game applied the outcome |
 
@@ -162,6 +169,11 @@ it has no npm packages and its Docker image holds just `server/`.
    and no Friends button.
 3. Optionally set `ALLOWED_ORIGINS` on the Render service to your Netlify address (e.g. `https://your-site.netlify.app`;
    comma-separated for several) instead of `*`, so only your game's pages can call the API from a browser.
+4. `CLIENT_IP_HEADER` (set in `render.yaml` to `cf-connecting-ip,true-client-ip`) tells the server which headers
+   carry the caller's address for its rate limits. Render sits behind Cloudflare, which writes those headers itself.
+   Don't use the first entry of `X-Forwarded-For`: callers can put anything there. Leave it unset when the server
+   faces the internet directly, and it uses the connection's own address. A service created before this setting
+   existed picks it up at the next Blueprint sync (or add it under Environment).
 
 GitHub Pages needs nothing either: `.github/workflows/deploy.yml` builds with the same address (a repository variable
 `MP_SERVER_URL` replaces it). Both copies of the game share one server, so players on Netlify and on GitHub Pages
@@ -184,5 +196,7 @@ DATABASE_URL=postgres://postgres:splash@localhost:5432/postgres bun run server  
 ```
 
 The dev server (`bun run dev`) has no API of its own: open it with `?server=http://localhost:8787` once (it's
-remembered on that device; `?server=` alone forgets it). The same works for pointing any copy of the game at
-another server.
+remembered on that device; `?server=` alone forgets it). The dev server takes any address this way. A production
+build (Netlify, GitHub Pages) only takes a server on the same computer (`localhost`, `127.x.x.x`, `[::1]`), because
+the game sends its server the player's sign-in token and saved game: a link with `?server=` pointing anywhere else
+would hand both to that site. Point a production build at another server with `MP_SERVER_URL` at build time.

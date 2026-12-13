@@ -15,6 +15,10 @@ export interface EnvInputs {
   surfaceCover?: number;
 }
 
+/** a level setting as a whole number in lo..hi (`def` when unset or not a number): some are used as array indexes */
+const step = (v: number | undefined, def: number, lo: number, hi: number) =>
+  typeof v === "number" && Number.isFinite(v) ? Math.min(hi, Math.max(lo, Math.round(v))) : def;
+
 /** how much a mat of floating plants shades the tank (0 clear ... 0.6 thick): a raft or so is fine, more starts to block the light */
 export const matShade = (cover: number) => Math.min(0.6, Math.max(0, cover - 1) * 0.2);
 
@@ -68,14 +72,14 @@ export class Environment {
   get feederFood(): "flake" | "pellet" {
     return this.e.feederFood === "pellet" ? "pellet" : "flake";
   }
-  /** pinches per feeding: 0 = auto (scales with the number of fish; always before Lv 2), else 1..8 */
+  /** pinches per feeding the Lv 2 control asks for: 0 = auto (always before Lv 2), else 1..10 */
   get feederAmount() {
-    const a = this.e.feederAmount;
-    return this.feederTier >= 2 && a ? Math.min(8, Math.max(1, Math.round(a))) : 0;
+    return this.feederTier >= 2 ? step(this.e.feederAmount, 0, 0, 10) : 0;
   }
-  /** pinches one feeding drops for `fish` fish */
-  feederPinches(fish: number) {
-    return this.feederAmount || Math.min(10, Math.max(1, Math.ceil(fish / 3)));
+  /** pinches one feeding drops when `hungry` fish will eat its food: the chosen amount, or on auto a pinch for every
+   *  3 of them (up to 10) and none while nobody is hungry, so a quick timer or a full tank doesn't overfeed */
+  feederPinches(hungry: number) {
+    return this.feederAmount || Math.min(10, Math.ceil(Math.max(0, hungry) / 3));
   }
   /** Lv 3 hunger sensor is built and switched on */
   feederSensorActive() {
@@ -83,7 +87,7 @@ export class Environment {
   }
   /** how often the auto feeder drops food, in in-game hours */
   get feederHours() {
-    return Math.min(8, Math.max(1, this.e.feederHours ?? 4));
+    return step(this.e.feederHours, 4, 1, 8);
   }
   /** 0 = no light bought, else the light's level 1..3 */
   get lightTier() {
@@ -91,7 +95,7 @@ export class Environment {
   }
   /** brightness choice 0..2 (Low / Medium / High) */
   get lightLevel() {
-    return Math.min(2, Math.max(0, this.e.lightLevel ?? 1));
+    return step(this.e.lightLevel, 1, 0, 2);
   }
   get lightPower() {
     return LIGHT_LEVELS[this.lightLevel].power;
@@ -121,7 +125,7 @@ export class Environment {
   }
   /** how bright moonlight glows, as a share of the lamp (Faint / Soft / Bright) */
   get moonPower() {
-    return MOON_LEVELS[Math.min(2, Math.max(0, this.e.lightMoonLevel ?? 1))].power;
+    return MOON_LEVELS[step(this.e.lightMoonLevel, 1, 0, 2)].power;
   }
   /** 0..1: how far auto mode has the light on right now; it fades over dusk and dawn */
   autoK(t: number) {

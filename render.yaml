@@ -18,6 +18,10 @@ services:
       # https://your-site.netlify.app ("*" = any site; the API uses bearer tokens, not cookies)
       - key: ALLOWED_ORIGINS
         value: "*"
+      # where the caller's address comes from, for rate limits. Render sits behind Cloudflare, which writes these
+      # headers itself (a caller can't fake them, unlike the first entry of X-Forwarded-For). See server/index.ts.
+      - key: CLIENT_IP_HEADER
+        value: cf-connecting-ip,true-client-ip
 
 databases:
   - name: splashscreen-db

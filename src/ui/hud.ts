@@ -151,6 +151,8 @@ export class Hud {
     // the same message again within 3 s is spam (held key, mashed button): ignore it
     const now = performance.now();
     if (now - (this.toastAt.get(msg) ?? -1e9) < 3000) return;
+    // (only recent messages matter for skipping repeats: forget the rest, so a long session doesn't keep every one)
+    if (this.toastAt.size > 50) for (const [m, t] of this.toastAt) if (now - t >= 3000) this.toastAt.delete(m);
     this.toastAt.set(msg, now);
     sound.notify();
     const n = document.createElement("div");

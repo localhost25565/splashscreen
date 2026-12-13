@@ -1,22 +1,35 @@
 // HTTP calls to the multiplayer server (server/index.ts).
 //
 // Where the server is:
-//  1. `?server=https://…` on the game's URL (remembered on this device; `?server=` alone forgets it), for testing,
+//  1. `?server=https://…` on the game's URL (remembered on this device; `?server=` alone forgets it), for testing.
+//     A production build only takes a server on this computer (localhost): the game sends the server its player's
+//     sign-in token and whole saved game, so a link that pointed it at any other site would hand both over.
 //  2. else the MP_SERVER_URL given to the production build (scripts/build.ts; set it in Netlify's build settings).
 // With neither, or when the server doesn't answer, multiplayer stays hidden and the game plays offline as before.
 
 declare const __MP_SERVER__: string | undefined;
 const SERVER_KEY = "splashscreen.server";
+const SERVER_URL = /^https?:\/\/[^\s"'<>]+$/;
+/** a test server on this computer: the only kind a production build lets `?server=` choose */
+const LOCAL_SERVER = /^https?:\/\/(localhost|127(\.\d{1,3}){3}|\[::1\])(:\d{1,5})?(\/[^\s"'<>]*)?$/i;
+
+/** may `?server=` point the game here? (any address in a development build) */
+export function allowedServer(url: string): boolean {
+  if (!SERVER_URL.test(url)) return false;
+  return process.env.NODE_ENV !== "production" || LOCAL_SERVER.test(url);
+}
 
 function resolveBase(): string {
   try {
     const q = new URLSearchParams(location.search).get("server");
     if (q !== null) {
-      if (/^https?:\/\/[^\s"'<>]+$/.test(q)) localStorage.setItem(SERVER_KEY, q);
+      if (allowedServer(q)) localStorage.setItem(SERVER_KEY, q);
       else localStorage.removeItem(SERVER_KEY);
     }
     const saved = localStorage.getItem(SERVER_KEY);
-    if (saved) return saved.replace(/\/+$/, "");
+    // (a server remembered from before this rule, or written by hand, is forgotten unless it's still allowed)
+    if (saved && !allowedServer(saved)) localStorage.removeItem(SERVER_KEY);
+    else if (saved) return saved.replace(/\/+$/, "");
   } catch {
     /* private mode */
   }
