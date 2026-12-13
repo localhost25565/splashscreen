@@ -221,8 +221,8 @@ export class Panels {
   refreshSync() {
     this.syncShow?.();
   }
-  /** pet cards whose details are expanded on the Tank → Pets tab */
-  private openPets = new Set<number>();
+  /** the pet whose profile page shows on the Tank sheet (in place of its tabs), or null for the tabs */
+  private profilePet: number | null = null;
   /** the HUD's gauge grid: lives on the Water tab, detached while another tab shows */
   private gaugesEl = $("gauges");
   constructor(private host: PanelHost) {
@@ -232,6 +232,7 @@ export class Panels {
     for (const id of SHEETS) this.pullable($(id), id);
     this.shopTabs = new SwipeTabs($("shopTabs"), $("shopGrid"), TABS.map(([, l, ic]) => [l, ic]), () => this.renderShop());
     this.tankTabs = new SwipeTabs($("tankTabs"), $("tankBody"), TANK_TABS, () => this.renderTank());
+    this.tankTabs.enabled = () => this.profilePet === null; // a pet's profile page doesn't swipe
     graphics.onChange(() => this.gfxSync?.());
   }
 
@@ -977,6 +978,7 @@ export class Panels {
   }
 
   openTank() {
+    this.profilePet = null; // the Tank sheet always opens on its tabs
     this.reveal("tankPanel");
     this.renderTank();
   }
@@ -1338,16 +1340,29 @@ export class Panels {
     const body = document.createElement("div"); // this tab's page (swipes as one piece)
     body.className = "tank-page";
     const tab = TANK_TABS[this.tankTabs.index][0];
-    $("tankName").textContent = s.tanks[s.active]?.name ?? "";
-    if (tab === "Water") this.waterTab(new TankRows(body, () => this.host.onChange()));
+    // a pet's profile: only while that pet is still in this tank (moved, given away or gone: back to the list)
+    const pet = this.profilePet === null ? undefined : this.host.fishList().find((f) => f.id === this.profilePet);
+    if (!pet) this.profilePet = null;
+    $("tankTabs").classList.toggle("hidden", !!pet);
+    $("tankTitle").textContent = pet ? "Pet profile" : "Tank";
+    $("tankName").textContent = pet ? "" : s.tanks[s.active]?.name ?? "";
+    if (pet) this.petProfile(body, pet);
+    else if (tab === "Water") this.waterTab(new TankRows(body, () => this.host.onChange()));
     else if (tab === "Equipment") this.equipmentTab(new TankRows(body, () => this.host.onChange()));
     else this.petsTab(body);
-    if (tab !== "Water") this.gaugesEl.remove(); // only the Water tab shows the gauges
-    // a re-render (a pet's More / Less, a switch) keeps the page where it was scrolled to
+    if (pet || tab !== "Water") this.gaugesEl.remove(); // only the Water tab shows the gauges
+    // a re-render (a switch, a dose of medicine) keeps the page where it was scrolled to
     const tb = $("tankBody"), y = tb.scrollTop;
     tb.replaceChildren(body);
     tb.scrollTop = y;
     this.tankTabs.sync();
+  }
+
+  /** open a pet's profile page (or, with null, go back to the Pets list) at its top */
+  private showPet(id: number | null) {
+    this.profilePet = id;
+    this.renderTank();
+    $("tankBody").scrollTop = 0;
   }
 
   /** Tank → Water: the six gauges, then the filter and conditioner, then salt water */
@@ -1663,13 +1678,7 @@ export class Panels {
   private petsTab(body: HTMLElement) {
     const s = this.host.state;
     const pets = this.host.fishList();
-    const status = (f: PetInfo): PetStatus =>
-      f.sick && !f.treated ? [0, "bad", "sick", "Sick"]
-      : f.treated ? [1, "info", "pill", "Getting better"]
-      : f.hunger < 30 ? [2, "warn", "feed", "Hungry"]
-      : f.happiness < 35 ? [2, "warn", "worried", "Unhappy"]
-      : [3, "good", "happy", "Happy"];
-    const sorted = pets.map((f, i) => ({ f, st: status(f), i })).sort((a, b) => a.st[0] - b.st[0] || a.i - b.i);
+    const sorted = pets.map((f, i) => ({ f, st: petStatus(f), i })).sort((a, b) => a.st[0] - b.st[0] || a.i - b.i);
     const needCare = sorted.filter((p) => p.st[0] < 3 && p.st[0] !== 1).length;
 
     const sum = document.createElement("div");
@@ -1694,47 +1703,60 @@ export class Panels {
     for (const { f, st } of sorted) body.appendChild(this.petCard(f, st));
   }
 
-  /** one pet's card on Tank → Pets: its picture, name and stats, care, actions, and (opened) its details */
+  /** one pet's card on Tank → Pets: its picture, name, status and stats, and medicine when it's sick. A tap opens its
+   *  profile page (swimming as it, its details, moving it). */
   private petCard(f: PetInfo, st: PetStatus) {
-    const s = this.host.state;
-    const sp = SPECIES[f.species];
-    const open = this.openPets.has(f.id);
-    const needsMed = f.sick && !f.treated;
     const card = document.createElement("div");
-    card.className = "petcard" + (st[0] === 0 ? " alert" : "") + (open ? " open" : "");
+    card.className = "petcard tappable" + (st[0] === 0 ? " alert" : "");
+    card.setAttribute("role", "button");
+    card.tabIndex = 0;
+    card.setAttribute("aria-label", `${f.name}: open profile`);
     card.innerHTML = `
         <div class="pet-main">
           <img alt="">
           <div class="pet-id">
-            <div class="pet-name"><button class="pet-rename" aria-label="Rename"><b></b>${icon("pencil")}</button></div>
+            <div class="pet-name"><b></b></div>
             <small class="pet-sp"></small>
             <span class="pstatus ${st[1]}">${iconText(st[2], st[3])}</span>
           </div>
+          ${CHEV_RIGHT}
         </div>
         <div class="pet-stats">${statBar("heart", "Health", f.health)}${statBar("feed", "Fullness", f.hunger)}${statBar("happy", "Happiness", f.happiness)}</div>
         <div class="pet-note" hidden></div>
-        <div class="pet-care"></div>
-        <div class="pet-actions"></div>
-        <div class="pet-more"></div>`;
+        <div class="pet-care"></div>`;
     (card.querySelector("img") as HTMLImageElement).src = fishThumb(this.host.renderer, f.species, f.variant, false, f.seed);
     card.querySelector("b")!.textContent = f.name;
     card.querySelector(".pet-sp")!.textContent = (f.grow !== undefined && f.grow < 1 ? "Baby " : "") + petTitle(f.species, f.variant);
-    // what's bothering them, right on the card (so you know what to fix without opening the details)
+    // what's bothering them, right on the card (so you know what to fix without opening the profile)
     if (f.note && st[0] < 3) {
       const n = card.querySelector<HTMLElement>(".pet-note")!;
       n.hidden = false;
       n.innerHTML = iconText("worried", f.note);
     }
-    const rename = () =>
-      confirmPopup("Rename pet", `What should ${f.name} be called?`, "Save", (n) => {
-        this.host.rename(f.id, n);
-        this.renderTank();
-      }, f.name, false);
-    card.querySelector(".pet-rename")!.addEventListener("click", rename);
+    this.careButton(card.querySelector<HTMLElement>(".pet-care")!, f);
+    const open = () => {
+      this.listScroll = $("tankBody").scrollTop;
+      this.showPet(f.id);
+    };
+    card.addEventListener("click", (e) => {
+      if ((e.target as HTMLElement).closest("button")) return; // the medicine button does its own thing
+      open();
+    });
+    card.addEventListener("keydown", (e) => {
+      if (e.target !== card || (e.key !== "Enter" && e.key !== " ")) return;
+      e.preventDefault();
+      open();
+    });
+    return card;
+  }
 
-    // ---- care: medicine for a sick pet, or how far along the treatment is
-    const care = card.querySelector<HTMLElement>(".pet-care")!;
-    if (needsMed) {
+  /** where the Pets list was scrolled to when a profile opened (Back returns there) */
+  private listScroll = 0;
+
+  /** medicine for a sick pet, or how far along the treatment is (the box is removed when neither applies) */
+  private careButton(care: HTMLElement, f: PetInfo) {
+    const s = this.host.state;
+    if (f.sick && !f.treated) {
       const b = document.createElement("button");
       b.className = "btn care-btn " + (s.medicine ? "medicine" : "buy-med");
       b.innerHTML = s.medicine
@@ -1752,12 +1774,66 @@ export class Panels {
       care.querySelector("small")!.textContent = `Keep the water clean while ${f.name} heals`;
     }
     if (!care.childElementCount) care.remove();
+  }
 
-    // ---- main actions: swim (or control) and the details toggle
-    const actions = card.querySelector(".pet-actions")!;
+  /** a pet's profile page: its picture and name, swimming as it, how it's doing, its look, its species and what it
+   *  needs, then the rarely used actions (moving it, giving it away) */
+  private petProfile(body: HTMLElement, f: PetInfo) {
+    const s = this.host.state;
+    const sp = SPECIES[f.species];
+    const st = petStatus(f);
+    body.classList.add("pet-profile");
+    const back = document.createElement("button");
+    back.className = "btn ghost pp-back";
+    back.innerHTML = CHEV_LEFT;
+    back.append("Pets");
+    back.addEventListener("click", () => {
+      this.showPet(null);
+      $("tankBody").scrollTop = this.listScroll;
+    });
+    body.appendChild(back);
+
+    // ---- who they are: a big picture over the water, its tags, name (tap to rename) and species
+    const pw = petWater(f.species);
+    const baby = f.grow !== undefined && f.grow < 1;
+    const hero = document.createElement("section");
+    hero.className = "pp-hero";
+    hero.innerHTML = `
+        <div class="pp-pic"><div class="pp-tags"></div><img alt=""></div>
+        <div class="pp-id">
+          <button class="pet-rename" aria-label="Rename"><b></b>${icon("pencil")}</button>
+          <small class="pet-sp"></small>
+          <i class="sci"></i>
+          <span class="pstatus ${st[1]}">${iconText(st[2], st[3])}</span>
+        </div>`;
+    hero.querySelector("img")!.src = fishThumb(this.host.renderer, f.species, f.variant, true, f.seed);
+    const tags = hero.querySelector(".pp-tags")!;
+    for (const t of [cap(WATER_NAMES[pw]), baby ? "Baby" : ""]) {
+      if (!t) continue;
+      const c = document.createElement("span");
+      c.textContent = t;
+      tags.appendChild(c);
+    }
+    hero.querySelector("b")!.textContent = f.name;
+    hero.querySelector(".pet-sp")!.textContent = petTitle(f.species, f.variant);
+    hero.querySelector(".sci")!.textContent = sp.scientific;
+    hero.querySelector(".pet-rename")!.addEventListener("click", () =>
+      confirmPopup("Rename pet", `What should ${f.name} be called?`, "Save", (n) => {
+        this.host.rename(f.id, n);
+        this.renderTank();
+      }, f.name, false));
+    body.appendChild(hero);
+
+    // ---- swim as them (or drive a big crawler), and medicine when they're sick
+    const actions = document.createElement("div");
+    actions.className = "pp-actions";
+    const care = document.createElement("div");
+    care.className = "pet-care";
+    actions.appendChild(care);
+    this.careButton(care, f);
     if (sp.kind === "fish" || sp.rideable) {
       const swim = document.createElement("button");
-      swim.className = "btn primary";
+      swim.className = "btn primary pp-swim";
       swim.innerHTML = iconText(sp.kind === "fish" ? "look" : "move", sp.kind === "fish" ? "Swim as " + f.name : "Control " + f.name);
       swim.addEventListener("click", () => {
         this.close();
@@ -1770,63 +1846,69 @@ export class Panels {
       tiny.textContent = "Too tiny to control";
       actions.appendChild(tiny);
     }
-    const more = document.createElement("button");
-    more.className = "btn ghost more-btn";
-    more.setAttribute("aria-label", open ? "Hide details" : "Details");
-    more.setAttribute("aria-expanded", String(open));
-    more.innerHTML = `${iconText("info", open ? "Less" : "More")}<svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9.5l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
-    const toggle = () => {
-      if (this.openPets.has(f.id)) this.openPets.delete(f.id);
-      else this.openPets.add(f.id);
-      this.renderTank();
-    };
-    more.addEventListener("click", toggle);
-    actions.appendChild(more);
+    body.appendChild(actions);
 
-    // ---- details: who they are, what they need, and the rarely used actions
-    const det = card.querySelector<HTMLElement>(".pet-more")!;
-    det.hidden = !open;
-    if (open) this.petDetails(det, f, st);
-    // tapping the picture also opens the details
-    card.querySelector("img")!.addEventListener("click", toggle);
-    return card;
-  }
+    // ---- how they're doing
+    const how = section("happy", "How they're doing");
+    how.insertAdjacentHTML("beforeend", `<div class="pet-stats">${statBar("heart", "Health", f.health)}${statBar("feed", "Fullness", f.hunger)}${statBar("happy", "Happiness", f.happiness)}</div>`);
+    const note = document.createElement("p");
+    note.className = "pp-note" + (f.note ? " warn" : "");
+    note.innerHTML = f.note ? iconText("worried", f.note) : iconText("happy", "Everything this pet needs is in the tank.");
+    how.appendChild(note);
+    body.appendChild(how);
 
-  /** a pet card's details: who they are, what they need, and the rarely used actions (moving, giving away) */
-  private petDetails(det: HTMLElement, f: PetInfo, st: PetStatus) {
-    const s = this.host.state;
-    const sp = SPECIES[f.species];
-    det.innerHTML = `<small class="sci"></small><p class="lore"></p><p class="needs"></p><p class="temp-need"></p><p class="note"></p>
-          <div class="pet-more-actions">${s.tanks.length > 1 ? `<button class="btn ghost move">${iconText("move", "Move tank")}</button>` : ""}<button class="btn danger give">${iconText("wave", "Give to a friend")}</button></div>`;
-    det.querySelector(".sci")!.textContent = sp.scientific;
-    det.querySelector(".lore")!.textContent = sp.lore;
-    det.querySelector(".needs")!.textContent = "Needs: " + sp.needs;
-    // the water this species likes, next to what the tank is now (red when it's outside that range)
-    const w = s.env.temp, cold = w < sp.tempMin, hot = w > sp.tempMax;
-    const tn = det.querySelector<HTMLElement>(".temp-need")!;
-    tn.innerHTML = iconText("temp", `Likes ${sp.tempMin}–${sp.tempMax}°C · tank is ${w.toFixed(1)}°C${cold ? " (too cold)" : hot ? " (too warm)" : ""}`);
-    tn.classList.toggle("bad", cold || hot);
-    // the tank size it's happy in, next to this tank's
-    const happy = petHappyTank(f.species), cramped = !tankAtLeast(happy);
-    const tz = document.createElement("p");
-    tz.className = "temp-need" + (cramped ? " bad" : "");
-    tz.innerHTML = iconText("aquarium", `Happy in ${TANK_SIZES[happy].gallons} gal+ · this tank is ${TANK_SIZES[tankSize()].gallons} gal${cramped ? " (cramped)" : ""}`);
-    tn.after(tz);
-    // the water it lives in, next to this tank's (shown for any tank with salt in it, and every saltwater pet)
-    const pw = petWater(f.species), si = this.host.saltInfo();
-    if (pw !== "fresh" || si.water !== "fresh") {
-      const wrong = pw !== si.water;
-      const [lo, hi] = SG_RANGE[pw];
-      const tw = document.createElement("p");
-      tw.className = "temp-need" + (wrong ? " bad" : "");
-      const reading = si.meter ? ` (SG ${sgText(si.sg)})` : "";
-      tw.innerHTML = iconText("salt", `Lives in ${WATER_NAMES[pw]}${pw === "fresh" ? "" : ` (SG ${sgText(lo)}–${sgText(hi)})`} · tank is ${WATER_NAMES[si.water]}${reading}`);
-      tz.after(tw);
+    // ---- their look, part by part (bettas, guppies, crayfish; one tile for species with a few looks)
+    const parts = lookParts(f.species, f.variant);
+    if (parts.length) {
+      const look = section("sparkle", "Look");
+      const grid = document.createElement("div");
+      grid.className = "pp-look";
+      for (const p of parts) {
+        const t = document.createElement("div");
+        t.className = "pp-tile";
+        t.innerHTML = "<small></small><b></b>";
+        t.querySelector("small")!.textContent = p.label;
+        t.querySelector("b")!.textContent = p.options.find((o) => o.id === p.value)?.name ?? p.value;
+        grid.appendChild(t);
+      }
+      look.appendChild(grid);
+      body.appendChild(look);
     }
-    const noteEl = det.querySelector<HTMLElement>(".note")!;
-    if (f.note && st[0] < 3) noteEl.remove(); // already shown on the card
-    else noteEl.innerHTML = f.note ? iconText("worried", f.note) : iconText("happy", "Everything this pet needs is in the tank.");
-    det.querySelector(".move")?.addEventListener("click", () => {
+
+    // ---- the species
+    const about = section("info", "Species");
+    about.insertAdjacentHTML("beforeend", `<blockquote class="pp-lore"></blockquote><p class="pp-needs"></p>`);
+    about.querySelector(".pp-lore")!.textContent = sp.lore;
+    about.querySelector(".pp-needs")!.textContent = "Needs: " + sp.needs;
+    body.appendChild(about);
+
+    // ---- what it likes, next to what this tank is now (red when it's outside that range)
+    const home = section("aquarium", "Home");
+    const fact = (ic: IconName, text: string, bad: boolean) => {
+      const p = document.createElement("p");
+      p.className = "temp-need" + (bad ? " bad" : "");
+      p.innerHTML = iconText(ic, text);
+      home.appendChild(p);
+    };
+    const w = s.env.temp, cold = w < sp.tempMin, hot = w > sp.tempMax;
+    fact("temp", `Likes ${sp.tempMin}–${sp.tempMax}°C · tank is ${w.toFixed(1)}°C${cold ? " (too cold)" : hot ? " (too warm)" : ""}`, cold || hot);
+    const happy = petHappyTank(f.species), cramped = !tankAtLeast(happy);
+    fact("aquarium", `Happy in ${TANK_SIZES[happy].gallons} gal+ · this tank is ${TANK_SIZES[tankSize()].gallons} gal${cramped ? " (cramped)" : ""}`, cramped);
+    // the water it lives in, next to this tank's (shown for any tank with salt in it, and every saltwater pet)
+    const si = this.host.saltInfo();
+    if (pw !== "fresh" || si.water !== "fresh") {
+      const [lo, hi] = SG_RANGE[pw];
+      const reading = si.meter ? ` (SG ${sgText(si.sg)})` : "";
+      fact("salt", `Lives in ${WATER_NAMES[pw]}${pw === "fresh" ? "" : ` (SG ${sgText(lo)}–${sgText(hi)})`} · tank is ${WATER_NAMES[si.water]}${reading}`, pw !== si.water);
+    }
+    body.appendChild(home);
+
+    // ---- the rarely used actions
+    const more = document.createElement("div");
+    more.className = "pet-more-actions";
+    more.innerHTML = `${s.tanks.length > 1 ? `<button class="btn ghost move">${iconText("move", "Move tank")}</button>` : ""}<button class="btn danger give">${iconText("wave", "Give to a friend")}</button>`;
+    body.appendChild(more);
+    more.querySelector(".move")?.addEventListener("click", () => {
       const options = s.tanks.map((t, i) => {
         const pets = t.fish.filter((x) => !x.dead).length;
         const max = TANK_SIZES[t.tank].maxPets;
@@ -1837,15 +1919,13 @@ export class Panels {
       choicePopup(`Move ${f.name}?`, `${f.name} will swim in the other tank from now on.`, options.map((o) => ({ label: o.label, sub: o.full ? "Full" : o.small ? `Too small: needs ${TANK_SIZES[petMinTank(f.species)].gallons} gal+` : o.wet ? `Wrong water: needs ${WATER_NAMES[petWater(f.species)]}` : o.sub, disabled: o.full || o.small || o.wet })), (k) => {
         const err = this.host.moveToTank(f.id, options[k].i);
         if (err) return this.host.toast(err);
-        this.openPets.delete(f.id);
-        this.renderTank();
+        this.showPet(null);
       });
     });
-    det.querySelector(".give")!.addEventListener("click", () => {
+    more.querySelector(".give")!.addEventListener("click", () => {
       confirmPopup(`Give ${f.name} away?`, `${f.name} will go live in a friend's tank. This frees up space.`, "Give away", () => {
-        this.openPets.delete(f.id);
         this.host.rehome(f.id);
-        this.renderTank();
+        this.showPet(null);
       });
     });
   }
@@ -1855,6 +1935,30 @@ export class Panels {
 type PetInfo = ReturnType<PanelHost["fishList"]>[number];
 /** how a pet is doing: its sort rank (those that need you first), the badge's color class, icon and label */
 type PetStatus = [rank: number, cls: string, ic: IconName, label: string];
+
+/** how a pet is doing (those that need you sort first) */
+function petStatus(f: PetInfo): PetStatus {
+  return f.sick && !f.treated ? [0, "bad", "sick", "Sick"]
+    : f.treated ? [1, "info", "pill", "Getting better"]
+    : f.hunger < 30 ? [2, "warn", "feed", "Hungry"]
+    : f.happiness < 35 ? [2, "warn", "worried", "Unhappy"]
+    : [3, "good", "happy", "Happy"];
+}
+
+const chev = (d: string) => `<svg class="ic chev" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const CHEV_LEFT = chev("M15 5.5l-6.5 6.5 6.5 6.5");
+const CHEV_RIGHT = chev("M9 5.5l6.5 6.5-6.5 6.5");
+
+/** "fresh water" → "Fresh water" */
+const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+
+/** a titled card on a pet's profile page */
+function section(ic: IconName, title: string) {
+  const g = document.createElement("section");
+  g.className = "tgroup pp-card";
+  g.innerHTML = `<h4>${iconText(ic, title)}</h4>`;
+  return g;
+}
 
 /** a labeled stat bar with its value; green, amber below 45%, red below 25% */
 function statBar(ic: IconName, label: string, v: number) {
