@@ -232,7 +232,10 @@ export class Panels {
     for (const id of SHEETS) this.pullable($(id), id);
     this.shopTabs = new SwipeTabs($("shopTabs"), $("shopGrid"), TABS.map(([, l, ic]) => [l, ic]), () => this.renderShop());
     this.tankTabs = new SwipeTabs($("tankTabs"), $("tankBody"), TANK_TABS, () => this.renderTank());
-    this.tankTabs.enabled = () => this.profilePet === null; // a pet's profile page doesn't swipe
+    this.tankTabs.enabled = () => this.profilePet === null; // a pet's profile page swipes back to the list instead
+    $("tankBack").innerHTML = CHEV_LEFT;
+    $("tankBack").addEventListener("click", () => this.showPet(null));
+    this.swipeBack($("tankBody"));
     graphics.onChange(() => this.gfxSync?.());
   }
 
@@ -1344,6 +1347,7 @@ export class Panels {
     const pet = this.profilePet === null ? undefined : this.host.fishList().find((f) => f.id === this.profilePet);
     if (!pet) this.profilePet = null;
     $("tankTabs").classList.toggle("hidden", !!pet);
+    $("tankBack").classList.toggle("hidden", !pet);
     $("tankTitle").textContent = pet ? "Pet profile" : "Tank";
     $("tankName").textContent = pet ? "" : s.tanks[s.active]?.name ?? "";
     if (pet) this.petProfile(body, pet);
@@ -1358,11 +1362,77 @@ export class Panels {
     this.tankTabs.sync();
   }
 
-  /** open a pet's profile page (or, with null, go back to the Pets list) at its top */
-  private showPet(id: number | null) {
+  /**
+   * Open a pet's profile page at its top, sliding in from the right; or, with null, go back to the Pets list where it
+   * was scrolled to, sliding in from the left (`from`: how far the profile was already dragged, px, so it carries on).
+   */
+  private showPet(id: number | null, from = 0) {
+    const tb = $("tankBody");
+    if (id !== null) this.listScroll = tb.scrollTop;
     this.profilePet = id;
     this.renderTank();
-    $("tankBody").scrollTop = 0;
+    tb.scrollTop = id === null ? this.listScroll : 0;
+    const page = tb.firstElementChild as HTMLElement | null;
+    if (!page) return;
+    page.style.transition = "none";
+    page.style.transform = `translateX(${(id === null ? -tb.clientWidth : tb.clientWidth) + from}px)`;
+    void page.offsetWidth;
+    page.style.transition = "transform 0.4s var(--spring-smooth)";
+    page.style.transform = "translateX(0)";
+  }
+
+  /** On a pet's profile, drag the page to the right to go back to the Pets list (like the back button). Vertical drags
+   *  still scroll it. */
+  private swipeBack(body: HTMLElement) {
+    let pid = -1, x0 = 0, y0 = 0, dx = 0, t0 = 0, mode: "" | "x" | "y" = "";
+    let page: HTMLElement | null = null;
+    body.addEventListener("pointerdown", (e) => {
+      if (pid !== -1 || this.profilePet === null || (e.pointerType === "mouse" && e.button !== 0)) return;
+      pid = e.pointerId;
+      x0 = e.clientX;
+      y0 = e.clientY;
+      dx = 0;
+      t0 = e.timeStamp;
+      mode = "";
+      page = body.firstElementChild as HTMLElement | null;
+    });
+    body.addEventListener("pointermove", (e) => {
+      if (e.pointerId !== pid || !page) return;
+      const mx = e.clientX - x0, my = e.clientY - y0;
+      if (!mode) {
+        if (Math.hypot(mx, my) < 10) return;
+        mode = mx > 0 && mx > Math.abs(my) * 1.2 ? "x" : "y";
+        if (mode === "x") {
+          body.setPointerCapture(pid);
+          page.style.transition = "none";
+        }
+      }
+      if (mode !== "x") return;
+      dx = mx > 0 ? mx : mx * 0.3; // dragged back past where it started: rubber-band
+      page.style.transform = `translateX(${dx}px)`;
+    });
+    const end = (e: PointerEvent) => {
+      if (e.pointerId !== pid) return;
+      const p = page, wasX = mode === "x";
+      pid = -1;
+      mode = "";
+      page = null;
+      if (!wasX || !p) return;
+      const fast = dx / Math.max(1, e.timeStamp - t0) > 0.5;
+      if (e.type === "pointerup" && (dx > body.clientWidth * 0.3 || (fast && dx > 40))) this.showPet(null, dx);
+      else {
+        p.style.transition = "transform 0.4s var(--spring-snappy)"; // let go too early: it springs back
+        p.style.transform = "translateX(0)";
+      }
+      // a drag is not a tap: don't let it press a button on the page
+      if (Math.abs(dx) > 6) {
+        const eat = (c: Event) => (c.stopPropagation(), c.preventDefault());
+        body.addEventListener("click", eat, { capture: true, once: true });
+        setTimeout(() => body.removeEventListener("click", eat, { capture: true }), 60);
+      }
+    };
+    body.addEventListener("pointerup", end);
+    body.addEventListener("pointercancel", end);
   }
 
   /** Tank → Water: the six gauges, then the filter and conditioner, then salt water */
@@ -1734,10 +1804,7 @@ export class Panels {
       n.innerHTML = iconText("worried", f.note);
     }
     this.careButton(card.querySelector<HTMLElement>(".pet-care")!, f);
-    const open = () => {
-      this.listScroll = $("tankBody").scrollTop;
-      this.showPet(f.id);
-    };
+    const open = () => this.showPet(f.id);
     card.addEventListener("click", (e) => {
       if ((e.target as HTMLElement).closest("button")) return; // the medicine button does its own thing
       open();
@@ -1783,15 +1850,6 @@ export class Panels {
     const sp = SPECIES[f.species];
     const st = petStatus(f);
     body.classList.add("pet-profile");
-    const back = document.createElement("button");
-    back.className = "btn ghost pp-back";
-    back.innerHTML = CHEV_LEFT;
-    back.append("Pets");
-    back.addEventListener("click", () => {
-      this.showPet(null);
-      $("tankBody").scrollTop = this.listScroll;
-    });
-    body.appendChild(back);
 
     // ---- who they are: a big picture over the water, its tags, name (tap to rename) and species
     const pw = petWater(f.species);

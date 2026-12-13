@@ -691,8 +691,10 @@ input[type="range"]:disabled { opacity: 0.4; }
 .pet-name b { font-size: 17px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 
 /* Tank → a pet's profile page */
-.pp-back { margin: 0 0 10px; padding: 8px 12px 8px 8px; border-radius: 12px; font-size: 14px; }
-.pp-back .chev { width: 16px; height: 16px; color: inherit; }
+/* the Tank sheet's back arrow (shown on a pet's profile), left of the title */
+.head-back { flex: none; display: grid; place-items: center; width: 36px; height: 36px; margin-right: -2px; border-radius: 50%; background: #e6eef0; color: var(--ink); }
+.head-back .chev { width: 18px; height: 18px; color: inherit; }
+.pet-profile { touch-action: pan-y; }
 .pp-hero { background: #fff; border-radius: 20px; overflow: hidden; margin: 0 0 12px; box-shadow: 0 2px 10px rgba(0, 30, 40, 0.08); }
 /* the picture is rendered on the water color (#a8dceb, ui/thumbs.ts), so the backdrop matches it; the sand sits over its foot */
 .pp-pic { position: relative; height: 180px; overflow: hidden; display: flex; justify-content: center; align-items: flex-start; background: #a8dceb; }
