@@ -216,7 +216,7 @@ export abstract class Pet {
   protected get glassGap() {
     return 0.4;
   }
-  /** how far above the water line the pet may rise (a turtle or frog hauled out onto a Basking Platform's deck) */
+  /** how far above the water line the pet may rise (a turtle hauled out onto a Basking Platform's deck) */
   protected get surfaceReach() {
     return 0;
   }

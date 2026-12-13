@@ -69,8 +69,8 @@ export const MOON_LEVELS = [
 ] as const;
 
 export const CATALOG: CatalogItem[] = [
-  { id: "grass", kind: "plant", name: "Ribbon Grass", scientific: "Vallisneria spiralis", price: 300, blurb: "Tall swaying ribbons. +O₂", o2: 0.16, radius: 0.35, height: 3, minTank: "small", happyTank: "small" },
-  { id: "fern", kind: "plant", name: "Fern Stem", scientific: "Microsorum pteropus", price: 400, blurb: "Leafy stems with lots of leaves. +O₂", o2: 0.2, radius: 0.35, height: 2.6, minTank: "small", happyTank: "small" },
+  { id: "grass", kind: "plant", name: "Vallisneria", scientific: "Vallisneria spiralis", price: 300, blurb: "Tall swaying ribbons. +O₂", o2: 0.16, radius: 0.35, height: 3, minTank: "small", happyTank: "small" },
+  { id: "fern", kind: "plant", name: "Java Fern", scientific: "Leptochilus pteropus", price: 400, blurb: "Long wavy leaves from a creeping stem. +O₂", o2: 0.2, radius: 0.35, height: 2.6, minTank: "small", happyTank: "small" },
   { id: "sword", kind: "plant", name: "Sword Plant", scientific: "Echinodorus bleheri", price: 500, blurb: "Big broad leaves. ++O₂", o2: 0.26, radius: 0.55, height: 2.2, parts: [{ x: 0, z: 0, r: 0.28, h: 2.2 }], minTank: "small", happyTank: "medium" },
   { id: "moss", kind: "plant", name: "Java Moss Carpet", scientific: "Taxiphyllum barbieri", price: 350, blurb: "A soft green mat for the floor. +O₂", o2: 0.12, radius: 0.6, height: 0.25, parts: [{ x: 0, z: 0, r: 0.6, h: 0.25, walk: true }], soft: true },
   { id: "anubias", kind: "plant", name: "Anubias", scientific: "Anubias barteri", price: 450, blurb: "Thick, dark, rounded leaves. +O₂", o2: 0.18, radius: 0.4, height: 1.1, parts: [{ x: 0, z: 0, r: 0.38, h: 0.4, walk: true }], soft: true },

@@ -151,7 +151,7 @@ All JSON. Calls marked 🔑 need `Authorization: Bearer <token>`.
 | GET 🔑 | `/api/offers?sales=1` | your open offers and finished ones your game hasn't settled, plus `addedYou` (how many added you). Without `sales=1` (a game from before sales) sales sent to you are left out. `&all=1` also lists your finished offers of the last 30 days, settled or not (up to 200; each says `settled` for your side), for a cloud-save catch-up |
 | GET 🔑 | `/api/save?have=<rev>` | your cloud save: `{ rev, updatedAt, device, deviceLabel, data }`, without `data` when your game already has that `rev`; `{ rev: 0 }` when there is none. Only your own token reads it (120 a minute) |
 | PUT 🔑 | `/api/save` | `{ base, data, device, label }`: the whole save (up to 1 MB) made from revision `base` (0 = none yet) → `{ rev, updatedAt, … }`. 409 with the newer revision's details if the cloud moved on since `base` (30 a minute) |
-| POST | `/api/transfer` · `/api/transfer/claim` | park a save and player under a one-time 8-letter code (15 minutes) · fetch it once |
+| POST | `/api/transfer` · `/api/transfer/claim` | park a save and player under a one-time 6-character code (15 minutes) · fetch it once |
 | POST 🔑 | `/api/offers` | `{ id, to, kind: "gift" \| "sale" \| "trade", pet, wantId?, price? }` (`to` must have added you; `price` in cents) |
 | POST 🔑 | `/api/offers/:id/accept` | recipient, `{ sales: true }`; a trade also sends `pet`, the pet they asked for |
 | POST 🔑 | `/api/offers/:id/decline` · `/cancel` · `/settle` | recipient says no · sender takes it back · your game applied the outcome |
