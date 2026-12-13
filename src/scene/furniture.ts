@@ -163,12 +163,13 @@ export function pottedPlant(x: number, y: number, z: number, s: number, leaves =
 export function bed(): Part[] {
   const BW = 12.8, BL = 19.5, hz = BL / 2, WOOD = 0xdba15c;
   const frame: BufferGeometry[] = [];
-  // (its +x side stands against a wall and its head against another: those sides, and the undersides, are left out)
-  for (const sz of [-1, 1]) frame.push(rbox(1.2, 1.1, 1.2, 0.15, 0xc3ccd4, -(BW / 2 - 1.4), 0.55, sz * (hz - 1.6), 1, "yY")); // feet (open side)
-  frame.push(rbox(BW, 1.5, BL - 0.7, 0.2, WOOD, 0, 1.75, 0.35, 1, "yX")); // base
+  // (its head stands against a wall: that side, and the undersides, are left out. Its +x side is against the room's open
+  // front wall, which the front view looks past, so that side is finished like the other)
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) frame.push(rbox(1.2, 1.1, 1.2, 0.15, 0xc3ccd4, sx * (BW / 2 - 1.4), 0.55, sz * (hz - 1.6), 1, "yY")); // feet
+  frame.push(rbox(BW, 1.5, BL - 0.7, 0.2, WOOD, 0, 1.75, 0.35, 1, "y")); // base
   frame.push(rbox(BW, 8.2, 0.7, 0.2, WOOD, 0, 5.0, -hz + 0.35, 1, "zy")); // headboard
   const mW = BW - 1.0, mL = BL - 1.6, mz = 0.45, yT = 4.6; // mattress, its top at yT
-  frame.push(rbox(mW, 2.1, mL, 0.5, 0xeef1f5, 0, yT - 1.05, mz, 1, "yX")); // (mostly under the duvet: one bevel step is plenty)
+  frame.push(rbox(mW, 2.1, mL, 0.5, 0xeef1f5, 0, yT - 1.05, mz, 1, "y")); // (mostly under the duvet: one bevel step is plenty)
 
   // pillows: puffy in the middle, thin at the edges; propped against the headboard
   const pillow = (w: number, h: number, d: number) => {
@@ -194,10 +195,10 @@ export function bed(): Part[] {
   soft.push(lean(-2.55, 0.7, 0.2), lean(2.4, 1.05, -0.08));
   soft.push(...penguinToy().map((g) => g.applyMatrix4(place(4.6, yT + 0.4, 6.9, -Math.PI / 2, 0)))); // at the foot, back to the wall (+x side), looking out into the room
 
-  // the duvet: one sheet draped over the mattress, its hem hanging over the open side and the foot (on the wall side it
-  // stops just past the rounded edge: nobody sees down there)
+  // the duvet: one sheet draped over the mattress, its hem hanging over the open side and the foot, and a shorter way
+  // down the side by the wall (the front view sees that side from beyond the room's open front)
   const hx = mW / 2 + 0.1, zFoot = mz + mL / 2 + 0.1, top = yT + 0.3, O = 2.8;
-  const sMin = -hx - O, sMax = hx + 0.9;
+  const sMin = -hx - O, sMax = hx + 1.8;
   const zStart = (x: number) => -hz + 4.4 + 3.4 * sstep(-x, -hx * 0.1, hx); // thrown back further on the open side
   const lumps: [number, number, number, number][] = [[-1.4, 1.2, 2.3, 0.95], [2.6, 4.8, 1.9, 0.55], [-3.4, -0.6, 1.5, 0.5], [1.2, -2.6, 1.7, 0.45], [-0.6, 6.6, 1.6, 0.35]];
   const crease = (x: number, z: number) => {

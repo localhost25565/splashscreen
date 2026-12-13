@@ -2610,7 +2610,10 @@ function updateWater() {
   for (const o of stage.povOnly) o.visible = ((inPov || rig.orbited) && inRoom) || noclip.enabled;
   // the ceiling, though, is needed while the camera flies in from out there: without it the view looks past the tops
   // of the walls into empty space
-  for (const o of stage.overhead) o.visible = inPov || rig.orbited || noclip.enabled;
+  // (and while the camera stands outside the room, as a phone's front view does: there it is seen above the far wall)
+  for (const o of stage.overhead) o.visible = inPov || rig.orbited || noclip.enabled || !inRoom;
+  // out there the floor, ceiling and side walls carry on toward the camera, so the view never looks past the room's edges
+  for (const o of stage.frontOnly) o.visible = !inRoom && !noclip.enabled;
   // furniture between the camera and the tank steps out of the way (the desk chair in the front view, the bed or
   // wardrobe as the view swings round)
   stage.roomCutaway(camera.position, noclip.enabled, inPov || rig.orbited);

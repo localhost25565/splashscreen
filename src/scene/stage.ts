@@ -96,6 +96,8 @@ export interface Stage {
   hazeMin: { value: number };
   /** things that should only exist while the fish POV camera is (blending) active */
   povOnly: Object3D[];
+  /** the room carried on past its open side: drawn only while the camera stands out there */
+  frontOnly: Object3D[];
   /** the room's ceiling and light: shown in the 3D views (fish's eye, swung round), from inside or outside the room */
   overhead: Object3D[];
   /** z of the 3D room's far wall (the phone's 2D camera sits beyond it, outside the room) */
@@ -301,7 +303,7 @@ void main() {
     // the frame, glass and lid reach HEAD above the water line: an air gap for the Tank Light, like a real tank
     const HEAD = TANK.head, T = H + HEAD;
     const room = createRoom();
-    root.add(room.group, room.povOnly, room.overhead);
+    root.add(room.group, room.povOnly, room.overhead, room.frontOnly);
     if (TANK.round) return buildBowl(root, room);
 
     // ---- tank frame (rounded black-ish trim) ----
@@ -703,6 +705,7 @@ void main() {
     haze: t.haze,
     hazeMin,
     povOnly: [t.room.povOnly],
+    frontOnly: [t.room.frontOnly],
     overhead: [t.room.overhead],
     roomFrontZ: t.room.frontZ,
     roomBounds: t.room.bounds,
@@ -792,6 +795,7 @@ void main() {
     stage.murk = t.murk;
     stage.haze = t.haze;
     stage.povOnly = [t.room.povOnly];
+    stage.frontOnly = [t.room.frontOnly];
     stage.overhead = [t.room.overhead];
     stage.roomFrontZ = t.room.frontZ;
     stage.roomBounds = t.room.bounds;

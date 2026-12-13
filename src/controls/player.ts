@@ -241,7 +241,7 @@ export class CameraRig {
       cam.position.copy(_front);
       cam.fov = fr.fov;
       cam.near = 1;
-      cam.far = 200;
+      cam.far = 200 + cam.position.distanceTo(fr.target); // a phone's front camera can stand far back (zoomed out)
       cam.lookAt(fr.target);
       cam.updateProjectionMatrix();
       return;
