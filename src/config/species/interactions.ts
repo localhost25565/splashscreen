@@ -17,6 +17,8 @@ interface MixRule {
 }
 
 const LONG_FINNED = new Set<SpeciesId>(["betta", "guppy", "goldfish"]);
+/** the arowanas (silver, black and Asian): big, armoured surface fish that bullies leave alone */
+const AROWANAS = new Set<SpeciesId>(["arowana", "blackArowana", "asianArowana"]);
 const isFish = (d: SpeciesDef) => d.kind === "fish";
 const slowFish = (d: SpeciesDef) => isFish(d) && d.speed <= 0.6;
 /** shrimp small enough to be a snack (the crabs and crayfish are shrimp by kind but hunters themselves) */
@@ -46,20 +48,20 @@ const RULES: MixRule[] = [
   { by: ["musk"], hits: (d) => (smallShrimp(d) ? 0.15 : d.kind === "snail" && d.size <= 0.35 ? 0.1 : 0), note: (d) => (d.kind === "snail" ? "Nervous: the musk turtle eats small snails" : "Nervous: the musk turtle eats small shrimp") },
   // big mouths in the open water: angelfish snap up tiny fish, and an arowana takes anything small enough
   { by: ["angel"], hits: (d) => (isFish(d) && d.size <= 0.95 && d.id !== "betta" ? 0.25 : smallShrimp(d) ? 0.1 : 0), note: (d) => (d.kind === "shrimp" ? "Nervous: an angelfish may snap up small shrimp" : "Nervous: an angelfish eats tiny fish") },
-  { by: ["arowana"], hits: (d) => (isFish(d) && d.id !== "arowana" && d.size <= 1.2 ? 0.35 : smallShrimp(d) ? 0.15 : 0), note: (d) => (d.kind === "shrimp" ? "Nervous: an arowana snaps at shrimp that swim up" : "Stressed: an arowana hunts small fish") },
+  { by: ["arowana", "blackArowana", "asianArowana"], hits: (d) => (isFish(d) && !AROWANAS.has(d.id) && d.size <= 1.2 ? 0.35 : smallShrimp(d) ? 0.15 : 0), note: (d) => (d.kind === "shrimp" ? "Nervous: an arowana snaps at shrimp that swim up" : "Stressed: an arowana hunts small fish") },
   // bala sharks are peaceful, but tiny fish fit in their mouths
   { by: ["bala"], hits: (d) => (isFish(d) && d.size <= 0.8 && d.id !== "bala" ? 0.15 : 0), note: () => "Nervous: bala sharks may eat tiny fish" },
   // flowerhorns: territorial bullies; they chase anything that shares the tank
   {
     by: ["flowerhorn"],
-    hits: (d) => (d.id === "flowerhorn" || d.id === "arowana" || d.id === "piranha" ? 0 : isFish(d) ? (slowFish(d) || LONG_FINNED.has(d.id) ? 0.35 : 0.25) : 0.1),
+    hits: (d) => (d.id === "flowerhorn" || AROWANAS.has(d.id) || d.id === "piranha" ? 0 : isFish(d) ? (slowFish(d) || LONG_FINNED.has(d.id) ? 0.35 : 0.25) : 0.1),
     note: (d) => (isFish(d) ? "Stressed: a flowerhorn bullies it" : "Nervous: a flowerhorn snaps at it"),
   },
   // red piranhas: a hungry pack goes after anything it can catch; small, slow and long-finned fish suffer most
   {
     by: ["piranha"],
     hits: (d, c) => {
-      if (d.id === "piranha" || d.id === "arowana") return 0;
+      if (d.id === "piranha" || AROWANAS.has(d.id)) return 0;
       const pack = c.piranha < 4 ? 1.15 : 1;
       if (isFish(d)) return (LONG_FINNED.has(d.id) || slowFish(d) || d.size <= 1.0 ? 0.35 : 0.2) * pack;
       return (d.kind === "shrimp" || d.kind === "snail" ? 0.15 : 0.1) * pack;
@@ -87,7 +89,7 @@ const RULES: MixRule[] = [
   { by: ["puffer"], hits: (d) => (d.kind === "shrimp" || (d.kind === "snail" && d.id !== "nardoa") ? 0.3 : 0), note: () => "Stressed: a porcupine puffer crunches shellfish" },
   // seahorses are slow, gentle feeders: fast, boisterous fish outcompete and unsettle them
   {
-    by: ["tang", "damsel", "puffer", "lionfish", "butterfly", "barb", "bala", "piranha", "flowerhorn", "arowana"],
+    by: ["tang", "damsel", "puffer", "lionfish", "butterfly", "barb", "bala", "piranha", "flowerhorn", "arowana", "blackArowana", "asianArowana"],
     hits: (d) => (d.id === "seahorse" ? 0.2 : 0),
     note: () => "Nervous: fast, pushy tank mates take its food",
   },

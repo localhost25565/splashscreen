@@ -28,7 +28,7 @@ src/
     species/             types.ts (SpeciesDef, LookCodec, HabitatContext) · index.ts (the SPECIES registry + look helpers, incl. lookParts / withLookPart for the debug spawner) · util.ts ·
                          interactions.ts (the mixed-tank table: who stresses, nips or hunts whom; `mixedTank`, `stressFrom`)
       fish/              betta.ts (+ betta designer tables) · guppy.ts (+ guppy designer tables) · tetra.ts · glowTetra.ts (+ six glow colours) ·
-                         tigerBarb.ts · goldfish.ts · kuhli.ts · silverDollar.ts · balaShark.ts · angelfish.ts · arowana.ts · piranha.ts · flowerhorn.ts · axolotl.ts (+ colours) · dwarfFrog.ts (+ colour × pattern looks) · muskTurtle.ts
+                         tigerBarb.ts · goldfish.ts · kuhli.ts · silverDollar.ts · balaShark.ts · angelfish.ts · arowana.ts · blackArowana.ts · asianArowana.ts · piranha.ts · flowerhorn.ts · axolotl.ts (+ colours) · dwarfFrog.ts (+ colour × pattern looks) · muskTurtle.ts
       marine/            the saltwater pets: clownfish.ts · royalGramma.ts · damselfish.ts · blenny.ts · cleanerWrasse.ts · cleanerShrimp.ts · seahorse.ts ·
                          butterflyfish.ts · blueTang.ts · seaStar.ts · porcupinePuffer.ts · lionfish.ts
       shrimp/            cherry · amano · bamboo · vampire · ghost · crystal
@@ -67,7 +67,7 @@ src/
   models/geo.ts          vertex-colour painting & merge helpers, roundBar (smooth rounded bars: the Tank Light)
   models/fish/           index.ts (assembly, registries) · kit.ts (incl. the `glow` / `shine` design options) · swimMaterial.ts (fish shader: swim wave, rim light, glow, shimmer; `fishFx`)
     designs/             one FishDesign per species: betta.ts (+ bettaTails.ts, bettaPatterns.ts), guppy.ts (+ guppyTails.ts, guppyPatterns.ts), neonTetra.ts,
-                         glowTetra.ts, tigerBarb.ts, fancyGoldfish.ts, kuhliLoach.ts, silverDollar.ts, balaShark.ts, angelfish.ts, arowana.ts, piranha.ts, flowerhorn.ts
+                         glowTetra.ts, tigerBarb.ts, fancyGoldfish.ts, kuhliLoach.ts, silverDollar.ts, balaShark.ts, angelfish.ts, arowana.ts (silver, black and Asian), piranha.ts, flowerhorn.ts
     rigs/                hand-built models with their own parts and animation: dwarfFrog.ts, axolotl.ts, muskTurtle.ts
   models/critters/       shrimp, snail, crab & crayfish models: kit.ts (blobs, limbs, spiral shell loft) · shrimp.ts · snail.ts · crab.ts · seaStar.ts ·
                          index.ts (assembly + leg / feeler / claw / pincer / tail animation)

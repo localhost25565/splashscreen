@@ -1449,7 +1449,7 @@ export class Panels {
       const refreshLightNote = () => {
         if (!lightNote) return;
         const li = this.host.lightInfo();
-        const use = li.spectrum >= 1.05 ? "very well" : li.spectrum >= 0.9 ? "well" : li.spectrum >= 0.7 ? "so-so" : "poorly";
+        const use = li.spectrum >= 1.1 ? "very well" : li.spectrum >= 0.98 ? "well" : "a little less well than white";
         const algae = li.excess > 0.05
           ? `Too bright for ${li.plants ? `${li.plants} ${li.plants === 1 ? "plant" : "plants"}` : "a tank with no plants"}: green glass algae grows faster. Add plants or turn it down. (Overfeeding grows brown diatoms instead: feed less.)`
           : "Your plants can use all this light: no extra algae.";
