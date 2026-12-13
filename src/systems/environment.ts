@@ -159,12 +159,15 @@ export class Environment {
   moonK(t: number) {
     return this.lightAuto && this.e.lightMoon && this.e.lightOn ? 1 - this.autoK(t) : 0;
   }
-  /** how well plants use the light's colour: they take red and blue and reflect green (plain white = 1) */
+  /**
+   * how well plants use the light's colour (plain white = 1). Red drives photosynthesis best; green and blue do about
+   * equally well, a little below white (McCree's action spectrum: green is not wasted, a common misconception).
+   */
   get lightSpectrum() {
     const c = this.lightColor;
     const r = (c >> 16) & 255, g = (c >> 8) & 255, b = c & 255;
-    const rb = (r + b) / Math.max(1, r + g + b);
-    return Math.min(1.2, Math.max(0.55, 1 + 1.2 * (rb - 0.664)));
+    const sum = r + g + b;
+    return sum ? (1.2 * r + 0.9 * g + 0.9 * b) / sum : 1;
   }
   /**
    * Algae pressure from the light: bright light with too few plants to use it lets algae bloom.
