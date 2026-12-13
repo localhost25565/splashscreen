@@ -5,12 +5,12 @@
 // Body and tail are ONE smooth loft, so there is no seam: the tail swims by bending that mesh with a wave that
 // travels down it (see `animate`). Legs paddle when it potters about and tuck back along the body when it swims fast.
 import { BufferGeometry, Color, Float32BufferAttribute, Group, MathUtils, Mesh, MeshStandardMaterial, Quaternion, Vector3, type Object3D } from "three";
-import { BASE_FISH_SCALE, SPECIES, sizeFromSeed } from "../../../config";
+import { SPECIES } from "../../../config";
 import { blob, combine, hash3, limb, type V3 } from "../../critters/kit";
 import { padBounds, paint } from "../../geo";
 import type { FishModel } from "..";
 import { bodyGeometry, sample, type Profile } from "../kit";
-import type { FishUniforms } from "../swimMaterial";
+import { idleUniforms, rigModel } from "./kit";
 
 const sm = MathUtils.smoothstep;
 const _c = new Color();
@@ -396,22 +396,6 @@ export function buildAxolotl(seed?: number, variant?: string): FishModel {
     }
   };
 
-  const sc = def.size * BASE_FISH_SCALE * sizeFromSeed(seed ?? 0);
-  root.scale.setScalar(sc);
-  const u = (v = 0) => ({ value: v });
-  const uniforms: FishUniforms = { uPhase: u(), uAmp: u(), uPec: u(), uZ0: u(), uZ1: u(), uK: u(), uEA: u(), uWave: u(), uBend: u(), uClamp: u(), uFlare: u() };
-  animate(0, 0);
-  return {
-    root,
-    body,
-    material: mat,
-    uniforms,
-    length: 0.6 * sc,
-    total: 1.27 * sc,
-    noseZ: 0.635 * sc,
-    radius: 0.42 * sc,
-    up: 0.3 * sc,
-    down: 0.2 * sc,
-    animate,
-  };
+  const uniforms = idleUniforms();
+  return rigModel(def, seed, { root, body, material: mat, uniforms, animate }, { length: 0.6, total: 1.27, noseZ: 0.635, radius: 0.42, up: 0.3, down: 0.2 });
 }

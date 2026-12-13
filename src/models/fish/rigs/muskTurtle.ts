@@ -5,12 +5,12 @@
 //  · sturdy, elbowed legs with broad feet and long curved claws, a small pale plastron and a stubby tail
 // The head and legs are separate pivots that animate() poses: legs walk in diagonal pairs and the head sways.
 import { BufferGeometry, Color, Float32BufferAttribute, Group, MathUtils, Mesh, MeshStandardMaterial, TorusGeometry } from "three";
-import { BASE_FISH_SCALE, SPECIES, sizeFromSeed } from "../../../config";
+import { SPECIES } from "../../../config";
 import { blob, combine, hash3, limb, tube, type V3 } from "../../critters/kit";
 import { paint } from "../../geo";
 import type { FishModel } from "..";
 import { bodyGeometry, sample, type Profile } from "../kit";
-import type { FishUniforms } from "../swimMaterial";
+import { idleUniforms, rigModel } from "./kit";
 
 const sm = MathUtils.smoothstep;
 const _c = new Color();
@@ -278,22 +278,6 @@ export function buildMuskTurtle(seed?: number): FishModel {
     tail.rotation.y = Math.sin(phase * 0.5) * 0.3 * Math.max(amt, afloat);
   };
 
-  const s = def.size * BASE_FISH_SCALE * sizeFromSeed(seed ?? 0);
-  root.scale.setScalar(s);
-  const u = (v = 0) => ({ value: v });
-  const uniforms: FishUniforms = { uPhase: u(), uAmp: u(), uPec: u(), uZ0: u(), uZ1: u(), uK: u(), uEA: u(), uWave: u(), uBend: u(), uClamp: u(), uFlare: u() };
-  animate(0, 0);
-  return {
-    root,
-    body,
-    material: mat,
-    uniforms,
-    length: SHELL_LEN * s,
-    total: (SHELL_LEN + 0.2) * s,
-    noseZ: 0.46 * s,
-    radius: 0.3 * s,
-    up: 0.24 * s,
-    down: 0.09 * s,
-    animate,
-  };
+  const uniforms = idleUniforms();
+  return rigModel(def, seed, { root, body, material: mat, uniforms, animate }, { length: SHELL_LEN, total: SHELL_LEN + 0.2, noseZ: 0.46, radius: 0.3, up: 0.24, down: 0.09 });
 }
