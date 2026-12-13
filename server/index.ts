@@ -50,6 +50,8 @@ class HttpError extends Error {
   }
 }
 const isObj = (v: unknown): v is Record<string, any> => !!v && typeof v === "object" && !Array.isArray(v);
+/** Postgres refused a row because a unique column already holds that value (unique_violation) */
+const isDuplicate = (e: unknown) => (e as { errno?: string }).errno === "23505" || String(e).includes("duplicate key");
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const hashToken = (t: string) => createHash("sha256").update(t).digest("hex");
 
@@ -260,7 +262,7 @@ route("POST", "/api/register", async (req) => {
     const [p] = await sql`insert into players (name, name_key, token_hash) values (${name}, ${name.toLowerCase()}, ${hashToken(token)}) returning id, name`;
     return { id: p.id, name: p.name, token };
   } catch (e) {
-    if ((e as { errno?: string; code?: string }).errno === "23505" || String(e).includes("duplicate key")) throw new HttpError(409, "That name is taken");
+    if (isDuplicate(e)) throw new HttpError(409, "That name is taken");
     throw e;
   }
 });
@@ -280,7 +282,7 @@ route("PUT", "/api/me", async (req) => {
   try {
     await sql`update players set name = ${name}, name_key = ${name.toLowerCase()} where id = ${me.id}`;
   } catch (e) {
-    if (String(e).includes("duplicate key")) throw new HttpError(409, "That name is taken");
+    if (isDuplicate(e)) throw new HttpError(409, "That name is taken");
     throw e;
   }
   return { id: me.id, name };
