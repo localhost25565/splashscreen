@@ -1,0 +1,52 @@
+// Time away: when a tank is loaded after a break, what happened to it while nobody was looking.
+import { EVAP_MAX, EVAP_RATE } from "../config";
+import type { GameState } from "../save";
+import type { Environment } from "../systems/environment";
+import type { IconName } from "../ui/icons";
+import { nameList } from "./names";
+
+/** longest break that counts (s): after an hour away, the tank is as it would be after one */
+const MAX_AWAY = 3600;
+
+/**
+ * Catch the active tank up on the time since it was saved (up to an hour; nothing while the game was paused). The
+ * water and the pets wind down, within limits: nothing dies while you're away. Returns the welcome-back message, or
+ * null after less than a minute.
+ */
+export function catchUpOffline(state: GameState, env: Environment): { msg: string; icon: IconName } | null {
+  const away = state.paused ? 0 : Math.min(MAX_AWAY, Math.max(0, (Date.now() - state.savedAt) / 1000));
+  if (away < 60) return null;
+  const e = state.env;
+  // the floors only stop the drop: a tank already worse than them must not get better while you're away
+  e.cleanliness = Math.min(e.cleanliness, Math.max(45, e.cleanliness - away * 0.008));
+  for (const f of state.fish) f.hunger = Math.min(f.hunger, Math.max(15, f.hunger - away * 0.02));
+  e.temp += (22 - e.temp) * Math.min(1, away / 1800);
+  // salt water kept evaporating (the Auto Top-Off kept up with it)
+  if ((e.salt ?? 0) > 0 && !env.atoActive()) e.evap = Math.min(EVAP_MAX, (e.evap ?? 0) + EVAP_RATE * (env.lidActive() ? 0.5 : 1) * away);
+
+  // Fish can sicken while you're away, within sensible limits:
+  //  - the first 20 minutes are a free pass
+  //  - after that health drains slowly, faster the hungrier the fish & dirtier the water ended up
+  //  - at most ~75 points are lost and health never drops below 25: fish get sick, but never die offline
+  const grace = Math.max(0, away - 1200);
+  const sickened: string[] = [];
+  if (grace > 0) {
+    const waterBad = Math.min(1, Math.max(0, (70 - e.cleanliness) / 50));
+    for (const f of state.fish) {
+      if (f.dead) continue;
+      const hungerBad = Math.min(1, Math.max(0, (60 - f.hunger) / 60));
+      const factor = 0.4 + hungerBad * 0.6 + waterBad * 0.4;
+      const before = f.health;
+      const loss = Math.min(75, grace * 0.045 * factor);
+      f.health = Math.max(Math.min(before, 25), before - loss);
+      f.happiness = Math.min(f.happiness, Math.max(20, f.happiness - grace * 0.01));
+      if (before >= 30 && f.health < 30) sickened.push(f.name);
+    }
+  }
+  const mins = Math.round(away / 60);
+  // with several tanks, say which one (the time away is counted per tank)
+  const where = state.tanks.length > 1 ? ` from ${state.tanks[state.active].name}` : "";
+  return sickened.length
+    ? { msg: `You were away${where} ${mins} min. ${nameList(sickened)} got sick while you were gone! Fix the tank and give medicine.`, icon: "sick" }
+    : { msg: `Welcome back! You were away${where} ${mins} min. The fish missed you!`, icon: "fish" };
+}
