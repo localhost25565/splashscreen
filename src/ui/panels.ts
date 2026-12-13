@@ -1390,7 +1390,7 @@ export class Panels {
     $("tankSwitch").classList.toggle("hidden", sub);
     $("tankName").textContent = s.tanks[s.active]?.name ?? "";
     $("tankSwitch").setAttribute("aria-label", `My tanks (now: ${s.tanks[s.active]?.name ?? ""})`);
-    // the Collection floats over the bottom of the Pets tab
+    // the Collection button sits at the bottom right of the Pets tab
     $("tankCollection").classList.toggle("hidden", sub || tab !== "Pets");
     body.classList.toggle("with-fab", !sub && tab === "Pets");
     if (pet) this.petProfile(body, pet);

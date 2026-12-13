@@ -148,7 +148,7 @@ bars says what (for example "Wants more room: the tank is crowded").
 Tap a card to open that pet's **profile**: its name heads the page, with a pencil beside it to **rename** it (up to 16
 characters), and the actions below are on the profile.
 
-The **Collection** button floats at the bottom of the Pets tab. It opens every species in the game: the ones you've
+The **Collection** is the round 📖 book button at the bottom right of the Pets tab. It opens every species in the game: the ones you've
 had show their picture, the rest are silhouettes (see [Saving](saving.md)). Its back arrow returns to Pets.
 
 - **Give medicine · N left** (big red button): on a sick, untreated pet when you have medicine.

@@ -425,7 +425,7 @@ export function chair(): Part[] {
 
 // ------------------------------------------------------------------ bookshelf
 
-/** An open light-wood bookshelf on little casters, as tall as the wardrobe: shelves of books, a storage box, a fish-food tub and plants. */
+/** An open light-wood bookshelf on little casters, as tall as the wardrobe: shelves of books, a storage box, a fish-food tub, a boxed collectible figure and a plant. */
 export function shelf(H = 19.5): Part[] {
   const W = 10, Dp = 4.2, WOOD = 0xe6b26a, out: BufferGeometry[] = [];
   for (const s of [-1, 1]) {
@@ -465,11 +465,80 @@ export function shelf(H = 19.5): Part[] {
   out.push(paint(new CylinderGeometry(0.75, 0.75, 1.6, 16), (_x, y, _z, o) => o.setHex(y > 0.45 ? 0xe0584d : 0xf6f1e4), true).translate(3.0, top(2) + 0.8, 0));
   books(-W / 2 + 0.5, -0.5, top(3), 23);
   books(-W / 2 + 0.5, W / 2 - 0.5, top(4), 31);
-  // a little plant on the top shelf and one on top
-  const plant = (x: number, y: number, s: number) => out.push(...pottedPlant(x, y, 0, s));
-  plant(2.4, top(3), 1);
-  plant(-3.0, H + 0.05, 1.3);
+  // a boxed vinyl figure on the shelf beside the books, and a little plant on top
+  out.push(...boxedFigure(2.4, top(3), 0.3));
+  out.push(...pottedPlant(-3.0, H + 0.05, 0, 1.3));
   return [{ lit: out }];
+}
+
+/**
+ * A collectible vinyl figure still in its window box: an aqua box with a navy header, a gold badge in its top corner and
+ * a pale name strip under a big window, showing the figure on a pale backdrop inside. The figure is a big-headed kid
+ * (round black eyes, no mouth) in an orange hoodie, holding a tiny fishbowl. Stands on y = 0 at (x, y, z), facing +z.
+ */
+function boxedFigure(x: number, y: number, z: number): BufferGeometry[] {
+  const out: BufferGeometry[] = [];
+  const w = 1.7, h = 2.3, d = 1.35, t = 0.05;
+  const AQUA = 0x2fb3c4, NAVY = 0x1f3558, BACK = 0xd8f1f5;
+  const zf = d / 2 - t / 2; // the front panel
+  // the box: back, sides, top and the floor the figure stands on (the inside is a pale printed backdrop)
+  out.push(box(w, h, t, BACK, 0, h / 2, -d / 2 + t / 2));
+  out.push(box(w, h, 0.02, AQUA, 0, h / 2, -d / 2 - 0.01)); // the back's outside
+  for (const sx of [-1, 1]) {
+    out.push(box(t, h, d, AQUA, sx * (w / 2 - t / 2), h / 2, 0));
+    // side art: a navy band across the top and a pale round "portrait" below it
+    out.push(box(0.012, h * 0.22, d - 0.1, NAVY, sx * (w / 2 + 0.006), h - h * 0.11 - 0.02, 0));
+    out.push(paint(new CylinderGeometry(0.34, 0.34, 0.012, 24).rotateZ(Math.PI / 2), col(0xf2f8f9), true).translate(sx * (w / 2 + 0.006), h * 0.5, 0));
+    out.push(paint(new CylinderGeometry(0.22, 0.22, 0.014, 20).rotateZ(Math.PI / 2), col(0xf2793a), true).translate(sx * (w / 2 + 0.008), h * 0.47, 0));
+  }
+  out.push(box(w, t, d, NAVY, 0, h - t / 2, 0));
+  out.push(box(w - 2 * t, t, d - 2 * t, BACK, 0, t / 2, 0, "y"));
+  // the front: a header band, a footer band and two narrow pillars round a big window
+  const wy0 = h * 0.13, wy1 = h * 0.76, side = w * 0.12;
+  out.push(box(w, h - wy1, t, NAVY, 0, (h + wy1) / 2, zf));
+  out.push(box(w, wy0, t, AQUA, 0, wy0 / 2, zf));
+  for (const sx of [-1, 1]) out.push(box(side, wy1 - wy0, t, AQUA, sx * (w / 2 - side / 2), (wy0 + wy1) / 2, zf));
+  // the window's clear plastic lip, a thin pale frame just inside the opening
+  const lip = 0xe9f4f6, iw = w - 2 * side, ih = wy1 - wy0;
+  out.push(box(iw, 0.03, 0.08, lip, 0, wy1 - 0.015, zf - 0.04), box(iw, 0.03, 0.08, lip, 0, wy0 + 0.015, zf - 0.04));
+  for (const sx of [-1, 1]) out.push(box(0.03, ih, 0.08, lip, sx * (iw / 2 - 0.015), (wy0 + wy1) / 2, zf - 0.04));
+  // front print: a pale name strip on the footer, a stripe under the header and the gold badge in the top corner
+  out.push(rbox(w * 0.7, wy0 * 0.42, 0.02, 0.05, 0xf4f1e6, 0, wy0 * 0.5, d / 2 + 0.005));
+  out.push(box(w, 0.06, 0.012, 0xf2c14e, 0, wy1 + 0.07, d / 2 + 0.004));
+  out.push(paint(new CylinderGeometry(0.19, 0.19, 0.03, 24).rotateX(Math.PI / 2), (_x, py, _z, o) => o.setHex(0xf6c445).offsetHSL(0, 0, py * 0.3), true).translate(w / 2 - 0.3, h - 0.26, d / 2 + 0.01));
+  out.push(paint(new CylinderGeometry(0.13, 0.13, 0.03, 20).rotateX(Math.PI / 2), col(0xfff3c4), true).translate(w / 2 - 0.3, h - 0.26, d / 2 + 0.02));
+
+  // ---- the figure: big rounded head, small body, standing in the middle of the box
+  const SKIN = 0xf4c9a0, HOOD = 0xf2793a, HAIR = 0x6b4226, PANTS = 0x3f5f9a, fz = -0.05, f0 = 0.26;
+  // it stands on a raised cardboard insert, so the whole figure shows above the footer
+  out.push(box(w - 2 * t, f0 - t, d - 2 * t, BACK, 0, t + (f0 - t) / 2, 0, "y"));
+  // legs and shoes
+  for (const sx of [-1, 1]) {
+    out.push(rbox(0.15, 0.2, 0.17, 0.06, PANTS, sx * 0.1, f0 + 0.13, fz));
+    out.push(rbox(0.17, 0.08, 0.24, 0.04, 0xf6f6f2, sx * 0.1, f0 + 0.04, fz + 0.03));
+  }
+  // body: a soft hoodie with a front pocket
+  out.push(rbox(0.46, 0.36, 0.32, 0.12, HOOD, 0, f0 + 0.4, fz));
+  out.push(rbox(0.28, 0.1, 0.04, 0.03, 0xe0652a, 0, f0 + 0.33, fz + 0.16));
+  // arms curving forward to hold a tiny fishbowl in front of the tummy
+  for (const sx of [-1, 1]) {
+    out.push(bar([sx * 0.22, f0 + 0.52, fz], [sx * 0.17, f0 + 0.38, fz + 0.17], 0.065, 0.06, HOOD, 10));
+    out.push(ball([sx * 0.15, f0 + 0.37, fz + 0.2], [0.06, 0.06, 0.06], SKIN, [10, 8]));
+  }
+  out.push(ball([0, f0 + 0.4, fz + 0.27], [0.12, 0.11, 0.1], 0xa8dceb, [14, 10])); // the bowl
+  out.push(ball([0.01, f0 + 0.39, fz + 0.355], [0.04, 0.025, 0.02], 0xf28a2e, [8, 6])); // its fish
+  // head: big and rounded, with hair on top, two wide-set black eyes and little ears
+  const hy = f0 + 0.58 + 0.33;
+  out.push(rbox(0.78, 0.64, 0.64, 0.24, SKIN, 0, hy, fz, 3));
+  out.push(rbox(0.82, 0.3, 0.68, 0.14, HAIR, 0, hy + 0.2, fz - 0.02, 3)); // hair cap
+  out.push(rbox(0.5, 0.12, 0.1, 0.05, HAIR, -0.08, hy + 0.12, fz + 0.3, 2)); // a fringe swept to one side
+  for (const sx of [-1, 1]) {
+    out.push(ball([sx * 0.17, hy - 0.06, fz + 0.32], [0.075, 0.085, 0.03], 0x14161a, [12, 8]));
+    out.push(ball([sx * 0.17 - 0.025, hy - 0.035, fz + 0.345], [0.02, 0.02, 0.01], 0xffffff, [6, 4])); // eye shine
+    out.push(ball([sx * 0.39, hy - 0.04, fz], [0.05, 0.08, 0.07], SKIN, [8, 6]));
+  }
+  for (const g of out) g.translate(x, y, z);
+  return out;
 }
 
 /**
