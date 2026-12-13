@@ -1,4 +1,3 @@
-import { PV } from "../phoneView";
 // The room around the tank: a small bedroom laid out from the owner's floor plan, widened to 5 × 3 m (1 unit = 10 cm). The tank
 // stands on its drawer-and-door stand under the window; the desk (monitor, keyboard, mouse, laptop) and its chair are
 // against the wall to its right with the messy bed beyond, the bookshelf and wardrobe on the left, and a closed door.
@@ -17,11 +16,8 @@ export interface Room {
   group: Group;
   /** the wall on the room's open side, with the door: only drawn while the camera is inside the room */
   povOnly: Group;
-  /** the ceiling and its light: drawn in the 3D views, even while the camera is still flying in from outside */
+  /** the ceiling and its light (always drawn) */
   overhead: Group;
-  /** the floor, ceiling and side walls carried on past the open south side toward a camera standing out there (a
-   *  phone's front view sits far back): drawn only while the camera is outside the room, so it never sees past its edges */
-  frontOnly: Group;
   /** z of the room's far wall: a camera beyond it is outside the 3D room */
   frontZ: number;
   /** the inside of the room: a camera swung round the tank must stay within it */
@@ -186,7 +182,6 @@ export function createRoom(): Room {
   const group = new Group();
   const povOnly = new Group();
   const overhead = new Group();
-  const frontOnly = new Group();
   const D = TANK.d;
   // The tank stands under the window: its back faces the plan's north wall. +x runs east toward the desk and the bed's
   // headboard, +z south toward the room's open side (where the camera stands), so the bookshelf and wardrobe are on
@@ -218,8 +213,7 @@ export function createRoom(): Room {
 
   // Plain ivory white walls: a few flat quads each, cut only where the shading changes (a touch deeper near the floor,
   // the ceiling and into the corners)
-  // (ends: whether each end of the wall darkens into its corner; not where it runs on past the open south side)
-  const wallParts = (len: number, hole?: Hole, ends: [boolean, boolean] = [true, true]) => {
+  const wallParts = (len: number, hole?: Hole) => {
     const out: BufferGeometry[] = [];
     const rect = (u0: number, u1: number, v0: number, v1: number) => {
       if (u1 - u0 < 1e-3 || v1 - v0 < 1e-3) return;
@@ -232,7 +226,7 @@ export function createRoom(): Room {
           out.push(paint(g, (u, v, _z, o) => {
             o.setHex(0xfffff0);
             o.multiplyScalar(0.9 + 0.1 * sstep(v, 0, 6));
-            o.multiplyScalar(0.84 + 0.16 * sstep(Math.min(ends[0] ? u : 1e3, ends[1] ? len - u : 1e3), 0, 3));
+            o.multiplyScalar(0.84 + 0.16 * sstep(Math.min(u, len - u), 0, 3));
             o.multiplyScalar(0.92 + 0.08 * sstep(H - v, 0, 3));
           }));
         }
@@ -249,7 +243,7 @@ export function createRoom(): Room {
   };
   const shellMat = basic();
   for (const [name, w] of Object.entries(WALLS)) {
-    const shell = wallParts(w.len, name === "north" ? WINDOW : undefined, name === "east" ? [true, false] : name === "west" ? [false, true] : [true, true]);
+    const shell = wallParts(w.len, name === "north" ? WINDOW : undefined);
     for (const g of shell) g.applyMatrix4(w.m);
     // the wall on the room's open side (the front camera looks in past it) only shows once the camera is inside
     (name === "south" ? povOnly : group).add(new Mesh(merge(shell), shellMat));
@@ -270,53 +264,34 @@ export function createRoom(): Room {
   // Light natural oak boards running away from the camera, cut to different lengths with their end joints staggered
   // from row to row; each board a slightly different honey tone with a soft streak of grain down it. The thin gaps
   // between them show the darker seam colour underneath
-  // The boards run on past the open south side (EXT, the front view's floor out there: see frontOnly), split at southZ
-  const EXT = 320;
   const planks: BufferGeometry[] = [paint(new PlaneGeometry(eX - wX, fd).rotateX(-Math.PI / 2).translate((wX + eX) / 2, floorY - 0.01, midZ), col(0x9c7a4e))];
-  const extPlanks: BufferGeometry[] = [paint(new PlaneGeometry(eX - wX, EXT).rotateX(-Math.PI / 2).translate((wX + eX) / 2, floorY - 0.01, southZ + EXT / 2), col(0x9c7a4e))];
   const PW = 1.25, GAP = 0.04;
   for (let x0 = wX, k = 0; x0 < eX - 0.05; x0 += PW, k++) {
     const w = Math.min(PW, eX - x0) - GAP;
     let z0 = wallZ - hash(k * 3 + 1) * 9; // start each row part-way through a board, so the joints don't line up
-    for (let j = 0; z0 < southZ + EXT - 0.05; j++) {
+    for (let j = 0; z0 < southZ - 0.05; j++) {
       const len = 7 + hash(k * 17 + j * 5) * 9;
-      const a = Math.max(z0, wallZ), b = Math.min(z0 + len, southZ + EXT) - GAP;
+      const a = Math.max(z0, wallZ), b = Math.min(z0 + len, southZ) - GAP;
       z0 += len;
       if (b - a < 0.3) continue;
-      const v = hash(k * 31 + j * 7 + 2), grain = hash(k * 13 + j * 11) - 0.5;
-      const board = (a: number, b: number, segs: number) =>
-        paint(new PlaneGeometry(w, b - a, 2, segs).rotateX(-Math.PI / 2).translate(x0 + GAP / 2 + w / 2, floorY, (a + b) / 2), (x, _y, z, o) => {
+      const v = hash(k * 31 + j * 7 + 2), grain = hash(k * 13 + j * 11) - 0.5, atWall = a <= wallZ + 1e-3 || b >= southZ - GAP - 1e-3;
+      planks.push(
+        paint(new PlaneGeometry(w, b - a, 2, atWall ? 4 : 2).rotateX(-Math.PI / 2).translate(x0 + GAP / 2 + w / 2, floorY, (a + b) / 2), (x, _y, z, o) => {
           o.setHex(0xd8bf95).offsetHSL((v - 0.5) * 0.025, (v - 0.5) * 0.08, (v - 0.5) * 0.1);
           // the grain: the board's middle a touch lighter or darker than its edges
           const mid = 1 - Math.abs((x - x0 - GAP / 2 - w / 2) / (w / 2));
           o.offsetHSL(0, 0, mid * grain * 0.06);
-          o.multiplyScalar(1 - 0.22 * (1 - sstep(Math.min(x - wX, eX - x, z - wallZ), 0, 3))); // darker along the walls
-        });
-      const atWall = a <= wallZ + 1e-3;
-      if (b <= southZ) planks.push(board(a, b, atWall ? 4 : 2));
-      else if (a >= southZ) extPlanks.push(board(a, b, 2));
-      else planks.push(board(a, southZ, atWall ? 4 : 2)), extPlanks.push(board(southZ, b, 2));
+          o.multiplyScalar(1 - 0.22 * (1 - sstep(Math.min(x - wX, eX - x, z - wallZ, southZ - z), 0, 3))); // darker along the walls
+        }),
+      );
     }
   }
   group.add(new Mesh(merge(planks), basic()));
-  if (PV === "b") {
-    // diorama: the floor's cut edge along the open side, a slab under the boards
-    const slab = paint(new PlaneGeometry(eX - wX, 1.4).translate((wX + eX) / 2, floorY - 0.7, southZ), (_x, y, _z, o) => o.setHex(0x5a3e26).multiplyScalar(0.75 + 0.25 * sstep(y, floorY - 1.4, floorY)));
-    group.add(new Mesh(slab, basic()));
-  }
   // the ceiling (the lamp's warm glow on it is a light of its own, which switches off: see "time of day" below)
   const lightX = (wX + eX) / 2, lightZ = midZ;
   const ceil = paint(new PlaneGeometry(eX - wX, fd), col(0xf3f1ea));
   ceil.rotateX(Math.PI / 2).translate(lightX, ceilY, midZ);
   overhead.add(new Mesh(ceil, shellMat));
-  // out past the open side: the boards, the ceiling and both side walls carried on toward the far-back front camera
-  frontOnly.add(new Mesh(merge(extPlanks), basic()));
-  const extCeil = paint(new PlaneGeometry(eX - wX, EXT), col(0xf3f1ea)).rotateX(Math.PI / 2).translate(lightX, ceilY, southZ + EXT / 2);
-  const extWalls = [
-    ...wallParts(EXT, undefined, [false, false]).map((g) => g.applyMatrix4(at(eX, floorY, southZ).multiply(rotY(-Math.PI / 2)))),
-    ...wallParts(EXT, undefined, [false, false]).map((g) => g.applyMatrix4(at(wX, floorY, southZ + EXT).multiply(rotY(Math.PI / 2)))),
-  ];
-  frontOnly.add(new Mesh(merge([extCeil, ...extWalls]), shellMat));
 
   // ------------------------------------------------------------------ the tank stand (spot 7 on the plan)
   // its back runs to the wall, past the gap left behind the tank
@@ -475,7 +450,7 @@ export function createRoom(): Room {
     for (let k = 0; k < 3; k++) best += Math.max(_n.getComponent(k) * seen.lo[k], _n.getComponent(k) * seen.hi[k]);
     return best - _n.dot(_a) > 1e-6 || _n.lengthSq() < 1e-12;
   };
-  for (const root of [group, povOnly, overhead, frontOnly]) {
+  for (const root of [group, povOnly, overhead]) {
     root.updateMatrixWorld(true);
     const inv = root.matrixWorld.clone().invert();
     root.traverse((o) => {
@@ -509,7 +484,9 @@ export function createRoom(): Room {
   // The room's darkness itself is the night tint over the whole view (main.ts lightens and warms it while the lamp is on).
   // (Built after the pass above: none of this has faces to drop, and the sun, moon and clouds move.)
   const wcu = (WINDOW.u0 + WINDOW.u1) / 2, wcv = (WINDOW.v0 + WINDOW.v1) / 2, ww = WINDOW.u1 - WINDOW.u0, wh = WINDOW.v1 - WINDOW.v0;
-  const vw = ww + 14, vh = H - (WINDOW.v0 - 3), vz = -4, vy = (H + WINDOW.v0 - 3) / 2; // big enough to fill the opening from anywhere in the room
+  // big enough to fill the opening from anywhere in the room, but no taller than the wall: seen from low down, the part
+  // above it showed over the top of the wall
+  const vw = ww + 14, vh = H - (WINDOW.v0 - 3), vz = -4, vy = (H + WINDOW.v0 - 3) / 2;
   const skyGeo = paint(new PlaneGeometry(vw, vh, 1, 6), col(0xffffff)).translate(wcu, vy, vz).applyMatrix4(WALLS.north.m);
   const skyCol = skyGeo.getAttribute("color") as BufferAttribute, skyPos = skyGeo.getAttribute("position") as BufferAttribute;
   const skyBottom = floorY + vy - vh / 2;
@@ -579,7 +556,7 @@ export function createRoom(): Room {
   setTime(12, 0, 1, 0);
 
   return {
-    group, povOnly, overhead, frontOnly, frontZ: southZ,
+    group, povOnly, overhead, frontZ: southZ,
     bounds: { xMin: wX, xMax: eX, yMin: floorY, yMax: ceilY, zMin: wallZ, zMax: southZ },
     photoHit: photo.hit,
     setPhoto: photo.setPhoto,

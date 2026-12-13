@@ -1,6 +1,5 @@
 // Camera rig (2D front view <-> 3D fish POV) and the player swim controller.
 import { Euler, MathUtils, Quaternion, Vector3 } from "three";
-import { PV } from "../phoneView";
 import { TANK, keepInTank } from "../config";
 import type { Pet, PetWorld } from "../entities/pets";
 import type { Stage } from "../scene/stage";
@@ -31,6 +30,8 @@ const _front = new Vector3();
 /** how far the look-mode orbit may go, and how far a drag has to go before the view stays there (otherwise it springs back) */
 /** front-view zoom limits (multiples of the fitted camera distance) */
 const ZOOM = { min: 0.3, max: 1.5 };
+/** the widest the front view opens up while the room holds the camera in closer than the framing wants */
+const FRONT_FOV_MAX = 90;
 const ORBIT = { maxYaw: 1.25, maxPitch: 1.35, stayYaw: 0.6 * 1.25, stayPitch: 0.6 * 1.35 }; // it stays once dragged past 60% of the way
 
 export class CameraRig {
@@ -42,7 +43,10 @@ export class CameraRig {
   boostTime = 0;
   boostCooldown = 0;
   /** Look-mode orbit (lid off): yaw swings round the tank, pitch lifts the camera toward the top view. */
+  /** the front view's field of view: the stage's, widened while the room holds the camera in closer */
   frontFov = 20;
+  /** the front camera's distance from the tank's middle */
+  frontDist = 0;
   orbitYaw = 0;
   orbitPitch = 0;
   private orbitYawT = 0;
@@ -75,7 +79,7 @@ export class CameraRig {
 
   /** zoom the front view by a factor (< 1 in, > 1 out); eases to the new distance */
   zoomBy(factor: number) {
-    this.zoomT = MathUtils.clamp(this.zoomT * factor, ZOOM.min, PV === "b" && innerWidth < innerHeight ? 1 : ZOOM.max);
+    this.zoomT = MathUtils.clamp(this.zoomT * factor, ZOOM.min, ZOOM.max);
   }
 
   /** the finger lifted: a light peek springs back to the front, a hard drag stays where it was left (drag back toward the middle to return). Returns true if it stays. */
@@ -106,17 +110,18 @@ export class CameraRig {
     const p0 = Math.atan2(_a.y, Math.hypot(_a.x, _a.z));
     const p = Math.min(p0 + this.orbitPitch, 1.5);
     const dx = Math.sin(this.orbitYaw) * Math.cos(p), dy = Math.sin(p), dz = Math.cos(this.orbitYaw) * Math.cos(p);
-    // At rest a phone's front camera sits far back, beyond the room, so the tank is zoomed out like on desktop. As soon
-    // as the view is swung round, the camera is drawn in along its line of sight until it is inside the room and clear
-    // of the walls and ceiling (blended in over the first part of the swing, so there is no jump)
+    // The camera never leaves the room. On a phone the framing wants it far back, beyond the room's open south side,
+    // where it would see past the room's edges (above the ceiling, under the floor, the backs of furniture): instead it
+    // is drawn in along its line of sight until it is clear of the walls, floor and ceiling, and the view is widened to
+    // keep the same framing. (No minimum distance: one would push it through the ceiling in the top view.)
     const b = this.stage.roomBounds, m = 1.5;
     const reach = (d: number, from: number, lo: number, hi: number) => (d > 1e-4 ? (hi - m - from) / d : d < -1e-4 ? (lo + m - from) / d : Infinity);
-    // (no minimum distance here: a floor such as r * 0.3 would push a phone's far-back camera up through the ceiling
-    // when swung to the top view, showing the ceiling lamp from above)
-    const fit = Math.min(r, reach(dx, fr.target.x, b.xMin, b.xMax), reach(dy, fr.target.y, b.yMin, b.yMax), reach(dz, fr.target.z, b.zMin, b.zMax));
-    const swing = MathUtils.smoothstep(Math.hypot(this.orbitYaw, this.orbitPitch), 0.03, 0.3);
-    const rr = PV === "a" ? fit : MathUtils.lerp(r, fit, swing);
-    this.frontFov = PV === "a" ? Math.min(95, 2 * MathUtils.radToDeg(Math.atan((Math.tan(MathUtils.degToRad(fr.fov / 2)) * r) / rr))) : fr.fov;
+    const rr = Math.min(r, reach(dx, fr.target.x, b.xMin, b.xMax), reach(dy, fr.target.y, b.yMin, b.yMax), reach(dz, fr.target.z, b.zMin, b.zMax));
+    // The widening is worked out for the straight-on view and kept as the view swings round (widening for each angle
+    // would open the top view right up, since the ceiling holds the camera so close there)
+    const fz = Math.cos(p0), fy = Math.sin(p0), rest = Math.min(r, reach(fy, fr.target.y, b.yMin, b.yMax), reach(fz, fr.target.z, b.zMin, b.zMax));
+    this.frontFov = Math.min(FRONT_FOV_MAX, 2 * MathUtils.radToDeg(Math.atan((Math.tan(MathUtils.degToRad(fr.fov / 2)) * r) / rest)));
+    this.frontDist = rr;
     return out.set(fr.target.x + dx * rr, fr.target.y + dy * rr, fr.target.z + dz * rr);
   }
 
@@ -244,7 +249,7 @@ export class CameraRig {
       cam.position.copy(_front);
       cam.fov = this.frontFov;
       cam.near = 1;
-      cam.far = 200 + cam.position.distanceTo(fr.target); // a phone's front camera can stand far back (zoomed out)
+      cam.far = 200;
       cam.lookAt(fr.target);
       cam.updateProjectionMatrix();
       return;
@@ -262,19 +267,6 @@ export class CameraRig {
     // until the horizontal view matches a desktop window (capped so it does not fish-eye)
     const povFov = Math.min(100, 2 * MathUtils.radToDeg(Math.atan(Math.tan(MathUtils.degToRad(34)) * Math.max(1, 1.5 / cam.aspect))));
     cam.fov = MathUtils.lerp(this.frontFov, povFov + (this.boostTime > 0 ? 8 : 0), s);
-    // On a phone the front camera starts far beyond the room's open south side: while it is still out there, a widening
-    // view would take in the empty space round the room. Keep the view inside that opening until the camera is through
-    // it (the limit eases off as the camera nears it, so there is no jump)
-    const rb = this.stage.roomBounds, out = cam.position.z - rb.zMax;
-    if (out > 0) {
-      const p = cam.position, dx = this.lookPos.x - p.x, dy = this.lookPos.y - p.y, dz = this.lookPos.z - p.z;
-      const tilt = Math.atan2(dy, Math.hypot(dx, dz)), turn = Math.atan2(dx, -dz);
-      const edge = (room: number) => Math.atan((0.95 * Math.max(0, room)) / out); // the angle up to one edge of the opening
-      const vHalf = Math.min(edge(rb.yMax - p.y) - tilt, edge(p.y - rb.yMin) + tilt);
-      const hHalf = Math.min(edge(rb.xMax - p.x) - turn, edge(p.x - rb.xMin) + turn);
-      const fit = 2 * MathUtils.radToDeg(Math.min(vHalf, Math.atan(Math.tan(Math.max(0, hHalf)) / cam.aspect)));
-      cam.fov = Math.max(fr.fov, Math.min(cam.fov, fit));
-    }
     cam.near = MathUtils.lerp(1, 0.05, s);
     cam.lookAt(this.lookPos);
     cam.updateProjectionMatrix();

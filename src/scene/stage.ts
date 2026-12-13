@@ -1,4 +1,3 @@
-import { PV } from "../phoneView";
 // Renderer, camera, lights, room, tank frame, gravel floor, water surface and fog.
 import { AdditiveBlending, BackSide, PCFShadowMap, ShaderMaterial, SpotLight, BoxGeometry, BufferAttribute, BufferGeometry, Color, CylinderGeometry, Float32BufferAttribute, LatheGeometry, TorusGeometry, Vector2, DirectionalLight, DoubleSide, Fog, Group, HemisphereLight, MathUtils, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PerspectiveCamera, PlaneGeometry, SRGBColorSpace, Scene, Vector3, WebGLRenderer } from "three";
 import { BOWL_FOOT, TANK, bowlRadius, bowlRim } from "../config";
@@ -97,8 +96,6 @@ export interface Stage {
   hazeMin: { value: number };
   /** things that should only exist while the fish POV camera is (blending) active */
   povOnly: Object3D[];
-  /** the room carried on past its open side: drawn only while the camera stands out there */
-  frontOnly: Object3D[];
   /** the room's ceiling and light: shown in the 3D views (fish's eye, swung round), from inside or outside the room */
   overhead: Object3D[];
   /** z of the 3D room's far wall (the phone's 2D camera sits beyond it, outside the room) */
@@ -304,7 +301,7 @@ void main() {
     // the frame, glass and lid reach HEAD above the water line: an air gap for the Tank Light, like a real tank
     const HEAD = TANK.head, T = H + HEAD;
     const room = createRoom();
-    root.add(room.group, room.povOnly, room.overhead, room.frontOnly);
+    root.add(room.group, room.povOnly, room.overhead);
     if (TANK.round) return buildBowl(root, room);
 
     // ---- tank frame (rounded black-ish trim) ----
@@ -706,7 +703,6 @@ void main() {
     haze: t.haze,
     hazeMin,
     povOnly: [t.room.povOnly],
-    frontOnly: [t.room.frontOnly],
     overhead: [t.room.overhead],
     roomFrontZ: t.room.frontZ,
     roomBounds: t.room.bounds,
@@ -747,7 +743,7 @@ void main() {
       const fov = front.fov;
       const tan = Math.tan(MathUtils.degToRad(fov / 2));
       const portrait = aspect < 1;
-      const fitW = portrait ? W / 2 / (PV === "a" ? 0.97 : 0.66) : (W + 0.9) / 2; // phones: the tank fills ~2/3 of the width, so the room shows round it like on desktop
+      const fitW = portrait ? W / 2 / 0.97 : (W + 0.9) / 2; // phones: the tank fills the width (the camera stays in the room and widens its view: see player.ts)
       const fitH = (T + 1.2) / 2 / (portrait ? 0.62 : 0.78); // reserve room for HUD
       const dist = Math.max(fitH / tan, fitW / (tan * aspect));
       const cy = T / 2 + (portrait ? 0.15 : 0.05);
@@ -796,7 +792,6 @@ void main() {
     stage.murk = t.murk;
     stage.haze = t.haze;
     stage.povOnly = [t.room.povOnly];
-    stage.frontOnly = [t.room.frontOnly];
     stage.overhead = [t.room.overhead];
     stage.roomFrontZ = t.room.frontZ;
     stage.roomBounds = t.room.bounds;

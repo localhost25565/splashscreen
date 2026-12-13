@@ -1,4 +1,3 @@
-import { PV } from "./phoneView";
 // Splashscreen: pet fish tank game. Bootstrap + main loop.
 import { Color, MathUtils, MeshBasicMaterial, Plane, Raycaster, Vector2, Vector3 } from "three";
 import { FISH_NAMES, HUNGER_PACE, maxPets, LIGHT_MOON, LIGHT_WHITE, maxItems, PAY, SPECIES, TANK, catalogById, type FoodType, type SpeciesId, GLOW_COLORS, mixedTank, normalizeVariant, petTitle, randomSeed, sizeFromSeed, TANK_SIZES, tankAtLeast, TANK_UPGRADES, MAX_TANKS, extraTankPrice } from "./config";
@@ -2573,7 +2572,7 @@ function updateWater() {
   stage.murk.material.color.copy(MURK_GREEN).lerp(MURK_BROWN, murkBrown);
   stage.fog.color.copy(_water);
   const b = rig.blend;
-  const frontDist = Math.max(stage.front.pos.z - TANK.d / 2, camera.position.distanceTo(stage.front.target) - TANK.d / 2); // zooming out moves the camera back: the fog must start behind the tank
+  const frontDist = rig.frontDist - TANK.d / 2; // the front camera's distance to the glass (zooming out moves it back: the fog must start behind the tank)
   const nearF = frontDist + 0.5, farF = frontDist + MathUtils.lerp(70, 7, dirt);
   const nearP = 0.3, farP = MathUtils.lerp(26, 5, dirt);
   stage.fog.near = MathUtils.lerp(nearF, nearP, b);
@@ -2609,12 +2608,7 @@ function updateWater() {
   const inRoom = camera.position.z < stage.roomFrontZ - 0.3;
   // noclip flies outside the tank too: show the whole room, and see through the tank's side panels
   for (const o of stage.povOnly) o.visible = ((inPov || rig.orbited) && inRoom) || noclip.enabled;
-  // the ceiling, though, is needed while the camera flies in from out there: without it the view looks past the tops
-  // of the walls into empty space
-  // (and while the camera stands outside the room, as a phone's front view does: there it is seen above the far wall)
-  for (const o of stage.overhead) o.visible = inPov || rig.orbited || noclip.enabled || (PV === "b" ? false : PV === "a" ? true : !inRoom);
-  // out there the floor, ceiling and side walls carry on toward the camera, so the view never looks past the room's edges
-  for (const o of stage.frontOnly) o.visible = PV === "ext" && !inRoom && !noclip.enabled;
+  // the ceiling, though, is always there: a phone's front view, close in with a wide view, looks up at it
   // furniture between the camera and the tank steps out of the way (the desk chair in the front view, the bed or
   // wardrobe as the view swings round)
   stage.roomCutaway(camera.position, noclip.enabled, inPov || rig.orbited);
