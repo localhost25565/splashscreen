@@ -21,14 +21,23 @@ export const FISH_NAMES = [
 export const HUNGER_PACE = 0.3;
 
 export const PAY = {
-  feedFlake: 5, // per flake piece eaten while hungry (4 pieces per pinch)
+  feedFlake: 1, // per flake piece eaten while hungry (4 pieces per pinch, below the 6¢ a pinch costs)
   feedPellet: 20, // below the 25¢ a pellet costs, so feeding never turns a profit
   algae: 5,
   grazed: 1, // per algae spot a pet eats by itself (paid out quietly every 5¢); algae only regrows as the tank gets dirtier, so it can't be farmed
   waste: 10,
   shell: 20, // an empty snail shell scrubbed off the gravel
   duckweed: 8, // per full raft's worth of duckweed skimmed off (small, so growing it to skim isn't a money printer)
-  checkinMax: 250,
+  checkinBase: 180, // the parents' allowance for a tank...
+  checkinPerPet: 10, // ...plus this per healthy pet in it that you bought, weighted by the pet's bioload (see checkinWeight)...
+  checkinMax: 800, // ...up to this (about a full Large Tank)
   rehomeShare: 0.15, // best-case thank-you gift when rehoming, as a share of the fish's price
   rehomeBredShare: 0.05, // same, for pets bred in your own tank (not bought), so breeding isn't a money printer
 };
+
+/**
+ * How much one bought pet adds to the allowance, in units of PAY.checkinPerPet: its bioload over 0.5, from 0.5 to 3.
+ * A big fish counts for more than a snail, so stocking up on the cheapest pets isn't the best way to earn, and since
+ * bioload is capped by the tank's capacity, the allowance grows with the tank.
+ */
+export const checkinWeight = (bioload: number) => Math.min(3, Math.max(0.5, bioload / 0.5));

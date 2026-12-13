@@ -62,7 +62,7 @@ export class SwipeTabs {
     page.style.transition = "none";
     page.style.transform = `translateX(${dir * this.body.clientWidth + from}px)`;
     void page.offsetWidth;
-    page.style.transition = "transform 0.24s cubic-bezier(.2,.8,.3,1)";
+    page.style.transition = "transform 0.4s var(--spring-smooth)";
     page.style.transform = "translateX(0)";
   }
 
@@ -115,7 +115,7 @@ export class SwipeTabs {
       if (e.type === "pointerup" && (Math.abs(dx) > w * 0.3 || (fast && Math.abs(dx) > 40)) && next >= 0 && next < this.tabs.length) {
         this.go(next, dx);
       } else {
-        p.style.transition = "transform 0.2s ease-out";
+        p.style.transition = "transform 0.4s var(--spring-snappy)"; // let go short of a page: it springs back
         p.style.transform = "translateX(0)";
         this.setInk(i, true);
       }

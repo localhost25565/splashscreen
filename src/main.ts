@@ -1,6 +1,6 @@
 // Splashscreen: pet fish tank game. Bootstrap + main loop.
 import { Color, MathUtils, MeshBasicMaterial, Plane, Raycaster, Vector2, Vector3 } from "three";
-import { FISH_NAMES, HUNGER_PACE, maxPets, LIGHT_MOON, LIGHT_WHITE, maxItems, PAY, SPECIES, TANK, catalogById, type FoodType, type SpeciesId, mixedTank, normalizeVariant, petTitle, randomSeed, sizeFromSeed, TANK_SIZES, tankAtLeast, TANK_UPGRADES, MAX_TANKS, extraTankPrice } from "./config";
+import { FISH_NAMES, HUNGER_PACE, maxPets, LIGHT_MOON, LIGHT_WHITE, maxItems, PAY, checkinWeight, SPECIES, TANK, catalogById, type FoodType, type SpeciesId, mixedTank, normalizeVariant, petTitle, randomSeed, sizeFromSeed, TANK_SIZES, tankAtLeast, TANK_UPGRADES, MAX_TANKS, extraTankPrice } from "./config";
 import { Critter, createPet, type Pet, type PetWorld } from "./entities/pets";
 import { CameraRig, BOOST } from "./controls/player";
 import { BEAM, castShadows, createStage, floorHeight, MURK_BROWN, MURK_GREEN, WATER_BROWN, WATER_CLEAN, WATER_DIRTY } from "./scene/stage";
@@ -498,7 +498,7 @@ const panels = new Panels({
       state.tanks.push(newTank(name));
       sound.buy();
       haptics.buzz("buy");
-      hud.toast(`Bought ${name}! Go to it from My Tanks, the button under the clock.`, "star");
+      hud.toast(`Bought ${name}! Go to it from My Tanks, the button under your allowance.`, "star");
       save();
       renderTankSwitch();
       return null;
@@ -1034,7 +1034,7 @@ function updateFish(dt: number) {
     const crawl = f.def.crawl;
     if (crawl) {
       // shrimp & snails graze film off everything: a little free cleaning, and they never starve in a healthy tank
-      e.cleanliness = Math.min(100, e.cleanliness + crawl.tidy * dt * (0.4 + 0.6 * f.grow));
+      e.cleanliness = Math.min(100, e.cleanliness + crawl.tidy * env.dilution(plantStats.count) * dt * (0.4 + 0.6 * f.grow));
       if (f.hunger < 85 && e.cleanliness > 35) f.hunger = Math.min(100, f.hunger + crawl.graze * dt);
     }
     // the wrong salinity drags everything down: a pet in water far from its own can't be happy however well it's kept
@@ -1049,6 +1049,7 @@ function updateFish(dt: number) {
     if (e.oxygen < 10) drain += 0.15;
     // osmotic shock: a freshwater pet in salt water (or the other way round) wears down fast
     if (salty < 0.5) drain += 0.12 * (1 - salty / 0.5);
+    if (filthyFor(f)) drain += 0.02 + (1 - e.cleanliness / FILTHY) * 0.04;
     if (f.happiness < 30) drain += 0.03 + ((30 - f.happiness) / 30) * 0.04;
     const suffering = drain > 0;
     // a sick fish heals slowly in good care, and quickly with medicine
@@ -1136,6 +1137,13 @@ function removeCorpse(f: Pet) {
   save();
 }
 
+/** cleanliness below which the water itself wears pets down */
+const FILTHY = 25;
+/** the water is foul enough to hurt this pet (the pest snails that multiply in a dirty tank don't mind) */
+function filthyFor(f: Pet) {
+  return state.env.cleanliness < FILTHY && f.def.breeds?.when !== "dirty";
+}
+
 /** What each species needs from the tank (plants, friends, space, no bullies) → f.need 0..1 and a note for the info card. */
 function speciesNeeds(f: Pet, count: Record<SpeciesId, number>, crowd: number, salty = 1) {
   const r = f.def.habitat?.({ count, plants: plantStats.count, crowd, cleanliness: state.env.cleanliness, corals: plantStats.corals, anemones: plantStats.anemones, rock: plantStats.rock }) ?? { need: 1, note: null };
@@ -1149,6 +1157,7 @@ function speciesNeeds(f: Pet, count: Record<SpeciesId, number>, crowd: number, s
   }
   f.need = Math.max(0.2, r.need - mix.penalty);
   f.note = f.need < 0.95 ? (mix.note && mix.penalty >= 1 - r.need ? mix.note : r.note ?? mix.note) : null; // whichever problem is the bigger one
+  if (filthyFor(f)) f.note = "Suffering: the water is filthy. Scrub the tank";
   // the wrong water outranks everything else on the card
   if (salty < 0.95) f.note = salinityNote(f.def.water ?? "fresh", salty);
 }
@@ -1340,11 +1349,6 @@ if (state.checkinAt == null || state.checkinAt < state.time || state.checkinAt -
 }
 delete state.checkinTimer;
 
-/** 0..1 toward the next visit, for the ring around $ (it fills more slowly when they come later) */
-function checkinProgress() {
-  const from = state.checkinFrom ?? state.time, to = state.checkinAt ?? state.time + 1;
-  return to > from ? MathUtils.clamp((state.time - from) / (to - from), 0, 1) : 0;
-}
 
 function checkin() {
   const inp = envInputs();
@@ -1359,7 +1363,12 @@ function checkin() {
   const score = (e.cleanliness / 100 + Math.min(1, e.oxygen / 60) + tempOk / n + happy / n / 100 + fed / n) / 5;
   const ratio = env.crowd(inp);
   const crowdMult = ratio <= 1 ? 1 : Math.max(0.3, 1 - (ratio - 1));
-  const pay = Math.round((PAY.checkinMax * score * crowdMult) / 5) * 5;
+  // more pets to look after, more allowance: the healthy ones you bought (breeding isn't a money printer), the bigger
+  // ones counting for more (so a tank of cheap snails isn't the way to earn)
+  let kept = 0;
+  for (const f of fish) if (!f.sick && !f.bred) kept += checkinWeight(f.bioload);
+  const full = Math.min(PAY.checkinMax, Math.round(PAY.checkinBase + PAY.checkinPerPet * kept));
+  const pay = Math.round((full * score * crowdMult) / 5) * 5;
   if (score < 0.45 || pay <= 0) {
     // struggling tank: no allowance, but the parents leave a little help (only when you're out of it, so it can't be farmed)
     const sickOne = fish.some((f) => f.sick);
@@ -1443,7 +1452,7 @@ document.querySelectorAll<HTMLButtonElement>("[data-food]").forEach((b) =>
     document.querySelectorAll<HTMLButtonElement>("[data-food]").forEach((x) => x.classList.toggle("active", x === b));
   }),
 );
-$("btnShop").addEventListener("click", () => openStore());
+$("money").addEventListener("click", () => openStore()); // the allowance pill is the Shop button
 $("btnTank").addEventListener("click", () => (panels.isShown("tankPanel") ? panels.close("tankPanel") : panels.openTank()));
 function updateFoodChips() {
   $("flakeCount").textContent = String(state.food.flake);
@@ -2383,7 +2392,7 @@ function rebuildActiveTank() {
   renderTankSwitch();
   if (!visit) refreshHud(); // (its gauge warnings are about your own water, never a visited tank's)
   save();
-}/** the My Tanks button under the clock (icon only; its label names the tank you're looking at); it opens the My Tanks list */
+}/** the My Tanks button under the allowance pill (icon only; its label names the tank you're looking at); it opens the My Tanks list */
 function renderTankSwitch() {
   const label = `My tanks (now: ${state.tanks[state.active].name})`;
   $("btnTanks").setAttribute("aria-label", label);
@@ -2648,7 +2657,7 @@ function refreshHud() {
     const sg = env.salinity, meter = env.has("hydrometer");
     hud.setGauge("salt", (sg - 1) / 0.03, meter ? sgText(sg) : "?", worstSalt < 0.6 ? "bad" : worstSalt < 1 ? "warn" : "ok");
   }
-  hud.setMoney(state.cents, checkinProgress());
+  hud.setMoney(state.cents);
   if (rig.fish) {
     ($("fcHunger") as HTMLElement).style.width = rig.fish.hunger + "%";
     ($("fcHappy") as HTMLElement).style.width = rig.fish.happiness + "%";
@@ -2962,7 +2971,7 @@ function frame() {
   glowStrength = nightAmount(state.time) * MathUtils.lerp(1 - tankLit, 0.45, fluo);
   if (ck.text !== lastClock) {
     lastClock = ck.text;
-    $("btnShop").classList.toggle("closed", !isShopOpen(state.time));
+    $("money").classList.toggle("shop-open", isShopOpen(state.time)); // the allowance pill grows its Shop cart while the store is open
     $("clockText").textContent = ck.text;
     $("clockIcon").innerHTML = ck.night ? MOON : SUN;
   }

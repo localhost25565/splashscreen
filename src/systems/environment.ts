@@ -233,6 +233,11 @@ export class Environment {
     return this.lightK(t) > 0.05;
   }
 
+  /** how much one pet's mess shows in this tank: 1 in a bare Bowl, less the more stock the tank is set up for */
+  dilution(plantCount: number) {
+    return 1.5 / Math.max(1.5, this.capacity(plantCount));
+  }
+
   /** 1 = at capacity; >1 overpopulated */
   crowd(inp: EnvInputs) {
     return inp.bioload / this.capacity(inp.plantCount);
@@ -261,20 +266,26 @@ export class Environment {
     // ---- oxygen ----
     const hot = 1 + Math.max(0, e.temp - 26) * 0.15;
     const consume = inp.bioload * 0.11 * hot * over;
+    // a bigger tank has more surface to breathe through and a bigger air pump, in step with the stock it is rated
+    // for (the smaller tanks keep the Medium Tank's: they never ran short)
+    const room = Math.max(1, TANK_SIZES[tankSize()].capacity);
     // a thick mat of duckweed blocks the surface gas exchange
     const smother = 1 - Math.min(0.6, Math.max(0, ((inp.surfaceCover ?? 0) - 2) * 0.2));
-    const surface = ((100 - e.oxygen) * (0.006 + this.filterLevel * 0.0015 + (this.skimmerActive() ? 0.002 : 0)) / (hot * 0.5 + 0.5)) * smother;
+    const surface = ((100 - e.oxygen) * (0.006 + this.filterLevel * 0.0015 + (this.skimmerActive() ? 0.002 : 0)) / (hot * 0.5 + 0.5)) * smother * room;
     // a thick mat of duckweed also shades the water: the Tank Light does much less for the plants, and they photosynthesize less
     const shade = matShade(inp.surfaceCover ?? 0);
-    const produce = inp.plantO2 * (1 - 0.35 * shade) * (1 + 0.5 * this.lightPower * this.lightK(t) * this.lightSpectrum * (1 - shade)) + (this.bubblerActive() ? 0.9 : 0);
+    // the plants and the reef scale with it too: a bigger tank grows bigger plants and coral heads
+    const produce = room * inp.plantO2 * (1 - 0.35 * shade) * (1 + 0.5 * this.lightPower * this.lightK(t) * this.lightSpectrum * (1 - shade)) + (this.bubblerActive() ? 0.9 * room : 0);
     // corals and anemones live on the light their algae make sugar from: a little O₂ in the dark, full output under the lamp
-    const reef = (inp.reefO2 ?? 0) * (0.2 + 0.8 * Math.min(1.2, this.lightPower * this.lightK(t)));
+    const reef = room * (inp.reefO2 ?? 0) * (0.2 + 0.8 * Math.min(1.2, this.lightPower * this.lightK(t)));
     e.oxygen += (produce + reef + surface - consume) * dt;
     e.oxygen = Math.max(0, Math.min(100, e.oxygen));
 
     // ---- cleanliness ----
-    // tuned so a starter tank stays spotless ~6 min and takes about an hour to get really dirty
-    const drain = 0.012 + this.lightExcess(t, inp.plantCount) * 0.0025 + inp.bioload * 0.014 * over + inp.wasteCount * 0.004 + inp.rottingFood * 0.008 + Math.min(inp.deadFish, 2) * 0.012; // a dead fish fouls the water (so algae blooms), but a few don't snowball into a wipe-out
+    // tuned so a starter tank stays spotless ~6 min and takes about an hour to get really dirty; what the animals and
+    // leftovers put in is diluted by the tank's capacity, so a full tank of any size dirties at about that pace
+    const mess = inp.bioload * 0.014 * over + inp.wasteCount * 0.004 + inp.rottingFood * 0.008 + Math.min(inp.deadFish, 2) * 0.012; // a dead fish fouls the water (so algae blooms), but a few don't snowball into a wipe-out
+    const drain = 0.012 + this.lightExcess(t, inp.plantCount) * 0.0025 + mess * this.dilution(inp.plantCount);
     const filter = this.filterLevel * 0.008 + (this.skimmerActive() ? 0.006 : 0);
     // water conditioner: dirt builds up much slower for a few minutes
     let calm = 1;

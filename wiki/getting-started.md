@@ -26,12 +26,13 @@ Feed, Clean and Move are **toggles**: tap one to switch it on, tap it again (or 
 | **Clean** | `2` | Drag to scrub algae off the glass and vacuum poop and empty snail shells off the gravel. |
 | **Move** | `3` | Drag plants and decor left/right. Drag up/down to push them back or bring them forward. Items stop at the glass. Tap a plant or decoration to select it: a bar shows its name, with a **Remove** button on the right that takes it out of the tank for good (it asks first, and there is no refund); a tap on the tank turns the selected item a step, as do the `R` key and the mouse wheel. Gear moves too: the **air bubbler** goes anywhere on the gravel (its airline and bubble stream come along), the **heater** and **chiller** slide left/right along the back glass, and the **filter** slides along the back rim (its outflow bubbles follow). The **tank light** hangs under the lid and doesn't move. Gear spots are saved. |
 | **Tank** | `Tab` | The Tank panel, in three tabs you tap or swipe between like Supplies: **Pets** (your fish list), **Water** (the six gauges, filter and population) and **Equipment**, in cards: **Heat & air** (target temperature, heater, chiller, bubbler), **Feeding** (the auto feeder and its settings), **Light** (the tank light and its settings) and **Look** (the **Tank style**: **Framed** with dark trim, or rimless **Glass** with teal-tinted glass edges). The feeder's and the light's settings fold away while that switch is off. The header names the tank you're looking at. |
-| **Shop** | `S` | Opens the Pet Store (fish tanks on shelves) with a button to Supplies. |
+| **Shop** (tap the allowance pill, top-right; it shows a cart while the store is open) | `S` | Opens the Pet Store (fish tanks on shelves) with a button to Supplies. |
 
 `Esc` closes any open panel.
 
-The top-left shows your allowance, with the **pause** and **gear** (Settings) buttons side by side below it. The
-top-right shows the [in-game clock](tank-simulation.md#day-and-night).
+The top-left shows the [in-game clock](tank-simulation.md#day-and-night), with the **pause** and **gear** (Settings)
+buttons side by side below it. The top-right shows your allowance, which is also the **Shop** button (a cart appears
+in it while the store is open), with the **My Tanks** button below it.
 
 ### Your own picture
 

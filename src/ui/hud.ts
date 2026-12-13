@@ -82,7 +82,6 @@ export class Hud {
   private gauges = new Map<string, Gauge>();
   private moneyEl = $("moneyVal");
   private moneyPill = $("money");
-  private ring = $("checkinRing") as unknown as SVGCircleElement;
   private floaters = $("floaters");
   private toasts = $("toasts");
   private lastCents = -1;
@@ -141,8 +140,7 @@ export class Hud {
     }
   }
 
-  /** `checkin` is 0..1 progress toward the parents' next visit (the ring around $) */
-  setMoney(cents: number, checkin: number) {
+  setMoney(cents: number) {
     if (cents !== this.lastCents) {
       if (cents > this.lastCents && this.lastCents >= 0) {
         this.moneyPill.classList.remove("bump");
@@ -150,11 +148,10 @@ export class Hud {
         this.moneyPill.classList.add("bump");
       }
       this.moneyEl.textContent = fmtMoneyShort(cents);
-      this.moneyPill.setAttribute("aria-label", "Allowance: $" + fmtMoney(cents));
+      this.moneyPill.setAttribute("aria-label", "Allowance: $" + fmtMoney(cents) + ". Open the Shop");
       $("shopMoney").textContent = fmtMoney(cents);
       this.lastCents = cents;
     }
-    this.ring.style.strokeDashoffset = String(94.2 * (1 - checkin));
   }
 
   private toastAt = new Map<string, number>();
@@ -207,7 +204,7 @@ export class Hud {
       if (e.pointerId !== pid) return;
       pid = -1;
       if (dy < -25 || Math.abs(dy) < 6) return dismiss();
-      n.style.transition = "transform 0.2s ease-out";
+      n.style.transition = "transform 0.4s var(--spring-snappy)"; // let go: it springs back into place
       n.style.transform = "";
       timer = setTimeout(dismiss, 2500);
     };

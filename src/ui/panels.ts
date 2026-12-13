@@ -354,7 +354,7 @@ export class Panels {
         }, 170));
         return;
       }
-      sheet.style.transition = "width 0.3s var(--ease-out), transform 0.3s var(--ease-out)";
+      sheet.style.transition = "width 0.4s var(--spring-smooth), transform 0.4s var(--spring-smooth)";
       void sheet.offsetWidth;
       if (to !== "stay") setPage(to === "page");
       sheet.style.transform = sheet.style.width = ""; // glides to the class's width
@@ -389,7 +389,7 @@ export class Panels {
         el.classList.add("hidden");
         el.style.animation = el.style.transition = ""; // re-arm the slide-in (switched off while dragging) for the next open
       };
-      if (instant || prefs.reducedMotion) { done(); continue; }
+      if (instant) { done(); continue; } // with Reduce Motion the slide-out is a quick dissolve (styles.css)
       el.style.animation = "";
       el.classList.add("closing");
       this.closeTimers.set(k, window.setTimeout(done, 200));

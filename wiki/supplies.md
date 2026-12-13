@@ -81,7 +81,7 @@ starts as a **Bowl, empty and with no gear**, and grows with the same size upgra
 
 Money, food, medicine, conditioner, stats, the Pet Store's stock and the day/night clock are shared by all tanks.
 
-**The My Tanks button** under the clock is a round fishbowl icon (no text; its screen-reader label names the tank you're looking at).
+**The My Tanks button** under the allowance pill (top-right) is a round fishbowl icon (no text; its screen-reader label names the tank you're looking at).
 It opens the **My Tanks** list (a
 full-screen page on phones, a side panel on desktop) with a card for every tank: its size, pets and plants & decor against
 the size's limits, and when you last visited it. Tap a tank's card to go to it, or its pencil to **rename** it
@@ -116,8 +116,8 @@ Each size is a real tank, built to the room's scale (one world unit is 10 cm), a
 
 A new game starts with the **Bowl** and **no lid**. The sizes are bought in order in Supplies → Gear, as one-time
 upgrades for the tank you're looking at: **Small $25 → Medium $75 → Large $250**. Upgrading is the game's long-term
-goal: at roughly $1 a minute of allowance and chores, Small takes about 25 minutes, Medium over an hour and Large about
-four hours.
+goal: allowance and chores bring in roughly $1 a minute in the Bowl and more as you keep more pets, so Small takes
+about half an hour, then Medium about an hour and Large about two more, not counting what you spend on pets.
 
 **What fits where.** Pets, plants and decor each have a smallest tank they're sold for, and a (sometimes bigger) tank
 they're happy or roomy in; the shop and Pet Store cards show both ("15 gal+, happiest in 40 gal+").
