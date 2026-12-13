@@ -26,6 +26,7 @@ const REPLAY_DAYS = 30;
 const REPLAY_MAX = 200;
 /** transfer code letters: no 0/O, 1/I/L or other look-alikes */
 const CODE_CHARS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+const CODE_LENGTH = 6;
 /** the frame's picture: a small WebP or JPEG data URL, as the game makes it (src/ui/photo.ts) */
 const MAX_PHOTO_CHARS = 40_000;
 const PHOTO_URL = /^data:image\/(jpeg|webp);base64,[A-Za-z0-9+/]+=*$/;
@@ -229,7 +230,7 @@ route("POST", "/api/transfer", async (req) => {
   }
   await sql`delete from transfers where expires_at < now()`;
   for (let tries = 0; tries < 5; tries++) {
-    const bytes = randomBytes(8);
+    const bytes = randomBytes(CODE_LENGTH);
     let code = "";
     for (const x of bytes) code += CODE_CHARS[x % CODE_CHARS.length];
     const r = await sql`insert into transfers (code, data, expires_at) values (${code}, ${data}, now() + ${TRANSFER_MINUTES + " minutes"}::interval) on conflict do nothing returning code`;
@@ -243,7 +244,7 @@ route("POST", "/api/transfer/claim", async (req) => {
   limit(req, "claim", 15, 600_000);
   const raw = (await body(req)).code;
   const code = typeof raw === "string" ? raw.toUpperCase().replace(/[^A-Z0-9]/g, "") : "";
-  if (code.length !== 8) throw new HttpError(400, "Codes have 8 letters and numbers");
+  if (code.length !== CODE_LENGTH) throw new HttpError(400, "Codes have 6 letters and numbers");
   const [row] = await sql`delete from transfers where code = ${code} returning data, expires_at`;
   if (!row || new Date(row.expires_at).getTime() < Date.now()) throw new HttpError(404, "That code isn't valid any more");
   return { data: row.data };

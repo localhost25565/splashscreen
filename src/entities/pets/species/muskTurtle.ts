@@ -33,6 +33,13 @@ export class MuskTurtle extends Fish {
     return this.basking && this.bStep >= 1 ? 0.6 : 0;
   }
 
+  /** a fright ends a rest (the haul-out keeps its own steps) */
+  protected override interrupt() {
+    if (this.basking) return;
+    this.restT = 0;
+    this.restPending = 0;
+  }
+
   override think(w: PetWorld) {
     this.w = w;
     if (this.basking) this.hauloutStep(w);
@@ -66,8 +73,12 @@ export class MuskTurtle extends Fish {
 
   override pickWander() {
     if (this.basking && this.bPhase > 0) return; // mid haul-out: keep going (hauloutStep gives up if the platform goes)
+    // a resting turtle stays where it is until the rest is over
+    if (this.restT > 0 && this.pos.distanceToSquared(this.target) < 0.36) return;
     super.pickWander();
     if (this.playerControlled) return;
+    this.restT = 0;
+    this.restPending = 0;
     const floor = TANK.sand + this.model.down + 0.2;
     const top = TANK.h - this.model.up - 0.4;
     this.basking = false;
@@ -87,16 +98,23 @@ export class MuskTurtle extends Fish {
 
   /** a steady, unhurried plod, and still while resting */
   protected override stroke(dt: number) {
-    if (this.restPending > 0 && !this.basking && this.pos.distanceTo(this.target) < 0.4) { this.restT = this.restPending; this.restPending = 0; this.wanderTimer = this.restT; }
+    // (a little wider than the 0.5 at which a fish moves on to its next spot, so the rest gets to start)
+    if (this.restPending > 0 && !this.basking && this.pos.distanceTo(this.target) < 0.55) { this.restT = this.restPending; this.restPending = 0; this.wanderTimer = this.restT; }
+    // food wakes it, and so does thin water (it has to go up)
+    if (!this.basking && (this.begging || this.feeding || (this.w?.oxygen ?? 100) < 30)) this.restT = 0;
     if (this.restT > 0) {
       this.restT -= dt;
       if (this.restT <= 0 && this.basking) this.endBask();
+      // settle the last little way, down onto the gravel or up to the surface
+      else if (!this.basking && this.pos.distanceToSquared(this.target) < 0.36) this.pos.y += (this.target.y - this.pos.y) * Math.min(1, dt * 0.8);
       return 0.03;
     }
     return 0.7;
   }
 
   protected override pose(dt: number, sp: number) {
+    // taking it over ends a rest (stroke() doesn't run under player control, so it would never run out)
+    if (this.playerControlled && !this.basking) { this.restT = 0; this.restPending = 0; }
     // off the bottom it paddles instead of walking
     const swim = this.basking && (this.restT > 0 || this.bStep >= 1) ? 0 : MathUtils.smoothstep(this.pos.y - TANK.sand - this.model.down, 0.35, 0.8);
     this.model.animate?.(dt, this.restT > 0 ? 0 : Math.min(1, sp / 0.5), swim, 0);

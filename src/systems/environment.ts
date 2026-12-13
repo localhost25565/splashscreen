@@ -22,6 +22,14 @@ const step = (v: number | undefined, def: number, lo: number, hi: number) =>
 /** how much a mat of floating plants shades the tank (0 clear ... 0.6 thick): a raft or so is fine, more starts to block the light */
 export const matShade = (cover: number) => Math.min(0.6, Math.max(0, cover - 1) * 0.2);
 
+/** 0..1: how blue a lamp colour (0xRRGGBB) is, which is what makes glow fish fluoresce. Moonlight and the blue and
+ *  violet colours count fully, teal a little, white and warm colours not at all. */
+export function blueLight(color: number) {
+  const r = (color >> 16) & 255, g = (color >> 8) & 255, b = color & 255;
+  const k = Math.min(1, Math.max(0, ((b - (r + g) / 2) / 255 - 0.12) / 0.26));
+  return k * k * (3 - 2 * k);
+}
+
 export class Environment {
   constructor(private s: GameState) {}
 

@@ -728,8 +728,8 @@ html.reduce-motion *, html.reduce-motion *::before, html.reduce-motion *::after 
 .lamp-pad-dot { position: absolute; width: 26px; height: 26px; border-radius: 50%; background: radial-gradient(circle, #fff 0 30%, #ffe9a8 31% 55%, rgba(255, 220, 120, 0.35) 56%); box-shadow: 0 0 0 3px #fff, 0 3px 10px rgba(0, 30, 40, 0.3); transform: translate(-50%, -50%); transition: left 0.12s ease, top 0.12s ease; pointer-events: none; }
 .lamp-pad.drag .lamp-pad-dot, .lamp-pad.drag .lamp-pad-bar { transition: none; }
 /* night glow for fluorescent fish: above the night tint, blended on top so it brightens instead of darkening */
-.glow-halo { position: absolute; left: 0; top: 0; z-index: 2; pointer-events: none; border-radius: 50%; mix-blend-mode: screen; display: none; will-change: transform; }
-#app.in-store .glow-halo { display: none !important; }
+#view canvas.fish-glow { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none; mix-blend-mode: screen; display: none; }
+#app.in-store #view canvas.fish-glow { display: none !important; }
 
 /* =====================================================================
    v3 panels: aligned icons, grouped Tank settings, lighter drawers
