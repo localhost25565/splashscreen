@@ -82,12 +82,11 @@ starts as a **Bowl, empty and with no gear**, and grows with the same size upgra
 
 Money, food, medicine, conditioner, stats, the Pet Store's stock and the day/night clock are shared by all tanks.
 
-**The My Tanks button** under the allowance pill (top-right) is a round fishbowl icon (no text; its screen-reader label names the tank you're looking at).
-It opens the **My Tanks** list (a
-full-screen page on phones, a side panel on desktop) with a card for every tank: its size, pets and plants & decor against
+**My Tanks** is a page of the Tank panel: tap the tank's name (the pill with a ▾) in the Tank panel's header. It
+lists a card for every tank: its size, pets and plants & decor against
 the size's limits, and when you last visited it. Tap a tank's card to go to it, or its pencil to **rename** it
 (up to 16 characters; new tanks are called Tank 2, Tank 3, …). The bubble screen covers the switch while the scene is
-rebuilt for that tank (no page reload; in wallpaper mode a ripple covers it instead). The button can't be used inside
+rebuilt for that tank (no page reload; in wallpaper mode a ripple covers it instead). Switching doesn't work inside
 the Pet Store or the fish cam.
 
 **Removing a tank.** With more than one tank, each card has a red trash can. A tank that still has pets (in the water, or a

@@ -317,7 +317,7 @@ const panels: Panels = new Panels({
   buyItem(id: string) {
     const c = catalogById(id);
     if (c.extraTank) {
-      // a whole new tank: added to the list (it's bought in the Pet Store, so the player goes to it from the My Tanks button)
+      // a whole new tank: added to the list (the player goes to it from My Tanks: the tank's name on the Tank sheet)
       const price = extraTankPrice(state.tanks.length);
       if (state.tanks.length >= MAX_TANKS) return sound.nope(), "Owned";
       if (state.cents < price) return sound.nope(), "Not enough";
@@ -325,9 +325,8 @@ const panels: Panels = new Panels({
       const name = `Tank ${state.tanks.length + 1}`;
       state.tanks.push(newTank(name));
       buyFeedback();
-      hud.toast(`Bought ${name}! Go to it from My Tanks, the button under your allowance.`, "star");
+      hud.toast(`Bought ${name}! Go to it from Tank: tap your tank's name at the top.`, "star");
       save();
-      renderTankSwitch();
       return null;
     }
     if (!tankAtLeast(itemMinTank(c))) return sound.nope(), `Needs ${tankOrBigger(itemMinTank(c))}`;
@@ -485,12 +484,11 @@ const panels: Panels = new Panels({
       // (the tank on screen was already switched away from: i is never the active one here)
       state.tanks.splice(i, 1);
       if (state.active > i) state.active--;
-      renderTankSwitch();
       save();
       void mp.upload().catch(() => {}); // friends stop seeing it right away
       sound.click();
       hud.toast(`${name} was removed`, "check");
-      if (panels.isShown("tanksPanel")) panels.renderTanks();
+      panels.renderTanks();
     };
     if (i !== state.active) {
       save(); // the tank on screen, packed into the list before the list changes
@@ -506,10 +504,10 @@ const panels: Panels = new Panels({
     });
     return null;
   },
+  openCollection: () => openCollection(),
   renameTank(i, name) {
     if (!state.tanks[i] || !name.trim()) return;
     state.tanks[i].name = name.trim().slice(0, 16);
-    renderTankSwitch();
     save();
   },
   moveToTank(id, to) {
@@ -902,29 +900,15 @@ function rebuildActiveTank() {
   rig.orbitReset();
   rig.zoomReset();
   onResize();
-  renderTankSwitch();
   if (!visit) refreshHud(); // (its gauge warnings are about your own water, never a visited tank's)
   save();
 }
 
-/** the My Tanks button under the allowance pill (icon only; its label names the tank you're looking at); it opens the My Tanks list */
-function renderTankSwitch() {
-  const label = `My tanks (now: ${state.tanks[state.active].name})`;
-  $("btnTanks").setAttribute("aria-label", label);
-}
-$("btnTanks").addEventListener("click", () => {
-  if (store.isOpen || rig.inPov || upgrading) return;
-  sound.unlock();
-  sound.click();
-  if (panels.isShown("tanksPanel")) panels.close("tanksPanel");
-  else panels.openTanks();
-});
-renderTankSwitch();
 
-// ------------------------------------------------------------------ Field Journal
-/** write the pets you have now into the Field Journal, and say so for a species you never had before */
+// ------------------------------------------------------------------ Collection (ui/journal.ts)
+/** write the pets you have now into the Collection, and say so for a species you never had before */
 function noteFinds() {
-  for (const id of noteJournal(state)) hud.toast(`New in your Field Journal: ${SPECIES[id].name}!`, "book");
+  for (const id of noteJournal(state)) hud.toast(`New in your Collection: ${SPECIES[id].name}!`, "book");
 }
 const journal = new Journal({
   state,
@@ -934,15 +918,15 @@ const journal = new Journal({
     tank.pack();
     noteFinds();
   },
+  // its back arrow returns to the Tank sheet's Pets tab, where it was opened from
+  back: () => panels.openTank(),
 });
-$("btnJournal").addEventListener("click", () => {
+/** the Collection opens from the button floating at the bottom of Tank → Pets */
+function openCollection() {
   if (store.isOpen || rig.inPov || upgrading) return;
-  sound.unlock();
-  sound.click();
-  if (panels.isShown("journalPanel")) return panels.close("journalPanel");
   panels.openSheet("journalPanel");
   journal.opened();
-});
+}
 
 // ------------------------------------------------------------------ multiplayer: visits, gifts and trades
 // (net/multiplayer.ts talks to the server; ui/players.ts draws the Players sheet and the visit bar)

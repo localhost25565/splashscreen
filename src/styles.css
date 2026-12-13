@@ -186,10 +186,17 @@ html.reduce-motion #money .money-shop { transform: none; }
 .escape-mark.urgent::after { animation-duration: 0.6s; }
 @keyframes escPulse { from { transform: scale(0.8); opacity: 1; } to { transform: scale(1.7); opacity: 0; } }
 #hud2d.paused .escape-mark { display: none !important; }
-/* the My Tanks button under the allowance pill (icon only, like Pause and Settings): opens the My Tanks list */
-#btnTanks { position: absolute; right: calc(10px + var(--safe-r)); top: calc(60px + var(--safe-t)); width: 56px; height: 44px; border-radius: 22px; z-index: 1; pointer-events: auto; box-shadow: 0 4px 14px rgba(0, 20, 30, 0.25); }
-#btnTanks .ic { width: 26px; height: 26px; color: #22b3c4; }
-/* the My Tanks list: one card per tank */
+/* the Tank sheet's header: the tank's name is a button (with a ▾) that opens My Tanks in the sheet */
+.head-switch { display: inline-flex; align-items: center; gap: 2px; min-width: 0; padding: 4px 8px 4px 10px; margin: -4px 0; align-self: center; border-radius: 999px; background: #e6eef0; color: var(--muted); }
+.sheet-head h2 .head-switch small { color: inherit; }
+.head-switch .chev { flex: none; width: 15px; height: 15px; color: inherit; }
+.head-switch:active { background: #d8e4e7; }
+/* the Collection button, floating over the bottom of Tank → Pets (the page leaves room under its last card) */
+.sheet-fab { position: absolute; left: 50%; bottom: calc(16px + var(--safe-b)); transform: translateX(-50%); z-index: 2; display: inline-flex; align-items: center; gap: 7px; height: 46px; padding: 0 20px 0 16px; border-radius: 23px; background: var(--ink); color: #fff; font-size: 15px; font-weight: 800; white-space: nowrap; box-shadow: 0 6px 18px rgba(0, 20, 30, 0.3); transition: transform 0.2s var(--spring-snappy); }
+.sheet-fab .ic { width: 21px; height: 21px; color: #f2c38e; }
+.sheet-fab:active { transform: translateX(-50%) scale(0.96); }
+.tank-page.with-fab { padding-bottom: 72px; }
+/* the My Tanks page: one card per tank */
 .tank-card { display: flex; gap: 12px; align-items: center; padding: 10px; margin: 0 0 10px; border-radius: 18px; background: #f3f8f9; }
 .tank-card.here { background: #e3f7ee; box-shadow: 0 0 0 2px #9fe3c3 inset; }
 .tank-card img { width: 72px; height: 72px; flex: none; border-radius: 14px; background: #d5ecf2; object-fit: cover; /* the 4:3 picture, cropped at the sides rather than squeezed (a squeezed bowl looks like an egg) */ }
@@ -586,9 +593,7 @@ input[type="range"]:disabled { opacity: 0.4; }
 /* desktop side sheets cover the top-right corner: tuck the allowance pill away while one is open (the Shop and its
    sheets show the money themselves) */
 @media (min-width: 700px) and (pointer: fine) {
-  #app:has(#shop:not(.hidden), #tankPanel:not(.hidden), #settingsPanel:not(.hidden), #tanksPanel:not(.hidden), #playersPanel:not(.hidden), #journalPanel:not(.hidden)) #money,
-  #app:has(#shop:not(.hidden), #tankPanel:not(.hidden), #settingsPanel:not(.hidden), #tanksPanel:not(.hidden), #playersPanel:not(.hidden), #journalPanel:not(.hidden)) #btnTanks,
-  #app:has(#shop:not(.hidden), #tankPanel:not(.hidden), #settingsPanel:not(.hidden), #tanksPanel:not(.hidden), #playersPanel:not(.hidden), #journalPanel:not(.hidden)) #btnJournal { opacity: 0; pointer-events: none; }
+  #app:has(#shop:not(.hidden), #tankPanel:not(.hidden), #settingsPanel:not(.hidden), #playersPanel:not(.hidden), #journalPanel:not(.hidden)) #money { opacity: 0; pointer-events: none; }
 }
 .fishrow { padding: 10px 0; gap: 10px; }
 
@@ -1024,12 +1029,12 @@ html[data-clock="bottom center"]:not(.no-wall-clock) #wallHint { bottom: calc(56
 .spot-grid button.on::before { width: 22px; border-radius: 4px; background: var(--ink); }
 
 /* ---------- multiplayer (src/ui/players.ts) ---------- */
-/* the Players button sits beside My Tanks while the server can be reached; the badge counts offers for you */
-#btnPlayers { position: absolute; right: calc(74px + var(--safe-r)); top: calc(60px + var(--safe-t)); width: 56px; height: 44px; border-radius: 22px; z-index: 1; pointer-events: auto; box-shadow: 0 4px 14px rgba(0, 20, 30, 0.25); }
+/* the Friends button sits under the allowance pill while the server can be reached; the badge counts offers for you */
+#btnPlayers { position: absolute; right: calc(10px + var(--safe-r)); top: calc(60px + var(--safe-t)); width: 56px; height: 44px; border-radius: 22px; z-index: 1; pointer-events: auto; box-shadow: 0 4px 14px rgba(0, 20, 30, 0.25); }
 #btnPlayers .ic { width: 26px; height: 26px; }
 .badge { position: absolute; top: -5px; right: -4px; min-width: 20px; height: 20px; padding: 0 5px; box-sizing: border-box; border-radius: 10px; background: var(--bad); color: #fff; font-size: 12px; font-weight: 900; display: grid; place-items: center; box-shadow: 0 2px 6px rgba(0, 20, 30, 0.3); }
 @media (min-width: 700px) and (pointer: fine) {
-  #app:has(#shop:not(.hidden), #tankPanel:not(.hidden), #settingsPanel:not(.hidden), #tanksPanel:not(.hidden), #playersPanel:not(.hidden), #journalPanel:not(.hidden)) #btnPlayers { opacity: 0; pointer-events: none; }
+  #app:has(#shop:not(.hidden), #tankPanel:not(.hidden), #settingsPanel:not(.hidden), #playersPanel:not(.hidden), #journalPanel:not(.hidden)) #btnPlayers { opacity: 0; pointer-events: none; }
 }
 .mp-me { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 18px; background: #e3f7ee; margin: 0 0 10px; }
 .mp-me-main { flex: 1; min-width: 0; }
@@ -1126,12 +1131,8 @@ html[data-clock="bottom center"]:not(.no-wall-clock) #wallHint { bottom: calc(56
   #btnPause .ic, #btnSettings .ic { width: 18px; height: 18px; }
   #clock { height: 34px; padding: 0 12px; gap: 6px; font-size: 15px; }
   #clock svg { width: 19px; height: 19px; }
-  #btnTanks, #btnPlayers { top: calc(46px + var(--safe-t)); width: 44px; height: 34px; border-radius: 17px; }
-  #btnJournal { top: calc(86px + var(--safe-t)); right: calc(8px + var(--safe-r)); width: 44px; height: 34px; border-radius: 17px; }
-  #btnJournal .ic { width: 20px; height: 20px; }
-  #btnTanks { right: calc(8px + var(--safe-r)); }
-  #btnPlayers { right: calc(58px + var(--safe-r)); }
-  #btnTanks .ic, #btnPlayers .ic { width: 20px; height: 20px; }
+  #btnPlayers { top: calc(46px + var(--safe-t)); right: calc(8px + var(--safe-r)); width: 44px; height: 34px; border-radius: 17px; }
+  #btnPlayers .ic { width: 20px; height: 20px; }
   #toolbar { bottom: calc(6px + var(--safe-b)); padding: 4px; gap: 2px; border-radius: 17px; }
   .tool { width: 48px; height: 44px; border-radius: 13px; font-size: 10px; }
   .tool .ic { width: 20px; height: 20px; }
@@ -1153,10 +1154,8 @@ html[data-clock="bottom center"]:not(.no-wall-clock) #wallHint { bottom: calc(56
 .sheet .tabs { margin-inline: max(16px, calc(50% - 380px)); }
 #shopGrid { padding-inline: max(16px, calc(50% - 560px)); }
 
-/* ---------- Field Journal (src/ui/journal.ts) ---------- */
-/* the button sits under My Tanks */
-#btnJournal { position: absolute; right: calc(10px + var(--safe-r)); top: calc(112px + var(--safe-t)); width: 56px; height: 44px; border-radius: 22px; z-index: 1; pointer-events: auto; box-shadow: 0 4px 14px rgba(0, 20, 30, 0.25); }
-#btnJournal .ic { width: 26px; height: 26px; color: #a8693c; }
+/* ---------- Collection (src/ui/journal.ts) ---------- */
+/* opened from the button floating at the bottom of Tank → Pets (.sheet-fab) */
 .jr-count { height: 36px; padding: 0 12px; display: inline-flex; align-items: center; font-weight: 800; font-variant-numeric: tabular-nums; }
 .jr-summary { background: #fff; border-radius: 18px; padding: 12px 14px; margin: 0 0 10px; box-shadow: 0 2px 10px rgba(0, 30, 40, 0.08); }
 .jr-sum-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }

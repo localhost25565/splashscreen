@@ -132,7 +132,7 @@ export class SwipeTabs {
 }
 
 /**
- * On a page reached from a list (a pet's profile, a Field Journal species), drag the page to the right to go back,
+ * On a page reached from a list (a pet's profile, a Collection species), drag the page to the right to go back,
  * like the back button. Vertical drags still scroll it. `active` says whether such a page is showing; `back` gets how
  * far it was already dragged (px), so its slide carries on from there.
  */

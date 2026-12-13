@@ -11,7 +11,7 @@ multiplayer server can be reached, you can also add friends, look at their tanks
   dashes or underscores; no two players share one). **Later** plays on without one; the Friends sheet asks again.
   Without a connection the name is kept and you're signed up as soon as the server answers. Rename yourself from the
   Friends sheet. Your player name is also how friends find you, so tell them what it is.
-- **The Friends button** (two people, beside My Tanks) shows while the game can reach the server. Its red badge
+- **The Friends button** (two people, under the allowance pill) shows while the game can reach the server. Its red badge
   counts gifts and trades waiting for your answer plus players who added you. It opens the **Friends** sheet, with
   two tabs:
   - **Friends**: you, an **Add friend** box (type a friend's exact player name; capitals don't matter), the players

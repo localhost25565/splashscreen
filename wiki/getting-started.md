@@ -32,7 +32,8 @@ Feed, Clean and Move are **toggles**: tap one to switch it on, tap it again (or 
 
 The top-left shows the [in-game clock](tank-simulation.md#day-and-night), with the **pause** and **gear** (Settings)
 buttons side by side below it. The top-right shows your allowance, which is also the **Shop** button (a cart appears
-in it while the store is open), with the **My Tanks** button below it.
+in it while the store is open), with the **Friends** button below it when you're online. Your other tanks and the
+Collection are in the **Tank** panel.
 
 ### Your own picture
 
@@ -130,6 +131,12 @@ The gear opens Settings, a side panel on desktop and a full-screen page on phone
 
 Choices are saved on the device (`localStorage`).
 
+### Tank: the header and My Tanks
+
+The Tank panel's header names the tank you're looking at, in a pill with a ▾. Tap it for **My Tanks**: a page of the
+same panel listing every tank (see [More tanks](supplies.md#more-tanks)). The back arrow, or a drag to the right,
+returns to the tabs.
+
 ### Tank → Pets
 
 At the top, chips show how many pets you have, how many need care, and your medicine. Pets that need you come first
@@ -140,6 +147,9 @@ bars says what (for example "Wants more room: the tank is crowded").
 
 Tap a card to open that pet's **profile**: its name heads the page, with a pencil beside it to **rename** it (up to 16
 characters), and the actions below are on the profile.
+
+The **Collection** button floats at the bottom of the Pets tab. It opens every species in the game: the ones you've
+had show their picture, the rest are silhouettes (see [Saving](saving.md)). Its back arrow returns to Pets.
 
 - **Give medicine · N left** (big red button): on a sick, untreated pet when you have medicine.
 - **Buy medicine · none left**: the same spot when you have none; it opens Supplies → Food & Care.
@@ -178,10 +188,10 @@ you swoop past fast.
 
 ### Panels
 
-- **Desktop (mouse, 700px+):** Supplies, Tank, Settings, My Tanks and Friends open as a side panel docked to the right
+- **Desktop (mouse, 700px+):** Supplies, Tank, Settings, Collection and Friends open as a side panel docked to the right
   edge. **Pull the panel left** by the grip on its edge (or its header), or click the grip, to turn it into a full-screen
   page. Pull it right to turn it back into a panel, and right again to close it.
   Each panel remembers its size and opens that way next time.
 - **Phones and touch screens:** they open as full-screen pages. Close one with its **X**, or pull its header down.
 - **One at a time:** opening a panel closes whichever one was open, and tapping the button that opened a panel
-  (Tank, Settings, My Tanks) closes it again.
+  (Tank, Settings) closes it again.

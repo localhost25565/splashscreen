@@ -95,7 +95,7 @@ let flat: MeshBasicMaterial | null = null;
 const SIL = [176, 140, 98];
 
 /**
- * A pet's outline as a transparent picture (Field Journal: species not found yet). Drawn from the real model in black
+ * A pet's outline as a transparent picture (Collection: species not found yet). Drawn from the real model in black
  * on white, so the shade of each pixel is how much of it the pet covers, smooth edges included.
  */
 export function silhouetteThumb(renderer: WebGLRenderer, species: SpeciesId, variant?: string, big = false) {

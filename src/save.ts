@@ -167,7 +167,7 @@ export interface GameState {
   /** multiplayer: your pets waiting "at the post office" (offered, not answered yet), kept here too so they come home
    *  even if the server forgets the offer (its database was reset) */
   mpOut?: { id: string; pet: FishSave; at: number }[];
-  /** Field Journal: every look the player has ever had, as "species:variant" (bought, bred, gifted or the starters),
+  /** Collection (ui/journal.ts): every look the player has ever had, as "species:variant" (bought, bred, gifted or the starters),
    *  in the order they were found. Missing on saves from before the journal: the next save fills it in quietly. */
   journal?: string[];
 }
@@ -582,7 +582,7 @@ export function journalEntry(key: string): { species: SpeciesId; variant: string
 
 /**
  * Write every pet the player has now (in every tank, escaped onto the sideboard, or waiting at the post office) into
- * the Field Journal. Returns the species seen for the first time, so the game can say so; a save from before the
+ * the Collection. Returns the species seen for the first time, so the game can say so; a save from before the
  * journal is filled in without any (those pets aren't news).
  */
 export function noteJournal(s: GameState): SpeciesId[] {

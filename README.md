@@ -38,7 +38,7 @@ bun run server       # multiplayer server (needs DATABASE_URL; see wiki/multipla
   **Move** drag decor and gear · **Tank** your pets (Pets), the water (Water) and the gear (Equipment) · **Shop** (tap your allowance) the Pet Store (tanks on shelves) and Supplies.
 - Tanks come in real sizes, grown in order from Supplies → Gear: the round **5 gal Bowl** you start with, then a 15, 40
   and 125 gal tank. Each pet, plant and decor piece has a smallest tank it's sold for and a size it's happy in (smaller
-  and it's cramped). Own up to four tanks (Extra Tank), switch between them in **My Tanks**, and remove an empty one
+  and it's cramped). Own up to four tanks (Extra Tank), switch between them in **My Tanks** (tap the tank's name at the top of the Tank panel), and remove an empty one
   there by typing its name ([wiki](wiki/supplies.md#more-tanks)).
 - Keyboard: `1`–`3` tools (press again to switch off), `S` shop, `Tab` the Tank panel, `Esc` closes panels or resumes a paused game.
 - Wallpaper mode: with the Look tool, hold the tank away from any fish. A ripple rolls across the screen, the HUD hides, the camera locks to the front view and the page goes full screen; you can still scrub. Hold again (or `Esc`) to leave. Swipe the bottom of the screen or press `A`/`D` for your other tanks, tap to knock on the glass, and the screen stays awake. Pets that need you (escaped, sick, hungry, dead) or bad water pulse as markers at the top center: tap one to go fix it. iPhone Safari can't go full screen, so there it only hides the HUD (the installed app is full screen already).

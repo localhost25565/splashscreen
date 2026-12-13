@@ -65,14 +65,12 @@
             </div>
           </div>
         </header>
-        <!-- the allowance and the Shop in one pill, top-right above My Tanks: a tap anywhere opens the Shop. While the Pet
+        <!-- the allowance and the Shop in one pill, top-right above Friends: a tap anywhere opens the Shop. While the Pet
              Store is open (8 AM to 8 PM) the pill grows a Shop cart past a divider; when it closes the cart slides away (class shop-open) -->
         <button id="money" class="pill" aria-label="Allowance. Open the Shop">
           <span class="coin" aria-hidden="true"><i data-icon="money"></i></span><b id="moneyVal">0.00</b>
           <span class="money-store" aria-hidden="true"><span class="money-div"></span><span class="money-shop"><i data-icon="shop"></i></span></span>
         </button>
-        <button id="btnTanks" class="round" aria-label="My tanks"><i data-icon="aquarium"></i></button>
-        <button id="btnJournal" class="round" aria-label="Field Journal"><i data-icon="book"></i></button>
         <button id="btnPlayers" class="round hidden" aria-label="Friends"><i data-icon="players"></i><span id="playersBadge" class="badge hidden"></span></button>
         <div id="pauseOverlay" class="hidden"><div class="pill">Paused · tap anywhere to resume</div></div>
         <div id="hint" class="hint"></div>
@@ -144,15 +142,12 @@
 
       <!-- ===== panels ===== -->
       <div id="tankPanel" class="sheet hidden">
-        <div class="sheet-head"><button id="tankBack" class="head-back hidden" aria-label="Back to pets"></button><h2><span id="tankTitle">Tank</span><button id="tankRename" class="head-rename hidden" aria-label="Rename pet"></button> <small id="tankName"></small></h2><button class="close" data-close="tankPanel" data-icon="close"></button></div>
+        <div class="sheet-head"><button id="tankBack" class="head-back hidden" aria-label="Back to pets"></button><h2><span id="tankTitle">Tank</span><button id="tankRename" class="head-rename hidden" aria-label="Rename pet"></button> <button id="tankSwitch" class="head-switch" aria-label="My tanks"><small id="tankName"></small></button></h2><button class="close" data-close="tankPanel" data-icon="close"></button></div>
         <div id="tankTabs"></div>
         <div id="gauges"></div>
         <div class="sheet-body" id="tankBody"></div>
-      </div>
-
-      <div id="tanksPanel" class="sheet hidden">
-        <div class="sheet-head"><h2>My Tanks</h2><button class="close" data-close="tanksPanel" data-icon="close"></button></div>
-        <div class="sheet-body" id="tanksBody"></div>
+        <!-- floats over the bottom of the Pets tab: opens the Collection (every species, found or not) -->
+        <button id="tankCollection" class="sheet-fab hidden"><i data-icon="book"></i> Collection</button>
       </div>
 
       <div id="playersPanel" class="sheet hidden">
@@ -162,7 +157,7 @@
       </div>
 
       <div id="journalPanel" class="sheet hidden">
-        <div class="sheet-head"><button id="journalBack" class="head-back hidden" aria-label="Back to all species"></button><h2>Field Journal</h2><span id="journalCount" class="pill jr-count"></span><button class="close" data-close="journalPanel" data-icon="close"></button></div>
+        <div class="sheet-head"><button id="journalBack" class="head-back" aria-label="Back"></button><h2>Collection</h2><span id="journalCount" class="pill jr-count"></span><button class="close" data-close="journalPanel" data-icon="close"></button></div>
         <div class="sheet-body" id="journalBody"></div>
       </div>
 

@@ -73,6 +73,8 @@ export interface PanelHost {
   /** go to another tank (saves, swaps and reloads behind the bubble screen) */
   goToTank(tank: number): void;
   renameTank(tank: number, name: string): void;
+  /** open the Collection (every species, found or not; ui/journal.ts) from the Pets tab */
+  openCollection(): void;
   rename(id: number, name: string): void;
   treat(id: number): string | null;
   useConditioner(): string | null;
@@ -186,7 +188,7 @@ function readList(key: string): string[] {
   }
 }
 /** every sheet (a full page on phones, a side panel that pulls out into one on desktop); only one is open at a time */
-const SHEETS = ["shop", "tankPanel", "settingsPanel", "tanksPanel", "playersPanel", "journalPanel"] as const;
+const SHEETS = ["shop", "tankPanel", "settingsPanel", "playersPanel", "journalPanel"] as const;
 /** which sheets were left as full pages (desktop), saved on the device so each opens at the size you left it */
 const PAGES_KEY = "splashscreen.pages.v1";
 const fullPages = new Set<string>(readList(PAGES_KEY));
@@ -223,6 +225,12 @@ export class Panels {
   }
   /** the pet whose profile page shows on the Tank sheet (in place of its tabs), or null for the tabs */
   private profilePet: number | null = null;
+  /** the My Tanks list shows on the Tank sheet (in place of its tabs), opened from the tank's name in the header */
+  private tanksPage = false;
+  /** the Tank sheet shows a page reached from somewhere else (a pet's profile or My Tanks) instead of its tabs */
+  private get subPage() {
+    return this.profilePet !== null || this.tanksPage;
+  }
   /** the HUD's gauge grid: lives on the Water tab, detached while another tab shows */
   private gaugesEl = $("gauges");
   constructor(private host: PanelHost) {
@@ -232,9 +240,19 @@ export class Panels {
     for (const id of SHEETS) this.pullable($(id), id);
     this.shopTabs = new SwipeTabs($("shopTabs"), $("shopGrid"), TABS.map(([, l, ic]) => [l, ic]), () => this.renderShop());
     this.tankTabs = new SwipeTabs($("tankTabs"), $("tankBody"), TANK_TABS, () => this.renderTank());
-    this.tankTabs.enabled = () => this.profilePet === null; // a pet's profile page swipes back to the list instead
+    this.tankTabs.enabled = () => !this.subPage; // a pet's profile or My Tanks swipes back to the tabs instead
     $("tankBack").innerHTML = CHEV_LEFT;
-    $("tankBack").addEventListener("click", () => this.showPet(null));
+    $("tankBack").addEventListener("click", () => this.back());
+    // the tank's name in the header opens My Tanks: every tank, to go to one, rename or remove it
+    $("tankSwitch").insertAdjacentHTML("beforeend", CHEV_DOWN);
+    $("tankSwitch").addEventListener("click", () => {
+      sound.click();
+      this.showTanks(true);
+    });
+    $("tankCollection").addEventListener("click", () => {
+      sound.click();
+      this.host.openCollection();
+    });
     // on a pet's profile the header is its name, with a pencil beside it to rename it
     $("tankRename").innerHTML = icon("pencil");
     $("tankRename").addEventListener("click", () => {
@@ -245,7 +263,7 @@ export class Panels {
         this.renderTank();
       }, f.name, false);
     });
-    swipeBack($("tankBody"), () => this.profilePet !== null, (dx) => this.showPet(null, dx));
+    swipeBack($("tankBody"), () => this.subPage, (dx) => this.back(dx));
     graphics.onChange(() => this.gfxSync?.());
   }
 
@@ -430,16 +448,20 @@ export class Panels {
     this.swipeHint();
   }
 
-  /** the My Tanks list: every tank the player owns, go to one or rename it */
+  /** the Tank sheet open on My Tanks */
   openTanks() {
-    this.reveal("tanksPanel");
-    this.renderTanks();
+    this.openTank();
+    this.showTanks(true);
   }
 
+  /** redraw My Tanks if it is showing (a tank was bought, removed or renamed) */
   renderTanks() {
+    if (this.tanksPage && this.isShown("tankPanel")) this.renderTank();
+  }
+
+  /** the My Tanks page: every tank the player owns, go to one, rename or remove it, or hide it from friends */
+  private tanksList(body: HTMLElement) {
     const s = this.host.state;
-    const body = $("tanksBody");
-    body.innerHTML = "";
     const thumb = { tiny: "tankExtra", small: "tankS", medium: "tankM", large: "tankL" } as const;
     s.tanks.forEach((t, i) => {
       const here = i === s.active;
@@ -468,7 +490,7 @@ export class Panels {
           sound.click();
           this.host.setTankHidden(i, !t.hidden);
           this.host.toast(t.hidden ? `${t.name} is hidden from friends` : `Friends can see ${t.name} again`);
-          this.renderTanks();
+          this.renderTank();
         });
         card.querySelector(".tc-main")!.appendChild(share);
       }
@@ -496,7 +518,7 @@ export class Panels {
             () => {
               const err = this.host.removeTank(i);
               if (err) this.host.toast(err);
-              else this.renderTanks();
+              else this.renderTank();
             },
             undefined,
             true,
@@ -509,7 +531,7 @@ export class Panels {
         e.stopPropagation();
         confirmPopup("Rename tank", "What should this tank be called?", "Save", (n) => {
           this.host.renameTank(i, n);
-          this.renderTanks();
+          this.renderTank();
         }, t.name, false);
       });
       if (here) {
@@ -992,6 +1014,7 @@ export class Panels {
 
   openTank() {
     this.profilePet = null; // the Tank sheet always opens on its tabs
+    this.tanksPage = false;
     this.reveal("tankPanel");
     this.renderTank();
   }
@@ -1356,12 +1379,22 @@ export class Panels {
     // a pet's profile: only while that pet is still in this tank (moved, given away or gone: back to the list)
     const pet = this.profilePet === null ? undefined : this.host.fishList().find((f) => f.id === this.profilePet);
     if (!pet) this.profilePet = null;
-    $("tankTabs").classList.toggle("hidden", !!pet);
-    $("tankBack").classList.toggle("hidden", !pet);
-    $("tankTitle").textContent = pet ? pet.name : "Tank";
+    const tanks = this.tanksPage && !pet;
+    const sub = !!pet || tanks;
+    $("tankTabs").classList.toggle("hidden", sub);
+    $("tankBack").classList.toggle("hidden", !sub);
+    $("tankBack").setAttribute("aria-label", pet ? "Back to pets" : "Back to the tank");
+    $("tankTitle").textContent = pet ? pet.name : tanks ? "My Tanks" : "Tank";
     $("tankRename").classList.toggle("hidden", !pet);
-    $("tankName").textContent = pet ? "" : s.tanks[s.active]?.name ?? "";
+    // the tank's name, a button that opens My Tanks (only on the tabs)
+    $("tankSwitch").classList.toggle("hidden", sub);
+    $("tankName").textContent = s.tanks[s.active]?.name ?? "";
+    $("tankSwitch").setAttribute("aria-label", `My tanks (now: ${s.tanks[s.active]?.name ?? ""})`);
+    // the Collection floats over the bottom of the Pets tab
+    $("tankCollection").classList.toggle("hidden", sub || tab !== "Pets");
+    body.classList.toggle("with-fab", !sub && tab === "Pets");
     if (pet) this.petProfile(body, pet);
+    else if (tanks) this.tanksList(body);
     else if (tab === "Water") this.waterTab(new TankRows(body, () => this.host.onChange()));
     else if (tab === "Equipment") this.equipmentTab(new TankRows(body, () => this.host.onChange()));
     else this.petsTab(body);
@@ -1377,19 +1410,41 @@ export class Panels {
    * Open a pet's profile page at its top, sliding in from the right; or, with null, go back to the Pets list where it
    * was scrolled to, sliding in from the left (`from`: how far the profile was already dragged, px, so it carries on).
    */
+  /** Back (the arrow or a drag to the right): from a pet's profile to the Pets list, from My Tanks to the tabs */
+  private back(from = 0) {
+    if (this.tanksPage) this.showTanks(false, from);
+    else this.showPet(null, from);
+  }
+
+  /** open My Tanks on the Tank sheet, sliding in from the right; or go back to the tabs (from the left) */
+  private showTanks(open: boolean, from = 0) {
+    const tb = $("tankBody");
+    if (open) this.listScroll = tb.scrollTop;
+    this.tanksPage = open;
+    this.renderTank();
+    tb.scrollTop = open ? 0 : this.listScroll;
+    this.slideIn(open, from);
+  }
+
+  /** slide the Tank sheet's new page in: from the right going deeper, from the left coming back */
+  private slideIn(deeper: boolean, from: number) {
+    const tb = $("tankBody");
+    const page = tb.firstElementChild as HTMLElement | null;
+    if (!page) return;
+    page.style.transition = "none";
+    page.style.transform = `translateX(${(deeper ? tb.clientWidth : -tb.clientWidth) + from}px)`;
+    void page.offsetWidth;
+    page.style.transition = "transform 0.4s var(--spring-smooth)";
+    page.style.transform = "translateX(0)";
+  }
+
   private showPet(id: number | null, from = 0) {
     const tb = $("tankBody");
     if (id !== null) this.listScroll = tb.scrollTop;
     this.profilePet = id;
     this.renderTank();
     tb.scrollTop = id === null ? this.listScroll : 0;
-    const page = tb.firstElementChild as HTMLElement | null;
-    if (!page) return;
-    page.style.transition = "none";
-    page.style.transform = `translateX(${(id === null ? -tb.clientWidth : tb.clientWidth) + from}px)`;
-    void page.offsetWidth;
-    page.style.transition = "transform 0.4s var(--spring-smooth)";
-    page.style.transform = "translateX(0)";
+    this.slideIn(id !== null, from);
   }
 
   /** Tank → Water: the six gauges, then the filter and conditioner, then salt water */
@@ -1956,6 +2011,7 @@ function petStatus(f: PetInfo): PetStatus {
 const chev = (d: string) => `<svg class="ic chev" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 export const CHEV_LEFT = chev("M15 5.5l-6.5 6.5 6.5 6.5");
 export const CHEV_RIGHT = chev("M9 5.5l6.5 6.5-6.5 6.5");
+const CHEV_DOWN = chev("M6.5 9.5l5.5 5.5 5.5-5.5");
 
 /** "fresh water" → "Fresh water" */
 const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);

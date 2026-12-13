@@ -1,4 +1,4 @@
-// Field Journal: every species in the game, found or not. Species the player has had (bought, bred, gifted or the
+// Collection: every species in the game, found or not (opened from the button at the bottom of Tank → Pets). Species the player has had (bought, bred, gifted or the
 // starters) show their picture; the rest are sand-colored silhouettes. Tap one for its page: what it is and needs, and
 // every look it comes in that has been found.
 //
@@ -33,6 +33,8 @@ export interface JournalHost {
   renderer: WebGLRenderer;
   /** write the pets the player has now into the journal (and say which species are new) */
   note(): void;
+  /** leave the list: back to where the Collection was opened from (Tank → Pets) */
+  back(): void;
 }
 
 type Filter = "all" | "found" | "missing";
@@ -102,7 +104,8 @@ export class Journal {
   constructor(private host: JournalHost) {
     const back = document.getElementById("journalBack")!;
     back.innerHTML = CHEV_LEFT;
-    back.addEventListener("click", () => this.show(null));
+    // on a species page: back to the list; on the list: back to Tank → Pets
+    back.addEventListener("click", () => (this.species === null ? this.host.back() : this.show(null)));
     swipeBack(this.body, () => this.species !== null, (dx) => this.show(null, dx));
   }
 
@@ -138,7 +141,7 @@ export class Journal {
     const have = found(this.host.state);
     const page = document.createElement("div");
     page.className = "jr-page";
-    document.getElementById("journalBack")!.classList.toggle("hidden", this.species === null);
+    document.getElementById("journalBack")!.setAttribute("aria-label", this.species === null ? "Back to pets" : "Back to all species");
     document.getElementById("journalCount")!.textContent = `${have.size} / ${SPECIES_IDS.length}`;
     if (this.species) this.speciesPage(page, this.species, have.get(this.species) ?? [], gen);
     else this.listPage(page, have, gen);
