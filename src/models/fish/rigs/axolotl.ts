@@ -1,5 +1,5 @@
 // Axolotl, proportioned after a reference model: a slightly flattened round head with small black dot eyes and a thin
-// smiling mouth; three thin, pointed leaf gills fanned back each side (pale at the root, coloured at the tip); a slim
+// smiling mouth; three thin, pointed leaf gills fanned back each side (pale at the root, colored at the tip); a slim
 // body with short stubby legs (the front pair right behind the head); and a long tadpole tail, over half the length,
 // a tall narrow blade tapering to a point along the belly line.
 // Body and tail are ONE smooth loft, so there is no seam: the tail swims by bending that mesh with a wave that
@@ -24,7 +24,7 @@ interface Look {
   /** gills fade from `gill` at the root to `gillTip` at the edge */
   gill: number;
   gillTip: number;
-  /** dark mottling on the back (0 none .. 1 strong) and its colour */
+  /** dark mottling on the back (0 none .. 1 strong) and its color */
   spots: number;
   spot: number;
 }
@@ -38,7 +38,7 @@ const LOOKS: Record<string, Look> = {
 };
 
 /**
- * Body + tail cross-sections, front to back, after the reference (slimmed a little): [z, half-width, half-height, centre y].
+ * Body + tail cross-sections, front to back, after the reference (slimmed a little): [z, half-width, half-height, center y].
  * Nose is at z 0.37 (in the head), tail tip at -0.9. The belly runs nearly flat; the tail is taller than it is wide.
  */
 const TRUNK: [number, number, number, number][] = [
@@ -96,7 +96,7 @@ function trunkLoft(skin: (vy: number, x: number, y: number, z: number, o: Color)
 /**
  * A smooth arm / leg from a (round, radius r0) to b, where it flattens into a wide, thin wrist (half-width wristW,
  * half-height wristH) the same size as the palm, so the flat star hand placed at b carries straight on from it.
- * Coloured c0 → c1 along its length. The limbs run mostly sideways, so the flattening ends up horizontal, like the hand.
+ * Colored c0 → c1 along its length. The limbs run mostly sideways, so the flattening ends up horizontal, like the hand.
  */
 function armLoft(a: V3, b: V3, r0: number, wristW: number, wristH: number, c0: number, c1: number) {
   _v.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
@@ -115,7 +115,7 @@ function armLoft(a: V3, b: V3, r0: number, wristW: number, wristH: number, c0: n
   return out;
 }
 
-/** a thin, pointed leaf along +z (length len, widest `w` a third of the way out, thickness `th`), pale root → coloured tip */
+/** a thin, pointed leaf along +z (length len, widest `w` a third of the way out, thickness `th`), pale root → colored tip */
 function leafGeometry(len: number, w: number, th: number, c0: number, c1: number) {
   const N = 14, M = 8; // along × across
   const shape = (u: number) => Math.pow(u, 0.55) * Math.pow(1 - u, 0.85);
@@ -174,7 +174,7 @@ function starHand(toes: number, ro: number, ri: number, spread: number, th: numb
   const pos: number[] = [], col: number[] = [], idx: number[] = [];
   _c.setHex(color);
   const n = ring.length;
-  // top face: centre raised, rim at 0; bottom face: a flatter dome underneath
+  // top face: center raised, rim at 0; bottom face: a flatter dome underneath
   for (const [side, h] of [[1, th], [-1, th * 0.5]] as const) {
     const base = pos.length / 3;
     pos.push(0, side * h, 0);
@@ -185,7 +185,7 @@ function starHand(toes: number, ro: number, ri: number, spread: number, th: numb
     }
     for (let i = 0; i < n; i++) {
       const a = base + 1 + i, b = base + 1 + ((i + 1) % n);
-      // ring runs clockwise seen from above, so (centre, a, b) faces up
+      // ring runs clockwise seen from above, so (center, a, b) faces up
       if (side > 0) idx.push(base, a, b);
       else idx.push(base, b, a);
     }
@@ -216,10 +216,10 @@ export function buildAxolotl(seed?: number, variant?: string): FishModel {
   const gillMat = new MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0, side: 2 });
   const root = new Group();
   const body = new Group();
-  body.position.z = 0.265; // centre the model on its middle (nose 0.37 → tail tip -0.9) so it turns around it
+  body.position.z = 0.265; // center the model on its middle (nose 0.37 → tail tip -0.9) so it turns around it
   root.add(body);
 
-  /** skin colour from vy (-1 belly .. 1 back) and the world position (for the mottling) */
+  /** skin color from vy (-1 belly .. 1 back) and the world position (for the mottling) */
   const skinAt = (vy: number, x: number, y: number, z: number, o: Color) => {
     o.setHex(L.body);
     if (L.spots > 0) {
@@ -320,7 +320,7 @@ export function buildAxolotl(seed?: number, variant?: string): FishModel {
       const g = new Group();
       g.position.set(s * (hind ? 0.07 : 0.065), hind ? -0.12 : -0.1, hind ? -0.09 : 0.12);
       const end: V3 = hind ? [s * 0.1, -0.045, -0.03] : [s * 0.1, -0.055, 0.03];
-      // the arm slims into a flat wrist thinner than the palm and ends just under the palm's centre, so its rounded
+      // the arm slims into a flat wrist thinner than the palm and ends just under the palm's center, so its rounded
       // end is hidden inside the palm: no pinch, the hand just flares out of the wrist
       const r0: V3 = [-s * 0.02, 0.01, 0];
       const dl = Math.hypot(end[0] - r0[0], end[1] - r0[1], end[2] - r0[2]);

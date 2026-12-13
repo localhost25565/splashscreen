@@ -71,7 +71,7 @@ export interface FishDesign {
   profile: Profile;
   /** body mesh resolution [rings, radial] (more for painted patterns) */
   bodyRes?: [number, number];
-  /** eye radius and ring colour; `t` where along the body it sits (default 0.85), `y` how high, in body half-heights (default 0.28) */
+  /** eye radius and ring color; `t` where along the body it sits (default 0.85), `y` how high, in body half-heights (default 0.28) */
   eye: { r: number; ring?: number; t?: number; y?: number };
   /** swim wave shape (default: k 3.6, front 0.2, amp 1, start 0.35 of the way back from the nose) */
   wave?: { k?: number; front?: number; amp?: number; start?: number };
@@ -79,7 +79,7 @@ export interface FishDesign {
   bodyColor(spot: BodySpot, out: Color): void;
   /**
    * Reshape the body surface in place (a jutting jaw, a hump): move `p`, a vertex of the body loft. t 0 (tail) .. 1
-   * (nose); ring is where it sits around its ring, -1 (belly) .. 1 (back), following the rounded nose. Colours come
+   * (nose); ring is where it sits around its ring, -1 (belly) .. 1 (back), following the rounded nose. Colors come
    * from the unsculpted shape.
    */
   sculpt?(p: Vector3, t: number, ring: number): void;

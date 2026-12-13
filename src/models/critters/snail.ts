@@ -225,7 +225,7 @@ function specFor(species: SpeciesId, variant: string): Spec {
 }
 
 const shellCache = new Map<string, BufferGeometry>();
-/** Just the empty shell of a snail (what's left when it dies), centred on its middle. Cached per look. */
+/** Just the empty shell of a snail (what's left when it dies), centered on its middle. Cached per look. */
 export function buildEmptyShell(species: SpeciesId, variant: string): BufferGeometry {
   const key = species + ":" + variant;
   let g = shellCache.get(key);

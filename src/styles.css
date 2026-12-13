@@ -224,24 +224,21 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
   html.lefty #fishCard { left: auto; right: calc(10px + var(--safe-r)); }
 }
 
-/* ---------- sheets ---------- */
+/* ---------- sheets: full-screen pages on phones and touch screens; side panels on desktop (see below) ---------- */
 .sheet {
-  position: absolute; left: 50%; bottom: 0; transform: translateX(-50%);
-  width: min(560px, 100vw); max-height: 70vh;
-  background: #f7fbfc; border-radius: 22px 22px 0 0; box-shadow: 0 -10px 40px rgba(0, 20, 30, 0.35);
-  display: flex; flex-direction: column; padding-bottom: var(--safe-b);
-  animation: up 0.32s var(--ease-out);
-  will-change: transform;
+  position: absolute; inset: 0;
+  background: #f7fbfc; display: flex; flex-direction: column; padding-top: var(--safe-t); padding-bottom: var(--safe-b);
+  animation: pageIn 0.32s var(--ease-out);
+  touch-action: pan-y; will-change: transform;
 }
-.sheet.tall { max-height: 86vh; height: 86vh; }
-@keyframes up { from { transform: translate(-50%, 60px); opacity: 0; } }
-@keyframes upOut { to { transform: translate(-50%, 40px); opacity: 0; } }
-.sheet.closing { animation: upOut 0.2s ease-in forwards; pointer-events: none; }
+@keyframes pageIn { from { transform: translateY(60px); opacity: 0; } }
+@keyframes pageOut { to { transform: translateY(40px); opacity: 0; } }
+.sheet.closing { animation: pageOut 0.2s ease-in forwards; pointer-events: none; }
 .sheet-head { display: flex; align-items: center; gap: 10px; padding: 14px 16px 8px; }
 .sheet-head h2 { margin: 0; font-size: 20px; flex: 1; }
 .close { width: 36px; height: 36px; border-radius: 50%; background: #e6eef0; font-weight: 900; }
 .small-money { display: inline-flex; align-items: center; height: 36px; padding: 0 12px; font-weight: 700; color: #2a9d5c; }
-.sheet-body { overflow-y: auto; padding: 6px 16px 16px; -webkit-overflow-scrolling: touch; }
+.sheet-body { flex: 1; min-height: 0; overflow-y: auto; padding: 6px 16px 16px; -webkit-overflow-scrolling: touch; }
 /* Supplies tabs: five equal columns that always fit, icon over a short label, with a sliding highlight */
 .tabs { position: relative; display: grid; grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr)); margin: 0 16px 8px; padding: 4px; background: #e6eef0; border-radius: 16px; }
 .tab { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 2px; border-radius: 12px; background: none; font-weight: 700; font-size: 13px; color: #5b6f78; min-width: 0; transition: color 0.25s ease; }
@@ -252,7 +249,6 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .swipe-body { overflow-x: hidden; }
 .swipe-body img { -webkit-user-drag: none; user-select: none; }
 .swipe-body > * { will-change: transform; }
-.sheet.mid { height: 75vh; max-height: 75vh; }
 .swipe-body { flex: 1; min-height: 0; }
 .shop-section { grid-column: 1 / -1; margin: 10px 2px -2px; font-size: 13px; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
 .shop-section:first-child { margin-top: 2px; }
@@ -403,37 +399,31 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 ::-webkit-scrollbar-thumb:hover { background: var(--accent); background-clip: content-box; }
 ::-webkit-scrollbar-corner { background: transparent; }
 
-/* ---------- Supplies + Tank: bottom drawer on mobile, side sheet on desktop ---------- */
-#shop::before, #tankPanel::before, #settingsPanel::before, #tanksPanel::before, #playersPanel::before {
-  content: ""; align-self: center; flex: none; width: 40px; height: 5px; margin-top: 8px;
-  border-radius: 999px; background: #c3d3d7;
-}
+/* ---------- sheets on desktop: a side panel you can pull out into a full page (ui/panels.ts) ---------- */
+.sheet-grip { display: none; }
 @media (min-width: 700px) and (pointer: fine) {
-  #shop, #tankPanel, #settingsPanel, #tanksPanel, #playersPanel, #shop.tall {
-    left: auto; right: 0; top: 0; bottom: 0; transform: none;
-    width: min(460px, 42vw); height: auto; max-height: none;
+  .sheet {
+    left: auto; width: min(460px, 42vw);
     border-radius: 22px 0 0 22px; box-shadow: -10px 0 40px rgba(0, 20, 30, 0.35);
-    padding-top: var(--safe-t);
     animation: side 0.34s var(--ease-out);
   }
-  #shop.closing, #tankPanel.closing, #settingsPanel.closing, #tanksPanel.closing, #playersPanel.closing { animation: sideOut 0.2s ease-in forwards; }
-  #shop::before, #tankPanel::before, #settingsPanel::before, #tanksPanel::before, #playersPanel::before { display: none; }
-  .sheet-body { flex: 1; min-height: 0; }
+  .sheet.closing { animation: sideOut 0.2s ease-in forwards; }
+  .sheet.page { width: 100%; border-radius: 0; }
+  /* the pull handle down the panel's left edge (a click works too) */
+  .sheet-grip { display: grid; place-items: center; position: absolute; z-index: 6; left: 0; top: 50%; width: 18px; height: 88px; margin-top: -44px; padding: 0; background: none; cursor: ew-resize; touch-action: none; }
+  .sheet-grip::before { content: ""; width: 5px; height: 48px; border-radius: 999px; background: #c3d3d7; transition: background 0.2s, height 0.2s; }
+  .sheet-grip:hover::before, .sheet-grip:focus-visible::before { height: 72px; background: var(--accent); }
+  .sheet-head { cursor: ew-resize; user-select: none; touch-action: none; }
 }
 @keyframes side { from { transform: translateX(60px); opacity: 0; } }
 @keyframes sideOut { to { transform: translateX(40px); opacity: 0; } }
 
-/* mobile drawers open at half the screen; pull the handle up for full height (.full) */
+/* phones: pull a page down by its header to close it */
 @media not all and (min-width: 700px) and (pointer: fine) {
-  #shop, #tankPanel, #settingsPanel, #tanksPanel, #playersPanel { height: 52%; max-height: none; transition: height 0.38s var(--ease-out); }
-  #shop.full, #tankPanel.full, #settingsPanel.full, #tanksPanel.full, #playersPanel.full { height: calc(100% - 56px - var(--safe-t)); }
-  #shop::before, #tankPanel::before, #settingsPanel::before, #tanksPanel::before, #playersPanel::before { width: 44px; height: 5px; margin-top: 8px; margin-bottom: 2px; }
-  .sheet-body { flex: 1; min-height: 0; }
+  .sheet-head { touch-action: none; }
+  /* the page covers the screen: banners move to the bottom, clear of its title, close button and tabs */
+  #app:has(.sheet:not(.hidden)) #toasts { top: auto; bottom: calc(12px + var(--safe-b)); }
 }
-/* drag-to-dismiss handle area on the mobile drawers */
-#shop .sheet-head, #tankPanel .sheet-head, #settingsPanel .sheet-head, #tanksPanel .sheet-head, #playersPanel .sheet-head { touch-action: none; }
-#shop, #tankPanel, #settingsPanel, #tanksPanel, #playersPanel { touch-action: pan-y; }
-
 /* species info under a fish row */
 .sp-info { margin: -4px 0 8px; padding: 8px 12px; background: #eef6f7; border-radius: 12px; font-size: 12.5px; }
 .sp-info p { margin: 2px 0; color: var(--ink); }
@@ -459,7 +449,7 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .chip { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
 .chip b { margin-left: 0; }
 .fishrow .btn[hidden] { display: none; }
-/* inside buttons and tabs the icon takes the label colour (grey idle, pink active, gold shop) */
+/* inside buttons and tabs the icon takes the label color (gray idle, pink active, gold shop) */
 .tool .ic, .tab .ic, .btn .ic, .buy .ic, .close .ic, #btnSettings .ic, #btnExit .ic, #storeClose .ic { color: inherit; }
 
 /* iOS home-screen app: the system blurs content under and just below the status bar,
@@ -472,7 +462,7 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 #pipNote { position: absolute; inset: 0; z-index: 25; display: grid; place-items: center; cursor: pointer; background: linear-gradient(180deg, #cdeef4, #8fcfdc); }
 #pipNote .pill { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 14px 22px; text-align: center; }
 #pipNote small { opacity: 0.7; }
-html.pip #hud2d, html.pip #hud3d, html.pip #wallHint { visibility: hidden; }
+html.pip #hud2d, html.pip #hud3d, html.pip #wallHint, html.pip #wallClock { visibility: hidden; }
 #gameOver { position: absolute; inset: 0; z-index: 100; display: grid; place-items: center; pointer-events: auto; background: rgba(10, 30, 40, 0.6); }
 #gameOver.hidden { display: none; }
 
@@ -519,7 +509,7 @@ html.pip #hud2d, html.pip #hud3d, html.pip #wallHint { visibility: hidden; }
 @keyframes hudIn { from { opacity: 0; } }
 
 /* =====================================================================
-   v2 polish: roomier panels, labelled gauges, nicer sliders, Low/High switch
+   v2 polish: roomier panels, labeled gauges, nicer sliders, Low/High switch
    ===================================================================== */
 
 /* soft vignette over the 3D view (free on any GPU) */
@@ -739,7 +729,7 @@ html.reduce-motion *, html.reduce-motion *::before, html.reduce-motion *::after 
    v3 panels: aligned icons, grouped Tank settings, lighter drawers
    ===================================================================== */
 
-/* icon + text pairs sit on one centre line instead of riding the text baseline */
+/* icon + text pairs sit on one center line instead of riding the text baseline */
 .row label { display: inline-flex; align-items: center; gap: 7px; flex-wrap: wrap; }
 .row label > .ic { width: 20px; height: 20px; vertical-align: 0; }
 .tc-here, .swipe-tip, .buy, .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
@@ -795,7 +785,7 @@ html.reduce-motion *, html.reduce-motion *::before, html.reduce-motion *::after 
 .tank-card small { line-height: 1.35; }
 .tank-card .tc-here { display: inline-flex; align-items: center; gap: 4px; padding: 6px 10px; border-radius: 999px; background: #c9f0dc; }
 .tank-card .tc-here .ic { width: 15px; height: 15px; color: inherit; }
-/* Light card: a compact colour grid and a shorter lamp map */
+/* Light card: a compact color grid and a shorter lamp map */
 .swatches.light-swatches { grid-template-columns: repeat(5, 1fr); gap: 8px; }
 .swatches.light-swatches .sw, .swatches.light-swatches .sw-pick { height: 34px; border-radius: 12px; }
 .lamp-pad { max-height: 150px; }
@@ -907,7 +897,7 @@ html.reduce-motion *, html.reduce-motion *::before, html.reduce-motion *::after 
 .shop-note { grid-column: 1 / -1; margin: 0 2px; font-size: 13px; line-height: 1.35; color: var(--muted); }
 @media (prefers-reduced-motion: reduce) { .shop-sec-body, .shop-sec-grid, .shop-sec.folded .shop-sec-grid, .shop-section .chev { transition: none; } }
 
-/* levelled gear: one card per chain, with a pip per level and an Upgrade button once you own a level */
+/* leveled gear: one card per chain, with a pip per level and an Upgrade button once you own a level */
 .shop-card .lv { display: flex; align-items: center; gap: 4px; margin: 3px 0 1px; }
 .shop-card .lv i { width: 9px; height: 9px; border-radius: 50%; background: #dbe6e9; }
 .shop-card .lv i.on { background: var(--good); }
@@ -923,7 +913,7 @@ html.reduce-motion *, html.reduce-motion *::before, html.reduce-motion *::after 
    so the tank can sit on screen like a live wallpaper and still be cleaned. */
 html.wallpaper #hud2d > :not(#brush), html.wallpaper #hud2d .escape-mark,
 html.wallpaper #toasts, html.wallpaper #floaters { display: none !important; }
-/* wallpaper alerts: a row of pulsing markers at the top centre (escaped pet, dead or sick pet, hunger, bad water) */
+/* wallpaper alerts: a row of pulsing markers at the top center (escaped pet, dead or sick pet, hunger, bad water) */
 #wallAlerts {
   position: absolute; left: 50%; top: calc(14px + var(--safe-t)); transform: translateX(-50%);
   display: flex; gap: 14px; z-index: 6; pointer-events: none;
@@ -952,6 +942,31 @@ html.wallpaper #view:not(.wall-touch) ~ #hud2d #brush { opacity: 0; }
 }
 #wallHint.show { opacity: 1; transform: translate(-50%, 0); }
 html.reduce-motion #wallHint { transition: none; }
+/* the real time and date over the tank; Settings turns it off and picks one of nine spots (data-clock="top left"…) */
+#wallClock {
+  position: absolute; display: none; flex-direction: column; align-items: center; gap: 2px; z-index: 5; pointer-events: none;
+  left: 50%; top: 50%; transform: translate(-50%, -50%); white-space: nowrap;
+  color: #fff; text-shadow: 0 2px 10px rgba(0, 20, 30, 0.6), 0 0 2px rgba(0, 20, 30, 0.5);
+}
+html.wallpaper:not(.no-wall-clock) #wallClock { display: flex; }
+#wallTime { font-size: clamp(34px, 8vmin, 68px); font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+#wallTime small { font-size: 0.42em; margin-left: 0.2em; }
+#wallDate { font-size: clamp(13px, 2.4vmin, 19px); font-weight: 700; }
+html[data-clock^="top"] #wallClock { top: calc(24px + var(--safe-t)); transform: translateX(-50%); }
+html[data-clock^="bottom"] #wallClock { top: auto; bottom: calc(24px + var(--safe-b)); transform: translateX(-50%); }
+html[data-clock$="left"] #wallClock { left: calc(24px + var(--safe-l)); align-items: flex-start; transform: translateY(-50%); }
+html[data-clock$="right"] #wallClock { left: auto; right: calc(24px + var(--safe-r)); align-items: flex-end; transform: translateY(-50%); }
+html[data-clock="top left"] #wallClock, html[data-clock="top right"] #wallClock,
+html[data-clock="bottom left"] #wallClock, html[data-clock="bottom right"] #wallClock { transform: none; }
+/* keep the alert markers and the hint clear of the clock */
+html[data-clock="top center"]:not(.no-wall-clock) #wallAlerts { top: calc(56px + var(--safe-t) + clamp(34px, 8vmin, 68px) + clamp(13px, 2.4vmin, 19px)); }
+html[data-clock="bottom center"]:not(.no-wall-clock) #wallHint { bottom: calc(56px + var(--safe-b) + clamp(34px, 8vmin, 68px) + clamp(13px, 2.4vmin, 19px)); }
+/* Settings → Clock position: a little 3×3 map of the screen */
+.spot-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 4px; width: min(220px, 100%); background: #e6eef0; border-radius: 14px; }
+.spot-grid button { height: 40px; border-radius: 10px; display: grid; place-items: center; }
+.spot-grid button::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #9fb4ba; }
+.spot-grid button.on { background: #fff; box-shadow: 0 2px 8px rgba(0, 30, 40, 0.18); }
+.spot-grid button.on::before { width: 22px; border-radius: 4px; background: var(--ink); }
 
 /* ---------- multiplayer (src/ui/players.ts) ---------- */
 /* the Players button sits beside My Tanks while the server can be reached; the badge counts offers for you */
@@ -1070,3 +1085,9 @@ html.reduce-motion #wallHint { transition: none; }
   .toast-ic .ic { width: 17px; height: 17px; }
   .toast p { font-size: 12.5px; }
 }
+
+/* ---------- full pages ---------- */
+/* a full page on a wide screen keeps its lists to a readable column (the shop's card grid can use a bit more) */
+.sheet :is(.sheet-head, .sheet-body), #tankPanel #gauges { padding-inline: max(16px, calc(50% - 380px)); }
+.sheet .tabs { margin-inline: max(16px, calc(50% - 380px)); }
+#shopGrid { padding-inline: max(16px, calc(50% - 560px)); }

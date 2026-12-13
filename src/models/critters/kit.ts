@@ -71,16 +71,16 @@ export function tube(pts: V3[], r0: number, r1: number, paint: Paint, seg = 5) {
   const g = new TubeGeometry(curve, rings, 1, radial, false);
   const pos = g.getAttribute("position") as BufferAttribute;
   const unit = new Float32Array(pos.count * 3);
-  const centre = new Vector3();
+  const center = new Vector3();
   // the tube comes with radius 1: pull every ring in to its tapered size
   for (let i = 0; i <= rings; i++) {
-    curve.getPointAt(i / rings, centre);
+    curve.getPointAt(i / rings, center);
     const r = MathUtils.lerp(r0, r1, i / rings);
     for (let j = 0; j <= radial; j++) {
       const v = i * (radial + 1) + j;
-      _p.fromBufferAttribute(pos, v).sub(centre);
+      _p.fromBufferAttribute(pos, v).sub(center);
       unit.set([_p.x, i / rings - 0.5, _p.z], v * 3);
-      _p.multiplyScalar(r).add(centre);
+      _p.multiplyScalar(r).add(center);
       pos.setXYZ(v, _p.x, _p.y, _p.z);
     }
   }

@@ -100,7 +100,7 @@ function leaf(len: number, width: number, spread: number, angle: number, baseY: 
 export function pineappleHouse(): BufferGeometry {
   const parts: BufferGeometry[] = [];
 
-  // body: smooth lathe with quilted diamonds (grooves pressed in, colour darker along them)
+  // body: smooth lathe with quilted diamonds (grooves pressed in, color darker along them)
   const pts: Vector2[] = [];
   for (let i = 0; i <= 48; i++) {
     const y = (i / 48) * 1.42;

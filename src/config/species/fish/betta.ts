@@ -1,4 +1,4 @@
-// Betta: species data and the betta designer (tail type + colour pattern + colour).
+// Betta: species data and the betta designer (tail type + color pattern + color).
 // Variant ids look like "crowntail-koi" or "halfmoon-butterfly-blue-white".
 import type { LookCodec, SpeciesDef } from "../types";
 import { pickOne, pickWeighted } from "../util";

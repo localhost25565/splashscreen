@@ -1,10 +1,10 @@
 // A full-screen ripple, like the wave that rolls across an iPhone on NameDrop: a ring of bent light spreads out from
-// a touch point, with a soft glow on its crest and a hint of colour fringing. Used when wallpaper mode starts or ends.
+// a touch point, with a soft glow on its crest and a hint of color fringing. Used when wallpaper mode starts or ends.
 //
 // It is a post pass that only runs while a ripple is playing: the frame is drawn to the screen exactly as usual, its
 // finished pixels are copied into a texture, and a full-screen triangle draws them back with the distortion. Copying
-// the finished frame (rather than drawing the scene into a separate buffer) keeps every colour identical: some of the
-// game's own shaders (glass sheen, particles, water rings) write display colours directly, and would come out brighter
+// the finished frame (rather than drawing the scene into a separate buffer) keeps every color identical: some of the
+// game's own shaders (glass sheen, particles, water rings) write display colors directly, and would come out brighter
 // through a linear buffer. The rest of the time nothing extra runs.
 import {
   BufferGeometry,
@@ -37,7 +37,7 @@ uniform float uP;       // progress 0..1
 uniform float uDir;     // 1 = entering (bright, outward), -1 = leaving (softer)
 varying vec2 vUv;
 
-// one travelling wave: a crest that pushes pixels outward and a trough that pulls them in behind it
+// one traveling wave: a crest that pushes pixels outward and a trough that pulls them in behind it
 float wave(float dist, float r, float w) {
   float x = (dist - r) / w;
   return -x * exp(-x * x) * 1.6;
@@ -85,7 +85,7 @@ void main() {
   // a faint flash at the touch point as it starts
   col += vec3(0.85, 0.95, 1.0) * 0.14 * (1.0 - smoothstep(0.0, 0.2, uP)) * (1.0 - smoothstep(0.0, 0.25, dist));
 
-  // the copied pixels are already display colours, so they go back out as they are (no colour-space conversion)
+  // the copied pixels are already display colors, so they go back out as they are (no color-space conversion)
   gl_FragColor = vec4(col, 1.0);
 }`;
 

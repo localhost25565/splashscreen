@@ -1,6 +1,6 @@
-// The penguin soft toy's shape, decimated from a sculpt to 7037 triangles and smoothed: positions quantised to 16 bits across
+// The penguin soft toy's shape, decimated from a sculpt to 7037 triangles and smoothed: positions quantized to 16 bits across
 // the box below (model units, standing on y = 0 and facing +z, 3.4 tall), then the triangle list as 16-bit indices. Both base64.
-// Its back (what faces the wall it sits against) is left out, since nobody sees it. The colours are painted in code
+// Its back (what faces the wall it sits against) is left out, since nobody sees it. The colors are painted in code
 // (penguinToy.ts), so nothing here but the shape.
 export const PENGUIN_DATA = {
   lo: [-1.47404, 0.025, -0.71044],

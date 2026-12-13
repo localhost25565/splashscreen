@@ -18,7 +18,7 @@ import { lineupEpoch, refreshStock, shelfLineup, storeLayout, takeFromStock, typ
 /** store tank interior (world units) */
 const W = 4.4, H = 2.7, D = 2.0;
 const GRAVEL = 0.22;
-/** distance between neighbouring tanks on a shelf */
+/** distance between neighboring tanks on a shelf */
 const SPACING = 5.6;
 /** vertical distance between shelves */
 const ROW_H = H + 1.7;
@@ -455,7 +455,7 @@ export class PetStore {
     return true;
   }
 
-  /** build one missing fish in the current tank (or, unless `here`, a neighbouring one) */
+  /** build one missing fish in the current tank (or, unless `here`, a neighboring one) */
   private buildNext(here = false) {
     const { row, col } = this.slot();
     const near = [this.indexAt(row, col + 1), this.indexAt(row, col - 1), this.indexAt(row + 1, col), this.indexAt(row - 1, col)];
@@ -624,7 +624,7 @@ export class PetStore {
     const aspect = size.x / Math.max(1, size.y);
     this.camera.aspect = aspect;
     const t = Math.tan(MathUtils.degToRad(this.camera.fov / 2));
-    // portrait: the tank fills the width; landscape: neighbours peek in at the sides
+    // portrait: the tank fills the width; landscape: neighbors peek in at the sides
     const wantW = aspect < 1 ? W + 0.5 : W + 2.6;
     const wantH = H + (aspect < 1 ? 3.6 : 2.4); // room for the header and the info card
     this.dist = Math.max(wantH / (2 * t), wantW / (2 * t * aspect));

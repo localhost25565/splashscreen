@@ -15,7 +15,7 @@ const CLEAR = 0xe8ecec;
 function finShade(zOf: (t: number) => number, spot: number | null): FinShade {
   const s: FinShade = (y, z, u, ang, out) => {
     out.setHex(YELLOW).multiplyScalar(0.94 + 0.06 * Math.sin(ang * 40));
-    out.lerp(tmpColor.setHex(0x3a6aa8), sm(u, 0.86, 0.96) * 0.6); // a thin blue-grey rim
+    out.lerp(tmpColor.setHex(0x3a6aa8), sm(u, 0.86, 0.96) * 0.6); // a thin blue-gray rim
     if (spot !== null) out.lerp(tmpColor.setHex(BLACK), 1 - sm(Math.hypot(z - zOf(0.12), y - spot), 0.028, 0.04));
   };
   s.rings = 12;

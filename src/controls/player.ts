@@ -257,7 +257,7 @@ export class CameraRig {
       }
     }
 
-    // ease the orbit toward its target (straight away while a finger is on it)
+    // ease the orbit toward its target (right away while a finger is on it)
     this.zoom += (this.zoomT - this.zoom) * Math.min(1, dt * 12);
     const ok = Math.min(1, dt * (this.orbitHeld ? 22 : 7));
     this.orbitYaw += (this.orbitYawT - this.orbitYaw) * ok;

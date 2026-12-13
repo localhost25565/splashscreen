@@ -330,7 +330,7 @@ export abstract class Critter extends Pet {
     this.rest = rand(0.4, 1.2);
   }
 
-  // ------------------------------------------------------------ autonomous behaviour
+  // ------------------------------------------------------------ autonomous behavior
   override think(w: PetWorld) {
     const dt = w.dt;
     this.pw = w;

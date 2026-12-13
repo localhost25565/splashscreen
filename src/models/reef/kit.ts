@@ -1,5 +1,5 @@
 // Building blocks for the reef pieces: a light swept tube (tentacles, coral branches) whose radius can swell and
-// narrow along its length and that closes in a rounded tip, coloured per vertex. Cheaper than critters/kit's tube()
+// narrow along its length and that closes in a rounded tip, colored per vertex. Cheaper than critters/kit's tube()
 // (no separate tip ball, few sides), since a reef piece has dozens of them.
 import { BufferGeometry, CatmullRomCurve3, Color, Float32BufferAttribute, Vector3 } from "three";
 import type { V3 } from "../critters/kit";
@@ -14,7 +14,7 @@ const _up = new Vector3(0, 1, 0);
 /**
  * A closed tube along `pts`: radius `rad(u)` (u 0 root .. 1 tip), `sides` around and `rings` along. The tip is
  * rounded off over its last `cap` of the length; the root is left open (bury it in whatever it grows from).
- * `paint(u, around, out)` colours it (around 0..1).
+ * `paint(u, around, out)` colors it (around 0..1).
  */
 export function sweep(pts: V3[], rad: (u: number) => number, paint: (u: number, around: number, out: Color) => void, sides = 6, rings = 10, cap = 0.12): BufferGeometry {
   const curve = new CatmullRomCurve3(pts.map((p) => new Vector3(...p)));

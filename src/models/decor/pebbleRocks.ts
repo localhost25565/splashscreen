@@ -1,4 +1,4 @@
-// Pebble Rocks: a cozy pile of three grey stones and one sandy pebble.
+// Pebble Rocks: a cozy pile of three gray stones and one sandy pebble.
 import type { BufferGeometry } from "three";
 import { merge } from "../geo";
 import { rock } from "./kit";

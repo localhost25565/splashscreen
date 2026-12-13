@@ -73,9 +73,9 @@ export abstract class Pet {
   note: string | null = null;
   /** settled at its night-time resting spot this frame (set by think) */
   sleeping = false;
-  /** 0..1 eased sleepiness: drives the sleep pose (still fins, faded colours) */
+  /** 0..1 eased sleepiness: drives the sleep pose (still fins, faded colors) */
   sleep = 0;
-  /** 0..1 eased low happiness: drives the washed-out stress colours */
+  /** 0..1 eased low happiness: drives the washed-out stress colors */
   stress = 0;
   /** hungry and asking for food at the top front of the tank */
   begging = false;
@@ -109,7 +109,7 @@ export abstract class Pet {
   /** Put a freshly made pet somewhere sensible in the tank and give it something to do. */
   protected abstract place(): void;
 
-  /** Autonomous behaviour for one frame. */
+  /** Autonomous behavior for one frame. */
   abstract think(w: PetWorld): void;
 
   // ------------------------------------------------------------ traits the game asks about
@@ -148,7 +148,7 @@ export abstract class Pet {
     return this.model.length * 0.5;
   }
 
-  /** how far the centre must stay from the side glass so fins never poke through */
+  /** how far the center must stay from the side glass so fins never poke through */
   get wallMargin() {
     return Math.min(Math.max(TANK.margin, this.model.radius * 0.95), TANK.d / 2 - 0.25);
   }
@@ -414,13 +414,13 @@ export abstract class Pet {
   /** Visual tint for health: sick pets look pale. */
   updateTint() {
     const t = this.sick ? 0.55 : this.health < 60 ? 0.85 : 1;
-    // asleep: colours fade to a dull, cool grey, like real fish at night
+    // asleep: colors fade to a dull, cool gray, like real fish at night
     const s = this.sleep;
     const k = 1 - 0.35 * this.stress;
     this.paleTint.setRGB(t * k * (1 - 0.42 * s), t * k * (1 - 0.38 * s), (t + (1 - t) * 0.5) * k * (1 - 0.24 * s));
     this.model.material.color.lerp(this.paleTint, 0.05);
-    // ...and a faint grey glow on top washes the colours out (paler, not just darker)
-    // the same grey wash, stronger, for a stressed pet
+    // ...and a faint gray glow on top washes the colors out (paler, not just darker)
+    // the same gray wash, stronger, for a stressed pet
     const g = this.stress;
     this.model.material.emissive.setRGB(0.05 * s + 0.09 * g, 0.055 * s + 0.09 * g, 0.065 * s + 0.095 * g);
   }

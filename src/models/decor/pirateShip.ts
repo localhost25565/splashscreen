@@ -113,7 +113,7 @@ function sheep(hx: number, hy: number): BufferGeometry[] {
     dot(0.15, 0.1, s, 0.018, 0xffffff, 0.03);
     // small mouth line
     for (let k = 0; k <= 8; k++) dot(0.3 + 0.05 * (k / 8), -0.075 - 0.012 * Math.sin(Math.PI * (k / 8)), s, 0.008, BLACK);
-    // chunky brown spiral horn at the back of the head, with a smaller grey one behind it
+    // chunky brown spiral horn at the back of the head, with a smaller gray one behind it
     for (const [cx, cy, z, scale, hex, turns] of [[-0.2, 0.04, 0.24, 1, 0x8c6b4a, 1.9], [-0.25, 0.12, 0.15, 0.7, 0x5e5a5c, 1.6]] as const) {
       const N = 64;
       for (let k = 0; k <= N; k++) {

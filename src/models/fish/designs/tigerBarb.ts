@@ -10,7 +10,7 @@ const BELLY = 0xf4e3a8;
 const RED = 0xe0381f;
 const FIN_RED = 0xd8452a;
 const sm = MathUtils.smoothstep;
-/** bar centres from the nose back: through the eye, under the dorsal, mid body, tail base */
+/** bar centers from the nose back: through the eye, under the dorsal, mid body, tail base */
 const BARS = [0.9, 0.66, 0.43, 0.2];
 
 export const tigerBarb: FishDesign = {

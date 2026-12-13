@@ -25,7 +25,7 @@ const hash = (x: number, z: number) => {
   return n - Math.floor(n);
 };
 
-/** one turf slab running along +x from x = 0: green speckled top, dark backing and a pale acrylic plate. Top face at y = 0, centred on z = 0. */
+/** one turf slab running along +x from x = 0: green speckled top, dark backing and a pale acrylic plate. Top face at y = 0, centered on z = 0. */
 function slab(len: number): BufferGeometry {
   const segs = Math.max(2, Math.round(len * 16));
   const turf = new BoxGeometry(len, 0.07, DECK_W, segs, 1, 16).translate(len / 2, -0.035, 0);

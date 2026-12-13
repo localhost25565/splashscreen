@@ -1,6 +1,6 @@
 // Night glow for fluorescent fish (glow tetras). The night tint is a multiply layer over the whole 3D view, so a fish
 // can't get brighter than the tint allows from inside the scene. Instead the glowing fish are drawn a second time on
-// their own, flat in their colours on black, and that picture is laid softened above the tint with a "screen" blend
+// their own, flat in their colors on black, and that picture is laid softened above the tint with a "screen" blend
 // (black adds nothing): each glow has the exact shape of its fish, fins, tail beat and all.
 import { Color, MathUtils, PerspectiveCamera, type Object3D, type Scene, type Vector3, type WebGLRenderer } from "three";
 import { fishFx } from "../models/fish/swimMaterial";

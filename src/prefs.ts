@@ -1,7 +1,17 @@
-// Comfort settings saved on the device: reduced motion and the left-handed 3D layout.
-// Each one is a class on <html>, so CSS can react to it without any extra wiring.
+// Comfort settings saved on the device: reduced motion, the left-handed 3D layout and the wallpaper clock.
+// Each one is a class or data attribute on <html>, so CSS can react to it without any extra wiring.
 const MOTION_KEY = "splashscreen.motion.v1"; // "1" reduce, "0" full motion, missing = follow the device setting
 const LEFTY_KEY = "splashscreen.lefty.v1"; // "1" = joystick on the right, dash and exit on the left
+const CLOCK_KEY = "splashscreen.wallClock.v1"; // "0" = no clock in wallpaper mode
+const CLOCK_SPOT_KEY = "splashscreen.wallClockSpot.v1";
+
+/** where the wallpaper clock can sit, row by row */
+export const CLOCK_SPOTS = [
+  "top left", "top center", "top right",
+  "middle left", "middle center", "middle right",
+  "bottom left", "bottom center", "bottom right",
+] as const;
+export type ClockSpot = (typeof CLOCK_SPOTS)[number];
 
 function read(key: string): string | null {
   try {
@@ -22,12 +32,16 @@ const systemReduced = () => typeof matchMedia === "function" && matchMedia("(pre
 
 let motionPref = read(MOTION_KEY);
 let lefty = read(LEFTY_KEY) === "1";
+let wallClock = read(CLOCK_KEY) !== "0";
+let clockSpot: ClockSpot = CLOCK_SPOTS.find((p) => p === read(CLOCK_SPOT_KEY)) ?? "top center";
 
 function apply() {
   if (typeof document === "undefined") return;
   const html = document.documentElement;
   html.classList.toggle("reduce-motion", prefs.reducedMotion);
   html.classList.toggle("lefty", lefty);
+  html.classList.toggle("no-wall-clock", !wallClock);
+  html.dataset.clock = clockSpot;
 }
 
 export const prefs = {
@@ -46,6 +60,22 @@ export const prefs = {
   setLeftHanded(v: boolean) {
     lefty = v;
     write(LEFTY_KEY, v ? "1" : "0");
+    apply();
+  },
+  get wallClock() {
+    return wallClock;
+  },
+  setWallClock(v: boolean) {
+    wallClock = v;
+    write(CLOCK_KEY, v ? "1" : "0");
+    apply();
+  },
+  get wallClockSpot() {
+    return clockSpot;
+  },
+  setWallClockSpot(v: ClockSpot) {
+    clockSpot = v;
+    write(CLOCK_SPOT_KEY, v);
     apply();
   },
 };

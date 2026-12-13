@@ -29,8 +29,8 @@ export interface FishUniforms {
 }
 
 /** shared by every fish: how brightly the Tank Light shines (0..1), how strongly it shines blue (0..1: moonlight or
- *  a blue / violet colour, which makes glow fish fluoresce) and the clock for shimmer. `glowPass` is 1 only while
- *  systems/fishGlow.ts draws the glowing fish on their own, as flat shapes of their own colour */
+ *  a blue / violet color, which makes glow fish fluoresce) and the clock for shimmer. `glowPass` is 1 only while
+ *  systems/fishGlow.ts draws the glowing fish on their own, as flat shapes of their own color */
 export const fishFx = { light: { value: 0 }, blue: { value: 0 }, time: { value: 0 }, glowPass: { value: 0 } };
 
 const baseMaterial = new MeshStandardMaterial({
@@ -60,10 +60,10 @@ export function swimMaterial(u: FishUniforms, _seeThrough = false, glow = 0, shi
       // High graphics: a soft rim light so fish pop off the water (uRim is 0 on Low)
       .replace("#include <opaque_fragment>", `#include <opaque_fragment>
         gl_FragColor.rgb += diffuseColor.rgb * pow(1.0 - clamp(abs(dot(normalize(normal), normalize(vViewPosition))), 0.0, 1.0), 3.0) * uRim * (1.0 - step(0.5, vMem));
-        // fluorescent glow: the colour lights itself, a little always and a lot under the Tank Light
+        // fluorescent glow: the color lights itself, a little always and a lot under the Tank Light
         float pulse = 0.94 + 0.06 * sin(uFxTime * 1.7 + vObj.z * 6.0);
         gl_FragColor.rgb += diffuseColor.rgb * uGlowK * (0.3 + 0.9 * uFxLight) * pulse;
-        // under blue light the pigment fluoresces: it gives back its own pure colour whatever the colour of the lamp
+        // under blue light the pigment fluoresces: it gives back its own pure color whatever the color of the lamp
         // (a red fish burns red under blue), so the shading of the lamp gives way to the fish's own light
         float fluo = uGlowK * uFxBlue;
         if (fluo > 0.001) {
@@ -110,7 +110,7 @@ export function swimMaterial(u: FishUniforms, _seeThrough = false, glow = 0, shi
           float top = 0.55 + 0.45 * smoothstep(-0.6, 0.6, tilt);
           gl_FragColor.rgb += mix(silver, irid, 0.3 + 0.25 * edge) * s * top * uShineK * 0.65 * uFxLight;
         }
-        // the glow's own pass: just the fish's shape in its colour (the pupil left dark)
+        // the glow's own pass: just the fish's shape in its color (the pupil left dark)
         if (uGlowPass > 0.5) {
           float top = max(max(diffuseColor.r, diffuseColor.g), diffuseColor.b);
           gl_FragColor.rgb = pow(diffuseColor.rgb / max(top, 0.001), vec3(2.2)) * smoothstep(0.02, 0.2, top) * step(0.001, uGlowK);
@@ -130,7 +130,7 @@ export function swimMaterial(u: FishUniforms, _seeThrough = false, glow = 0, shi
         attribute vec3 aGill;
         attribute float aPec; attribute float aFin; attribute float aAlpha; attribute float aMem; attribute float aFold;
         varying vec3 vObj; varying float vAlpha; varying float vMem; varying vec3 vAxisV; varying vec3 vDirV;
-        // travelling body wave: k = wave number along the body, envelope a*s + (1-a)*s^2`,
+        // traveling body wave: k = wave number along the body, envelope a*s + (1-a)*s^2`,
       )
       .replace(
         "#include <begin_vertex>",

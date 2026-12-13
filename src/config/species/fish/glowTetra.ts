@@ -1,7 +1,7 @@
-// Glow tetra: a fluorescent, schooling tetra that comes in six glowing colours.
+// Glow tetra: a fluorescent, schooling tetra that comes in six glowing colors.
 import type { SpeciesDef } from "../types";
 
-/** The six glow colours: `color` is the main body hex, used by the model. */
+/** The six glow colors: `color` is the main body hex, used by the model. */
 export const GLOW_COLORS = [
   { id: "red", name: "Red", color: 0xff2a3a, weight: 3 },
   { id: "blue", name: "Blue", color: 0x2a6bff, weight: 3 },
@@ -19,7 +19,7 @@ export const glowTetra: SpeciesDef = {
   scientific: "Gymnocorymbus ternetzi",
   name: "Glow Tetra",
   price: 600,
-  blurb: "A glowing tetra in a bright neon colour. Loves to school!",
+  blurb: "A glowing tetra in a bright neon color. Loves to school!",
   speed: 1.15,
   turn: 3.6,
   size: 1.14,
@@ -30,7 +30,7 @@ export const glowTetra: SpeciesDef = {
   depth: [0.25, 0.75],
   schooling: true,
   lore: "A peaceful, bright tetra that schools close and shines most under a tank light.",
-  needs: "A school of 3 or more glow tetras. Any mix of colours schools together.",
+  needs: "A school of 3 or more glow tetras. Any mix of colors schools together.",
   variants: GLOW_COLORS.map((c) => ({ id: c.id, name: c.name, weight: c.weight })),
   stock: [3, 6],
   finBeat: 8,

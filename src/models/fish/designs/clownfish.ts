@@ -22,7 +22,7 @@ const wob = (vy: number, t: number) => Math.sin(vy * 7 + t * 23) * 0.5 + Math.si
 
 /** how white a body spot is (0..1) and how close to a band's edge (for the black rim) */
 function bands(t: number, vy: number, snow: number): [number, number] {
-  // [centre, half-width]: behind the eye (curving back toward the throat), mid body (bulging forward), tail root
+  // [center, half-width]: behind the eye (curving back toward the throat), mid body (bulging forward), tail root
   const c = [0.765 + 0.03 * (vy * vy) - 0.02 * vy, 0.47 + 0.08 * (1 - Math.abs(vy)), 0.09];
   const hw = [0.045, 0.05, 0.022].map((w) => w * (1 + snow * (1.2 + 0.9 * wob(vy, t))));
   let white = 0, rim = 0;

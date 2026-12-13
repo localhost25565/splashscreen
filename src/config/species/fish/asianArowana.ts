@@ -11,7 +11,7 @@ export const asianArowana: SpeciesDef = {
   name: "Asian Arowana",
   price: 4500,
   blurb: "The dragon fish: a deep-bodied surface cruiser with huge, metallic-rimmed scales and chin barbels.",
-  facts: ["Five rows of big scales, each rimmed with colour", "Two chin barbels, held forward like whiskers", "Fathers carry the eggs and fry in their mouths"],
+  facts: ["Five rows of big scales, each rimmed with color", "Two chin barbels, held forward like whiskers", "Fathers carry the eggs and fry in their mouths"],
   speed: 1.1,
   turn: 2.2,
   size: 3,

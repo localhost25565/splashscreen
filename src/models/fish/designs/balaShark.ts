@@ -10,7 +10,7 @@ const SILVER = 0xc9cfcc;
 const BRONZE = 0xb89a66;
 const BACK = 0x5f5d44;
 const BELLY = 0xf0f2ee;
-/** fins: smoky grey-brown, going to black at the edge */
+/** fins: smoky gray-brown, going to black at the edge */
 const YEL = 0x8f8272;
 const BLACK = 0x14161a;
 

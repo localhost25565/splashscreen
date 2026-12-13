@@ -1,7 +1,7 @@
 // The room around the tank: a small bedroom laid out from the owner's floor plan, widened to 5 × 3 m (1 unit = 10 cm). The tank
 // stands on its drawer-and-door stand under the window; the desk (monitor, keyboard, mouse, laptop) and its chair are
 // against the wall to its right with the messy bed beyond, the bookshelf and wardrobe on the left, and a closed door.
-// Ivory white walls and a light oak floor. Faces the camera can never see in play are dropped. All vertex-coloured geometry built in code (the
+// Ivory white walls and a light oak floor. Faces the camera can never see in play are dropped. All vertex-colored geometry built in code (the
 // furniture itself is in furniture.ts), merged into a few meshes.
 import type { MeshBasicMaterialParameters } from "three";
 import { AdditiveBlending, Box3, BufferAttribute, BufferGeometry, CatmullRomCurve3, CircleGeometry, Color, CylinderGeometry, DoubleSide, ExtrudeGeometry, FrontSide, Group, MathUtils, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, Path, PlaneGeometry, Ray, Shape, SphereGeometry, SRGBColorSpace, Texture, TextureLoader, Vector3 } from "three";
@@ -38,16 +38,16 @@ export interface Room {
   setTime(hour: number, night: number, lights: number, time: number): void;
 }
 
-/** the room's own lit material (a copy, so the Tank Light's colour can be cancelled out on the furniture without touching the tank's decor) */
+/** the room's own lit material (a copy, so the Tank Light's color can be canceled out on the furniture without touching the tank's decor) */
 const decorMat = tankDecorMat.clone();
 export const roomLitMat = decorMat;
 // The room is outside the water: the scene's water fog stops at the glass. Seen from inside the tank (the fish's-eye
-// view) the whole room takes one even tint instead (see main.ts), shared by every room material through this colour
+// view) the whole room takes one even tint instead (see main.ts), shared by every room material through this color
 decorMat.fog = false;
 export const roomTint = new Color(1, 1, 1);
 
 const sstep = MathUtils.smoothstep;
-/** a soft light pool's material: added on top of whatever it lies on (its colour sets how strong it is) */
+/** a soft light pool's material: added on top of whatever it lies on (its color sets how strong it is) */
 const additive = () => new MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, blending: AdditiveBlending, fog: false, color: 0x000000 });
 const basic = (extra: MeshBasicMaterialParameters = {}) => {
   const m = new MeshBasicMaterial({ vertexColors: true, fog: false, ...extra });
@@ -62,7 +62,7 @@ const hash = (n: number) => {
 const CREAM = 0xfbf4e4;
 const GLOW = new Color(0xffe2b0); // the ceiling light's warm white
 
-/** A hand-drawn fish: one looping line for the body and tail, a dot eye and a little smile. Centred, facing +z. */
+/** A hand-drawn fish: one looping line for the body and tail, a dot eye and a little smile. Centered, facing +z. */
 function fishDoodle(): BufferGeometry[] {
   const INK = 0x1c1a1a, S = 0.0096;
   // points are traced off the drawing in its own pixels (y down)
@@ -101,7 +101,7 @@ function photoWindow() {
   lean.rotation.x = -LEAN;
   stand.add(lean);
   const material = new MeshStandardMaterial({ roughness: 0.8, fog: false });
-  material.color = roomLitMat.color; // the Tank Light's colour is cancelled on it like on the rest of the room
+  material.color = roomLitMat.color; // the Tank Light's color is canceled on it like on the rest of the room
   const picture = new Mesh(new PlaneGeometry(w, h), material);
   picture.position.set(0, H / 2, -0.043); // just in front of the card with the drawing on it
   picture.visible = false;
@@ -169,7 +169,7 @@ function photoStand(): BufferGeometry[] {
   return parts;
 }
 
-/** plan centimetres per world unit: the room is laid out from the floor plan, widened to 500 × 300 cm so the desk stands well clear of the tank
+/** plan centimeters per world unit: the room is laid out from the floor plan, widened to 500 × 300 cm so the desk stands well clear of the tank
  * (X west → east, Y north → south) */
 const CM = 10;
 const PLAN = { X: 500, Y: 300 };
@@ -196,7 +196,7 @@ export function createRoom(): Room {
   const floorY = -6.7, ceilY = floorY + 25, H = ceilY - floorY; // a 2.5 m ceiling
   // the stand is long enough for the tank, books one side, the photo stand and a plant the other (and an escaped snail)
   const standL = TANK.w + 5.4;
-  const Xt = 202; // plan X of the tank's middle: centred under the window
+  const Xt = 202; // plan X of the tank's middle: centered under the window
   const wX = -Xt / CM, eX = (PLAN.X - Xt) / CM, southZ = wallZ + PLAN.Y / CM;
   const px = (X: number) => (X - Xt) / CM;
   const pz = (Y: number) => wallZ + Y / CM;
@@ -269,7 +269,7 @@ export function createRoom(): Room {
   const fd = southZ - wallZ, midZ = (wallZ + southZ) / 2;
   // Light natural oak boards running away from the camera, cut to different lengths with their end joints staggered
   // from row to row; each board a slightly different honey tone with a soft streak of grain down it. The thin gaps
-  // between them show the darker seam colour underneath
+  // between them show the darker seam color underneath
   const planks: BufferGeometry[] = [paint(new PlaneGeometry(eX - wX, fd).rotateX(-Math.PI / 2).translate((wX + eX) / 2, floorY - 0.01, midZ), col(0x9c7a4e))];
   const PW = 1.25, GAP = 0.04;
   for (let x0 = wX, k = 0; x0 < eX - 0.05; x0 += PW, k++) {
@@ -375,7 +375,7 @@ export function createRoom(): Room {
       obj.add(light);
     }
     if (lit.length) {
-      // its own copy of the room's material, sharing its colour (the Tank Light's cancelling and the night tint)
+      // its own copy of the room's material, sharing its color (the Tank Light's canceling and the night tint)
       const mat = decorMat.clone();
       mat.color = decorMat.color;
       mats.push({ m: mat, opacity: 1 });
@@ -402,7 +402,7 @@ export function createRoom(): Room {
   addProp(at(px(410), floorY, pz(78)).multiply(rotY(Math.PI / 2 - 0.3)), chair());
   // 6: the bookshelf, back to the west wall, and 5: the wardrobe flush in the corner by the door
   addProp(at(wX + WALL_GAP + 4.2 / 2, floorY, pz(57)).multiply(rotY(Math.PI / 2)), shelf());
-  // as deep as the shelf, running from the corner along the wall until just short of it. The shelf is centred at plan Y 57
+  // as deep as the shelf, running from the corner along the wall until just short of it. The shelf is centered at plan Y 57
   // and 10 wide (its top board 10.2), so it ends 5.1 world units past that; the wardrobe's top overhangs its body by 0.15
   const shelfEnd = pz(57) + 5.1;
   const closetW = southZ - WALL_GAP - (shelfEnd + 0.15 + 0.35);
@@ -413,7 +413,7 @@ export function createRoom(): Room {
   overhead.add(new Mesh(paint(new CylinderGeometry(2.6, 2.6, 0.16, 36, 1, true), col(0xf4f3ef), true).translate(lightX, ceilY - 0.08, lightZ), decorMat));
   const dome = new SphereGeometry(2.5, 36, 6, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2).scale(1, 0.14, 1);
   const lampMat = basic();
-  lampMat.color = new Color(1, 1, 1); // its own: dims to a pale grey when the lamp is off
+  lampMat.color = new Color(1, 1, 1); // its own: dims to a pale gray when the lamp is off
   overhead.add(new Mesh(paint(dome, (x, _y, z, o) => o.setHex(0xfffaf0).lerp(GLOW, sstep(Math.hypot(x, z), 1.2, 2.5) * 0.8), true).translate(lightX, ceilY - 0.16, lightZ), lampMat));
 
   // ------------------------------------------------------------------ cutaway
@@ -575,14 +575,14 @@ export function createRoom(): Room {
     skyView.moon.copy(MOON);
     skyView.haze.copy(bot).lerp(WHITE, 0.15 * (1 - night)).lerp(SKY.duskBot, twilight * 0.4);
     skyView.glow.copy(SKY.duskBot);
-    // clouds drift slowly across; greyed blue at night, pinkish at dusk
+    // clouds drift slowly across; grayed blue at night, pinkish at dusk
     skyView.cloud.setRGB(1, 1, 1).lerp(CLOUD_DUSK, twilight * 0.8).lerp(CLOUD_NIGHT, night * (1 - twilight * 0.5));
     skyView.set(sunP > 0 && sunP < 1 ? 1 : 0, moonP > 0 && moonP < 1 ? 1 : 0, night * (1 - twilight), twilight, time * 0.006);
     // window light: daylight by day (orange at dusk), a little moonlight at night
     tmp.copy(DAYLIGHT).multiplyScalar(0.1).lerp(tmp2.copy(MOONLIGHT).multiplyScalar(0.32), night);
     tmp.add(tmp2.copy(DUSKLIGHT).multiplyScalar(0.12 * twilight));
     (winPool.material as MeshBasicMaterial).color.copy(tmp).multiply(roomTint);
-    // the lamp: its diffuser greys when off; its glow shows most against the dark
+    // the lamp: its diffuser grays when off; its glow shows most against the dark
     lampMat.color.setScalar(0.62 + 0.38 * lights).multiply(roomTint);
     (ceilGlow.material as MeshBasicMaterial).color.copy(LAMP).multiplyScalar(lights * (0.2 + 0.3 * night)).multiply(roomTint);
     (lampPool.material as MeshBasicMaterial).color.copy(LAMP).multiplyScalar(lights * (0.03 + 0.1 * night)).multiply(roomTint);

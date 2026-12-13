@@ -7,12 +7,12 @@ import { lerpHex } from "../geo";
 
 const FACE = 0x4c5ad0;
 const RIM = 0x2c2a8a;
-const CENTRE = 0x8a6ae0;
+const CENTER = 0x8a6ae0;
 const SPECK = 0x6fe0a0;
 const STALK = 0x7a6aa8;
 const _c = new Color();
 
-/** one disc: a flattened sphere pressed into a shallow cup, coloured from the middle out */
+/** one disc: a flattened sphere pressed into a shallow cup, colored from the middle out */
 function disc(r: number, seed: number) {
   const g = new SphereGeometry(1, 40, 12);
   const p = g.getAttribute("position") as BufferAttribute;
@@ -25,7 +25,7 @@ function disc(r: number, seed: number) {
     const frill = 1 + Math.sin(a * 9 + seed) * 0.05;
     const yy = y * 0.12 - (1 - d * d) * 0.12 + d * d * 0.05;
     p.setXYZ(i, x * r * frill, yy * r, z * r * frill);
-    lerpHex(CENTRE, FACE, MathUtils.smoothstep(d, 0, 0.35), _c);
+    lerpHex(CENTER, FACE, MathUtils.smoothstep(d, 0, 0.35), _c);
     _c.lerp(_c.clone().setHex(RIM), MathUtils.smoothstep(d, 0.75, 1));
     // radial streaks, and green speckles on the face
     _c.multiplyScalar(0.92 + 0.08 * Math.sin(a * 26 + seed));

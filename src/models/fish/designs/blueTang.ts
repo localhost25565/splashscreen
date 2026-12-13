@@ -52,7 +52,7 @@ export const blueTang: FishDesign = {
     o.setHex(BLUE);
     o.lerp(tmpColor.setHex(PALE), sm(-vy, 0.3, 0.95) * 0.45);
     o.lerp(tmpColor.setHex(BLACK), palette(t, vy) * 0.97);
-    // the yellow tail colour spills a little onto the tail root, as a wedge
+    // the yellow tail color spills a little onto the tail root, as a wedge
     o.lerp(tmpColor.setHex(YELLOW), (1 - sm(t, 0.04, 0.12)) * (1 - sm(Math.abs(vy), 0.4, 0.7)));
   },
 

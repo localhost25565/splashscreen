@@ -28,7 +28,7 @@ Pet                     stats, saving, model, swimming physics, death        (en
 
 Where the game used to ask "is this a snail?" it now asks the pet: `swims`, `canBoost`, `remains`
 (`"corpse"` / `"shell"` / `"dissolve"`), `breathesBubbles`, `surface` (pets only bump into others on the same one) and
-`rideable`. A `Fish` subclass customises the shared AI through protected hooks: `speciesLife` (its own habits),
+`rideable`. A `Fish` subclass customizes the shared AI through protected hooks: `speciesLife` (its own habits),
 `cool` (its cooldowns), `interrupt` (what a fright cancels), `stroke` (speed rhythm), `sleepsAtNight`, `pickWander`,
 `pose` (extra animation) and `finAmp`. Helpers for those hooks live on `Fish`: `startChase`, `nearestOther`,
 `nearestRival`, `startledBy`, `nibbleRoutine` and `keepTargetInside`.
@@ -48,7 +48,7 @@ Always make pets with `createPet(save)`, never `new`: it picks the species' clas
    TypeScript then flags anything still missing.
 3. **Model:** a `FishDesign` in `src/models/fish/designs/` registered in `FISH_DESIGNS`, a hand-built rig in
    `src/models/fish/rigs/` registered in `CUSTOM_MODELS`, or a shrimp / snail / crab look in `src/models/critters/`.
-4. **Behaviour (optional):** if it acts differently from the rest of its kind, a class in
+4. **Behavior (optional):** if it acts differently from the rest of its kind, a class in
    `src/entities/pets/species/` extending `Fish` (or `Shrimp` / `Snail`), listed in `SPECIES_CLASSES`
    (`entities/pets/index.ts`).
 5. **Docs:** the species tables in [Pets](pets.md) (saltwater pets: [Saltwater](saltwater.md)), the mixed-tank rules and store rarities ([Pet Store](pet-store.md)) if it has them, the needs list, and the species list in the root `README.md`.
@@ -62,5 +62,5 @@ above so the game handles its death, dash and collisions correctly.
 ### Other content
 
 - **A new shop item:** add an entry to `CATALOG` in `src/config/catalog.ts` and a model in `src/models/`.
-- **A new betta tail or colour:** `bettaTails.ts` / `BETTA_COLORS` in `config/species/fish/betta.ts`.
-- **A new guppy tail, pattern or colour:** `guppyTails.ts` / `guppyPatterns.ts` / `GUPPY_*` lists in `config/species/fish/guppy.ts`.
+- **A new betta tail or color:** `bettaTails.ts` / `BETTA_COLORS` in `config/species/fish/betta.ts`.
+- **A new guppy tail, pattern or color:** `guppyTails.ts` / `guppyPatterns.ts` / `GUPPY_*` lists in `config/species/fish/guppy.ts`.

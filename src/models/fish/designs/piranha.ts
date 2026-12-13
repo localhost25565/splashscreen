@@ -1,8 +1,8 @@
 // Red Piranha (Pygocentrus nattereri), after photos: a deep, round-bellied disc with a steep, blunt forehead and a
 // short snout, a closed mouth whose heavy lower lip juts just past the upper one (the underbite) with a row of small
 // sharp teeth along it, a golden cheek,
-// a red eye, a steel-grey back fading into a silver flank glittering with fine round speckles, a red throat,
-// belly and anal fin, a dark dorsal and a grey forked tail with a black edge band.
+// a red eye, a steel-gray back fading into a silver flank glittering with fine round speckles, a red throat,
+// belly and anal fin, a dark dorsal and a gray forked tail with a black edge band.
 import { CircleGeometry, ConeGeometry, MathUtils, Quaternion, Vector3 } from "three";
 import type { BufferGeometry } from "three";
 import { paint } from "../../geo";
@@ -41,7 +41,7 @@ function hash(i: number, j: number) {
 
 /**
  * Fine round speckles: tiny discs laid on the skin, one jittered dot in most cells of a small grid over the back and
- * flank. Painting them into the body's vertex colours needs far more vertices around the body to come out round.
+ * flank. Painting them into the body's vertex colors needs far more vertices around the body to come out round.
  */
 function speckles() {
   const out: BufferGeometry[] = [];
@@ -74,7 +74,7 @@ function speckles() {
 
 function skin(t: number, vy: number, o: import("three").Color) {
   o.setHex(SILVER);
-  // steel-grey back fading into a silvery flank
+  // steel-gray back fading into a silvery flank
   o.lerp(tmpColor.setHex(BACK), sm(vy, -0.05, 0.85) * 0.9);
   // red-orange from the belly up, strongest on the throat and under the gills
   o.lerp(tmpColor.setHex(ORANGE), sm(-vy, -0.25, 0.5) * 0.75);
@@ -82,7 +82,7 @@ function skin(t: number, vy: number, o: import("three").Color) {
   // the gill cover: a faint darker rim curving back toward the throat, a warm orange-red patch on the cheek inside it
   o.lerp(tmpColor.setHex(DARK), (1 - sm(Math.abs(t - 0.775 + 0.03 * vy * vy), 0.0, 0.016)) * (1 - sm(Math.abs(vy + 0.1), 0.55, 0.85)) * 0.22);
   o.lerp(tmpColor.setHex(0xc8923e), sm(t, 0.79, 0.83) * (1 - sm(t, 0.93, 0.97)) * sm(vy, -0.75, -0.35) * (1 - sm(vy, 0.15, 0.4)) * 0.7);
-  // a dark grey-blue head and snout above the cheek
+  // a dark gray-blue head and snout above the cheek
   o.lerp(tmpColor.setHex(0x3c4852), sm(t, 0.8, 0.9) * sm(vy, 0.1, 0.45) * 0.6);
   o.lerp(tmpColor.setHex(0x5a656d), sm(t, 0.93, 0.99) * sm(vy, -0.35, 0.0) * 0.55);
 }
@@ -93,7 +93,7 @@ function skin(t: number, vy: number, o: import("three").Color) {
 // front of the eye. No separate parts, so nothing can show a seam.
 const HALF = PROFILE.len / 2;
 
-/** the body's own loft at z (with its rounded nose): half-height, half-width, centre */
+/** the body's own loft at z (with its rounded nose): half-height, half-width, center */
 function bodyAt(z: number) {
   const t = MathUtils.clamp((z + HALF) / PROFILE.len, 0, 1);
   const cap = t > 0.5 ? Math.min(1, Math.sqrt(Math.max(0, 1 - t) / 0.03)) : 1;
@@ -167,7 +167,7 @@ export const piranha: FishDesign = {
     skin(t, vy, o);
     const b = bodyAt(z);
     const ring = b.h > 1e-4 ? (y - b.yc) / b.h : 0;
-    // grey-silver lips
+    // gray-silver lips
     o.lerp(tmpColor.setHex(0x7d878d), mouthReach(t) * (1 - sm(Math.abs(ring - lipRing(t)), 0.05, 0.22)) * 0.6);
     // the mouth line: dark where the lips meet
     o.lerp(tmpColor.setHex(0x1c1416), mouthReach(t) * (1 - sm(Math.abs(ring - lipRing(t) + 0.025), 0.01, 0.035)) * 0.95);
@@ -176,7 +176,7 @@ export const piranha: FishDesign = {
   sculpt: sculptJaw,
 
   fins({ top, bot, z, tz, tail, DX }) {
-    // grey forked tail with a black band along the edge
+    // gray forked tail with a black band along the edge
     const tailShade: FinShade = (_y, _zz, u, _a, out) => {
       out.setHex(0x5c6a70).lerp(tmpColor.setHex(0x7a8a8e), sm(u, 0.1, 0.45) * 0.5);
       out.lerp(tmpColor.setHex(0x16191c), sm(u, 0.62, 0.82));
@@ -186,7 +186,7 @@ export const piranha: FishDesign = {
       [[0.04, tz - 0.01], [0.1, -0.54], [0.17, -0.63], [0.2, -0.72], [0.1, -0.67], [0.0, -0.6], [-0.1, -0.67], [-0.2, -0.72], [-0.17, -0.63], [-0.1, -0.54], [-0.04, tz - 0.01]],
       FIN, DARK, tailShade,
     );
-    // dorsal: a tall rounded triangle, dark grey
+    // dorsal: a tall rounded triangle, dark gray
     const dr: P2 = [top(0.6) - 0.06, z(0.6)];
     const dorsal = place(
       fin(dr, [[top(0.7) - 0.01, z(0.7)], [top(0.65) + 0.13, z(0.64)], [top(0.58) + 0.2, z(0.56)], [top(0.46) + 0.13, z(0.45)], [top(0.34) + 0.03, z(0.34)], [top(0.3) - 0.02, z(0.32)]], FIN, DARK, 30, 1.1),

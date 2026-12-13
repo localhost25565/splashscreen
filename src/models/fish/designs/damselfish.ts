@@ -8,7 +8,7 @@ import { fin, place, tmpColor } from "../kit";
 const sm = MathUtils.smoothstep;
 const WHITE = 0xf3f3ee;
 const BLACK = 0x141518;
-/** [centre, half-width] of the body bars, nose = 1 */
+/** [center, half-width] of the body bars, nose = 1 */
 const BARS: [number, number][] = [[0.86, 0.04], [0.63, 0.07], [0.3, 0.075]];
 const barAt = (t: number) => {
   let b = 0;

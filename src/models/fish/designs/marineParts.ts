@@ -15,8 +15,8 @@ export function plain(g: BufferGeometry) {
 }
 
 /**
- * A slim cone from `base` pointing along `dir` (normalised here), `len` long and `r` wide at the base: the base sinks
- * `sink` of its length into the skin so it can never float. Coloured base → tip.
+ * A slim cone from `base` pointing along `dir` (normalized here), `len` long and `r` wide at the base: the base sinks
+ * `sink` of its length into the skin so it can never float. Colored base → tip.
  */
 export function spike(base: Vector3, dir: Vector3, len: number, r: number, c0: number, c1: number, sink = 0.3, radial = 5) {
   const g = new ConeGeometry(r, len, radial, 1, true);

@@ -14,10 +14,10 @@ const LOOKS: Record<string, { a: number; b: number; under: number }> = {
   variable: { a: 0xd8641e, b: 0x8a2a1c, under: 0xe8b890 },
 };
 
-/** Length 1 = arm tip to arm tip across; origin on the ground at the disc's centre. */
+/** Length 1 = arm tip to arm tip across; origin on the ground at the disc's center. */
 export function buildSeaStar(variant: string): CritterParts {
   const L = LOOKS[variant] ?? LOOKS.rust;
-  const R = 0.5; // arm length from the centre
+  const R = 0.5; // arm length from the center
   const band = (d: number) => sm(Math.sin(d * 34), -0.3, 0.3);
   const parts: BufferGeometry[] = [];
   // the disc: a low dome, closed underneath (a squashed ellipsoid sunk just into the ground)

@@ -1,6 +1,6 @@
 // Freshwater Angelfish: a thin, diamond-bodied cichlid with a pointed snout. The forehead runs straight up into a
 // tall dorsal sail that sweeps back to a point, the anal fin mirrors it, and two hair-thin filaments trail from
-// the throat. Comes in the aquarium colour morphs: silver, zebra, gold, blue, koi and marble.
+// the throat. Comes in the aquarium color morphs: silver, zebra, gold, blue, koi and marble.
 import { MathUtils } from "three";
 import type { Color } from "three";
 import type { FishDesign, FinShade, P2 } from "../kit";
@@ -17,11 +17,11 @@ export interface AngelLook {
   /** fin base and rim */
   fin0: number;
   fin1: number;
-  /** bars: [centre along the body (nose = 1), width, strength] */
+  /** bars: [center along the body (nose = 1), width, strength] */
   bars: [number, number, number][];
   /** the bars also run up into the dorsal and anal fins */
   finBars?: boolean;
-  /** coloured cap over the head (koi) */
+  /** colored cap over the head (koi) */
   head?: number;
   /** black blotches: how much of the body they cover (0..1) */
   spots?: number;

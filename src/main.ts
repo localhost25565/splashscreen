@@ -407,7 +407,7 @@ function earnGrazed(at: Vector3) {
 const debugHost: DebugHost = {
   addMoney(cents) { state.cents += cents; save(); },
   setHour(hour) {
-    // jump forward to the next time the clock reads this hour, so timers never run backwards
+    // jump forward to the next time the clock reads this hour, so timers never run backward
     const CYCLE = DAY_SECONDS + NIGHT_SECONDS;
     const cycle = state.time - (((state.time % CYCLE) + CYCLE) % CYCLE);
     let t = cycle + (((hour - 6 + 24) % 24) / 24) * CYCLE;
@@ -644,7 +644,7 @@ const panels = new Panels({
     if (hidden) state.tanks[i].hidden = true;
     else delete state.tanks[i].hidden;
     save();
-    void mp.upload().catch(() => {}); // friends see the change straight away
+    void mp.upload().catch(() => {}); // friends see the change right away
   },
   tankPets(i) {
     const t = state.tanks[i];
@@ -665,7 +665,7 @@ const panels = new Panels({
       if (state.active > i) state.active--;
       renderTankSwitch();
       save();
-      void mp.upload().catch(() => {}); // friends stop seeing it straight away
+      void mp.upload().catch(() => {}); // friends stop seeing it right away
       sound.click();
       hud.toast(`${name} was removed`, "check");
       if (panels.isShown("tanksPanel")) panels.renderTanks();
@@ -1477,7 +1477,7 @@ function letEscape(f: Critter) {
   const x = side * (TANK.w / 2 + (side > 0 ? 1.95 : 0.9) + Math.random() * 0.7); // the picture frame stands on the right
   const z = 0.1 + Math.random() * (TANK.d / 2 - 0.3);
   addEscapee(f, x, z, Math.random() * 6.28, 150);
-  // in wallpaper mode the pulsing marker at the top centre says it (and plays the sound): no toast to pop up later
+  // in wallpaper mode the pulsing marker at the top center says it (and plays the sound): no toast to pop up later
   if (!wallpaper) {
     hud.toast(`${f.name} the ${f.def.name.toLowerCase()} climbed out of the open tank! Switch to the Look tool and tap ${f.name} to put them back.`, "warning");
     sound.notify();
@@ -1595,7 +1595,7 @@ function dropFood(x: number, y: number, dragging = false) {
   const now = performance.now();
   if (!dragging && now - lastDrop < 130) return; // double-tap / mash guard: don't waste a pinch
   if (state.food[foodType] <= 0) {
-    hud.toast(foodType === "flake" ? "Out of flakes! Buy more in Supplies → Food & Care" : "Out of treats! Buy more in Supplies → Food & Care", "shop");
+    hud.toast(foodType === "flake" ? "Out of flakes! Buy more in Supplies → Food & Care" : "Out of pellets! Buy more in Supplies → Food & Care", "shop");
     return;
   }
   ray.setFromCamera(toNdc(x, y), camera);
@@ -1978,7 +1978,18 @@ let wallFsPending = false;
 let wallOwnsFs = false;
 let wallHintTimer = 0;
 const wallHint = $("wallHint");
-// ---- wallpaper alerts: the HUD is hidden, so anything that needs the player pulses as a marker at the top centre.
+// ---- the wallpaper clock: the device's real time and date (Settings shows, hides and places it)
+let wallClockTimer = 0;
+function drawWallClock() {
+  const now = new Date();
+  // "9:05 PM": the digits big, AM/PM small beside them
+  const [digits, half] = now.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }).split(/\s/);
+  const small = document.createElement("small");
+  small.textContent = half;
+  $("wallTime").replaceChildren(digits, small);
+  $("wallDate").textContent = now.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
+}
+// ---- wallpaper alerts: the HUD is hidden, so anything that needs the player pulses as a marker at the top center.
 // Each one appears with a chime and a buzz; tapping it leaves wallpaper mode where the problem can be fixed.
 type WallAlertId = "escape" | "dead" | "sick" | "hungry" | "water";
 interface WallAlertDef { label: string; html: string; color: string; act: () => void }
@@ -2141,6 +2152,8 @@ function enterWallpaper(x?: number, y?: number) {
   rig.orbitReset();
   rig.zoomReset();
   document.documentElement.classList.add("wallpaper");
+  drawWallClock();
+  wallClockTimer = window.setInterval(drawWallClock, 1000);
   playWallRipple(x, y, true);
   sound.wallEnter();
   haptics.buzz("tap");
@@ -2158,6 +2171,7 @@ function exitWallpaper(x?: number, y?: number) {
   if (!wallpaper) return;
   wallpaper = false;
   wallFsPending = false;
+  clearInterval(wallClockTimer);
   dropWake();
   view.classList.remove("wall-touch");
   clearTimeout(wallHintTimer);
@@ -2490,7 +2504,7 @@ const cloud = new CloudSync({
   player: () => mp.profile,
   save: () => save(),
   load(text) {
-    // another device's game (sanitised): restart on it, behind the usual boot bubbles
+    // another device's game (sanitized): restart on it, behind the usual boot bubbles
     resetting = true; // the pagehide save would otherwise write this game back
     putSave(text);
     location.reload();
@@ -2861,7 +2875,7 @@ function frame() {
     }
     return;
   }
-  pausedDirty = true; // the first paused frame is drawn straight away
+  pausedDirty = true; // the first paused frame is drawn right away
   // while the store is open the home tank is off screen: simulate it at ~5 Hz (one heavy tick would otherwise hitch every few frames on 120/144 Hz screens), only animate/draw the store
   if (store.isOpen) {
     applyUpdate(); // shopping, not playing: a downloaded new version can switch on now
@@ -2927,7 +2941,7 @@ function frame() {
   const fluo = blueLight(lampColor) * Math.min(1, lampK / 0.25) * (1 - shadeK);
   fishFx.blue.value = fluo;
   fishFx.time.value = state.time;
-  // the lid strip and the light bar's face glow in the light's colour (warm white when it is the plain white light)
+  // the lid strip and the light bar's face glow in the light's color (warm white when it is the plain white light)
   LID_ON.setHex(lampColor === LIGHT_WHITE ? 0xfff0c0 : lampColor);
   (stage.lidStrip.material as MeshBasicMaterial).color.setHex(0x2a3840).lerp(LID_ON, lampK);
   items.setLightGlow(lampColor, lampK, lampShown);
@@ -3034,7 +3048,7 @@ function frame() {
         feederCool = 30;
         feederSensorCool = 30;
         // (or the water already holds all the food it can: then it just tries again in a moment)
-        if (state.food[type] <= 0 && !feederWarned) { feederWarned = true; hud.toast(`The auto feeder is out of ${type === "flake" ? "flakes" : "treats"}! Buy more in Supplies → Food & Care`, "shop"); }
+        if (state.food[type] <= 0 && !feederWarned) { feederWarned = true; hud.toast(`The auto feeder is out of ${type === "flake" ? "flakes" : "pellets"}! Buy more in Supplies → Food & Care`, "shop"); }
       }
     }
   }

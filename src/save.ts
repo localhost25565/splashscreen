@@ -114,7 +114,7 @@ export interface GameState {
     lightOn: boolean;
     /** Tank Light brightness 0 Low · 1 Medium · 2 High (older saves: Medium) */
     lightLevel?: number;
-    /** Tank Light colour (Lv 2; older saves: cool white) */
+    /** Tank Light color (Lv 2; older saves: cool white) */
     lightColor?: number;
     /** Tank Light Lv 3 auto mode: on by day, off at night */
     lightAuto?: boolean;
@@ -124,7 +124,7 @@ export interface GameState {
     lightSchedule?: "day" | "night";
     /** moonlight brightness 0 Faint · 1 Soft · 2 Bright (older saves: Soft) */
     lightMoonLevel?: number;
-    /** Tank Light Lv 2: where the lamp's vertex sits, -1..1 left/right along the bar and back/front (older saves: centred) */
+    /** Tank Light Lv 2: where the lamp's vertex sits, -1..1 left/right along the bar and back/front (older saves: centered) */
     lightX?: number;
     lightZ?: number;
     /** Tank Light Lv 2: how wide the beam's cone is, 0 narrow ... 1 wide (older saves: 0.5, the original cone) */
@@ -142,7 +142,7 @@ export interface GameState {
   };
   /** snails that climbed out of an open tank: waiting on the sideboard to be tapped back in, or they dry out */
   escaped?: { s: FishSave; /** seconds before it dries out */ left: number; x: number; z: number; face: number }[];
-  /** tank look: back-panel background + substrate colour ids (see scene/look.ts) */
+  /** tank look: back-panel background + substrate color ids (see scene/look.ts) */
   look: { background: string; substrate: string; /** "glass" = rimless, no frame (older saves: framed) */ frame?: "framed" | "glass"; /** owned look ids, "bg:ocean" / "sub:black" */ owned: string[] };
   /** legacy (before random check-ins): seconds until the next one */
   checkinTimer?: number;
@@ -330,7 +330,7 @@ function fromV1(s: GameState & { look: GameState["look"] }): GameState {
 }
 
 // ---------------------------------------------------------------------------------------------------------------
-// Sanitising: a save comes from localStorage or from a backup file the player loaded, which anyone could have edited
+// Sanitizing: a save comes from localStorage or from a backup file the player loaded, which anyone could have edited
 // or handed over. Everything is rebuilt from known keys with the right types and sane ranges before the game sees it,
 // so a wrong type can't crash the game or end up as markup in the UI.
 const isObj = (v: unknown): v is Record<string, any> => !!v && typeof v === "object" && !Array.isArray(v);
@@ -344,7 +344,7 @@ const GEAR_IDS = new Set(CATALOG.filter((c) => c.kind === "gear" && !c.extraTank
 const ITEM_IDS = new Set(CATALOG.filter((c) => ITEM_KINDS.has(c.kind)).map((c) => c.id));
 
 // MIGRATION (remove after 2027-03-01, see README: Temporary code to remove):
-// the GloFish tetra became the glow tetra ("glofish" -> "glow") and its colours lost their brand names.
+// the GloFish tetra became the glow tetra ("glofish" -> "glow") and its colors lost their brand names.
 const OLD_SPECIES: Record<string, string> = { glofish: "glow" };
 const OLD_GLOW: Record<string, string> = { starfire: "red", cosmic: "blue", electric: "green", sunburst: "orange", galactic: "purple", moonrise: "pink" };
 const oldSpecies = (s: unknown) => (typeof s === "string" && Object.prototype.hasOwnProperty.call(OLD_SPECIES, s) ? OLD_SPECIES[s] : s);
@@ -602,7 +602,7 @@ export function storedSave(): string | null {
   }
 }
 
-/** store a saved game's text as it is (cloud sync: an already sanitised copy from another device) */
+/** store a saved game's text as it is (cloud sync: an already sanitized copy from another device) */
 export function putSave(text: string): boolean {
   try {
     localStorage.setItem(KEY, text);

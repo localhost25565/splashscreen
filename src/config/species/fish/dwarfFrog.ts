@@ -1,10 +1,10 @@
 // African dwarf frog: a tiny, fully aquatic frog. Swims like a fish as far as the game is concerned.
-// Looks: a body colour × a colour pattern (variant id "olive-spotted"), plus the rare albino.
+// Looks: a body color × a color pattern (variant id "olive-spotted"), plus the rare albino.
 import type { SpeciesDef, Variant } from "../types";
 
 export const DWARF_COLORS = [
   { id: "olive", name: "Olive", weight: 3 }, // greenish dorsal coloration
-  { id: "brown", name: "Brown", weight: 3 }, // the common natural colour
+  { id: "brown", name: "Brown", weight: 3 }, // the common natural color
   { id: "gray", name: "Gray", weight: 3 }, // gray or gray-brown
   { id: "tan", name: "Light Tan", weight: 2 }, // pale brown base
   { id: "olivegray", name: "Olive-Gray", weight: 2 }, // muted green-gray

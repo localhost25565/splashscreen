@@ -1,7 +1,7 @@
 // The penguin soft toy: a sculpted shape (penguinToyData.ts, one smooth shell: head, body, wings and feet) painted with
-// vertex colours in code: dark grey back and wings, a white face under a heart-shaped hairline, a white belly, orange beak
+// vertex colors in code: dark gray back and wings, a white face under a heart-shaped hairline, a white belly, orange beak
 // and feet, glossy black eyes with a sparkle and rosy cheeks. The eyes and cheeks are small separate shapes set on the
-// surface (found by casting rays at it), since the sculpt is too coarse to colour them per vertex.
+// surface (found by casting rays at it), since the sculpt is too coarse to color them per vertex.
 import { BufferAttribute, BufferGeometry, Color, MathUtils, Mesh, Raycaster, SphereGeometry, Vector3 } from "three";
 import { PENGUIN_DATA as D } from "./penguinToyData";
 

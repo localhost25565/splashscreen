@@ -1,5 +1,5 @@
-// Tank light: a slim LED bar hanging in the air gap above the water, a rounded aluminium housing on top and a soft
-// glowing diffuser underneath. Origin = top centre of the bar. Built to the length of the tank it hangs over (5.6 is
+// Tank light: a slim LED bar hanging in the air gap above the water, a rounded aluminum housing on top and a soft
+// glowing diffuser underneath. Origin = top center of the bar. Built to the length of the tank it hangs over (5.6 is
 // the shop picture's), on round hanger posts near each end and more along a long bar. Over the Bowl (no lid to hang
 // from) it has no posts: it lies across the bowl's lip.
 //   Lv 1 plain cool-white diffuser · Lv 2 an RGB rainbow strip · Lv 3 RGB strip plus a little day/night sensor dome
@@ -17,7 +17,7 @@ const STRIP_Y = -0.16, STRIP_H = 0.05, STRIP_D = 0.3;
 export function light(tier = 1, len = 5.6, posts = true): BufferGeometry {
   const strip = len - LIGHT_STRIP_INSET;
   const parts: BufferGeometry[] = [
-    // the housing: dark aluminium, a touch lighter along the rounded top
+    // the housing: dark aluminum, a touch lighter along the rounded top
     paint(roundBar(len, HOUSE_H, HOUSE_D, 0.06), (_x, y, _z, o) => lerpHex(0x26323a, 0x5a6b77, y / HOUSE_H + 0.5, o)).translate(0, -HOUSE_H / 2, 0),
     // the diffuser, tucked a little way up into the housing
     paint(roundBar(strip, STRIP_H, STRIP_D, 0.022, 0.3), (x, _y, _z, o) => {
@@ -41,7 +41,7 @@ export function light(tier = 1, len = 5.6, posts = true): BufferGeometry {
   return merge(parts);
 }
 
-/** the glowing underside of a bar `len` long (items.ts tints it with the light's colour): a thin pad set into the
+/** the glowing underside of a bar `len` long (items.ts tints it with the light's color): a thin pad set into the
  *  diffuser's flat bottom, inside its rounded edges, bulging a hair below it so no faces share a plane (they flickered
  *  against each other when the view moved) */
 export function lightFace(len: number): BufferGeometry {

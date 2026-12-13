@@ -55,7 +55,7 @@ export class Fish extends Pet {
   private nibFloat = false;
   /** it is night right now (set each frame by think) */
   protected nightNow = false;
-  /** speed multiplier chosen by the relaxed-time behaviour this frame */
+  /** speed multiplier chosen by the relaxed-time behavior this frame */
   protected paceMul = 1;
 
   override get swims() {
@@ -165,7 +165,7 @@ export class Fish extends Pet {
     this.integrate(w);
   }
 
-  /** Calm-time behaviour: fright, curiosity, species habits, night rest, idle play, else wander. */
+  /** Calm-time behavior: fright, curiosity, species habits, night rest, idle play, else wander. */
   private relaxed(w: PetWorld, dt: number) {
     const d = this.def;
     this.paceMul = 1;
@@ -487,7 +487,7 @@ export class Fish extends Pet {
       return true;
     }
     if (this.nibCool > 0 || this.hunger >= 80 || Math.random() >= dt * 0.15) return false;
-    // duckweed is a favourite when there is some; otherwise a rooted plant
+    // duckweed is a favorite when there is some; otherwise a rooted plant
     const haveFloater = w.nearestFloater(this.pos, _tmp);
     const floater = haveFloater && (floatOnly || Math.random() < 0.6 || !w.nearestPlant(this.pos, _tmp2));
     if (!floater) {
@@ -501,7 +501,7 @@ export class Fish extends Pet {
     return true;
   }
 
-  /** Schooling: match headings with neighbours, stay together, keep a little space. */
+  /** Schooling: match headings with neighbors, stay together, keep a little space. */
   private flock(w: PetWorld, desired: Vector3, speed: number) {
     let n = 0;
     _c1.set(0, 0, 0);

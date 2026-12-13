@@ -38,7 +38,7 @@ function iosTick() {
 }
 
 export const haptics = {
-  /** this browser can buzz at all (the Settings switch is greyed out when not) */
+  /** this browser can buzz at all (the Settings switch is grayed out when not) */
   supported: vibrate || iosSwitch,
   get enabled() {
     return on;

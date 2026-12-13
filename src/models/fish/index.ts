@@ -172,7 +172,7 @@ function buildGeometry(d: FishDesign): Built {
   };
   const bodyGeo = bodyGeometry(p, ...(d.bodyRes ?? [22, 16]));
   if (d.sculpt) {
-    // colour from the unsculpted shape, then move the welded vertices and shade smooth, so the reshaped parts
+    // color from the unsculpted shape, then move the welded vertices and shade smooth, so the reshaped parts
     // (a jutting jaw) stay one seamless surface with the body
     const pos = bodyGeo.getAttribute("position") as BufferAttribute;
     const col = new Float32Array(pos.count * 3);

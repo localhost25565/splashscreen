@@ -98,7 +98,7 @@ const _tilt = new Quaternion();
 const GLASS_X = (side: number) => side * (TANK.w / 2 - 0.05);
 
 /**
- * The bowl: move a piece (its centre at x, z) in from the curved glass, so its footprint (`reach` from the centre)
+ * The bowl: move a piece (its center at x, z) in from the curved glass, so its footprint (`reach` from the center)
  * stays inside the glass from its foot (y0) to its top (y1), where the bowl is narrowest. `alongX` keeps z and only
  * slides x (gear hung on the back glass or rim).
  */
@@ -256,7 +256,7 @@ export class ItemSystem {
       // the bar is built to span this tank, whatever its length
       const len = lightBarLength();
       add("light", lightId, GEAR_SPOTS.light, light(lightId === "light3" ? 3 : lightId === "light2" ? 2 : 1, len, !TANK.round));
-      // a glowing face just under the bar that takes the light's colour (see lightFace)
+      // a glowing face just under the bar that takes the light's color (see lightFace)
       const face = new Mesh(lightFace(len), new MeshBasicMaterial({ color: 0x2a3840, fog: false }));
       face.userData.own = true;
       this.gearMeshes.get("light")!.add(face);
@@ -515,7 +515,7 @@ export class ItemSystem {
     if (m) m.position.z = GEAR_SPOTS.light.z + z;
   }
 
-  /** the light bar's face: dark when off, glowing in the light's colour when on (brighter on High) */
+  /** the light bar's face: dark when off, glowing in the light's color when on (brighter on High) */
   setLightGlow(color: number, k: number, power: number) {
     const f = this.lightFace;
     if (!f) return;
@@ -680,7 +680,7 @@ export class ItemSystem {
     this.refreshObstacles();
   }
 
-  /** move a placed item in from the glass so none of it pokes through (it stays centred if it is wider than the tank) */
+  /** move a placed item in from the glass so none of it pokes through (it stays centered if it is wider than the tank) */
   private keepInside(it: ItemSave, m: Object3D) {
     m.updateMatrixWorld(true);
     const box = new Box3().setFromObject(m);

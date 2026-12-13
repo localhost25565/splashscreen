@@ -32,7 +32,7 @@ interface ShrimpLook {
   edge: number;
   /** alternating bands of this color around the body (crystal red and black) */
   bands?: number;
-  /** antenna colour (default: the leg colour); the cleaner shrimp waves long white ones */
+  /** antenna color (default: the leg color); the cleaner shrimp waves long white ones */
   antC?: number;
 }
 

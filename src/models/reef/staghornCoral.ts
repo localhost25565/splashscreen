@@ -16,7 +16,7 @@ export function staghornCoral(): BufferGeometry {
   const parts: BufferGeometry[] = [];
   const r = rng(5);
   const top = 1.5;
-  /** colour by height in the colony, so a branch and the fork it grows from match where they meet */
+  /** color by height in the colony, so a branch and the fork it grows from match where they meet */
   const shade = (y: number, o: Color) => o.setHex(BASE).lerp(_c.setHex(MID), MathUtils.clamp(y / top * 1.6, 0, 1));
   const grow = (from: Vector3, dir: Vector3, len: number, rad: number, depth: number) => {
     const end = from.clone().addScaledVector(dir, len);

@@ -41,7 +41,7 @@ interface Stored {
   hash?: string;
   /** when this device last synced (epoch ms) */
   at?: number;
-  /** a random id for this device, so its own uploads are recognised */
+  /** a random id for this device, so its own uploads are recognized */
   device?: string;
   /** the save was swapped for another copy: apply the offer steps it hasn't seen (multiplayer.ts) */
   replay?: boolean;
@@ -71,7 +71,7 @@ export interface CloudHost {
   player(): { id: string; token: string } | null;
   /** write the running game to storage now */
   save(): void;
-  /** store this (sanitised) save and restart the game on it */
+  /** store this (sanitized) save and restart the game on it */
   load(text: string): void;
   /** nothing is in the way of a popup or a reload (not visiting, swimming as a pet, switching tanks, a wallpaper or
    *  floating window that a reload would end) */
@@ -282,7 +282,7 @@ export class CloudSync {
           return;
         }
         if (r.rev !== (this.st.rev ?? 0)) await this.seen(r);
-        // (an empty cloud gets this device's game straight away)
+        // (an empty cloud gets this device's game right away)
         if (!this.conflict && !this.reloading && (force || this.dirty || !this.st.rev)) await this.push(p, false);
       } catch (e) {
         this.fail(e);
@@ -385,7 +385,7 @@ export class CloudSync {
     if (this.host.ask(c)) this.askedRev = c.remote.rev;
   }
 
-  /** restart the game on the cloud copy (sanitised like a loaded backup) */
+  /** restart the game on the cloud copy (sanitized like a loaded backup) */
   private load(r: Remote) {
     let s: unknown = null;
     try {
