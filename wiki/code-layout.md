@@ -98,7 +98,7 @@ src/
   models/plants/         vallisneria.ts · javaFern.ts · swordPlant.ts · javaMoss.ts · anubias.ts · duckweed.ts (+ kit.ts)
   models/decor/          pebbleRocks.ts · stoneArch.ts · castle.ts · driftwood.ts · treasureChest.ts ·
                          shipwreck.ts · clayPot.ts · sunkenStatue.ts · baskingPlatform.ts · pirateShip.ts · pineappleHouse.ts · blackSeiryu.ts (+ kit.ts)
-  models/gear/           bubbler.ts · heater.ts · chiller.ts · filter.ts · light.ts (Lv 1–3 looks) · feeder.ts · lid.ts (+ kit.ts, tankKit.ts: the box tank pictures, fishbowl.ts: the Bowl's picture)
+  models/gear/           bubbler.ts · heater.ts · chiller.ts · filter.ts · light.ts (Lv 1–3 looks) · feeder.ts · lid.ts (+ kit.ts, tankKit.ts: the box tank pictures, fishbowl.ts: the Bowl's picture, saltBucket.ts: the Reef Salt Mix tub's picture)
   models/reef/           saltwater decor: kit.ts (sweep: soft tubes) · liveRock.ts · anemone.ts · mushroomCoral.ts · staghornCoral.ts
   models/items.ts        registry: catalog id → plant / decor / gear model
   models/particles.ts    tiny shared shapes for bubbles, food, algae, waste

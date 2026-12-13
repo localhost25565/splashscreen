@@ -4,6 +4,7 @@ import { catalogById, type SpeciesId } from "#config";
 import { buildFish, releaseFish } from "#models/fish";
 import { meshFor } from "#systems/items";
 import { bubbler } from "#models/gear/bubbler";
+import { saltBucket } from "#models/gear/saltBucket";
 import { decorMat } from "#scene/materials";
 
 const cache = new Map<string, string>();
@@ -156,6 +157,11 @@ export function itemThumb(renderer: WebGLRenderer, id: string) {
         obj.add(p);
       }
       free = freeAll;
+    } else if (c.care?.type === "salt") {
+      // reef salt comes in a tub
+      const geo = saltBucket();
+      obj = new Mesh(geo, decorMat);
+      free = () => geo.dispose();
     } else if (c.kind === "care") {
       // a little medicine bottle (green with a cross), or a blue water-conditioner bottle (with a drop)
       const cond = c.care?.type === "conditioner";
