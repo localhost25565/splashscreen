@@ -476,6 +476,7 @@ const panels: Panels = new Panels({
     const f = fish.find((x) => x.id === id);
     if (f) enterPov(f);
   },
+  giftPet: (id, onSent) => playersUi.giftPet(id, onSent),
   rehome(id) {
     const i = fish.findIndex((x) => x.id === id);
     if (i < 0) return;

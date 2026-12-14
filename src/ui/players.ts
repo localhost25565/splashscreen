@@ -603,6 +603,62 @@ export class PlayersUi {
     });
   }
 
+  /** a pet's own Gift button: pick a friend to send this pet to, then the same gift as from a visit */
+  async giftPet(id: number, onSent: () => void) {
+    sound.click();
+    const pet = this.host.myPets().find((p) => p.pet.id === id)?.pet;
+    if (!pet) return;
+    if (!this.mp.profile) return this.askName(false);
+    const mine: PetRef = { id: pet.id, species: pet.species, name: pet.name, variant: pet.variant, seed: pet.seed, grow: pet.grow };
+    let friends: FriendInfo[];
+    try {
+      friends = (await this.mp.friends()).friends;
+    } catch (e) {
+      return this.host.toast(e instanceof ApiError && e.status !== 0 ? e.message : "Can't reach the server right now");
+    }
+    // only friends who added you back can be sent pets (older servers don't say: let the server decide)
+    const ok = friends.filter((f) => f.addedYou !== false);
+    const p = popupFrame(
+      `<div class="pill mp-pick"><h2></h2><p></p><div class="choices"></div><div class="actions"><button class="btn">Cancel</button></div></div>`,
+      `Gift ${mine.name}`,
+      ok.length
+        ? `Which friend should ${mine.name} the ${petLabel(mine)} go and live with?`
+        : friends.length
+          ? "None of your friends have added you back yet. Once they do, you can send them pets."
+          : "Add a friend first (the Friends button), then you can send them pets.",
+      () => p.close(),
+    );
+    const { wrap, close } = p;
+    const list = wrap.querySelector(".choices")!;
+    for (const f of ok) {
+      const b = el("button", "btn choice mp-choice");
+      b.insertAdjacentHTML("beforeend", icon("players"));
+      const m = el("span", "mp-pet-main");
+      m.appendChild(el("b", "", f.name));
+      if ("online" in f) m.appendChild(el("small", "", f.online ? "Online now" : `${f.pets} pet${f.pets === 1 ? "" : "s"}`));
+      b.appendChild(m);
+      b.addEventListener("click", () => {
+        close();
+        popup({
+          title: `Give ${mine.name} to ${f.name}?`,
+          text: `${mine.name} the ${petLabel(mine)} goes to ${f.name}. Until ${f.name} says yes, ${mine.name} waits at the pet post office (you can take the gift back from Friends, Offers).`,
+          ok: "Send gift",
+          onOk: async () => {
+            const err = await this.mp.send(f, mine);
+            if (err) return err;
+            sound.welcome();
+            this.host.toast(`${mine.name} is on the way to ${f.name}!`, "gift");
+            onSent();
+            return null;
+          },
+        });
+      });
+      list.appendChild(b);
+    }
+    wrap.querySelector(".actions button")!.addEventListener("click", close);
+    p.show();
+  }
+
   private trade(to: VisitedPlayer, theirs: FishSave) {
     sound.click();
     this.pickMyPet(`Trade for ${theirs.name}`, `Which of your pets do you offer ${to.name} for ${theirs.name} the ${petLabel(theirs)}?`, (mine) => {
