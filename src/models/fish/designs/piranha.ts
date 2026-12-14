@@ -196,16 +196,26 @@ export const piranha: FishDesign = {
     // adipose fin: a small dark bump before the tail
     const ad: P2 = [top(0.2) - 0.02, z(0.2)];
     const adipose = place(fin(ad, [[top(0.23), z(0.23)], [top(0.2) + 0.04, z(0.19)], [top(0.17), z(0.16)]], DARK, DARK, 10), ad, DX);
-    // anal: long and red, darkening to a black edge
-    const ar: P2 = [bot(0.5) + 0.04, z(0.5)];
+    // anal: long-based, behind the pelvics and running back to the peduncle; deep red at the base (darker than the
+    // belly, so it reads as a fin), with a black band along the edge
+    const analShade: FinShade = (_y, _zz, u, _a, out) => {
+      out.setHex(0xb8301a).lerp(tmpColor.setHex(0x8a2414), sm(u, 0.2, 0.55) * 0.7);
+      out.lerp(tmpColor.setHex(0x1a1012), sm(u, 0.6, 0.85));
+    };
+    analShade.rings = 6;
+    const ar: P2 = [bot(0.38) + 0.05, z(0.38)];
     const anal = place(
-      fin(ar, [[bot(0.58) + 0.01, z(0.58)], [bot(0.52) - 0.1, z(0.5)], [bot(0.4) - 0.13, z(0.38)], [bot(0.28) - 0.09, z(0.25)], [bot(0.22) + 0.01, z(0.22)]], RED, 0x2a1512, 24, 1.6),
+      fin(ar, [[bot(0.53) + 0.02, z(0.53)], [bot(0.49) - 0.115, z(0.465)], [bot(0.41) - 0.085, z(0.4)], [bot(0.31) - 0.06, z(0.31)], [bot(0.23) - 0.035, z(0.23)], [bot(0.19) + 0.015, z(0.19)]], RED, DARK, 30, 1, analShade),
       ar,
       -DX,
     );
-    const vr: P2 = [bot(0.62) + 0.03, z(0.62)];
-    const ventral = place(fin(vr, [[bot(0.66) + 0.01, z(0.66)], [bot(0.62) - 0.1, z(0.57)], [bot(0.55) - 0.11, z(0.5)], [bot(0.53) + 0.01, z(0.55)]], ORANGE, 0xf2a060, 14), vr, 0.04);
+    // pelvics: a small pair under the belly, ahead of the anal fin, rooted inside the body and splayed a little out
+    const pelvics = [1, -1].map((side) => {
+      const vr: P2 = [bot(0.62) + 0.035, z(0.62)];
+      const g = fin(vr, [[bot(0.66) + 0.02, z(0.66)], [bot(0.62) - 0.07, z(0.58)], [bot(0.57) - 0.085, z(0.535)], [bot(0.56) + 0.02, z(0.56)]], RED, ORANGE, 18, 0.9);
+      return place(g, vr, side * 0.01, 0, side * 0.32);
+    });
 
-    return [tailFin, dorsal, adipose, anal, ventral, ...teeth(), ...speckles()];
+    return [tailFin, dorsal, adipose, anal, ...pelvics, ...teeth(), ...speckles()];
   },
 };
