@@ -229,7 +229,7 @@ export class TankLife {
       const s = schoolSum.get(f.def.id)!;
       s.x += f.pos.x; s.y += f.pos.y; s.z += f.pos.z; s.n++;
     }
-    world.night = isRestTime(state.time); // in-game 9pm–7am
+    world.night = !visiting && isRestTime(state.time); // in-game 9pm–7am (a visited tank is always shown by day)
     world.player = rig.inPov && rig.fish && !rig.fish.dead ? rig.fish : null;
     const inp = tank.envInputs();
     const ratio = env.crowd(inp);

@@ -109,6 +109,10 @@ let resetting = false;
  *  Only looking around and swimming as a pet work; nothing in their tank changes and nothing is saved from it. */
 interface Visit { player: VisitedPlayer; tank: number; home: GameState }
 let visit: Visit | null = null;
+/** In-game time for the day/night look: always midday while visiting another player's tank (their tank is shown in
+ *  daylight, whatever your own clock says), else your own clock */
+const VISIT_NOON = (DAY_SECONDS + NIGHT_SECONDS) / 4; // 12 PM (the clock starts at 6 AM)
+const skyTime = () => (visit ? VISIT_NOON : state.time);
 // the frame loop's drawing state (set from here on, by resizes and graphics changes)
 let pausedDirty = true;
 let pausedDrawT = 0;
@@ -962,7 +966,7 @@ function rebuildActiveTank() {
   // ---- the new tank's world, as a page load would build it
   loadWorld();
   updateFoodChips();
-  lampK = env.lightK(state.time);
+  lampK = env.lightK(skyTime());
   lastLid = env.lidActive();
   shadeK = 0;
   rig.orbitReset();
@@ -1419,7 +1423,8 @@ function frame() {
   }
   // moonlight mode (Lv 3): whenever auto mode switches the light off it glows a dim blue instead,
   // on the same timer, so daylight and moonlight crossfade
-  const dayK = env.lightK(state.time), moonMix = env.moonK(state.time);
+  const sky = skyTime();
+  const dayK = env.lightK(sky), moonMix = env.moonK(sky);
   lampK += (dayK + moonMix * env.moonPower - lampK) * Math.min(1, dt * 3);
   const lampPower = MathUtils.lerp(env.lightPower, 0.35, moonMix);
   const lampColor = lampCol.setHex(env.lightColor).lerp(lampMoon.setHex(LIGHT_MOON), moonMix).getHex();
@@ -1441,20 +1446,20 @@ function frame() {
   (stage.lidStrip.material as MeshBasicMaterial).color.setHex(0x2a3840).lerp(LID_ON, lampK);
   items.setLightGlow(lampColor, lampK, lampShown);
   // the room's own lamp and screens follow the clock (off 11 PM to 6:30 AM), switching over quickly
-  const hour = gameHour(state.time), lightsTo = roomLightsOn(hour) ? 1 : 0;
+  const hour = gameHour(sky), lightsTo = roomLightsOn(hour) ? 1 : 0;
   roomLights = roomLights < 0 ? lightsTo : roomLights + (lightsTo - roomLights) * Math.min(1, dt * 5);
-  stage.setRoomTime(hour, nightAmount(state.time), roomLights, state.time);
+  stage.setRoomTime(hour, nightAmount(sky), roomLights, state.time);
   // keep the room dark at night (only the water glows), but while its lamp is on in the evening it is half as dark and lamp-warm
   // (the Tank Light alone keeps a little of the room in view; the lamp lights it properly)
   const tankDim = 1 - Math.min(0.2, lampK * 0.2 * lampPower);
   const nightDim = MathUtils.lerp(tankDim, LAMP_DIM, roomLights);
   // a tank light is steady: while it shines, the tank keeps its daytime look and only the room goes dark
   const tankLit = Math.min(1, lampK);
-  const dn = nightTint.update(state.time, nightDim, tankLit, tankLit > 0.004 ? outliner.outline() : null, roomLights);
+  const dn = nightTint.update(sky, nightDim, tankLit, tankLit > 0.004 ? outliner.outline() : null, roomLights);
   const ck = clockInfo(state.time);
   // fluorescent fish glow in the dark: a glow above the night tint (a white Tank Light, when it shines, already lights
   // them; under blue light the fish themselves fluoresce, so the glow is fainter)
-  glowStrength = nightAmount(state.time) * MathUtils.lerp(1 - tankLit, 0.45, fluo);
+  glowStrength = nightAmount(sky) * MathUtils.lerp(1 - tankLit, 0.45, fluo);
   if (ck.text !== lastClock) {
     lastClock = ck.text;
     $("money").classList.toggle("shop-open", isShopOpen(state.time)); // the allowance pill grows its Shop cart while the store is open
@@ -1510,7 +1515,7 @@ function frame() {
   waterLook.update(dt, {
     cleanliness: state.env.cleanliness,
     brownShare: tank.brownShare(),
-    night: nightAmount(state.time),
+    night: nightAmount(sky),
     roomLights,
     roomShade: nightTint.roomShade,
     blend: rig.blend,
@@ -1518,7 +1523,7 @@ function frame() {
     orbited: rig.orbited,
     noclip: noclip.enabled,
   });
-  fx.update(dt, state.time, fish, { lamp: Math.min(1.3, lampK * lampShown), color: lampColor, night: nightAmount(state.time) * (1 - tankLit), dirt: Math.pow(1 - state.env.cleanliness / 100, 1.3) });
+  fx.update(dt, state.time, fish, { lamp: Math.min(1.3, lampK * lampShown), color: lampColor, night: nightAmount(sky) * (1 - tankLit), dirt: Math.pow(1 - state.env.cleanliness / 100, 1.3) });
 
   hudTimer -= dt;
   if (hudTimer <= 0) {
