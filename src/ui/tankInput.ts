@@ -12,6 +12,7 @@ import type { TankLife } from "#game/tankLife";
 import { haptics } from "#haptics";
 import type { ItemSave } from "#save";
 import { substrateById } from "#scene/look";
+import { hangsOnGlass } from "#systems/items";
 import type { Stage } from "#scene/stage";
 import type { PetStore } from "#store/petStore";
 import { $, appSize, type Hud } from "./hud";
@@ -153,6 +154,8 @@ export class TankInput {
     if (!p) return;
     const { tank } = this.host;
     const c = itemId ? catalogById(itemId) : null;
+    // (pieces at the water line kick up no sand: floating plants, and the basking platform and breeder box on the glass)
+    if (itemId && (c?.floating || hangsOnGlass(itemId))) return;
     const r = c?.radius ?? 0.3, h = c?.height ?? 0.6;
     // bulk: footprint and height together (a shipwreck ≫ a pebble pile), 1 ≈ a typical item
     const k = MathUtils.clamp(Math.sqrt(r * (0.4 + h * 0.3)) / 0.4, 0.7, 2.4);
