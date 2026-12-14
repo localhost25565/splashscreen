@@ -1,5 +1,5 @@
 // Axolotl, proportioned after a reference model: a slightly flattened round head with small dot eyes (black; pink on
-// albinos) and a thin smiling mouth; three feathery gills fanned back each side (a pale stalk fringed with pink filaments) (pale at the root, colored at
+// albinos) and a thin smiling mouth; three frilly gill lobes fanned back each side (pale down the middle, a short pink fringe) (pale at the root, colored at
 // the tip); a slim body with short stubby legs (the front pair right behind the head); and a long tadpole tail, over
 // half the length, a tall narrow blade tapering to a point along the belly line.
 // Body and tail are ONE smooth loft, so there is no seam: the tail swims by bending that mesh with a wave that
@@ -123,8 +123,8 @@ function armLoft(a: V3, b: V3, r0: number, wristW: number, wristH: number, c0: n
 }
 
 /**
- * One gill along +z, like the real thing: a pale, tapering stalk (rachis) fringed down both sides with fine filaments
- * (fimbriae), so it reads as a fluffy feather. The filaments are longest past the middle, lean toward the tip, and
+ * One gill along +z: a soft, flattened lobe (pale down the middle, pink toward the edges) with a short frilly fringe
+ * of filaments (fimbriae) down both edges: between a plain lobe and a fully feathery gill. The filaments are longest past the middle, lean toward the tip, and
  * some tilt off the flat to fill the fringe out; pale `c0` on the stalk, deepening to `c1` and darker at the filament
  * tips. Every piece is closed (the stalk has domed ends, each filament is a capped cone).
  */
@@ -133,17 +133,20 @@ function gillFeather(len: number, c0: number, c1: number, seed: number) {
   const stalk0 = new Color(c0).lerp(new Color(0xffffff), 0.25), stalk1 = new Color(c0).lerp(new Color(c1), 0.45);
   const fil0 = new Color(c1).lerp(new Color(c0), 0.12), fil1 = new Color(c1).offsetHSL(0, 0.15, -0.1);
   /** stalk half-width (in y) at u */
-  const stalkR = (u: number) => (0.0115 - 0.006 * u) * Math.pow(Math.sin(Math.PI * Math.min(1, u * 0.96 + 0.02)), 0.35);
+  const stalkR = (u: number) => 0.024 * (0.8 + 0.25 * u) * Math.pow(Math.sin(Math.PI * Math.min(1, u * 0.96 + 0.02)), 0.4);
 
-  // ---- the stalk: a slightly flattened loft, curling a touch toward +y at the tip
+  // ---- the lobe: a soft, flattened finger, pale down the middle and pink toward its edges and tip, curling a
+  // touch toward +y at the tip
   const bend = (u: number) => 0.1 * len * u * u;
-  const N = 16, M = 10;
+  const pink = new Color(c1).lerp(new Color(c0), 0.15);
+  const N = 20, M = 18;
   for (let i = 0; i <= N; i++) {
     const u = i / N, r = stalkR(u);
-    _c.copy(stalk0).lerp(stalk1, sm(u, 0.1, 1));
     for (let j = 0; j <= M; j++) {
       const a = (j / M) * Math.PI * 2;
-      pos.push(Math.sin(a) * r * 0.8, Math.cos(a) * r + bend(u), u * len);
+      const edge = Math.abs(Math.cos(a));
+      _c.copy(stalk0).lerp(stalk1, sm(u, 0.1, 1)).lerp(pink, sm(edge + u * 0.4, 0.45, 0.95) * sm(u, 0.05, 0.25));
+      pos.push(Math.sin(a) * r * 0.42, Math.cos(a) * r + bend(u), u * len);
       col.push(_c.r, _c.g, _c.b);
     }
   }
@@ -161,8 +164,8 @@ function gillFeather(len: number, c0: number, c1: number, seed: number) {
     const n1 = side.clone().cross(dir).normalize(), n2 = dir.clone().cross(n1).normalize();
     const base = pos.length / 3;
     const rings = [
-      { t: 0, r: 0.0034, c: fil0 },
-      { t: 0.55, r: 0.0023, c: _c.copy(fil0).lerp(fil1, 0.6).clone() },
+      { t: 0, r: 0.0042, c: fil0 },
+      { t: 0.55, r: 0.003, c: _c.copy(fil0).lerp(fil1, 0.6).clone() },
     ];
     for (const { t, r, c } of rings) {
       // a slight curve: the outer half bends further toward the gill's tip
@@ -183,16 +186,16 @@ function gillFeather(len: number, c0: number, c1: number, seed: number) {
     }
     idx.push(base, base + 2, base + 1); // cap the root (buried in the stalk anyway)
   };
-  const COUNT = 28; // per side
+  const COUNT = 16; // per side
   for (const sy of [1, -1]) {
     for (let k = 0; k < COUNT; k++) {
       const h = hash3(seed, k, sy), h2 = hash3(k, seed + 3, sy);
       const u = 0.1 + (0.88 * (k + 0.5 * h)) / COUNT;
       // a feather's outline: short near the root, longest past the middle, shorter again at the tip
-      const flen = len * 0.3 * Math.pow(Math.sin(Math.PI * Math.min(1, (u - 0.04) / 1.02)), 0.6) * (0.8 + 0.35 * h2);
-      const r = stalkR(u) * 0.8;
+      const flen = len * 0.17 * Math.pow(Math.sin(Math.PI * Math.min(1, (u - 0.04) / 1.02)), 0.6) * (0.8 + 0.35 * h2);
+      const r = stalkR(u) * 0.85; // rooted just inside the lobe's edge
       const lean = 0.75 + 0.25 * u; // toward the tip, more so further out
-      const tilt = (h - 0.5) * 1.6; // some lift off the flat, to either face
+      const tilt = (h - 0.5) * 0.9; // some lift off the flat, to either face
       const dir = new Vector3(Math.sin(tilt) * 0.6, sy * Math.cos(tilt), lean).normalize();
       cone(new Vector3(0, sy * r + bend(u), u * len), dir, flen);
     }
@@ -483,7 +486,7 @@ export function buildAxolotl(seed?: number, variant?: string): FishModel {
   }
   mesh([...face, ...mouth], mat, body);
 
-  // ---- gills: three feathery gills per side (a stalk fringed with filaments), rooted just inside the head, fanned up / out / down-out and back
+  // ---- gills: three frilly lobes per side (a soft lobe with a short fringe), rooted just inside the head, fanned up / out / down-out and back
   const gills: { sw: Group; s: 1 | -1; k: number }[] = [];
   /** direction (out, up, back), roll (flat side faces the fan) and length per leaf: top, middle, bottom */
   const FAN: { d: V3; roll: number; len: number }[] = [
