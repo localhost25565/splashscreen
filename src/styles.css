@@ -472,7 +472,6 @@ html.reduce-motion #money .money-shop { transform: none; }
 
 .hint .ic { width: 15px; height: 15px; }
 .hint { display: flex; align-items: center; gap: 4px; }
-.store-top .btn i { margin-right: 4px; }
 .chip { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
 .chip b { margin-left: 0; }
 .fishrow .btn[hidden] { display: none; }
@@ -593,7 +592,7 @@ input[type="range"]:disabled { opacity: 0.4; }
 /* desktop side sheets cover the top-right corner: tuck the allowance pill away while one is open (the Shop and its
    sheets show the money themselves) */
 @media (min-width: 700px) and (pointer: fine) {
-  #app:has(#shop:not(.hidden), #tankPanel:not(.hidden), #settingsPanel:not(.hidden), #playersPanel:not(.hidden), #journalPanel:not(.hidden)) #money { opacity: 0; pointer-events: none; }
+  #app:has(#shop:not(.hidden), #tankPanel:not(.hidden), #settingsPanel:not(.hidden), #playersPanel:not(.hidden), #storagePanel:not(.hidden), #journalPanel:not(.hidden)) #money { opacity: 0; pointer-events: none; }
 }
 .fishrow { padding: 10px 0; gap: 10px; }
 
@@ -601,11 +600,9 @@ input[type="range"]:disabled { opacity: 0.4; }
 .store-top { gap: 6px; }
 .store-title { min-width: 0; }
 .store-title b, .store-title small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.store-top .small-money { flex: none; }
 .store-top .btn { flex: none; }
 .store-title .hint-shelf:not(:empty)::after { content: " · "; }
 @media (max-width: 400px) {
-  .store-top .btn { padding: 8px 10px; }
   .store-title small { font-size: 10.5px; }
   /* too narrow for one line: the shelf name over a short swipe hint */
   .store-title .hint-shelf, .store-title .hint-swipe { display: block; overflow: hidden; text-overflow: ellipsis; }
@@ -924,13 +921,14 @@ html.reduce-motion .sheet.closing { animation: fadeOut 0.2s linear forwards !imp
 .small-money { gap: 6px; padding: 0 14px 0 10px; color: var(--ink); font-weight: 800; font-variant-numeric: tabular-nums; }
 .small-money i { display: inline-grid; place-items: center; }
 .small-money .ic { width: 18px; height: 18px; color: #2a9d5c; vertical-align: 0; }
-/* Pet Store top-right: money and Supplies as matching pills, as tall as the round close button */
-.store-top .small-money, .store-top .btn { height: 44px; border-radius: 22px; background: var(--panel); box-shadow: 0 4px 14px rgba(0, 20, 30, 0.25); font-size: 15px; }
-.store-top .small-money { padding: 0 16px 0 12px; }
-.store-top .btn { padding: 0 16px 0 13px; font-weight: 800; color: var(--ink); }
-.store-top .btn i { margin-right: 0; }
-.store-top .btn .ic { width: 20px; height: 20px; }
-@media (max-width: 400px) { .store-top .small-money, .store-top .btn { height: 40px; font-size: 14px; } .store-top .small-money { padding: 0 12px 0 9px; } .store-top .btn { padding: 0 12px 0 10px; } }
+/* Pet Store top-right: money and Supplies in one pill, as tall as the round close button */
+.store-top .btn { height: 44px; border-radius: 22px; background: var(--panel); box-shadow: 0 4px 14px rgba(0, 20, 30, 0.25); font-size: 15px; }
+.store-top .btn { gap: 10px; padding: 0 14px 0 13px; font-weight: 800; color: var(--ink); font-variant-numeric: tabular-nums; }
+.store-top .btn i { display: inline-grid; place-items: center; }
+.store-top .btn .ic { width: 22px; height: 22px; color: #2a9d5c; }
+.store-coin { display: flex; align-items: center; gap: 6px; }
+.store-top .money-div { align-self: stretch; width: 2px; margin: 10px 0; border-radius: 1px; background: rgba(0, 30, 40, 0.14); }
+@media (max-width: 400px) { .store-top .btn { height: 40px; font-size: 14px; gap: 8px; padding: 0 12px 0 10px; } .store-top .btn .ic { width: 19px; height: 19px; } }
 
 /* Supplies sections fold: tap a heading to hide its cards (remembered per device) */
 .shop-grid { display: flex; flex-direction: column; gap: 4px; }
@@ -954,6 +952,9 @@ html.reduce-motion .sheet.closing { animation: fadeOut 0.2s linear forwards !imp
 }
 .shop-room { margin-bottom: 4px; }
 /* a line of explanation across a shop section (e.g. why the bowl takes no backdrop) */
+#storageBody .shop-grid { gap: 8px; }
+#storageBody div.shop-section { padding-inline: 2px; }
+#storageBody .shop-sec-grid { overflow: visible; margin-bottom: 0; padding-bottom: 6px; }
 .shop-note { grid-column: 1 / -1; margin: 0 2px; font-size: 13px; line-height: 1.35; color: var(--muted); }
 @media (prefers-reduced-motion: reduce) { .shop-sec-body, .shop-sec-grid, .shop-sec.folded .shop-sec-grid, .shop-section .chev { transition: none; } }
 
@@ -1034,7 +1035,7 @@ html[data-clock="bottom center"]:not(.no-wall-clock) #wallHint { bottom: calc(56
 #btnPlayers .ic { width: 26px; height: 26px; }
 .badge { position: absolute; top: -5px; right: -4px; min-width: 20px; height: 20px; padding: 0 5px; box-sizing: border-box; border-radius: 10px; background: var(--bad); color: #fff; font-size: 12px; font-weight: 900; display: grid; place-items: center; box-shadow: 0 2px 6px rgba(0, 20, 30, 0.3); }
 @media (min-width: 700px) and (pointer: fine) {
-  #app:has(#shop:not(.hidden), #tankPanel:not(.hidden), #settingsPanel:not(.hidden), #playersPanel:not(.hidden), #journalPanel:not(.hidden)) #btnPlayers { opacity: 0; pointer-events: none; }
+  #app:has(#shop:not(.hidden), #tankPanel:not(.hidden), #settingsPanel:not(.hidden), #playersPanel:not(.hidden), #storagePanel:not(.hidden), #journalPanel:not(.hidden)) #btnPlayers { opacity: 0; pointer-events: none; }
 }
 .mp-me { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 18px; background: #e3f7ee; margin: 0 0 10px; }
 .mp-me-main { flex: 1; min-width: 0; }
@@ -1152,7 +1153,7 @@ html[data-clock="bottom center"]:not(.no-wall-clock) #wallHint { bottom: calc(56
 /* a full page on a wide screen keeps its lists to a readable column (the shop's card grid can use a bit more) */
 .sheet :is(.sheet-head, .sheet-body), #tankPanel #gauges { padding-inline: max(16px, calc(50% - 380px)); }
 .sheet .tabs { margin-inline: max(16px, calc(50% - 380px)); }
-#shopGrid { padding-inline: max(16px, calc(50% - 560px)); }
+#shopGrid, #storagePanel #storageBody { padding-inline: max(16px, calc(50% - 560px)); }
 
 /* ---------- Collection (src/ui/journal.ts) ---------- */
 /* opened from the button floating at the bottom of Tank → Pets (.sheet-fab) */

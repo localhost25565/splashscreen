@@ -1,6 +1,6 @@
 // Input on the tank in the 2D views: what a tap, drag, hold, pinch or wheel does with each tool (Look, Feed, Clean,
 // Move), in wallpaper mode and on a visit, and the keyboard shortcuts.
-import { MathUtils, Plane, Raycaster, Vector2, Vector3 } from "three";
+import { Box3, MathUtils, Plane, Raycaster, Vector2, Vector3 } from "three";
 import { PAY, TANK, catalogById } from "#config";
 import { sound } from "#audio";
 import type { CameraRig } from "#controls/player";
@@ -43,6 +43,8 @@ export interface TankInputHost {
   save(): void;
   /** the food stock changed (the counts on the food chips) */
   foodChanged(): void;
+  /** put a piece of decor away in the storage under the tank */
+  storeDecor(uid: number): void;
   enterPov(f: Pet): void;
   openStore(): void;
   openPip(): void;
@@ -88,7 +90,14 @@ export class TankInput {
     $("delItem").addEventListener("click", () => {
       const it = this.selected;
       if (!it) return;
-      const name = catalogById(it.id).name;
+      const { name, kind } = catalogById(it.id);
+      // decor isn't lost: it goes into storage, so there's nothing to confirm
+      if (kind === "decor") {
+        this.stir(tank.items.posOf(it), 6, it.id);
+        host.storeDecor(it.uid);
+        this.select(null);
+        return;
+      }
       confirmPopup(`Remove ${name}?`, "It will be taken out of the tank for good (no refund).", "Remove", () => {
         if (this.selected !== it) return;
         this.stir(tank.items.posOf(it), 6, it.id);
@@ -274,6 +283,16 @@ export class TankInput {
     ray.setFromCamera(this.toNdc(x, y), this.host.stage.camera);
     if (!ray.ray.intersectPlane(this.glassPlane, hit)) return false;
     return Math.abs(hit.x) <= TANK.w / 2 + 0.2 && hit.y >= -0.3 && hit.y <= TANK.h + TANK.head;
+  }
+
+  /** the stand under the tank is under screen point (x, y), with neither the tank nor the photo frame in front of it */
+  private onStand(x: number, y: number) {
+    if (this.onPhoto(x, y)) return false; // (onPhoto leaves the ray set to this point)
+    const stand = this.ray.intersectObject(this.host.stage.standHit)[0];
+    if (!stand) return false;
+    const tankBox = new Box3(new Vector3(-TANK.w / 2, -0.3, -TANK.d / 2), new Vector3(TANK.w / 2, TANK.h + TANK.head, TANK.d / 2));
+    const inTank = this.ray.ray.intersectBox(tankBox, this.hit);
+    return !inTank || inTank.distanceTo(this.ray.ray.origin) > stand.distance;
   }
 
   /** hold the sideboard frame: put your own picture in it, or bring the fish drawing back */
@@ -494,6 +513,10 @@ export class TankInput {
           haptics.buzz("buy");
           hud.toast("Replanted!", "sprout");
           host.save();
+        } else if (this.onStand(e.clientX, e.clientY)) {
+          sound.click();
+          haptics.buzz("tap");
+          host.panels.openStorage();
         } else this.tapGlass(e.clientX, e.clientY);
       }
     } else if (tool === "feed" && e.type === "pointerup") {

@@ -16,6 +16,7 @@ import {
   extraTankPrice,
   itemMinTank,
   itemWater,
+  maxItems,
   maxPets,
   normalizeVariant,
   petMinTank,
@@ -311,9 +312,46 @@ function addFish(species: SpeciesId, variant: string, seed: number, price: numbe
 /** what an online call's failure says to the player */
 const apiFailure = (e: unknown, fallback: string) => (e instanceof ApiError ? (e.status === 0 ? "Can't reach the server right now" : e.message) : fallback);
 
+/** put a piece of the tank's decor away in the stand (shared by all tanks) */
+function storeDecor(uid: number) {
+  const it = state.items.find((i) => i.uid === uid);
+  if (visit || !it || catalogById(it.id).kind !== "decor") return;
+  items.remove(uid);
+  (state.storage ??= {})[it.id] = (state.storage[it.id] ?? 0) + 1;
+  tank.refreshPlants();
+  haptics.buzz("buy");
+  hud.toast(`${catalogById(it.id).name} is in storage, under the tank.`, "storage");
+  save();
+}
+
+/** why a piece of stored decor can't go into the tank on screen (the same rules as buying it), or null */
+function placeBlock(id: string): string | null {
+  const c = catalogById(id);
+  if (!tankAtLeast(itemMinTank(c))) return `Needs ${tankOrBigger(itemMinTank(c))}`;
+  const water = itemWater(c);
+  if (water && water !== env.water) return `Needs ${WATER_TANK[water]}`;
+  if (state.items.length >= maxItems()) return "No room";
+  return null;
+}
+
 const panels: Panels = new Panels({
   state,
   renderer,
+  placeBlock,
+  placeStored(id) {
+    const n = state.storage?.[id] ?? 0;
+    if (visit || n < 1) return "Not in storage";
+    const block = placeBlock(id);
+    if (block) return sound.nope(), block;
+    if (n > 1) state.storage![id] = n - 1;
+    else delete state.storage![id];
+    items.add(id);
+    tank.refreshPlants();
+    haptics.buzz("buy");
+    save();
+    return null;
+  },
+  storeDecor: (uid) => storeDecor(uid),
   buyItem(id: string) {
     const c = catalogById(id);
     if (c.extraTank) {
@@ -780,6 +818,7 @@ const input: TankInput = new TankInput({
   earn,
   save: () => save(),
   foodChanged: () => updateFoodChips(),
+  storeDecor,
   enterPov: (f) => enterPov(f),
   openStore: () => openStore(),
   openPip: () => openPip(),

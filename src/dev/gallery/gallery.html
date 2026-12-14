@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Splashscreen model gallery (dev)</title>
+  <link rel="stylesheet" href="./gallery.css" />
+</head>
+<body>
+  <nav id="list">
+    <input id="search" type="search" placeholder="Search pets, plants, decor" aria-label="Search" />
+    <div id="entries"></div>
+  </nav>
+  <main id="stage">
+    <canvas id="view"></canvas>
+    <button id="menu" type="button">☰ Models</button>
+    <div id="views">
+      <button type="button" data-view="quarter">3/4</button>
+      <button type="button" data-view="side">Side</button>
+      <button type="button" data-view="front">Front</button>
+      <button type="button" data-view="top">Top</button>
+      <button type="button" data-view="below">Below</button>
+    </div>
+    <div id="now" hidden><span id="nowText"></span><div id="progress"><i></i></div></div>
+  </main>
+  <aside id="panel">
+    <header>
+      <h1 id="name"></h1>
+      <p id="sub"></p>
+      <p id="blurb"></p>
+    </header>
+    <section id="looks"></section>
+    <section id="actions"></section>
+    <section id="moods"></section>
+    <section id="playback">
+      <h2>View</h2>
+      <div class="bar">
+        <button id="pause" type="button">Pause</button>
+        <button id="stop" type="button">Stop all</button>
+      </div>
+      <label class="field">Speed <input id="speed" type="range" min="0.1" max="2" step="0.1" value="1" /> <output id="speedOut">1×</output></label>
+      <label class="check"><input id="grid" type="checkbox" checked /> Floor grid (scrolls with movement)</label>
+      <label class="check"><input id="lamp" type="checkbox" /> Tank Light (shimmer and glow)</label>
+      <label class="check"><input id="blue" type="checkbox" /> Blue light (glow fish fluoresce)</label>
+      <label class="check"><input id="dark" type="checkbox" /> Dark background</label>
+    </section>
+  </aside>
+  <script type="module" src="./gallery.ts"></script>
+</body>
+</html>

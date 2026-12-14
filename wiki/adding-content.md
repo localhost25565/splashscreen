@@ -19,11 +19,13 @@ Pet                     stats, saving, model, swimming physics, death        (en
 │   ├─ Goldfish         pecks the gravel, eats duckweed
 │   ├─ DwarfFrog        kick-and-glide, nocturnal, sniffs the gravel, gulps air
 │   ├─ Axolotl          tail, gills and legs sway with its swimming
-│   └─ MuskTurtle       bottom plodder, long rests, rare surface rest
-│   (Kuhli Loach, Tiger Barb, Bala Shark, Angelfish, Silver, Black and Asian Arowana, Red Piranha and Flowerhorn use plain Fish)
+│   ├─ MuskTurtle       bottom plodder, long rests, rare surface rest
+│   └─ saltwater        Clownfish · RoyalGramma · Blenny · BlueTang and Butterflyfish (grazer.ts) ·
+│                       PorcupinePuffer · Seahorse · CleanerWrasse
+│   (Kuhli Loach, Tiger Barb, Bala Shark, Angelfish, Silver, Black and Asian Arowana, Red Piranha, Flowerhorn, Damselfish and Lionfish use plain Fish)
 └─ Critter              crawling on gravel and glass, hop-swims
     ├─ Shrimp           kind "shrimp": dissolves when it dies (crabs and crayfish too)
-    └─ Snail            kind "snail": leaves a shell, no dash, withdraws to sleep
+    └─ Snail            kind "snail": leaves a shell, no dash, withdraws to sleep (SeaStar extends it)
 ```
 
 Where the game used to ask "is this a snail?" it now asks the pet: `swims`, `canBoost`, `remains`
@@ -51,7 +53,7 @@ Always make pets with `createPet(save)`, never `new`: it picks the species' clas
 4. **Behavior (optional):** if it acts differently from the rest of its kind, a class in
    `src/entities/pets/species/` extending `Fish` (or `Shrimp` / `Snail`), listed in `SPECIES_CLASSES`
    (`entities/pets/index.ts`).
-5. **Docs:** the species tables in [Pets](pets.md) (saltwater pets: [Saltwater](saltwater.md)), the mixed-tank rules and store rarities ([Pet Store](pet-store.md)) if it has them, the needs list, and the species list in the root `README.md`.
+5. **Docs:** the species tables in [Freshwater pets](pets-freshwater.md) or [Saltwater pets](pets-saltwater.md), the mixed-tank rules and store rarities ([Pet Store](pet-store.md)) if it has them, the needs list, and the species list in the root `README.md`.
 
 Store, saves, counts, prices, titles and info cards all read the registry, so no other lists need editing.
 

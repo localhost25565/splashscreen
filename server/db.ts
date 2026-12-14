@@ -81,6 +81,16 @@ export async function migrate() {
       device_label  text not null default '',
       updated_at    timestamptz not null default now()
     )`;
+  // pets that left in an accepted offer since removed by purgeOffers: just enough to refuse the same pet again from a
+  // device that never caught up
+  await sql`
+    create table if not exists gone_pets (
+      from_id  uuid not null references players(id) on delete cascade,
+      pet_id   numeric not null,
+      species  text not null,
+      seed     float8
+    )`;
+  await sql`create index if not exists gone_pets_from on gone_pets (from_id, pet_id)`;
   await sql`create index if not exists offers_from on offers (from_id) where not from_settled`;
   await sql`create index if not exists offers_to on offers (to_id) where not to_settled`;
 }
@@ -119,6 +129,28 @@ export interface OfferRow {
 
 /** offers older than this that nobody answered expire, and the pet goes back to its owner */
 export const OFFER_DAYS = 7;
+
+/** finished offers are removed this many days after they were decided, once both games have applied them. It is also
+ *  how far back a finished offer is listed again for a device catching up, so none is removed while still listed. */
+export const OFFER_KEEP_DAYS = 30;
+
+/** Remove the old finished offers; returns how many. An offer a game hasn't applied yet (not settled on both sides)
+ *  stays however old it is, so its pet and its money still arrive. One statement, so a pet's record in gone_pets is
+ *  written together with its offer's removal or not at all. */
+export async function purgeOffers(): Promise<number> {
+  const [{ n }] = await sql`
+    with old as (
+      delete from offers
+      where status <> 'pending' and from_settled and to_settled and decided_at < now() - make_interval(days => ${OFFER_KEEP_DAYS})
+      returning from_id, status, pet
+    ), kept as (
+      insert into gone_pets (from_id, pet_id, species, seed)
+      select from_id, (pet->>'id')::numeric, pet->>'species', case when jsonb_typeof(pet->'seed') = 'number' then (pet->>'seed')::float8 end
+      from old where status = 'accepted'
+    )
+    select count(*)::int as n from old`;
+  return n;
+}
 
 /** how long a transfer code stays valid */
 export const TRANSFER_MINUTES = 15;

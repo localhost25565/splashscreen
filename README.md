@@ -35,7 +35,7 @@ bun run server       # multiplayer server (needs DATABASE_URL; see wiki/multipla
 ## Play
 
 - With no tool on, tap a fish to swim as it. **Feed** tap or drag over the water · **Clean** drag to scrub ·
-  **Move** drag decor and gear · **Tank** your pets (Pets), the water (Water) and the gear (Equipment) · **Shop** (tap your allowance) the Pet Store (tanks on shelves) and Supplies.
+  **Move** drag decor and gear · **Storage** (tap the stand under the tank) put decor away, shared by all tanks · **Tank** your pets (Pets), the water (Water) and the gear (Equipment) · **Shop** (tap your allowance) the Pet Store (tanks on shelves) and Supplies.
 - Tanks come in real sizes, grown in order from Supplies → Gear: the round **5 gal Bowl** you start with, then a 15, 40
   and 125 gal tank. Each pet, plant and decor piece has a smallest tank it's sold for and a size it's happy in (smaller
   and it's cramped). Own up to four tanks (Extra Tank), switch between them in **My Aquariums** (tap the tank's name at the top of the Tank panel), and remove an empty one
@@ -50,7 +50,7 @@ bun run server       # multiplayer server (needs DATABASE_URL; see wiki/multipla
 ## Fish
 
 Betta (males and females: a male builds a bubble nest and guards the eggs), Fancy Guppy (males and females that breed, with fry that mix both parents' looks), Neon Tetra, Glow Tetra (six glow colors), Tiger Barb, Fancy Goldfish, Kuhli Loach, Silver Dollar, Bala Shark, African Dwarf Frog, the Musk Turtle (a bottom-walker that rarely leaves the water) and the rare Axolotl, Freshwater Angelfish, Silver Arowana, Black Arowana, Asian Arowana, Red Piranha and Flowerhorn (these sit on the store's Rare & Unique shelf), each with its own look, behavior and needs (see the
-[species table](wiki/pets.md#species-behavior-and-needs)). The kuhli loach is a shy, eel-like bottom dweller that wants
+[species table](wiki/pets-freshwater.md#species-behavior-and-needs)). The kuhli loach is a shy, eel-like bottom dweller that wants
 friends and plants to hide in. Water surface ripples and food (every flake and pellet has its own size and shade) are
 generated in code like everything else.
 
@@ -72,7 +72,7 @@ Pour reef salt mix into any tank to turn it into a saltwater reef: watch the sal
 off what evaporates (or fit an auto top-off), and add a protein skimmer, live rock, Caulerpa, an anemone and corals.
 A Saltwater shelf in the Pet Store sells the Ocellaris Clownfish, Royal Gramma, Four-Stripe Damselfish, Bicolor Blenny,
 Bluestreak Cleaner Wrasse, Skunk Cleaner Shrimp, Seahorse, Yellow Longnose Butterflyfish, Blue Tang, Nardoa Sea Star,
-Porcupine Pufferfish, Red Lionfish and Peacock Mantis Shrimp ([wiki](wiki/saltwater.md)).
+Porcupine Pufferfish, Red Lionfish and Peacock Mantis Shrimp ([pets](wiki/pets-saltwater.md), [salt water](wiki/saltwater.md)).
 
 ## Multiplayer
 

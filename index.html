@@ -133,8 +133,10 @@
         <header class="store-top">
           <button id="storeClose" class="round" aria-label="Leave the store" data-icon="close"></button>
           <div class="store-title"><b>Pet Store</b><small id="storeHint">Swipe to browse the shelves</small></div>
-          <span class="pill small-money"><i data-icon="money"></i><b id="storeMoney">0.00</b></span>
-          <button id="storeSupplies" class="btn"><i data-icon="plant"></i> Supplies</button>
+          <!-- your money and Supplies in one pill, like the allowance: a tap anywhere opens Supplies -->
+          <button id="storeSupplies" class="btn" aria-label="Open Supplies">
+            <span class="store-coin"><i data-icon="money"></i><b id="storeMoney">0.00</b></span><span class="money-div" aria-hidden="true"></span><i data-icon="plant"></i>
+          </button>
         </header>
         <div id="storeMarker" class="store-marker hidden"></div>
         <div class="store-bottom">
@@ -150,6 +152,11 @@
         <div class="sheet-body" id="tankBody"></div>
         <!-- a round book button at the bottom right of the Pets tab: opens the Collection (every species, found or not) -->
         <button id="tankCollection" class="sheet-fab hidden" aria-label="Collection" title="Collection"><i data-icon="book"></i></button>
+      </div>
+
+      <div id="storagePanel" class="sheet hidden">
+        <div class="sheet-head"><h2>Storage <small>All tanks</small></h2><button class="close" data-close="storagePanel" data-icon="close"></button></div>
+        <div class="sheet-body" id="storageBody"></div>
       </div>
 
       <div id="playersPanel" class="sheet hidden">

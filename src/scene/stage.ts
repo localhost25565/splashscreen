@@ -15,17 +15,17 @@ export const BEAM = { pos: new Vector3(0, TANK.h + 0.6, 0.2), target: new Vector
 /** the default aim, kept when the lamp moves: straight down and a little toward the back */
 const BEAM_AIM = BEAM.target.clone().sub(BEAM.pos);
 /** how long the Tank Light's bar is: it spans the tank, 0.3 in from each end glass */
-export const lightBarLength = () => (TANK.round ? 2 * bowlRim() + 0.6 : Math.max(1.4, TANK.w - 0.6)); // a bowl's rests across its rim
+export const lightBarLength = () => (TANK.round ? 2 * bowlRim() + 0.6 : Math.max(1.4, TANK.w - 0.6));
 /** how far the lamp's vertex may travel (Lv 2 "Position"): along the bar left/right, and the bar itself front/back,
  *  kept clear of the filter and feeder on the back rim and the lid strip at the front */
-export const BEAM_RANGE = { x: lightBarLength() / 2 - 0.35, zBack: TANK.round ? 0 : Math.max(0, TANK.d / 2 - 0.85), zFront: TANK.round ? 0 : Math.max(0, TANK.d / 2 - 0.45) };
+export const BEAM_RANGE = { x: TANK.round ? 0 : lightBarLength() / 2 - 0.35, zBack: TANK.round ? 0 : Math.max(0, TANK.d / 2 - 0.85), zFront: TANK.round ? 0 : Math.max(0, TANK.d / 2 - 0.45) };
 /** put the lamp back over the middle of the (new) tank and work out its range again: after the tank size changes */
 function resetBeam() {
   BEAM.pos.set(0, TANK.h + 0.6, 0.2);
   BEAM.target.set(0, 0, -0.4);
   BEAM_AIM.copy(BEAM.target).sub(BEAM.pos);
-  BEAM_RANGE.x = lightBarLength() / 2 - 0.35;
-  // the bowl's bar lies across the rim, so it can't move front or back
+  BEAM_RANGE.x = TANK.round ? 0 : lightBarLength() / 2 - 0.35;
+  // the bowl's desk lamp stays put; a tank's bar slides front and back
   BEAM_RANGE.zBack = TANK.round ? 0 : Math.max(0, TANK.d / 2 - 0.85);
   BEAM_RANGE.zFront = TANK.round ? 0 : Math.max(0, TANK.d / 2 - 0.45);
 }
@@ -60,6 +60,8 @@ export interface Stage {
   lidHit: Mesh;
   /** the sideboard picture frame, for holding it */
   photoHit: Mesh;
+  /** the stand under the tank, for tapping it */
+  standHit: Mesh;
   /** the player's own picture in that frame (undefined = the fish drawing); kept across a rebuild */
   setPhoto(url: string | undefined): void;
   /** the Tank Light as a real spotlight: it lights (and is blocked by) what is in the tank, so plants, decor and pets catch the beam and throw shadows. (At night the tank is kept out of the night tint while it shines, so it needs no extra push.) */
@@ -636,6 +638,7 @@ void main() {
     lidStrip: t.lidStrip,
     lidHit: t.lidHit,
     photoHit: t.room.photoHit,
+    standHit: t.room.standHit,
     setPhoto(url) {
       photoUrl = url;
       t.room.setPhoto(url);
@@ -791,6 +794,7 @@ void main() {
     stage.lidStrip = t.lidStrip;
     stage.lidHit = t.lidHit;
     stage.photoHit = t.room.photoHit;
+    stage.standHit = t.room.standHit;
     t.room.setPhoto(photoUrl);
     stage.murk = t.murk;
     stage.haze = t.haze;
