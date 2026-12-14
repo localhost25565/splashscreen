@@ -7,7 +7,7 @@
 // The game itself stays local-first: each client keeps its own save and uploads a copy of its tanks every few
 // minutes. Gifts and trades go through the offers table, which both sides poll and settle (see src/net/multiplayer.ts).
 import { createHash, randomBytes } from "node:crypto";
-import { sql, migrate, OFFER_DAYS, TRANSFER_MINUTES, type OfferRow, type PlayerRow } from "./db";
+import { sql, migrate, purgeOffers, OFFER_DAYS, OFFER_KEEP_DAYS, TRANSFER_MINUTES, type OfferRow, type PlayerRow } from "./db";
 
 const PORT = Number(process.env.PORT ?? 8787);
 /** comma-separated origins allowed to call the API from a browser ("*" = any; the API uses bearer tokens, not cookies) */
@@ -22,7 +22,7 @@ const MAX_TRANSFER_CHARS = 1_000_000;
 /** largest saved game kept for cloud sync (the same as a transfer code carries) */
 const MAX_SAVE_CHARS = MAX_TRANSFER_CHARS;
 /** finished offers listed again (`/api/offers?all=1`) so a game that took over another device's save can catch up */
-const REPLAY_DAYS = 30;
+const REPLAY_DAYS = OFFER_KEEP_DAYS;
 const REPLAY_MAX = 200;
 /** transfer code letters: no 0/O, 1/I/L or other look-alikes */
 const CODE_CHARS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
@@ -502,9 +502,14 @@ route("POST", "/api/offers", async (req) => {
   // a pet that already left in an accepted offer (pets that come back or arrive get a new id, so this one is gone):
   // another device signed in as this player hasn't caught up yet (cloud sync), and must not hand it out twice
   const seed = typeof pet.seed === "number" && Number.isFinite(pet.seed) ? pet.seed : null;
+  // (gone_pets: the same, for offers old enough to have been removed)
   const [gone] = await sql`select 1 from offers where from_id = ${me.id} and status = 'accepted' and (pet->>'id')::int = ${pet.id as number}
                            and pet->>'species' = ${pet.species as string}
-                           and (case when jsonb_typeof(pet->'seed') = 'number' then (pet->>'seed')::float8 end) is not distinct from ${seed}::float8 limit 1`;
+                           and (case when jsonb_typeof(pet->'seed') = 'number' then (pet->>'seed')::float8 end) is not distinct from ${seed}::float8
+                         union all
+                         select 1 from gone_pets where from_id = ${me.id} and pet_id = ${pet.id as number}::numeric
+                           and species = ${pet.species as string} and seed is not distinct from ${seed}::float8
+                         limit 1`;
   if (gone) throw new HttpError(409, "That pet already went to someone from your other device. Give the game a moment to catch up.");
   await sql`insert into offers (id, from_id, to_id, kind, pet, want_id, want_preview, price)
             values (${id}, ${me.id}, ${to.id}, ${kind}, ${JSON.stringify(pet)}::text::jsonb, ${wantId}, ${want ? JSON.stringify(want) : null}::text::jsonb, ${price})`;
@@ -564,6 +569,11 @@ route("POST", "/api/offers/:id/settle", async (req, params) => {
 // ---------------------------------------------------------------------------------------------------------------
 // server
 await migrate();
+
+// old finished offers are removed at start-up (a free server restarts whenever it wakes) and daily while it stays up
+const purge = () => void purgeOffers().catch((e) => console.error("purge offers", e));
+purge();
+setInterval(purge, 24 * 3600_000);
 
 const server = Bun.serve({
   port: PORT,
