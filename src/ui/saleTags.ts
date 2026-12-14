@@ -1,11 +1,12 @@
 // Price tags over the pets that are up for sale in a tank you're visiting: each follows its pet as it swims, and
 // tapping one offers to buy that pet. Just above the tank, under the HUD and every panel (like the "+$" pop-ups).
-import { Vector3, type Camera } from "three";
+import { Box3, Vector3, type Camera } from "three";
 import type { Pet } from "#entities/pets";
 import { appSize } from "./hud";
 import { iconText } from "./icons";
 
 const _v = new Vector3();
+const _box = new Box3();
 
 export class SaleTags {
   private layer: HTMLDivElement;
@@ -29,9 +30,9 @@ export class SaleTags {
       for (const f of fish) {
         const price = prices.get(f.id);
         if (price === undefined || f.dead) continue;
-        // just over its back
-        _v.copy(f.pos);
-        _v.y += f.model.up * 1.1 + 0.06; // (`up`: the top of its body over its middle; model sizes follow its growth)
+        // just over the top of it as it is posed now (tilted, nose up, big or tiny), above its middle
+        _box.setFromObject(f.model.root);
+        _v.set(f.pos.x, _box.max.y + 0.04, f.pos.z);
         _v.project(camera);
         if (_v.z > 1 || Math.abs(_v.x) > 1.2 || Math.abs(_v.y) > 1.2) continue;
         seen.add(f.id);
