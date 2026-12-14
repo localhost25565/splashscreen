@@ -178,7 +178,7 @@ function offerOut(o: OfferRow, me: string) {
     status: o.status,
     mine,
     from: { id: o.from_id, name: o.from_name },
-    to: { id: o.to_id, name: o.to_name },
+    to: o.to_id ? { id: o.to_id, name: o.to_name } : null, // (null: a public sale nobody has bought yet)
     pet: o.pet,
     wantId: o.want_id,
     want: o.want_preview,
@@ -190,13 +190,27 @@ function offerOut(o: OfferRow, me: string) {
   };
 }
 
-async function loadOffer(id: string, me: string): Promise<OfferRow> {
+/** `listed`: also a public sale nobody has bought yet (and one bought by someone else), for a buyer */
+async function loadOffer(id: string, me: string, listed = false): Promise<OfferRow> {
   const [o] = await sql`
     select o.*, f.name as from_name, t.name as to_name from offers o
-    join players f on f.id = o.from_id join players t on t.id = o.to_id
+    join players f on f.id = o.from_id left join players t on t.id = o.to_id
     where o.id = ${id}`;
-  if (!o || (o.from_id !== me && o.to_id !== me)) throw new HttpError(404, "No such offer");
+  if (!o || (o.from_id !== me && o.to_id !== me && !(listed && o.kind === "sale"))) throw new HttpError(404, "No such offer");
   return o;
+}
+
+/** buy a public sale: the first buyer becomes its recipient (only someone the seller lets visit) */
+async function buyListed(o: OfferRow, me: string, b: Record<string, any>) {
+  if (o.from_id === me) throw new HttpError(400, "That's your own pet!");
+  if (o.status !== "pending") throw new HttpError(409, o.status === "cancelled" ? "They took it off sale" : "It's not for sale anymore");
+  if (b.sales !== true) throw new HttpError(409, "Update the game to buy pets");
+  if (!(await lets(o.from_id, me))) throw new HttpError(403, "They haven't added you back yet");
+  if (new Date(o.created_at).getTime() < Date.now() - OFFER_DAYS * 86_400_000) throw new HttpError(409, "It's not for sale anymore");
+  const [done] = await sql`update offers set to_id = ${me}, status = 'accepted', decided_at = now()
+                           where id = ${o.id} and to_id is null and status = 'pending' returning id`;
+  if (!done) throw new HttpError(409, "Someone else just bought it");
+  return { offer: offerOut(await loadOffer(o.id, me), me) };
 }
 
 function offerId(v: string | undefined): string {
@@ -381,7 +395,16 @@ route("GET", "/api/players/:id", async (req, { id }) => {
   if (!(await lets(id, me.id))) throw new HttpError(403, "They haven't added you back yet. Once they do, you can see their tanks and send them pets.");
   const [p]: PlayerRow[] = await sql`select id, name, tanks, photo, tank_count, pet_count, updated_at, last_seen from players where id = ${id}`;
   if (!p) throw new HttpError(404, "No such player");
-  return { id: p.id, name: p.name, tanks: p.tanks, photo: p.photo, lastSeen: p.last_seen, updatedAt: p.updated_at, online: Date.now() - new Date(p.last_seen).getTime() < ONLINE_MS };
+  // their public sales: pets waiting at the post office for any visitor to buy
+  const listed: OfferRow[] = await sql`
+    select o.*, f.name as from_name, null as to_name from offers o join players f on f.id = o.from_id
+    where o.from_id = ${p.id} and o.to_id is null and o.status = 'pending' and o.kind = 'sale'
+      and o.created_at > now() - make_interval(days => ${OFFER_DAYS})
+    order by o.created_at desc limit ${MAX_OPEN_OFFERS}`;
+  return {
+    id: p.id, name: p.name, tanks: p.tanks, photo: p.photo, lastSeen: p.last_seen, updatedAt: p.updated_at, online: Date.now() - new Date(p.last_seen).getTime() < ONLINE_MS,
+    forSale: listed.map((o) => offerOut(o, me.id)),
+  };
 });
 
 // ---- cloud save: the player's whole game, shared by every device signed in as them
@@ -449,7 +472,7 @@ route("GET", "/api/offers", async (req) => {
             where status = 'pending' and created_at < now() - make_interval(days => ${OFFER_DAYS}) and (from_id = ${me.id} or to_id = ${me.id})`;
   const rows: OfferRow[] = await sql`
     select o.*, f.name as from_name, t.name as to_name from offers o
-    join players f on f.id = o.from_id join players t on t.id = o.to_id
+    join players f on f.id = o.from_id left join players t on t.id = o.to_id
     where (${all} and (o.from_id = ${me.id} or o.to_id = ${me.id}) and o.created_at > now() - make_interval(days => ${REPLAY_DAYS})
            or (o.from_id = ${me.id} and not o.from_settled) or (o.to_id = ${me.id} and not o.to_settled))
       and (${sales} or o.kind <> 'sale' or o.from_id = ${me.id})
@@ -474,8 +497,10 @@ route("POST", "/api/offers", async (req) => {
     if (!Number.isInteger(b.price) || b.price < 1 || b.price > MAX_PRICE) throw new HttpError(400, "Prices go from $0.01 to $9,999.99");
     price = b.price;
   }
-  if (typeof b.to !== "string" || !UUID.test(b.to)) throw new HttpError(404, "No such player");
-  if (b.to.toLowerCase() === me.id) throw new HttpError(400, "That's you!");
+  // a sale with no recipient (`to: null`) is public: anyone who may visit your tanks can buy it
+  const open = kind === "sale" && b.to === null;
+  if (!open && (typeof b.to !== "string" || !UUID.test(b.to))) throw new HttpError(404, "No such player");
+  if (!open && b.to.toLowerCase() === me.id) throw new HttpError(400, "That's you!");
   const pet = cleanPet(b.pet);
 
   // a retry of an offer that already went through
@@ -484,13 +509,13 @@ route("POST", "/api/offers", async (req) => {
     if (existing.from_id !== me.id) throw new HttpError(409, "Offer id in use");
     return { offer: offerOut(await loadOffer(id, me.id), me.id) };
   }
-  const [to]: PlayerRow[] = await sql`select id, tanks from players where id = ${b.to}`;
-  if (!to) throw new HttpError(404, "No such player");
-  if (!(await lets(to.id, me.id))) throw new HttpError(403, "They haven't added you back yet. Once they do, you can send them pets.");
+  const [to]: (PlayerRow | undefined)[] = open ? [undefined] : await sql`select id, tanks from players where id = ${b.to}`;
+  if (!open && !to) throw new HttpError(404, "No such player");
+  if (to && !(await lets(to.id, me.id))) throw new HttpError(403, "They haven't added you back yet. Once they do, you can send them pets.");
   let wantId: number | null = null, want: Record<string, unknown> | null = null;
   if (kind === "trade") {
     if (!Number.isInteger(b.wantId)) throw new HttpError(400, "Pick a pet to trade for");
-    const f = findPet(to.tanks, b.wantId);
+    const f = findPet(to!.tanks, b.wantId);
     if (!f) throw new HttpError(409, "That pet isn't in their tanks anymore");
     wantId = b.wantId;
     want = preview(f);
@@ -512,7 +537,7 @@ route("POST", "/api/offers", async (req) => {
                          limit 1`;
   if (gone) throw new HttpError(409, "That pet already went to someone from your other device. Give the game a moment to catch up.");
   await sql`insert into offers (id, from_id, to_id, kind, pet, want_id, want_preview, price)
-            values (${id}, ${me.id}, ${to.id}, ${kind}, ${JSON.stringify(pet)}::text::jsonb, ${wantId}, ${want ? JSON.stringify(want) : null}::text::jsonb, ${price})`;
+            values (${id}, ${me.id}, ${to?.id ?? null}, ${kind}, ${JSON.stringify(pet)}::text::jsonb, ${wantId}, ${want ? JSON.stringify(want) : null}::text::jsonb, ${price})`;
   return { offer: offerOut(await loadOffer(id, me.id), me.id) };
 });
 
@@ -521,8 +546,9 @@ route("POST", "/api/offers/:id/accept", async (req, params) => {
   const me = await auth(req);
   const id = offerId(params.id);
   const b = await body(req);
-  const o = await loadOffer(id, me.id);
-  if (o.to_id !== me.id) throw new HttpError(403, "Not your offer to accept");
+  const o = await loadOffer(id, me.id, true);
+  if (o.to_id === null) return buyListed(o, me.id, b);
+  if (o.to_id !== me.id) throw new HttpError(o.kind === "sale" && o.from_id !== me.id ? 409 : 403, o.kind === "sale" && o.from_id !== me.id ? "Someone else just bought it" : "Not your offer to accept");
   if (o.status === "accepted") return { offer: offerOut(o, me.id) }; // a retry
   if (o.status !== "pending") throw new HttpError(409, `This offer was ${o.status === "cancelled" ? "canceled" : o.status}`);
   if (o.kind === "sale" && b.sales !== true) throw new HttpError(409, "Update the game to buy pets");

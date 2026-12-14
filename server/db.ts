@@ -93,6 +93,10 @@ export async function migrate() {
   await sql`create index if not exists gone_pets_from on gone_pets (from_id, pet_id)`;
   await sql`create index if not exists offers_from on offers (from_id) where not from_settled`;
   await sql`create index if not exists offers_to on offers (to_id) where not to_settled`;
+  // public sales came later still: a sale with no recipient yet is a listing that anyone the seller lets visit can
+  // buy (the buyer becomes its recipient)
+  await sql`alter table offers alter column to_id drop not null`;
+  await sql`create index if not exists offers_listed on offers (from_id) where to_id is null and status = 'pending'`;
 }
 
 export interface PlayerRow {
@@ -110,9 +114,10 @@ export interface PlayerRow {
 export interface OfferRow {
   id: string;
   from_id: string;
-  to_id: string;
+  /** null: a public sale nobody has bought yet */
+  to_id: string | null;
   from_name: string;
-  to_name: string;
+  to_name: string | null;
   kind: "gift" | "trade" | "sale";
   pet: Record<string, unknown>;
   /** a sale's price in cents (the buyer's game pays it, the seller's game is paid) */

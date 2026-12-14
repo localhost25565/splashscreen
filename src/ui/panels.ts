@@ -80,6 +80,8 @@ export interface PanelHost {
   rehome(id: number): void;
   /** send this pet to a player on your Friends list (they say yes or no); `onSent` once it has left */
   giftPet(id: number, onSent: () => void): void;
+  /** offer this pet for sale to a friend, or to anyone who visits your tanks; `onSent` once it has left */
+  sellPet(id: number, onSent: () => void): void;
   /** the Breeder Box for this pet: "in" it, "out" of it (and it could go in), or null (no box, or it can't use one) */
   breederState(id: number): "in" | "out" | null;
   /** move a pet into the Breeder Box or let it out; an error message, or null */
@@ -2105,7 +2107,7 @@ export class Panels {
     const more = document.createElement("div");
     more.className = "pet-more-actions";
     const box = this.host.breederState(f.id);
-    more.innerHTML = `${box ? `<button class="btn ghost breeder">${iconText("heart", box === "in" ? "Let out of breeder box" : "Into breeder box")}</button>` : ""}${s.tanks.length > 1 ? `<button class="btn ghost move">${iconText("move", "Move tank")}</button>` : ""}<button class="btn ghost gift">${iconText("gift", "Gift to a friend")}</button><button class="btn danger give">${iconText("wave", "Rehome")}</button>`;
+    more.innerHTML = `${box ? `<button class="btn ghost breeder">${iconText("heart", box === "in" ? "Let out of breeder box" : "Into breeder box")}</button>` : ""}${s.tanks.length > 1 ? `<button class="btn ghost move">${iconText("move", "Move tank")}</button>` : ""}<button class="btn ghost gift">${iconText("gift", "Gift to a friend")}</button><button class="btn ghost sell">${iconText("money", "Sell")}</button><button class="btn danger give">${iconText("wave", "Rehome")}</button>`;
     body.appendChild(more);
     more.querySelector(".breeder")?.addEventListener("click", () => {
       const err = this.host.toggleBreeder(f.id);
@@ -2127,6 +2129,7 @@ export class Panels {
       });
     });
     more.querySelector(".gift")!.addEventListener("click", () => this.host.giftPet(f.id, () => this.showPet(null)));
+    more.querySelector(".sell")!.addEventListener("click", () => this.host.sellPet(f.id, () => this.showPet(null)));
     more.querySelector(".give")!.addEventListener("click", () => {
       confirmPopup(`Rehome ${f.name}?`, `${f.name} goes to a new home with a family nearby. This frees up space.`, "Rehome", () => {
         this.host.rehome(f.id);

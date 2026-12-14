@@ -45,6 +45,14 @@ multiplayer server can be reached, you can also add friends, look at their tanks
   their money and is added to yours at your next check-in; if they say no, don't answer in time, or you take the
   offer back, the pet comes home. The buyer pays the moment they tap Buy (and gets it back if that fails), so the
   money can't be spent twice while the answer is on its way.
+- **From a pet's page.** **Gift to a friend** and **Sell** (at the bottom of a pet's page, Tank → Pets) start the
+  same gift or sale from the pet: pick the friend (only those who added you back are listed), then, for a sale, the
+  price.
+- **Public sales.** **Sell** on a pet's page also offers **Anyone who visits**: the pet waits at the post office with
+  its price, and everyone who can see your tanks finds it under **For sale** on your page and in a visit's
+  **Their pets** (the visit bar says how many, e.g. "Their pets · 2 for sale"). The first one to **Buy** gets it, and
+  the money reaches you at your next check-in. It stays up for 7 days, or until you **Take off sale** (Offers), and
+  then comes home.
 - **Trades.** On a visit, **Their pets** lists the pets in that tank; **Trade** on one of them lets you offer one of
   yours for it. Your pet waits at the post office as with a gift. If they accept, the two pets swap tanks.
 - **Answering.** In the Offers tab, **Accept** / **Buy** / **Trade** or **No thanks**. A gift or a sale needs a
@@ -152,13 +160,13 @@ All JSON. Calls marked 🔑 need `Authorization: Bearer <token>`.
 | GET 🔑 | `/api/friends` | `{ friends, addedYou }`: your friends (each with `addedYou`: whether they added you back; one who hasn't comes as `{ id, name, addedYou: false }` only, without tank and pet counts or when they were online, and after the others), and players who added you that you haven't added back |
 | POST 🔑 | `/api/friends` | `{ name }` → the friend, with `addedYou` (only `{ id, name, addedYou: false }` until they add you back; 404 if nobody has that name) |
 | DELETE 🔑 | `/api/friends/:id` | remove a friend |
-| GET 🔑 | `/api/players/:id` | one player's tanks and picture (only for players they added; 403 otherwise) |
+| GET 🔑 | `/api/players/:id` | one player's tanks and picture, and `forSale`: their public sales (offers with `to: null`) (only for players they added; 403 otherwise) |
 | GET 🔑 | `/api/offers?sales=1` | your open offers and finished ones your game hasn't settled, plus `addedYou` (how many added you). Without `sales=1` (a game from before sales) sales sent to you are left out. `&all=1` also lists your finished offers of the last 30 days, settled or not (up to 200; each says `settled` for your side), for a cloud-save catch-up |
 | GET 🔑 | `/api/save?have=<rev>` | your cloud save: `{ rev, updatedAt, device, deviceLabel, data }`, without `data` when your game already has that `rev`; `{ rev: 0 }` when there is none. Only your own token reads it (120 a minute) |
 | PUT 🔑 | `/api/save` | `{ base, data, device, label }`: the whole save (up to 1 MB) made from revision `base` (0 = none yet) → `{ rev, updatedAt, … }`. 409 with the newer revision's details if the cloud moved on since `base` (30 a minute) |
 | POST | `/api/transfer` · `/api/transfer/claim` | park a save and player under a one-time 6-character code (15 minutes) · fetch it once |
-| POST 🔑 | `/api/offers` | `{ id, to, kind: "gift" \| "sale" \| "trade", pet, wantId?, price? }` (`to` must have added you; `price` in cents) |
-| POST 🔑 | `/api/offers/:id/accept` | recipient, `{ sales: true }`; a trade also sends `pet`, the pet they asked for |
+| POST 🔑 | `/api/offers` | `{ id, to, kind: "gift" \| "sale" \| "trade", pet, wantId?, price? }` (`to` must have added you; `price` in cents). A sale with `to: null` is public |
+| POST 🔑 | `/api/offers/:id/accept` | recipient, `{ sales: true }`; a trade also sends `pet`, the pet they asked for. On a public sale: buy it (anyone the seller added; the first buyer becomes its recipient, a later one gets 409) |
 | POST 🔑 | `/api/offers/:id/decline` · `/cancel` · `/settle` | recipient says no · sender takes it back · your game applied the outcome |
 
 ## Hosting the server on Render

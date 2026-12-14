@@ -183,6 +183,8 @@ export class PlayersUi {
     $("visitTank").textContent = t.name;
     ($("visitPrev") as HTMLButtonElement).hidden = ($("visitNext") as HTMLButtonElement).hidden = v.player.tanks.length < 2;
     ($("visitGift") as HTMLButtonElement).disabled = !this.mp.profile;
+    const n = v.player.forSale.length;
+    $("visitPets").innerHTML = iconText("fish", n ? `Their pets · ${n} for sale` : "Their pets");
     if (this.panels.isShown("playersPanel") && this.view.kind === "visitPets") this.render();
   }
 
@@ -418,10 +420,12 @@ export class PlayersUi {
             ? `${o.from.name} wants to sell you ${pet} for ${price}.`
             : `${o.from.name} offers ${pet} for your ${want}.`
         : o.kind === "gift"
-          ? `${pet} is waiting for ${o.to.name} to say yes.`
+          ? `${pet} is waiting for ${o.to?.name} to say yes.`
           : o.kind === "sale"
-            ? `${pet} is for sale to ${o.to.name} for ${price}: waiting for an answer.`
-            : `Your ${pet} for ${o.to.name}'s ${want}: waiting for an answer.`;
+            ? o.to
+              ? `${pet} is for sale to ${o.to.name} for ${price}: waiting for an answer.`
+              : `${pet} is for sale to anyone who visits your tanks, for ${price}.`
+            : `Your ${pet} for ${o.to?.name}'s ${want}: waiting for an answer.`;
     card.appendChild(el("p", "", text));
     const actions = el("div", "mp-offer-actions");
     const btn = (label: string, ic: IconName, cls: string, run: () => Promise<string | null>) => {
@@ -443,7 +447,7 @@ export class PlayersUi {
       btn("No thanks", "close", "ghost", () => this.mp.decline(o));
       if (o.kind === "sale") btn(`Buy ${price}`, "money", "primary", () => this.mp.accept(o));
       else btn(o.kind === "gift" ? "Accept" : "Trade", o.kind === "gift" ? "gift" : "swap", "primary", () => this.mp.accept(o));
-    } else btn("Take back", "rotateCcw", "ghost", () => this.mp.cancel(o));
+    } else btn(o.to ? "Take back" : "Take off sale", "rotateCcw", "ghost", () => this.mp.cancel(o));
     card.appendChild(actions);
     return card;
   }
@@ -473,6 +477,7 @@ export class PlayersUi {
       return this.friendButton(body, p);
     }
     p.tanks.forEach((t, i) => body.appendChild(this.tankCard(p, t, i)));
+    this.forSale(p, body);
     if (this.mp.profile) {
       body.appendChild(this.sendButtons(p));
     }
@@ -526,6 +531,8 @@ export class PlayersUi {
     if (this.mp.profile) {
       body.appendChild(this.sendButtons(v.player));
     } else body.appendChild(el("p", "mp-note", "Pick a player name (Friends button) to send gifts, sales and trades."));
+    this.forSale(v.player, body);
+    if (v.player.forSale.length && pets.length) body.appendChild(el("h3", "mp-h", "In this tank"));
     if (!pets.length) return void body.appendChild(el("p", "mp-note", "No pets in this tank."));
     body.appendChild(el("p", "mp-note", `Like one of ${v.player.name}'s pets? Offer one of yours for it.`));
     for (const f of pets) {
@@ -561,50 +568,17 @@ export class PlayersUi {
   // ---- gifts, sales and trades -----------------------------------------------------------------------------------
   private sell(to: VisitedPlayer) {
     sound.click();
-    this.pickMyPet(`Sell ${to.name} a pet`, `Which pet do you want to sell to ${to.name}?`, (mine) => {
-      const suggest = known(mine.species) ? SPECIES[mine.species].price : 100;
-      popup({
-        title: `Sell ${mine.name}?`,
-        text: `Set a price for ${mine.name} the ${petLabel(mine)} (the store price is $${fmtMoney(suggest)}). If ${to.name} buys, you get the money; until then ${mine.name} waits at the pet post office (you can take the offer back).`,
-        ok: "Offer to sell",
-        input: fmtMoney(suggest),
-        inputMode: "decimal",
-        onOk: async (v) => {
-          const n = Number(v.replace(/[$,\s]/g, ""));
-          if (!Number.isFinite(n) || n <= 0) return "Type a price, like 4.50";
-          const cents = Math.round(n * 100);
-          if (cents < 1 || cents > 999_999) return "Prices go from $0.01 to $9,999.99";
-          const err = await this.mp.send(to, mine, undefined, cents);
-          if (err) return err;
-          this.host.toast(`${mine.name} is offered to ${to.name} for $${fmtMoney(cents)}`, "money");
-          this.render();
-          return null;
-        },
-      });
-    });
+    this.pickMyPet(`Sell ${to.name} a pet`, `Which pet do you want to sell to ${to.name}?`, (mine) => this.offerSale(mine, to, () => this.render()));
   }
 
   private gift(to: VisitedPlayer) {
     sound.click();
-    this.pickMyPet(`Give ${to.name} a pet`, `Who should go and live with ${to.name}?`, (mine) => {
-      popup({
-        title: `Give ${mine.name} away?`,
-        text: `${mine.name} the ${petLabel(mine)} goes to ${to.name}. Until ${to.name} says yes, ${mine.name} waits at the pet post office (you can take the gift back).`,
-        ok: "Send gift",
-        onOk: async () => {
-          const err = await this.mp.send(to, mine);
-          if (err) return err;
-          sound.welcome();
-          this.host.toast(`${mine.name} is on the way to ${to.name}!`, "gift");
-          this.render();
-          return null;
-        },
-      });
-    });
+    this.pickMyPet(`Give ${to.name} a pet`, `Who should go and live with ${to.name}?`, (mine) => this.offerGift(mine, to, () => this.render()));
   }
 
-  /** a pet's own Gift button: pick a friend to send this pet to, then the same gift as from a visit */
-  async giftPet(id: number, onSent: () => void) {
+  /** a pet's own Gift and Sell buttons: pick a friend (or, to sell, anyone who visits your tanks), then the same gift or
+   *  sale as from a friend's page */
+  async sendPet(id: number, mode: "gift" | "sell", onSent: () => void) {
     sound.click();
     const pet = this.host.myPets().find((p) => p.pet.id === id)?.pet;
     if (!pet) return;
@@ -618,45 +592,123 @@ export class PlayersUi {
     }
     // only friends who added you back can be sent pets (older servers don't say: let the server decide)
     const ok = friends.filter((f) => f.addedYou !== false);
+    const sell = mode === "sell";
     const p = popupFrame(
       `<div class="pill mp-pick"><h2></h2><p></p><div class="choices"></div><div class="actions"><button class="btn">Cancel</button></div></div>`,
-      `Gift ${mine.name}`,
-      ok.length
-        ? `Which friend should ${mine.name} the ${petLabel(mine)} go and live with?`
-        : friends.length
-          ? "None of your friends have added you back yet. Once they do, you can send them pets."
-          : "Add a friend first (the Friends button), then you can send them pets.",
+      sell ? `Sell ${mine.name}` : `Gift ${mine.name}`,
+      sell
+        ? `Who can buy ${mine.name} the ${petLabel(mine)}?`
+        : ok.length
+          ? `Which friend should ${mine.name} the ${petLabel(mine)} go and live with?`
+          : friends.length
+            ? "None of your friends have added you back yet. Once they do, you can send them pets."
+            : "Add a friend first (the Friends button), then you can send them pets.",
       () => p.close(),
     );
     const { wrap, close } = p;
     const list = wrap.querySelector(".choices")!;
-    for (const f of ok) {
+    const choice = (ic: IconName, name: string, note: string, pick: () => void) => {
       const b = el("button", "btn choice mp-choice");
-      b.insertAdjacentHTML("beforeend", icon("players"));
+      b.insertAdjacentHTML("beforeend", icon(ic));
       const m = el("span", "mp-pet-main");
-      m.appendChild(el("b", "", f.name));
-      if ("online" in f) m.appendChild(el("small", "", f.online ? "Online now" : `${f.pets} pet${f.pets === 1 ? "" : "s"}`));
+      m.appendChild(el("b", "", name));
+      if (note) m.appendChild(el("small", "", note));
       b.appendChild(m);
       b.addEventListener("click", () => {
         close();
-        popup({
-          title: `Give ${mine.name} to ${f.name}?`,
-          text: `${mine.name} the ${petLabel(mine)} goes to ${f.name}. Until ${f.name} says yes, ${mine.name} waits at the pet post office (you can take the gift back from Friends, Offers).`,
-          ok: "Send gift",
-          onOk: async () => {
-            const err = await this.mp.send(f, mine);
-            if (err) return err;
-            sound.welcome();
-            this.host.toast(`${mine.name} is on the way to ${f.name}!`, "gift");
-            onSent();
-            return null;
-          },
-        });
+        pick();
       });
       list.appendChild(b);
+    };
+    if (sell) choice("look", "Anyone who visits", "Up for sale in your tanks: the first visitor to buy it gets it", () => this.offerSale(mine, null, onSent));
+    for (const f of ok) {
+      const note = "online" in f ? (f.online ? "Online now" : `${f.pets} pet${f.pets === 1 ? "" : "s"}`) : "";
+      choice("players", f.name, note, () => (sell ? this.offerSale(mine, f, onSent) : this.offerGift(mine, f, onSent)));
     }
     wrap.querySelector(".actions button")!.addEventListener("click", close);
     p.show();
+  }
+
+  /** ask, then send `mine` to `to` as a gift */
+  private offerGift(mine: PetRef, to: { id: string; name: string }, onSent: () => void) {
+    popup({
+      title: `Give ${mine.name} to ${to.name}?`,
+      text: `${mine.name} the ${petLabel(mine)} goes to ${to.name}. Until ${to.name} says yes, ${mine.name} waits at the pet post office (you can take the gift back from Friends, Offers).`,
+      ok: "Send gift",
+      onOk: async () => {
+        const err = await this.mp.send(to, mine);
+        if (err) return err;
+        sound.welcome();
+        this.host.toast(`${mine.name} is on the way to ${to.name}!`, "gift");
+        onSent();
+        return null;
+      },
+    });
+  }
+
+  /** ask for a price, then offer `mine` for sale to `to`, or (null) to anyone who visits your tanks */
+  private offerSale(mine: PetRef, to: { id: string; name: string } | null, onSent: () => void) {
+    const suggest = known(mine.species) ? SPECIES[mine.species].price : 100;
+    const who = to ? to.name : "a visitor";
+    popup({
+      title: `Sell ${mine.name}?`,
+      text:
+        `Set a price for ${mine.name} the ${petLabel(mine)} (the store price is $${fmtMoney(suggest)}). ` +
+        (to
+          ? `If ${to.name} buys, you get the money; until then ${mine.name} waits at the pet post office (you can take the offer back).`
+          : `Anyone who visits your tanks can buy ${mine.name}, and you get the money. Until then ${mine.name} waits at the pet post office (you can take it off sale from Friends, Offers).`),
+      ok: to ? "Offer to sell" : "Put up for sale",
+      input: fmtMoney(suggest),
+      inputMode: "decimal",
+      onOk: async (v) => {
+        const n = Number(v.replace(/[$,\s]/g, ""));
+        if (!Number.isFinite(n) || n <= 0) return "Type a price, like 4.50";
+        const cents = Math.round(n * 100);
+        if (cents < 1 || cents > 999_999) return "Prices go from $0.01 to $9,999.99";
+        const err = await this.mp.send(to, mine, undefined, cents);
+        if (err) return err;
+        this.host.toast(`${mine.name} is for sale to ${who === "a visitor" ? "anyone who visits" : who} for $${fmtMoney(cents)}`, "money");
+        onSent();
+        return null;
+      },
+    });
+  }
+
+  /** a player's public sales, each with a Buy button (on their page, and in the visit's pets) */
+  private forSale(p: VisitedPlayer, body: HTMLElement) {
+    if (!p.forSale.length) return;
+    body.appendChild(el("h3", "mp-h", `For sale (${p.forSale.length})`));
+    for (const o of p.forSale) {
+      const row = el("div", "mp-pet");
+      row.appendChild(this.petImg(o.pet));
+      const main = el("div", "mp-pet-main");
+      main.appendChild(el("b", "", o.pet.name));
+      main.appendChild(el("small", "", (typeof o.pet.grow === "number" && o.pet.grow < 1 ? "Baby " : "") + petLabel(o.pet)));
+      row.appendChild(main);
+      const price = "$" + fmtMoney(o.price ?? 0);
+      if (this.mp.profile) {
+        const b = el("button", "btn primary");
+        b.innerHTML = iconText("money", `Buy ${price}`);
+        b.addEventListener("click", () => {
+          sound.click();
+          popup({
+            title: `Buy ${o.pet.name}?`,
+            text: `${o.pet.name} the ${petLabel(o.pet)} moves into one of your tanks, and ${p.name} gets your ${price}.`,
+            ok: `Buy ${price}`,
+            onOk: async () => {
+              const err = await this.mp.accept(o);
+              // (bought, or gone to someone else: either way it's off this list)
+              if (!err || /bought|not for sale|off sale/i.test(err)) p.forSale = p.forSale.filter((x) => x.id !== o.id);
+              this.showVisit(this.host.visiting());
+              this.render();
+              return err;
+            },
+          });
+        });
+        row.appendChild(b);
+      } else row.appendChild(el("span", "mp-price", price));
+      body.appendChild(row);
+    }
   }
 
   private trade(to: VisitedPlayer, theirs: FishSave) {

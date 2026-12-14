@@ -80,7 +80,7 @@ Porcupine Pufferfish, Red Lionfish, Peacock Flounder, Peacock Mantis Shrimp and 
 
 At the first start you pick a player name. While the game can reach its server, the **Friends** button (beside My
 Tanks) lets you add friends by their player name and lists them with their tanks and pets: visit a tank to look around it and swim with its pets in 3D,
-send a pet as a **gift**, **sell** one for a price you set, or offer one of yours in a **trade** for one of theirs. Only players you add can
+send a pet as a **gift**, **sell** one for a price you set (to a friend, or publicly to anyone who visits your tanks), or offer one of yours in a **trade** for one of theirs. Only players you add can
 see your tanks and send you pets, so someone who adds you sees nothing of yours until you add them back. The game still plays offline; your
 save stays on your device and a copy of your tanks is uploaded every few minutes.
 
