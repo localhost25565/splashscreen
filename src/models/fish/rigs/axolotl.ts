@@ -130,23 +130,23 @@ function armLoft(a: V3, b: V3, r0: number, wristW: number, wristH: number, c0: n
 function gillLobe(len: number, c0: number, c1: number, seed: number) {
   const pale = new Color(c0).lerp(new Color(0xffffff), 0.25), paleTip = new Color(c0).lerp(new Color(c1), 0.4);
   const pink = new Color(c1).lerp(new Color(c0), 0.12), deep = new Color(c1).offsetHSL(0, 0.1, -0.08);
-  const SCALLOPS = 6, phase = hash3(seed, 1, 2) * Math.PI;
+  const SCALLOPS = 7, phase = hash3(seed, 1, 2) * Math.PI;
   const bend = (u: number) => 0.1 * len * u * u; // the tip curls a touch toward +y
-  const N = 48, M = 20; // along (enough rings for round scallops) × around
+  const N = 72, M = 20; // along (enough rings for crisp notches between the scallops) × around
   const pos: number[] = [], col: number[] = [], idx: number[] = [];
   for (let i = 0; i <= N; i++) {
     const u = i / N;
     const round = Math.pow(Math.sin(Math.PI * Math.min(1, u * 0.96 + 0.02)), 0.4); // blunt, domed ends
-    // soft rounded bumps along both edges, fading out toward the root
-    const wave = 0.5 - 0.5 * Math.cos(Math.PI * 2 * SCALLOPS * u + phase);
+    // rounded bumps along both edges with a clear notch between each, fading out toward the root
+    const wave = Math.pow(Math.abs(Math.sin(Math.PI * SCALLOPS * u + phase)), 0.6);
     const crest = wave * sm(u, 0.12, 0.35);
-    const hw = 0.026 * (0.8 + 0.25 * u) * round * (1 + 0.2 * crest), ht = hw * 0.4;
+    const hw = 0.026 * (0.8 + 0.25 * u) * round * (0.82 + 0.38 * crest), ht = hw * 0.4;
     for (let j = 0; j <= M; j++) {
       const a = (j / M) * Math.PI * 2;
       const edge = Math.abs(Math.cos(a));
       _c.copy(pale).lerp(paleTip, sm(u, 0.1, 1));
-      _c.lerp(pink, sm(edge + u * 0.4, 0.45, 0.95) * sm(u, 0.05, 0.25));
-      _c.lerp(deep, sm(edge, 0.7, 1) * crest * 0.6);
+      _c.lerp(pink, sm(edge + u * 0.4, 0.4, 0.85) * sm(u, 0.05, 0.22));
+      _c.lerp(deep, sm(edge, 0.6, 0.95) * (0.35 + 0.65 * crest) * sm(u, 0.1, 0.3) * 0.9);
       pos.push(Math.sin(a) * ht, Math.cos(a) * hw + bend(u), u * len);
       col.push(_c.r, _c.g, _c.b);
     }
