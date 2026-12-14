@@ -128,6 +128,11 @@ Your whole saved game can live on the server too, so a phone and a laptop signed
   duplicate or lose a pet: the step is simply applied at the next check-in. Offer ids are made by the game, so a
   retried send can't send twice. Pets waiting at the post office are also copied into the save (`mpOut`): if the
   server stops listing such an offer (its database was reset), the pet comes home two minutes after it was sent.
+- **Old offers are removed.** The server deletes a finished offer (accepted, declined, canceled or expired) 30 days
+  after it was decided, but only once both games have applied it (`purgeOffers` in `server/db.ts`, run when the server
+  starts and daily after that). An offer a game hasn't picked up yet stays however long it takes, so its pet and money
+  still arrive. For an accepted one, the pet's id, species and seed are kept in `gone_pets`, so a device that never
+  caught up still can't send that pet again.
 - **Visits** reuse the tank switcher: your game is saved and set aside (`visit.home`), the flat tank fields are
   filled with a cleaned copy of their tank (`visitTank` in `save.ts`, the same sanitizing as a loaded save) and the
   scene is rebuilt. While visiting, the simulation, money and tools are off, and `save()` writes your waiting game,
