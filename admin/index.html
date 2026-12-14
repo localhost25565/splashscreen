@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Splashscreen admin</title>
+<style>
+  :root { --bg:#0d1b26; --panel:#142838; --line:#24435a; --text:#e6f1f7; --dim:#8fb0c4; --accent:#3cc6d8; --ok:#5fd38d; --bad:#ff7a7a; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.45 system-ui, -apple-system, Segoe UI, sans-serif; background:var(--bg); color:var(--text); }
+  header { display:flex; align-items:center; gap:12px; padding:12px 20px; border-bottom:1px solid var(--line); }
+  header h1 { font-size:18px; margin:0; flex:1; }
+  main { display:grid; grid-template-columns: 300px 1fr; gap:16px; padding:16px 20px; }
+  @media (max-width: 800px) { main { grid-template-columns: 1fr; } }
+  .panel { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:14px; }
+  h2 { font-size:15px; margin:0 0 10px; color:var(--dim); text-transform:uppercase; letter-spacing:.04em; }
+  h3 { font-size:15px; margin:0 0 8px; }
+  input, select, button { font:inherit; color:var(--text); background:#0b1720; border:1px solid var(--line); border-radius:6px; padding:6px 8px; }
+  input[type=checkbox] { width:auto; }
+  button { background:var(--accent); color:#04222a; border:none; font-weight:600; cursor:pointer; padding:7px 14px; }
+  button.ghost { background:transparent; color:var(--dim); border:1px solid var(--line); }
+  button:disabled { opacity:.5; cursor:default; }
+  label { display:flex; flex-direction:column; gap:3px; font-size:13px; color:var(--dim); }
+  .row { display:flex; flex-wrap:wrap; gap:10px; align-items:flex-end; }
+  .row > label { min-width:90px; }
+  .grow { flex:1; min-width:180px; }
+  .players { list-style:none; margin:10px 0 0; padding:0; max-height:70vh; overflow:auto; }
+  .players li { padding:8px; border-radius:6px; cursor:pointer; display:flex; justify-content:space-between; gap:8px; }
+  .players li:hover, .players li.on { background:#1c3a50; }
+  .players small, .dim { color:var(--dim); font-size:13px; }
+  .stats { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px; }
+  .stat { background:#0b1720; border:1px solid var(--line); border-radius:8px; padding:6px 10px; }
+  .stat b { display:block; font-size:17px; }
+  .cards { display:grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap:12px; margin-top:12px; }
+  .tank { font-size:13px; color:var(--dim); margin:4px 0; }
+  .msg { min-height:1.4em; margin-top:8px; font-size:14px; }
+  .msg.ok { color:var(--ok); } .msg.bad { color:var(--bad); }
+  #login { max-width:320px; margin:12vh auto; display:flex; flex-direction:column; gap:10px; }
+  .hidden { display:none !important; }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  td { padding:4px 6px; border-top:1px solid var(--line); vertical-align:top; }
+  .note { font-size:13px; color:var(--dim); margin:6px 0 0; }
+</style>
+</head>
+<body>
+<form id="login" class="panel hidden">
+  <h3>Splashscreen admin</h3>
+  <label>User <input name="user" autocomplete="username" required></label>
+  <label>Password <input name="pass" type="password" autocomplete="current-password" required></label>
+  <button>Sign in</button>
+  <div class="msg bad" id="loginMsg"></div>
+</form>
+
+<div id="app" class="hidden">
+  <header><h1>Splashscreen admin</h1><button class="ghost" id="logout">Sign out</button></header>
+  <main>
+    <section class="panel">
+      <h2>Players</h2>
+      <input id="q" placeholder="Search by name" style="width:100%">
+      <ul class="players" id="players"></ul>
+    </section>
+    <section>
+      <div class="panel" id="empty"><span class="dim">Pick a player on the left.</span></div>
+      <div id="player" class="hidden">
+        <div class="panel">
+          <h3 id="pName"></h3>
+          <div class="dim" id="pSync"></div>
+          <div class="stats" id="pStats" style="margin-top:10px"></div>
+          <div id="pTanks"></div>
+          <p class="note">Gifts are written into the player's cloud save. Their game picks it up within about a minute
+            and reloads. If that device played since its last sync, the player is asked which game to keep, and
+            picking their own drops the gift.</p>
+        </div>
+        <div class="cards">
+          <form class="panel" data-kind="money">
+            <h3>Money</h3>
+            <div class="row"><label class="grow">Dollars (negative takes away) <input name="dollars" type="number" step="0.01" value="100"></label><button>Give</button></div>
+            <div class="msg"></div>
+          </form>
+          <form class="panel" data-kind="supplies">
+            <h3>Food &amp; care</h3>
+            <div class="row">
+              <label>Flake <input name="flake" type="number" value="0" style="width:80px"></label>
+              <label>Pellet <input name="pellet" type="number" value="0" style="width:80px"></label>
+              <label>Brine <input name="brine" type="number" value="0" style="width:80px"></label>
+              <label>Medicine <input name="medicine" type="number" value="0" style="width:80px"></label>
+              <label>Conditioner <input name="conditioner" type="number" value="0" style="width:80px"></label>
+              <label>Salt mix <input name="saltMix" type="number" value="0" style="width:80px"></label>
+              <button>Give</button>
+            </div>
+            <div class="msg"></div>
+          </form>
+          <form class="panel" data-kind="item">
+            <h3>Items, decor &amp; gear</h3>
+            <div class="row">
+              <label class="grow">Item <select name="id"></select></label>
+              <label>How many <input name="n" type="number" min="1" max="50" value="1" style="width:70px"></label>
+            </div>
+            <div class="row" style="margin-top:8px">
+              <label class="grow">Where <select name="where"></select></label>
+              <button>Give</button>
+            </div>
+            <div class="msg"></div>
+          </form>
+          <form class="panel" data-kind="pet">
+            <h3>Pets</h3>
+            <div class="row">
+              <label class="grow">Species <select name="species"></select></label>
+              <label class="grow">Look <select name="variant"></select></label>
+            </div>
+            <div class="row" style="margin-top:8px">
+              <label>How many <input name="n" type="number" min="1" max="30" value="1" style="width:70px"></label>
+              <label class="grow">Name (optional) <input name="name" maxlength="16"></label>
+              <label style="flex-direction:row;align-items:center;gap:6px">Baby <input name="baby" type="checkbox"></label>
+            </div>
+            <div class="row" style="margin-top:8px">
+              <label class="grow">Tank <select name="tank"></select></label>
+              <button>Give</button>
+            </div>
+            <div class="msg"></div>
+          </form>
+        </div>
+        <div class="panel" style="margin-top:12px">
+          <h3>Gifts to this player</h3>
+          <table id="pLog"></table>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+const $ = (s, el = document) => el.querySelector(s);
+const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const money = (c) => "$" + (c / 100).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const ago = (t) => { if (!t) return "never"; const m = Math.round((Date.now() - new Date(t)) / 60000); return m < 1 ? "just now" : m < 120 ? m + " min ago" : m < 2880 ? Math.round(m / 60) + " h ago" : new Date(t).toLocaleDateString(); };
+
+async function call(method, path, body) {
+  const r = await fetch(path, { method, headers: body ? { "Content-Type": "application/json" } : {}, body: body ? JSON.stringify(body) : undefined });
+  const j = await r.json().catch(() => ({}));
+  if (r.status === 401 && path !== "/api/login") { showLogin(); throw new Error("Signed out"); }
+  if (!r.ok) throw new Error(j.error || "Error " + r.status);
+  return j;
+}
+
+let catalog = null, current = null;
+
+function showLogin() { $("#app").classList.add("hidden"); $("#login").classList.remove("hidden"); }
+async function start() {
+  try { catalog = await call("GET", "/api/catalog"); } catch { return showLogin(); }
+  $("#login").classList.add("hidden"); $("#app").classList.remove("hidden");
+  fillCatalog(); search();
+}
+
+$("#login").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const f = e.target;
+  try { await call("POST", "/api/login", { user: f.user.value, pass: f.pass.value }); f.pass.value = ""; $("#loginMsg").textContent = ""; start(); }
+  catch (err) { $("#loginMsg").textContent = err.message; }
+});
+$("#logout").onclick = async () => { await call("POST", "/api/logout").catch(() => {}); showLogin(); };
+
+let qt = 0;
+$("#q").addEventListener("input", () => { clearTimeout(qt); qt = setTimeout(search, 250); });
+async function search() {
+  const rows = await call("GET", "/api/players?q=" + encodeURIComponent($("#q").value));
+  $("#players").innerHTML = rows.map((p) => `<li data-id="${esc(p.id)}" class="${current?.id === p.id ? "on" : ""}"><span>${esc(p.name)}<br><small>${p.rev ? "cloud save" : "no cloud save"} · seen ${esc(ago(p.last_seen))}</small></span><small>${esc(p.pet_count)} pets</small></li>`).join("") || `<li class="dim">Nobody found</li>`;
+}
+$("#players").addEventListener("click", (e) => { const li = e.target.closest("li[data-id]"); if (li) open(li.dataset.id); });
+
+function fillCatalog() {
+  const kinds = { plant: "Plants", decor: "Decor", gear: "Gear" };
+  $("form[data-kind=item] [name=id]").innerHTML = Object.entries(kinds).map(([k, label]) =>
+    `<optgroup label="${label}">${catalog.items.filter((i) => i.kind === k).map((i) => `<option value="${esc(i.id)}">${esc(i.name)}</option>`).join("")}</optgroup>`).join("");
+  $("form[data-kind=pet] [name=species]").innerHTML = catalog.species.map((s) => `<option value="${esc(s.id)}">${esc(s.name)}</option>`).join("");
+  fillVariants();
+}
+function fillVariants() {
+  const s = catalog.species.find((x) => x.id === $("form[data-kind=pet] [name=species]").value);
+  $("form[data-kind=pet] [name=variant]").innerHTML = `<option value="">Random look</option>` + (s?.variants ?? []).map((v) => `<option value="${esc(v.id)}">${esc(v.name)}</option>`).join("");
+}
+$("form[data-kind=pet] [name=species]").addEventListener("change", fillVariants);
+function fillWhere() {
+  const id = $("form[data-kind=item] [name=id]").value;
+  const it = catalog.items.find((i) => i.id === id);
+  const tanks = current?.save?.tanks ?? [];
+  const opts = tanks.map((t) => `<option value="tank:${t.i}">${esc(t.name)} (${esc(catalog.sizes[t.size]?.name ?? t.size)})</option>`);
+  if (it?.kind === "decor") opts.unshift(`<option value="storage">Storage under the tank</option>`);
+  $("form[data-kind=item] [name=where]").innerHTML = opts.join("");
+}
+$("form[data-kind=item] [name=id]").addEventListener("change", fillWhere);
+
+async function open(id) {
+  current = await call("GET", "/api/players/" + id);
+  for (const li of document.querySelectorAll("#players li")) li.classList.toggle("on", li.dataset.id === id);
+  $("#empty").classList.add("hidden"); $("#player").classList.remove("hidden");
+  for (const m of document.querySelectorAll("#player .msg")) { m.textContent = ""; m.className = "msg"; }
+  render();
+}
+function render() {
+  const p = current, s = p.save;
+  $("#pName").textContent = p.name;
+  $("#pSync").textContent = s ? `Cloud save rev ${s.rev}, last from ${s.device || "a device"} ${ago(s.updatedAt)} · seen ${ago(p.lastSeen)}` : `No cloud save: this player can't be given anything until their game syncs (sign in + cloud sync on).`;
+  for (const f of document.querySelectorAll("#player form")) for (const el of f.elements) el.disabled = !s;
+  if (!s) { $("#pStats").innerHTML = ""; $("#pTanks").innerHTML = ""; $("#pLog").innerHTML = ""; return; }
+  const st = (label, v) => `<div class="stat"><span class="dim">${label}</span><b>${esc(v)}</b></div>`;
+  $("#pStats").innerHTML = st("Money", money(s.cents)) + st("Flake", s.food.flake ?? 0) + st("Pellet", s.food.pellet ?? 0) + st("Brine", s.food.brine ?? 0) + st("Medicine", s.medicine) + st("Conditioner", s.conditioner) + st("Salt mix", s.saltMix) + st("In storage", Object.values(s.storage).reduce((a, b) => a + b, 0));
+  $("#pTanks").innerHTML = s.tanks.map((t) => {
+    const size = catalog.sizes[t.size];
+    const pets = t.pets.filter((x) => !x.dead);
+    return `<div class="tank"><b style="color:var(--text)">${esc(t.name)}</b> · ${esc(size?.name ?? t.size)} · ${esc(t.water)} water · ${pets.length}/${size?.maxPets ?? "?"} pets · ${t.items.length}/${size?.maxItems ?? "?"} items · gear: ${esc(t.gear.join(", ") || "none")}<br>${esc(pets.map((x) => `${x.name} (${x.species})`).join(", ") || "no pets")}</div>`;
+  }).join("");
+  $("form[data-kind=pet] [name=tank]").innerHTML = s.tanks.map((t) => `<option value="${t.i}" ${t.i === s.active ? "selected" : ""}>${esc(t.name)} (${esc(catalog.sizes[t.size]?.name ?? t.size)}, ${esc(t.water)})</option>`).join("");
+  fillWhere();
+  $("#pLog").innerHTML = p.log.map((l) => `<tr><td class="dim" style="white-space:nowrap">${esc(new Date(l.at).toLocaleString())}</td><td>${esc(l.what)}</td></tr>`).join("") || `<tr><td class="dim">None yet</td></tr>`;
+}
+
+for (const form of document.querySelectorAll("#player form")) form.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const f = e.target, msg = $(".msg", f), n = (k) => Number(f.elements[k].value) || 0;
+  let g;
+  switch (f.dataset.kind) {
+    case "money": g = { cents: Math.round(n("dollars") * 100) }; break;
+    case "supplies": g = { food: { flake: n("flake"), pellet: n("pellet"), brine: n("brine") }, medicine: n("medicine"), conditioner: n("conditioner"), saltMix: n("saltMix") }; break;
+    case "item": { const w = f.elements["where"].value; g = { item: { id: f.elements["id"].value, n: n("n"), where: w === "storage" ? "storage" : "tank", tank: w.startsWith("tank:") ? Number(w.slice(5)) : 0 } }; break; }
+    case "pet": g = { pet: { species: f.elements["species"].value, variant: f.elements["variant"].value, n: n("n"), name: f.elements["name"].value, baby: f.elements["baby"].checked, tank: Number(f.elements["tank"].value) } }; break;
+  }
+  const btn = $("button", f); btn.disabled = true; msg.className = "msg"; msg.textContent = "Sending…";
+  try {
+    const r = await call("POST", `/api/players/${current.id}/grant`, g);
+    msg.className = "msg ok"; msg.textContent = "Sent: " + r.what;
+    const keep = msg.textContent;
+    current = await call("GET", "/api/players/" + current.id); render();
+    msg.className = "msg ok"; msg.textContent = keep;
+  } catch (err) { msg.className = "msg bad"; msg.textContent = err.message; }
+  finally { btn.disabled = !current?.save; }
+});
+
+start();
+</script>
+</body>
+</html>
