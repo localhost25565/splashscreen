@@ -109,7 +109,7 @@ export const CATALOG: CatalogItem[] = [
   { id: "heater", kind: "gear", name: "Heater", price: 1000, blurb: "Warms water toward your target temp.", unique: true },
   { id: "chiller", kind: "gear", name: "Chiller", price: 1200, blurb: "Cools water toward your target temp.", unique: true, minTank: "small" },
   { id: "light", kind: "gear", name: "Tank Light Lv 1", price: 900, blurb: "LED bar with 3 brightness levels: plants make more O₂, and the tank glows at night.", unique: true },
-  { id: "light2", kind: "gear", name: "Tank Light Lv 2", price: 1500, blurb: "Adds RGB: pick any color for your tank, move where the beam shines from, and make it narrow or wide.", unique: true, requires: "light" },
+  { id: "light2", kind: "gear", name: "Tank Light Lv 2", price: 1500, blurb: "Adds RGB: pick any color for your tank, make the beam narrow or wide, and on a tank, move where it shines from.", unique: true, requires: "light" },
   { id: "light3", kind: "gear", name: "Tank Light Lv 3", price: 2500, blurb: "Auto mode: turns itself on and off with day and night (shine by day or by night), with an optional moonlight glow.", unique: true, requires: "light2" },
   { id: "feeder", kind: "gear", name: "Auto Feeder Lv 1", price: 1500, blurb: "Feeds on a timer you set: a pinch for every 3 hungry fish, and you pick the food: flakes or pellets. Uses your stock.", unique: true, minTank: "small" },
   { id: "feeder2", kind: "gear", name: "Auto Feeder Lv 2", price: 2000, blurb: "Adds portion control: choose how many pinches it drops each time.", unique: true, requires: "feeder", minTank: "small" },

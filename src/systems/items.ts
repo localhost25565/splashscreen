@@ -7,6 +7,7 @@ import type { BaskDeck, Obstacle } from "#entities/pets";
 import { decorMat, plantMat } from "#scene/materials";
 import { castShadows, floorHeight, lightBarLength, surfaceWave } from "#scene/stage";
 import { light, lightFace } from "#models/gear/light";
+import { bowlLamp, bowlLampFace } from "#models/gear/bowlLamp";
 import { bubbler } from "#models/gear/bubbler";
 import type { GameState, ItemSave } from "#save";
 
@@ -38,13 +39,13 @@ export const GEAR_SPOTS: Record<string, Vector3> = {
 function placeGearSpots() {
   if (TANK.round) {
     // the bowl: the filter hooks over the back of the rolled lip, the heater stands at the back left (the wall curves
-    // out above it), the bubbler sits on the gravel behind the middle and the lamp lies across the opening
+    // out above it), the bubbler sits on the gravel behind the middle and the lamp stands on its board under the bowl
     const rim = bowlRim(), T = TANK.h + TANK.head;
     GEAR_SPOTS.filter.set(0.25, T - 0.1, -rim + 0.3);
     GEAR_SPOTS.heater.set(-0.75, TANK.sand + 0.05, -0.95);
     GEAR_SPOTS.chiller.set(0.75, TANK.sand + 0.05, -0.95);
     GEAR_SPOTS.bubbler.set(0.2, 0, -0.35); // under the opening, so its air line rises straight out of it
-    GEAR_SPOTS.light.set(0, T + 0.23, 0); // lying across the lip: the diffuser's underside on the glass's rolled top
+    GEAR_SPOTS.light.set(0, 0, 0); // the desk lamp is built in the tank's own space (bowlLamp.ts)
     GEAR_SPOTS.feeder.set(-0.4, T + 0.1, -rim + 0.2);
     // (the skimmer and top-off need a 15 gal tank: never in the bowl, but keep their spots sane)
     GEAR_SPOTS.skimmer.set(-0.3, T - 0.1, -rim + 0.3);
@@ -253,11 +254,12 @@ export class ItemSystem {
     };
     if (filterId) add("filter", filterId, GEAR_SPOTS.filter);
     if (lightId) {
-      // the bar is built to span this tank, whatever its length
+      const tier = lightId === "light3" ? 3 : lightId === "light2" ? 2 : 1;
+      // the bowl has a desk lamp of its own; a tank has a bar built to span it, whatever its length
       const len = lightBarLength();
-      add("light", lightId, GEAR_SPOTS.light, light(lightId === "light3" ? 3 : lightId === "light2" ? 2 : 1, len, !TANK.round));
-      // a glowing face just under the bar that takes the light's color (see lightFace)
-      const face = new Mesh(lightFace(len), new MeshBasicMaterial({ color: 0x2a3840, fog: false }));
+      add("light", lightId, GEAR_SPOTS.light, TANK.round ? bowlLamp(tier) : light(tier, len));
+      // a glowing face just under the light that takes its color (see lightFace, bowlLampFace)
+      const face = new Mesh(TANK.round ? bowlLampFace() : lightFace(len), new MeshBasicMaterial({ color: 0x2a3840, fog: false }));
       face.userData.own = true;
       this.gearMeshes.get("light")!.add(face);
       this.lightFace = face;
@@ -509,7 +511,7 @@ export class ItemSystem {
   private lightFace: Mesh | null = null;
   private _lc = new Color();
 
-  /** slide the light bar front/back so it hangs over the lamp's vertex (Lv 2 Position) */
+  /** slide the light bar front/back so it hangs over the lamp's vertex (Lv 2 Position; the bowl's lamp stays put) */
   setLightBarZ(z: number) {
     const m = this.gearMeshes.get("light");
     if (m) m.position.z = GEAR_SPOTS.light.z + z;

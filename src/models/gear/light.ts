@@ -1,7 +1,7 @@
 // Tank light: a slim LED bar hanging in the air gap above the water, a rounded aluminum housing on top and a soft
 // glowing diffuser underneath. Origin = top center of the bar. Built to the length of the tank it hangs over (5.6 is
-// the shop picture's), on round hanger posts near each end and more along a long bar. Over the Bowl (no lid to hang
-// from) it has no posts: it lies across the bowl's lip.
+// the shop picture's), on round hanger posts near each end and more along a long bar. The Bowl has no lid to hang it
+// from: it gets a desk lamp instead (bowlLamp.ts).
 //   Lv 1 plain cool-white diffuser · Lv 2 an RGB rainbow strip · Lv 3 RGB strip plus a little day/night sensor dome
 import { BufferGeometry, CylinderGeometry, SphereGeometry } from "three";
 import { lerpHex, merge, paint, roundBar } from "#models/geo";
@@ -14,7 +14,7 @@ const HOUSE_H = 0.15, HOUSE_D = 0.42;
 /** the diffuser strip under it: its middle, height and depth */
 const STRIP_Y = -0.16, STRIP_H = 0.05, STRIP_D = 0.3;
 
-export function light(tier = 1, len = 5.6, posts = true): BufferGeometry {
+export function light(tier = 1, len = 5.6): BufferGeometry {
   const strip = len - LIGHT_STRIP_INSET;
   const parts: BufferGeometry[] = [
     // the housing: dark aluminum, a touch lighter along the rounded top
@@ -32,7 +32,7 @@ export function light(tier = 1, len = 5.6, posts = true): BufferGeometry {
   // each rooted in the housing's top
   const end = len / 2 - 0.6;
   const gaps = Math.max(1, Math.round((2 * end) / 4.4));
-  for (let i = 0; posts && i <= gaps; i++) {
+  for (let i = 0; i <= gaps; i++) {
     const x = -end + (2 * end * i) / gaps;
     parts.push(paint(new CylinderGeometry(0.045, 0.06, 0.22, 16), (_x, y, _z, o) => lerpHex(0x2a353f, 0x46555f, y / 0.22 + 0.5, o), true).translate(x, 0.07, 0));
   }

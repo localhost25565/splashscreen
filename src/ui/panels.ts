@@ -1759,10 +1759,31 @@ export class Panels {
     mark(cur);
   }
 
-  /** Tank Light Lv 2: where the beam shines from (a top-down map of the tank to drag the lamp on) and how wide it is */
+  /** Tank Light Lv 2: where the beam shines from and how wide it is */
   private lightBeamRows(r: TankRows) {
     const e = this.host.state.env;
-    // move the lamp. A top-down map of the tank (back at the top): drag the dot to where the beam should start
+    // (the bowl's desk lamp stays put: only its beam width can be set)
+    if (!TANK.round) this.lightPositionRow(r);
+    // how wide the cone is. Wide reaches the top corners; narrow makes a focused spotlight
+    const wr = r.row(`<div style="flex:1"><label></label><small>Wide reaches the corners; narrow makes a focused spotlight.</small><input type="range" min="0" max="1" step="0.05" aria-label="Beam width"></div>`);
+    const wl = wr.querySelector("label")!;
+    const wIn = wr.querySelector<HTMLInputElement>("input")!;
+    const wName = (v: number) => (v < 0.3 ? "Narrow" : v < 0.7 ? "Medium" : "Wide");
+    const showW = () => (wl.innerHTML = iconText("sun", "Beam width: ") + `<b>${wName(+wIn.value)}</b>`);
+    wIn.value = String(Math.min(1, Math.max(0, e.lightWidth ?? 0.5)));
+    fillRange(wIn);
+    showW();
+    wIn.addEventListener("input", () => {
+      e.lightWidth = +wIn.value;
+      showW();
+    });
+    wIn.addEventListener("change", () => this.host.onChange());
+  }
+
+  /** move the lamp: a top-down map of the tank (back at the top) to drag the beam's start on */
+  private lightPositionRow(r: TankRows) {
+    const e = this.host.state.env;
+    // drag the dot to where the beam should start
     const pr = r.row(`<div class="row-head"><div><label></label><small>Drag to move where the beam shines from.</small></div><button class="btn">Center</button></div><div class="lamp-pad" role="slider" tabindex="0" aria-label="Light position"><span class="lamp-pad-back">Back</span><span class="lamp-pad-front">Front</span><i class="lamp-pad-bar"></i><b class="lamp-pad-dot"></b></div>`);
     pr.classList.add("stack");
     pr.querySelector("label")!.innerHTML = iconText("move", "Position");
@@ -1822,20 +1843,6 @@ export class Panels {
       this.host.onChange();
     });
     place();
-    // how wide the cone is. Wide reaches the top corners; narrow makes a focused spotlight
-    const wr = r.row(`<div style="flex:1"><label></label><small>Wide reaches the corners; narrow makes a focused spotlight.</small><input type="range" min="0" max="1" step="0.05" aria-label="Beam width"></div>`);
-    const wl = wr.querySelector("label")!;
-    const wIn = wr.querySelector<HTMLInputElement>("input")!;
-    const wName = (v: number) => (v < 0.3 ? "Narrow" : v < 0.7 ? "Medium" : "Wide");
-    const showW = () => (wl.innerHTML = iconText("sun", "Beam width: ") + `<b>${wName(+wIn.value)}</b>`);
-    wIn.value = String(Math.min(1, Math.max(0, e.lightWidth ?? 0.5)));
-    fillRange(wIn);
-    showW();
-    wIn.addEventListener("input", () => {
-      e.lightWidth = +wIn.value;
-      showW();
-    });
-    wIn.addEventListener("change", () => this.host.onChange());
   }
 
   /** framed or rimless glass (a bowl has no choice) */
