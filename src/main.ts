@@ -1309,12 +1309,12 @@ function setTankOffstage(on: boolean) {
 
 /** the cheapest pet in the store (prices are fixed), for the game-over check every frame */
 const CHEAPEST_PET = Math.min(...Object.values(SPECIES).map((d) => d.price));
-/** glow tetras to glow at night: the list and its entries are reused each frame rather than made anew */
+/** glow tetras and GFP axolotls to glow at night: the list and its entries are reused each frame rather than made anew */
 const glowList: Glower[] = [];
 function glowers() {
   let n = 0;
   for (const f of fish) {
-    if (f.def.id !== "glow" || f.dead) continue;
+    if ((f.def.id !== "glow" && !(f.def.id === "axolotl" && f.variant.startsWith("gfp-"))) || f.dead) continue;
     const g = (glowList[n] ??= { body: f.model.body, pos: f.pos, radius: 0 });
     g.body = f.model.body;
     g.pos = f.pos;

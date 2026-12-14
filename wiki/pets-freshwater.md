@@ -280,7 +280,7 @@ Each store frog is an individual: a **body color** (Olive, Brown, Gray, Light Ta
 
 ### Axolotl looks
 
-Five colors, picked at random when the store restocks: Wild Type, Leucistic, Golden Albino (+$5), Melanoid (+$5) and Copper (+$15). Defined in `AXOLOTL_COLORS` (`config/species/fish/axolotl.ts`) and built as a hand rig in `models/fish/rigs/axolotl.ts`, whose tail, gills and little legs sway with how fast it swims.
+A color morph and a pattern, each picked at random when the store restocks (variant id `wild-speckled`). Morphs: Wild Type, Leucistic, Albino (+$5), Golden Albino (+$5), Melanoid (+$5), Copper (+$15) and GFP (+$10, glows green under blue light or moonlight, and in the night glow like a glow tetra). Patterns: Solid, Speckled, Mottled, Freckled, Marbled, Piebald (+$8), Reticulated (+$3) and Banded (+$3). A solid one is named by its morph alone ("Melanoid Axolotl"); babies take each part from one parent, now and then a new one. Looks saved before patterns existed keep their old look (Wild Type and Copper speckled, the rest solid). Defined in `AXOLOTL_COLORS` and `AXOLOTL_PATTERNS` (`config/species/fish/axolotl.ts`) and built as a hand rig in `models/fish/rigs/axolotl.ts`, whose tail, gills and little legs sway with how fast it swims.
 
 ### Glow tetra colors
 

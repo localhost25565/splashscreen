@@ -10,6 +10,7 @@ import type { WaterKind } from "#config/water";
 import { BETTA_BANDS, BETTA_PATTERNS, BETTA_TAILS, bettaVariant, colorsFor, parseBetta, type BettaLook } from "./fish/betta";
 import { GUPPY_COLORS, GUPPY_PATTERNS, GUPPY_SEXES, GUPPY_TAILS, guppyVariant, parseGuppy, type GuppyLook } from "./fish/guppy";
 import { CRAYFISH_COLORS, CRAYFISH_PATTERNS } from "./crabs/crayfish";
+import { AXOLOTL_COLORS, AXOLOTL_PATTERNS } from "./fish/axolotl";
 import { pickWeighted } from "./util";
 export { mixedTank, stressFrom } from "./interactions";
 
@@ -206,8 +207,14 @@ export interface LookPart {
   options: { id: string; name: string }[];
 }
 
+/** species whose look is "color-pattern" (crayfish, axolotls): each part picked on its own */
+const SPLIT_LOOKS: Partial<Record<SpeciesId, { colorLabel: string; colors: readonly { id: string; name: string }[]; patterns: readonly { id: string; name: string }[] }>> = {
+  crayfish: { colorLabel: "Color", colors: CRAYFISH_COLORS, patterns: CRAYFISH_PATTERNS },
+  axolotl: { colorLabel: "Color morph", colors: AXOLOTL_COLORS, patterns: AXOLOTL_PATTERNS },
+};
+
 /**
- * The parts a look is built from, for a picker: bettas, guppies and crayfish by part, every other species as one list
+ * The parts a look is built from, for a picker: bettas, guppies, crayfish and axolotls by part, every other species as one list
  * of its variants (none if it has only one look). Options can depend on other parts (a betta's colors on its pattern).
  */
 export function lookParts(species: SpeciesId, variant: string): LookPart[] {
@@ -233,11 +240,12 @@ export function lookParts(species: SpeciesId, variant: string): LookPart[] {
       { key: "color", label: "Color", value: l.color, options: opts(GUPPY_COLORS) },
     ];
   }
-  if (species === "crayfish") {
+  const split = SPLIT_LOOKS[species];
+  if (split) {
     const [c, p] = normalizeVariant(species, variant).split("-");
     return [
-      { key: "color", label: "Color", value: c, options: opts(CRAYFISH_COLORS) },
-      { key: "pattern", label: "Pattern", value: p, options: opts(CRAYFISH_PATTERNS) },
+      { key: "color", label: split.colorLabel, value: c, options: opts(split.colors) },
+      { key: "pattern", label: "Pattern", value: p, options: opts(split.patterns) },
     ];
   }
   const vs = SPECIES[species].variants;
@@ -251,7 +259,7 @@ export function withLookPart(species: SpeciesId, variant: string, key: string, i
 function rawWithPart(species: SpeciesId, variant: string, key: string, id: string): string {
   if (species === "betta") return bettaVariant({ ...parseBetta(variant), [key]: id } as BettaLook);
   if (species === "guppy") return guppyVariant({ ...parseGuppy(variant), [key]: id } as GuppyLook);
-  if (species === "crayfish") {
+  if (SPLIT_LOOKS[species]) {
     const [c, p] = normalizeVariant(species, variant).split("-");
     return key === "color" ? `${id}-${p}` : `${c}-${id}`;
   }
@@ -266,4 +274,4 @@ export * from "./fish/guppy";
 export { DWARF_COLORS, DWARF_PATTERNS } from "./fish/dwarfFrog";
 export { GLOW_COLORS } from "./fish/glowTetra";
 export { CRAYFISH_COLORS, CRAYFISH_PATTERNS } from "./crabs/crayfish";
-export { AXOLOTL_COLORS } from "./fish/axolotl";
+export { AXOLOTL_COLORS, AXOLOTL_PATTERNS, parseAxolotl, type AxolotlColor, type AxolotlPattern } from "./fish/axolotl";

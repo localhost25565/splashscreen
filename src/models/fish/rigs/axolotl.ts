@@ -4,13 +4,15 @@
 // half the length, a tall narrow blade tapering to a point along the belly line.
 // Body and tail are ONE smooth loft, so there is no seam: the tail swims by bending that mesh with a wave that
 // travels down it (see `animate`). Legs paddle when it potters about and tuck back along the body when it swims fast.
+// Looks: a color morph (`MORPHS`: the pigment) × a pattern painted over it (`patternPainter`); GFP fluoresces green.
 import { BufferGeometry, Color, Float32BufferAttribute, Group, MathUtils, Mesh, MeshStandardMaterial, Quaternion, Vector3, type Object3D } from "three";
-import { SPECIES } from "#config";
-import { blob, combine, limb, valueNoise, type V3 } from "#models/critters/kit";
+import { SPECIES, parseAxolotl, type AxolotlColor, type AxolotlPattern } from "#config";
+import { blob, combine, hash3, limb, valueNoise, type V3 } from "#models/critters/kit";
 import { padBounds, paint } from "#models/geo";
 import type { FishModel } from "..";
 import { bodyGeometry, paintLoft, sample, type Profile } from "#models/fish/kit";
 import { idleUniforms, rigModel } from "./kit";
+import { fishFx } from "#models/fish/swimMaterial";
 
 const sm = MathUtils.smoothstep;
 const _c = new Color();
@@ -18,25 +20,31 @@ const _q = new Quaternion();
 const _v = new Vector3();
 const FWD = new Vector3(0, 0, 1);
 
-interface Look {
+/** A color morph: the pigment it has. Patterns are painted with `mark` (and `pale` for the lighter patches). */
+interface Morph {
   body: number;
   belly: number;
   /** gills fade from `gill` at the root to `gillTip` at the edge */
   gill: number;
   gillTip: number;
-  /** dark mottling on the back (0 none .. 1 strong) and its color */
-  spots: number;
-  spot: number;
+  /** pattern pigment: dark spots, patches, lines and bands (pale yellow on albinos, which have no dark pigment) */
+  mark: number;
+  /** the lighter shade of mottled and marbled patches, and the ground of a piebald */
+  pale: number;
   /** eye color (default black); albinos have no dark pigment, so their eyes are pink */
   eye?: number;
+  /** fluorescent color under blue light (GFP) */
+  glow?: number;
 }
 
-const LOOKS: Record<string, Look> = {
-  wild: { body: 0x6b6444, belly: 0xa59c78, gill: 0x8a5a55, gillTip: 0xb86a66, spots: 0.75, spot: 0x2b2a1c },
-  leucistic: { body: 0xffffff, belly: 0xffe9ec, gill: 0xffffff, gillTip: 0xf2677f, spots: 0, spot: 0 },
-  golden: { body: 0xf6d675, belly: 0xfff3c4, gill: 0xfff0dc, gillTip: 0xee8468, spots: 0.12, spot: 0xdcae4a, eye: 0xc8506a },
-  melanoid: { body: 0x23242c, belly: 0x383a46, gill: 0x4a3a52, gillTip: 0x7a5a80, spots: 0.2, spot: 0x121218 },
-  copper: { body: 0xc07a50, belly: 0xe8b48c, gill: 0xf0c8a8, gillTip: 0xd45a44, spots: 0.5, spot: 0x7a4a2c },
+const MORPHS: Record<AxolotlColor, Morph> = {
+  wild: { body: 0x625e40, belly: 0xa59c78, gill: 0x8a5a55, gillTip: 0xb86a66, mark: 0x26261a, pale: 0x8f8a5e },
+  leucistic: { body: 0xfff4f2, belly: 0xffe9ec, gill: 0xffe4e8, gillTip: 0xf2677f, mark: 0x3e3438, pale: 0xffffff },
+  albino: { body: 0xfbf6ec, belly: 0xfff3ea, gill: 0xffe6e4, gillTip: 0xee6a7a, mark: 0xead08c, pale: 0xffffff, eye: 0xd0506a },
+  golden: { body: 0xf6d675, belly: 0xfff3c4, gill: 0xfff0dc, gillTip: 0xee8468, mark: 0xc8902e, pale: 0xfff2bc, eye: 0xc8506a },
+  melanoid: { body: 0x24252c, belly: 0x34363f, gill: 0x4a3a52, gillTip: 0x7a5a80, mark: 0x0d0d11, pale: 0x4c4c56 },
+  copper: { body: 0xc07a50, belly: 0xe8b48c, gill: 0xf0c8a8, gillTip: 0xd45a44, mark: 0x7a4a2c, pale: 0xe2ac82, eye: 0x8a2a36 },
+  gfp: { body: 0xf6f6e8, belly: 0xfcf2ea, gill: 0xffe2e2, gillTip: 0xf07a86, mark: 0x3e3c34, pale: 0xffffff, glow: 0x46ff5a },
 };
 
 /**
@@ -72,7 +80,7 @@ function trunkAt(z: number): [number, number, number] {
 }
 
 /** the whole trunk (neck → tail tip) as one smooth loft */
-function trunkLoft(skin: (vy: number, x: number, y: number, z: number, o: Color) => void) {
+function trunkLoft(skin: (vy: number, x: number, y: number, z: number, o: Color) => void, fine: boolean) {
   const K = 12;
   const t: number[] = [], h: number[] = [], w: number[] = [], y: number[] = [];
   for (let i = 0; i < K; i++) {
@@ -82,7 +90,8 @@ function trunkLoft(skin: (vy: number, x: number, y: number, z: number, o: Color)
   }
   const len = FRONT - BACK;
   const P: Profile = { len, t, h, w, y };
-  const g = bodyGeometry(P, 84, 32);
+  // fine patterns (small dots, thin lines) need closer vertices to stay round and crisp; the rest keep the lighter mesh
+  const g = fine ? bodyGeometry(P, 120, 46) : bodyGeometry(P, 84, 32);
   g.translate(0, 0, (FRONT + BACK) / 2);
   return paintLoft(g, (x, yy, z, o) => {
     const u = MathUtils.clamp((z - BACK) / len, 0, 1);
@@ -196,6 +205,142 @@ function starHand(toes: number, ro: number, ri: number, spread: number, th: numb
   return g;
 }
 
+/**
+ * Paints one of the patterns over the base color `o` at a point: vy (-1 belly .. 1 back), position x y z (model units,
+ * nose toward +z) and `head` (1 on the head). Everything is soft value noise, so edges are rounded, never square
+ * cells, and each pet's pattern differs with its seed. Features are kept wider than the trunk's vertex spacing (~0.013).
+ */
+/** patterns with small dots or thin lines: built on a finer mesh */
+const FINE = new Set<AxolotlPattern>(["speckled", "freckled", "reticulated"]);
+
+/**
+ * How near a point is to the border between irregular cells (jittered-grid Worley noise, `f` cells per unit): the gap
+ * between the nearest and second-nearest cell centers, 0 right on a border, in cell widths.
+ */
+function cellEdge(x: number, y: number, z: number, f: number, sd: number) {
+  x *= f; y *= f; z *= f;
+  const ix = Math.floor(x), iy = Math.floor(y), iz = Math.floor(z);
+  let d1 = 9, d2 = 9;
+  for (let a = -1; a <= 1; a++)
+    for (let b = -1; b <= 1; b++)
+      for (let c = -1; c <= 1; c++) {
+        const cx = ix + a, cy = iy + b, cz = iz + c;
+        const dx = cx + hash3(cx + sd, cy, cz) - x, dy = cy + hash3(cx, cy + sd, cz + 7) - y, dz = cz + hash3(cx + 3, cy, cz + sd) - z;
+        const d = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        if (d < d1) { d2 = d1; d1 = d; } else if (d < d2) d2 = d;
+      }
+  return d2 - d1;
+}
+
+/**
+ * Round dots, one in some of the cells of a jittered grid (`f` cells per unit): `density` 0..1 of the cells get one, of
+ * radius rMin..rMax cell widths. 1 inside a dot, 0 outside, with a soft rim.
+ */
+function dots(x: number, y: number, z: number, f: number, sd: number, density: number, rMin: number, rMax: number) {
+  x *= f; y *= f; z *= f;
+  const ix = Math.floor(x), iy = Math.floor(y), iz = Math.floor(z);
+  let best = 0;
+  for (let a = -1; a <= 1; a++)
+    for (let b = -1; b <= 1; b++)
+      for (let c = -1; c <= 1; c++) {
+        const cx = ix + a, cy = iy + b, cz = iz + c;
+        const h = hash3(cx + 11, cy + sd, cz - 5);
+        if (h >= density) continue;
+        const r = rMin + (rMax - rMin) * (h / density);
+        // keep the dot inside its cell's neighborhood: centers jitter by up to half a cell
+        const dx = cx + 0.25 + 0.5 * hash3(cx + sd, cy, cz) - x, dy = cy + 0.25 + 0.5 * hash3(cx, cy + sd, cz + 7) - y, dz = cz + 0.25 + 0.5 * hash3(cx + 3, cy, cz + sd) - z;
+        const d = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        best = Math.max(best, 1 - sm(d, r * 0.7, r));
+      }
+  return best;
+}
+
+type Painter = (vy: number, x: number, y: number, z: number, head: number, o: Color) => void;
+function patternPainter(pattern: AxolotlPattern, L: Morph, sd: number): Painter {
+  const n = (x: number, y: number, z: number, f: number, k: number) => valueNoise(x * f, y * f, z * f, sd + k);
+  /** pigment sits on the back and flanks, little of it on the belly */
+  const backK = (vy: number, lo = -0.55) => sm(vy, lo, 0.25);
+  const mark = new Color(L.mark), pale = new Color(L.pale);
+  switch (pattern) {
+    case "solid":
+      // one even color: only a faint, wide shading so it isn't flat plastic
+      return (vy: number, x: number, y: number, z: number, _h: number, o: Color) => o.lerp(mark, 0.1 * n(x, y, z, 6, 1) * backK(vy));
+    case "speckled":
+      // small round dots scattered all over the back and flanks
+      return (vy: number, x: number, y: number, z: number, _h: number, o: Color) => o.lerp(mark, dots(x, y, z, 24, sd, 0.7, 0.22, 0.4) * backK(vy) * 0.9);
+    case "mottled":
+      // irregular light and dark patches, both soft-edged
+      return (vy: number, x: number, y: number, z: number, _h: number, o: Color) => {
+        const v = 0.7 * n(x, y, z, 13, 4) + 0.3 * n(x, y, z, 29, 5);
+        const k = backK(vy, -0.8);
+        o.lerp(mark, sm(v, 0.55, 0.66) * k * 0.8);
+        o.lerp(pale, sm(-v, -0.42, -0.32) * k * 0.65);
+      };
+    case "freckled":
+      // small dark freckles crowded on the head and along the back, thinning down the flanks and toward the tail
+      return (vy: number, x: number, y: number, z: number, head: number, o: Color) => {
+        const dense = Math.max(head, sm(vy, 0.1, 0.8)) * (0.5 + 0.5 * sm(z, -0.6, 0.1));
+        o.lerp(mark, dots(x, y, z, 32, sd + 1, 0.25 + 0.6 * dense, 0.22, 0.33) * backK(vy, -0.3));
+      };
+    case "marbled": {
+      // soft swirls of shades blending into each other: the noise is warped by more noise, so the shapes stream and curl
+      return (vy: number, x: number, y: number, z: number, _h: number, o: Color) => {
+        const w = n(x, y, z, 7, 7) - 0.5;
+        const v = n(x + w * 0.2, y + w * 0.15, z - w * 0.25, 11, 8);
+        const k = backK(vy, -0.8);
+        o.lerp(mark, sm(v, 0.5, 0.72) * k * 0.6);
+        o.lerp(pale, sm(-v, -0.48, -0.28) * k * 0.55);
+      };
+    }
+    case "piebald": {
+      // a pale ground with a few big, clearly edged patches of the full color (darkened a touch), mostly up top
+      const ground = new Color(L.pale).lerp(new Color(0xffffff), 0.35), patch = new Color(L.body).lerp(mark, 0.55);
+      return (vy: number, x: number, y: number, z: number, _h: number, o: Color) => {
+        const v = 0.8 * n(x, y, z, 8, 9) + 0.2 * n(x, y, z, 21, 10);
+        o.copy(ground).lerp(patch, sm(v, 0.53, 0.6) * sm(vy, -0.4, 0.2));
+      };
+    }
+    case "reticulated":
+      // a net of dark lines over the back and flanks: the edges between irregular cells, each cell's middle left clear
+      return (vy: number, x: number, y: number, z: number, _h: number, o: Color) => {
+        const w = (n(x, y, z, 9, 11) - 0.5) * 0.02; // a little wobble so the lines aren't ruler-straight
+        const e = cellEdge(x + w, y, z - w, 15, sd);
+        o.lerp(mark, (1 - sm(e, 0.12, 0.3)) * backK(vy, -0.35) * 0.85);
+      };
+    case "banded":
+      // dark saddles across the back and tail, a little wavy, fading down the flanks
+      return (vy: number, x: number, y: number, z: number, _h: number, o: Color) => {
+        const wob = (n(x, y, z, 9, 13) - 0.5) * 0.06;
+        const b = Math.sin(((z + wob) / 0.17) * Math.PI * 2);
+        o.lerp(mark, sm(b, 0.15, 0.45) * sm(vy, -0.35, 0.3) * 0.85);
+      };
+  }
+}
+
+/**
+ * GFP: the skin fluoresces green. A faint green cast under white light; under blue light or moonlight the green takes
+ * over (its own light, whatever the lamp's color), and in the night glow pass (systems/fishGlow.ts) it draws as flat
+ * green. Dark bits (eyes, mouth, dark pattern marks) stay dark.
+ */
+function fluoresce(m: MeshStandardMaterial, glow: number) {
+  m.onBeforeCompile = (shader) => {
+    shader.uniforms.uGfp = { value: new Color(glow) };
+    shader.uniforms.uFxLight = fishFx.light;
+    shader.uniforms.uFxBlue = fishFx.blue;
+    shader.uniforms.uGlowPass = fishFx.glowPass;
+    shader.fragmentShader = shader.fragmentShader
+      .replace("#include <common>", "#include <common>\nuniform vec3 uGfp; uniform float uFxLight; uniform float uFxBlue; uniform float uGlowPass;")
+      .replace("#include <opaque_fragment>", `#include <opaque_fragment>
+        float gfpTop = max(max(diffuseColor.r, diffuseColor.g), diffuseColor.b);
+        float gfpLit = smoothstep(0.25, 0.6, gfpTop);
+        gl_FragColor.rgb += uGfp * gfpLit * 0.05 * (0.4 + uFxLight);
+        float gfpRound = 0.65 + 0.35 * abs(dot(normalize(normal), normalize(vViewPosition)));
+        gl_FragColor.rgb = mix(gl_FragColor.rgb, uGfp * gfpLit * gfpRound, uFxBlue * 0.85);
+        if (uGlowPass > 0.5) gl_FragColor.rgb = uGfp * gfpLit;`);
+  };
+  m.customProgramCacheKey = () => "axolotl-gfp";
+}
+
 // The pieces that move together (one pivot, one material) are merged into a single mesh: one draw call (and one
 // shadow draw) per pivot rather than one per blob, so the 41 pieces of the mouth draw as one. All parts but the tail
 // are rigid, so normal frustum culling is safe; the tail's bounds are grown to cover its swing (buildAxolotl).
@@ -206,29 +351,29 @@ const mesh = (g: BufferGeometry[], mat: MeshStandardMaterial, parent: Object3D) 
 };
 
 export function buildAxolotl(seed?: number, variant?: string): FishModel {
-  const L = LOOKS[variant ?? ""] ?? LOOKS.wild;
+  const look = parseAxolotl(variant);
+  const L = MORPHS[look.color.id];
   const sd = (seed ?? 0) % 997;
   const def = SPECIES.axolotl;
   const mat = new MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0 });
   // the leaves are thin sheets: draw both faces
   const gillMat = new MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0, side: 2 });
+  if (L.glow !== undefined) for (const m of [mat, gillMat]) fluoresce(m, L.glow);
   const root = new Group();
   const body = new Group();
   body.position.z = 0.265; // center the model on its middle (nose 0.37 → tail tip -0.9) so it turns around it
   root.add(body);
 
-  /** skin color from vy (-1 belly .. 1 back) and the world position (for the mottling) */
-  const skinAt = (vy: number, x: number, y: number, z: number, o: Color) => {
+  /** skin color from vy (-1 belly .. 1 back), the position (for the pattern) and `head` (1 on the head, where freckles crowd) */
+  const paintPattern = patternPainter(look.pattern.id, L, sd);
+  const fine = FINE.has(look.pattern.id);
+  const skinAt = (vy: number, x: number, y: number, z: number, o: Color, head = 0) => {
     o.setHex(L.body);
-    if (L.spots > 0) {
-      // soft, irregular blotches (smooth noise in two sizes), not square cells
-      const n = 0.65 * valueNoise(x * 22, y * 22, z * 22, sd) + 0.35 * valueNoise(x * 47 + 3, y * 47, z * 47, sd + 5);
-      o.lerp(_c.setHex(L.spot), sm(n, 0.5, 0.66) * sm(vy, -0.2, 0.5) * L.spots);
-    }
-    o.lerp(_c.setHex(L.belly), sm(-vy, 0.0, 0.8) * 0.8);
+    paintPattern(vy, x, y, z, head, o);
+    o.lerp(_c.setHex(L.belly), sm(-vy, 0.0, 0.8) * (look.pattern.id === "piebald" ? 0.45 : 0.8));
   };
   /** the same for blobs, whose paint gets the unit-sphere position (y is already -1..1) */
-  const skin = (x: number, y: number, z: number, o: Color) => skinAt(y, x * 0.15, y * 0.15, z * 0.15, o);
+  const skin = (x: number, y: number, z: number, o: Color) => skinAt(y, x * 0.15, y * 0.15, z * 0.15 + 0.2, o, 1);
 
   // ---- head: round and a little flattened, a touch wider than the body
   const HC: V3 = [0, -0.005, 0.215], HR: V3 = [0.17, 0.122, 0.155];
@@ -238,10 +383,10 @@ export function buildAxolotl(seed?: number, variant?: string): FishModel {
     return [HC[0] + (HR[0] * nx * out) / l, HC[1] + (HR[1] * ny * out) / l, HC[2] + (HR[2] * nz * out) / l];
   };
   // head, eyes and mouth are rigid on the body: one mesh (drawn once the mouth is added below)
-  const face: BufferGeometry[] = [blob(HC, HR, skin, [0, 0, 0], [40, 26])];
+  const face: BufferGeometry[] = [blob(HC, HR, skin, [0, 0, 0], fine ? [56, 36] : [40, 26])];
 
   // ---- body + tail: one seamless loft. Keep its rest shape so the tail can be bent each frame.
-  const trunk = mesh([trunkLoft(skinAt)], mat, body);
+  const trunk = mesh([trunkLoft((vy, x, y, z, o) => skinAt(vy, x, y, z, o, sm(z, 0.02, 0.14)), fine)], mat, body);
   const tPos = trunk.geometry.getAttribute("position") as Float32BufferAttribute;
   const tNor = trunk.geometry.getAttribute("normal") as Float32BufferAttribute;
   const restPos = Float32Array.from(tPos.array as Float32Array);
