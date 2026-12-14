@@ -1,5 +1,5 @@
 // Axolotl, proportioned after a reference model: a slightly flattened round head with small dot eyes (black; pink on
-// albinos) and a thin smiling mouth; three thin, pointed leaf gills fanned back each side (pale at the root, colored at
+// albinos) and a thin smiling mouth; three plump, round-tipped gill lobes fanned back each side (pale at the root, colored at
 // the tip); a slim body with short stubby legs (the front pair right behind the head); and a long tadpole tail, over
 // half the length, a tall narrow blade tapering to a point along the belly line.
 // Body and tail are ONE smooth loft, so there is no seam: the tail swims by bending that mesh with a wave that
@@ -122,33 +122,34 @@ function armLoft(a: V3, b: V3, r0: number, wristW: number, wristH: number, c0: n
   return out;
 }
 
-/** a thin, pointed leaf along +z (length len, widest `w` a third of the way out, thickness `th`), pale root → colored tip */
-function leafGeometry(len: number, w: number, th: number, c0: number, c1: number) {
-  const N = 14, M = 8; // along × across
-  const shape = (u: number) => Math.pow(u, 0.55) * Math.pow(1 - u, 0.85);
-  let peak = 0;
-  for (let i = 0; i <= 40; i++) peak = Math.max(peak, shape(i / 40));
+/**
+ * One gill lobe along +z: a plump, soft finger (length len, half-width w across its flat side, half-thickness th),
+ * rounded at both ends so it is one closed surface, a little wider toward its blunt tip and curving gently along its
+ * flat side. Pale at the root, deepening to `c1` at the tip, with a darker rim along both edges.
+ */
+function gillLobe(len: number, w: number, th: number, c0: number, c1: number) {
+  const N = 20, M = 18; // along × around
+  const rim = new Color(c1).multiplyScalar(0.82);
   const pos: number[] = [], col: number[] = [], idx: number[] = [];
-  for (const side of [1, -1]) {
-    const base = pos.length / 3;
-    for (let i = 0; i <= N; i++) {
-      const u = i / N;
-      const half = (w * shape(u)) / peak;
-      _c.setHex(c0).lerp(new Color(c1), sm(u, 0.3, 0.95));
-      for (let j = 0; j <= M; j++) {
-        const v = (j / M) * 2 - 1;
-        const bulge = th * (1 - v * v) * (half / w); // thickest down the middle, sharp at the edges
-        pos.push(side * bulge, v * half, u * len);
-        col.push(_c.r, _c.g, _c.b);
-      }
+  for (let i = 0; i <= N; i++) {
+    const u = i / N;
+    const round = Math.pow(Math.sin(Math.PI * u), 0.4); // blunt, domed ends
+    const hw = w * (0.78 + 0.32 * u) * round, ht = th * (0.9 + 0.1 * u) * round;
+    const bend = 0.12 * len * u * u; // the tip curls a little toward +y
+    const base = new Color(c0).lerp(new Color(c1), sm(u, 0.2, 0.95));
+    for (let j = 0; j <= M; j++) {
+      const a = (j / M) * Math.PI * 2;
+      const cy = Math.cos(a), cx = Math.sin(a);
+      pos.push(cx * ht, cy * hw + bend, u * len);
+      _c.copy(base).lerp(rim, sm(Math.abs(cy), 0.72, 0.97) * 0.55 * sm(u, 0.15, 0.4));
+      col.push(_c.r, _c.g, _c.b);
     }
-    for (let i = 0; i < N; i++)
-      for (let j = 0; j < M; j++) {
-        const a = base + i * (M + 1) + j, b = a + M + 1;
-        if (side > 0) idx.push(a, b, a + 1, a + 1, b, b + 1);
-        else idx.push(a, a + 1, b, a + 1, b + 1, b);
-      }
   }
+  for (let i = 0; i < N; i++)
+    for (let j = 0; j < M; j++) {
+      const a = i * (M + 1) + j, b = a + M + 1;
+      idx.push(a, b, a + 1, a + 1, b, b + 1);
+    }
   const g = new BufferGeometry();
   g.setAttribute("position", new Float32BufferAttribute(pos, 3));
   g.setAttribute("color", new Float32BufferAttribute(col, 3));
@@ -356,7 +357,7 @@ export function buildAxolotl(seed?: number, variant?: string): FishModel {
   const sd = (seed ?? 0) % 997;
   const def = SPECIES.axolotl;
   const mat = new MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0 });
-  // the leaves are thin sheets: draw both faces
+  // the gill lobes are closed, but drawn both sides so a squashed tip never shows a hole
   const gillMat = new MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0, side: 2 });
   if (L.glow !== undefined) for (const m of [mat, gillMat]) fluoresce(m, L.glow);
   const root = new Group();
@@ -432,7 +433,7 @@ export function buildAxolotl(seed?: number, variant?: string): FishModel {
   }
   mesh([...face, ...mouth], mat, body);
 
-  // ---- gills: three thin pointed leaves per side, rooted just inside the head, fanned up / out / down-out and back
+  // ---- gills: three plump, round-tipped lobes per side, rooted just inside the head, fanned up / out / down-out and back
   const gills: { sw: Group; s: 1 | -1; k: number }[] = [];
   /** direction (out, up, back), roll (flat side faces the fan) and length per leaf: top, middle, bottom */
   const FAN: { d: V3; roll: number; len: number }[] = [
@@ -449,7 +450,7 @@ export function buildAxolotl(seed?: number, variant?: string): FishModel {
       g.rotation.set(-Math.asin(dy / Math.hypot(dx, dy, dz)), Math.atan2(s * dx, dz), s * roll);
       const sw = new Group();
       g.add(sw);
-      const leaf = new Mesh(leafGeometry(len, 0.032, 0.006, L.gill, L.gillTip), gillMat);
+      const leaf = new Mesh(gillLobe(len * 0.88, 0.028, 0.016, L.gill, L.gillTip), gillMat);
       sw.add(leaf);
       body.add(g);
       gills.push({ sw, s, k });
