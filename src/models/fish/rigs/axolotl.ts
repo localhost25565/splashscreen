@@ -125,23 +125,31 @@ function armLoft(a: V3, b: V3, r0: number, wristW: number, wristH: number, c0: n
 /**
  * One gill lobe along +z: a plump, soft finger (length len, half-width w across its flat side, half-thickness th),
  * rounded at both ends so it is one closed surface, a little wider toward its blunt tip and curving gently along its
- * flat side. Pale at the root, deepening to `c1` at the tip, with a darker rim along both edges.
+ * flat side. Painted like the reference: a pale streak down the middle of each face, `c1` pink filling out toward the
+ * edges and tip, and a clear darker outline along both edges and round the tip.
  */
 function gillLobe(len: number, w: number, th: number, c0: number, c1: number) {
-  const N = 20, M = 18; // along × around
-  const rim = new Color(c1).multiplyScalar(0.82);
+  const N = 26, M = 28; // along × around: enough for a crisp outline band
+  const pale = new Color(c0).lerp(new Color(0xffffff), 0.35);
+  const pink = new Color(c1);
+  const rim = new Color(c1).multiplyScalar(0.72);
   const pos: number[] = [], col: number[] = [], idx: number[] = [];
   for (let i = 0; i <= N; i++) {
     const u = i / N;
     const round = Math.pow(Math.sin(Math.PI * u), 0.4); // blunt, domed ends
     const hw = w * (0.78 + 0.32 * u) * round, ht = th * (0.9 + 0.1 * u) * round;
     const bend = 0.12 * len * u * u; // the tip curls a little toward +y
-    const base = new Color(c0).lerp(new Color(c1), sm(u, 0.2, 0.95));
     for (let j = 0; j <= M; j++) {
       const a = (j / M) * Math.PI * 2;
       const cy = Math.cos(a), cx = Math.sin(a);
       pos.push(cx * ht, cy * hw + bend, u * len);
-      _c.copy(base).lerp(rim, sm(Math.abs(cy), 0.72, 0.97) * 0.55 * sm(u, 0.15, 0.4));
+      const edge = Math.abs(cy); // 0 mid-face .. 1 on the edge
+      // pink spreads in from the edges, and covers more of the lobe toward the tip
+      const fill = sm(edge + u * 0.55, 0.35, 0.8);
+      _c.copy(pale).lerp(pink, fill * sm(u, 0.04, 0.22));
+      // the outline: both edges, and the whole rounded tip
+      const outline = Math.max(sm(edge, 0.86, 0.97), sm(u, 0.9, 0.98));
+      _c.lerp(rim, outline * 0.85 * sm(u, 0.12, 0.3));
       col.push(_c.r, _c.g, _c.b);
     }
   }
@@ -450,7 +458,7 @@ export function buildAxolotl(seed?: number, variant?: string): FishModel {
       g.rotation.set(-Math.asin(dy / Math.hypot(dx, dy, dz)), Math.atan2(s * dx, dz), s * roll);
       const sw = new Group();
       g.add(sw);
-      const leaf = new Mesh(gillLobe(len * 0.88, 0.028, 0.016, L.gill, L.gillTip), gillMat);
+      const leaf = new Mesh(gillLobe(len * 0.88, 0.031, 0.013, L.gill, L.gillTip), gillMat);
       sw.add(leaf);
       body.add(g);
       gills.push({ sw, s, k });
