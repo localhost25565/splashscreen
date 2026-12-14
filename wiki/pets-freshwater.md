@@ -16,7 +16,7 @@
 | Axolotl | *Ambystoma mexicanum* | $35 | 14–21 °C | 1.4 |
 | Silver Dollar | *Metynnis argenteus* | $9 | 22–28 °C | 1.2 |
 | African Dwarf Frog | *Hymenochirus boettgeri* | $8 | 22–28 °C | 0.4 |
-| Musk Turtle | *Sternotherus species* | $18 | 20–28 °C | 1.1 |
+| Common Musk Turtle | *Sternotherus odoratus* | $18 | 20–28 °C | 1.1 |
 | Freshwater Angelfish | *Pterophyllum scalare* | $18 (+) | 24–29 °C | 1.3 |
 | Silver Arowana | *Osteoglossum bicirrhosum* | $35 (+) | 24–30 °C | 2.4 |
 | Black Arowana | *Osteoglossum ferreirai* | $50 (+) | 24–30 °C | 2.2 |

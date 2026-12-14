@@ -1,5 +1,6 @@
-// Musk turtles (Sternotherus species): small, almost wholly aquatic turtles. They walk the bottom rather than swim,
-// rarely leave the water, and go months without hauling out. Swims like a fish as far as the game is concerned.
+// Common musk turtle (Sternotherus odoratus), the stinkpot: a small, almost wholly aquatic turtle. It walks the
+// bottom rather than swimming, rarely leaves the water, and goes months without hauling out. Swims like a fish as far
+// as the game is concerned.
 import type { SpeciesDef } from "#config/species/types";
 
 export const muskTurtle: SpeciesDef = {
@@ -7,8 +8,8 @@ export const muskTurtle: SpeciesDef = {
   minTank: "medium",
   kind: "fish",
   curiosity: 0.7,
-  scientific: "Sternotherus species",
-  name: "Musk Turtle",
+  scientific: "Sternotherus odoratus",
+  name: "Common Musk Turtle",
   price: 1800,
   blurb: "A small, bottom-walking turtle that almost never leaves the water. Give it a Basking Platform to haul out on.",
   speed: 0.4,
