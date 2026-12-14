@@ -151,6 +151,7 @@ export class Fish extends Pet {
       speed *= this.paceMul;
     }
 
+    this.boxTarget(w); // the Breeder Box: in it, stay in; out of it, steer round it
     speed *= this.stroke(dt);
     // an attack or an escape is a sprint: top speed all the way, no easing in on arrival
     if (this.rush) {
@@ -413,6 +414,7 @@ export class Fish extends Pet {
   /** Eggs nearby are a snack: swim over and pick at them (they're hard to find among dense plants). */
   private eggRaid(w: PetWorld, dt: number): boolean {
     this.raidCool -= dt;
+    if (this.boxed) return false;
     if (this.raidT > 0) {
       this.raidT -= dt;
       if (!w.nearestEggs(this.pos, _tmp, 1.2, this.id)) {
@@ -470,6 +472,7 @@ export class Fish extends Pet {
 
   /** Start chasing `t`: a hostile chase ends in a nip, a playful one is just tag. */
   protected startChase(t: Pet, hostile: boolean, hp = 7, mood = 12) {
+    if (t.boxed !== this.boxed) return; // the Breeder Box's walls are between them
     this.chaseTarget = t;
     this.biteHp = hp;
     this.biteMood = mood;
@@ -510,7 +513,8 @@ export class Fish extends Pet {
   private chase(w: PetWorld, dt: number): boolean {
     if (this.chaseT <= 0) return false;
     const t = this.chaseTarget;
-    if (!t || t.dead || !w.fish.includes(t)) {
+    // (the Breeder Box's walls end it: one of them is inside and the other isn't)
+    if (!t || t.dead || !w.fish.includes(t) || t.boxed !== this.boxed) {
       this.chaseT = 0;
       return false;
     }

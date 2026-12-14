@@ -19,6 +19,8 @@ export interface FishSave {
   brood?: { t: number; sire: string };
   /** seconds a livebearer mother still rests after a brood before she can carry another */
   rest?: number;
+  /** in the tank's Breeder Box, safe from its tank mates */
+  box?: boolean;
   /** hatched in the player's tank rather than bought: rehoming it pays a much smaller gift */
   bred?: boolean;
   name: string;
@@ -404,6 +406,7 @@ export function cleanFish(f: unknown): FishSave | null {
   if (typeof f.rest === "number" && f.rest > 0) out.rest = num(f.rest, 0, 0, 600);
   if (isObj(f.brood) && typeof f.brood.sire === "string") out.brood = { t: num(f.brood.t, 0, 0, 1), sire: normalizeVariant(species, f.brood.sire) };
   if (f.bred === true) out.bred = true;
+  if (f.box === true) out.box = true;
   if (f.sick === true) out.sick = true;
   if (f.dead === true) out.dead = true;
   if (typeof f.critical === "number" && f.critical > 0 && out.health <= 0) out.critical = num(f.critical, 0, 0, 240);

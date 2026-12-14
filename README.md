@@ -56,7 +56,8 @@ generated in code like everything else.
 
 Pets breed the way they do in life: guppies bear live fry, seahorse fathers carry the young in a pouch, tetras and barbs
 scatter eggs that tank mates eat unless plants hide them, angelfish and clownfish guard their clutch, mystery snails lay
-above the water and dwarf frogs start out as tadpoles. Pets that can't breed in a home tank say why in the Collection
+above the water and dwarf frogs start out as tadpoles. Baby Brine Shrimp makes the young grow faster, and a Breeder
+Box keeps a pregnant fish and her fry safe from tank mates. Pets that can't breed in a home tank say why in the Collection
 (see [Breeding](wiki/pets.md#breeding)).
 
 ## Shrimp & snails

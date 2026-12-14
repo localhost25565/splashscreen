@@ -75,6 +75,10 @@ export interface PanelHost {
   buyMedicine(): void;
   swimAs(id: number): void;
   rehome(id: number): void;
+  /** the Breeder Box for this pet: "in" it, "out" of it (and it could go in), or null (no box, or it can't use one) */
+  breederState(id: number): "in" | "out" | null;
+  /** move a pet into the Breeder Box or let it out; an error message, or null */
+  toggleBreeder(id: number): string | null;
   /** move a pet into another of the player's tanks; returns an error message, or null */
   moveToTank(id: number, tank: number): string | null;
   /** go to another tank (saves, swaps and reloads behind the bubble screen) */
@@ -2076,8 +2080,14 @@ export class Panels {
     // ---- the rarely used actions
     const more = document.createElement("div");
     more.className = "pet-more-actions";
-    more.innerHTML = `${s.tanks.length > 1 ? `<button class="btn ghost move">${iconText("move", "Move tank")}</button>` : ""}<button class="btn danger give">${iconText("wave", "Give to a friend")}</button>`;
+    const box = this.host.breederState(f.id);
+    more.innerHTML = `${box ? `<button class="btn ghost breeder">${iconText("heart", box === "in" ? "Let out of breeder box" : "Into breeder box")}</button>` : ""}${s.tanks.length > 1 ? `<button class="btn ghost move">${iconText("move", "Move tank")}</button>` : ""}<button class="btn danger give">${iconText("wave", "Give to a friend")}</button>`;
     body.appendChild(more);
+    more.querySelector(".breeder")?.addEventListener("click", () => {
+      const err = this.host.toggleBreeder(f.id);
+      if (err) return this.host.toast(err);
+      this.showPet(null);
+    });
     more.querySelector(".move")?.addEventListener("click", () => {
       const options = s.tanks.map((t, i) => {
         const pets = t.fish.filter((x) => !x.dead).length;

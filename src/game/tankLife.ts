@@ -84,6 +84,7 @@ export class TankLife {
       time: 0,
       obstacles: items.obstacles,
       floorAt: (x, z) => items.surfaceAt(x, z),
+      breederBox: (out) => items.breederBox(out),
       nearestFood: (p, out, diet, young) => food.nearest(p, out, 7, false, diet, young),
       schoolCenter(species, out) {
         const s = schoolSum.get(species)!;
@@ -188,6 +189,7 @@ export class TankLife {
     this.separatePets();
     if (live) this.cleanStations(dt);
     if (live) this.carryBroods(dt);
+    if (live) this.tendBreederBox(dt);
     if (live) this.layEggs(dt);
     this.tendEggs(dt, live);
     if (live) this.breedTimer -= dt;
@@ -470,10 +472,11 @@ export class TankLife {
   // leave a clutch (systems/eggs.ts) that tank mates pick at unless plants hide it or a parent guards it.
 
   /** A newborn at `at` (its mother, or its clutch): a baby of `variant`, `grow` of full size. */
-  private newborn(species: SpeciesId, at: Vector3, variant: string, grow: number) {
+  private newborn(species: SpeciesId, at: Vector3, variant: string, grow: number, boxed = false) {
     const { state, fish } = this.tank;
     const crawls = SPECIES[species].kind !== "fish";
     const s: FishSave = {
+      ...(boxed ? { box: true } : {}),
       id: state.nextId++,
       species,
       variant,
@@ -551,7 +554,7 @@ export class TankLife {
   /** A pair (or, for some, any two, or one alone) ready to breed: the right pets, healthy and grown, in a tank fit for babies. */
   private pickPair(id: SpeciesId, mine: Pet[]): { mom: Pet; dad: Pet } | null {
     const b = SPECIES[id].breeds!;
-    const ready = (f: Pet) => f.grow >= 1 && !f.sick && f.health >= 60 && !f.brood && f.broodRest <= 0 && f.spawnT <= 0 && f !== this.host.rig.fish;
+    const ready = (f: Pet) => !f.boxed && f.grow >= 1 && !f.sick && f.health >= 60 && !f.brood && f.broodRest <= 0 && f.spawnT <= 0 && f !== this.host.rig.fish;
     const pick = <T,>(xs: T[]) => xs[Math.floor(Math.random() * xs.length)];
     const pair = b.pair ?? "pair";
     const ok = mine.filter(ready);
@@ -632,20 +635,71 @@ export class TankLife {
     const [lo, hi] = b.brood ?? [2, 4];
     const n = lo + Math.floor(Math.random() * (hi - lo + 1));
     // (newborn shrimp and crayfish drop straight to the gravel: the tank's hunters find them in their own time)
-    const hungry = b.style !== "berried" && fish.some((o) => o !== parent && !o.dead && o.swims && o.grow >= 1 && o.def.id !== "seahorse");
+    // (born in the Breeder Box, every one is safe)
+    const hungry = b.style !== "berried" && !parent.boxed && fish.some((o) => o !== parent && !o.dead && o.swims && o.grow >= 1 && o.def.id !== "seahorse");
     const lives = hungry ? MathUtils.clamp(0.4 + this.cover(), 0.4, 0.95) : 1;
     let born = 0, eaten = 0;
     const [mom, dad] = parent.sex === "m" ? [other, parent.variant] : [parent.variant, other];
     for (let i = 0; i < n; i++) {
       if (!this.roomFor(parent.def.id)) break;
       if (Math.random() >= lives) { eaten++; continue; }
-      this.newborn(parent.def.id, parent.pos, crossLooks(parent.def.id, mom, dad), this.bornSize(parent.def.id));
+      this.newborn(parent.def.id, parent.pos, crossLooks(parent.def.id, mom, dad), this.bornSize(parent.def.id), parent.boxed && parent.swims);
       born++;
     }
-    if (b.style === "berried") this.announceYoung(parent.def.id, `${parent.name}'s eggs`, born, eaten, "hatched");
+    if (parent.boxed && born) {
+      // one message, not two: the box's own note replaces the usual birth announcement
+      this.hinted.add(parent.def.id);
+      this.host.hud.toast(`🛟 ${parent.name}'s ${born === 1 ? "baby was" : `${born} babies were`} born in the Breeder Box, all safe. Let ${parent.sex === "m" ? "him" : "her"} out now (from the pet card): parents eat their own fry.`, "heart");
+      sound.welcome();
+    } else if (b.style === "berried") this.announceYoung(parent.def.id, `${parent.name}'s eggs`, born, eaten, "hatched");
     else this.announceYoung(parent.def.id, parent.name, born, eaten, parent.sex === "m" ? "gave birth (seahorse fathers do)" : "gave birth");
     this.host.save();
   }
+
+  /** seconds until the next look at the Breeder Box (a parent left in with fry may eat one) */
+  private boxTimer = 20;
+
+  /**
+   * The Breeder Box: grown fry let themselves out (the slots open at the bottom, as the real boxes have a release), and
+   * now and then a grown fish left in with fry of its own kind eats one, as parents do.
+   */
+  private tendBreederBox(dt: number) {
+    const { fish } = this.tank;
+    const out: string[] = [];
+    for (const f of fish) {
+      if (!f.boxed || f.dead) continue;
+      if (f.young) this.boxYoung.add(f.id);
+      else if (this.boxYoung.delete(f.id)) {
+        f.boxed = false;
+        f.pos.y -= 0.6;
+        out.push(f.name);
+      }
+    }
+    // (forget fry that were eaten, sold or taken out of the box by hand)
+    if (this.boxYoung.size) for (const id of this.boxYoung) if (!fish.some((f) => f.id === id && f.boxed)) this.boxYoung.delete(id);
+    if (out.length) {
+      // a brood grows up together: one message for all of them
+      const who = out.length === 1 ? `${out[0]} is` : out.length === 2 ? `${out[0]} and ${out[1]} are` : `${out.length} young fish are`;
+      this.host.hud.toast(`🛟 ${who} grown and swam out of the Breeder Box.`);
+      this.host.save();
+    }
+    this.boxTimer -= dt;
+    if (this.boxTimer > 0) return;
+    this.boxTimer = 25 + Math.random() * 15;
+    for (const f of fish) {
+      if (!f.boxed || f.young || f.dead || f.def.kind !== "fish" || Math.random() > 0.35) continue;
+      const fry = fish.find((o) => o.boxed && o.young && o.def.id === f.def.id && !o.dead && o !== this.host.rig.fish);
+      if (!fry) continue;
+      fish.splice(fish.indexOf(fry), 1);
+      this.tank.bubbles.emit(fry.pos.x, fry.pos.y, fry.pos.z, 0.03, 0.12, 0.5);
+      fry.dispose();
+      this.host.hud.toast(`${f.name} ate one of the fry in the Breeder Box! Let the grown fish out once the young are born.`, "worried");
+      this.host.save();
+      return;
+    }
+  }
+  /** young pets seen in the Breeder Box (they leave it when grown) */
+  private readonly boxYoung = new Set<number>();
 
   /** the toast for young born or hatched: how many, and what ate the rest */
   private announceYoung(id: SpeciesId, who: string, born: number, eaten: number, verb: string) {
@@ -950,6 +1004,7 @@ export class TankLife {
       const prey = fish.filter((v) => {
         if (v === hunter || v.dead || (v.def.predator && v.def.kind === "shrimp")) return false; // (crabs and crayfish stay out of each other's way)
         if (v === rig.fish) return false; // the pet you're swimming as is safe (as from dying and climbing out)
+        if (v.boxed !== hunter.boxed) return false; // the Breeder Box's walls are between them
         const d = v.def;
         if (d.kind === "snail") return !!pr.snails && v.remains === "shell"; // (nothing eats a sea star)
         if (d.kind === "shrimp") return pr.shrimp === "any" || (pr.shrimp === "small" && (v.grow < 1 || d.size <= 0.3)) || (pr.shrimp === "baby" && v.grow < 1);

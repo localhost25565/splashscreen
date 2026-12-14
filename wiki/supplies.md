@@ -46,6 +46,7 @@ sizes say Upgrade from the start, since they grow the tank you already have. The
 | | Pirate Ship | $15 | Chibi toy-style pirate ship: sheep-head figurehead with spiral horns, a pale-green sail with a skull and crossbones, striped back sail, crow's nests, anchor |
 | | Pineapple House | $11 | A quilted pineapple hut: leafy crown, arched doorway and porthole windows with navy studded frames, a blue pipe. It is hollow: small pets swim in through the doorway, and rest inside at night |
 | | Black Seiryu Stone | $6 | A craggy cluster of charcoal stones with thin white calcite veins |
+| | Breeder Box | $6 | A clear slatted box that hangs inside the tank on the **left or right end glass**, just under the rim (it slides along the glass like the Basking Platform). Water flows through, but nothing gets in or out: move a pregnant fish (or fry) in from its pet card, and young born inside are safe from tank mates. It holds 3 grown fish and any number of fry; grown fry let themselves out. A parent left in with its fry eats one now and then, so take it out after the birth. **Needs a Small Tank or bigger**. See [Breeding](pets.md#breeding) |
 | Gear | Air Bubbler | $8 | Big O₂ boost, fish play in its bubbles. Its air line runs up to the rim (in the Bowl, out through the opening, so the stone stays under it) |
 | | Heater | $10 | Warms water toward your target |
 | | Chiller | $12 | Cools water toward your target |
@@ -65,6 +66,7 @@ sizes say Upgrade from the start, since they grow the tank you already have. The
 | | Filter Lv 3 | $20 | Best filter (needs Lv 2) |
 | Food & Care | Flakes ×25 | $1.50 | Floats, then drifts down slowly |
 | | Pellets ×10 | $2.50 | Sinks fast, extra filling and happy |
+| | Baby Brine Shrimp ×10 | $3 | Fine pink specks that drift down slowly. Only young pets (fry, shrimplets, tadpoles) eat them, and a young pet that has eaten them grows **twice as fast** for up to 90 seconds. Grown pets ignore them, and specks nobody eats rot after about 12 seconds and dirty the water faster than flakes. Its chip on the Feed bar appears once you own some |
 | | Water Conditioner ×3 | $3 | Use in Tank → Water: +20% cleanliness at once and dirt builds up at about a third of the speed for 3 minutes |
 | | Fish Medicine ×2 | $4 | Cures a sick fish |
 

@@ -1,6 +1,6 @@
 import type { FoodType } from "#config";
 // What a pet can see and do in the tank (implemented by game/tankLife.ts), and decor collision shapes.
-import type { Vector3 } from "three";
+import type { Box3, Vector3 } from "three";
 import { TANK, type SpeciesId } from "#config";
 import type { Pet } from "./pet";
 
@@ -110,6 +110,8 @@ export interface PetWorld {
   graze(p: Vector3, r: number): boolean;
   /** nearest clutch of eggs worth eating (not the pet's own: `parent` is its id): writes a spot just off them */
   nearestEggs(p: Vector3, out: Vector3, maxD: number, parent: number): boolean;
+  /** the inside of the tank's Breeder Box (world space), or false when there is none */
+  breederBox(out: Box3): boolean;
   /** a pet snaps at eggs close to it: true if it found one (hard among dense plants) and ate it */
   eatEgg(f: Pet): boolean;
 }

@@ -1,11 +1,12 @@
 // Plant / decor / gear model registry. Each model lives in its own file:
 //   plants/  vallisneria · javaFern · swordPlant · javaMoss · anubias · luckyBamboo · duckweed
-//   decor/   pebbleRocks · stoneArch · castle · driftwood · treasureChest · shipwreck · clayPot · sunkenStatue · baskingPlatform · pirateShip · pineappleHouse · blackSeiryu
+//   decor/   pebbleRocks · stoneArch · castle · driftwood · treasureChest · shipwreck · clayPot · sunkenStatue · baskingPlatform · breederBox · pirateShip · pineappleHouse · blackSeiryu
 //   reef/    liveRock · anemone · mushroomCoral · staghornCoral (salt water only)
 //   gear/    bubbler · heater · chiller · filter · light · feeder · fishbowl (the Extra Tank picture) · skimmer · ato · saltMeter
 // Every model is deterministic (same shape every time): smooth-shaded vertex colors, no textures.
 import { BufferAttribute, type BufferGeometry } from "three";
 import { baskingPlatform } from "./decor/baskingPlatform";
+import { breederBox } from "./decor/breederBox";
 import { blackSeiryu } from "./decor/blackSeiryu";
 import { castle } from "./decor/castle";
 import { clayPot } from "./decor/clayPot";
@@ -66,6 +67,7 @@ export const DECOR_MODELS: Record<string, Builder> = {
   pot: clayPot,
   statue: sunkenStatue,
   basking: baskingPlatform,
+  breeder: breederBox,
   pirate: pirateShip,
   pineapple: pineappleHouse,
   seiryu: blackSeiryu,

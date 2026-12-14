@@ -121,5 +121,12 @@ and a parent rests afterwards. Config: `breeds` (or `noBreed`) on each species, 
   water from above it, at 20 to 35% size, and grow up over 5 to 15 minutes.
 - **Young:** fish fry are see-through and colorless at first; dwarf frogs start as **tadpoles** (a round body and a
   rippling tail fin, built for the model only as a `~tadpole` look) and turn into frogs at 70% grown.
+- **Fry food:** Baby Brine Shrimp (Food & Care) is eaten only by young pets; each bite adds 20 seconds (up to 90) of
+  growing at double speed (`Pet.fedFry`). Grown pets don't go for it.
+- **Breeder Box:** a decor item (`models/decor/breederBox.ts`) that hangs on an end glass. A swimming fish small enough
+  (any fry, or a small grown fish) goes in or out from its pet card (`boxed`, saved as `box`). Pets inside
+  stay inside and pets outside can't get in (`Pet.keepToBox`); hunters, egg raiders and chases ignore anything on the
+  other side of its walls. Young born to a boxed parent are born boxed and none are eaten at birth; grown fry swim out
+  on their own, and a grown fish left in with fry of its kind eats one now and then (`TankLife.tendBreederBox`).
 - **Time away:** eggs keep developing, pregnancies carry on and young keep growing; anything that came due happens as
   soon as the tank runs again.

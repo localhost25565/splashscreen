@@ -4,7 +4,7 @@
 // Kinds of pet extend this: Fish (free swimmers, fish.ts) and Critter (crawlers on gravel and glass, critter.ts),
 // and species with their own habits extend those (species/). Always make pets with createPet() (index.ts), never
 // with `new`: it picks the right class and places the pet once every subclass field exists.
-import { Color, Group, MathUtils, Matrix4, Object3D, Quaternion, Vector3 } from "three";
+import { Box3, Color, Group, MathUtils, Matrix4, Object3D, Quaternion, Vector3 } from "three";
 import { SPECIES, TANK, type Sex, type SpeciesDef, fryShade, lookAtAge, normalizeVariant, keepInTank, pastGlass, sexOf } from "#config";
 import { buildFish, releaseFish, type FishModel, type FishUniforms } from "#models/fish";
 import type { FishSave } from "#save";
@@ -21,6 +21,7 @@ export type Remains = "corpse" | "shell" | "dissolve";
 // scratch objects (shared, never allocated in the loop)
 const _past = { x: 0, z: 0 };
 const _tmp = new Vector3();
+const _box = new Box3();
 const _m = new Matrix4();
 const _q = new Quaternion();
 const _up = new Vector3(0, 1, 0);
@@ -39,6 +40,8 @@ export abstract class Pet {
   get young() {
     return this.grow < 1;
   }
+  /** in the tank's Breeder Box: kept inside it, and nothing outside can get at it (saved as `box`) */
+  boxed = false;
   /** pattern seed: makes each koi betta one of a kind */
   readonly seed: number;
   /** babies are small: 0.2 .. 1 of full size (guppy fry start smallest, baby shrimp & snails at 0.4) */
@@ -123,6 +126,7 @@ export abstract class Pet {
     this.sex = sexOf(s.species, this.variant, s.seed ?? s.id);
     this.brood = s.brood && !s.dead ? { ...s.brood } : null;
     this.broodRest = s.rest ?? 0;
+    this.boxed = !!s.box;
     this.sick = !!s.sick && !s.dead;
     this.critical = s.health <= 0 && !s.dead ? Math.max(0, s.critical ?? 0) : 0;
     this.model = buildFish(s.species, this.lookNow, this.seed);
@@ -297,6 +301,7 @@ export abstract class Pet {
       seed: this.seed,
       ...(this.grow < 1 ? { grow: +this.grow.toFixed(2) } : {}),
       ...(this.bred ? { bred: true } : {}),
+      ...(this.boxed ? { box: true } : {}),
       ...(this.broodRest > 0 && !this.dead ? { rest: Math.round(this.broodRest) } : {}),
       ...(this.brood && !this.dead ? { brood: { t: +this.brood.t.toFixed(3), sire: this.brood.sire } } : {}),
       name: this.name,
@@ -461,6 +466,7 @@ export abstract class Pet {
     const m = this.wallMargin;
     const p = this.pos;
     keepInTank(p, p.y, m);
+    this.keepToBox(w);
     // keep fins out of the gravel and below the water surface (tilting raises the nose/tail)
     _tmp.set(0, 0, 1).applyQuaternion(this.model.root.quaternion);
     // banking rolls the fins sideways-up, and the fin ripple lifts tips a little
@@ -468,6 +474,47 @@ export abstract class Pet {
     const floor = (w ? w.floorAt(p.x, p.z) : TANK.sand) + Math.max(0.2, this.model.down * 0.85 + tilt * 0.5, tilt * 0.9);
     const top = TANK.h + this.surfaceReach - Math.max(0.15, this.model.up * 1.05 + tilt * 0.7 + 0.05, tilt + 0.05);
     p.y = MathUtils.clamp(p.y, Math.min(floor, top), top);
+  }
+
+  /**
+   * The Breeder Box: a pet inside stays inside (its body clear of the slats), and one outside can't swim into it. With
+   * no box in the tank any more, a pet that was in it is free.
+   */
+  protected keepToBox(w?: PetWorld) {
+    if (!w || !this.swims) return;
+    if (!w.breederBox(_box)) {
+      this.boxed = false;
+      return;
+    }
+    const p = this.pos, r = Math.min(this.model.radius * 0.6, 0.25);
+    if (this.boxed) {
+      p.x = MathUtils.clamp(p.x, _box.min.x + r, _box.max.x - r);
+      p.z = MathUtils.clamp(p.z, _box.min.z + r, _box.max.z - r);
+      p.y = MathUtils.clamp(p.y, _box.min.y + this.model.down * 0.8, _box.max.y - this.model.up * 0.6);
+      return;
+    }
+    _box.expandByScalar(r + 0.08);
+    if (!_box.containsPoint(p)) return;
+    // pushed out the nearest way: a side, or underneath (never up through the top)
+    const out = [p.x - _box.min.x, _box.max.x - p.x, p.z - _box.min.z, _box.max.z - p.z, p.y - _box.min.y];
+    const k = out.indexOf(Math.min(...out));
+    if (k === 0) p.x = _box.min.x;
+    else if (k === 1) p.x = _box.max.x;
+    else if (k === 2) p.z = _box.min.z;
+    else if (k === 3) p.z = _box.max.z;
+    else p.y = _box.min.y;
+  }
+
+  /** keep a swim target inside the box (boxed) or out of it (everyone else) */
+  protected boxTarget(w: PetWorld) {
+    if (!this.swims || !w.breederBox(_box)) return;
+    const t = this.target;
+    if (this.boxed) {
+      _box.expandByScalar(-0.12);
+      t.x = MathUtils.clamp(t.x, _box.min.x, _box.max.x);
+      t.y = MathUtils.clamp(t.y, _box.min.y, _box.max.y);
+      t.z = MathUtils.clamp(t.z, _box.min.z, _box.max.z);
+    } else if (_box.expandByScalar(0.2).containsPoint(t)) t.y = _box.min.y - 0.1;
   }
 
   // ------------------------------------------------------------ mood (shown by the body, no UI)
