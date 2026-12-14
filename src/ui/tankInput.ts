@@ -199,7 +199,7 @@ export class TankInput {
     const now = performance.now();
     if (!dragging && now - this.lastDrop < 130) return; // double-tap / mash guard: don't waste a pinch
     if (state.food[foodType] <= 0) {
-      hud.toast(foodType === "flake" ? "Out of flakes! Buy more in Supplies → Food & Care" : "Out of pellets! Buy more in Supplies → Food & Care", "shop");
+      hud.toast(`Out of ${foodType === "flake" ? "flakes" : foodType === "pellet" ? "pellets" : "fry food"}! Buy more in Supplies → Food & Care`, "shop");
       return;
     }
     ray.setFromCamera(this.toNdc(x, y), this.host.stage.camera);

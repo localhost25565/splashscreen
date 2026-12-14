@@ -1,3 +1,4 @@
+import type { FoodType } from "#config";
 // What a pet can see and do in the tank (implemented by game/tankLife.ts), and decor collision shapes.
 import type { Vector3 } from "three";
 import { TANK, type SpeciesId } from "#config";
@@ -70,7 +71,8 @@ export interface PetWorld {
   obstacles: Obstacle[];
   floorAt(x: number, z: number): number;
   /** nearest food position within range, or null */
-  nearestFood(p: Vector3, out: Vector3, diet?: "flake" | "pellet"): boolean;
+  /** nearest food this pet eats (`young`: baby brine shrimp too, first) */
+  nearestFood(p: Vector3, out: Vector3, diet?: FoodType, young?: boolean): boolean;
   schoolCenter(species: SpeciesId, out: Vector3): number;
   /** after dark fish rest by plants */
   night: boolean;

@@ -356,7 +356,7 @@ export abstract class Critter extends Pet {
           this.task = "food";
         } else if (this.mode === "wall" || this.mode === "deck") this.baskLeft = 0; // off the platform
         else this.stay = 0; // glass: go down
-      } else if (!night && this.hunger < 65 && c.hop > 0 && this.mode === "floor" && w.nearestFood(this.pos, _t) && this.pos.distanceTo(_t) < 3.5) {
+      } else if (!night && this.hunger < 65 && c.hop > 0 && this.mode === "floor" && w.nearestFood(this.pos, _t, undefined, this.young) && this.pos.distanceTo(_t) < 3.5) {
         this.mode = "swim";
         this.swimLeft = 4;
         this.goal.copy(_t);
@@ -553,7 +553,7 @@ export abstract class Critter extends Pet {
       _d.set(Math.sin(this.hd) * speed * 0.25, -0.55, Math.cos(this.hd) * speed * 0.25);
     } else {
       if (this.task === "food") {
-        if (this.hunger > 90 || !w.nearestFood(p, _t)) this.swimLeft = Math.min(this.swimLeft, 0.5);
+        if (this.hunger > 90 || !w.nearestFood(p, _t, undefined, this.young)) this.swimLeft = Math.min(this.swimLeft, 0.5);
         else this.goal.copy(_t);
         speed *= 1.5;
       }

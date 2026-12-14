@@ -46,6 +46,7 @@ function algaePatch() {
 export const SHARED = {
   bubble: new IcosahedronGeometry(1, 3),
   pellet: new IcosahedronGeometry(1, 1),
+  brine: new IcosahedronGeometry(1, 0),
   flake: new CircleGeometry(1, 6),
   algae: algaePatch(),
   waste: new SphereGeometry(1, 6, 4),

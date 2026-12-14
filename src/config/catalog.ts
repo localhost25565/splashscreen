@@ -4,7 +4,8 @@ import { tankAtLeast, type TankSize } from "./tank";
 import { tankWater, type WaterKind } from "./water";
 
 export type ItemKind = "plant" | "decor" | "gear" | "food" | "care";
-export type FoodType = "flake" | "pellet";
+/** "brine": baby brine shrimp, a fine live food only young pets eat */
+export type FoodType = "flake" | "pellet" | "brine";
 
 export interface CatalogItem {
   id: string;
@@ -128,6 +129,7 @@ export const CATALOG: CatalogItem[] = [
   { id: "tankExtra", kind: "gear", name: "Extra Tank", price: 1000, blurb: "A new 5 gallon Bowl with its own pets, gear and look, ready to grow with the tank upgrades. Switch tanks from My Aquariums: tap your tank's name at the top of the Tank panel.", extraTank: true },
   { id: "flakes", kind: "food", name: "Flakes ×25", price: 150, blurb: "Floats, then drifts down slowly.", food: { type: "flake", amount: 25 } },
   { id: "pellets", kind: "food", name: "Pellets ×10", price: 250, blurb: "Sinks fast. Extra filling + happy!", food: { type: "pellet", amount: 10 } },
+  { id: "brine", kind: "food", name: "Baby Brine Shrimp ×10", price: 300, blurb: "Tiny live food for fry, shrimplets and tadpoles: babies that eat it grow twice as fast for a while. Grown pets ignore it, and what nobody eats sours the water fast.", food: { type: "brine", amount: 10 } },
   { id: "medicine", kind: "care", name: "Fish Medicine ×2", price: 400, blurb: "Cures a sick fish. Treat from Tank → Pets.", care: { type: "medicine", amount: 2 } },
   { id: "conditioner", kind: "care", name: "Water Conditioner ×3", price: 300, blurb: "A quick fix for dirty water: +20% clean and slower dirt for 3 minutes. Use it in Tank → Water.", care: { type: "conditioner", amount: 3 } },
   { id: "saltmix", kind: "care", name: "Reef Salt Mix ×6", price: 600, blurb: "Sea salt for a saltwater tank: each dose raises the salinity by 0.004. Six doses turn fresh water into a reef (SG 1.024). Use it in Tank → Water.", care: { type: "salt", amount: 6 } },

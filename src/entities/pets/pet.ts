@@ -33,6 +33,12 @@ export abstract class Pet {
   readonly id: number;
   readonly def: SpeciesDef;
   readonly variant: string;
+  /** seconds left of growing twice as fast, from eating fry food (baby brine shrimp); not saved */
+  fedFry = 0;
+  /** still growing: eats fry food (baby brine shrimp) */
+  get young() {
+    return this.grow < 1;
+  }
   /** pattern seed: makes each koi betta one of a kind */
   readonly seed: number;
   /** babies are small: 0.2 .. 1 of full size (guppy fry start smallest, baby shrimp & snails at 0.4) */
@@ -202,7 +208,10 @@ export abstract class Pet {
   protected growUp(dt: number) {
     if (this.grow >= 1 || this.dead) return;
     const young = this.lookNow;
-    this.grow = Math.min(1, this.grow + dt / (this.def.breeds?.grows ?? 180));
+    // fed on baby brine shrimp, it grows twice as fast for a while (see fedFry)
+    const boost = this.fedFry > 0 ? 2 : 1;
+    this.fedFry = Math.max(0, this.fedFry - dt);
+    this.grow = Math.min(1, this.grow + (dt * boost) / (this.def.breeds?.grows ?? 180));
     if (this.lookNow !== young) this.restyle(this.lookNow);
     this.applyGrow();
   }

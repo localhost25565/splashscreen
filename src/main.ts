@@ -722,6 +722,9 @@ $("btnTank").addEventListener("click", () => (panels.isShown("tankPanel") ? pane
 function updateFoodChips() {
   $("flakeCount").textContent = String(state.food.flake);
   $("pelletCount").textContent = String(state.food.pellet);
+  $("brineCount").textContent = String(state.food.brine);
+  // the fry food chip only shows once you have some (or it's picked)
+  $("brineChip").classList.toggle("hidden", state.food.brine <= 0 && toolbar.foodType !== "brine");
 }
 updateFoodChips();
 

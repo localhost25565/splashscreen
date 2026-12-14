@@ -124,7 +124,7 @@ export class Fish extends Pet {
     this.rush = 0;
     this.boltT -= dt;
 
-    if (this.hunger < 80 && w.nearestFood(this.pos, _tmp, d.diet)) {
+    if (this.hunger < 80 && w.nearestFood(this.pos, _tmp, d.diet, this.young)) {
       this.target.copy(_tmp);
       // food on the sand: hover just above it (eating reaches down), never dive into the gravel
       this.target.y = Math.max(this.target.y, w.floorAt(_tmp.x, _tmp.z) + this.model.down * 0.85 + 0.22);

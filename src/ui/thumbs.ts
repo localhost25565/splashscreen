@@ -148,18 +148,20 @@ export function itemThumb(renderer: WebGLRenderer, id: string) {
       });
     if (c.kind === "food") {
       obj = new Group();
-      const isFlake = id === "flakes";
-      const geo = isFlake ? new CircleGeometry(0.12, 6) : new IcosahedronGeometry(0.1, 1);
-      const mat = new MeshStandardMaterial({ color: isFlake ? 0xe8873a : 0x9b4d2c, side: DoubleSide });
+      const isFlake = id === "flakes", isBrine = id === "brine";
+      // (baby brine shrimp: a jar of tiny pink-orange specks)
+      const geo = isFlake ? new CircleGeometry(0.12, 6) : isBrine ? new IcosahedronGeometry(0.045, 0) : new IcosahedronGeometry(0.1, 1);
+      const mat = new MeshStandardMaterial({ color: isFlake ? 0xe8873a : isBrine ? 0xf08a5c : 0x9b4d2c, side: DoubleSide });
       // a little jar of food
       const jar = new Mesh(new CylinderGeometry(0.5, 0.5, 0.9, 18), new MeshStandardMaterial({ color: 0xffffff, transparent: true, opacity: 0.35 }));
-      const lid = new Mesh(new CylinderGeometry(0.52, 0.52, 0.18, 18), new MeshStandardMaterial({ color: isFlake ? 0xff6a9a : 0x3fa9ff }));
+      const lid = new Mesh(new CylinderGeometry(0.52, 0.52, 0.18, 18), new MeshStandardMaterial({ color: isFlake ? 0xff6a9a : isBrine ? 0x46c08a : 0x3fa9ff }));
       lid.position.y = 0.54;
       obj.add(jar, lid);
-      for (let i = 0; i < 26; i++) {
+      const n = isBrine ? 90 : 26;
+      for (let i = 0; i < n; i++) {
         const p = new Mesh(geo, mat);
         const a = i * 2.4, r = 0.12 + (i % 5) * 0.07;
-        p.position.set(Math.cos(a) * r, -0.35 + (i / 26) * 0.6, Math.sin(a) * r);
+        p.position.set(Math.cos(a) * r, -0.35 + (i / n) * 0.6, Math.sin(a) * r);
         p.rotation.set(i, i * 2, 0);
         obj.add(p);
       }

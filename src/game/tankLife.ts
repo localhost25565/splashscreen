@@ -42,6 +42,8 @@ const YOUNG_NOTE: Partial<Record<SpeciesId, string>> = {
   axolotl: "The larvae are tiny, and grow quickly with plenty of food.",
   seahorse: "The babies are tiny copies of their parents, and drift and hide among plants at first.",
 };
+/** seconds of double-speed growing one bite of fry food gives a baby, and the most it can bank */
+const FRY_FOOD_SECS = 20, FRY_FOOD_MAX = 90;
 const MOTHER_REST = 150;
 /** seconds an egg-laying pair rests after spawning before they can spawn again */
 const SPAWN_REST = 240;
@@ -82,7 +84,7 @@ export class TankLife {
       time: 0,
       obstacles: items.obstacles,
       floorAt: (x, z) => items.surfaceAt(x, z),
-      nearestFood: (p, out, diet) => food.nearest(p, out, 7, false, diet),
+      nearestFood: (p, out, diet, young) => food.nearest(p, out, 7, false, diet, young),
       schoolCenter(species, out) {
         const s = schoolSum.get(species)!;
         if (s.n) out.set(s.x / s.n, s.y / s.n, s.z / s.n);
@@ -263,10 +265,10 @@ export class TankLife {
         fwd.set(0, 0, 1).applyQuaternion(f.model.root.quaternion);
         mouth.copy(f.pos).addScaledVector(fwd, f.model.noseZ * 0.92);
         const r = Math.max(0.2, f.model.length * 0.35);
-        let ate = food.eatAt(mouth, controlled ? r * 1.6 : r, f.model.down + 0.3, f.def.diet);
+        let ate = food.eatAt(mouth, controlled ? r * 1.6 : r, f.model.down + 0.3, f.def.diet, f.young);
         if (!ate && controlled) {
           mouth.copy(f.pos).addScaledVector(fwd, f.model.noseZ * 0.45); // the head
-          ate = food.eatAt(mouth, Math.max(0.25, f.model.radius * 1.2), f.model.down + 0.3, f.def.diet);
+          ate = food.eatAt(mouth, Math.max(0.25, f.model.radius * 1.2), f.model.down + 0.3, f.def.diet, f.young);
         }
         if (ate) {
           this.onEat(f, ate);
@@ -444,7 +446,12 @@ export class TankLife {
 
   private onEat(f: Pet, type: FoodType) {
     const wasHungry = f.hunger < 70;
-    if (type === "flake") {
+    if (type === "brine") {
+      // live food for the young: a small bite, but it makes them grow twice as fast for a minute
+      f.hunger = Math.min(100, f.hunger + 5);
+      f.happiness = Math.min(100, f.happiness + 1);
+      f.fedFry = Math.min(FRY_FOOD_MAX, f.fedFry + FRY_FOOD_SECS);
+    } else if (type === "flake") {
       f.hunger = Math.min(100, f.hunger + 9);
       f.happiness = Math.min(100, f.happiness + 1);
     } else {
@@ -452,8 +459,8 @@ export class TankLife {
       f.happiness = Math.min(100, f.happiness + 6);
     }
     this.tank.state.stats.fed++;
-    if (Math.random() < (type === "flake" ? 0.3 : 0.8) * f.def.bioload * (f.def.messy ?? 1)) f.digest.push(8 + Math.random() * 10);
-    if (wasHungry) this.host.earn(type === "flake" ? PAY.feedFlake : PAY.feedPellet, null, f.pos);
+    if (Math.random() < (type === "pellet" ? 0.8 : 0.3) * f.def.bioload * (f.def.messy ?? 1)) f.digest.push(8 + Math.random() * 10);
+    if (wasHungry) this.host.earn(type === "pellet" ? PAY.feedPellet : PAY.feedFlake, null, f.pos);
   }
 
   // ---- babies & assassin snails

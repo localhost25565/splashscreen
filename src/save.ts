@@ -82,7 +82,7 @@ export interface GameState {
   gearV?: number;
   /** which tank the game is set up for (older saves: medium, the original). Read by config/tank.ts when the page loads */
   tank?: TankSize;
-  food: { flake: number; pellet: number };
+  food: { flake: number; pellet: number; brine: number };
   /** medicine doses in the cabinet */
   medicine: number;
   /** water conditioner doses (older saves: none) */
@@ -255,7 +255,7 @@ export function defaultState(): GameState {
     gear: [],
     gearV: 2,
     tank: "tiny",
-    food: { flake: 25, pellet: 3 },
+    food: { flake: 25, pellet: 3, brine: 0 },
     medicine: 1,
     env: freshEnv(),
     look: { background: "classic", substrate: "sand", owned: ["bg:classic", "sub:sand", TINY_GROWN] }, // MIGRATION (remove after 2027-01-01): TINY_GROWN, a new game's Bowls stay Bowls
@@ -519,7 +519,7 @@ export function sanitizeSave(raw: unknown): any | null {
     nextId: int(raw.nextId, 10, 0, 1e9),
     time: num(raw.time, 0, 0, 1e10),
     savedAt: num(raw.savedAt, Date.now(), 0, Date.now()),
-    food: { flake: int(isObj(raw.food) ? raw.food.flake : 25, 25, 0, 9999), pellet: int(isObj(raw.food) ? raw.food.pellet : 3, 3, 0, 9999) },
+    food: { flake: int(isObj(raw.food) ? raw.food.flake : 25, 25, 0, 9999), pellet: int(isObj(raw.food) ? raw.food.pellet : 3, 3, 0, 9999), brine: int(isObj(raw.food) ? raw.food.brine : 0, 0, 0, 9999) },
     stats: { earned: int(isObj(raw.stats) ? raw.stats.earned : 0, 0), fed: int(isObj(raw.stats) ? raw.stats.fed : 0, 0), scrubbed: int(isObj(raw.stats) ? raw.stats.scrubbed : 0, 0) },
     look: { background: str(isObj(raw.look) ? raw.look.background : "", "classic", 32), substrate: str(isObj(raw.look) ? raw.look.substrate : "", "sand", 32), frame: isObj(raw.look) && raw.look.frame === "glass" ? "glass" : undefined, owned: isObj(raw.look) && Array.isArray(raw.look.owned) ? raw.look.owned.filter((x): x is string => typeof x === "string" && x.length < 40).slice(0, 200) : [] },
   };

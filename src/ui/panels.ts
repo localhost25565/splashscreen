@@ -1270,7 +1270,7 @@ export class Panels {
     let meta: string | undefined;
     let have: number | undefined;
     if (c.kind === "plant") meta = `+${(c.o2! * 60).toFixed(0)} O₂/min`;
-    if (c.kind === "food") have = c.food!.type === "flake" ? s.food.flake : s.food.pellet;
+    if (c.kind === "food") have = s.food[c.food!.type] ?? 0;
     if (c.kind === "care") have = c.care!.type === "conditioner" ? s.conditioner ?? 0 : c.care!.type === "salt" ? s.saltMix ?? 0 : s.medicine;
     if (c.extraTank) meta = `${s.tanks.length} of ${MAX_TANKS} tanks`;
     // how big a tank it wants: plants and decor fit from their smallest size and sit comfortably from another
