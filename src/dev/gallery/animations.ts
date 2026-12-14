@@ -24,6 +24,9 @@ export interface Ctx {
   /** seconds since the entry started */
   t: number;
   dt: number;
+  /** show the species' egg clutch beside the pet this frame: `t` 0..1 how far the eggs have developed (they darken),
+   *  `left` 0..1 of them still there (they go as they hatch). Gone again on a frame that doesn't call it. */
+  clutch?(t: number, left: number): void;
 }
 
 export interface Action {
@@ -227,6 +230,8 @@ export function fishActions(pet: any): Action[] {
     });
   }
 
+  breedingActions(pet, add, go);
+
   add("Life", "die", "Die and float up belly-up", 7, () => {}, { fatal: true, restart: true, start: (c) => c.pet.die() });
   return out;
 }
@@ -271,7 +276,65 @@ export function critterActions(pet: any, joints: Set<number>): Action[] {
     c.pet.model.animate(((1.999 - x) % 1) / 0.1, 0, 0, 0);
   } });
   if (pet.withdraws) add(P, "withdraw", "Duck into its shell and come out", 6, (c) => { c.pet.alarmT = c.t < 3 ? 1 : 0; }, { restart: true });
+  breedingActions(pet, add, null);
   return out;
+}
+
+// ------------------------------------------------------------ breeding (any species that has young)
+
+type Add = (group: string, id: string, label: string, duration: number, update: (c: Ctx) => void, more?: Partial<Action>) => void;
+type Go = (c: Ctx, speed: number, turn?: number, climb?: number) => void;
+
+/**
+ * How a species breeds, as the game shows it (config/species `breeds`; entities/pets pet.ts updateMood for the swelling,
+ * fish.ts spawning() and guarding(); models/eggs.ts for the clutches). `go` is null for crawlers, which stay put.
+ */
+function breedingActions(pet: any, add: Add, go: Go | null) {
+  const b = pet.def.breeds;
+  if (!b) return;
+  const B = "Breeding";
+  const sp: number = pet.def.speed;
+  // only the parent that carries them shows it (a guppy mother, a seahorse father, a berried female shrimp); the sex is
+  // part of some looks (pick it above) and comes from the seed for others (try a new seed)
+  const carrier = b.carrier ?? "f";
+  const wrong = !!pet.sex && pet.sex !== carrier;
+  const need = wrong ? ` (needs a ${carrier === "m" ? "male" : "female"}: change Sex or New seed)` : "";
+  if (b.style === "livebearer") {
+    const dad = carrier === "m";
+    add(B, "brood", (dad ? "Pregnant father (his pouch swells)" : "Pregnant (belly swells, gravid spot darkens)") + need, 8, (c) => {
+      if (!wrong) c.pet.brood = { t: Math.min(1, c.t / 7), sire: c.pet.variant };
+    });
+  }
+  if (b.style === "berried") {
+    add(B, "berried", "Berried (carries her eggs under her tail)" + need, 6, (c) => {
+      if (!wrong) c.pet.brood = { t: 0.02 + 0.98 * Math.min(1, c.t / 5), sire: c.pet.variant };
+    });
+  }
+  const e = b.eggs;
+  if (b.style !== "eggs" || !e) return;
+  if (go) {
+    // a pair circles the spot tightly, quivering, fins spread, and the eggs appear as they lay them
+    add(B, "spawn", "Spawn with a mate (circle the spot, fins spread)", 5, (c) => {
+      c.pet.spawnT = 1;
+      go(c, sp * 1.1, 3.4, Math.sin(c.t * 5) * 0.15);
+      c.clutch?.(0, Math.min(1, c.t / 4.5));
+    });
+    if (e.guard) {
+      add(B, "guard", `Guard the ${e.look === "nest" ? "bubble nest" : "eggs"} (hover, fan the fins)`, 8, (c) => {
+        go(c, sp * 0.2, Math.sin(c.t * 1.3) * 1.4);
+        c.clutch?.(0.3, 1);
+      });
+    }
+  }
+  if (e.dud) {
+    add(B, "eggs", "Eggs (never hatch in fresh water)", 6, (c) => c.clutch?.(0, 1));
+    return;
+  }
+  // the eggs darken as the young inside grow eyes, then hatch one by one
+  add(B, "eggs", "Eggs develop and hatch", 8, (c) => {
+    if (c.t < 5.5) c.clutch?.(c.t / 5.5, 1);
+    else c.clutch?.(1, 1 - (c.t - 5.5) / 2.5);
+  }, { restart: true });
 }
 
 // ------------------------------------------------------------ moods (they layer over any action)
@@ -299,6 +362,8 @@ export function calm(pet: any) {
   pet.begging = false;
   pet.feeding = false;
   pet.galleryExcited = false;
+  pet.brood = null;
+  pet.spawnT = 0;
   for (const k of ["chaseT", "displayT", "restT", "restPending", "sniffT", "perchT", "perchPending", "ledgeT", "puffT", "holdT", "holdPending", "alarmT"])
     if (k in pet) pet[k] = 0;
   if ("flipped" in pet) pet.flipped = false;

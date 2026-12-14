@@ -6,6 +6,7 @@ import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { CATALOG, SPECIES, SPECIES_IDS, TANK, itemWater, lookParts, normalizeVariant, petWater, randomVariant, setTankSize, variantName, withLookPart, type SpeciesId } from "#config";
 import { createPet, type PetWorld } from "#entities/pets";
 import { fishFx } from "#models/fish/swimMaterial";
+import { buildEggs, disposeEggs, showEggs, type EggModel } from "#models/eggs";
 import { timeUniform } from "#scene/materials";
 import { meshFor } from "#systems/items";
 import { JOINT_NAMES, calm, critterActions, fishActions, floorY, jointKinds, moodsFor, type Action, type Drive, type Mood } from "./animations";
@@ -62,6 +63,8 @@ interface Running<T> {
 let entry: Entry;
 let variant = "";
 let seed = 7;
+/** how grown the pet is (Pet.grow): 1 grown, down to a newborn's size; held there (it doesn't grow up while shown) */
+let grow = 1;
 let pet: any = null;
 let item: Mesh | null = null;
 let actions: Action[] = [];
@@ -82,7 +85,7 @@ const world = { dt: 0, time: 0, temp: 25, oxygen: 100, obstacles: [], floorAt: (
 function makePet(id: SpeciesId) {
   pet?.dispose();
   const def = SPECIES[id];
-  pet = createPet({ id: 1, species: id, variant, seed, name: def.name, hunger: 90, happiness: 100, health: 100, x: 0, y: TANK.h / 2, z: 0 });
+  pet = createPet({ id: 1, species: id, variant, seed, name: def.name, hunger: 90, happiness: 100, health: 100, x: 0, y: TANK.h / 2, z: 0, grow });
   // the "excited" mood: what each species calls excitement, or forced on
   let proto = Object.getPrototypeOf(pet), own: PropertyDescriptor | undefined;
   while (proto && !(own = Object.getOwnPropertyDescriptor(proto, "excitement"))) proto = Object.getPrototypeOf(proto);
@@ -101,12 +104,14 @@ function select(next: Entry, keepLook = false) {
   action = mood = null;
   if (item) scene.remove(item);
   item = null;
+  dropClutch();
   pet?.dispose();
   pet = null;
   scroll.set(0, 0, 0);
 
   if (next.kind === "pet") {
     if (!keepLook && !same) variant = normalizeVariant(next.id, undefined);
+    if (!same) grow = 1;
     makePet(next.id);
     const m = pet.model;
     radius = Math.max(m.total, m.up + m.down, 0.1) * 0.62;
@@ -194,8 +199,40 @@ function revive() {
 
 const still = (): Drive => ({ speed: 0, turn: 0, climb: 0, place: "open" });
 
+// ------------------------------------------------------------------ a clutch of eggs beside the pet (breeding actions)
+let clutch: { model: EggModel; n: number; at: Vector3 } | null = null;
+let clutchShown = false;
+
+/** the species' clutch, laid where it would be in the tank: under the surface for a bubble nest or floating plants,
+ *  else on the ground just ahead of the pet. It stays put in the world while the pet swims on (the grid scrolls). */
+function showClutch(t: number, left: number) {
+  const e = pet.def.breeds?.eggs;
+  if (!e) return;
+  clutchShown = true;
+  if (!clutch) {
+    const n = e.count[1];
+    const high = e.site === "surface" || e.site === "floaters";
+    const model = buildEggs(e.look, e.color, n, seed, new Vector3(0, high ? -1 : 1, 0));
+    const fwd = new Vector3(Math.sin(yaw), 0, Math.cos(yaw));
+    const ground = pet.def.kind === "fish" ? -pet.model.down - radius * 0.15 : 0;
+    const at = high ? new Vector3(0, pet.model.up + radius * 0.25, 0) : fwd.multiplyScalar(radius * 1.05).setY(ground);
+    clutch = { model, n, at: at.add(scroll) };
+    scene.add(model.root);
+  }
+  clutch.model.root.position.copy(clutch.at).sub(scroll).setY(clutch.at.y);
+  showEggs(clutch.model, Math.round(clutch.n * left), t);
+}
+function dropClutch() {
+  if (!clutch) return;
+  disposeEggs(clutch.model);
+  clutch = null;
+}
+
 function stepPet(dt: number) {
   const drive = still();
+  // a chosen age stays put (growUp would otherwise creep toward grown)
+  if (!pet.dead) pet.grow = grow;
+  clutchShown = false;
   if (!pet.dead) calm(pet);
   if (action) {
     action.t += dt;
@@ -218,6 +255,7 @@ function stepPet(dt: number) {
   world.dt = dt;
   world.time = time;
   if (pet.dead) {
+    dropClutch();
     const y = Math.min(radius, pet.deadFor * 0.28 * radius);
     pet.pos.set(0, TANK.h / 2, 0);
     pet.updateDead(world);
@@ -226,7 +264,8 @@ function stepPet(dt: number) {
   }
 
   mood?.item.apply(pet);
-  action?.item.update({ pet, drive, t: action.t, dt });
+  action?.item.update({ pet, drive, t: action.t, dt, clutch: showClutch });
+  if (!clutchShown) dropClutch();
   yaw = MathUtils.euclideanModulo(yaw + drive.turn * dt, Math.PI * 2);
   const vigor = pet.computeVigor(SPECIES[entry.id as SpeciesId].tempMin, 100);
   pet.updateSleep(dt);
@@ -401,6 +440,23 @@ function renderPanel() {
     sel.onchange = () => {
       variant = withLookPart(id, variant, part.key, sel.value);
       restyle();
+    };
+    label.append(sel);
+    looks.append(label);
+  }
+  // age: a newborn (the species' own birth size, see `breeds.born`), half grown, or grown; young looks show (a
+  // tadpole, a plain young guppy) and fry are see-through and colorless
+  if (def.breeds) {
+    const born = def.breeds.born ?? (def.kind === "fish" ? 0.22 : 0.4);
+    const ages: [string, number][] = [["Grown", 1], ["Young", 0.6], ["Newborn", born]];
+    const label = el("label", "Age", "field");
+    const sel = el("select");
+    for (const [name, g] of ages) sel.append(new Option(name, String(g), false, Math.abs(g - grow) < 1e-6));
+    if (!ages.some(([, g]) => Math.abs(g - grow) < 1e-6)) sel.value = "1";
+    sel.onchange = () => {
+      grow = +sel.value;
+      restyle();
+      view("quarter"); // frame the new size
     };
     label.append(sel);
     looks.append(label);
