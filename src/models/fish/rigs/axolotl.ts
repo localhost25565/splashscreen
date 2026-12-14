@@ -142,10 +142,11 @@ function gillLobe(len: number, c0: number, c1: number, seed: number) {
    */
   const crestAt = (u: number) => {
     const f = (((TUFTS * (u - 0.2)) / 0.8 + phase) % 1 + 1) % 1;
-    return Math.pow(Math.sin(Math.PI * Math.pow(f, 1.6)), 0.7) * sm(u, 0.15, 0.4);
+    return Math.pow(Math.sin(Math.PI * Math.pow(f, 1.6)), 0.7) * sm(u, 0.15, 0.4) * (1 - sm(u, 0.8, 0.95)); // the last one melts into the rounded tip
   };
   /** the lobe's half-width without its tufts */
-  const coreW = (u: number) => 0.03 * (0.8 + 0.25 * u) * Math.pow(Math.sin(Math.PI * Math.min(1, u * 0.96 + 0.02)), 0.4);
+  // domed at both ends: it closes to a point at u = 0 and u = 1 (the root is buried in the head)
+  const coreW = (u: number) => 0.03 * (0.8 + 0.25 * u) * Math.pow(Math.sin(Math.PI * u), 0.45);
   for (let i = 0; i <= N; i++) {
     const u = i / N;
     // blunt, domed ends; rounded bumps along both edges with a clear notch between each, fading out toward the root
