@@ -8,7 +8,6 @@
 import { Euler, MathUtils, Matrix4, Quaternion, Vector3 } from "three";
 import { TANK, bowlRadius, glassZ, keepInTank, randomInTank } from "#config";
 import { floorHeight } from "#scene/stage";
-import type { FishSave } from "#save";
 import { Pet } from "./pet";
 import { type BaskDeck, hollowCollide, type PetWorld } from "./world";
 
@@ -62,13 +61,6 @@ export abstract class Critter extends Pet {
   private baskSign = 1;
   private baskLeft = 0;
   private wallUp = true;
-  private base: { scale: number; length: number; total: number; noseZ: number; radius: number; up: number; down: number };
-
-  constructor(s: FishSave) {
-    super(s);
-    const m = this.model;
-    this.base = { scale: m.root.scale.x, length: m.length, total: m.total, noseZ: m.noseZ, radius: m.radius, up: m.up, down: m.down };
-  }
 
   protected place() {
     this.applyGrow();
@@ -108,18 +100,6 @@ export abstract class Critter extends Pet {
     this.pickGoal();
   }
 
-  // ------------------------------------------------------------ size
-  private applyGrow() {
-    const g = this.grow, b = this.base, m = this.model;
-    m.root.scale.setScalar(b.scale * g);
-    m.length = b.length * g;
-    m.total = b.total * g;
-    m.noseZ = b.noseZ * g;
-    m.radius = b.radius * g;
-    m.up = b.up * g;
-    m.down = b.down * g;
-  }
-
   protected override get excitement() {
     return this.alarmT > 0 ? 1 : 0;
   }
@@ -130,10 +110,7 @@ export abstract class Critter extends Pet {
 
   /** babies grow up in about three minutes; legs and feelers move */
   override tick(dt: number) {
-    if (this.grow < 1) {
-      this.grow = Math.min(1, this.grow + dt / 180);
-      this.applyGrow();
-    }
+    this.growUp(dt);
     const c = this.def.crawl!;
     const sp = this.vel.length();
     this.moveAmt += ((sp > 0.005 ? Math.min(1, sp / (c.speed * 1.6)) : 0) - this.moveAmt) * Math.min(1, dt * 5);
@@ -379,7 +356,7 @@ export abstract class Critter extends Pet {
           this.task = "food";
         } else if (this.mode === "wall" || this.mode === "deck") this.baskLeft = 0; // off the platform
         else this.stay = 0; // glass: go down
-      } else if (!night && this.hunger < 65 && c.hop > 0 && this.mode === "floor" && w.nearestFood(this.pos, _t) && this.pos.distanceTo(_t) < 3.5) {
+      } else if (!night && this.hunger < 65 && c.hop > 0 && this.mode === "floor" && w.nearestFood(this.pos, _t, undefined, this.young) && this.pos.distanceTo(_t) < 3.5) {
         this.mode = "swim";
         this.swimLeft = 4;
         this.goal.copy(_t);
@@ -576,7 +553,7 @@ export abstract class Critter extends Pet {
       _d.set(Math.sin(this.hd) * speed * 0.25, -0.55, Math.cos(this.hd) * speed * 0.25);
     } else {
       if (this.task === "food") {
-        if (this.hunger > 90 || !w.nearestFood(p, _t)) this.swimLeft = Math.min(this.swimLeft, 0.5);
+        if (this.hunger > 90 || !w.nearestFood(p, _t, undefined, this.young)) this.swimLeft = Math.min(this.swimLeft, 0.5);
         else this.goal.copy(_t);
         speed *= 1.5;
       }

@@ -25,6 +25,7 @@ export const goldfish: SpeciesDef = {
   needs: "Lots of room (an uncrowded tank) and cool water.",
   variants: [{ id: "classic", name: "Orange Fantail" }],
   stock: [1, 3],
+  breeds: { when: "clean", max: 6, need: 2, style: "eggs", eggs: { site: "plants", look: "scatter", color: 0xf0d890, count: [14, 22], hatch: 150 }, brood: [2, 4], grows: 600 },
   messy: 1.4,
   habitat({ crowd }) {
     let need = 1, note: string | null = null;

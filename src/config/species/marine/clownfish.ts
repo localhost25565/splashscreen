@@ -30,6 +30,7 @@ export const clown: SpeciesDef = {
     { id: "snowflake", name: "Snowflake", extra: 900, weight: 1 },
   ],
   stock: [2, 4],
+  breeds: { when: "clean", max: 4, need: 2, style: "eggs", pair: "any", eggs: { site: "anemone", look: "patch", color: 0xf08a3a, count: [24, 36], hatch: 150, guard: "both" }, brood: [2, 4], grows: 480, chance: 0.2 },
   habitat({ anemones, rock }) {
     if (anemones > 0) return { need: 1, note: null };
     return { need: rock > 0 ? 0.8 : 0.7, note: "Wants an anemone to host in" };

@@ -33,6 +33,7 @@ export const flowerhorn: SpeciesDef = {
     { id: "pearl", name: "Pearl", extra: 1200, weight: 1 },
   ],
   stock: [1, 2],
+  breeds: { when: "clean", max: 4, need: 2, style: "eggs", eggs: { site: "flat", look: "patch", color: 0xe8b060, count: [20, 30], hatch: 150, guard: "both" }, brood: [1, 3], grows: 600, chance: 0.15 },
   habitat({ count, crowd }) {
     let need = 1, note: string | null = null;
     if (count.flowerhorn > 1) { need = 0.4; note = "Territorial: flowerhorns fight each other"; }

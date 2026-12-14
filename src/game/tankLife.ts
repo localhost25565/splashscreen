@@ -1,8 +1,10 @@
 // Life in the tank, tick by tick: what each pet sees of the tank (PetWorld), its needs, eating, health, sickness and
 // dying of neglect; babies, assassin snails, predators and cleaners; and duckweed spreading over the surface.
 import { MathUtils, Vector3, type Camera } from "three";
-import { HUNGER_PACE, PAY, SG_RANGE, SPECIES, TANK, WATER_NAMES, catalogById, maxItems, maxPets, mixedTank, petHappyTank, randomSeed, sgText, sizeFromSeed, tankOrBigger, tankSize, tankSteps, type FoodType, type SpeciesId, type WaterKind } from "#config";
+import { HUNGER_PACE, PAY, SG_RANGE, SPECIES, TANK, WATER_NAMES, bowlRadius, catalogById, crossLooks, keepInTank, maxItems, maxPets, mixedTank, petHappyTank, randomSeed, sgText, sizeFromSeed, tankOrBigger, tankSize, tankSteps, type EggSite, type FoodType, type SpeciesId, type WaterKind } from "#config";
 import type { Pet, PetWorld } from "#entities/pets";
+import type { BaskDeck } from "#entities/pets/world";
+import type { Clutch } from "#systems/eggs";
 import { sound } from "#audio";
 import type { CameraRig } from "#controls/player";
 import type { FishSave } from "#save";
@@ -28,6 +30,24 @@ export interface TankLifeHost {
 
 /** seconds between tries at a baby, and at a hunt (assassin snails, crabs and other predators) */
 const BREED_EVERY = 25, HUNT_EVERY = 40;
+/** seconds a livebearer mother rests after a brood before she can carry another */
+/** what the first young of a species are like, when it isn't just "their colors come in" */
+const YOUNG_NOTE: Partial<Record<SpeciesId, string>> = {
+  cherry: "The shrimplets are tiny copies of their parents, each taking one parent's color. Moss and plants keep them safe.",
+  crystal: "The shrimplets are tiny copies of their parents. Crystals are fussy: keep the water spotless while they grow.",
+  ghost: "The shrimplets are tiny and glass-clear.",
+  crayfish: "The babies are tiny copies of their parents, and hide under plants and decor while they grow.",
+  dwarf: "They start out as tadpoles, and grow their legs as they grow up.",
+  musk: "Hatchlings are tiny, the size of a coin, and grow slowly into their shells.",
+  axolotl: "The larvae are tiny, and grow quickly with plenty of food.",
+  seahorse: "The babies are tiny copies of their parents, and drift and hide among plants at first.",
+};
+/** seconds of double-speed growing one bite of fry food gives a baby, and the most it can bank */
+const FRY_FOOD_SECS = 20, FRY_FOOD_MAX = 90;
+const MOTHER_REST = 150;
+/** seconds an egg-laying pair rests after spawning before they can spawn again */
+const SPAWN_REST = 240;
+const _n = new Vector3();
 /** cleanliness below which the water itself wears pets down */
 const FILTHY = 25;
 
@@ -38,6 +58,8 @@ export class TankLife {
   private readonly hungerHinted = new Set<number>();
   /** species whose first baby has been explained already */
   private readonly hinted = new Set<SpeciesId>();
+  /** other one-time explanations already given ("guppy:mated") */
+  private readonly hintedLines = new Set<string>();
   private readonly schoolSum = new Map<SpeciesId, { x: number; y: number; z: number; n: number }>();
   private breedTimer = BREED_EVERY;
   private huntTimer = HUNT_EVERY;
@@ -62,7 +84,8 @@ export class TankLife {
       time: 0,
       obstacles: items.obstacles,
       floorAt: (x, z) => items.surfaceAt(x, z),
-      nearestFood: (p, out, diet) => food.nearest(p, out, 7, false, diet),
+      breederBox: (out) => items.breederBox(out),
+      nearestFood: (p, out, diet, young) => food.nearest(p, out, 7, false, diet, young),
       schoolCenter(species, out) {
         const s = schoolSum.get(species)!;
         if (s.n) out.set(s.x / s.n, s.y / s.n, s.z / s.n);
@@ -98,6 +121,13 @@ export class TankLife {
       baskingDeck: (p, out) => items.baskingDeck(p, out),
       nearestFloater: (p, out) => items.nearestFloater(p, out),
       nearestReef: (p, out, what) => items.nearestReef(p, out, what),
+      nearestEggs: (p, out, maxD, parent) => {
+        const c = tank.eggs.nearest(p, maxD, parent);
+        if (!c) return false;
+        out.set(c.nx, c.ny, c.nz).multiplyScalar(0.12).add(c.pos);
+        return true;
+      },
+      eatEgg: (f) => this.eatEgg(f),
       fish,
       puff(x, y, z) {
         for (let i = 0; i < 3; i++) bubbles.emit(x, y, z, 0.12, 0.05, 0.5);
@@ -143,6 +173,11 @@ export class TankLife {
     };
   }
 
+  /** run the breeding check now (the debug handle, for testing) */
+  breedNow() {
+    this.tryBreed();
+  }
+
   /** a new tank was loaded: hunger hints start afresh */
   reset() {
     this.hungerHinted.clear();
@@ -153,6 +188,10 @@ export class TankLife {
     this.updatePets(dt);
     this.separatePets();
     if (live) this.cleanStations(dt);
+    if (live) this.carryBroods(dt);
+    if (live) this.tendBreederBox(dt);
+    if (live) this.layEggs(dt);
+    this.tendEggs(dt, live);
     if (live) this.breedTimer -= dt;
     if (live) this.huntTimer -= dt;
     if (this.breedTimer <= 0) {
@@ -198,7 +237,11 @@ export class TankLife {
     const e = state.env;
     const cleanScore = e.cleanliness / 100;
     const species = Object.fromEntries((Object.keys(SPECIES) as SpeciesId[]).map((id) => [id, 0])) as Record<SpeciesId, number>;
-    for (const f of fish) species[f.def.id]++;
+    const males = { ...species };
+    for (const f of fish) {
+      species[f.def.id]++;
+      if (f.sex === "m" && f.grow >= 0.6) males[f.def.id]++;
+    }
     const o2Score = MathUtils.clamp((e.oxygen - 15) / 45, 0, 1);
 
     const dying: Pet[] = [];
@@ -224,10 +267,10 @@ export class TankLife {
         fwd.set(0, 0, 1).applyQuaternion(f.model.root.quaternion);
         mouth.copy(f.pos).addScaledVector(fwd, f.model.noseZ * 0.92);
         const r = Math.max(0.2, f.model.length * 0.35);
-        let ate = food.eatAt(mouth, controlled ? r * 1.6 : r, f.model.down + 0.3, f.def.diet);
+        let ate = food.eatAt(mouth, controlled ? r * 1.6 : r, f.model.down + 0.3, f.def.diet, f.young);
         if (!ate && controlled) {
           mouth.copy(f.pos).addScaledVector(fwd, f.model.noseZ * 0.45); // the head
-          ate = food.eatAt(mouth, Math.max(0.25, f.model.radius * 1.2), f.model.down + 0.3, f.def.diet);
+          ate = food.eatAt(mouth, Math.max(0.25, f.model.radius * 1.2), f.model.down + 0.3, f.def.diet, f.young);
         }
         if (ate) {
           this.onEat(f, ate);
@@ -247,7 +290,7 @@ export class TankLife {
       // the wrong salinity drags everything down: a pet in water far from its own can't be happy however well it's kept
       const salty = env.salinityScore(f.def);
       const target = 100 * (0.3 * MathUtils.clamp(f.hunger / 60, 0, 1) + 0.2 * cleanScore + 0.2 * o2Score + 0.2 * env.tempScore(f.def.tempMin, f.def.tempMax) + 0.1 * crowdScore) * (0.35 + 0.65 * salty);
-      this.speciesNeeds(f, species, ratio, salty);
+      this.speciesNeeds(f, species, males, ratio, salty);
       // a fish whose species needs aren't met is less happy (up to 30%)
       f.happiness += (target * (0.7 + 0.3 * f.need) - f.happiness) * Math.min(1, dt * 0.06);
       // trouble drains health gently and in proportion: starving or gasping hurts most, a gloomy mood only a little (a pet takes ~15 min to wear down)
@@ -350,9 +393,9 @@ export class TankLife {
   }
 
   /** What each species needs from the tank (plants, friends, space, no bullies) → f.need 0..1 and a note for the info card. */
-  private speciesNeeds(f: Pet, count: Record<SpeciesId, number>, crowd: number, salty = 1) {
+  private speciesNeeds(f: Pet, count: Record<SpeciesId, number>, males: Record<SpeciesId, number>, crowd: number, salty = 1) {
     const { state, plants } = this.tank;
-    const r = f.def.habitat?.({ count, plants: plants.count, crowd, cleanliness: state.env.cleanliness, corals: plants.corals, anemones: plants.anemones, rock: plants.rock }) ?? { need: 1, note: null };
+    const r = f.def.habitat?.({ count, males, me: f.sex ?? undefined, plants: plants.count, crowd, cleanliness: state.env.cleanliness, corals: plants.corals, anemones: plants.anemones, rock: plants.rock }) ?? { need: 1, note: null };
     const mix = mixedTank(f.def, count); // bullies and hunters in the same tank (config/species/interactions.ts)
     // a tank smaller than it's happy in: cramped, more so for each size it is short of
     const short = tankSteps(tankSize(), petHappyTank(f.def.id));
@@ -405,7 +448,12 @@ export class TankLife {
 
   private onEat(f: Pet, type: FoodType) {
     const wasHungry = f.hunger < 70;
-    if (type === "flake") {
+    if (type === "brine") {
+      // live food for the young: a small bite, but it makes them grow twice as fast for a minute
+      f.hunger = Math.min(100, f.hunger + 5);
+      f.happiness = Math.min(100, f.happiness + 1);
+      f.fedFry = Math.min(FRY_FOOD_MAX, f.fedFry + FRY_FOOD_SECS);
+    } else if (type === "flake") {
       f.hunger = Math.min(100, f.hunger + 9);
       f.happiness = Math.min(100, f.happiness + 1);
     } else {
@@ -413,63 +461,500 @@ export class TankLife {
       f.happiness = Math.min(100, f.happiness + 6);
     }
     this.tank.state.stats.fed++;
-    if (Math.random() < (type === "flake" ? 0.3 : 0.8) * f.def.bioload * (f.def.messy ?? 1)) f.digest.push(8 + Math.random() * 10);
-    if (wasHungry) this.host.earn(type === "flake" ? PAY.feedFlake : PAY.feedPellet, null, f.pos);
+    if (Math.random() < (type === "pellet" ? 0.8 : 0.3) * f.def.bioload * (f.def.messy ?? 1)) f.digest.push(8 + Math.random() * 10);
+    if (wasHungry) this.host.earn(type === "pellet" ? PAY.feedPellet : PAY.feedFlake, null, f.pos);
   }
 
   // ---- babies & assassin snails
-  // Pest snails (ramshorn, trumpet, pond) boom in a dirty or overfed tank; cherry shrimp breed when
-  // the tank is clean and everyone is happy; assassin snails keep the pest snails in check.
+  // Pest snails (ramshorn, trumpet, pond) boom in a dirty or overfed tank; shrimp breed when the tank is clean and
+  // everyone is happy; assassin snails keep the pest snails in check. Fish (and the rest) breed as the real animal does:
+  // see BreedDef. Livebearers carry their young (guppies; seahorse fathers in a pouch); egg layers spawn in pairs and
+  // leave a clutch (systems/eggs.ts) that tank mates pick at unless plants hide it or a parent guards it.
 
-  private addBaby(parent: Pet) {
+  /** A newborn at `at` (its mother, or its clutch): a baby of `variant`, `grow` of full size. */
+  private newborn(species: SpeciesId, at: Vector3, variant: string, grow: number, boxed = false) {
     const { state, fish } = this.tank;
+    const crawls = SPECIES[species].kind !== "fish";
     const s: FishSave = {
+      ...(boxed ? { box: true } : {}),
       id: state.nextId++,
-      species: parent.def.id,
-      variant: parent.variant,
+      species,
+      variant,
       seed: randomSeed(),
-      grow: 0.4,
+      grow,
       bred: true,
+      since: Date.now(),
       name: unusedName(fish),
       hunger: 80,
       happiness: 75,
       health: 100,
-      x: parent.pos.x + (Math.random() - 0.5) * 0.3,
-      y: parent.pos.y,
-      z: parent.pos.z,
+      x: at.x + (Math.random() - 0.5) * 0.3,
+      y: at.y - (crawls ? 0 : 0.1),
+      z: at.z + (crawls ? 0 : (Math.random() - 0.5) * 0.2),
     };
     state.fish.push(s);
-    this.tank.spawn(s);
+    return this.tank.spawn(s);
+  }
+
+  /** a newborn's size, of grown */
+  private bornSize(id: SpeciesId) {
+    return SPECIES[id].breeds?.born ?? (SPECIES[id].kind === "fish" ? 0.22 : 0.4);
+  }
+
+  /** room for one more of a species: the tank's pet limit and the species' own cap */
+  private roomFor(id: SpeciesId) {
+    const { fish } = this.tank;
+    return fish.length < maxPets() && fish.filter((o) => o.def.id === id).length < (SPECIES[id].breeds?.max ?? 0);
+  }
+
+  private addBaby(parent: Pet) {
+    this.newborn(parent.def.id, parent.pos, parent.variant, this.bornSize(parent.def.id));
     const dirty = parent.def.breeds!.when === "dirty";
+    const icon = parent.def.kind === "snail" ? "🐌" : "🦐";
     this.host.hud.toast(
       this.hinted.has(parent.def.id)
-        ? `${dirty ? "🐌" : "🦐"} A baby ${parent.def.name} hatched!`
+        ? `${icon} A baby ${parent.def.name} hatched!`
         : dirty
           ? `🐌 A baby ${parent.def.name} hatched! A messy or overfed tank makes them multiply. An assassin snail keeps them in check.`
-          : `🦐 A baby ${parent.def.name} hatched! Happy shrimp in a clean tank make families.`,
+          : `${icon} A baby ${parent.def.name} hatched! Happy ${parent.def.name}s in a clean tank make families.`,
     );
     this.hinted.add(parent.def.id);
   }
 
+  /** the tank suits a clean-water breeder right now: its kind happy, fed and warm enough, the water clean */
+  private goodForBabies(id: SpeciesId, mine: Pet[]) {
+    const { env, state } = this.tank;
+    const happy = mine.reduce((a, f) => a + f.happiness, 0) / mine.length;
+    const fed = mine.reduce((a, f) => a + f.hunger, 0) / mine.length;
+    const b = SPECIES[id].breeds;
+    return happy >= 65 && fed >= 40 && state.env.cleanliness >= (b?.clean ?? 60) && env.tempScore(SPECIES[id].tempMin, SPECIES[id].tempMax) >= 1;
+  }
+
   private tryBreed() {
-    const { state, env, fish, food } = this.tank;
+    const { state, fish, food } = this.tank;
     const e = state.env;
     for (const id of Object.keys(SPECIES) as SpeciesId[]) {
       if (fish.length >= maxPets()) return;
       const b = SPECIES[id].breeds;
       if (!b) continue;
-      const mine = fish.filter((f) => f.def.id === id);
+      const mine = fish.filter((f) => f.def.id === id && !f.dead);
+      if (!mine.length) continue;
+      if (b.style === "livebearer" || b.style === "eggs" || b.style === "berried") {
+        this.tryPair(id, mine);
+        continue;
+      }
       const adults = mine.filter((f) => f.grow >= 1 && !f.sick);
       if (adults.length < b.need || mine.length >= b.max) continue;
       let ok: boolean;
       if (b.when === "dirty") ok = e.cleanliness < 70 || food.settledCount() >= 6;
-      else {
-        const happy = mine.reduce((a, f) => a + f.happiness, 0) / mine.length;
-        const fed = mine.reduce((a, f) => a + f.hunger, 0) / mine.length;
-        ok = happy >= 65 && fed >= 40 && e.cleanliness >= 60 && env.tempScore(SPECIES[id].tempMin, SPECIES[id].tempMax) >= 1;
-      }
-      if (ok && Math.random() < (b.when === "dirty" ? 0.55 : 0.3)) this.addBaby(adults[Math.floor(Math.random() * adults.length)]);
+      else ok = this.goodForBabies(id, mine);
+      if (ok && Math.random() < (b.when === "dirty" ? 0.55 : (b.chance ?? 0.3))) this.addBaby(adults[Math.floor(Math.random() * adults.length)]);
     }
+  }
+
+  /** A pair (or, for some, any two, or one alone) ready to breed: the right pets, healthy and grown, in a tank fit for babies. */
+  private pickPair(id: SpeciesId, mine: Pet[]): { mom: Pet; dad: Pet } | null {
+    const b = SPECIES[id].breeds!;
+    const ready = (f: Pet) => !f.boxed && f.grow >= 1 && !f.sick && f.health >= 60 && !f.brood && f.broodRest <= 0 && f.spawnT <= 0 && f !== this.host.rig.fish;
+    const pick = <T,>(xs: T[]) => xs[Math.floor(Math.random() * xs.length)];
+    const pair = b.pair ?? "pair";
+    const ok = mine.filter(ready);
+    if (pair === "one") {
+      const f = ok.length ? pick(ok) : null;
+      return f ? { mom: f, dad: f } : null;
+    }
+    if (pair === "any") {
+      if (ok.length < 2) return null;
+      const a = pick(ok);
+      return { mom: a, dad: pick(ok.filter((o) => o !== a)) };
+    }
+    const females = ok.filter((f) => f.sex === "f"), males = ok.filter((f) => f.sex === "m");
+    return females.length && males.length ? { mom: pick(females), dad: pick(males) } : null;
+  }
+
+  /** livebearers fall pregnant, egg layers spawn: when a pair is ready and the tank is good for it */
+  private tryPair(id: SpeciesId, mine: Pet[]) {
+    const b = SPECIES[id].breeds!;
+    const carrying = mine.filter((f) => f.brood).length + this.tank.eggs.list.filter((c) => c.s === id && !c.def.dud).length;
+    // young already on the way count toward the species' cap
+    if (mine.length + carrying * (b.brood?.[0] ?? 1) >= b.max) return;
+    // crowded fish don't breed
+    if (!this.goodForBabies(id, mine) || this.tank.env.crowd(this.tank.envInputs()) >= 1 || Math.random() >= (b.chance ?? 0.3)) return;
+    const pr = this.pickPair(id, mine);
+    if (!pr) return;
+    if (b.style === "livebearer" || b.style === "berried") this.conceive(pr.mom, pr.dad);
+    else this.spawnEggs(pr.mom, pr.dad);
+  }
+
+  // ---- livebearers (guppies; seahorse fathers)
+  // The carrier swells as the brood grows (uGravid: a mother's belly and gravid spot, a father seahorse's pouch), then
+  // gives birth to young whose looks mix both parents. Grown fish eat newborns in the open, so plants decide how many live.
+
+  private conceive(mom: Pet, dad: Pet) {
+    const b = mom.def.breeds!;
+    const carrier = b.carrier === "m" ? dad : mom;
+    carrier.brood = { t: 0, sire: carrier === mom ? dad.variant : mom.variant };
+    const key = `${mom.def.id}:mated`;
+    if (!this.hintedLines.has(key)) {
+      this.hintedLines.add(key);
+      this.host.hud.toast(
+        b.style === "berried"
+          ? `🦐 ${mom.name} is berried: she carries her eggs under her tail, fanning them with her swimmerets, until the babies hatch. Moss and plants give them somewhere to hide.`
+          : carrier === mom
+          ? `💕 ${mom.name} is expecting! Watch her belly grow round. Plants give the young somewhere to hide when they come.`
+          : `💕 ${mom.name} gave her eggs to ${dad.name}: seahorse fathers carry the young in a pouch. Watch it swell!`,
+      );
+    }
+    this.host.save();
+  }
+
+  /** pregnancies move along (paused while ill or starving); a brood that is due is born. Rest after a brood counts down. */
+  private carryBroods(dt: number) {
+    for (const f of this.tank.fish) {
+      if (f.broodRest > 0) f.broodRest = Math.max(0, f.broodRest - dt);
+      const br = f.brood;
+      if (!br || f.dead) continue;
+      if (f.sick || f.hunger < 10) continue;
+      br.t = Math.min(1, br.t + dt / (f.def.breeds?.gestation ?? 240));
+      if (br.t >= 1) this.giveBirth(f);
+    }
+  }
+
+  /** how well plants hide young (and eggs among them): 0 = none, up to 0.75 */
+  private cover() {
+    const { plants, items } = this.tank;
+    return Math.min(0.75, plants.count * 0.12 + items.surfaceCover() * 0.08);
+  }
+
+  /** the carrier gives birth: the young mix both parents' looks; grown fish snap up some of those with nowhere to hide */
+  private giveBirth(parent: Pet) {
+    const { fish } = this.tank;
+    const b = parent.def.breeds!;
+    const other = parent.brood!.sire;
+    parent.brood = null;
+    parent.broodRest = MOTHER_REST;
+    const [lo, hi] = b.brood ?? [2, 4];
+    const n = lo + Math.floor(Math.random() * (hi - lo + 1));
+    // (newborn shrimp and crayfish drop straight to the gravel: the tank's hunters find them in their own time)
+    // (born in the Breeder Box, every one is safe)
+    const hungry = b.style !== "berried" && !parent.boxed && fish.some((o) => o !== parent && !o.dead && o.swims && o.grow >= 1 && o.def.id !== "seahorse");
+    const lives = hungry ? MathUtils.clamp(0.4 + this.cover(), 0.4, 0.95) : 1;
+    let born = 0, eaten = 0;
+    const [mom, dad] = parent.sex === "m" ? [other, parent.variant] : [parent.variant, other];
+    for (let i = 0; i < n; i++) {
+      if (!this.roomFor(parent.def.id)) break;
+      if (Math.random() >= lives) { eaten++; continue; }
+      this.newborn(parent.def.id, parent.pos, crossLooks(parent.def.id, mom, dad), this.bornSize(parent.def.id), parent.boxed && parent.swims);
+      born++;
+    }
+    if (parent.boxed && born) {
+      // one message, not two: the box's own note replaces the usual birth announcement
+      this.hinted.add(parent.def.id);
+      this.host.hud.toast(`🛟 ${parent.name}'s ${born === 1 ? "baby was" : `${born} babies were`} born in the Breeder Box, all safe. Let ${parent.sex === "m" ? "him" : "her"} out now (from the pet card): parents eat their own fry.`, "heart");
+      sound.welcome();
+    } else if (b.style === "berried") this.announceYoung(parent.def.id, `${parent.name}'s eggs`, born, eaten, "hatched");
+    else this.announceYoung(parent.def.id, parent.name, born, eaten, parent.sex === "m" ? "gave birth (seahorse fathers do)" : "gave birth");
+    this.host.save();
+  }
+
+  /** seconds until the next look at the Breeder Box (a parent left in with fry may eat one) */
+  private boxTimer = 20;
+
+  /**
+   * The Breeder Box: grown fry let themselves out (the slots open at the bottom, as the real boxes have a release), and
+   * now and then a grown fish left in with fry of its own kind eats one, as parents do.
+   */
+  private tendBreederBox(dt: number) {
+    const { fish } = this.tank;
+    const out: string[] = [];
+    for (const f of fish) {
+      if (!f.boxed || f.dead) continue;
+      if (f.young) this.boxYoung.add(f.id);
+      else if (this.boxYoung.delete(f.id)) {
+        f.boxed = false;
+        f.pos.y -= 0.6;
+        out.push(f.name);
+      }
+    }
+    // (forget fry that were eaten, sold or taken out of the box by hand)
+    if (this.boxYoung.size) for (const id of this.boxYoung) if (!fish.some((f) => f.id === id && f.boxed)) this.boxYoung.delete(id);
+    if (out.length) {
+      // a brood grows up together: one message for all of them
+      const who = out.length === 1 ? `${out[0]} is` : out.length === 2 ? `${out[0]} and ${out[1]} are` : `${out.length} young fish are`;
+      this.host.hud.toast(`🛟 ${who} grown and swam out of the Breeder Box.`);
+      this.host.save();
+    }
+    this.boxTimer -= dt;
+    if (this.boxTimer > 0) return;
+    this.boxTimer = 25 + Math.random() * 15;
+    for (const f of fish) {
+      if (!f.boxed || f.young || f.dead || f.def.kind !== "fish" || Math.random() > 0.35) continue;
+      const fry = fish.find((o) => o.boxed && o.young && o.def.id === f.def.id && !o.dead && o !== this.host.rig.fish);
+      if (!fry) continue;
+      fish.splice(fish.indexOf(fry), 1);
+      this.tank.bubbles.emit(fry.pos.x, fry.pos.y, fry.pos.z, 0.03, 0.12, 0.5);
+      fry.dispose();
+      this.host.hud.toast(`${f.name} ate one of the fry in the Breeder Box! Let the grown fish out once the young are born.`, "worried");
+      this.host.save();
+      return;
+    }
+  }
+  /** young pets seen in the Breeder Box (they leave it when grown) */
+  private readonly boxYoung = new Set<number>();
+
+  /** the toast for young born or hatched: how many, and what ate the rest */
+  private announceYoung(id: SpeciesId, who: string, born: number, eaten: number, verb: string) {
+    const hint = !this.hinted.has(id);
+    this.hinted.add(id);
+    const EMOJI: Partial<Record<SpeciesId, string>> = { musk: "🐢", dwarf: "🐸", axolotl: "🦎", seahorse: "🐴" };
+    const kind = EMOJI[id] ?? (SPECIES[id].kind === "fish" ? "🐟" : SPECIES[id].kind === "snail" ? "🐌" : "🦐");
+    let msg = born ? `${kind} ${who} ${verb}: ${born === 1 ? "one baby" : `${born} babies`}!` : `${kind} ${who} ${verb}, but none of the young made it.`;
+    if (eaten) msg += ` ${eaten === 1 ? "One was" : `${eaten} were`} eaten: plants give the young somewhere to hide.`;
+    else if (born && hint) msg += ` ${YOUNG_NOTE[id] ?? (SPECIES[id].kind === "fish" ? "Their looks come from both parents: watch their colors come in as they grow." : "Their looks come from both parents.")}`;
+    this.host.hud.toast(msg);
+    if (born) sound.welcome();
+  }
+
+  // ---- egg layers
+  /** spawns that are under way: the pair circles the spot for a few seconds, then the eggs are there */
+  private readonly spawns: { mom: Pet; dad: Pet; at: Vector3; n: Vector3; t: number }[] = [];
+
+  /** A pair spawns: find the spot their kind uses, swim there together, and lay a clutch. */
+  private spawnEggs(mom: Pet, dad: Pet) {
+    const def = mom.def.breeds!.eggs!;
+    const at = new Vector3(), n = new Vector3();
+    if (!this.eggSpot(def.site, mom, at, n)) {
+      // a musk turtle with no dry land: the eggs are dropped in the water, where they can't hatch (as in a real tank)
+      if (def.site === "deck") {
+        mom.broodRest = MOTHER_REST * 2;
+        const key = `${mom.def.id}:nodeck`;
+        if (!this.hintedLines.has(key)) {
+          this.hintedLines.add(key);
+          this.host.hud.toast(`🥚 ${mom.name} dropped her eggs in the water, where they can't hatch. Turtles lay on dry land: a Basking Platform gives her somewhere to dig in.`);
+        }
+      }
+      return;
+    }
+    // swimmers lay together at the spot; crawlers (snails) and turtles just leave the clutch where they are
+    const secs = mom.swims && !mom.def.crawl ? 4 + Math.random() * 2 : 0;
+    for (const f of mom === dad ? [mom] : [mom, dad]) {
+      f.broodRest = SPAWN_REST;
+      if (secs && f.swims) {
+        f.spawnT = secs;
+        f.spawnSpot.copy(n).multiplyScalar(0.15).add(at);
+      }
+    }
+    this.spawns.push({ mom, dad, at, n, t: secs });
+  }
+
+  /** spawns finish: the clutch appears if the pair are still alive */
+  private layEggs(dt: number) {
+    for (const s of [...this.spawns]) {
+      s.t -= dt;
+      if (s.t > 0) continue;
+      this.spawns.splice(this.spawns.indexOf(s), 1);
+      const { mom, dad } = s;
+      if (mom.dead || dad.dead || !this.tank.fish.includes(mom)) continue;
+      const def = mom.def.breeds!.eggs!;
+      const [lo, hi] = def.count;
+      const n = lo + Math.floor(Math.random() * (hi - lo + 1));
+      this.tank.eggs.add({
+        s: mom.def.id, m: mom.variant, d: dad.variant, mi: mom.id, di: dad.id,
+        x: s.at.x, y: s.at.y, z: s.at.z, nx: s.n.x, ny: s.n.y, nz: s.n.z, t: 0, n, n0: n, k: randomSeed(),
+      });
+      const key = `${mom.def.id}:eggs`;
+      if (!this.hintedLines.has(key)) {
+        this.hintedLines.add(key);
+        this.host.hud.toast(this.eggHint(mom, dad));
+      }
+      this.host.save();
+    }
+  }
+
+  /** what the player is told the first time a species lays eggs */
+  private eggHint(mom: Pet, dad: Pet) {
+    const def = mom.def.breeds!.eggs!;
+    const who = mom === dad ? mom.name : `${mom.name} and ${dad.name}`;
+    const sp = mom.def.name;
+    if (def.dud) return `🥚 ${mom.name} laid little white eggs. Nerite eggs only hatch in brackish water, so these never will: they wear away in time, or scrub them off with the Clean tool.`;
+    switch (def.site) {
+      case "aboveWater": return `🥚 ${mom.name} climbed out and laid a clutch on the glass above the water! Leave it to hatch (the babies drop in), or scrub it off with the Clean tool.`;
+      case "surface": return `🫧 ${dad.name} built a bubble nest, and ${mom.name} spawned with him under it. He guards the eggs and chases everyone off, her too: move her to another tank if he gets rough.`;
+      case "deck": return `🥚 ${mom.name} dug in on the Basking Platform and laid her eggs. They take a long while to hatch.`;
+      case "plants": case "floaters": return `🥚 ${who} scattered eggs in the plants. ${sp}s don't look after their eggs: the more plants, the fewer get eaten.`;
+      default: return `🥚 ${who} laid a clutch of eggs${def.guard === "both" ? " and are guarding it together" : def.guard ? `, and ${def.guard === "male" ? dad.name : mom.name} guards it` : ""}. Guarding parents chase other fish away.`;
+    }
+  }
+
+  /** where a species lays: a spot (written to `at`) and the way out of the surface it is on (`n`); false if there's none */
+  private eggSpot(site: EggSite, mom: Pet, at: Vector3, n: Vector3): boolean {
+    const w = this.world, p = mom.pos;
+    const floorSpot = () => {
+      at.set(p.x + (Math.random() - 0.5) * 0.6, 0, p.z + (Math.random() - 0.5) * 0.6);
+      keepInTank(at, TANK.sand + 0.2, 0.4);
+      at.y = w.floorAt(at.x, at.z) + 0.01;
+      n.set(0, 1, 0);
+      return true;
+    };
+    const plantSpot = () => {
+      if (!w.nearestPlant(p, at)) return false;
+      at.x += (Math.random() - 0.5) * 0.2;
+      at.z += (Math.random() - 0.5) * 0.2;
+      n.set(Math.random() - 0.5, 0.3, Math.random() - 0.5).normalize();
+      return true;
+    };
+    const decorSide = (base: boolean) => {
+      let best: (typeof w.obstacles)[number] | null = null, bd = 1e9;
+      for (const o of w.obstacles) {
+        const d2 = (o.x - p.x) ** 2 + (o.z - p.z) ** 2;
+        if (d2 < bd && o.h > 0.25) { bd = d2; best = o; }
+      }
+      if (!best) return false;
+      const hw = best.hollow;
+      if (hw && base) {
+        // inside a cave, on its floor
+        at.set(hw.x, 0, hw.z);
+        at.y = w.floorAt(at.x, at.z) + 0.01;
+        n.set(0, 1, 0);
+        return true;
+      }
+      n.set(p.x - best.x, 0, p.z - best.z);
+      if (n.lengthSq() < 1e-4) n.set(0, 0, 1);
+      n.normalize();
+      at.set(best.x + n.x * best.r, 0, best.z + n.z * best.r);
+      at.y = base ? w.floorAt(at.x, at.z) + 0.04 : TANK.sand + Math.min(best.h * 0.6, 1.2);
+      return true;
+    };
+    const glass = (y: number) => {
+      if (TANK.round) {
+        const d = Math.hypot(p.x, p.z) || 1;
+        const r = bowlRadius(y) - 0.02;
+        at.set((p.x / d) * r, y, (p.z / d) * r);
+        n.set(-p.x / d, 0, -p.z / d);
+        return true;
+      }
+      // the nearest pane
+      const hw = TANK.w / 2 - 0.02, hd = TANK.d / 2 - 0.02;
+      const opts: [number, number, number, number][] = [[hw - p.x, 1, 0, 0], [p.x + hw, -1, 0, 0], [hd - p.z, 0, 0, 1], [p.z + hd, 0, 0, -1]];
+      opts.sort((a, b) => a[0] - b[0]);
+      const [, sx, , sz] = opts[0];
+      at.set(sx ? sx * hw : p.x, y, sz ? sz * hd : p.z);
+      keepInTank(at, y, 0.15);
+      if (sx) at.x = sx * hw;
+      if (sz) at.z = sz * hd;
+      n.set(-sx, 0, -sz);
+      return true;
+    };
+    switch (site) {
+      case "plants":
+        return plantSpot() || floorSpot();
+      case "floaters":
+        if (w.nearestFloater(p, at)) {
+          at.y -= 0.04;
+          n.set(0, -1, 0);
+          return true;
+        }
+        return plantSpot() || floorSpot();
+      case "surface": {
+        // a male betta builds under floating plants if he can, else among a plant's top leaves, else where he is
+        if (!w.nearestFloater(p, at) && !w.nearestPlant(p, at)) at.copy(p);
+        at.y = TANK.h - 0.03;
+        keepInTank(at, at.y, 0.35);
+        n.set(0, -1, 0);
+        return true;
+      }
+      case "flat":
+        return (Math.random() < 0.6 && plantSpot()) || decorSide(false) || glass(MathUtils.clamp(p.y, TANK.sand + 0.4, TANK.h - 0.4));
+      case "cave":
+        if (w.nearestReef(p, at, "rock")) {
+          at.y = w.floorAt(at.x, at.z) + 0.02;
+          n.set(0, 1, 0);
+          return true;
+        }
+        return decorSide(true) || floorSpot();
+      case "anemone":
+        if (w.nearestReef(p, at, "anemone") || w.nearestReef(p, at, "rock")) {
+          // on the rock beside it, a short way toward where the pair swims
+          const dx = p.x - at.x, dz = p.z - at.z, d = Math.hypot(dx, dz) || 1;
+          at.x += (dx / d) * 0.25;
+          at.z += (dz / d) * 0.25;
+          at.y = w.floorAt(at.x, at.z) + 0.03;
+          n.set(0, 1, 0);
+          return true;
+        }
+        return decorSide(false) || floorSpot();
+      case "glass":
+        return glass(MathUtils.clamp(p.y, TANK.sand + 0.3, TANK.h - 0.3));
+      case "aboveWater":
+        return glass(TANK.h + Math.min(0.18, TANK.head * 0.4));
+      case "gravel":
+        return floorSpot();
+      case "deck": {
+        const deck: BaskDeck = { x0: 0, z0: 0, dir: 1, y: 0, len: 1, hw: 0.5 };
+        if (!w.baskingDeck(p, deck)) return false;
+        at.set(deck.x0 + deck.dir * deck.len * (0.45 + Math.random() * 0.3), deck.y + 0.005, deck.z0 + (Math.random() - 0.5) * deck.hw);
+        n.set(0, 1, 0);
+        return true;
+      }
+    }
+  }
+
+  /** a fish snaps at eggs near it: among dense plants it may not find them; a nest's eggs are tucked in the bubbles */
+  private eatEgg(f: Pet): boolean {
+    if (this.host.visiting()) return false;
+    const c = this.tank.eggs.nearest(f.pos, f.radius * 0.5 + 0.75, f.id);
+    if (!c) return false;
+    const hidden = c.def.site === "plants" || c.def.site === "floaters" ? this.cover() : c.def.site === "surface" ? 0.4 : 0;
+    if (Math.random() < hidden) return false;
+    this.tank.eggs.eatOne(c);
+    this.tank.bubbles.emit(c.x, c.y, c.z, 0.03, 0.02, 0.3);
+    const key = `${c.s}:eaten`;
+    if (!this.hintedLines.has(key)) {
+      this.hintedLines.add(key);
+      const g = c.def.guard;
+      this.host.hud.toast(`🥚 ${f.name} is eating the ${SPECIES[c.s].name}'s eggs! ${g ? "The parents try to chase it off." : "Lots of plants hide them better."}`, "worried");
+    }
+    return true;
+  }
+
+  /** clutches develop and hatch; their parents guard them while they last */
+  private tendEggs(dt: number, live: boolean) {
+    const { fish, eggs } = this.tank;
+    for (const f of fish) f.guardSpot = null;
+    for (const c of eggs.list) {
+      const g = c.def.guard;
+      if (!g) continue;
+      const ids = g === "both" ? [c.mi, c.di] : [g === "male" ? c.di : c.mi];
+      for (const id of ids) {
+        const pf = fish.find((o) => o.id === id && !o.dead);
+        if (!pf || pf.spawnT > 0) continue;
+        pf.guardSpot = c.guard ??= new Vector3().set(c.nx, c.ny, c.nz).multiplyScalar(0.2).add(c.pos);
+        pf.guardMate = g === "both" ? (id === c.mi ? c.di ?? -1 : c.mi ?? -1) : -1;
+      }
+    }
+    for (const c of eggs.update(dt, live)) this.hatch(c);
+  }
+
+  /** a clutch hatches: as many young as there is room for come out (the rest of the eggs were duds) */
+  private hatch(c: Clutch) {
+    const { eggs } = this.tank;
+    const b = SPECIES[c.s].breeds!;
+    const most = b.brood ? b.brood[0] + Math.floor(Math.random() * (b.brood[1] - b.brood[0] + 1)) : c.n;
+    const n = Math.min(c.n, most);
+    const at = c.pos.clone();
+    // babies hatched above the water drop in; turtles hatch on the deck and slip into the water
+    if (c.def.site === "aboveWater" || c.def.site === "deck") at.y = TANK.h - 0.35;
+    else at.addScaledVector(_n.set(c.nx, c.ny, c.nz), 0.1);
+    keepInTank(at, at.y, 0.3);
+    let born = 0;
+    for (let i = 0; i < n && this.roomFor(c.s); i++) {
+      this.newborn(c.s, at, crossLooks(c.s, c.m, c.d), this.bornSize(c.s));
+      born++;
+    }
+    eggs.remove(c);
+    const mom = this.tank.fish.find((o) => o.id === c.mi)?.name;
+    this.announceYoung(c.s, mom ? `${mom}'s eggs` : `The ${SPECIES[c.s].name} eggs`, born, 0, "hatched");
+    this.host.save();
   }
 
   private tryHunt() {
@@ -520,6 +1005,7 @@ export class TankLife {
       const prey = fish.filter((v) => {
         if (v === hunter || v.dead || (v.def.predator && v.def.kind === "shrimp")) return false; // (crabs and crayfish stay out of each other's way)
         if (v === rig.fish) return false; // the pet you're swimming as is safe (as from dying and climbing out)
+        if (v.boxed !== hunter.boxed) return false; // the Breeder Box's walls are between them
         const d = v.def;
         if (d.kind === "snail") return !!pr.snails && v.remains === "shell"; // (nothing eats a sea star)
         if (d.kind === "shrimp") return pr.shrimp === "any" || (pr.shrimp === "small" && (v.grow < 1 || d.size <= 0.3)) || (pr.shrimp === "baby" && v.grow < 1);

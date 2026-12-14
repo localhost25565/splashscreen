@@ -3,11 +3,12 @@
 // Adding a pet: write its data file (fish/, shrimp/, snails/, crabs/ or marine/), add its id to SpeciesId in types.ts and list it
 // below. TypeScript then points at what else is missing (a model in src/models, and, if it behaves differently
 // from its kind, a class in src/entities/pets/species). See "Adding a new pet" in wiki.md.
-import type { LookCodec, SpeciesDef, SpeciesId } from "./types";
+import { MathUtils } from "three";
+import type { LookCodec, Sex, SpeciesDef, SpeciesId } from "./types";
 import type { TankSize } from "#config/tank";
 import type { WaterKind } from "#config/water";
 import { BETTA_BANDS, BETTA_PATTERNS, BETTA_TAILS, bettaVariant, colorsFor, parseBetta, type BettaLook } from "./fish/betta";
-import { GUPPY_COLORS, GUPPY_PATTERNS, GUPPY_TAILS, guppyVariant, parseGuppy, type GuppyLook } from "./fish/guppy";
+import { GUPPY_COLORS, GUPPY_PATTERNS, GUPPY_SEXES, GUPPY_TAILS, guppyVariant, parseGuppy, type GuppyLook } from "./fish/guppy";
 import { CRAYFISH_COLORS, CRAYFISH_PATTERNS } from "./crabs/crayfish";
 import { pickWeighted } from "./util";
 export { mixedTank, stressFrom } from "./interactions";
@@ -87,6 +88,18 @@ function listLook(sp: SpeciesDef): LookCodec {
 }
 const LOOKS = Object.fromEntries(SPECIES_IDS.map((id) => [id, SPECIES[id].look ?? listLook(SPECIES[id])])) as Record<SpeciesId, LookCodec>;
 
+/** a young dwarf frog is still a tadpole: its model-only look is the grown look plus this (never saved) */
+export const TADPOLE = "~tadpole";
+{
+  const frog = LOOKS.dwarf;
+  const grown = (v: string | undefined) => (v?.endsWith(TADPOLE) ? v.slice(0, -TADPOLE.length) : v);
+  LOOKS.dwarf = {
+    ...frog,
+    normalize: (v) => frog.normalize(grown(v)) + (v?.endsWith(TADPOLE) ? TADPOLE : ""),
+    young: (v) => frog.normalize(grown(v)) + TADPOLE,
+  };
+}
+
 /** How a species' looks are read, named, priced and picked. */
 export const lookOf = (species: SpeciesId) => LOOKS[species];
 
@@ -107,6 +120,66 @@ export const lookFacts = (species: SpeciesId, variant: string) => LOOKS[species]
 
 /** A random look for a store pet (rarer looks turn up less often). */
 export const randomVariant = (species: SpeciesId) => LOOKS[species].random();
+
+/** How a pet looks while it is still young (the grown look for most species) */
+export const youngLook = (species: SpeciesId, variant: string): string => LOOKS[species].young?.(variant) ?? variant;
+
+/** how grown (Pet.grow) a pet must be to show its grown look */
+export const GROWN_LOOK = 0.7;
+
+/** The look a pet shows at `grow` (1 = grown up). */
+export const lookAtAge = (species: SpeciesId, variant: string, grow = 1): string => (grow < GROWN_LOOK ? youngLook(species, variant) : variant);
+
+/** 0..1 how much of a fry a fish still is at `grow`: see-through and colorless at first, the colors coming in as it grows */
+export const fryShade = (species: SpeciesId, grow = 1): number => (SPECIES[species].kind === "fish" ? MathUtils.clamp((0.75 - grow) / 0.45, 0, 1) : 0);
+
+/** How a species breeds, in a line for its Collection page (or why it doesn't). */
+export function breedText(species: SpeciesId): string {
+  const sp = SPECIES[species];
+  const b = sp.breeds;
+  if (!b) return sp.noBreed ?? "Doesn't breed in a home tank";
+  if (b.when === "dirty") return "Multiplies in a dirty or overfed tank";
+  if (b.style === "berried") return "A male and a female: she carries her eggs under her tail until the babies hatch";
+  if (b.style === "livebearer") return b.carrier === "m" ? "Pairs up; the father carries the young in a pouch and gives birth" : "A male and a female: she gives birth to live young";
+  if (b.style !== "eggs" || !b.eggs) return "Breeds on its own in a clean, happy tank";
+  const e = b.eggs;
+  if (e.dud) return "Lays little white eggs that never hatch in fresh water";
+  const who = b.pair === "any" ? "Any two pair up (one turns female) and lay" : "A male and a female lay";
+  const where: Record<string, string> = {
+    plants: "eggs among the plants, then leave them", floaters: "eggs under floating plants, then leave them",
+    surface: "eggs under the male's bubble nest", flat: "a patch of eggs on a leaf or stone", cave: "eggs inside a cave",
+    anemone: "eggs on the rock by their anemone", glass: "eggs on the glass", aboveWater: "a pink clutch on the glass above the water",
+    gravel: "eggs in a pit in the gravel", deck: "eggs on dry land (a Basking Platform)",
+  };
+  const guard = e.guard === "both" ? ", and both guard them" : e.guard === "male" ? ", and the male guards them" : e.guard === "female" ? ", and the female guards them" : "";
+  return `${who} ${where[e.site]}${guard}`;
+}
+
+/** species that need a male and a female to breed */
+export const pairsBySex = (species: SpeciesId) => {
+  const b = SPECIES[species].breeds;
+  return !!b && (b.style === "livebearer" || b.style === "eggs" || b.style === "berried") && (b.pair ?? "pair") === "pair";
+};
+
+/** A sex from a pet's seed, for species that look the same either way (half and half; not tied to its size) */
+export function seedSex(seed: number): Sex {
+  const h = Math.sin(seed * 78.233 + 12.9898) * 23421.631;
+  return h - Math.floor(h) < 0.5 ? "f" : "m";
+}
+
+/**
+ * A pet's sex, for species that pair up to breed (null for the rest). Species that look different (guppies,
+ * bettas) keep it in the look; for the rest it comes from the pet's seed, so pets saved before breeding have one too.
+ */
+export function sexOf(species: SpeciesId, variant: string, seed = 0): Sex | null {
+  const look = LOOKS[species].sex;
+  if (look) return look(variant);
+  return pairsBySex(species) ? seedSex(seed) : null;
+}
+
+/** A baby's look from its parents': mixed part by part where the species' looks are built from parts, else one parent's */
+export const crossLooks = (species: SpeciesId, mom: string, dad: string): string =>
+  LOOKS[species].cross?.(mom, dad) ?? normalizeVariant(species, Math.random() < 0.5 ? mom : dad);
 
 /** the water a species lives in */
 export const petWater = (species: SpeciesId): WaterKind => SPECIES[species].water ?? "fresh";
@@ -136,6 +209,7 @@ export function lookParts(species: SpeciesId, variant: string): LookPart[] {
   if (species === "betta") {
     const l = parseBetta(variant);
     const parts: LookPart[] = [
+      { key: "sex", label: "Sex", value: l.sex ?? "m", options: opts(GUPPY_SEXES) },
       { key: "tail", label: "Tail", value: l.tail, options: opts(BETTA_TAILS) },
       { key: "pattern", label: "Pattern", value: l.pattern, options: opts(BETTA_PATTERNS) },
     ];
@@ -147,6 +221,7 @@ export function lookParts(species: SpeciesId, variant: string): LookPart[] {
   if (species === "guppy") {
     const l = parseGuppy(variant);
     return [
+      { key: "sex", label: "Sex", value: l.sex ?? "m", options: opts(GUPPY_SEXES) },
       { key: "tail", label: "Tail", value: l.tail, options: opts(GUPPY_TAILS) },
       { key: "pattern", label: "Pattern", value: l.pattern, options: opts(GUPPY_PATTERNS) },
       { key: "color", label: "Color", value: l.color, options: opts(GUPPY_COLORS) },
@@ -179,6 +254,7 @@ function rawWithPart(species: SpeciesId, variant: string, key: string, id: strin
 
 export type * from "./types";
 export { pickWeighted, pickOne, randomSeed, BASE_FISH_SCALE, sizeFromSeed } from "./util";
+export { grownCm, biggestCm, cmText } from "./lengths";
 export * from "./fish/betta";
 export * from "./fish/guppy";
 export { DWARF_COLORS, DWARF_PATTERNS } from "./fish/dwarfFrog";

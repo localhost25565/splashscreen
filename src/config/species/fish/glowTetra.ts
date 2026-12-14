@@ -33,6 +33,7 @@ export const glowTetra: SpeciesDef = {
   needs: "A school of 3 or more glow tetras. Any mix of colors schools together.",
   variants: GLOW_COLORS.map((c) => ({ id: c.id, name: c.name, weight: c.weight })),
   stock: [3, 6],
+  breeds: { when: "clean", max: 12, need: 2, style: "eggs", eggs: { site: "plants", look: "scatter", color: 0xe0d8b8, count: [10, 16], hatch: 120 }, brood: [2, 4], grows: 420, chance: 0.25 },
   finBeat: 8,
   habitat({ count }) {
     const n = count.glow;

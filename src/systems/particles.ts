@@ -1,4 +1,4 @@
-// Instanced, allocation-free particle pools: food (flakes + pellets) and bubbles.
+// Instanced, allocation-free particle pools: food (flakes, pellets and baby brine shrimp) and bubbles.
 import { BufferGeometry, Color, DoubleSide, DynamicDrawUsage, Euler, Group, InstancedBufferAttribute, InstancedMesh, MathUtils, Matrix4, MeshStandardMaterial, PlaneGeometry, Quaternion, ShaderMaterial, Vector3 } from "three";
 import { TANK, keepInTank, type FoodType } from "#config";
 import { SHARED } from "#models/particles";
@@ -45,24 +45,29 @@ function foodPool(geo: BufferGeometry, color: number, max: number, scale: number
   };
 }
 
+/** pieces in one pinch */
+const PIECES: Record<FoodType, number> = { flake: 4, pellet: 1, brine: 10 };
+
 export class FoodSystem {
   readonly flakes = foodPool(SHARED.flake, 0xe8873a, 90, 0.07);
   readonly pellets = foodPool(SHARED.pellet, 0x9b4d2c, 40, 0.06);
+  /** baby brine shrimp: a pinch is a little cloud of tiny pink-orange specks that drift down slowly */
+  readonly brine = foodPool(SHARED.brine, 0xf08a5c, 120, 0.018);
   readonly group = new Group();
   /** called when food rots on the floor -> becomes waste */
   onRot: (x: number, z: number) => void = () => {};
 
   constructor() {
-    this.group.add(this.flakes.mesh, this.pellets.mesh);
+    this.group.add(this.flakes.mesh, this.pellets.mesh, this.brine.mesh);
   }
 
   get count() {
-    return this.flakes.n + this.pellets.n;
+    return this.flakes.n + this.pellets.n + this.brine.n;
   }
 
   /** empty the tank of food (switching tanks) */
   clear() {
-    for (const p of [this.flakes, this.pellets]) {
+    for (const p of [this.flakes, this.pellets, this.brine]) {
       p.n = 0;
       p.mesh.count = 0;
     }
@@ -71,19 +76,24 @@ export class FoodSystem {
   /** how many more whole pinches of this food the water has room for (pieces past the pool's size would be lost, so
    *  a pinch that doesn't fit is neither dropped nor taken from the stock) */
   room(type: FoodType) {
-    const pool = type === "flake" ? this.flakes : this.pellets;
-    return Math.floor((pool.max - pool.n) / (type === "flake" ? 4 : 1));
+    const pool = this.pool(type);
+    return Math.floor((pool.max - pool.n) / PIECES[type]);
+  }
+
+  private pool(type: FoodType) {
+    return type === "flake" ? this.flakes : type === "pellet" ? this.pellets : this.brine;
   }
 
   drop(type: FoodType, x: number, z: number) {
-    const pool = type === "flake" ? this.flakes : this.pellets;
-    const pieces = type === "flake" ? 4 : 1;
+    const pool = this.pool(type);
+    const pieces = PIECES[type];
+    const spread = type === "brine" ? 0.9 : 0.5;
     for (let k = 0; k < pieces && pool.n < pool.max; k++) {
       const i = pool.n++;
-      const at = keepInTank({ x: x + (Math.random() - 0.5) * 0.5, z: z + (Math.random() - 0.5) * 0.6 }, TANK.h, 0.2);
+      const at = keepInTank({ x: x + (Math.random() - 0.5) * spread, z: z + (Math.random() - 0.5) * (spread + 0.1) }, TANK.h, 0.2);
       pool.x[i] = at.x;
       pool.z[i] = at.z;
-      pool.y[i] = TANK.h + 0.02;
+      pool.y[i] = TANK.h + 0.02 - (type === "brine" ? Math.random() * 0.25 : 0);
       pool.vx[i] = (Math.random() - 0.5) * 0.15;
       pool.vz[i] = (Math.random() - 0.5) * 0.15;
       pool.age[i] = 0;
@@ -93,10 +103,10 @@ export class FoodSystem {
     }
   }
 
-  /** every piece of food, flattened 7 numbers each: type (0 flake, 1 pellet), x, y, z, settled, age, float time left */
+  /** every piece of food, flattened 7 numbers each: type (0 flake, 1 pellet, 2 brine), x, y, z, settled, age, float time left */
   toSave(): number[] {
     const out: number[] = [];
-    [this.flakes, this.pellets].forEach((pool, type) => {
+    [this.flakes, this.pellets, this.brine].forEach((pool, type) => {
       for (let i = 0; i < pool.n; i++) {
         out.push(type, +pool.x[i].toFixed(2), +pool.y[i].toFixed(2), +pool.z[i].toFixed(2), pool.settled[i], +pool.age[i].toFixed(1), +pool.float[i].toFixed(1));
       }
@@ -107,7 +117,7 @@ export class FoodSystem {
   /** put saved food back. `away` seconds passed while the game was closed: by then it has all sunk, and may have rotted */
   load(data: number[], away = 0) {
     for (let k = 0; k + 6 < data.length; k += 7) {
-      const pool = data[k] === 1 ? this.pellets : this.flakes;
+      const pool = data[k] === 1 ? this.pellets : data[k] === 2 ? this.brine : this.flakes;
       if (pool.n >= pool.max) continue;
       const i = pool.n++;
       // a saved game can hold anything: keep every piece inside the water
@@ -138,14 +148,16 @@ export class FoodSystem {
   update(dt: number, t: number) {
     this.step(this.flakes, dt, t, 0.16, true);
     this.step(this.pellets, dt, t, 0.55, false);
+    // brine shrimp swim weakly: they sink slowly and wander, and die and foul the water soon after they settle
+    this.step(this.brine, dt, t, 0.07, true, 12);
   }
 
-  private step(pool: FoodPool, dt: number, t: number, sink: number, flake: boolean) {
+  private step(pool: FoodPool, dt: number, t: number, sink: number, flake: boolean, rot = 30) {
     const s = pool.mesh.userData.scale as number;
     for (let i = pool.n - 1; i >= 0; i--) {
       pool.age[i] += dt;
       if (pool.settled[i]) {
-        if (pool.age[i] > 30) {
+        if (pool.age[i] > rot) {
           this.onRot(pool.x[i], pool.z[i]);
           this.remove(pool, i);
         }
@@ -189,10 +201,10 @@ export class FoodSystem {
   }
 
   /** nearest food to p (any type). Returns true and writes position. */
-  nearest(p: Vector3, out: Vector3, maxDist = 99, settledOnly = false, diet?: FoodType): boolean {
+  nearest(p: Vector3, out: Vector3, maxDist = 99, settledOnly = false, diet?: FoodType, young = false): boolean {
     let best = maxDist * maxDist;
     let found = false;
-    for (const pool of diet === "pellet" ? [this.pellets] : diet === "flake" ? [this.flakes] : [this.flakes, this.pellets]) {
+    for (const pool of this.pools(diet, young)) {
       for (let i = 0; i < pool.n; i++) {
         if (settledOnly && !pool.settled[i]) continue;
         const dx = pool.x[i] - p.x, dy = pool.y[i] - p.y, dz = pool.z[i] - p.z;
@@ -208,10 +220,11 @@ export class FoodSystem {
   }
 
   /** Try to eat any food within r of p. Returns the type eaten or null. */
-  eatAt(p: Vector3, r: number, reachDown = 0, diet?: FoodType): FoodType | null {
+  eatAt(p: Vector3, r: number, reachDown = 0, diet?: FoodType, young = false): FoodType | null {
     const r2 = r * r;
-    for (const [pool, type] of [[this.pellets, "pellet"], [this.flakes, "flake"]] as const) {
-      if (diet && diet !== type) continue;
+    for (const [pool, type] of [[this.pellets, "pellet"], [this.flakes, "flake"], [this.brine, "brine"]] as const) {
+      // only the young go for baby brine shrimp (whatever they eat when grown); a picky eater sticks to its food
+      if (type === "brine" ? !young : diet && diet !== type) continue;
       for (let i = 0; i < pool.n; i++) {
         let dy = pool.y[i] - p.y;
         // food on the sand: a fish hovering just above can dip down and pick it up
@@ -226,11 +239,19 @@ export class FoodSystem {
     return null;
   }
 
-  /** count of food lying on the floor (dirties the water) */
+  /** the pools a pet looks for food in: its diet, and baby brine shrimp first if it's young */
+  private pools(diet: FoodType | undefined, young: boolean): FoodPool[] {
+    const own = diet === "pellet" ? [this.pellets] : diet === "flake" ? [this.flakes] : [this.flakes, this.pellets];
+    return young ? [this.brine, ...own] : own;
+  }
+
+  /** count of food lying on the floor (dirties the water); a few brine shrimp count as one piece */
   settledCount() {
     let n = 0;
     for (const pool of [this.flakes, this.pellets]) for (let i = 0; i < pool.n; i++) n += pool.settled[i];
-    return n;
+    let b = 0;
+    for (let i = 0; i < this.brine.n; i++) b += this.brine.settled[i];
+    return n + Math.floor(b / 3);
   }
 }
 

@@ -11,6 +11,7 @@ export const lysmata: SpeciesDef = {
   speed: 0.7, turn: 4, size: 0.6, bioload: 0.35, hungerRate: 0.12, tempMin: 24, tempMax: 28, depth: [0, 0], schooling: false,
   variants: [{ id: "skunk", name: "Skunk" }],
   stock: [1, 3],
+  noBreed: "Its larvae drift as plankton for months, and none survive in a home tank.",
   cleaner: true,
   rideable: true,
   crawl: { speed: 0.22, turn: 5, climb: 0.15, hop: 0.12, tidy: 0.0025, graze: 0.07 },

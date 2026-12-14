@@ -32,6 +32,7 @@ export const seahorse: SpeciesDef = {
     { id: "red", name: "Red", extra: 500, weight: 1 },
   ],
   stock: [1, 2],
+  breeds: { when: "clean", max: 8, need: 2, style: "livebearer", carrier: "m", brood: [2, 4], gestation: 300, grows: 600, born: 0.2, chance: 0.2 },
   habitat({ corals, plants }) {
     return corals + plants > 0 ? { need: 1, note: null } : { need: 0.6, note: "Wants coral or plants to hitch its tail to" };
   },

@@ -10,6 +10,7 @@ import {
   STORE_SECTIONS,
   TANK_SIZES,
   WATER_NAMES,
+  breedText,
   lookParts,
   normalizeVariant,
   petHappyTank,
@@ -306,7 +307,7 @@ export class Journal {
     fact("salt", `Lives in ${WATER_NAMES[petWater(id)]}`);
     if (sp.schooling) fact("fish", "Lives in a group: keep a few together");
     if (sp.diet) fact(sp.diet === "flake" ? "flake" : "pellet", `Eats only ${sp.diet === "flake" ? "flakes" : "pellets"}`);
-    if (sp.breeds) fact("heart", sp.breeds.when === "clean" ? "Breeds on its own in a clean, happy tank" : "Multiplies in a dirty or overfed tank");
+    fact("heart", breedText(id));
     page.appendChild(facts);
   }
 

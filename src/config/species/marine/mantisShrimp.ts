@@ -12,6 +12,7 @@ export const mantis: SpeciesDef = {
   speed: 0.9, turn: 4, size: 1.1, bioload: 0.6, hungerRate: 0.11, tempMin: 24, tempMax: 28, depth: [0, 0], schooling: false,
   variants: [{ id: "peacock", name: "Peacock" }],
   stock: [1, 1],
+  noBreed: "Its larvae drift as plankton for months: it doesn't breed in a home tank.",
   rare: 0.5,
   rideable: true,
   // it doesn't climb glass: it walks the sand and makes short swims, paddling hard with its swimmerets

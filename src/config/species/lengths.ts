@@ -1,0 +1,37 @@
+// How big each pet is in real life, for the pet profile's Size tile.
+
+import type { Sex, SpeciesId } from "./types";
+import { sizeFromSeed } from "./util";
+
+/**
+ * A typical grown adult's length in a home aquarium, in cm: nose to tail for fish, shrimp and crayfish (without
+ * the feelers), the shell for snails and the turtle, the carapace's width for crabs, arm tip to arm tip for the sea
+ * star. Each pet is 0.85×–1.15× of this, by its seed (the same spread its model gets).
+ */
+const ADULT_CM: Record<SpeciesId, number> = {
+  betta: 6.5, guppy: 3.5, tetra: 3.5, glow: 5.5, barb: 6, goldfish: 15, kuhli: 9, silver: 15, dwarf: 6, axolotl: 23,
+  musk: 11, angel: 15, arowana: 90, asianArowana: 70, blackArowana: 75, piranha: 30, bala: 30, flowerhorn: 30,
+  cherry: 3, amano: 5, bamboo: 7, vampire: 13, ghost: 4, crystal: 3,
+  pompom: 2, panther: 5, crayfish: 4,
+  nerite: 2.5, mystery: 5, ramshorn: 2.5, mts: 2.5, assassin: 2.5, pond: 2,
+  clown: 8, gramma: 7.5, damsel: 8, blenny: 10, tang: 25, butterfly: 18, puffer: 30, seahorse: 15, lionfish: 30,
+  wrasse: 10, lysmata: 5, nardoa: 15, mantis: 10,
+};
+
+/** females that grow bigger than the males (guppy females are half as long again) */
+const FEMALE_X: Partial<Record<SpeciesId, number>> = { guppy: 1.5 };
+
+/** this pet's length when fully grown, cm */
+export function grownCm(species: SpeciesId, seed: number, sex: Sex | null): number {
+  return ADULT_CM[species] * sizeFromSeed(seed) * (sex === "f" ? FEMALE_X[species] ?? 1 : 1);
+}
+
+/** the biggest a pet of this kind gets (the top of the seed spread, a female where they're bigger), cm */
+export function biggestCm(species: SpeciesId): number {
+  return ADULT_CM[species] * 1.15 * (FEMALE_X[species] ?? 1);
+}
+
+/** "3.4 cm", "15 cm", "1.2 m" */
+export function cmText(cm: number): string {
+  return cm >= 100 ? `${(cm / 100).toFixed(1)} m` : cm < 10 ? `${cm.toFixed(1)} cm` : `${Math.round(cm)} cm`;
+}

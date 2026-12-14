@@ -25,6 +25,7 @@ export const barb: SpeciesDef = {
   needs: "A school of 5 or more tiger barbs. Keep them away from long-finned, slow fish.",
   variants: [{ id: "classic", name: "Striped" }],
   stock: [3, 6],
+  breeds: { when: "clean", max: 10, need: 2, style: "eggs", eggs: { site: "plants", look: "scatter", color: 0xe6c890, count: [12, 18], hatch: 120 }, brood: [2, 5], grows: 420 },
   finBeat: 7,
   habitat({ count }) {
     let need = 1, note: string | null = null;

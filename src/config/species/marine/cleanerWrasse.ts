@@ -29,6 +29,7 @@ export const wrasse: SpeciesDef = {
   needs: "Salt water (24–28 °C) and plenty of fish to clean (it goes hungry without them).",
   variants: [{ id: "bluestreak", name: "Bluestreak" }],
   stock: [1, 1],
+  noBreed: "Spawns into open water, where the eggs drift off as plankton: it doesn't breed in a home tank.",
   habitat({ count }) {
     let fish = 0;
     for (const [id, n] of Object.entries(count)) if (id !== "wrasse" && id !== "lysmata" && id !== "nardoa") fish += n;

@@ -1,7 +1,7 @@
 import type { SpeciesDef } from "#config/species/types";
 
 export const crystal: SpeciesDef = {
-  lore: "A prized banded shrimp: fussy about clean water, and not easy to breed.",
+  lore: "A prized banded shrimp: fussy about clean water, and breeds only when it is spotless.",
   needs: "Very clean water (above 75%) and a cool-to-mild tank.",
   id: "crystal", kind: "shrimp", scientific: "Caridina cantonensis", name: "Crystal Shrimp", price: 600,
   blurb: "A premium shrimp with bold white bands, in red or black.",
@@ -12,6 +12,7 @@ export const crystal: SpeciesDef = {
     { id: "black", name: "Crystal Black", extra: 200, weight: 2 },
   ],
   stock: [2, 4],
+  breeds: { when: "clean", max: 10, need: 2, clean: 75, chance: 0.2, style: "berried", berry: 0xc8a050, gestation: 300, brood: [2, 4], grows: 360 },
   crawl: { speed: 0.22, turn: 5, climb: 0.2, hop: 0.1, tidy: 0.0016, graze: 0.07 },
   habitat({ cleanliness }) {
     // fussy: the dirtier the water, the unhappier it gets

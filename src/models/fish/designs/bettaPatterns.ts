@@ -182,3 +182,36 @@ export function bettaPaint(look: BettaLook, seed = 0): BettaPaint {
       return solid(def);
   }
 }
+
+const _hsl = { h: 0, s: 0, l: 0 };
+/** soften a color the way a female's is: less saturated and a little lighter */
+function mute(c: Color) {
+  c.getHSL(_hsl);
+  c.setHSL(_hsl.h, _hsl.s * 0.72, MathUtils.lerp(_hsl.l, 0.5, 0.12));
+}
+
+/**
+ * A female's paint: her line's colors, softer, with fins that thin to clear at the edge, and a small white egg spot
+ * (her ovipositor) under the belly between the ventral and anal fins.
+ */
+export function femaleBettaPaint(p: BettaPaint): BettaPaint {
+  const fin: FinShade = (y, z, u, ang, out) => {
+    const a = p.fin(y, z, u, ang, out);
+    mute(out);
+    return (typeof a === "number" ? a : 0.85) * (1 - 0.3 * u);
+  };
+  fin.rings = p.fin.rings;
+  return {
+    main: p.main,
+    fin,
+    body(spot, out) {
+      p.body(spot, out);
+      mute(out);
+      // egg spot: a small soft oval on the belly midline
+      const dt = (spot.t - 0.615) / 0.035, dy = (spot.vy + 1) / 0.22;
+      const k = MathUtils.smoothstep(1 - Math.sqrt(dt * dt + dy * dy), 0, 0.35);
+      if (k > 0) out.lerp(_white, k * 0.9);
+    },
+  };
+}
+const _white = new Color(0xf6f3ea);

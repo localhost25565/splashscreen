@@ -57,6 +57,10 @@ export class Fish extends Pet {
   protected nightNow = false;
   /** speed multiplier chosen by the relaxed-time behavior this frame */
   protected paceMul = 1;
+  /** picking at a clutch of eggs: seconds left, until the next try, and until the next bite */
+  private raidT = 0;
+  private raidCool = 5 + Math.random() * 10;
+  private biteT = 0;
 
   override get swims() {
     return true;
@@ -120,7 +124,7 @@ export class Fish extends Pet {
     this.rush = 0;
     this.boltT -= dt;
 
-    if (this.hunger < 80 && w.nearestFood(this.pos, _tmp, d.diet)) {
+    if (this.hunger < 80 && w.nearestFood(this.pos, _tmp, d.diet, this.young)) {
       this.target.copy(_tmp);
       // food on the sand: hover just above it (eating reaches down), never dive into the gravel
       this.target.y = Math.max(this.target.y, w.floorAt(_tmp.x, _tmp.z) + this.model.down * 0.85 + 0.22);
@@ -147,6 +151,7 @@ export class Fish extends Pet {
       speed *= this.paceMul;
     }
 
+    this.boxTarget(w); // the Breeder Box: in it, stay in; out of it, steer round it
     speed *= this.stroke(dt);
     // an attack or an escape is a sprint: top speed all the way, no easing in on arrival
     if (this.rush) {
@@ -228,8 +233,10 @@ export class Fish extends Pet {
         return;
       }
     }
-    // 0b. species-specific life: territory, gulping air, pecking, darting…
-    if (!sleepy && !this.sick && (this.chase(w, dt) || this.speciesLife(w, dt) || this.nip(w, dt))) return;
+    // 0b. breeding: laying eggs with a mate, then guarding them
+    if (!this.sick && (this.spawning(w, dt) || (this.chaseT <= 0 && this.guarding(w, dt)))) return;
+    // 0c. species-specific life: territory, gulping air, pecking, darting…; snapping up eggs
+    if (!sleepy && !this.sick && (this.chase(w, dt) || this.eggRaid(w, dt) || this.speciesLife(w, dt) || this.nip(w, dt))) return;
 
     // 1. curiosity: for a moment, loosely trail the player's fish
     if (!pl || pl === this || pl.dead || this.sick) this.curiousT = 0;
@@ -358,9 +365,78 @@ export class Fish extends Pet {
     this.interrupt();
   }
 
-  /** fins spread while chasing: fully in a fight, partly in a game of tag */
-  protected override get excitement() {
-    return this.chaseT > 0 ? (this.chaseHostile ? 1 : 0.7) : 0;
+  /** fins spread while chasing (fully in a fight, partly in a game of tag) and while spawning */
+  protected override get excitement(): number {
+    return this.chaseT > 0 ? (this.chaseHostile ? 1 : 0.7) : this.spawnT > 0 ? 1 : 0;
+  }
+
+  // ------------------------------------------------------------ breeding
+  /** Lay eggs: swim to the spot and circle it tightly with the mate, quivering, fins spread. */
+  private spawning(w: PetWorld, dt: number): boolean {
+    if (this.spawnT <= 0) return false;
+    this.spawnT -= dt;
+    const a = w.time * 3 + this.beatSeed * 6;
+    this.target.set(this.spawnSpot.x + Math.cos(a) * 0.12, this.spawnSpot.y + Math.sin(a * 1.7) * 0.05, this.spawnSpot.z + Math.sin(a) * 0.12);
+    this.keepTargetInside(w);
+    this.paceMul = 1.2;
+    return true;
+  }
+
+  /**
+   * Guard a clutch: hover over it, fanning the eggs with the fins, and chase off any other fish that comes close (a
+   * nip, not a mauling). Its mate may stay, unless this parent guards alone (a male betta drives the female off too).
+   */
+  private guarding(w: PetWorld, _dt: number): boolean {
+    const g = this.guardSpot;
+    if (!g) return false;
+    if (this.chaseCool <= 0) {
+      let intruder: Pet | null = null, bd = 1.1 * 1.1;
+      for (const o of w.fish) {
+        if (o === this || o.dead || o.id === this.guardMate || !o.swims || o.grow < 0.6) continue;
+        const d2 = o.pos.distanceToSquared(g);
+        if (d2 < bd) { bd = d2; intruder = o; }
+      }
+      if (intruder) {
+        this.startChase(intruder, true, 2, 6);
+        this.chaseCool = 3 + Math.random() * 3;
+        return true;
+      }
+    }
+    if (this.wanderTimer <= 0 || this.pos.distanceToSquared(this.target) < 0.01) {
+      this.target.set(g.x + (Math.random() - 0.5) * 0.35, g.y + (Math.random() - 0.3) * 0.2, g.z + (Math.random() - 0.5) * 0.35);
+      this.keepTargetInside(w);
+      this.wanderTimer = 1.5 + Math.random() * 2;
+    }
+    this.paceMul = 0.4;
+    return true;
+  }
+
+  /** Eggs nearby are a snack: swim over and pick at them (they're hard to find among dense plants). */
+  private eggRaid(w: PetWorld, dt: number): boolean {
+    this.raidCool -= dt;
+    if (this.boxed) return false;
+    if (this.raidT > 0) {
+      this.raidT -= dt;
+      if (!w.nearestEggs(this.pos, _tmp, 1.2, this.id)) {
+        this.raidT = 0;
+        return false;
+      }
+      this.target.copy(_tmp);
+      this.keepTargetInside(w);
+      this.paceMul = 0.9;
+      this.biteT -= dt;
+      if (this.biteT <= 0 && this.pos.distanceTo(_tmp) < this.wallMargin + this.radius * 0.5 + 0.3) {
+        this.biteT = 0.9;
+        w.eatEgg(this);
+      }
+      return true;
+    }
+    if (this.raidCool > 0 || this.hunger >= 97 || this.grow < 0.6 || Math.random() >= dt * 0.25) return false;
+    this.raidCool = 8 + Math.random() * 10;
+    if (!w.nearestEggs(this.pos, _tmp, 3.5, this.id)) return false;
+    this.raidT = 5 + Math.random() * 3;
+    this.biteT = 0.6;
+    return true;
   }
 
   /** chased: sprint away for `secs` */
@@ -396,6 +472,7 @@ export class Fish extends Pet {
 
   /** Start chasing `t`: a hostile chase ends in a nip, a playful one is just tag. */
   protected startChase(t: Pet, hostile: boolean, hp = 7, mood = 12) {
+    if (t.boxed !== this.boxed) return; // the Breeder Box's walls are between them
     this.chaseTarget = t;
     this.biteHp = hp;
     this.biteMood = mood;
@@ -436,7 +513,8 @@ export class Fish extends Pet {
   private chase(w: PetWorld, dt: number): boolean {
     if (this.chaseT <= 0) return false;
     const t = this.chaseTarget;
-    if (!t || t.dead || !w.fish.includes(t)) {
+    // (the Breeder Box's walls end it: one of them is inside and the other isn't)
+    if (!t || t.dead || !w.fish.includes(t) || t.boxed !== this.boxed) {
       this.chaseT = 0;
       return false;
     }

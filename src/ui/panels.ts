@@ -30,6 +30,10 @@ import {
   randomSeed,
   randomVariant,
   withLookPart,
+  sexOf,
+  grownCm,
+  biggestCm,
+  cmText,
   itemWater,
   tankWater,
   pptOf,
@@ -69,11 +73,15 @@ export interface PanelHost {
   placeStored(id: string): string | null;
   /** put a piece of the tank's decor away in storage */
   storeDecor(uid: number): void;
-  fishList(): { id: number; name: string; species: SpeciesId; variant: string; seed: number; hunger: number; happiness: number; sick: boolean; treated: boolean; treatLeft: number; health: number; note: string | null; grow?: number }[];
+  fishList(): { id: number; name: string; species: SpeciesId; variant: string; seed: number; hunger: number; happiness: number; sick: boolean; treated: boolean; treatLeft: number; health: number; note: string | null; grow?: number; expecting?: boolean; bred?: boolean; since?: number }[];
   /** open the Pet Store's Supplies on Food & Care (if the store is open) */
   buyMedicine(): void;
   swimAs(id: number): void;
   rehome(id: number): void;
+  /** the Breeder Box for this pet: "in" it, "out" of it (and it could go in), or null (no box, or it can't use one) */
+  breederState(id: number): "in" | "out" | null;
+  /** move a pet into the Breeder Box or let it out; an error message, or null */
+  toggleBreeder(id: number): string | null;
   /** move a pet into another of the player's tanks; returns an error message, or null */
   moveToTank(id: number, tank: number): string | null;
   /** go to another tank (saves, swaps and reloads behind the bubble screen) */
@@ -1269,7 +1277,7 @@ export class Panels {
     let meta: string | undefined;
     let have: number | undefined;
     if (c.kind === "plant") meta = `+${(c.o2! * 60).toFixed(0)} O₂/min`;
-    if (c.kind === "food") have = c.food!.type === "flake" ? s.food.flake : s.food.pellet;
+    if (c.kind === "food") have = s.food[c.food!.type] ?? 0;
     if (c.kind === "care") have = c.care!.type === "conditioner" ? s.conditioner ?? 0 : c.care!.type === "salt" ? s.saltMix ?? 0 : s.medicine;
     if (c.extraTank) meta = `${s.tanks.length} of ${MAX_TANKS} tanks`;
     // how big a tank it wants: plants and decor fit from their smallest size and sit comfortably from another
@@ -1909,9 +1917,9 @@ export class Panels {
         <div class="pet-stats">${statBar("heart", "Health", f.health)}${statBar("feed", "Fullness", f.hunger)}${statBar("happy", "Happiness", f.happiness)}</div>
         <div class="pet-note" hidden></div>
         <div class="pet-care"></div>`;
-    (card.querySelector("img") as HTMLImageElement).src = fishThumb(this.host.renderer, f.species, f.variant, false, f.seed);
+    (card.querySelector("img") as HTMLImageElement).src = fishThumb(this.host.renderer, f.species, f.variant, false, f.seed, f.grow);
     card.querySelector("b")!.textContent = f.name;
-    card.querySelector(".pet-sp")!.textContent = (f.grow !== undefined && f.grow < 1 ? "Baby " : "") + petTitle(f.species, f.variant);
+    card.querySelector(".pet-sp")!.textContent = (f.grow !== undefined && f.grow < 1 ? "Baby " : f.expecting ? `${SPECIES[f.species].breeds?.style === "berried" ? "Berried" : "Expecting"} · ` : "") + petTitle(f.species, f.variant);
     // what's bothering them, right on the card (so you know what to fix without opening the profile)
     if (f.note && st[0] < 3) {
       const n = card.querySelector<HTMLElement>(".pet-note")!;
@@ -1978,9 +1986,9 @@ export class Panels {
           <i class="sci"></i>
           <span class="pstatus ${st[1]}">${iconText(st[2], st[3])}</span>
         </div>`;
-    hero.querySelector("img")!.src = fishThumb(this.host.renderer, f.species, f.variant, true, f.seed);
+    hero.querySelector("img")!.src = fishThumb(this.host.renderer, f.species, f.variant, true, f.seed, f.grow);
     const tags = hero.querySelector(".pp-tags")!;
-    for (const t of [cap(WATER_NAMES[pw]), baby ? "Baby" : ""]) {
+    for (const t of [cap(WATER_NAMES[pw]), baby ? "Baby" : "", f.expecting ? (SPECIES[f.species].breeds?.style === "berried" ? "Berried" : "Expecting") : ""]) {
       if (!t) continue;
       const c = document.createElement("span");
       c.textContent = t;
@@ -1989,6 +1997,24 @@ export class Panels {
     hero.querySelector(".pet-sp")!.textContent = petTitle(f.species, f.variant);
     hero.querySelector(".sci")!.textContent = sp.scientific;
     body.appendChild(hero);
+
+    // ---- how big and how old: its length now (and grown), its stage of life and how long it has been yours
+    const grow = f.grow ?? 1;
+    const full = grownCm(f.species, f.seed, sexOf(f.species, f.variant, f.seed));
+    const facts = document.createElement("div");
+    facts.className = "pp-facts";
+    const stat = (ic: IconName, label: string, value: string, sub: string) => {
+      const t = document.createElement("div");
+      t.className = "pp-tile pp-fact";
+      t.innerHTML = `${icon(ic)}<small></small><b></b><span></span>`;
+      t.querySelector("small")!.textContent = label;
+      t.querySelector("b")!.textContent = value;
+      t.querySelector("span")!.textContent = sub;
+      facts.appendChild(t);
+    };
+    stat("ruler", "Size", cmText(full * grow), grow < 1 ? `Grows to ${cmText(full)}` : `Biggest: ${cmText(biggestCm(f.species))}`);
+    stat("clock", "Age", lifeStage(f.species, grow), sinceText(f.since, !!f.bred));
+    body.appendChild(facts);
 
     // ---- swim as them (or drive a big crawler), and medicine when they're sick
     const actions = document.createElement("div");
@@ -2025,6 +2051,9 @@ export class Panels {
 
     // ---- their look, part by part (bettas, guppies, crayfish; one tile for species with a few looks)
     const parts = lookParts(f.species, f.variant);
+    // species that pair up to breed but look alike: the sex goes with the look
+    const sx = sexOf(f.species, f.variant, f.seed);
+    if (sx && !parts.some((p) => p.key === "sex")) parts.unshift({ key: "sex", label: "Sex", value: sx, options: [{ id: "m", name: "Male" }, { id: "f", name: "Female" }] });
     if (parts.length) {
       const look = section("sparkle", "Look");
       const grid = document.createElement("div");
@@ -2072,8 +2101,14 @@ export class Panels {
     // ---- the rarely used actions
     const more = document.createElement("div");
     more.className = "pet-more-actions";
-    more.innerHTML = `${s.tanks.length > 1 ? `<button class="btn ghost move">${iconText("move", "Move tank")}</button>` : ""}<button class="btn danger give">${iconText("wave", "Give to a friend")}</button>`;
+    const box = this.host.breederState(f.id);
+    more.innerHTML = `${box ? `<button class="btn ghost breeder">${iconText("heart", box === "in" ? "Let out of breeder box" : "Into breeder box")}</button>` : ""}${s.tanks.length > 1 ? `<button class="btn ghost move">${iconText("move", "Move tank")}</button>` : ""}<button class="btn danger give">${iconText("wave", "Give to a friend")}</button>`;
     body.appendChild(more);
+    more.querySelector(".breeder")?.addEventListener("click", () => {
+      const err = this.host.toggleBreeder(f.id);
+      if (err) return this.host.toast(err);
+      this.showPet(null);
+    });
     more.querySelector(".move")?.addEventListener("click", () => {
       const options = s.tanks.map((t, i) => {
         const pets = t.fish.filter((x) => !x.dead).length;
@@ -2115,6 +2150,31 @@ const chev = (d: string) => `<svg class="ic chev" viewBox="0 0 24 24" aria-hidde
 export const CHEV_LEFT = chev("M15 5.5l-6.5 6.5 6.5 6.5");
 export const CHEV_RIGHT = chev("M9 5.5l6.5 6.5-6.5 6.5");
 const CHEV_DOWN = chev("M6.5 9.5l5.5 5.5 5.5-5.5");
+
+/** a pet's stage of life, by how grown it is: fry (tadpoles, shrimplets, hatchlings) are babies, then young, then grown */
+function lifeStage(species: SpeciesId, grow: number): string {
+  if (grow >= 1) return "Adult";
+  if (grow < 0.5) return species === "dwarf" ? "Tadpole" : SPECIES[species].kind === "fish" && species !== "musk" && species !== "axolotl" ? "Fry" : "Baby";
+  return "Juvenile";
+}
+
+/** how long a pet has been yours: "Born 12 min ago", "Joined today", "Joined 3 days ago" */
+function sinceText(since: number | undefined, bred: boolean): string {
+  if (!since) return "With you from early on";
+  const verb = bred ? "Born" : "Joined";
+  const min = Math.max(0, (Date.now() - since) / 60000);
+  if (min < 1) return `${verb} just now`;
+  if (min < 60) return `${verb} ${Math.floor(min)} min ago`;
+  if (bred && min < 60 * 24) return `${verb} ${Math.floor(min / 60)} h ago`;
+  // calendar days, so last night's pet "joined yesterday"
+  const day = (t: number) => Math.floor((t - new Date(t).getTimezoneOffset() * 60000) / 86400000);
+  const days = day(Date.now()) - day(since);
+  if (days <= 0) return `${verb} today`;
+  if (days === 1) return `${verb} yesterday`;
+  if (days < 60) return `${verb} ${days} days ago`;
+  if (days < 730) return `${verb} ${Math.floor(days / 30.4)} months ago`;
+  return `${verb} ${Math.floor(days / 365)} years ago`;
+}
 
 /** "fresh water" → "Fresh water" */
 const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);

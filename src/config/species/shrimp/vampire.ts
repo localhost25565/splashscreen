@@ -11,6 +11,7 @@ export const vampire: SpeciesDef = {
   speed: 0.9, turn: 3, size: 0.72, bioload: 0.9, hungerRate: 0.12, tempMin: 22, tempMax: 27, depth: [0, 0], schooling: false,
   variants: [{ id: "vampire", name: "Vampire" }],
   stock: [1, 2],
+  noBreed: "Its larvae need brackish water to grow up: it doesn't breed in a freshwater tank.",
   crawl: { speed: 0.18, turn: 3, climb: 0.05, hop: 0.05, tidy: 0.0006, graze: 0.07 },
   rideable: true,
 };

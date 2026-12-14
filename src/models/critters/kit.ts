@@ -243,3 +243,22 @@ export function spiralShell(s: ShellSpec, place: Matrix4) {
   g.computeVertexNormals();
   return g;
 }
+
+/**
+ * A berried female's eggs: small round eggs packed under the tail, between the swimmerets. `rows` gives each row's
+ * center under a tail plate, how wide it spreads and how many eggs it holds. Colored white with a little variation:
+ * the critter tints them with its own egg color (see buildCritter).
+ */
+export function eggCluster(rows: { at: V3; spread: number; n: number }[], r: number, seed = 1): BufferGeometry[] {
+  return rows.map(({ at, spread, n }, ri) => {
+    const eggs: BufferGeometry[] = [];
+    for (let i = 0; i < n; i++) {
+      const u = n > 1 ? i / (n - 1) - 0.5 : 0;
+      const h = hash3(ri + seed, i, 7);
+      const x = u * spread * 2, y = at[1] - (1 - 4 * u * u) * r * 0.5 + (h - 0.5) * r * 0.5, z = at[2] + (hash3(i, ri, seed) - 0.5) * r * 1.4;
+      const shade = 0.84 + 0.16 * h;
+      eggs.push(blob([x, y, z], [r, r * 0.95, r], (_x, _y, _z, o) => o.setRGB(shade, shade, shade), [0, 0, 0], [6, 5]));
+    }
+    return combine(eggs);
+  });
+}

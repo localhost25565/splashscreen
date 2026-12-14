@@ -3,6 +3,7 @@
 // The game can have several tanks. In memory, GameState is flat: the active tank's fields (fish, items, gear, env, …)
 // sit beside the player's own (money, food, stats, …), so every system works on "the tank" as before. The other tanks
 // wait in `tanks`. On disk (version 2) the tank fields live only inside `tanks`; writeState packs the active tank in.
+import type { EggSave } from "#systems/eggs";
 import { isPhoto } from "./ui/photo";
 import { CATALOG, EVAP_MAX, FISH_NAMES, MAX_TANKS, SALT_MAX, SPECIES, TANK_SIZES, TINY_GROWN, normalizeVariant, type SpeciesId, type TankSize } from "./config";
 
@@ -12,10 +13,18 @@ export interface FishSave {
   variant: string;
   /** random pattern seed (koi patches). Older saves don't have one and fall back to the id. */
   seed?: number;
-  /** babies: 0.4..1 of full size (missing = grown up) */
+  /** babies: 0.2..1 of full size (missing = grown up; livebearer fry start smallest) */
   grow?: number;
+  /** a pregnant livebearer (guppy): `t` 0..1 of the way to the fry, `sire` the father's look */
+  brood?: { t: number; sire: string };
+  /** seconds a livebearer mother still rests after a brood before she can carry another */
+  rest?: number;
+  /** in the tank's Breeder Box, safe from its tank mates */
+  box?: boolean;
   /** hatched in the player's tank rather than bought: rehoming it pays a much smaller gift */
   bred?: boolean;
+  /** epoch ms it came to the player (bought, born, given or a starter); missing for pets saved before this was kept */
+  since?: number;
   name: string;
   hunger: number;
   happiness: number;
@@ -77,7 +86,7 @@ export interface GameState {
   gearV?: number;
   /** which tank the game is set up for (older saves: medium, the original). Read by config/tank.ts when the page loads */
   tank?: TankSize;
-  food: { flake: number; pellet: number };
+  food: { flake: number; pellet: number; brine: number };
   /** medicine doses in the cabinet */
   medicine: number;
   /** water conditioner doses (older saves: none) */
@@ -135,6 +144,8 @@ export interface GameState {
     wasteK?: number[]; // size factor per waste piece (older saves: all average)
     /** empty shells left by snails that died: species, variant, position, size, turn */
     shells?: { s: SpeciesId; v: string; x: number; z: number; k: number; r: number }[];
+    /** clutches of eggs (systems/eggs.ts) */
+    eggs?: EggSave[];
     /** food in the water or on the gravel (see FoodSystem.toSave) */
     food?: number[];
     /** seconds left for each shrimp that died: its remains break down unseen, fouling the water (algae grows) */
@@ -214,7 +225,7 @@ function starterFish(): FishSave[] {
     const j = Math.floor(Math.random() * (i + 1));
     [names[i], names[j]] = [names[j], names[i]];
   }
-  return Array.from({ length: n }, (_, i) => ({ id: i + 1, species, variant: SPECIES[species].variants[0].id, name: names[i], hunger: 60, happiness: 75, health: 100, x: (i - (n - 1) / 2) * 0.8, y: 3, z: 0 }));
+  return Array.from({ length: n }, (_, i) => ({ id: i + 1, species, variant: SPECIES[species].variants[0].id, name: names[i], since: Date.now(), hunger: 60, happiness: 75, health: 100, x: (i - (n - 1) / 2) * 0.8, y: 3, z: 0 }));
 }
 
 /** an empty tank's water, gear and look, as a brand-new game starts with */
@@ -248,7 +259,7 @@ export function defaultState(): GameState {
     gear: [],
     gearV: 2,
     tank: "tiny",
-    food: { flake: 25, pellet: 3 },
+    food: { flake: 25, pellet: 3, brine: 0 },
     medicine: 1,
     env: freshEnv(),
     look: { background: "classic", substrate: "sand", owned: ["bg:classic", "sub:sand", TINY_GROWN] }, // MIGRATION (remove after 2027-01-01): TINY_GROWN, a new game's Bowls stay Bowls
@@ -382,7 +393,8 @@ export function cleanFish(f: unknown): FishSave | null {
   const out: FishSave = {
     id: int(f.id, 0),
     species,
-    variant: normalizeVariant(species, typeof f.variant === "string" ? f.variant : undefined),
+    // a young guppy's look ("-y") is only ever built for its model, never a pet's own: an edited save gets the grown one
+    variant: normalizeVariant(species, typeof f.variant === "string" ? f.variant.replace(/-y$|~tadpole$/, "") : undefined),
     name: str(f.name, "Fishy"),
     hunger: num(f.hunger, 60, 0, 100),
     happiness: num(f.happiness, 70, 0, 100),
@@ -392,8 +404,12 @@ export function cleanFish(f: unknown): FishSave | null {
     z: num(f.z, 0, -50, 50),
   };
   if (typeof f.seed === "number" && Number.isFinite(f.seed)) out.seed = f.seed;
-  if (typeof f.grow === "number" && Number.isFinite(f.grow)) out.grow = num(f.grow, 1, 0.4, 1);
+  if (typeof f.grow === "number" && Number.isFinite(f.grow)) out.grow = num(f.grow, 1, 0.2, 1);
+  if (typeof f.rest === "number" && f.rest > 0) out.rest = num(f.rest, 0, 0, 600);
+  if (isObj(f.brood) && typeof f.brood.sire === "string") out.brood = { t: num(f.brood.t, 0, 0, 1), sire: normalizeVariant(species, f.brood.sire) };
   if (f.bred === true) out.bred = true;
+  if (typeof f.since === "number" && Number.isFinite(f.since) && f.since > 0) out.since = Math.min(f.since, Date.now());
+  if (f.box === true) out.box = true;
   if (f.sick === true) out.sick = true;
   if (f.dead === true) out.dead = true;
   if (typeof f.critical === "number" && f.critical > 0 && out.health <= 0) out.critical = num(f.critical, 0, 0, 240);
@@ -439,11 +455,31 @@ function cleanEnv(e: unknown): GameState["env"] | undefined {
     else if (["waste", "wasteK", "algae", "food", "decay"].includes(k)) {
       const a = nums(v, 2000);
       if (a) out[k] = a;
+    } else if (k === "eggs") {
+      out[k] = list(v, cleanEggs, 40);
     } else if (k === "shells") {
       out[k] = list(v, (x) => (isObj(x) && ([x.s, x.v] = renamed(x.s, x.v)) && typeof x.s === "string" && Object.prototype.hasOwnProperty.call(SPECIES, x.s) ? { s: x.s as SpeciesId, v: normalizeVariant(x.s as SpeciesId, typeof x.v === "string" ? x.v : undefined), x: num(x.x, 0, -50, 50), z: num(x.z, 0, -50, 50), k: num(x.k, 1, 0.1, 5), r: num(x.r, 0, -100, 100) } : null), 100);
     }
   }
   return out as GameState["env"];
+}
+
+/** a saved clutch of eggs, checked (null for one the game can't use) */
+function cleanEggs(x: unknown): EggSave | null {
+  if (!isObj(x) || typeof x.s !== "string" || !Object.prototype.hasOwnProperty.call(SPECIES, x.s)) return null;
+  const s = x.s as SpeciesId;
+  if (!SPECIES[s].breeds?.eggs) return null;
+  const look = (v: unknown) => normalizeVariant(s, typeof v === "string" ? v.replace(/-y$/, "") : undefined);
+  const n0 = int(x.n0, 1);
+  const out: EggSave = {
+    s, m: look(x.m), d: look(x.d),
+    x: num(x.x, 0, -50, 50), y: num(x.y, 1, -50, 50), z: num(x.z, 0, -50, 50),
+    nx: num(x.nx, 0, -1, 1), ny: num(x.ny, 1, -1, 1), nz: num(x.nz, 0, -1, 1),
+    t: num(x.t, 0, 0, 1), n0: Math.max(1, Math.min(60, n0)), n: Math.max(0, Math.min(60, int(x.n, 1))), k: int(x.k, 1),
+  };
+  if (typeof x.mi === "number") out.mi = int(x.mi, 0);
+  if (typeof x.di === "number") out.di = int(x.di, 0);
+  return out.n > 0 ? out : null;
 }
 
 function cleanTank(t: unknown, i: number): TankSave | null {
@@ -489,7 +525,7 @@ export function sanitizeSave(raw: unknown): any | null {
     nextId: int(raw.nextId, 10, 0, 1e9),
     time: num(raw.time, 0, 0, 1e10),
     savedAt: num(raw.savedAt, Date.now(), 0, Date.now()),
-    food: { flake: int(isObj(raw.food) ? raw.food.flake : 25, 25, 0, 9999), pellet: int(isObj(raw.food) ? raw.food.pellet : 3, 3, 0, 9999) },
+    food: { flake: int(isObj(raw.food) ? raw.food.flake : 25, 25, 0, 9999), pellet: int(isObj(raw.food) ? raw.food.pellet : 3, 3, 0, 9999), brine: int(isObj(raw.food) ? raw.food.brine : 0, 0, 0, 9999) },
     stats: { earned: int(isObj(raw.stats) ? raw.stats.earned : 0, 0), fed: int(isObj(raw.stats) ? raw.stats.fed : 0, 0), scrubbed: int(isObj(raw.stats) ? raw.stats.scrubbed : 0, 0) },
     look: { background: str(isObj(raw.look) ? raw.look.background : "", "classic", 32), substrate: str(isObj(raw.look) ? raw.look.substrate : "", "sand", 32), frame: isObj(raw.look) && raw.look.frame === "glass" ? "glass" : undefined, owned: isObj(raw.look) && Array.isArray(raw.look.owned) ? raw.look.owned.filter((x): x is string => typeof x === "string" && x.length < 40).slice(0, 200) : [] },
   };

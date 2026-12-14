@@ -46,3 +46,24 @@ invertebrates beside Invertebrates, and the rarer ones (those with a `rare` deli
 happiness while it's there (`cleanStations` in `game/tankLife.ts`).
 
 For what they stress and hunt, see the [mixed-tank rules](pets.md#mixed-tank-rules).
+
+## Breeding
+
+Five of the reef pets breed in a home tank (the rules every pet shares are under [Breeding](pets.md#breeding)). A
+pair needs clean water, and the young are born or hatch at about a fifth to a third of full size and grow up over 8 to
+10 minutes.
+
+| Pet | How |
+| --- | --- |
+| Seahorse | The **male** carries the young: after a pair meets, his brood pouch (on his front, below the belly) swells over 5 minutes and he gives birth to 2–4 tiny seahorses. The pet card says "Expecting" on him. Up to 8 in a tank |
+| Ocellaris Clownfish | Any two clownfish can pair. They lay an orange patch of eggs on the rock or glass beside their **Bubble-tip Anemone**, and **both** parents guard it, chasing off tank mates, until it hatches after about 2½ minutes. Up to 4 |
+| Royal Gramma | Lays a pale patch of eggs in a **live rock** cave, guarded by the male. Up to 6 |
+| Bicolor Blenny | Lays a golden patch of eggs in a **live rock** cave, guarded by the male. Up to 4 |
+| Four-Stripe Damselfish | Lays a pinkish patch on a flat surface (rock, coral or the glass), guarded by the male. Up to 6 |
+
+Tank mates eat unguarded eggs, so a guarding parent matters. The Breeder Box and Baby Brine Shrimp work for reef fry
+too (see [Supplies](supplies.md)).
+
+The rest don't breed in a home tank, as in life, and their Collection page says why: the blue tang, butterflyfish,
+cleaner wrasse, pufferfish and lionfish spawn into open water, where the eggs drift off as plankton; the cleaner and
+mantis shrimp's larvae drift as plankton for months; and the sea star spawns into open water too.

@@ -23,6 +23,7 @@ export const tetra: SpeciesDef = {
   needs: "A school of 3 or more neon tetras.",
   variants: [{ id: "neon", name: "Neon" }],
   stock: [3, 6],
+  breeds: { when: "clean", max: 12, need: 2, style: "eggs", eggs: { site: "plants", look: "scatter", color: 0xe8dcb0, count: [10, 16], hatch: 120 }, brood: [2, 4], grows: 420, chance: 0.2, clean: 75 },
   finBeat: 8,
   habitat({ count }) {
     let need = 1, note: string | null = null;

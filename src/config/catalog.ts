@@ -4,7 +4,8 @@ import { tankAtLeast, type TankSize } from "./tank";
 import { tankWater, type WaterKind } from "./water";
 
 export type ItemKind = "plant" | "decor" | "gear" | "food" | "care";
-export type FoodType = "flake" | "pellet";
+/** "brine": baby brine shrimp, a fine live food only young pets eat */
+export type FoodType = "flake" | "pellet" | "brine";
 
 export interface CatalogItem {
   id: string;
@@ -96,6 +97,7 @@ export const CATALOG: CatalogItem[] = [
   { id: "pot", kind: "decor", name: "Clay Pot", price: 400, blurb: "A cozy hideout on its side. Small pets can swim inside.", radius: 0.45, height: 0.75, hollow: { cx: 0, cz: 0.1, r: 0.27, h: 0.66, door: 0, doorW: 0.22, doorH: 0.62 }, parts: [{ x: 0, z: 0, r: 0.34, h: 0.75 }] },
   { id: "statue", kind: "decor", name: "Sunken Statue", price: 900, blurb: "An ancient stone head, mossy at the base.", radius: 0.5, height: 1.5, parts: [{ x: 0, z: 0, r: 0.45, h: 0.2, walk: true }, { x: 0, z: 0, r: 0.3, h: 1.6 }], happyTank: "small" },
   { id: "basking", kind: "decor", name: "Basking Platform", price: 700, blurb: "A turf ramp that hangs on the left or right glass from suction cups: a long deck and a short ramp down into the water. Turtles walk up it to rest mostly out of the water.", radius: 1.5, height: 0.5, minTank: "medium" },
+  { id: "breeder", kind: "decor", name: "Breeder Box", price: 600, blurb: "A clear slotted box that hangs inside the tank on an end glass. Move a pregnant fish or her fry in from their pet card: nothing outside can eat them. Holds 3 grown fish and any number of fry; grown fry let themselves out.", radius: 0.6, height: 0.8, minTank: "small" },
   { id: "pirate", kind: "decor", name: "Pirate Ship", price: 1500, blurb: "A little sheep-headed pirate ship with a skull-and-crossbones sail.", radius: 1.15, height: 2.6, parts: [{ x: -0.55, z: 0, r: 0.4, h: 0.55, walk: true }, { x: 0, z: 0, r: 0.44, h: 0.62, walk: true }, { x: 0.55, z: 0, r: 0.38, h: 0.55, walk: true }, { x: 0.05, z: 0, r: 0.14, h: 2.6 }], minTank: "small", happyTank: "medium" },
   { id: "pineapple", kind: "decor", name: "Pineapple House", price: 1100, blurb: "A hollow pineapple hut. Small pets can swim in through the door.", radius: 0.62, height: 2.0, hollow: { cx: 0, cz: 0, r: 0.46, h: 1.15, door: 0, doorW: 0.17, doorH: 0.52 }, parts: [{ x: 0, z: 0, r: 0.52, h: 1.4 }, { x: 0, z: 0, r: 0.3, h: 2.0 }], happyTank: "small" },
   { id: "seiryu", kind: "decor", name: "Black Seiryu Stone", price: 600, blurb: "Craggy dark rock with white veins.", radius: 0.6, height: 1.2, parts: [{ x: 0, z: 0, r: 0.36, h: 1.2 }, { x: -0.5, z: 0.15, r: 0.26, h: 0.85 }, { x: 0.5, z: 0.1, r: 0.24, h: 0.5, walk: true }, { x: 0.12, z: 0.42, r: 0.16, h: 0.22, walk: true }], happyTank: "small" },
@@ -128,6 +130,7 @@ export const CATALOG: CatalogItem[] = [
   { id: "tankExtra", kind: "gear", name: "Extra Tank", price: 1000, blurb: "A new 5 gallon Bowl with its own pets, gear and look, ready to grow with the tank upgrades. Switch tanks from My Aquariums: tap your tank's name at the top of the Tank panel.", extraTank: true },
   { id: "flakes", kind: "food", name: "Flakes ×25", price: 150, blurb: "Floats, then drifts down slowly.", food: { type: "flake", amount: 25 } },
   { id: "pellets", kind: "food", name: "Pellets ×10", price: 250, blurb: "Sinks fast. Extra filling + happy!", food: { type: "pellet", amount: 10 } },
+  { id: "brine", kind: "food", name: "Baby Brine Shrimp ×10", price: 300, blurb: "Tiny live food for fry, shrimplets and tadpoles: babies that eat it grow twice as fast for a while. Grown pets ignore it, and what nobody eats sours the water fast.", food: { type: "brine", amount: 10 } },
   { id: "medicine", kind: "care", name: "Fish Medicine ×2", price: 400, blurb: "Cures a sick fish. Treat from Tank → Pets.", care: { type: "medicine", amount: 2 } },
   { id: "conditioner", kind: "care", name: "Water Conditioner ×3", price: 300, blurb: "A quick fix for dirty water: +20% clean and slower dirt for 3 minutes. Use it in Tank → Water.", care: { type: "conditioner", amount: 3 } },
   { id: "saltmix", kind: "care", name: "Reef Salt Mix ×6", price: 600, blurb: "Sea salt for a saltwater tank: each dose raises the salinity by 0.004. Six doses turn fresh water into a reef (SG 1.024). Use it in Tank → Water.", care: { type: "salt", amount: 6 } },

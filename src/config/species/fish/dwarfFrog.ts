@@ -43,6 +43,7 @@ export const dwarf: SpeciesDef = {
   needs: "Plants to rest on, and 2 or more dwarf frogs for company.",
   variants: DWARF_VARIANTS,
   stock: [2, 4],
+  breeds: { when: "clean", max: 8, need: 2, style: "eggs", eggs: { site: "floaters", look: "scatter", color: 0xd8d0b4, count: [10, 16], hatch: 150 }, brood: [2, 4], grows: 480, chance: 0.2 },
   section: "rare",
   habitat({ count, plants }) {
     let need = 1, note: string | null = null;

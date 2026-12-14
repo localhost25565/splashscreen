@@ -3,6 +3,7 @@ import { Box3, BoxGeometry, BufferGeometry, Camera, Color, Group, MathUtils, Mes
 import { bowlRadius, bowlRim, catalogById, gearFits, keepInTank, randomInTank, TANK } from "#config";
 import { decorGeometry, gearGeometry, plantGeometry } from "#models/items";
 import { baskingLayout } from "#models/decor/baskingPlatform";
+import { breederLayout } from "#models/decor/breederBox";
 import type { BaskDeck, Obstacle } from "#entities/pets";
 import { decorMat, plantMat } from "#scene/materials";
 import { castShadows, floorHeight, lightBarLength, surfaceWave } from "#scene/stage";
@@ -117,6 +118,8 @@ function fitInBowl(p: { x: number; z: number }, reach: number, y0: number, y1: n
   }
 }
 const glassSide = (x: number) => (x >= 0 ? 1 : -1);
+/** pieces that hang on an end glass at the water line: the basking platform and the breeder box */
+export const hangsOnGlass = (id: string) => id === "basking" || id === "breeder";
 /** the bowl: the air stone stays under the opening, so its straight air line rises out of it without touching the glass */
 function bubblerInBowl(p: { x: number; z: number }) {
   // the line runs 0.18 right of and 0.2 behind the stone's middle
@@ -167,22 +170,22 @@ export class ItemSystem {
 
   /** where an item's mesh origin sits: on the gravel, or at the water line for floating plants */
   private baseY(it: ItemSave) {
-    if (catalogById(it.id).floating || it.id === "basking") return TANK.h;
+    if (catalogById(it.id).floating || hangsOnGlass(it.id)) return TANK.h;
     return floorHeight(it.x, it.z) - 0.05 + (it.up ? 0.22 : 0);
   }
 
   private addMesh(it: ItemSave) {
-    if (it.id === "basking") { const side = glassSide(it.x); it.x = GLASS_X(side); it.rot = side > 0 ? Math.PI : 0; } // hangs on an end glass, facing in
+    if (hangsOnGlass(it.id)) { const side = glassSide(it.x); it.x = GLASS_X(side); it.rot = side > 0 ? Math.PI : 0; } // hangs on an end glass, facing in
     const m = meshFor(it.id);
     m.position.set(it.x, this.baseY(it), it.z);
     m.rotation.order = "YXZ";
     m.rotation.y = it.rot;
     m.userData.uid = it.uid;
-    m.userData.floating = !!catalogById(it.id).floating || it.id === "basking"; // both ride at the water line
-    m.userData.glass = it.id === "basking"; // hangs on an end glass: it only slides along it
+    m.userData.floating = !!catalogById(it.id).floating || hangsOnGlass(it.id); // these ride at the water line
+    m.userData.glass = hangsOnGlass(it.id); // hangs on an end glass: it only slides along it
     this.poseUproot(it, m);
     this.applySize(it, m);
-    if (it.id !== "basking") this.keepInside(it, m); // a save from a tank of another shape (the sizes changed) may sit past the glass
+    if (!hangsOnGlass(it.id)) this.keepInside(it, m); // a save from a tank of another shape (the sizes changed) may sit past the glass
     castShadows(m);
     this.group.add(m);
     this.meshes.set(it.uid, m);
@@ -285,7 +288,7 @@ export class ItemSystem {
     this.surface.length = 0;
     for (const it of this.s.items) {
       const c = catalogById(it.id);
-      const parts = it.id === "basking" ? [] : c.parts ?? (c.kind === "decor" ? [{ x: 0, z: 0, r: c.radius ?? 0.4, h: c.height ?? 1 }] : []); // fish swim through grass & ferns
+      const parts = hangsOnGlass(it.id) ? [] : c.parts ?? (c.kind === "decor" ? [{ x: 0, z: 0, r: c.radius ?? 0.4, h: c.height ?? 1 }] : []); // fish swim through grass & ferns
       if (!parts.length || (it.up && c.kind === "plant")) continue;
       const cs = Math.cos(it.rot), sn = Math.sin(it.rot);
       const base = floorHeight(it.x, it.z) - 0.05;
@@ -384,6 +387,18 @@ export class ItemSystem {
       pts.forEach(([lx, y], i) => at((path[i] ??= new Vector3()), lx, y));
       path.length = pts.length;
     }
+    return true;
+  }
+
+  /** The inside of the tank's Breeder Box in world space (the first one, if there are several); false when there is none. */
+  breederBox(out: Box3): boolean {
+    const it = this.s.items.find((o) => o.id === "breeder");
+    if (!it) return false;
+    const B = breederLayout();
+    const dir = Math.cos(it.rot) >= 0 ? 1 : -1; // out from the glass: +x on the left glass, -x on the right
+    const xa = it.x + B.x0 * dir, xb = it.x + B.x1 * dir;
+    out.min.set(Math.min(xa, xb), TANK.h + B.y0, it.z - B.halfW);
+    out.max.set(Math.max(xa, xb), TANK.h + B.y1, it.z + B.halfW);
     return true;
   }
 
@@ -559,7 +574,7 @@ export class ItemSystem {
     const c = catalogById(id);
     const spot = this.freeSpot(c.radius ?? 0.4);
     const it: ItemSave = { uid: this.s.nextId++, id, x: +spot.x.toFixed(2), z: +spot.z.toFixed(2), rot: +(Math.random() * 6.28).toFixed(2) };
-    if (id === "basking") { const side = Math.random() < 0.5 ? -1 : 1; it.x = GLASS_X(side); it.rot = side > 0 ? Math.PI : 0; it.z = +((Math.random() - 0.5) * (TANK.d - 1.8)).toFixed(2); }
+    if (hangsOnGlass(id)) { const side = Math.random() < 0.5 ? -1 : 1; it.x = GLASS_X(side); it.rot = side > 0 ? Math.PI : 0; it.z = +((Math.random() - 0.5) * (TANK.d - 1.8)).toFixed(2); }
     this.s.items.push(it);
     this.addMesh(it);
     this.refreshObstacles();
@@ -674,7 +689,7 @@ export class ItemSystem {
   /** Turn a placed item by whole 45° steps (+1 = clockwise seen from above), snapping to the 8 compass directions. */
   rotate(it: ItemSave, steps: number) {
     const m = this.meshes.get(it.uid);
-    if (!m || it.id === "basking") return; // it can't turn: it hangs on an end glass
+    if (!m || hangsOnGlass(it.id)) return; // it can't turn: it hangs on an end glass
     const n = ((Math.round(it.rot / ROT_STEP) - steps) % ROT_STEPS + ROT_STEPS) % ROT_STEPS;
     it.rot = +(n * ROT_STEP).toFixed(4);
     m.rotation.y = it.rot;

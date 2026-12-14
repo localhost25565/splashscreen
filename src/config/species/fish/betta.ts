@@ -1,6 +1,6 @@
 // Betta: species data and the betta designer (tail type + color pattern + color).
 // Variant ids look like "crowntail-koi" or "halfmoon-butterfly-blue-white".
-import type { LookCodec, SpeciesDef } from "#config/species/types";
+import type { LookCodec, Sex, SpeciesDef } from "#config/species/types";
 import { pickOne, pickWeighted } from "#config/species/util";
 
 export type BettaTail = "halfmoon" | "crowntail" | "plakat" | "veiltail" | "delta";
@@ -129,18 +129,24 @@ export interface BettaLook {
   color: BettaColor;
   /** Butterfly only */
   band?: BettaBand;
+  /** missing = male (every betta saved before breeding is one) */
+  sex?: Sex;
 }
 
 export function bettaVariant(l: BettaLook) {
   const colored = BETTA_PATTERNS.find((p) => p.id === l.pattern)!.colored;
-  if (l.pattern === "butterfly") return `${l.tail}-butterfly-${l.color}-${l.band ?? "white"}`;
-  return colored ? `${l.tail}-${l.pattern}-${l.color}` : `${l.tail}-${l.pattern}`;
+  const f = l.sex === "f" ? "-f" : "";
+  if (l.pattern === "butterfly") return `${l.tail}-butterfly-${l.color}-${l.band ?? "white"}${f}`;
+  return (colored ? `${l.tail}-${l.pattern}-${l.color}` : `${l.tail}-${l.pattern}`) + f;
 }
 
 /** Parse a betta variant id (unknown or old ids fall back to a sensible look). */
 export function parseBetta(variant: string | undefined): BettaLook {
   if (variant === "blossom") return { tail: "halfmoon", pattern: "solid", color: "pink" }; // pre-designer saves
-  const [t, p, c, bd] = (variant ?? "").split("-");
+  const parts = (variant ?? "").split("-");
+  const female = parts.length > 1 && parts[parts.length - 1] === "f";
+  if (female) parts.pop();
+  const [t, p, c, bd] = parts;
   const pattern = BETTA_PATTERNS.some((x) => x.id === p) ? (p as BettaPattern) : "solid";
   // each pattern has its own colors; an unknown or mismatched color falls back to the first
   const offered = colorsFor(pattern);
@@ -150,6 +156,7 @@ export function parseBetta(variant: string | undefined): BettaLook {
     pattern,
     color: col ? col.id : "red",
     ...(pattern === "butterfly" ? { band: BETTA_BANDS.some((x) => x.id === bd) ? (bd as BettaBand) : "white" } : {}),
+    ...(female ? { sex: "f" as const } : {}),
   };
 }
 
@@ -160,7 +167,25 @@ export function randomBettaVariant(): string {
   const colors = colorsFor(pattern);
   const color = (colors.length ? pickOne(colors).id : "red") as BettaColor;
   const band = pickWeighted<BettaBand>([["white", 50], ["yellow", 25], ["clear", 25]]);
-  return bettaVariant({ tail, pattern, color, band });
+  return bettaVariant({ tail, pattern, color, band, sex: Math.random() < FEMALE_SHARE ? "f" : "m" });
+}
+
+/** share of store bettas that are female */
+const FEMALE_SHARE = 0.25;
+/** chance each part of a baby's look comes out new instead of from a parent */
+const NEW_PART = 0.05;
+
+/** A fry's look: tail, pattern and color from mom or dad (now and then a new one), either sex. */
+export function crossBetta(mom: string, dad: string): string {
+  const a = parseBetta(mom), b = parseBetta(dad);
+  const pick = <T,>(x: T, y: T) => (Math.random() < 0.5 ? x : y);
+  const tail = Math.random() < NEW_PART ? pickOne(BETTA_TAILS).id : pick(a.tail, b.tail);
+  // pattern and color go together (each pattern has its own colors), so they come from one parent
+  const src = pick(a, b);
+  const pattern = Math.random() < NEW_PART ? pickOne(BETTA_PATTERNS).id : src.pattern;
+  const offered = colorsFor(pattern);
+  const color = offered.some((c) => c.id === src.color) ? src.color : (offered.length ? pickOne(offered).id : "red");
+  return bettaVariant({ tail, pattern, color, band: src.band ?? pick(a.band, b.band) ?? "white", sex: Math.random() < 0.5 ? "f" : "m" });
 }
 
 const bettaLook: LookCodec = {
@@ -171,6 +196,12 @@ const bettaLook: LookCodec = {
     const pat = BETTA_PATTERNS.find((x) => x.id === l.pattern)!;
     const cd = BETTA_COLORS.find((x) => x.id === l.color)!;
     const col = cd.short ?? cd.name.replace(/ \(.*\)/, "");
+    // a female has short fins whatever her line, so she is named by her colors
+    if (l.sex === "f") {
+      if (l.pattern === "solid") return `Female ${col} Betta`;
+      if (l.pattern === "butterfly") return `Female ${col} Butterfly Betta`;
+      return pat.colored ? `Female ${col} ${pat.name} Betta` : `Female ${pat.name} Betta`;
+    }
     if (l.pattern === "solid") return `${col} ${tail}`;
     // e.g. "Black/Clear Butterfly Halfmoon": body color / band
     if (l.pattern === "butterfly") return `${col}/${BETTA_BANDS.find((b) => b.id === (l.band ?? "white"))!.name} Butterfly ${tail}`;
@@ -182,6 +213,7 @@ const bettaLook: LookCodec = {
     const l = parseBetta(variant);
     const t = BETTA_TAILS.find((x) => x.id === l.tail)!;
     const p = BETTA_PATTERNS.find((x) => x.id === l.pattern)!;
+    if (l.sex === "f") return ["Female: short fins, softer colors and a white egg spot under her belly", `From a ${t.name} line: her fry can take after it`];
     return [`${t.name}: ${t.note}`, `${p.name}: ${p.note}`];
   },
   extra(variant) {
@@ -192,8 +224,11 @@ const bettaLook: LookCodec = {
     if (l.tail === "crowntail") p += 200;
     if (l.band === "clear") p += 200;
     if (l.color === "mustardgas") p += 200;
-    return p;
+    // females are plainer: they cost less, whatever line they come from
+    return l.sex === "f" ? Math.round(p * 0.3) - 450 : p;
   },
+  sex: (v) => parseBetta(v).sex ?? "m",
+  cross: crossBetta,
 };
 
 export const betta: SpeciesDef = {
@@ -214,15 +249,18 @@ export const betta: SpeciesDef = {
   depth: [0.45, 0.95],
   schooling: false,
   predator: { chance: 0.06, shrimp: "baby" }, // a betta takes the odd baby shrimp (small ones are what it chases)
-  lore: "Territorial loner. Flares and chases other bettas (and long-finned guppies), and swims up to gulp air. Nips tank mates and may take a baby shrimp.",
-  needs: "Plants to hide in, no other betta, and no small shrimp or nervous fish for tank mates.",
+  lore: "Territorial loner. Flares and chases other bettas (and long-finned guppies), and swims up to gulp air. Nips tank mates and may take a baby shrimp. A male blows a bubble nest at the surface; when a female is ready he spawns under it, then guards the eggs and drives everyone off, her included.",
+  needs: "Plants to hide in, no second male, and no small shrimp or nervous fish for tank mates. Females are calmer, but still squabble.",
   variants: [{ id: "halfmoon-solid-red", name: "Red Halfmoon" }],
   look: bettaLook,
   stock: [2, 4],
-  habitat({ plants, count }) {
+  breeds: { when: "clean", max: 6, need: 2, style: "eggs", eggs: { site: "surface", look: "nest", color: 0xf1e9cf, count: [30, 50], hatch: 150, guard: "male" }, brood: [2, 4], grows: 600 },
+  habitat({ plants, count, males, me }) {
     let need = 1, note: string | null = null;
     if (plants < 1) { need -= 0.4; note = "Wants plants to hide in"; }
-    if (count.betta > 1) { need -= 0.4; note = "Stressed: another betta shares the tank"; }
+    // two males fight; a male and a female, or a few females, get on better (but not for good)
+    if (males.betta > 1 && me !== "f") { need -= 0.4; note = "Stressed: another male betta shares the tank"; }
+    else if (count.betta > 1) { need -= 0.15; note = note ?? "A little on edge with another betta about"; }
     return { need, note };
   },
 };

@@ -1,6 +1,6 @@
 // Splashscreen: pet fish tank game. Bootstrap + main loop: builds the scene, the tank and the UI, wires them to each
 // other, handles input, and runs the frame loop. The rules of the game live in game/ (see wiki/code-layout.md).
-import { Color, MathUtils, MeshBasicMaterial, type Vector3 } from "three";
+import { Box3, Color, MathUtils, MeshBasicMaterial, type Vector3 } from "three";
 import {
   LIGHT_MOON,
   LIGHT_WHITE,
@@ -292,6 +292,7 @@ function addFish(species: SpeciesId, variant: string, seed: number, price: numbe
     variant: normalizeVariant(species, variant),
     seed,
     name: name || unusedName(fish),
+    since: Date.now(),
     hunger: 70,
     happiness: 70,
     health: 100,
@@ -397,7 +398,7 @@ const panels: Panels = new Panels({
     if (TANK_UPGRADES[id]) rebuildActiveTank();
     return null;
   },
-  fishList: () => fish.map((f) => ({ id: f.id, name: f.name, species: f.def.id, variant: f.variant, seed: f.seed, hunger: f.hunger, happiness: f.happiness, sick: f.sick, treated: f.treated > 0, treatLeft: f.treated, health: f.health, note: f.note, grow: f.grow })),
+  fishList: () => fish.map((f) => ({ id: f.id, name: f.name, species: f.def.id, variant: f.variant, seed: f.seed, hunger: f.hunger, happiness: f.happiness, sick: f.sick, treated: f.treated > 0, treatLeft: f.treated, health: f.health, note: f.note, grow: f.grow, expecting: !!f.brood, bred: f.bred, since: f.since })),
   buyMedicine() {
     // through the Pet Store's door, so its opening hours still apply
     openStore();
@@ -490,6 +491,32 @@ const panels: Panels = new Panels({
       hud.toast(bye, "wave");
     }
     save();
+  },
+  breederState(id) {
+    const f = fish.find((x) => x.id === id);
+    if (!f || f.dead || !tank.items.breederBox(_breeder)) return null;
+    if (f.boxed) return "in";
+    return breederFits(f) ? "out" : null;
+  },
+  toggleBreeder(id) {
+    const f = fish.find((x) => x.id === id);
+    if (!f || !tank.items.breederBox(_breeder)) return "There's no Breeder Box in this tank";
+    if (f.boxed) {
+      // out under the box, into the open tank
+      f.boxed = false;
+      f.pos.set((_breeder.min.x + _breeder.max.x) / 2, _breeder.min.y - 0.35, (_breeder.min.z + _breeder.max.z) / 2);
+      hud.toast(`${f.name} is back in the tank.`);
+    } else {
+      if (!breederFits(f)) return `${f.name} is too big for the Breeder Box`;
+      const grown = fish.filter((o) => o.boxed && !o.young && !o.dead).length;
+      if (!f.young && grown >= BREEDER_GROWN) return `The Breeder Box holds ${BREEDER_GROWN} grown fish (and any number of fry)`;
+      f.boxed = true;
+      _breeder.getCenter(f.pos);
+      f.target.copy(f.pos);
+      hud.toast(f.brood ? `${f.name} is in the Breeder Box: her young will be born safe. Let her out once they're here, or she may eat them.` : `${f.name} is in the Breeder Box, safe from the tank mates.${f.young ? " It lets itself out once it's grown." : ""}`, "heart");
+    }
+    save();
+    return null;
   },
   goToTank: (i) => goToTank(i),
   setTankHidden(i, hidden) {
@@ -719,9 +746,16 @@ const toolbar = new Toolbar((t) => {
 const setTool = (t: Tool) => toolbar.set(t);
 $("money").addEventListener("click", () => openStore()); // the allowance pill is the Shop button
 $("btnTank").addEventListener("click", () => (panels.isShown("tankPanel") ? panels.close("tankPanel") : panels.openTank()));
+/** the Breeder Box: a small fish or any fry fits (shrimp, snails, crawlers and big fish don't); a few grown ones at once */
+const _breeder = new Box3();
+const BREEDER_GROWN = 3;
+const breederFits = (f: Pet) => f.swims && f.def.kind === "fish" && f.def.id !== "musk" && (f.young || f.def.size <= 1.1);
 function updateFoodChips() {
   $("flakeCount").textContent = String(state.food.flake);
   $("pelletCount").textContent = String(state.food.pellet);
+  $("brineCount").textContent = String(state.food.brine);
+  // the fry food chip only shows once you have some (or it's picked)
+  $("brineChip").classList.toggle("hidden", state.food.brine <= 0 && toolbar.foodType !== "brine");
 }
 updateFoodChips();
 
@@ -1040,7 +1074,7 @@ const mpHost: MpHost = {
       }
     }
     const size = ownTankSize(i);
-    const s: FishSave = { ...p, id: g.nextId++, x: +((Math.random() - 0.5) * size.w * 0.5).toFixed(2), y: +(size.h * 0.75).toFixed(2), z: 0 };
+    const s: FishSave = { ...p, id: g.nextId++, since: Date.now(), x: +((Math.random() - 0.5) * size.w * 0.5).toFixed(2), y: +(size.h * 0.75).toFixed(2), z: 0 };
     delete s.dead;
     if (i === g.active && !visit) {
       state.fish.push(s);
@@ -1526,6 +1560,8 @@ if (process.env.NODE_ENV !== "production") {
     food: tank.food,
     cleaning: tank.cleaning,
     shells: tank.shells,
+    eggs: tank.eggs,
+    life,
     items,
     sound,
     ripples: tank.ripples,

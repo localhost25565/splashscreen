@@ -68,7 +68,9 @@ export class Betta extends Fish {
       // territorial: another betta first, otherwise any tank mate that swims too close
       const rival = this.nearestOther(w, this.def.id, 3.5) ?? (Math.random() < 0.6 ? this.nearestRival(w, 2.4) : null);
       if (rival) {
-        this.flareAt(rival, true);
+        // two males fight; a male only shows off to a female (courting), and a female flares but rarely charges
+        const courting = rival instanceof Betta && rival.sex !== this.sex;
+        this.flareAt(rival, !courting && (this.sex !== "f" || Math.random() < 0.3));
         if (rival instanceof Betta) rival.flareAt(this, false); // another betta flares back
         return true;
       }

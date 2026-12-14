@@ -148,7 +148,12 @@ species, a status badge (**Sick**, **Getting better**, **Hungry**, **Unhappy** o
 bars says what (for example "Wants more room: the tank is crowded").
 
 Tap a card to open that pet's **profile**: its name heads the page, with a pencil beside it to **rename** it (up to 16
-characters), and the actions below are on the profile.
+characters), and the actions below are on the profile. Under its picture, two tiles give its **Size** (its length
+now, in real-life cm, with "Grows to …" for young pets or the biggest its kind gets for grown ones; each pet's size
+comes from its seed, and guppy females are half as long again as males) and its **Age** (Fry, Tadpole or Baby, then
+Juvenile, then Adult, by how grown it is, over "Joined 3 days ago" or, for one bred in your tank, "Born 4 min ago").
+Pets from before this was kept say "With you from early on". Lengths: `config/species/lengths.ts`; the date is the
+pet's `since` in the save.
 
 The **Collection** is the round 📖 book button at the bottom right of the Pets tab. It opens every species in the game: the ones you've
 had show their picture, the rest are silhouettes (see [Saving](saving.md)). Its back arrow returns to Pets.

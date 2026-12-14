@@ -12,6 +12,7 @@ import { ItemSystem } from "#systems/items";
 import { BubbleSystem, FoodSystem, SiltSystem } from "#systems/particles";
 import { RippleSystem } from "#systems/ripples";
 import { ShellSystem } from "#systems/shells";
+import { EggSystem } from "#systems/eggs";
 import { sound } from "#audio";
 
 /** a dead shrimp: the seconds its remains keep fouling the water, and the cleanliness lost at once */
@@ -32,6 +33,8 @@ export class Tank {
   readonly cleaning: CleaningSystem;
   /** empty shells left by snails that died: scrub them up like waste */
   readonly shells: ShellSystem;
+  /** clutches of eggs laid in the tank (game/tankLife.ts hatches them) */
+  readonly eggs: EggSystem;
   /** the plants' (and corals') oxygen and counts, cached: refreshPlants() whenever the items change */
   plants: PlantStats;
   /** the water kind the scene was last set up for (syncWater notices when salt mix or a water change turns it) */
@@ -57,7 +60,8 @@ export class Tank {
     };
     const cleaning = (this.cleaning = new CleaningSystem());
     const shells = (this.shells = new ShellSystem());
-    scene.add(items.group, food.group, bubbles.mesh, ripples.mesh, silt.mesh, cleaning.algaeMesh, cleaning.wasteMesh, shells.group);
+    const eggs = (this.eggs = new EggSystem());
+    scene.add(items.group, food.group, bubbles.mesh, ripples.mesh, silt.mesh, cleaning.algaeMesh, cleaning.wasteMesh, shells.group, eggs.group);
     food.onRot = (x, z) => cleaning.addWaste(x, floorHeight(x, z) + 0.05, z, 0.6);
     this.plants = env.plantO2(state.items);
   }
@@ -152,6 +156,7 @@ export class Tank {
     const w = state.env.waste;
     for (let i = 0; i + 1 < w.length; i += 2) cleaning.addWaste(w[i], floorHeight(w[i], w[i + 1]) + 0.03, w[i + 1], state.env.wasteK?.[i / 2] ?? 1);
     for (const sh of state.env.shells ?? []) this.shells.load(sh);
+    for (const c of state.env.eggs ?? []) this.eggs.add(c);
     // food survives a reload; after a real break (a minute or more) it has all sunk, and some will have rotted into waste
     const away = state.paused ? 0 : Math.max(0, (Date.now() - state.savedAt) / 1000);
     food.load(state.env.food ?? [], away >= 60 ? away : 0);
@@ -177,6 +182,7 @@ export class Tank {
     this.silt.clear();
     this.cleaning.clear();
     this.shells.clear();
+    this.eggs.clear();
   }
 
   /** write the live pets, waste, algae, shells and food back into the state, ready to save */
@@ -187,6 +193,7 @@ export class Tank {
     state.env.wasteK = cleaning.wasteSizes();
     state.env.algae = cleaning.toSave();
     state.env.shells = this.shells.toSave();
+    state.env.eggs = this.eggs.toSave();
     state.env.food = this.food.toSave();
   }
 }

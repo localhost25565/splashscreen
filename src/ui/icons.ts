@@ -97,6 +97,7 @@ const ICONS: Record<string, [Tone, string]> = {
   soundOff: ["slate", `${SPEAKER}<path d="M15.5 9.5l5 5M20.5 9.5l-5 5"/>`],
   flake: ["orange", `<path d="M6 7.5l5-2.8 6.2 1.6 1.8 5.4-2.4 5.6-6 1.6-4.4-4z" ${T2}/>`],
   pellet: ["brown", `<circle cx="9" cy="14" r="4.8" ${T2}/><circle cx="16.5" cy="8.4" r="3.4" ${T2}/>`],
+  brine: ["orange", `<circle cx="7" cy="9" r="1.6" ${T2}/><circle cx="12.5" cy="6.5" r="1.4" ${T2}/><circle cx="16.5" cy="11" r="1.7" ${T2}/><circle cx="10" cy="14.5" r="1.5" ${T2}/><circle cx="15" cy="17" r="1.4" ${T2}/><circle cx="6.5" cy="18" r="1.2" ${T2}/>`],
   heart: ["pink", `<path d="${HEART}" ${T2}/>`],
   heartBroken: ["red", `<path d="${HEART}" ${T}/><path d="M12 6.9l-1.6 3.5 2.6 2.3-1.9 3.3.6 4"/>`],
   sparkle: ["teal", `<path d="M11 3l1.9 6.1 6.1 1.9-6.1 1.9L11 19l-1.9-6.1L3 11l6.1-1.9z" ${T}/><path d="M18.5 14.6l.7 1.9 1.9.7-1.9.7-.7 1.9-.7-1.9-1.9-.7 1.9-.7z" ${S}/>`],
@@ -127,6 +128,7 @@ const ICONS: Record<string, [Tone, string]> = {
     <path d="M12 21.5c-1.9 0-3.2-1.3-3.2-3.1 0-1.8 1.3-3 2.3-4.6.9 1.1 1.4 1.7 1.8 2.8.5-.8.8-1.6.9-2.6 1.2 1.2 1.9 2.6 1.9 4.2 0 1.9-1.6 3.3-3.7 3.3z" ${T2} stroke="none"/>`],
   sun: ["amber", `<circle cx="12" cy="12" r="4" ${T}/><path d="M12 3v2.2M12 18.8V21M3 12h2.2M18.8 12H21M5.6 5.6l1.6 1.6M16.8 16.8l1.6 1.6M5.6 18.4l1.6-1.6M16.8 7.2l1.6-1.6"/>`],
   moon: ["purple", `<path d="M19.5 14.2A8 8 0 0 1 9.8 4.5a8 8 0 1 0 9.7 9.7z" ${T}/>`],
+  ruler: ["green", `<path d="M3.5 12h17M7 8.5 3.5 12 7 15.5M17 8.5l3.5 3.5-3.5 3.5"/>`],
   clock: ["blue", `<circle cx="12" cy="12" r="8.5" ${T}/><path d="M12 7.2V12l3.2 2"/>`],
   bulb: ["amber", `<path d="M9 17.2v-1.6c0-1.3-.6-2.3-1.6-3.3A5.6 5.6 0 0 1 12 3a5.6 5.6 0 0 1 4.6 9.3c-1 1-1.6 2-1.6 3.3v1.6z" ${T}/><path d="M9.4 19.6h5.2M10.4 21.8h3.2M12 17v-4"/>`],
   snowflake: ["blue", `<path d="${snowflake()}"/>`],
@@ -150,9 +152,9 @@ const ICONS: Record<string, [Tone, string]> = {
 };
 
 export type IconName =
-  | "look" | "eyeOff" | "feed" | "clean" | "move" | "wave" | "tank" | "aquarium" | "tankStyle" | "swap" | "vibrate" | "joystick" | "calm" | "music" | "cloudSync" | "database" | "alert" | "shop" | "soundOn" | "soundOff" | "flake" | "pellet"
+  | "look" | "eyeOff" | "feed" | "clean" | "move" | "wave" | "tank" | "aquarium" | "tankStyle" | "swap" | "vibrate" | "joystick" | "calm" | "music" | "cloudSync" | "database" | "alert" | "shop" | "soundOn" | "soundOff" | "flake" | "pellet" | "brine"
   | "heart" | "heartBroken" | "sparkle" | "bubbles" | "temp" | "fish" | "boost" | "close" | "trash" | "check" | "plant"
-  | "sprout" | "decor" | "wrench" | "pill" | "flame" | "bulb" | "sun" | "moon" | "clock" | "snowflake" | "swirl" | "pencil" | "info" | "happy"
+  | "sprout" | "decor" | "wrench" | "pill" | "flame" | "bulb" | "sun" | "moon" | "clock" | "ruler" | "snowflake" | "swirl" | "pencil" | "info" | "happy"
   | "worried" | "sick" | "warning" | "star" | "money" | "flower" | "pause" | "play" | "gear" | "rotateCw" | "rotateCcw" | "up" | "players" | "gift" | "salt" | "book" | "storage";
 
 /** inline SVG markup for an icon (colored with its default tone unless the context overrides it) */

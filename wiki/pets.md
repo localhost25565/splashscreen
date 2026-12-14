@@ -90,3 +90,43 @@ fry; turtle: snails, small shrimp and fry; puffer: snails and any shrimp; lionfi
     shell settles onto the gravel, tipped a little. They come back out when they wake. They wake up quicker than they fall asleep.
   - **What wakes them:** food (fish below 80% full; shrimp and snails only below 40% at night), low oxygen, being
     hungry enough to beg, or being chased. Sick pets don't sleep. The pet you're playing is always awake.
+
+## Breeding
+
+Every pet either breeds or its Collection page says why it can't in a home tank. A check runs about every 25 seconds;
+a species breeds only when its pets are grown, healthy, happy and fed, the water is clean enough (60%, or 75% for
+fussy kinds) and warm enough, and the tank isn't overcrowded. Each species has a cap, the tank's pet limit applies,
+and a parent rests afterwards. Config: `breeds` (or `noBreed`) on each species, `BreedDef` in `config/species/types.ts`.
+
+| How | Pets |
+| --- | --- |
+| **Live young** (`livebearer`) | Fancy guppy (see [Guppy breeding](pets-freshwater.md#guppy-breeding)); seahorse, where the **male** carries the young: his brood pouch swells over 5 minutes, then he gives birth |
+| **Egg scatterers** (`plants`, `floaters`) | Neon and glow tetras, tiger barb, goldfish, silver dollar and axolotl scatter eggs among plants; kuhli loaches and dwarf frogs under floating plants. No parent cares for them |
+| **Bubble nest** (`surface`) | Betta: the male builds it and guards the eggs (see [Betta females and bubble nests](pets-freshwater.md#betta-females-and-bubble-nests)) |
+| **Guarding pairs** (`flat`, `cave`, `gravel`, `anemone`) | Angelfish and flowerhorn (both parents, on a flat leaf, stone or the glass); royal gramma, blenny (in a cave), damselfish (on a flat surface) and red piranha (a pit in the gravel), guarded by the male; clownfish beside their anemone, guarded by both (any two clownfish can pair) |
+| **Snail eggs** | Mystery snail: a pink clutch on the glass **above** the water; the babies drop in. Nerite: single white eggs on the glass and decor that never hatch in fresh water and wear away in about 15 minutes. Assassin snail: a few single eggs on the glass |
+| **Turtle eggs** (`deck`) | Musk turtle: only on a Basking Platform (without one she drops the eggs in the water, where they can't hatch). They hatch after 10 minutes |
+| **Berried females** (`berried`) | Cherry, crystal and ghost shrimp and dwarf crayfish: a pair mates, and she carries her eggs under her tail until they hatch (see [Shrimp & snails](pets-freshwater.md#shrimp--snails)) |
+| **Clones** | Ramshorn, trumpet and pond snails just add babies when the tank is dirty |
+| **Doesn't breed** | Arowanas (mouthbrooders that need ponds), bala shark (farm-bred with hormones), amano, bamboo and vampire shrimp and the freshwater crabs (larvae need brackish water or the sea), and the open-water spawners: tangs, butterflyfish, wrasse, puffer, lionfish, peppermint shrimp, mantis shrimp and sea stars |
+
+- **Sex:** guppies and bettas carry it in the look; every other species that pairs gets it from its seed (`seedSex`),
+  shown on the pet card.
+- **Spawning:** the pair circles the spot for a few seconds, then the eggs are there: small instanced eggs that darken
+  as they develop (`models/eggs.ts`, `systems/eggs.ts`), saved in `env.eggs`.
+- **Raiders:** grown tank mates swim over now and then to eat eggs (not their own). Eggs among plants are hidden by
+  cover (as for guppy fry). Guarding parents hover by the clutch and chase off anything that comes close.
+- **Clean tool:** scrubbing over a clutch removes it (for nerite eggs, or a clutch you don't want).
+- **Hatching:** as many young as there is room for (the species' `brood`) come out at the clutch, or drop into the
+  water from above it, at 20 to 35% size, and grow up over 5 to 15 minutes.
+- **Young:** fish fry are see-through and colorless at first; dwarf frogs start as **tadpoles** (a round body and a
+  rippling tail fin, built for the model only as a `~tadpole` look) and turn into frogs at 70% grown.
+- **Fry food:** Baby Brine Shrimp (Food & Care) is eaten only by young pets; each bite adds 20 seconds (up to 90) of
+  growing at double speed (`Pet.fedFry`). Grown pets don't go for it.
+- **Breeder Box:** a decor item (`models/decor/breederBox.ts`) that hangs on an end glass. A swimming fish small enough
+  (any fry, or a small grown fish) goes in or out from its pet card (`boxed`, saved as `box`). Pets inside
+  stay inside and pets outside can't get in (`Pet.keepToBox`); hunters, egg raiders and chases ignore anything on the
+  other side of its walls. Young born to a boxed parent are born boxed and none are eaten at birth; grown fry swim out
+  on their own, and a grown fish left in with fry of its kind eats one now and then (`TankLife.tendBreederBox`).
+- **Time away:** eggs keep developing, pregnancies carry on and young keep growing; anything that came due happens as
+  soon as the tank runs again.
