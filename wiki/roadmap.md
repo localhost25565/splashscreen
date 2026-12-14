@@ -8,7 +8,7 @@ Ideas, in rough order. Nothing here is built yet unless marked.
 
 ### Breeding system (planned, fish only)
 
-Shrimp and snails already breed (see [Shrimp & snails](pets.md#shrimp--snails)). This plan is for fish.
+Shrimp and snails already breed (see [Shrimp & snails](pets-freshwater.md#shrimp--snails)). This plan is for fish.
 
 The plan builds on pieces that already exist: the chase system, the betta bubble nest, per-fish seeds, species needs
 and the pet store's price tiers.

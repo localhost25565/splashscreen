@@ -50,7 +50,7 @@ bun run server       # multiplayer server (needs DATABASE_URL; see wiki/multipla
 ## Fish
 
 Betta, Fancy Guppy, Neon Tetra, Glow Tetra (six glow colors), Tiger Barb, Fancy Goldfish, Kuhli Loach, Silver Dollar, Bala Shark, African Dwarf Frog, the Musk Turtle (a bottom-walker that rarely leaves the water) and the rare Axolotl, Freshwater Angelfish, Silver Arowana, Black Arowana, Asian Arowana, Red Piranha and Flowerhorn (these sit on the store's Rare & Unique shelf), each with its own look, behavior and needs (see the
-[species table](wiki/pets.md#species-behavior-and-needs)). The kuhli loach is a shy, eel-like bottom dweller that wants
+[species table](wiki/pets-freshwater.md#species-behavior-and-needs)). The kuhli loach is a shy, eel-like bottom dweller that wants
 friends and plants to hide in. Water surface ripples and food (every flake and pellet has its own size and shade) are
 generated in code like everything else.
 
@@ -67,7 +67,7 @@ Pour reef salt mix into any tank to turn it into a saltwater reef: watch the sal
 off what evaporates (or fit an auto top-off), and add a protein skimmer, live rock, Caulerpa, an anemone and corals.
 A Saltwater shelf in the Pet Store sells the Ocellaris Clownfish, Royal Gramma, Four-Stripe Damselfish, Bicolor Blenny,
 Bluestreak Cleaner Wrasse, Skunk Cleaner Shrimp, Seahorse, Yellow Longnose Butterflyfish, Blue Tang, Nardoa Sea Star,
-Porcupine Pufferfish, Red Lionfish and Peacock Mantis Shrimp ([wiki](wiki/saltwater.md)).
+Porcupine Pufferfish, Red Lionfish and Peacock Mantis Shrimp ([pets](wiki/pets-saltwater.md), [salt water](wiki/saltwater.md)).
 
 ## Multiplayer
 

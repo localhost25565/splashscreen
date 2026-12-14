@@ -10,7 +10,7 @@
   lowest resolution for a few seconds, the game switches to Low, remembers it and shows a notice. Picking Auto again resets that.
 - **Low:** soft grounding shadows under pets, a gentle vignette, resolution capped at 1.25×.
 - **High:** adds light shafts from the lid (when the Tank Light is on), drifting motes, a finer second caustic layer on the gravel, rim-lit fish
-  and up to full device resolution (capped at 2×, or 1.75× on touch screens). The fish shimmer and glow tetra glow work on both modes ([Glow and shimmer](pets.md#glow-and-shimmer)).
+  and up to full device resolution (capped at 2×, or 1.75× on touch screens). The fish shimmer and glow tetra glow work on both modes ([Glow and shimmer](pets-freshwater.md#glow-and-shimmer)).
 
 Switching is live (shader uniforms change, no reload). Adaptive resolution runs on either mode: see [Technical notes](#technical-notes).
 
@@ -59,7 +59,7 @@ room's brown (`html.booted`) only comes in after. With Settings → Reduce motio
 ## Mobile and desktop UI
 
 - Installable as a **PWA**: full screen, works offline after the first visit, home-screen icon (a round glass
-  fish bowl of water, drawn in code by `scripts/icon.ts`).
+  fish bowl with the picture frame's fish doodle in it, drawn in code by `scripts/icon.ts`).
   - iPhone / iPad: Safari → Share → Add to Home Screen.
   - Android (Chrome): ⋮ → Add to Home screen / Install app.
   - Desktop Chrome / Edge: the install icon in the address bar.
