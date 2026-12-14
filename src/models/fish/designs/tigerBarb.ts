@@ -2,7 +2,7 @@
 // a black dorsal fin edged in red, and red-orange ventral, anal and tail fins.
 import { MathUtils } from "three";
 import type { FishDesign, P2 } from "#models/fish/kit";
-import { fin, place, tmpColor } from "#models/fish/kit";
+import { fin, place, tmpColor, pelvicPair } from "#models/fish/kit";
 
 const GOLD = 0xe8b43a;
 const BAR = 0x15130f;
@@ -56,7 +56,7 @@ export const tigerBarb: FishDesign = {
     const anal = place(fin(ar, [[bot(0.46) + 0.01, z(0.46)], [bot(0.4) - 0.07, z(0.38)], [bot(0.28) - 0.09, z(0.22)], [bot(0.2) - 0.03, z(0.17)], [bot(0.22) + 0.01, z(0.24)]], BAR, RED, 20, 1.2), ar, -DX);
     // red-orange ventral pair, tucked under the belly toward the head
     const vr: P2 = [bot(0.62) + 0.03, z(0.62)];
-    const ventral = place(fin(vr, [[bot(0.68) + 0.01, z(0.68)], [bot(0.62) - 0.08, z(0.58)], [bot(0.55) - 0.1, z(0.5)], [bot(0.52) + 0.01, z(0.54)]], FIN_RED, 0xf2b080, 16), vr, 0.025);
-    return [tailFin, dorsal, anal, ventral];
+    const ventrals = pelvicPair(vr, [[bot(0.68) + 0.01, z(0.68)], [bot(0.62) - 0.08, z(0.58)], [bot(0.55) - 0.1, z(0.5)], [bot(0.52) + 0.01, z(0.54)]], FIN_RED, 0xf2b080, 16);
+    return [tailFin, dorsal, anal, ...ventrals];
   },
 };

@@ -3,7 +3,7 @@
 // white "scalpel" spine on each side of the tail base. A paler, whiter belly and faintly ribbed fins.
 import { MathUtils } from "three";
 import type { FinShade, FishDesign, P2 } from "#models/fish/kit";
-import { fin, place, tmpColor } from "#models/fish/kit";
+import { fin, place, tmpColor, pelvicPair } from "#models/fish/kit";
 
 const sm = MathUtils.smoothstep;
 const YELLOW = 0xffd200;
@@ -55,7 +55,7 @@ export const yellowTang: FishDesign = {
     const ar: P2 = [bot(0.4) + 0.05, z(0.4)];
     const anal = place(fin(ar, [[bot(0.62) + 0.01, z(0.62)], [bot(0.56) - 0.13, z(0.52)], [bot(0.35) - 0.17, z(0.3)], [bot(0.15) - 0.09, z(0.1)], [bot(0.1) + 0.01, z(0.13)]], YELLOW, DEEP, 40, 0.85, sail()), ar, -DX);
     const vr: P2 = [bot(0.7) + 0.03, z(0.7)];
-    const ventral = place(fin(vr, [[bot(0.75) + 0.01, z(0.75)], [bot(0.7) - 0.08, z(0.65)], [bot(0.62) - 0.09, z(0.59)], [bot(0.6) + 0.01, z(0.62)]], YELLOW, PALE, 16), vr, 0.025);
-    return [tailFin, dorsal, anal, ventral];
+    const ventrals = pelvicPair(vr, [[bot(0.75) + 0.01, z(0.75)], [bot(0.7) - 0.08, z(0.65)], [bot(0.62) - 0.09, z(0.59)], [bot(0.6) + 0.01, z(0.62)]], YELLOW, PALE, 16);
+    return [tailFin, dorsal, anal, ...ventrals];
   },
 };

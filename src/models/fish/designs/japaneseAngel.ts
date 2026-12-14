@@ -4,7 +4,7 @@
 // rounded tail is orange-yellow.
 import { MathUtils } from "three";
 import type { FinShade, FishDesign, P2 } from "#models/fish/kit";
-import { fin, place, tmpColor } from "#models/fish/kit";
+import { fin, place, tmpColor, pelvicPair } from "#models/fish/kit";
 import { valueNoise } from "#models/critters/kit";
 
 const sm = MathUtils.smoothstep;
@@ -68,7 +68,7 @@ export const japaneseAngel: FishDesign = {
     const ar: P2 = [bot(0.35) + 0.05, z(0.35)];
     const anal = place(fin(ar, [[bot(0.52) + 0.01, z(0.52)], [bot(0.46) - 0.08, z(0.43)], [bot(0.2) - 0.12, z(0.12)], [bot(0.08) - 0.06, z(-0.03)], [bot(0.08) + 0.01, z(0.1)]], VIOLET, EDGE, 40, 0.85, violetFin(z0)), ar, -DX);
     const vr: P2 = [bot(0.68) + 0.03, z(0.68)];
-    const ventral = place(fin(vr, [[bot(0.72) + 0.01, z(0.72)], [bot(0.67) - 0.1, z(0.6)], [bot(0.6) - 0.1, z(0.55)], [bot(0.58) + 0.01, z(0.6)]], ORANGE, EDGE, 16), vr, 0.025);
-    return [tailFin, dorsal, anal, ventral];
+    const ventrals = pelvicPair(vr, [[bot(0.72) + 0.01, z(0.72)], [bot(0.67) - 0.1, z(0.6)], [bot(0.6) - 0.1, z(0.55)], [bot(0.58) + 0.01, z(0.6)]], ORANGE, EDGE, 16);
+    return [tailFin, dorsal, anal, ...ventrals];
   },
 };

@@ -4,7 +4,7 @@
 // dark spots; and small leafy tentacles over the eyes.
 import { MathUtils, Vector3 } from "three";
 import type { FinShade, FishDesign, P2 } from "#models/fish/kit";
-import { fin, fringe, place, sample, tmpColor } from "#models/fish/kit";
+import { fin, fringe, place, sample, tmpColor, pelvicPair } from "#models/fish/kit";
 import { spike } from "./marineParts";
 
 const sm = MathUtils.smoothstep;
@@ -90,7 +90,7 @@ export const lionfish: FishDesign = {
     });
     // pelvic fins: small banded fans under the chest
     const vr: P2 = [bot(0.62) + 0.03, z(0.62)];
-    const ventral = place(fin(vr, [[bot(0.68) + 0.01, z(0.68)], [bot(0.62) - 0.16, z(0.56)], [bot(0.5) - 0.2, z(0.44)], [bot(0.48) + 0.01, z(0.5)]], RED, CREAM, 20, 0.85, banded(6)), vr, 0.03);
+    const ventrals = pelvicPair(vr, [[bot(0.68) + 0.01, z(0.68)], [bot(0.62) - 0.16, z(0.56)], [bot(0.5) - 0.2, z(0.44)], [bot(0.48) + 0.01, z(0.5)]], RED, CREAM, 20, 0.85, banded(6));
     // small leafy tentacles over the eyes, and a pair on the chin
     const half = PROFILE.len / 2, et = 0.86, hh = sample(PROFILE.h, PROFILE.t, et), ww = sample(PROFILE.w, PROFILE.t, et);
     const ez = -half + et * PROFILE.len;
@@ -98,6 +98,6 @@ export const lionfish: FishDesign = {
       spike(new Vector3(side * ww * 0.5, hh * 0.82, ez), new Vector3(side * 0.2, 1, 0.25), 0.09, 0.01, RED, CREAM, 0.3, 5),
       spike(new Vector3(side * 0.012, -0.05, half - 0.03), new Vector3(side * 0.2, -1, 0.2), 0.045, 0.007, CREAM, RED, 0.3, 4),
     ]);
-    return [tailFin, spines, soft, anal, ...fans, ventral, ...tent];
+    return [tailFin, spines, soft, anal, ...fans, ...ventrals, ...tent];
   },
 };

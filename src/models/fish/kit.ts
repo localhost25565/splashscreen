@@ -285,6 +285,15 @@ export function place(g: BufferGeometry, root: P2, x: number, rotY = 0, rotZ = 0
   return g;
 }
 
+/**
+ * The paired pelvic (ventral) fins: one each side of the belly's midline, rooted inside the body (`x` from the
+ * midline, small enough that the root stays inside even low on the belly) and splayed a little outward (`splay`).
+ * Never a single fin set off to one side: from below or in front it would float outside the narrow belly.
+ */
+export function pelvicPair(root: P2, outline: P2[], c0: number, c1: number, segs = 16, gamma = 0.85, shade?: FinShade, splay = 0.3, x = 0.008) {
+  return [1, -1].map((s) => place(fin(root, outline, c0, c1, segs, gamma, shade), root, s * x, 0, s * splay));
+}
+
 /** glossy eye (black unless `color` says otherwise) with a white highlight */
 export function eye(x: number, y: number, z: number, r: number, color = 0x0a0a10) {
   const e = paint(new SphereGeometry(r, 14, 10), (_x, _y, _z, o) => o.setHex(color), true);

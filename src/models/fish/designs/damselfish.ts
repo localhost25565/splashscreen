@@ -3,7 +3,7 @@
 // fins and a black-edged dorsal.
 import { MathUtils } from "three";
 import type { FinShade, FishDesign, P2 } from "#models/fish/kit";
-import { fin, place, tmpColor } from "#models/fish/kit";
+import { fin, place, tmpColor, pelvicPair } from "#models/fish/kit";
 
 const sm = MathUtils.smoothstep;
 const WHITE = 0xf3f3ee;
@@ -54,7 +54,7 @@ export const damselfish: FishDesign = {
     const ar: P2 = [bot(0.34) + 0.05, z(0.34)];
     const anal = place(fin(ar, [[bot(0.5) + 0.01, z(0.5)], [bot(0.42) - 0.12, z(0.38)], [bot(0.26) - 0.13, z(0.24)], [bot(0.18) - 0.03, z(0.17)], [bot(0.2) + 0.01, z(0.22)]], BLACK, BLACK, 24), ar, -DX);
     const vr: P2 = [bot(0.64) + 0.03, z(0.64)];
-    const ventral = place(fin(vr, [[bot(0.7) + 0.01, z(0.7)], [bot(0.64) - 0.12, z(0.58)], [bot(0.55) - 0.14, z(0.5)], [bot(0.54) + 0.01, z(0.56)]], BLACK, BLACK, 16), vr, 0.03);
-    return [tailFin, dorsal, anal, ventral];
+    const ventrals = pelvicPair(vr, [[bot(0.7) + 0.01, z(0.7)], [bot(0.64) - 0.12, z(0.58)], [bot(0.55) - 0.14, z(0.5)], [bot(0.54) + 0.01, z(0.56)]], BLACK, BLACK, 16);
+    return [tailFin, dorsal, anal, ...ventrals];
   },
 };

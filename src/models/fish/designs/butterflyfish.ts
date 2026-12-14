@@ -4,7 +4,7 @@
 // round black eye spot near the back of the anal fin, and a clear tail.
 import { MathUtils } from "three";
 import type { FinShade, FishDesign, P2 } from "#models/fish/kit";
-import { fin, place, tmpColor } from "#models/fish/kit";
+import { fin, place, tmpColor, pelvicPair } from "#models/fish/kit";
 
 const sm = MathUtils.smoothstep;
 const YELLOW = 0xffd40e;
@@ -55,7 +55,7 @@ export const butterflyfish: FishDesign = {
     const ar: P2 = [bot(0.3) + 0.05, z(0.3)];
     const anal = place(fin(ar, [[bot(0.5) + 0.01, z(0.5)], [bot(0.44) - 0.08, z(0.42)], [bot(0.25) - 0.13, z(0.2)], [bot(0.1) - 0.07, z(0.06)], [bot(0.08) + 0.01, z(0.1)]], YELLOW, CLEAR, 40, 0.85, finShade(z, bot(0.12) - 0.07)), ar, -DX);
     const vr: P2 = [bot(0.55) + 0.03, z(0.55)];
-    const ventral = place(fin(vr, [[bot(0.6) + 0.01, z(0.6)], [bot(0.55) - 0.11, z(0.5)], [bot(0.47) - 0.12, z(0.44)], [bot(0.46) + 0.01, z(0.48)]], YELLOW, 0xfff4b0, 16), vr, 0.022);
-    return [tailFin, dorsal, anal, ventral];
+    const ventrals = pelvicPair(vr, [[bot(0.6) + 0.01, z(0.6)], [bot(0.55) - 0.11, z(0.5)], [bot(0.47) - 0.12, z(0.44)], [bot(0.46) + 0.01, z(0.48)]], YELLOW, 0xfff4b0, 16);
+    return [tailFin, dorsal, anal, ...ventrals];
   },
 };

@@ -3,7 +3,7 @@
 import { MathUtils } from "three";
 import type { FishDesign, P2 } from "#models/fish/kit";
 import type { FinShade } from "#models/fish/kit";
-import { fin, place, tmpColor } from "#models/fish/kit";
+import { fin, place, tmpColor, pelvicPair } from "#models/fish/kit";
 
 const sm = MathUtils.smoothstep;
 const SILVER = 0xc9cfcc;
@@ -78,7 +78,7 @@ export const balaShark: FishDesign = {
       -DX,
     );
     const vr: P2 = [bot(0.58) + 0.03, z(0.58)];
-    const ventral = place(fin(vr, [[bot(0.62) + 0.01, z(0.62)], [bot(0.58) - 0.09, z(0.54)], [bot(0.52) - 0.1, z(0.47)], [bot(0.5) + 0.01, z(0.51)]], YEL, BLACK, 14, 0.85, edged(0.5)), vr, 0.03);
-    return [tailFin, dorsal, anal, ventral];
+    const ventrals = pelvicPair(vr, [[bot(0.62) + 0.01, z(0.62)], [bot(0.58) - 0.09, z(0.54)], [bot(0.52) - 0.1, z(0.47)], [bot(0.5) + 0.01, z(0.51)]], YEL, BLACK, 14, 0.85, edged(0.5));
+    return [tailFin, dorsal, anal, ...ventrals];
   },
 };

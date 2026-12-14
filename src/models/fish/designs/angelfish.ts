@@ -132,7 +132,7 @@ export function angelDesign(variant?: string): FishDesign {
           [[bot(0.76) + 0.01, z(0.76)], [bot(0.7) - 0.3 * long, z(0.64)], [bot(0.6) - 0.62 * long, z(0.5)], [bot(0.5) - 0.82 * long, z(0.37)], [bot(0.52) - 0.8 * long, z(0.385)], [bot(0.62) - 0.58 * long, z(0.52)], [bot(0.72) - 0.26 * long, z(0.66)]],
           look.fin1, 0xffffff, 28,
         );
-        return place(g, vr, side * 0.03, 0, side * 0.05);
+        return place(g, vr, side * 0.015, 0, side * 0.05); // rooted inside the narrow throat
       });
       return [tailFin, dorsal, anal, ...filaments];
     },

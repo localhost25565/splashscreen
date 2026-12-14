@@ -5,7 +5,7 @@
 // sail whose front ray trails a long white streamer, curving back past the tail; small horns above the eyes.
 import { MathUtils, Vector3 } from "three";
 import type { FinShade, FishDesign, P2 } from "#models/fish/kit";
-import { fin, place, tmpColor } from "#models/fish/kit";
+import { fin, place, tmpColor, pelvicPair } from "#models/fish/kit";
 import { tube } from "#models/critters/kit";
 import { plain, spike } from "./marineParts";
 
@@ -81,9 +81,9 @@ export const moorishIdol: FishDesign = {
     const ar: P2 = [bot(0.45) + 0.05, z(0.45)];
     const anal = place(fin(ar, [[bot(0.58) + 0.01, z(0.58)], [bot(0.52) - 0.22, z(0.46)], [bot(0.42) - 0.3, z(0.36)], [bot(0.3) - 0.16, z(0.24)], [bot(0.16) - 0.06, z(0.14)], [bot(0.13) + 0.01, z(0.16)]], WHITE, BLACK, 48, 0.85, banded(z0)), ar, -DX);
     const vr: P2 = [bot(0.66) + 0.03, z(0.66)];
-    const ventral = place(fin(vr, [[bot(0.68) + 0.01, z(0.68)], [bot(0.63) - 0.12, z(0.57)], [bot(0.57) - 0.12, z(0.52)], [bot(0.56) + 0.01, z(0.56)]], BLACK, 0x2a2a2a, 16), vr, 0.022);
+    const ventrals = pelvicPair(vr, [[bot(0.68) + 0.01, z(0.68)], [bot(0.63) - 0.12, z(0.57)], [bot(0.57) - 0.12, z(0.52)], [bot(0.56) + 0.01, z(0.56)]], BLACK, 0x2a2a2a, 16);
     // two small horns in front of the eyes
     const horns = [1, -1].map((s) => spike(new Vector3(s * 0.02, top(0.76) - 0.012, z(0.76)), new Vector3(s * 0.4, 1, 0.5), 0.045, 0.012, 0x3a3a3a, BLACK, 0.4));
-    return [tailFin, dorsal, ...streamer, anal, ventral, ...horns];
+    return [tailFin, dorsal, ...streamer, anal, ...ventrals, ...horns];
   },
 };

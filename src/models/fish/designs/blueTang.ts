@@ -4,7 +4,7 @@
 // anal fins, and yellow-tinted pectorals.
 import { MathUtils } from "three";
 import type { FinShade, FishDesign, P2 } from "#models/fish/kit";
-import { fin, place, tmpColor } from "#models/fish/kit";
+import { fin, place, tmpColor, pelvicPair } from "#models/fish/kit";
 
 const sm = MathUtils.smoothstep;
 const BLUE = 0x1f58e8;
@@ -68,7 +68,7 @@ export const blueTang: FishDesign = {
     const ar: P2 = [bot(0.4) + 0.05, z(0.4)];
     const anal = place(fin(ar, [[bot(0.66) + 0.01, z(0.66)], [bot(0.6) - 0.08, z(0.58)], [bot(0.35) - 0.1, z(0.3)], [bot(0.14) - 0.05, z(0.11)], [bot(0.12) + 0.01, z(0.14)]], BLUE, BLACK, 40, 0.85, rim(BLUE)), ar, -DX);
     const vr: P2 = [bot(0.7) + 0.03, z(0.7)];
-    const ventral = place(fin(vr, [[bot(0.75) + 0.01, z(0.75)], [bot(0.7) - 0.09, z(0.65)], [bot(0.62) - 0.1, z(0.58)], [bot(0.6) + 0.01, z(0.62)]], BLUE, BLACK, 16), vr, 0.025);
-    return [tailFin, dorsal, anal, ventral];
+    const ventrals = pelvicPair(vr, [[bot(0.75) + 0.01, z(0.75)], [bot(0.7) - 0.09, z(0.65)], [bot(0.62) - 0.1, z(0.58)], [bot(0.6) + 0.01, z(0.62)]], BLUE, BLACK, 16);
+    return [tailFin, dorsal, anal, ...ventrals];
   },
 };

@@ -4,7 +4,7 @@
 import { MathUtils } from "three";
 import type { Color } from "three";
 import type { FinShade, FishDesign, P2 } from "#models/fish/kit";
-import { fin, place, tmpColor } from "#models/fish/kit";
+import { fin, place, tmpColor, pelvicPair } from "#models/fish/kit";
 
 const sm = MathUtils.smoothstep;
 const WHITE = 0xfbfaf4;
@@ -82,8 +82,8 @@ export function clownDesign(variant?: string): FishDesign {
       const ar: P2 = [bot(0.36) + 0.04, z(0.36)];
       const anal = place(fin(ar, [[bot(0.48) + 0.01, z(0.48)], [bot(0.4) - 0.1, z(0.38)], [bot(0.28) - 0.12, z(0.26)], [bot(0.2) - 0.03, z(0.19)], [bot(0.22) + 0.01, z(0.24)]], look.fin, RIM, 24, 0.85, finShade(look)), ar, -DX);
       const vr: P2 = [bot(0.64) + 0.03, z(0.64)];
-      const ventral = place(fin(vr, [[bot(0.7) + 0.01, z(0.7)], [bot(0.64) - 0.09, z(0.6)], [bot(0.56) - 0.11, z(0.52)], [bot(0.54) + 0.01, z(0.56)]], look.fin, RIM, 16, 0.85, finShade(look)), vr, 0.03);
-      return [tailFin, dorsal, anal, ventral];
+      const ventrals = pelvicPair(vr, [[bot(0.7) + 0.01, z(0.7)], [bot(0.64) - 0.09, z(0.6)], [bot(0.56) - 0.11, z(0.52)], [bot(0.54) + 0.01, z(0.56)]], look.fin, RIM, 16, 0.85, finShade(look));
+      return [tailFin, dorsal, anal, ...ventrals];
     },
   };
 }

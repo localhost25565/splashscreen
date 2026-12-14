@@ -4,7 +4,7 @@ import { MathUtils } from "three";
 import type { BufferGeometry } from "three";
 import { blob } from "#models/critters/kit";
 import type { FishDesign, FinShade, P2 } from "#models/fish/kit";
-import { fin, place, sample, tmpColor } from "#models/fish/kit";
+import { fin, place, sample, tmpColor, pelvicPair } from "#models/fish/kit";
 
 const sm = MathUtils.smoothstep;
 const BLACK = 0x14110f;
@@ -104,13 +104,13 @@ export function flowerhornDesign(variant?: string): FishDesign {
         -DX,
       );
       const vr: P2 = [bot(0.6) + 0.03, z(0.6)];
-      const ventral = place(fin(vr, [[bot(0.64) + 0.01, z(0.64)], [bot(0.6) - 0.1, z(0.55)], [bot(0.54) - 0.14, z(0.47)], [bot(0.5) + 0.01, z(0.52)]], L.fin0, L.fin1, 16), vr, 0.04);
+      const ventrals = pelvicPair(vr, [[bot(0.64) + 0.01, z(0.64)], [bot(0.6) - 0.1, z(0.55)], [bot(0.54) - 0.14, z(0.47)], [bot(0.5) + 0.01, z(0.52)]], L.fin0, L.fin1, 16);
 
       // the nuchal hump (the "kok"): a big rounded bulge on the forehead, blending into the head
       const hz = z(0.84);
       const hy = sample(PROFILE.h, PROFILE.t, 0.84) + sample(PROFILE.y, PROFILE.t, 0.84);
       const hump = blob([0, hy - 0.1, hz - 0.05], [0.064, 0.115, 0.16], (_x, yy, _zz, o) => o.setHex(L.back).lerp(tmpColor.setHex(L.hump), sm(yy, -0.3, 0.7) * 0.6), [0, 0, 0], [18, 14]);
-      return [tailFin, dorsal, anal, ventral, plain(hump)];
+      return [tailFin, dorsal, anal, ...ventrals, plain(hump)];
     },
   };
 }

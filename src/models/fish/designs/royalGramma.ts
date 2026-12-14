@@ -4,7 +4,7 @@
 import { MathUtils } from "three";
 import type { Color } from "three";
 import type { FinShade, FishDesign, P2 } from "#models/fish/kit";
-import { fin, place, tmpColor } from "#models/fish/kit";
+import { fin, place, tmpColor, pelvicPair } from "#models/fish/kit";
 
 const sm = MathUtils.smoothstep;
 const VIOLET = 0x7a2bd8;
@@ -59,7 +59,7 @@ export const royalGramma: FishDesign = {
     const ar: P2 = [bot(0.32) + 0.04, z(0.32)];
     const anal = place(fin(ar, [[bot(0.5) + 0.01, z(0.5)], [bot(0.44) - 0.07, z(0.42)], [bot(0.25) - 0.08, z(0.2)], [bot(0.15) - 0.02, z(0.14)], [bot(0.18) + 0.01, z(0.2)]], GOLD, 0xfff0b0, 24, 0.85, finShade(z)), ar, -DX);
     const vr: P2 = [bot(0.66) + 0.03, z(0.66)];
-    const ventral = place(fin(vr, [[bot(0.72) + 0.01, z(0.72)], [bot(0.66) - 0.12, z(0.6)], [bot(0.58) - 0.14, z(0.5)], [bot(0.56) + 0.01, z(0.56)]], VIOLET, 0xd8b0f0, 16), vr, 0.025);
-    return [tailFin, dorsal, anal, ventral];
+    const ventrals = pelvicPair(vr, [[bot(0.72) + 0.01, z(0.72)], [bot(0.66) - 0.12, z(0.6)], [bot(0.58) - 0.14, z(0.5)], [bot(0.56) + 0.01, z(0.56)]], VIOLET, 0xd8b0f0, 16);
+    return [tailFin, dorsal, anal, ...ventrals];
   },
 };
