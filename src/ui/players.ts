@@ -8,7 +8,7 @@ import { nameProblem, petLabel, type Multiplayer, type FriendInfo, type Offer, t
 import { $, fmtMoney } from "./hud";
 import { popupField, popupFrame } from "./popups";
 import { icon, iconText, type IconName } from "./icons";
-import { fishThumb, itemThumb } from "./thumbs";
+import { fishThumb, itemThumb, showThumb } from "./thumbs";
 import type { Panels } from "./panels";
 import { SwipeTabs } from "./swipeTabs";
 import { sound } from "#audio";
@@ -391,7 +391,7 @@ export class PlayersUi {
   private petImg(p: { species: string; variant?: string; seed?: number; grow?: number }) {
     const img = el("img") as HTMLImageElement;
     img.alt = "";
-    if (known(p.species)) img.src = fishThumb(this.host.renderer, p.species, p.variant, false, p.seed, p.grow);
+    if (known(p.species)) showThumb(img, fishThumb(this.host.renderer, p.species, p.variant, false, p.seed, p.grow));
     return img;
   }
 
@@ -496,7 +496,7 @@ export class PlayersUi {
     card.setAttribute("role", "button");
     card.tabIndex = 0;
     card.innerHTML = `<img alt=""><div class="tc-main"><h3><span></span></h3><small class="tc-size"></small><small class="tc-pets"></small><div class="mp-strip"></div></div><span class="tc-here mp-visit"></span>`;
-    (card.querySelector("img") as HTMLImageElement).src = itemThumb(this.host.renderer, TANK_THUMB[t.tank]);
+    showThumb(card.querySelector("img") as HTMLImageElement, itemThumb(this.host.renderer, TANK_THUMB[t.tank]));
     card.querySelector("h3 span")!.textContent = t.name;
     card.querySelector(".tc-size")!.textContent = size.name;
     card.querySelector(".tc-pets")!.textContent = `${alive.length} ${alive.length === 1 ? "pet" : "pets"}`;

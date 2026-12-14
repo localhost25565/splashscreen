@@ -8,6 +8,12 @@
       "port": 3000
     },
     {
+      "name": "preview",
+      "runtimeExecutable": "bun",
+      "runtimeArgs": ["./server.ts"],
+      "port": 4173
+    },
+    {
       "name": "gallery",
       "runtimeExecutable": "bun",
       "runtimeArgs": ["--hot", "--port", "3001", "./src/dev/gallery/gallery.html"],

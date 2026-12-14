@@ -54,7 +54,7 @@ import type { GameState } from "#save";
 import { $, fmtMoney } from "./hud";
 import { BEAM_RANGE, lightBarLength } from "#scene/stage";
 import { BACKGROUNDS, SUBSTRATES, backgroundTexture, substrateThumb } from "#scene/look";
-import { fishThumb, itemThumb } from "./thumbs";
+import { fishThumb, itemThumb, showThumb, type Thumb } from "./thumbs";
 import { icon, iconText, type IconName } from "./icons";
 import { SwipeTabs, swipeBack } from "./swipeTabs";
 import { graphics, type GfxMode } from "#graphics";
@@ -495,7 +495,7 @@ export class Panels {
       const el = document.createElement("div");
       el.className = "card shop-card";
       el.innerHTML = `<div class="stage"><img class="thumb" alt=""><span class="have"></span></div><div class="info"><h3></h3></div><button class="buy use"></button>`;
-      el.querySelector("img")!.src = itemThumb(this.host.renderer, c.id);
+      showThumb(el.querySelector("img")!, itemThumb(this.host.renderer, c.id));
       el.querySelector(".have")!.textContent = `× ${count}`;
       el.querySelector("h3")!.textContent = c.name;
       const b = el.querySelector("button")!;
@@ -570,7 +570,7 @@ export class Panels {
         + `<small class="tc-size"></small><div class="tc-meters"><div class="tc-meter tc-pets">${icon("fish")}<span></span><i><b></b></i></div>`
         + `<div class="tc-meter tc-items">${icon("plant")}<span></span><i><b></b></i></div></div>`
         + `<div class="tc-foot"><small class="tc-when"></small></div></div>`;
-      card.querySelector("img")!.src = itemThumb(this.host.renderer, thumb[here ? s.tank ?? "tiny" : t.tank]);
+      showThumb(card.querySelector("img")!, itemThumb(this.host.renderer, thumb[here ? s.tank ?? "tiny" : t.tank]));
       card.querySelector("h3 span")!.textContent = t.name;
       card.querySelector(".tc-size")!.textContent = size.name;
       const meter = (sel: string, n: number, max: number, label: string) => {
@@ -775,7 +775,7 @@ export class Panels {
     spSel.value = pick.species;
     let count = 1;
     const draw = () => {
-      img.src = fishThumb(this.host.renderer, pick.species, pick.variant, true, pick.seed);
+      showThumb(img, fishThumb(this.host.renderer, pick.species, pick.variant, true, pick.seed));
       q(".dbg-title").textContent = petTitle(pick.species, pick.variant);
       q(".dbg-seed").textContent = `${pick.variant} · seed ${pick.seed}`;
       partsEl.replaceChildren();
@@ -1323,7 +1323,7 @@ export class Panels {
     level?: { got: number; n: number; upgrade: boolean };
     /** tints the picture's backdrop by what kind of thing it is */
     tone: string;
-    img: string;
+    img: Thumb;
     name: string;
     scientific?: string;
     blurb: string;
@@ -1343,8 +1343,9 @@ export class Panels {
     el.className = `card shop-card tone-${o.tone}`;
     el.dataset.key = o.key;
     const short = !o.block && !o.action && this.host.state.cents < o.price;
-    el.innerHTML = `<div class="stage"><img class="thumb" alt="" src="${o.img}"></div><div class="info"><h3></h3><p></p></div><button class="buy"></button>`;
+    el.innerHTML = `<div class="stage"><img class="thumb" alt=""></div><div class="info"><h3></h3><p></p></div><button class="buy"></button>`;
     const stage = el.querySelector(".stage")!, info = el.querySelector(".info")!;
+    showThumb(el.querySelector("img")!, o.img);
     el.querySelector("h3")!.textContent = o.name;
     if (o.scientific) el.querySelector("h3")!.after(sciLabel(o.scientific));
     el.querySelector("p")!.textContent = o.blurb;
@@ -1917,7 +1918,7 @@ export class Panels {
         <div class="pet-stats">${statBar("heart", "Health", f.health)}${statBar("feed", "Fullness", f.hunger)}${statBar("happy", "Happiness", f.happiness)}</div>
         <div class="pet-note" hidden></div>
         <div class="pet-care"></div>`;
-    (card.querySelector("img") as HTMLImageElement).src = fishThumb(this.host.renderer, f.species, f.variant, false, f.seed, f.grow);
+    showThumb(card.querySelector("img") as HTMLImageElement, fishThumb(this.host.renderer, f.species, f.variant, false, f.seed, f.grow));
     card.querySelector("b")!.textContent = f.name;
     card.querySelector(".pet-sp")!.textContent = (f.grow !== undefined && f.grow < 1 ? "Baby " : f.expecting ? `${SPECIES[f.species].breeds?.style === "berried" ? "Berried" : "Expecting"} · ` : "") + petTitle(f.species, f.variant);
     // what's bothering them, right on the card (so you know what to fix without opening the profile)
@@ -1986,7 +1987,7 @@ export class Panels {
           <i class="sci"></i>
           <span class="pstatus ${st[1]}">${iconText(st[2], st[3])}</span>
         </div>`;
-    hero.querySelector("img")!.src = fishThumb(this.host.renderer, f.species, f.variant, true, f.seed, f.grow);
+    showThumb(hero.querySelector("img")!, fishThumb(this.host.renderer, f.species, f.variant, true, f.seed, f.grow));
     const tags = hero.querySelector(".pp-tags")!;
     for (const t of [cap(WATER_NAMES[pw]), baby ? "Baby" : "", f.expecting ? (SPECIES[f.species].breeds?.style === "berried" ? "Berried" : "Expecting") : ""]) {
       if (!t) continue;

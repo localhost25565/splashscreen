@@ -1,5 +1,5 @@
 // Shop/fish-list thumbnails rendered from the real procedural models (no image files).
-import { Box3, BoxGeometry, CircleGeometry, Color, CylinderGeometry, DirectionalLight, DoubleSide, Group, HemisphereLight, IcosahedronGeometry, MathUtils, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PerspectiveCamera, Scene, Sphere, SphereGeometry, Vector2, WebGLRenderer } from "three";
+import { Box3, BoxGeometry, CircleGeometry, Color, CylinderGeometry, DirectionalLight, DoubleSide, Group, HemisphereLight, IcosahedronGeometry, MathUtils, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PerspectiveCamera, Scene, Sphere, SphereGeometry, SRGBColorSpace, WebGLRenderer, WebGLRenderTarget } from "three";
 import { catalogById, fryShade, lookAtAge, TANK, type SpeciesId } from "#config";
 import { buildFish, releaseFish } from "#models/fish";
 import { meshFor } from "#systems/items";
@@ -8,13 +8,9 @@ import { saltBucket } from "#models/gear/saltBucket";
 import { bowlLamp } from "#models/gear/bowlLamp";
 import { decorMat } from "#scene/materials";
 
-const cache = new Map<string, string>();
-/** most pictures kept: store fish are one of a kind, so a long visit would otherwise fill the cache without end */
-const CACHE_MAX = 300;
-function remember(key: string, url: string) {
-  cache.set(key, url);
-  if (cache.size > CACHE_MAX) cache.delete(cache.keys().next().value!); // oldest first
-}
+import { cachedThumb, storeThumb, type Thumb } from "./thumbStore";
+
+export { showThumb, type Thumb } from "./thumbStore";
 let W = 160, H = 120;
 
 let scene: Scene | null = null;
@@ -39,7 +35,7 @@ const KIND_BG: Partial<Record<string, number>> = { food: 0xffe0bd, care: 0xc8f0d
 const WATER_BG = 0xa8dceb;
 
 /** `ink`: draw the picture's pixels over before it is taken (a silhouette) */
-function snap(renderer: WebGLRenderer, obj: Object3D, side: boolean, scale = 1, bg = WATER_BG, ink?: (img: ImageData) => void) {
+function snap(key: string, renderer: WebGLRenderer, obj: Object3D, side: boolean, scale = 1, bg = WATER_BG, ink?: (img: ImageData) => void): Promise<string> {
   if (!scene) setup();
   (scene!.background as Color).setHex(bg);
   W = 160 * scale;
@@ -53,44 +49,44 @@ function snap(renderer: WebGLRenderer, obj: Object3D, side: boolean, scale = 1, 
   if (side) cam.position.set(sphere.center.x + dist * 0.25, sphere.center.y + dist * 0.12, sphere.center.z + dist);
   else cam.position.set(sphere.center.x + dist * 0.35, sphere.center.y + dist * 0.35, sphere.center.z + dist * 0.9);
   cam.lookAt(sphere.center);
-  const pr = renderer.getPixelRatio();
-  const size = renderer.getSize(new Vector2());
-  const fog = scene!.fog;
-  renderer.setScissorTest(true);
-  renderer.setScissor(0, 0, W / pr, H / pr);
-  renderer.setViewport(0, 0, W / pr, H / pr);
+  // drawn off screen, never on the game's canvas (a picture drawn there showed in its bottom-left corner until the
+  // game's next frame): an sRGB target, so the GPU encodes the colors as the screen would
+  target ??= new WebGLRenderTarget(W, H, { samples: 4, colorSpace: SRGBColorSpace });
+  target.setSize(W, H);
+  if (pixels.length !== W * H * 4) pixels = new Uint8Array(W * H * 4);
+  const before = renderer.getRenderTarget();
+  renderer.setRenderTarget(target);
   renderer.render(scene!, cam);
-  const glc = renderer.domElement;
-  ctx.clearRect(0, 0, W, H);
-  ctx.drawImage(glc, 0, glc.height - H, W, H, 0, 0, W, H);
-  if (ink) {
-    const img = ctx.getImageData(0, 0, W, H);
-    ink(img);
-    ctx.putImageData(img, 0, 0);
-  }
-  renderer.setScissorTest(false);
-  renderer.setViewport(0, 0, size.x, size.y);
-  scene!.fog = fog;
+  renderer.readRenderTargetPixels(target, 0, 0, W, H, pixels);
+  renderer.setRenderTarget(before);
   scene!.remove(obj);
-  return canvas2d.toDataURL("image/png");
+  // the target's rows run bottom to top: flip them into the picture
+  const img = ctx.createImageData(W, H);
+  const row = W * 4;
+  for (let y = 0; y < H; y++) img.data.set(pixels.subarray((H - 1 - y) * row, (H - y) * row), y * row);
+  ink?.(img);
+  ctx.putImageData(img, 0, 0);
+  // encoded off the main thread (see thumbStore.ts)
+  return storeThumb(key, canvas2d);
 }
+let target: WebGLRenderTarget | null = null;
+let pixels = new Uint8Array(0);
 
 /** `grow` below 1: a baby, shown as it looks at that age (a young guppy's plain look, a fry's missing colors) */
-export function fishThumb(renderer: WebGLRenderer, species: SpeciesId, variant?: string, big = false, seed?: number, grow = 1) {
+export function fishThumb(renderer: WebGLRenderer, species: SpeciesId, variant?: string, big = false, seed?: number, grow = 1): Thumb {
   const look = variant === undefined ? undefined : lookAtAge(species, variant, grow);
   // fry color up gradually: a few steps are enough for a picture (and keep the cache small)
   const fry = Math.round(fryShade(species, grow) * 4) / 4;
   const key = "fish:" + species + ":" + (look ?? "") + ":" + (seed ?? "") + (big ? ":big" : "") + (fry ? ":fry" + fry : "");
-  let url = cache.get(key);
+  let url: Thumb | undefined = cachedThumb(key);
   if (!url) {
     const m = buildFish(species, look, seed);
     if (m.uniforms.uFry) m.uniforms.uFry.value = fry;
     m.root.rotation.y = Math.PI / 2;
     m.uniforms.uPhase.value = 1.2;
     m.uniforms.uAmp.value = 0.04;
-    url = snap(renderer, m.root, true, big ? 2 : 1);
+    url = snap(key, renderer, m.root, true, big ? 2 : 1);
     releaseFish(m);
-    remember(key, url);
   }
   return url;
 }
@@ -104,16 +100,16 @@ const SIL = [176, 140, 98];
  * A pet's outline as a transparent picture (Collection: species not found yet). Drawn from the real model in black
  * on white, so the shade of each pixel is how much of it the pet covers, smooth edges included.
  */
-export function silhouetteThumb(renderer: WebGLRenderer, species: SpeciesId, variant?: string, big = false) {
+export function silhouetteThumb(renderer: WebGLRenderer, species: SpeciesId, variant?: string, big = false): Thumb {
   const key = "sil:" + species + ":" + (variant ?? "") + (big ? ":big" : "");
-  let url = cache.get(key);
+  let url: Thumb | undefined = cachedThumb(key);
   if (!url) {
     if (!scene) setup();
     const m = buildFish(species, variant);
     m.root.rotation.y = Math.PI / 2;
     flat ??= new MeshBasicMaterial({ color: 0x000000, side: DoubleSide });
     scene!.overrideMaterial = flat;
-    url = snap(renderer, m.root, true, big ? 2 : 1, 0xffffff, (img) => {
+    url = snap(key, renderer, m.root, true, big ? 2 : 1, 0xffffff, (img) => {
       const d = img.data;
       for (let i = 0; i < d.length; i += 4) {
         const a = 255 - d[i + 1];
@@ -125,15 +121,14 @@ export function silhouetteThumb(renderer: WebGLRenderer, species: SpeciesId, var
     });
     scene!.overrideMaterial = null;
     releaseFish(m);
-    remember(key, url);
   }
   return url;
 }
 
-export function itemThumb(renderer: WebGLRenderer, id: string) {
+export function itemThumb(renderer: WebGLRenderer, id: string): Thumb {
   const bowlLight = TANK.round && id.startsWith("light"); // the bowl's Tank Light is its own desk lamp
   const key = "item:" + id + (bowlLight ? ":bowl" : "");
-  let url = cache.get(key);
+  let url: Thumb | undefined = cachedThumb(key);
   if (!url) {
     const c = catalogById(id);
     let obj: Object3D;
@@ -203,9 +198,8 @@ export function itemThumb(renderer: WebGLRenderer, id: string) {
       obj = new Mesh(geo, decorMat);
       free = () => geo.dispose();
     } else obj = meshFor(id); // (shared geometry and material: nothing to free)
-    url = snap(renderer, obj, c.kind === "gear", 1, id.startsWith("tank") ? WATER_BG : KIND_BG[c.kind]);
+    url = snap(key, renderer, obj, c.kind === "gear", 1, id.startsWith("tank") ? WATER_BG : KIND_BG[c.kind]);
     free();
-    remember(key, url);
   }
   return url;
 }

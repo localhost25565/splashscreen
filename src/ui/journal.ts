@@ -23,7 +23,7 @@ import {
 } from "#config";
 import { journalEntry, type GameState } from "#save";
 import { fmtMoney } from "./hud";
-import { fishThumb, silhouetteThumb } from "./thumbs";
+import { fishThumb, showThumb, silhouetteThumb } from "./thumbs";
 import { icon, iconText } from "./icons";
 import { swipeBack } from "./swipeTabs";
 import { CHEV_LEFT } from "./panels";
@@ -90,6 +90,12 @@ function allParts(id: SpeciesId) {
   return parts;
 }
 
+/** a picture still to draw: its <img>, and the drawing */
+interface PicJob {
+  img: HTMLImageElement;
+  run: () => void;
+}
+
 export class Journal {
   private filter: Filter = "all";
   /** the species whose page shows, or null for the list */
@@ -151,12 +157,24 @@ export class Journal {
     this.body.scrollTop = y;
   }
 
-  /** draw pictures a few at a time, so opening the journal never stalls the game (each is built from its 3D model) */
-  private draw(jobs: (() => void)[], gen: number) {
+  /**
+   * Draw pictures a few at a time, so opening the journal never stalls the game (each is built from its 3D model):
+   * the tiles in view first (looked at again each frame, as the list scrolls), then the rest.
+   */
+  private draw(jobs: PicJob[], gen: number) {
     const step = () => {
       if (gen !== this.gen) return;
+      const view = this.body.getBoundingClientRect();
+      const inView = (j: PicJob) => {
+        const r = j.img.getBoundingClientRect();
+        return r.height > 0 && r.bottom > view.top && r.top < view.bottom;
+      };
+      // (one look at the layout per frame: the order holds while this frame's pictures are drawn)
+      const order = [...jobs.filter(inView), ...jobs.filter((j) => !inView(j))];
       const t0 = performance.now();
-      while (jobs.length && performance.now() - t0 < 12) jobs.shift()!();
+      let done = 0;
+      while (done < order.length && performance.now() - t0 < 12) order[done++].run();
+      jobs = order.slice(done);
       if (jobs.length) requestAnimationFrame(step);
     };
     step();
@@ -189,7 +207,7 @@ export class Journal {
     }
     page.appendChild(seg);
 
-    const jobs: (() => void)[] = [];
+    const jobs: PicJob[] = [];
     let shown = 0;
     for (const sec of STORE_SECTIONS) {
       const all = SPECIES_IDS.filter((id) => sectionOf(id) === sec.id);
@@ -211,7 +229,7 @@ export class Journal {
         tile.setAttribute("aria-label", looks ? SPECIES[id].name : "Not found yet");
         tile.innerHTML = `<img alt=""><i class="jr-dot ${rarityOf(id)}" title="${RARITY_NAME[rarityOf(id)]}"></i>`;
         const img = tile.querySelector("img")!;
-        jobs.push(() => (img.src = looks ? fishThumb(this.host.renderer, id, looks[0]) : silhouetteThumb(this.host.renderer, id)));
+        jobs.push({ img, run: () => showThumb(img, looks ? fishThumb(this.host.renderer, id, looks[0]) : silhouetteThumb(this.host.renderer, id)) });
         tile.addEventListener("click", () => {
           sound.click();
           this.show(id);
@@ -248,7 +266,7 @@ export class Journal {
           <span class="jr-rarity ${r}"></span>
         </div>`;
     const img = hero.querySelector("img")!;
-    img.src = got ? fishThumb(this.host.renderer, id, pick, true) : silhouetteThumb(this.host.renderer, id, undefined, true);
+    showThumb(img, got ? fishThumb(this.host.renderer, id, pick, true) : silhouetteThumb(this.host.renderer, id, undefined, true));
     const tags = hero.querySelector(".pp-tags")!;
     const pw = petWater(id);
     for (const t of [cap(WATER_NAMES[pw]), got ? "" : "Not found yet"]) {
@@ -312,7 +330,7 @@ export class Journal {
   }
 
   private looks(page: HTMLElement, id: SpeciesId, looks: string[], pick: string | undefined, gen: number) {
-    const jobs: (() => void)[] = [];
+    const jobs: PicJob[] = [];
     const list = lookList(id);
     const tile = (v: string, has: boolean) => {
       const t = document.createElement("button");
@@ -320,7 +338,7 @@ export class Journal {
       t.innerHTML = `<img alt=""><span></span>`;
       t.querySelector("span")!.textContent = has ? variantName(id, v) : "?";
       const img = t.querySelector("img")!;
-      jobs.push(() => (img.src = has ? fishThumb(this.host.renderer, id, v) : silhouetteThumb(this.host.renderer, id, v)));
+      jobs.push({ img, run: () => showThumb(img, has ? fishThumb(this.host.renderer, id, v) : silhouetteThumb(this.host.renderer, id, v)) });
       if (has) {
         t.setAttribute("aria-pressed", String(v === pick));
         t.addEventListener("click", () => {
