@@ -26,6 +26,7 @@ export const bala: SpeciesDef = {
   needs: "A school of 3 or more, a roomy tank and plenty of swimming space. Keep tiny fish away.",
   variants: [{ id: "classic", name: "Silver" }],
   stock: [2, 4],
+  noBreed: "Bred on farms with hormones: it doesn't spawn in a home tank.",
   habitat({ count, crowd }) {
     let need = 1, note: string | null = null;
     if (count.bala < 2) { need = 0.35; note = "Lonely! Bala sharks need a school of 3 or more"; }

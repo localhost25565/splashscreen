@@ -224,6 +224,11 @@ export class TankInput {
     const camera = stage.camera;
     const r = cleaning.scrub(x, y, BRUSH_R, camera, appSize.w, appSize.h);
     const sh = shells.scrub(x, y, BRUSH_R, camera, appSize.w, appSize.h);
+    // eggs scrub off too (unwanted snail eggs, nerite dots); no pay for them
+    if (tank.eggs.scrub(x, y, BRUSH_R, camera, appSize.w, appSize.h)) {
+      sound.scrub();
+      this.host.save();
+    }
     const sk = items.skim(x, y, BRUSH_R, camera, appSize.w, appSize.h);
     if (sk.touched) {
       tank.refreshPlants();

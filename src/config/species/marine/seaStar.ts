@@ -15,6 +15,7 @@ export const nardoa: SpeciesDef = {
     { id: "variable", name: "Variable", extra: 300, weight: 2 },
   ],
   stock: [1, 2],
+  noBreed: "Sea stars spawn into open water (and now and then split in two): it doesn't breed in a tank.",
   rare: 0.7,
   crawl: { speed: 0.04, turn: 1.6, climb: 0.35, hop: 0, tidy: 0.004, graze: 0.06 },
   habitat({ rock, cleanliness }) {

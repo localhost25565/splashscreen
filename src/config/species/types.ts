@@ -44,26 +44,69 @@ export interface CrawlDef {
   bask?: boolean;
 }
 
-/** A species that multiplies on its own. */
+/**
+ * Where a species leaves its eggs. plants: among the leaves · floaters: under floating plants · surface: a bubble nest
+ * at the top · flat: a leaf, a stone or the glass, cleaned first · cave: inside hollow decor or under live rock ·
+ * anemone: on rock at an anemone's foot · glass: on the glass under water · aboveWater: on the glass just above the
+ * water line · gravel: a pit dug in the gravel · deck: a basking platform's deck (out of the water)
+ */
+export type EggSite = "plants" | "floaters" | "surface" | "flat" | "cave" | "anemone" | "glass" | "aboveWater" | "gravel" | "deck";
+
+/** How a clutch of eggs looks: loose scattered eggs, a snail's packed clutch, single capsules, a bubble nest, a neat
+ *  patch of eggs in rows, or a few big leathery turtle eggs. */
+export type EggLook = "scatter" | "clutch" | "single" | "nest" | "patch" | "turtle";
+
+/** An egg-laying species' eggs. */
+export interface EggDef {
+  site: EggSite;
+  look: EggLook;
+  /** egg color (they darken a little as the young inside develop) */
+  color: number;
+  /** eggs laid at once [min, max] */
+  count: [number, number];
+  /** seconds to hatch */
+  hatch: number;
+  /** which parent stays to guard the eggs (and the bubble nest): it hovers by them and chases other fish off */
+  guard?: "both" | "male" | "female";
+  /** they never hatch here (nerite eggs need brackish water): they just sit there until scrubbed off or worn away */
+  dud?: boolean;
+}
+
+/** A species that multiplies in the tank. */
 export interface BreedDef {
-  /** snails boom in a dirty / overfed tank; shrimp breed when the tank is clean and happy */
+  /** snails boom in a dirty / overfed tank; everything else breeds when the tank is clean and happy */
   when: "dirty" | "clean";
   /** most of this species the tank will hold */
   max: number;
   /** adults needed before there are babies */
   need: number;
   /**
-   * how the babies come (default "clone": a baby that looks like its one parent just appears, as shrimp and snails do).
-   * "livebearer": a male and a female pair up (the look codec's `sex`); she carries the brood, her belly swells, then she
-   * drops live fry whose looks mix both parents (the look codec's `cross`). Guppies.
+   * how the babies come (default "clone": a baby that looks like its one parent just appears, as shrimp and pest
+   * snails do).
+   * "livebearer": a pair; one carries the brood (`carrier`), swelling as it grows, then gives birth to live young whose
+   * looks mix both parents (the look codec's `cross`). Guppies, and seahorses (the father carries them).
+   * "eggs": a pair spawns, laying `eggs` somewhere in the tank; they hatch unless tank mates eat them first.
    */
-  style?: "clone" | "livebearer";
-  /** livebearers: fry in one brood [min, max] */
+  style?: "clone" | "livebearer" | "eggs";
+  /** who has to be there: a male and a female (default for livebearers and egg layers), any two grown ones (clownfish
+   *  change sex to make a pair), or just one (nerites lay eggs on their own) */
+  pair?: "pair" | "any" | "one";
+  /** livebearers: which parent carries the brood (default the mother; seahorse fathers carry it in a pouch) */
+  carrier?: Sex;
+  /** livebearers: young in one brood [min, max]; egg layers: most young that hatch from one clutch */
   brood?: [number, number];
-  /** livebearers: seconds from mating to the fry */
+  /** livebearers: seconds from mating to birth */
   gestation?: number;
+  /** egg layers: their eggs */
+  eggs?: EggDef;
   /** seconds a baby takes to grow up (default 180) */
   grows?: number;
+  /** a newborn's size, of grown (default 0.22 for fish, 0.4 for crawlers) */
+  born?: number;
+  /** chance a ready pair breeds at each check (about every 25 s; default 0.3) */
+  chance?: number;
+  /** cleanliness the water needs (default 60) */
+  clean?: number;
 }
 
 export type Sex = "m" | "f";
@@ -159,6 +202,8 @@ export interface SpeciesDef {
   /** shrimp & snails only */
   crawl?: CrawlDef;
   breeds?: BreedDef;
+  /** a species that doesn't breed in a home tank: why (shown in the Collection) */
+  noBreed?: string;
   /** big shrimp and snails can be swum / crawled as, like fish */
   rideable?: boolean;
   /** an assassin snail: hunts pest snails */

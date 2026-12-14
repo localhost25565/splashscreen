@@ -27,6 +27,7 @@ export const damsel: SpeciesDef = {
   needs: "Salt water (23–28 °C), coral or rock to claim, and tank mates that can stand up for themselves.",
   variants: [{ id: "fourstripe", name: "Four-Stripe" }],
   stock: [2, 4],
+  breeds: { when: "clean", max: 6, need: 2, style: "eggs", eggs: { site: "flat", look: "patch", color: 0xd89a8a, count: [16, 24], hatch: 150, guard: "male" }, brood: [1, 3], grows: 480, chance: 0.15 },
   nips: { rate: 0.04, dmg: 3, mood: 8 },
   habitat({ corals, rock, crowd }) {
     let need = 1, note: string | null = null;

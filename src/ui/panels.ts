@@ -30,6 +30,7 @@ import {
   randomSeed,
   randomVariant,
   withLookPart,
+  sexOf,
   itemWater,
   tankWater,
   pptOf,
@@ -1935,6 +1936,9 @@ export class Panels {
 
     // ---- their look, part by part (bettas, guppies, crayfish; one tile for species with a few looks)
     const parts = lookParts(f.species, f.variant);
+    // species that pair up to breed but look alike: the sex goes with the look
+    const sx = sexOf(f.species, f.variant, f.seed);
+    if (sx && !parts.some((p) => p.key === "sex")) parts.unshift({ key: "sex", label: "Sex", value: sx, options: [{ id: "m", name: "Male" }, { id: "f", name: "Female" }] });
     if (parts.length) {
       const look = section("sparkle", "Look");
       const grid = document.createElement("div");

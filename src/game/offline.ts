@@ -36,6 +36,12 @@ export function catchUpOffline(state: GameState, env: Environment): { msg: strin
     if (f.brood && !f.sick) f.brood.t = Math.min(1, f.brood.t + away / (b?.gestation ?? 240));
   }
 
+  // eggs kept developing (any that came due hatch as soon as the tank runs; eggs that never hatch wore away)
+  for (const c of e.eggs ?? []) {
+    const d = SPECIES[c.s]?.breeds?.eggs;
+    if (d) c.t = Math.min(1, c.t + away / (d.dud ? 900 : d.hatch));
+  }
+
   // Fish can sicken while you're away, within sensible limits:
   //  - the first 20 minutes are a free pass
   //  - after that health drains slowly, faster the hungrier the fish & dirtier the water ended up

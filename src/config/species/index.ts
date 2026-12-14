@@ -121,11 +121,52 @@ export const lookAtAge = (species: SpeciesId, variant: string, grow = 1): string
 /** 0..1 how much of a fry a fish still is at `grow`: see-through and colorless at first, the colors coming in as it grows */
 export const fryShade = (species: SpeciesId, grow = 1): number => (SPECIES[species].kind === "fish" ? MathUtils.clamp((0.75 - grow) / 0.45, 0, 1) : 0);
 
-/** A pet's sex, for species that pair up to breed (null for the rest) */
-export const sexOf = (species: SpeciesId, variant: string): Sex | null => LOOKS[species].sex?.(variant) ?? null;
+/** How a species breeds, in a line for its Collection page (or why it doesn't). */
+export function breedText(species: SpeciesId): string {
+  const sp = SPECIES[species];
+  const b = sp.breeds;
+  if (!b) return sp.noBreed ?? "Doesn't breed in a home tank";
+  if (b.when === "dirty") return "Multiplies in a dirty or overfed tank";
+  if (b.style === "livebearer") return b.carrier === "m" ? "Pairs up; the father carries the young in a pouch and gives birth" : "A male and a female: she gives birth to live young";
+  if (b.style !== "eggs" || !b.eggs) return "Breeds on its own in a clean, happy tank";
+  const e = b.eggs;
+  if (e.dud) return "Lays little white eggs that never hatch in fresh water";
+  const who = b.pair === "any" ? "Any two pair up (one turns female) and lay" : "A male and a female lay";
+  const where: Record<string, string> = {
+    plants: "eggs among the plants, then leave them", floaters: "eggs under floating plants, then leave them",
+    surface: "eggs under the male's bubble nest", flat: "a patch of eggs on a leaf or stone", cave: "eggs inside a cave",
+    anemone: "eggs on the rock by their anemone", glass: "eggs on the glass", aboveWater: "a pink clutch on the glass above the water",
+    gravel: "eggs in a pit in the gravel", deck: "eggs on dry land (a Basking Platform)",
+  };
+  const guard = e.guard === "both" ? ", and both guard them" : e.guard === "male" ? ", and the male guards them" : e.guard === "female" ? ", and the female guards them" : "";
+  return `${who} ${where[e.site]}${guard}`;
+}
 
-/** A baby's look from its parents' (the mother's own look where the species has no way to mix them) */
-export const crossLooks = (species: SpeciesId, mom: string, dad: string): string => LOOKS[species].cross?.(mom, dad) ?? normalizeVariant(species, mom);
+/** species that need a male and a female to breed */
+export const pairsBySex = (species: SpeciesId) => {
+  const b = SPECIES[species].breeds;
+  return !!b && (b.style === "livebearer" || b.style === "eggs") && (b.pair ?? "pair") === "pair";
+};
+
+/** A sex from a pet's seed, for species that look the same either way (half and half; not tied to its size) */
+export function seedSex(seed: number): Sex {
+  const h = Math.sin(seed * 78.233 + 12.9898) * 23421.631;
+  return h - Math.floor(h) < 0.5 ? "f" : "m";
+}
+
+/**
+ * A pet's sex, for species that pair up to breed (null for the rest). Species that look different (guppies,
+ * bettas) keep it in the look; for the rest it comes from the pet's seed, so pets saved before breeding have one too.
+ */
+export function sexOf(species: SpeciesId, variant: string, seed = 0): Sex | null {
+  const look = LOOKS[species].sex;
+  if (look) return look(variant);
+  return pairsBySex(species) ? seedSex(seed) : null;
+}
+
+/** A baby's look from its parents': mixed part by part where the species' looks are built from parts, else one parent's */
+export const crossLooks = (species: SpeciesId, mom: string, dad: string): string =>
+  LOOKS[species].cross?.(mom, dad) ?? normalizeVariant(species, Math.random() < 0.5 ? mom : dad);
 
 /** the water a species lives in */
 export const petWater = (species: SpeciesId): WaterKind => SPECIES[species].water ?? "fresh";

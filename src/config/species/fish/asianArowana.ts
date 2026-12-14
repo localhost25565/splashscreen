@@ -33,6 +33,7 @@ export const asianArowana: SpeciesDef = {
     { id: "red", name: "Super Red", extra: 3000, weight: 1 },
   ],
   stock: [1, 2],
+  noBreed: "A mouthbrooder that only spawns in big farm ponds: it doesn't breed in a home tank.",
   habitat({ crowd }) {
     let need = 1, note: string | null = null;
     if (crowd > 0.7) { need = Math.max(0.25, 1 - (crowd - 0.7) * 1.6); note = "Wants more room: arowanas need a roomy tank"; }

@@ -43,8 +43,14 @@ export abstract class Pet {
   readonly sex: Sex | null;
   /** pregnant (livebearers): how far along, 0..1, and the father's look (the fry take after both) */
   brood: { t: number; sire: string } | null = null;
-  /** seconds a livebearer mother still rests after a brood before she can carry another */
+  /** seconds a livebearer mother still rests after a brood before she can carry another (or an egg layer after spawning) */
   broodRest = 0;
+  /** spawning: seconds left at `spawnSpot`, where the pair lays its eggs side by side */
+  spawnT = 0;
+  readonly spawnSpot = new Vector3();
+  /** guarding a clutch of eggs (set by the game while it lasts): the spot, and the mate it lets near */
+  guardSpot: Vector3 | null = null;
+  guardMate = -1;
   /** the old look fading out while the new one fades in (a young male getting his colors and tail) */
   private fading: { old: FishModel; parts: Object3D[]; t: number } | null = null;
   /** the model's full-grown size, which `grow` scales down for babies */
@@ -108,8 +114,8 @@ export abstract class Pet {
     this.seed = s.seed ?? s.id; // fish saved before seeds existed keep their id-based look
     this.grow = s.grow ?? 1;
     this.bred = !!s.bred;
-    this.sex = sexOf(s.species, this.variant);
-    this.brood = this.sex === "f" && s.brood && !s.dead ? { ...s.brood } : null;
+    this.sex = sexOf(s.species, this.variant, s.seed ?? s.id);
+    this.brood = s.brood && !s.dead ? { ...s.brood } : null;
     this.broodRest = s.rest ?? 0;
     this.sick = !!s.sick && !s.dead;
     this.critical = s.health <= 0 && !s.dead ? Math.max(0, s.critical ?? 0) : 0;

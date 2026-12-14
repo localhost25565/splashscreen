@@ -11,6 +11,7 @@ export const panther: SpeciesDef = {
   speed: 0.5, turn: 3.5, size: 0.42, bioload: 0.6, hungerRate: 0.1, tempMin: 22, tempMax: 28, depth: [0, 0], schooling: false,
   variants: [{ id: "panther", name: "Panther" }],
   stock: [1, 3],
+  noBreed: "Its larvae need brackish water to grow up: it doesn't breed in a freshwater tank.",
   rare: 0.7,
   rideable: true,
   crawl: { speed: 0.16, turn: 3.5, climb: 0.08, hop: 0, tidy: 0.001, graze: 0.06, bask: true },

@@ -24,6 +24,7 @@ export const silver: SpeciesDef = {
   needs: "A school of 3 or more silver dollars, and room to swim. Keep spare plants: they nibble them.",
   variants: [{ id: "classic", name: "Silver" }],
   stock: [2, 4],
+  breeds: { when: "clean", max: 6, need: 2, style: "eggs", eggs: { site: "plants", look: "scatter", color: 0xe8d8a8, count: [12, 18], hatch: 150 }, brood: [2, 4], grows: 600, chance: 0.15 },
   habitat({ count, crowd }) {
     let need = 1, note: string | null = null;
     if (count.silver < 2) { need = 0.35; note = "Lonely! Silver dollars need a school of 3 or more"; }

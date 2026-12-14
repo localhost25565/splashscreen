@@ -1487,6 +1487,8 @@ if (process.env.NODE_ENV !== "production") {
     food: tank.food,
     cleaning: tank.cleaning,
     shells: tank.shells,
+    eggs: tank.eggs,
+    life,
     items,
     sound,
     ripples: tank.ripples,

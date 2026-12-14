@@ -29,6 +29,7 @@ export const lionfish: SpeciesDef = {
   needs: "Salt water (23–28 °C), a big tank, rock to hang under, treat pellets, and no fish or shrimp small enough to eat.",
   variants: [{ id: "red", name: "Red" }],
   stock: [1, 1],
+  noBreed: "Releases its eggs into open water to drift as plankton: it doesn't breed in a home tank.",
   rare: 0.5,
   predator: { chance: 0.3, fish: "small", shrimp: "any" },
   habitat({ rock }) {

@@ -29,6 +29,7 @@ export const piranha: SpeciesDef = {
   needs: "A school of 4 or more piranhas, warm water (24–28 °C) and plenty of room. Keep it away from small, slow or long-finned tank mates.",
   variants: [{ id: "red", name: "Red-bellied" }],
   stock: [2, 4],
+  breeds: { when: "clean", max: 6, need: 2, style: "eggs", eggs: { site: "gravel", look: "patch", color: 0xe6a646, count: [20, 30], hatch: 150, guard: "male" }, brood: [2, 4], grows: 600, chance: 0.12 },
   habitat({ count, crowd }) {
     let need = 1, note: string | null = null;
     if (count.piranha < 2) { need = 0.35; note = "Lonely and jumpy! Piranhas need a school of 4 or more"; }

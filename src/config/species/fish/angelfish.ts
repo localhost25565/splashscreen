@@ -34,6 +34,7 @@ export const angel: SpeciesDef = {
     { id: "marble", name: "Marble", extra: 400, weight: 2 },
   ],
   stock: [1, 3],
+  breeds: { when: "clean", max: 6, need: 2, style: "eggs", eggs: { site: "flat", look: "patch", color: 0xd9b46a, count: [24, 36], hatch: 150, guard: "both" }, brood: [2, 4], grows: 600 },
   habitat({ plants, crowd }) {
     let need = 1, note: string | null = null;
     if (plants < 2) { need = 0.65; note = "Wants tall plants to glide between (2 or more)"; }

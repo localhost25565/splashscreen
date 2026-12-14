@@ -26,6 +26,7 @@ export const gramma: SpeciesDef = {
   needs: "Salt water (24–28 °C) and live rock with caves and ledges to hide under.",
   variants: [{ id: "royal", name: "Royal" }],
   stock: [1, 3],
+  breeds: { when: "clean", max: 6, need: 2, style: "eggs", eggs: { site: "cave", look: "patch", color: 0xe8d0a0, count: [16, 24], hatch: 150, guard: "male" }, brood: [1, 3], grows: 480, chance: 0.15 },
   habitat({ rock }) {
     return rock > 0 ? { need: 1, note: null } : { need: 0.6, note: "Wants live rock caves to hide in" };
   },

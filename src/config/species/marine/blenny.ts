@@ -26,6 +26,7 @@ export const blenny: SpeciesDef = {
   needs: "Salt water (24–28 °C) and live rock to perch on and graze.",
   variants: [{ id: "bicolor", name: "Bicolor" }],
   stock: [1, 3],
+  breeds: { when: "clean", max: 4, need: 2, style: "eggs", eggs: { site: "cave", look: "patch", color: 0xe0c070, count: [16, 24], hatch: 150, guard: "male" }, brood: [1, 3], grows: 480, chance: 0.15 },
   habitat({ rock }) {
     return rock > 0 ? { need: 1, note: null } : { need: 0.65, note: "Wants live rock to perch on" };
   },

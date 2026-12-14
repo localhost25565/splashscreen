@@ -14,6 +14,7 @@ export const mystery: SpeciesDef = {
     { id: "purple", name: "Purple", extra: 150, weight: 1 },
   ],
   stock: [1, 3],
+  breeds: { when: "clean", max: 8, need: 2, style: "eggs", eggs: { site: "aboveWater", look: "clutch", color: 0xf2b4c2, count: [24, 36], hatch: 300 }, brood: [3, 6], grows: 300, born: 0.3, chance: 0.2 },
   crawl: { speed: 0.066, turn: 2, climb: 0.4, hop: 0, tidy: 0.002, graze: 0.06, bask: true },
   rideable: true,
 };

@@ -106,4 +106,8 @@ export interface PetWorld {
   algaeNear(p: Vector3, out: Vector3, wall: 1 | -1): boolean;
   /** nibble algae within r of p; true if some was eaten */
   graze(p: Vector3, r: number): boolean;
+  /** nearest clutch of eggs worth eating (not the pet's own: `parent` is its id): writes a spot just off them */
+  nearestEggs(p: Vector3, out: Vector3, maxD: number, parent: number): boolean;
+  /** a pet snaps at eggs close to it: true if it found one (hard among dense plants) and ate it */
+  eatEgg(f: Pet): boolean;
 }

@@ -25,6 +25,7 @@ export const muskTurtle: SpeciesDef = {
   needs: "Mostly water (no small shrimp, snails or fry as tank mates: it eats them), with a small haul-out spot or branch near the surface (optional), plants to hide in, and no nippy tank mates.",
   variants: [{ id: "common", name: "Common" }],
   stock: [1, 2],
+  breeds: { when: "clean", max: 4, need: 2, style: "eggs", eggs: { site: "deck", look: "turtle", color: 0xf2efe6, count: [2, 4], hatch: 600 }, brood: [1, 3], grows: 900, chance: 0.1, born: 0.3 },
   section: "rare",
   rare: 0.4,
   messy: 1.5,

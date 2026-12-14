@@ -3,6 +3,7 @@
 // The game can have several tanks. In memory, GameState is flat: the active tank's fields (fish, items, gear, env, …)
 // sit beside the player's own (money, food, stats, …), so every system works on "the tank" as before. The other tanks
 // wait in `tanks`. On disk (version 2) the tank fields live only inside `tanks`; writeState packs the active tank in.
+import type { EggSave } from "#systems/eggs";
 import { isPhoto } from "./ui/photo";
 import { CATALOG, EVAP_MAX, FISH_NAMES, MAX_TANKS, SALT_MAX, SPECIES, TANK_SIZES, TINY_GROWN, normalizeVariant, type SpeciesId, type TankSize } from "./config";
 
@@ -139,6 +140,8 @@ export interface GameState {
     wasteK?: number[]; // size factor per waste piece (older saves: all average)
     /** empty shells left by snails that died: species, variant, position, size, turn */
     shells?: { s: SpeciesId; v: string; x: number; z: number; k: number; r: number }[];
+    /** clutches of eggs (systems/eggs.ts) */
+    eggs?: EggSave[];
     /** food in the water or on the gravel (see FoodSystem.toSave) */
     food?: number[];
     /** seconds left for each shrimp that died: its remains break down unseen, fouling the water (algae grows) */
@@ -442,11 +445,31 @@ function cleanEnv(e: unknown): GameState["env"] | undefined {
     else if (["waste", "wasteK", "algae", "food", "decay"].includes(k)) {
       const a = nums(v, 2000);
       if (a) out[k] = a;
+    } else if (k === "eggs") {
+      out[k] = list(v, cleanEggs, 40);
     } else if (k === "shells") {
       out[k] = list(v, (x) => (isObj(x) && ([x.s, x.v] = renamed(x.s, x.v)) && typeof x.s === "string" && Object.prototype.hasOwnProperty.call(SPECIES, x.s) ? { s: x.s as SpeciesId, v: normalizeVariant(x.s as SpeciesId, typeof x.v === "string" ? x.v : undefined), x: num(x.x, 0, -50, 50), z: num(x.z, 0, -50, 50), k: num(x.k, 1, 0.1, 5), r: num(x.r, 0, -100, 100) } : null), 100);
     }
   }
   return out as GameState["env"];
+}
+
+/** a saved clutch of eggs, checked (null for one the game can't use) */
+function cleanEggs(x: unknown): EggSave | null {
+  if (!isObj(x) || typeof x.s !== "string" || !Object.prototype.hasOwnProperty.call(SPECIES, x.s)) return null;
+  const s = x.s as SpeciesId;
+  if (!SPECIES[s].breeds?.eggs) return null;
+  const look = (v: unknown) => normalizeVariant(s, typeof v === "string" ? v.replace(/-y$/, "") : undefined);
+  const n0 = int(x.n0, 1);
+  const out: EggSave = {
+    s, m: look(x.m), d: look(x.d),
+    x: num(x.x, 0, -50, 50), y: num(x.y, 1, -50, 50), z: num(x.z, 0, -50, 50),
+    nx: num(x.nx, 0, -1, 1), ny: num(x.ny, 1, -1, 1), nz: num(x.nz, 0, -1, 1),
+    t: num(x.t, 0, 0, 1), n0: Math.max(1, Math.min(60, n0)), n: Math.max(0, Math.min(60, int(x.n, 1))), k: int(x.k, 1),
+  };
+  if (typeof x.mi === "number") out.mi = int(x.mi, 0);
+  if (typeof x.di === "number") out.di = int(x.di, 0);
+  return out.n > 0 ? out : null;
 }
 
 function cleanTank(t: unknown, i: number): TankSave | null {

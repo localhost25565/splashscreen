@@ -24,6 +24,7 @@ export const kuhli: SpeciesDef = {
   needs: "Plants to hide in, and 3 or more kuhli loaches for company.",
   variants: [{ id: "banded", name: "Banded" }],
   stock: [2, 5],
+  breeds: { when: "clean", max: 10, need: 2, style: "eggs", eggs: { site: "floaters", look: "scatter", color: 0x8fbf5a, count: [8, 12], hatch: 150 }, brood: [1, 3], grows: 480, chance: 0.12 },
   habitat({ count, plants }) {
     let need = 1, note: string | null = null;
     if (count.kuhli < 3) { need -= 0.4; note = "Shy and lonely: wants other kuhli loaches"; }

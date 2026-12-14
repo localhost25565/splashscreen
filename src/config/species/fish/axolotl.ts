@@ -32,6 +32,7 @@ export const axolotl: SpeciesDef = {
   needs: "Cool water (14-21°C: a chiller helps), pellets only, and no fin-nipping tank mates.",
   variants: AXOLOTL_COLORS.map((c) => ({ id: c.id, name: c.name, weight: c.weight, extra: c.id === "copper" ? 1500 : c.id === "golden" || c.id === "melanoid" ? 500 : 0 })),
   stock: [1, 1],
+  breeds: { when: "clean", max: 4, need: 2, style: "eggs", eggs: { site: "plants", look: "scatter", color: 0xcdbf98, count: [10, 16], hatch: 200 }, brood: [1, 3], grows: 600, chance: 0.15, born: 0.25 },
   section: "rare",
   /** only pellets: flakes don't interest it */
   diet: "pellet",

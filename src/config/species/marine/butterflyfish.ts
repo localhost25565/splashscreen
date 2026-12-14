@@ -27,6 +27,7 @@ export const butterfly: SpeciesDef = {
   needs: "Salt water (24–28 °C) and live rock to pick through.",
   variants: [{ id: "yellow", name: "Yellow" }],
   stock: [1, 2],
+  noBreed: "Spawns into open water, where the eggs drift off as plankton: it doesn't breed in a home tank.",
   rare: 0.8,
   habitat({ rock }) {
     return rock > 0 ? { need: 1, note: null } : { need: 0.7, note: "Wants live rock to pick through" };

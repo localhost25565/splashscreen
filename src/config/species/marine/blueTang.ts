@@ -27,6 +27,7 @@ export const tang: SpeciesDef = {
   needs: "Salt water (24–28 °C), a large tank, rock to dive into, and algae or Caulerpa to graze.",
   variants: [{ id: "blue", name: "Blue" }],
   stock: [1, 2],
+  noBreed: "Spawns into open water, where the eggs drift off as plankton: it doesn't breed in a home tank.",
   rare: 0.8,
   habitat({ plants, rock, crowd }) {
     let need = 1, note: string | null = null;

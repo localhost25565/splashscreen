@@ -29,6 +29,7 @@ export const puffer: SpeciesDef = {
   needs: "Salt water (24–28 °C), a big tank, treat pellets, and no shrimp, snails or crabs it could eat.",
   variants: [{ id: "spotted", name: "Spotted" }],
   stock: [1, 1],
+  noBreed: "Spawns into open water, where the eggs drift off as plankton: it doesn't breed in a home tank.",
   rare: 0.6,
   predator: { chance: 0.35, snails: true, shrimp: "any" },
   habitat({ crowd }) {
