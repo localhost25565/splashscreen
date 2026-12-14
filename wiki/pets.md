@@ -8,7 +8,7 @@ kind of water has its own page:
 | Page | Who's on it |
 | --- | --- |
 | [Freshwater pets](pets-freshwater.md) | Fish, the axolotl, frog and turtle, shrimp, snails, crabs and crayfish |
-| [Saltwater pets](pets-saltwater.md) | Reef fish, the cleaner shrimp and the sea star |
+| [Saltwater pets](pets-saltwater.md) | Reef fish, the cleaner shrimp, the sea star and the mantis shrimp |
 
 This page covers what they all share. For the water itself, see [Saltwater](saltwater.md).
 
@@ -54,12 +54,12 @@ a **flowerhorn** bullies every other fish (slow and long-finned ones most) excep
 shrimp and snails a little; **red piranhas** stress everything but the arowanas (small, slow and long-finned fish most;
 a pack under four is nastier); the **panther crab**, **pom pom crab** and **crayfish** worry the prey they hunt. In salt water, **four-stripe
 damsels** chase smaller, gentler reef fish, a **lionfish** worries small fish and shrimp, a **porcupine puffer** shrimp
-and snails, and seahorses are unsettled by fast, pushy tank mates. A pet's
+and snails, a **mantis shrimp** the snails, shrimp and slow fish it hunts, and seahorses are unsettled by fast, pushy tank mates. A pet's
 stress from all of these adds up to at most 0.6 need points. Beyond stress, two behaviors are real: tiger barbs, red
 piranhas, flowerhorns and four-stripe damsels **nip** (`nips` on the species: now and then one chases a fish it stresses and bites once;
 barbs −3 health, −9 happiness, damsels −3 and −8, piranhas and flowerhorns −4 and −10), and the betta, goldfish, axolotl, musk
-turtle, porcupine puffer and lionfish have `predator` data too (betta: baby shrimp; goldfish and axolotl: small shrimp and
-fry; turtle: snails, small shrimp and fry; puffer: snails and any shrimp; lionfish: any shrimp and small fish), run by the same `tryPredation` as the crabs. Crabs and crayfish still never eat each other.
+turtle, porcupine puffer, lionfish and mantis shrimp have `predator` data too (betta: baby shrimp; goldfish and axolotl: small shrimp and
+fry; turtle: snails, small shrimp and fry; puffer: snails and any shrimp; lionfish: any shrimp and small fish; mantis: snails, any shrimp and slow fish), run by the same `tryPredation` as the crabs. Crabs and crayfish still never eat each other.
 
 ## Everyday behavior and night rest
 

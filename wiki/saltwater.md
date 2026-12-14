@@ -44,7 +44,7 @@ See [Saltwater pets](pets-saltwater.md) for the species, their prices and needs.
 | --- | --- | --- | --- |
 | Reef Salt Mix ×6 | Care | $6 | Turns a tank salty (see [Salinity](#salinity)) |
 | Caulerpa | Plant (salt) | $5 | A macroalga: makes oxygen like a plant; blue tangs graze it |
-| Live Rock | Decor (salt) | $9 | Porous rock that filters the water: each piece adds capacity (up to three count). Caves and ledges for grammas, blennies, butterflyfish, sea stars and lionfish |
+| Live Rock | Decor (salt) | $9 | Porous rock that filters the water: each piece adds capacity (up to three count). Caves and ledges for grammas, blennies, butterflyfish, sea stars, mantis shrimp and lionfish |
 | Bubble-tip Anemone | Reef (salt) | $18 | A clownfish's home. Makes a little oxygen under the Tank Light |
 | Mushroom Coral, Staghorn Coral | Reef (salt) | $12, $22 | Make oxygen under the Tank Light. Seahorses hitch to coral |
 | Hydrometer, Refractometer | Gear | $5, $15 | Read the salinity (see above); the Refractometer needs the Hydrometer |

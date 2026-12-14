@@ -83,10 +83,16 @@ const RULES: MixRule[] = [
   // a lionfish corners and swallows small fish and shrimp; a porcupine puffer crunches shrimp, snails and crabs
   {
     by: ["lionfish"],
-    hits: (d) => (d.id === "lionfish" ? 0 : isFish(d) && d.size <= 1.0 ? 0.35 : d.kind === "shrimp" ? 0.25 : 0),
+    hits: (d) => (d.id === "lionfish" ? 0 : isFish(d) && d.size <= 1.0 ? 0.35 : d.kind === "shrimp" && !d.predator ? 0.25 : 0),
     note: (d) => (d.kind === "shrimp" ? "Stressed: a lionfish hunts shrimp" : "Stressed: a lionfish hunts small fish"),
   },
-  { by: ["puffer"], hits: (d) => (d.kind === "shrimp" || (d.kind === "snail" && d.id !== "nardoa") ? 0.3 : 0), note: () => "Stressed: a porcupine puffer crunches shellfish" },
+  // a mantis shrimp punches open snails and shrimp and grabs slow fish (the sea star it leaves alone)
+  {
+    by: ["mantis"],
+    hits: (d) => (d.predator ? 0 : (d.kind === "snail" && d.id !== "nardoa") || d.kind === "shrimp" ? 0.3 : slowFish(d) || (isFish(d) && d.depth[1] <= 0.4) ? 0.25 : 0),
+    note: (d) => (isFish(d) ? "Stressed: a mantis shrimp lurks below" : "Stressed: a mantis shrimp hunts it"),
+  },
+  { by: ["puffer"], hits: (d) => ((d.kind === "shrimp" && !d.predator) || (d.kind === "snail" && d.id !== "nardoa") ? 0.3 : 0), note: () => "Stressed: a porcupine puffer crunches shellfish" },
   // seahorses are slow, gentle feeders: fast, boisterous fish outcompete and unsettle them
   {
     by: ["tang", "damsel", "puffer", "lionfish", "butterfly", "barb", "bala", "piranha", "flowerhorn", "arowana", "blackArowana", "asianArowana"],

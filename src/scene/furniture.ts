@@ -425,7 +425,7 @@ export function chair(): Part[] {
 
 // ------------------------------------------------------------------ bookshelf
 
-/** An open light-wood bookshelf on little casters, as tall as the wardrobe: shelves of books, a storage box, a fish-food tub and plants. */
+/** An open light-wood bookshelf on little casters, as tall as the wardrobe: shelves of books, a storage box, a fish-food tub, a boxed collectible figure and a plant. */
 export function shelf(H = 19.5): Part[] {
   const W = 10, Dp = 4.2, WOOD = 0xe6b26a, out: BufferGeometry[] = [];
   for (const s of [-1, 1]) {
@@ -458,18 +458,188 @@ export function shelf(H = 19.5): Part[] {
   // bottom: a storage box and a stack of books lying flat
   out.push(rbox(4.0, 2.6, 3.2, 0.12, 0x7fb3c9, -2.3, top(0) + 1.3, -0.1));
   out.push(rbox(3.0, 0.6, 2.4, 0.08, 0x5f97b0, -2.3, top(0) + 2.55, -0.1)); // its lid
-  [0x3f7fc4, 0xf2c14e, 0xe0584d].forEach((h, i) => out.push(box(2.6 - i * 0.2, 0.42, 2.1, h, 2.4 + i * 0.06, top(0) + 0.21 + i * 0.42, 0)));
+  out.push(...strappedBooks(2.35, top(0), 0.2)); // (an easter egg: three books belted together, like a certain archive icon)
   books(-W / 2 + 0.5, W / 2 - 0.5, top(1), 3);
   books(-W / 2 + 0.5, 1.6, top(2), 11);
   // a fish-food tub
   out.push(paint(new CylinderGeometry(0.75, 0.75, 1.6, 16), (_x, y, _z, o) => o.setHex(y > 0.45 ? 0xe0584d : 0xf6f1e4), true).translate(3.0, top(2) + 0.8, 0));
   books(-W / 2 + 0.5, -0.5, top(3), 23);
   books(-W / 2 + 0.5, W / 2 - 0.5, top(4), 31);
-  // a little plant on the top shelf and one on top
-  const plant = (x: number, y: number, s: number) => out.push(...pottedPlant(x, y, 0, s));
-  plant(2.4, top(3), 1);
-  plant(-3.0, H + 0.05, 1.3);
+  // a boxed vinyl figure on the shelf beside the books, and a little plant on top
+  out.push(...boxedFigure(2.4, top(3), 0.3));
+  out.push(...pottedPlant(-3.0, H + 0.05, 0, 1.3));
   return [{ lit: out }];
+}
+
+/**
+ * A collectible vinyl figure still in its window box: an aqua box with a navy header, a gold badge in its top corner and
+ * a pale name strip under a big window, showing the figure on a pale backdrop inside. The figure is a big-headed kid
+ * (round black eyes, no mouth) in an orange hoodie, holding a tiny fishbowl. Stands on y = 0 at (x, y, z), facing +z.
+ */
+function boxedFigure(x: number, y: number, z: number): BufferGeometry[] {
+  const out: BufferGeometry[] = [];
+  const w = 1.7, h = 2.3, d = 1.35, t = 0.05;
+  const AQUA = 0x2fb3c4, NAVY = 0x1f3558, BACK = 0xd8f1f5;
+  const zf = d / 2 - t / 2; // the front panel
+  // the box: back, sides, top and the floor the figure stands on (the inside is a pale printed backdrop)
+  out.push(box(w, h, t, BACK, 0, h / 2, -d / 2 + t / 2));
+  out.push(box(w, h, 0.02, AQUA, 0, h / 2, -d / 2 - 0.01)); // the back's outside
+  for (const sx of [-1, 1]) {
+    out.push(box(t, h, d, AQUA, sx * (w / 2 - t / 2), h / 2, 0));
+    // side art: a navy band across the top and a pale round "portrait" below it
+    out.push(box(0.012, h * 0.22, d - 0.1, NAVY, sx * (w / 2 + 0.006), h - h * 0.11 - 0.02, 0));
+    out.push(paint(new CylinderGeometry(0.34, 0.34, 0.012, 24).rotateZ(Math.PI / 2), col(0xf2f8f9), true).translate(sx * (w / 2 + 0.006), h * 0.5, 0));
+    out.push(paint(new CylinderGeometry(0.22, 0.22, 0.014, 20).rotateZ(Math.PI / 2), col(0x2f7fd8), true).translate(sx * (w / 2 + 0.008), h * 0.47, 0));
+  }
+  out.push(box(w, t, d, NAVY, 0, h - t / 2, 0));
+  out.push(box(w - 2 * t, t, d - 2 * t, BACK, 0, t / 2, 0, "y"));
+  // the front: a header band, a footer band and two narrow pillars round a big window
+  const wy0 = h * 0.13, wy1 = h * 0.76, side = w * 0.12;
+  out.push(box(w, h - wy1, t, NAVY, 0, (h + wy1) / 2, zf));
+  out.push(box(w, wy0, t, AQUA, 0, wy0 / 2, zf));
+  for (const sx of [-1, 1]) out.push(box(side, wy1 - wy0, t, AQUA, sx * (w / 2 - side / 2), (wy0 + wy1) / 2, zf));
+  // the window's clear plastic lip, a thin pale frame just inside the opening
+  const lip = 0xe9f4f6, iw = w - 2 * side, ih = wy1 - wy0;
+  out.push(box(iw, 0.03, 0.08, lip, 0, wy1 - 0.015, zf - 0.04), box(iw, 0.03, 0.08, lip, 0, wy0 + 0.015, zf - 0.04));
+  for (const sx of [-1, 1]) out.push(box(0.03, ih, 0.08, lip, sx * (iw / 2 - 0.015), (wy0 + wy1) / 2, zf - 0.04));
+  // front print: a pale name strip on the footer, a stripe under the header and the gold badge in the top corner
+  out.push(rbox(w * 0.7, wy0 * 0.42, 0.02, 0.05, 0xf4f1e6, 0, wy0 * 0.5, d / 2 + 0.005));
+  out.push(box(w, 0.06, 0.012, 0xf2c14e, 0, wy1 + 0.07, d / 2 + 0.004));
+  out.push(paint(new CylinderGeometry(0.19, 0.19, 0.03, 24).rotateX(Math.PI / 2), (_x, py, _z, o) => o.setHex(0xf6c445).offsetHSL(0, 0, py * 0.3), true).translate(w / 2 - 0.3, h - 0.26, d / 2 + 0.01));
+  out.push(paint(new CylinderGeometry(0.13, 0.13, 0.03, 20).rotateX(Math.PI / 2), col(0xfff3c4), true).translate(w / 2 - 0.3, h - 0.26, d / 2 + 0.02));
+
+  // ---- the figure: big rounded head, small body, standing in the middle of the box
+  const SKIN = 0xf4c9a0, HOOD = 0x2f7fd8, HAIR = 0x6b4226, PANTS = 0x3a3f4a, fz = -0.05, f0 = 0.26;
+  // it stands on a raised cardboard insert, so the whole figure shows above the footer
+  out.push(box(w - 2 * t, f0 - t, d - 2 * t, BACK, 0, t + (f0 - t) / 2, 0, "y"));
+  // legs and shoes
+  for (const sx of [-1, 1]) {
+    out.push(rbox(0.15, 0.2, 0.17, 0.06, PANTS, sx * 0.1, f0 + 0.13, fz));
+    out.push(rbox(0.17, 0.08, 0.24, 0.04, 0xf6f6f2, sx * 0.1, f0 + 0.04, fz + 0.03));
+  }
+  // body: a soft hoodie with a front pocket
+  out.push(rbox(0.46, 0.36, 0.32, 0.12, HOOD, 0, f0 + 0.4, fz));
+  out.push(rbox(0.28, 0.1, 0.04, 0.03, 0x2569b8, 0, f0 + 0.33, fz + 0.16));
+  // arms curving forward to hold a tiny fishbowl in front of the tummy
+  for (const sx of [-1, 1]) {
+    out.push(bar([sx * 0.22, f0 + 0.52, fz], [sx * 0.17, f0 + 0.38, fz + 0.17], 0.065, 0.06, HOOD, 10));
+    out.push(ball([sx * 0.15, f0 + 0.37, fz + 0.2], [0.06, 0.06, 0.06], SKIN, [10, 8]));
+  }
+  out.push(ball([0, f0 + 0.4, fz + 0.27], [0.12, 0.11, 0.1], 0xa8dceb, [14, 10])); // the bowl
+  out.push(ball([0.01, f0 + 0.39, fz + 0.355], [0.04, 0.025, 0.02], 0xf28a2e, [8, 6])); // its fish
+  // head: big and rounded, with hair on top, two wide-set black eyes and little ears
+  const hy = f0 + 0.58 + 0.33;
+  out.push(rbox(0.78, 0.64, 0.64, 0.24, SKIN, 0, hy, fz, 3));
+  out.push(rbox(0.82, 0.3, 0.68, 0.14, HAIR, 0, hy + 0.2, fz - 0.02, 3)); // hair cap
+  out.push(rbox(0.5, 0.12, 0.1, 0.05, HAIR, -0.08, hy + 0.12, fz + 0.3, 2)); // a fringe swept to one side
+  for (const sx of [-1, 1]) {
+    out.push(ball([sx * 0.17, hy - 0.06, fz + 0.32], [0.075, 0.085, 0.03], 0x14161a, [12, 8]));
+    out.push(ball([sx * 0.39, hy - 0.04, fz], [0.05, 0.08, 0.07], SKIN, [8, 6]));
+  }
+  for (const g of out) g.translate(x, y, z);
+  return out;
+}
+
+/**
+ * Three thick books lying flat, spines out (green at the bottom, then blue, then red), each with a little gold label on
+ * its spine, held together by a tan leather strap with stitched edges, a keeper loop near the top and a silver buckle
+ * low on the front. Stands on y = 0 at (x, y, z), spines facing +z.
+ */
+function strappedBooks(x: number, y: number, z: number): BufferGeometry[] {
+  const out: BufferGeometry[] = [];
+  const L = 2.7, T = 0.66, D = 2.1; // each book: length along the spine, thickness, depth
+  const CREAM = 0xf3ead2;
+  const books = [0x1f8a3c, 0x3236b4, 0xcc1838]; // bottom to top
+  const spineZ = D / 2 - T * 0.25; // the spine's axis: it bulges a quarter of the thickness past the covers
+  const front = spineZ + T / 2; // the front of the spines
+  books.forEach((hex, i) => {
+    const y0 = i * T;
+    // covers top and bottom, the page block between them (inset, so its cream edges show at the ends and the back)
+    for (const cy of [y0 + 0.035, y0 + T - 0.035]) out.push(rbox(L, 0.07, D, 0.03, hex, 0, cy, 0));
+    out.push(box(L - 0.12, T - 0.1, D - 0.1, CREAM, 0, y0 + T / 2, -0.05, "Z"));
+    // the rounded spine, a touch lighter along its top
+    const spine = new CylinderGeometry(T / 2, T / 2, L, 28, 1).rotateZ(Math.PI / 2);
+    out.push(paint(spine, (_x, py, pz, o) => o.setHex(hex).offsetHSL(0, 0, py * 0.18 + Math.max(0, pz) * 0.06), true).translate(0, y0 + T / 2, spineZ));
+    // a gold label near the left end of the spine
+    out.push(rbox(0.16, T * 0.5, 0.06, 0.025, 0xf2b81c, -L / 2 + 0.42, y0 + T / 2, front - 0.015));
+  });
+
+  // ---- the strap: a flat band over the top and down the front and back (the shelf hides the bottom)
+  const H = books.length * T;
+  const hw = 0.34, t = 0.05, rad = 0.16; // half width, thickness, corner radius
+  const zf = front, zb = -D / 2;
+  // the path in the y-z plane, with its outward normal: up the back, over the top, down the front
+  const path: { y: number; z: number; ny: number; nz: number }[] = [];
+  const line = (y0: number, z0: number, y1: number, z1: number, ny: number, nz: number, n: number) => {
+    for (let k = 0; k < n; k++) path.push({ y: y0 + ((y1 - y0) * k) / n, z: z0 + ((z1 - z0) * k) / n, ny, nz });
+  };
+  /** a rounded corner about (cy, cz), from angle a0 to a1 (0 = facing front, π/2 = up, π = back) */
+  const corner = (cy: number, cz: number, a0: number, a1: number, n: number) => {
+    for (let k = 0; k < n; k++) {
+      const a = a0 + ((a1 - a0) * k) / n;
+      path.push({ y: cy + Math.sin(a) * rad, z: cz + Math.cos(a) * rad, ny: Math.sin(a), nz: Math.cos(a) });
+    }
+  };
+  line(0.02, zb, H - rad, zb, 0, -1, 6);
+  corner(H - rad, zb + rad, Math.PI, Math.PI / 2, 8);
+  line(H, zb + rad, H, zf - rad, 1, 0, 10);
+  corner(H - rad, zf - rad, Math.PI / 2, 0, 8);
+  line(H - rad, zf, 0.02, zf, 0, 1, 6);
+  path.push({ y: 0.02, z: zf, ny: 0, nz: 1 });
+  // the band: across its width in a few columns (darker toward the edges), its outer face and both sides
+  const TAN = 0xd28a3c, EDGE = 0x9a5a20;
+  const pos: number[] = [], nor: number[] = [], colr: number[] = [];
+  const c = new Color();
+  const xs = [-hw, -hw * 0.8, -hw * 0.6, 0, hw * 0.6, hw * 0.8, hw];
+  const push = (px: number, py: number, pz: number, nx: number, ny: number, nz: number, hex: number, lift = 0) => {
+    pos.push(px, py, pz);
+    nor.push(nx, ny, nz);
+    c.setHex(hex).offsetHSL(0, 0, lift);
+    colr.push(c.r, c.g, c.b);
+  };
+  const shadeX = (px: number) => (Math.abs(px) > hw * 0.7 ? EDGE : TAN);
+  for (let i = 0; i < path.length - 1; i++) {
+    const a = path[i], b = path[i + 1];
+    const at = (p: typeof a, px: number, off: number) => [px, p.y + p.ny * off, p.z + p.nz * off] as const;
+    // outer face, column by column
+    for (let j = 0; j < xs.length - 1; j++) {
+      const q = [at(a, xs[j], t), at(a, xs[j + 1], t), at(b, xs[j + 1], t), at(b, xs[j], t)];
+      const ns = [a, a, b, b];
+      for (const k of [0, 2, 1, 0, 3, 2]) push(q[k][0], q[k][1], q[k][2], 0, ns[k].ny, ns[k].nz, shadeX(q[k][0]), q[k][1] / H * 0.05);
+    }
+    // the two side edges
+    for (const sx of [-hw, hw]) {
+      const q = [at(a, sx, 0), at(a, sx, t), at(b, sx, t), at(b, sx, 0)];
+      const order = sx < 0 ? [0, 2, 1, 0, 3, 2] : [0, 1, 2, 0, 2, 3];
+      for (const k of order) push(q[k][0], q[k][1], q[k][2], Math.sign(sx), 0, 0, EDGE);
+    }
+  }
+  const band = new BufferGeometry();
+  band.setAttribute("position", new BufferAttribute(new Float32Array(pos), 3));
+  band.setAttribute("normal", new BufferAttribute(new Float32Array(nor), 3));
+  band.setAttribute("color", new BufferAttribute(new Float32Array(colr), 3));
+  out.push(band);
+  // stitching: short pale dashes down both edges of the front
+  const zs = zf + t + 0.004;
+  for (let yy = 0.12; yy < H - rad - 0.05; yy += 0.15) for (const sx of [-1, 1]) out.push(box(0.022, 0.08, 0.012, 0xf3cf8e, sx * hw * 0.82, yy, zs));
+  // the keeper: a loop round the strap near the top of the front
+  out.push(rbox(hw * 2 + 0.07, 0.2, t + 0.08, 0.03, 0xb8722c, 0, H - 0.45, zf + t / 2 + 0.01));
+  // the buckle: a rounded silver frame on the strap, and its prong rising from the bottom bar to rest on the top one
+  const by = T * 1.05, bz = zf + t + 0.05, bw = 0.5, bh = 0.36, br = 0.12;
+  const ring: Vector3[] = [];
+  for (let k = 0; k < 4; k++) {
+    const cx = (k === 0 || k === 3 ? 1 : -1) * (bw - br), cy = (k < 2 ? 1 : -1) * (bh - br);
+    for (let m = 0; m <= 4; m++) {
+      const a = (k * Math.PI) / 2 + (m / 4) * (Math.PI / 2);
+      ring.push(new Vector3(cx + Math.cos(a) * br, by + cy + Math.sin(a) * br, bz));
+    }
+  }
+  const silver: ColorFn = (_x, py, pz, o) => o.setHex(0xc9d0d6).offsetHSL(0, 0, (py - by) * 0.35 + (pz - bz) * 1.2);
+  out.push(paint(new TubeGeometry(new CatmullRomCurve3(ring, true), 80, 0.055, 10, true), silver, true));
+  out.push(paint(new CylinderGeometry(0.038, 0.038, bh * 2 - 0.02, 10).translate(0, by, bz + 0.035), silver, true));
+  out.push(paint(new SphereGeometry(0.045, 10, 8).translate(0, by + bh - 0.01, bz + 0.045), silver, true)); // its rounded tip over the bar
+  for (const g of out) g.translate(x, y, z);
+  return out;
 }
 
 // ------------------------------------------------------------------ wardrobe

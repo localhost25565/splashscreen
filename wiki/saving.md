@@ -9,6 +9,10 @@ poop (with each poop's size), empty snail shells, food in the water (floating, s
 Multiplayer adds two lists to the save: the gift and trade steps already applied (`mpDone`) and copies of your pets
 waiting at the pet post office (`mpOut`), and each tank can be marked hidden from friends (`hidden`); see [Multiplayer](multiplayer.md). Your player name and its sign-in token are
 a separate key (`splashscreen.player`), so Start over and Load backup keep them.
+The **Collection** (the button floating at the bottom of Tank → Pets) is the save's `journal` list: every look you have ever had, as
+`"species:variant"`. Each save adds whatever pets you have in any tank, on the sideboard or at the post office, so bought,
+bred and gifted pets all count, and a species new to the journal gets a toast. A save from before the journal fills it
+in from the pets you have, without toasts.
 You can move your game between devices with **Settings → Backup → Save backup / Load backup** (all tanks at once; older
 exported files still import). With an online player name, **Same game on all your devices** (Settings → Online) keeps
 the save itself on the server and in step on every device signed in as you; see

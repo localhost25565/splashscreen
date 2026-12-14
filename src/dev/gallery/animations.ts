@@ -58,10 +58,10 @@ export function jointKinds(pet: Pet): Set<number> {
   });
   return kinds;
 }
-export const JOINT_NAMES: Record<number, string> = { 1: "walking legs", 2: "swimmerets", 3: "antennae", 4: "claw arms", 5: "pincer fingers", 6: "tail" };
+export const JOINT_NAMES: Record<number, string> = { 1: "walking legs", 2: "swimmerets", 3: "antennae", 4: "claw arms", 5: "pincer fingers", 6: "tail", 7: "swiveling eyes", 8: "punching clubs" };
 
 /** the joint shader's uniforms, fetched by asking the material to patch an empty shader */
-function jointUniforms(pet: any): { uT: { value: number }; uClaw: { value: { w: number } } } | null {
+function jointUniforms(pet: any): { uT: { value: number }; uClaw: { value: { x: number; w: number } } } | null {
   let found: any = null;
   pet.model.root.traverse((o: any) => {
     if (found || !o.material?.onBeforeCompile) return;
@@ -260,6 +260,12 @@ export function critterActions(pet: any, joints: Set<number>): Action[] {
   if (joints.has(5)) add(P, "pinch", "Pincers pinch", (Math.PI * 2) / 1.1, () => {}, { restart: true, start: (c) => seek(c.pet, 1.1, 0, 0) });
   // the tail flick: pow(max(0, sin(uT * 0.45 + 1)), 10)
   if (joints.has(6)) add(P, "flick", "Tail lift and flick", 5, () => {}, { restart: true, start: (c) => seek(c.pet, 0.45, 1, Math.PI / 2 - 1.1) });
+  if (joints.has(7)) add(P, "eyes", "Eyes swivel", 5, () => {});
+  // the punch fires when the strike clock (uClaw.x) wraps round; calm, it advances 0.1 a second
+  if (joints.has(8)) add(P, "punch", "Club punch", 2.5, () => {}, { restart: true, start: (c) => {
+    const x = jointUniforms(c.pet)?.uClaw.value.x ?? 0;
+    c.pet.model.animate(((1.999 - x) % 1) / 0.1, 0, 0, 0);
+  } });
   if (pet.withdraws) add(P, "withdraw", "Duck into its shell and come out", 6, (c) => { c.pet.alarmT = c.t < 3 ? 1 : 0; }, { restart: true });
   return out;
 }

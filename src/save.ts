@@ -167,6 +167,9 @@ export interface GameState {
   /** multiplayer: your pets waiting "at the post office" (offered, not answered yet), kept here too so they come home
    *  even if the server forgets the offer (its database was reset) */
   mpOut?: { id: string; pet: FishSave; at: number }[];
+  /** Collection (ui/journal.ts): every look the player has ever had, as "species:variant" (bought, bred, gifted or the starters),
+   *  in the order they were found. Missing on saves from before the journal: the next save fills it in quietly. */
+  journal?: string[];
 }
 
 /** One fish waiting in a store tank. */
@@ -498,6 +501,9 @@ export function sanitizeSave(raw: unknown): any | null {
       return pet && isObj(o) ? { id: o.id as string, pet, at: num(o.at, 0, 0, 1e14) } : null;
     }, 50);
   }
+  if (Array.isArray(raw.journal)) {
+    out.journal = [...new Set(raw.journal.filter((x): x is string => typeof x === "string" && x.length < 80 && journalEntry(x) !== null))].slice(0, JOURNAL_MAX);
+  }
   for (const k of ["checkinAt", "checkinFrom", "checkinTimer"]) if (typeof raw[k] === "number" && Number.isFinite(raw[k])) out[k] = raw[k];
   if (Array.isArray(raw.store)) {
     out.store = list(raw.store, (t) => (isObj(t) && (t.species = oldSpecies(t.species), true) && typeof t.species === "string" && Object.prototype.hasOwnProperty.call(SPECIES, t.species) ? { species: t.species as SpeciesId, restockAt: num(t.restockAt, 0, 0, 1e14), fish: list(t.fish, (f) => (isObj(f) && !isAsianArowana(t.species, f.variant) ? { variant: normalizeVariant(t.species as SpeciesId, (f.variant = oldVariant(t.species, f.variant), typeof f.variant === "string" ? f.variant : undefined)), seed: num(f.seed, 0) } : null), 50) } : null), 50);
@@ -561,6 +567,47 @@ export function loadState(): GameState {
   } catch {
     return defaultState();
   }
+}
+
+/** most looks a journal keeps (far more than the game has, but bettas and guppies come in hundreds) */
+const JOURNAL_MAX = 3000;
+/** a journal key: "betta:red-halfmoon-solid" */
+export const journalKey = (species: SpeciesId, variant: string) => `${species}:${variant}`;
+/** a journal key read back (null for one the game no longer knows) */
+export function journalEntry(key: string): { species: SpeciesId; variant: string } | null {
+  const i = key.indexOf(":");
+  const species = key.slice(0, i) as SpeciesId;
+  return i > 0 && Object.prototype.hasOwnProperty.call(SPECIES, species) ? { species, variant: key.slice(i + 1) } : null;
+}
+
+/**
+ * Write every pet the player has now (in every tank, escaped onto the sideboard, or waiting at the post office) into
+ * the Collection. Returns the species seen for the first time, so the game can say so; a save from before the
+ * journal is filled in without any (those pets aren't news).
+ */
+export function noteJournal(s: GameState): SpeciesId[] {
+  const quiet = !s.journal;
+  const journal = (s.journal ??= []);
+  const have = new Set(journal);
+  const species = new Set(journal.map((k) => journalEntry(k)?.species));
+  const fresh: SpeciesId[] = [];
+  const note = (f: FishSave) => {
+    const key = journalKey(f.species, normalizeVariant(f.species, f.variant));
+    if (have.has(key) || journal.length >= JOURNAL_MAX) return;
+    have.add(key);
+    journal.push(key);
+    if (!species.has(f.species)) {
+      species.add(f.species);
+      if (!quiet) fresh.push(f.species);
+    }
+  };
+  const tanks = s.tanks.map((t, i) => (i === s.active ? { fish: s.fish, escaped: s.escaped } : t));
+  for (const t of tanks) {
+    t.fish.forEach(note);
+    t.escaped?.forEach((e) => note(e.s));
+  }
+  s.mpOut?.forEach((o) => note(o.pet));
+  return fresh;
 }
 
 export function writeState(s: GameState) {

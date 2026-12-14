@@ -49,7 +49,7 @@ src/
       fish/              betta.ts (+ betta designer tables) · guppy.ts (+ guppy designer tables) · tetra.ts · glowTetra.ts (+ six glow colors) ·
                          tigerBarb.ts · goldfish.ts · kuhli.ts · silverDollar.ts · balaShark.ts · angelfish.ts · arowana.ts · blackArowana.ts · asianArowana.ts · piranha.ts · flowerhorn.ts · axolotl.ts (+ colors) · dwarfFrog.ts (+ color × pattern looks) · muskTurtle.ts
       marine/            the saltwater pets: clownfish.ts · royalGramma.ts · damselfish.ts · blenny.ts · cleanerWrasse.ts · cleanerShrimp.ts · seahorse.ts ·
-                         butterflyfish.ts · blueTang.ts · seaStar.ts · porcupinePuffer.ts · lionfish.ts
+                         butterflyfish.ts · blueTang.ts · seaStar.ts · porcupinePuffer.ts · lionfish.ts · mantisShrimp.ts
       shrimp/            cherry · amano · bamboo · vampire · ghost · crystal
       snails/            nerite · mystery · ramshorn · trumpet · assassin · pond
       crabs/             pompom · panther · crayfish (kind "shrimp", with `predator` data)
@@ -95,12 +95,12 @@ src/
                          royalGramma.ts, damselfish.ts, blenny.ts, cleanerWrasse.ts, butterflyfish.ts, blueTang.ts,
                          porcupinePuffer.ts, lionfish.ts (+ marineParts.ts)
     rigs/                hand-built models with their own parts and animation: dwarfFrog.ts, axolotl.ts, muskTurtle.ts, seahorse.ts (+ kit.ts)
-  models/critters/       shrimp, snail, crab & crayfish models: kit.ts (blobs, limbs, spiral shell loft) · shrimp.ts · snail.ts · crab.ts · seaStar.ts ·
-                         index.ts (assembly + leg / feeler / claw / pincer / tail animation)
-  models/plants/         vallisneria.ts · javaFern.ts · swordPlant.ts · javaMoss.ts · anubias.ts · duckweed.ts · caulerpa.ts (+ kit.ts)
+  models/critters/       shrimp, snail, crab & crayfish models: kit.ts (blobs, limbs, spiral shell loft) · shrimp.ts · snail.ts · crab.ts · seaStar.ts · mantis.ts ·
+                         index.ts (assembly + leg / feeler / claw / pincer / tail / eye / club-strike animation)
+  models/plants/         vallisneria.ts · javaFern.ts · swordPlant.ts · javaMoss.ts · anubias.ts · duckweed.ts · caulerpa.ts · luckyBamboo.ts (+ kit.ts)
   models/decor/          pebbleRocks.ts · stoneArch.ts · castle.ts · driftwood.ts · treasureChest.ts ·
                          shipwreck.ts · clayPot.ts · sunkenStatue.ts · baskingPlatform.ts · pirateShip.ts · pineappleHouse.ts · blackSeiryu.ts (+ kit.ts)
-  models/gear/           bubbler.ts · heater.ts · chiller.ts · filter.ts · light.ts (Lv 1–3 looks) · feeder.ts · lid.ts · saltMeter.ts · skimmer.ts · ato.ts (+ kit.ts, tankKit.ts: the box tank pictures, fishbowl.ts: the Bowl's picture)
+  models/gear/           bubbler.ts · heater.ts · chiller.ts · filter.ts · light.ts (Lv 1–3 looks) · feeder.ts · lid.ts · saltMeter.ts · skimmer.ts · ato.ts (+ kit.ts, tankKit.ts: the box tank pictures, fishbowl.ts: the Bowl's picture, saltBucket.ts: the Reef Salt Mix tub's picture)
   models/reef/           saltwater decor: kit.ts (sweep: soft tubes) · liveRock.ts · anemone.ts · mushroomCoral.ts · staghornCoral.ts
   models/items.ts        registry: catalog id → plant / decor / gear model
   models/particles.ts    tiny shared shapes for bubbles, food, algae, waste
@@ -123,7 +123,7 @@ src/
   systems/ripples.ts     surface ripples: food landing, gulps, bubble pops (instanced shader wave packets that ride the surface and bounce off the glass)
   systems/shells.ts      empty shells left by snails that died: sink, save, scrub for coins
   systems/items.ts       placing plants/decor/gear, obstacles, drag-to-move (decor and gear), uprooting
-  ui/bubbleWipe.ts       bubble loading screen (start, Pet Store doors, tank upgrades and switching)
+  ui/bubbleWipe.ts       bubble loading screen (start, Pet Store doors, switching tanks)
   ui/bubbleBoot.ts       inlined boot script that puts the bubble screen up before the game loads
   ui/hud.ts              gauges (shown in the Tank panel), gauge warnings, money, notification banners (tap or flick up to dismiss), floating +$
   ui/toolbar.ts          the Feed / Clean / Move toggles and the food chooser
@@ -131,12 +131,14 @@ src/
   ui/wallpaper.ts        wallpaper mode: full screen, the clock, alerts, swiping between tanks, keeping the screen awake, 30 fps when idle
   ui/settingsButton.ts   the Settings button, and the hidden debug mode behind it (hold 4 s)
   ui/icons.ts            SVG icon set, soft duotone (all UI icons; no emoji)
-  ui/panels.ts           Supplies, Tank (Pets cards, Water gauges, Equipment), My Tanks (every tank: go, rename, remove) + Settings (graphics, sound, updates, start over)
+  ui/panels.ts           Supplies, Tank (Pets cards, Water gauges, Equipment), My Aquariums (a page of the Tank sheet, from the tank's name in its header: every tank, go, rename, remove) + Settings (graphics, sound, updates, start over)
                          + the hidden Debug panel (money, time, water, game speed, pet spawner with look pickers)
   ui/popups.ts           in-game popup cards, used instead of the browser's confirm and prompt boxes
   ui/swipeTabs.ts        tab row with a sliding highlight + swipe between pages (Supplies, Tank)
   ui/joystick.ts         3D controls (joystick, buttons, keyboard, drag-look)
-  ui/thumbs.ts           shop thumbnails rendered from the real models
+  ui/thumbs.ts           shop thumbnails rendered from the real models, and sand-colored silhouettes of them (Collection)
+  ui/journal.ts          Collection (from the button floating at the bottom of Tank → Pets): every species, found (its picture) or not (a silhouette), by store shelf, with a page
+                         per species (about it; every look found, or how many of each look part for bettas, guppies, crayfish)
   ui/players.ts          multiplayer UI: first-start name prompt, Friends sheet (add friend, friends, offers, their tanks), visit bar, pet pickers
   ui/photo.ts            your own picture for the sideboard frame: shrinks it to a small JPEG, and its popup
   ui/pip.ts              picture-in-picture (desktop Chrome / Edge): moves the tank's canvas into a floating window and back

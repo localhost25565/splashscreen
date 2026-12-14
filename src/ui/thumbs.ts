@@ -1,9 +1,10 @@
 // Shop/fish-list thumbnails rendered from the real procedural models (no image files).
-import { Box3, BoxGeometry, CircleGeometry, Color, CylinderGeometry, DirectionalLight, DoubleSide, Group, HemisphereLight, IcosahedronGeometry, MathUtils, Mesh, MeshStandardMaterial, Object3D, PerspectiveCamera, Scene, Sphere, SphereGeometry, Vector2, WebGLRenderer } from "three";
+import { Box3, BoxGeometry, CircleGeometry, Color, CylinderGeometry, DirectionalLight, DoubleSide, Group, HemisphereLight, IcosahedronGeometry, MathUtils, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PerspectiveCamera, Scene, Sphere, SphereGeometry, Vector2, WebGLRenderer } from "three";
 import { catalogById, type SpeciesId } from "#config";
 import { buildFish, releaseFish } from "#models/fish";
 import { meshFor } from "#systems/items";
 import { bubbler } from "#models/gear/bubbler";
+import { saltBucket } from "#models/gear/saltBucket";
 import { decorMat } from "#scene/materials";
 
 const cache = new Map<string, string>();
@@ -36,7 +37,8 @@ function setup() {
 const KIND_BG: Partial<Record<string, number>> = { food: 0xffe0bd, care: 0xc8f0de, plant: 0xd3efc0, decor: 0xe0d6f7, gear: 0xd2e1ec };
 const WATER_BG = 0xa8dceb;
 
-function snap(renderer: WebGLRenderer, obj: Object3D, side: boolean, scale = 1, bg = WATER_BG) {
+/** `ink`: draw the picture's pixels over before it is taken (a silhouette) */
+function snap(renderer: WebGLRenderer, obj: Object3D, side: boolean, scale = 1, bg = WATER_BG, ink?: (img: ImageData) => void) {
   if (!scene) setup();
   (scene!.background as Color).setHex(bg);
   W = 160 * scale;
@@ -60,6 +62,11 @@ function snap(renderer: WebGLRenderer, obj: Object3D, side: boolean, scale = 1, 
   const glc = renderer.domElement;
   ctx.clearRect(0, 0, W, H);
   ctx.drawImage(glc, 0, glc.height - H, W, H, 0, 0, W, H);
+  if (ink) {
+    const img = ctx.getImageData(0, 0, W, H);
+    ink(img);
+    ctx.putImageData(img, 0, 0);
+  }
   renderer.setScissorTest(false);
   renderer.setViewport(0, 0, size.x, size.y);
   scene!.fog = fog;
@@ -76,6 +83,41 @@ export function fishThumb(renderer: WebGLRenderer, species: SpeciesId, variant?:
     m.uniforms.uPhase.value = 1.2;
     m.uniforms.uAmp.value = 0.04;
     url = snap(renderer, m.root, true, big ? 2 : 1);
+    releaseFish(m);
+    remember(key, url);
+  }
+  return url;
+}
+
+/** one flat color for every part of a model: its outline, for silhouettes */
+let flat: MeshBasicMaterial | null = null;
+/** the silhouette's color (sand brown); its opacity is left to the page */
+const SIL = [176, 140, 98];
+
+/**
+ * A pet's outline as a transparent picture (Collection: species not found yet). Drawn from the real model in black
+ * on white, so the shade of each pixel is how much of it the pet covers, smooth edges included.
+ */
+export function silhouetteThumb(renderer: WebGLRenderer, species: SpeciesId, variant?: string, big = false) {
+  const key = "sil:" + species + ":" + (variant ?? "") + (big ? ":big" : "");
+  let url = cache.get(key);
+  if (!url) {
+    if (!scene) setup();
+    const m = buildFish(species, variant);
+    m.root.rotation.y = Math.PI / 2;
+    flat ??= new MeshBasicMaterial({ color: 0x000000, side: DoubleSide });
+    scene!.overrideMaterial = flat;
+    url = snap(renderer, m.root, true, big ? 2 : 1, 0xffffff, (img) => {
+      const d = img.data;
+      for (let i = 0; i < d.length; i += 4) {
+        const a = 255 - d[i + 1];
+        d[i] = SIL[0];
+        d[i + 1] = SIL[1];
+        d[i + 2] = SIL[2];
+        d[i + 3] = a < 12 ? 0 : a;
+      }
+    });
+    scene!.overrideMaterial = null;
     releaseFish(m);
     remember(key, url);
   }
@@ -115,6 +157,11 @@ export function itemThumb(renderer: WebGLRenderer, id: string) {
         obj.add(p);
       }
       free = freeAll;
+    } else if (c.care?.type === "salt") {
+      // reef salt comes in a tub
+      const geo = saltBucket();
+      obj = new Mesh(geo, decorMat);
+      free = () => geo.dispose();
     } else if (c.kind === "care") {
       // a little medicine bottle (green with a cross), or a blue water-conditioner bottle (with a drop)
       const cond = c.care?.type === "conditioner";

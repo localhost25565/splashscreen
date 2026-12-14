@@ -186,10 +186,17 @@ html.reduce-motion #money .money-shop { transform: none; }
 .escape-mark.urgent::after { animation-duration: 0.6s; }
 @keyframes escPulse { from { transform: scale(0.8); opacity: 1; } to { transform: scale(1.7); opacity: 0; } }
 #hud2d.paused .escape-mark { display: none !important; }
-/* the My Tanks button under the allowance pill (icon only, like Pause and Settings): opens the My Tanks list */
-#btnTanks { position: absolute; right: calc(10px + var(--safe-r)); top: calc(60px + var(--safe-t)); width: 56px; height: 44px; border-radius: 22px; z-index: 1; pointer-events: auto; box-shadow: 0 4px 14px rgba(0, 20, 30, 0.25); }
-#btnTanks .ic { width: 26px; height: 26px; color: #22b3c4; }
-/* the My Tanks list: one card per tank */
+/* the Tank sheet's header: the tank's name is a button (with a ▾) that opens My Aquariums in the sheet */
+.head-switch { display: inline-flex; align-items: center; gap: 2px; min-width: 0; padding: 4px 8px 4px 10px; margin: -4px 0; align-self: center; border-radius: 999px; background: #e6eef0; color: var(--muted); }
+.sheet-head h2 .head-switch small { color: inherit; }
+.head-switch .chev { flex: none; width: 15px; height: 15px; color: inherit; }
+.head-switch:active { background: #d8e4e7; }
+/* the Collection button, floating over the bottom of Tank → Pets (the page leaves room under its last card) */
+.sheet-fab { position: absolute; right: calc(16px + var(--safe-r)); bottom: calc(16px + var(--safe-b)); z-index: 2; display: grid; place-items: center; width: 56px; height: 56px; padding: 0; border-radius: 50%; background: var(--ink); color: #fff; box-shadow: 0 6px 18px rgba(0, 20, 30, 0.3); transition: transform 0.2s var(--spring-snappy); }
+.sheet-fab .ic { width: 26px; height: 26px; color: #f2c38e; }
+.sheet-fab:active { transform: scale(0.94); }
+.tank-page.with-fab { padding-bottom: 72px; }
+/* the My Aquariums page: one card per tank */
 .tank-card { display: flex; gap: 12px; align-items: center; padding: 10px; margin: 0 0 10px; border-radius: 18px; background: #f3f8f9; }
 .tank-card.here { background: #e3f7ee; box-shadow: 0 0 0 2px #9fe3c3 inset; }
 .tank-card img { width: 72px; height: 72px; flex: none; border-radius: 14px; background: #d5ecf2; object-fit: cover; /* the 4:3 picture, cropped at the sides rather than squeezed (a squeezed bowl looks like an egg) */ }
@@ -586,8 +593,7 @@ input[type="range"]:disabled { opacity: 0.4; }
 /* desktop side sheets cover the top-right corner: tuck the allowance pill away while one is open (the Shop and its
    sheets show the money themselves) */
 @media (min-width: 700px) and (pointer: fine) {
-  #app:has(#shop:not(.hidden), #tankPanel:not(.hidden), #settingsPanel:not(.hidden), #tanksPanel:not(.hidden), #playersPanel:not(.hidden)) #money,
-  #app:has(#shop:not(.hidden), #tankPanel:not(.hidden), #settingsPanel:not(.hidden), #tanksPanel:not(.hidden), #playersPanel:not(.hidden)) #btnTanks { opacity: 0; pointer-events: none; }
+  #app:has(#shop:not(.hidden), #tankPanel:not(.hidden), #settingsPanel:not(.hidden), #playersPanel:not(.hidden), #journalPanel:not(.hidden)) #money { opacity: 0; pointer-events: none; }
 }
 .fishrow { padding: 10px 0; gap: 10px; }
 
@@ -678,31 +684,58 @@ input[type="range"]:disabled { opacity: 0.4; }
 .healing .bar i { display: block; height: 100%; background: #3f9be6; border-radius: 4px; }
 .healing small { font-weight: 500; color: #4a7aa0; }
 
-.pet-actions { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
-.pet-actions .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 11px 12px; border-radius: 12px; font-size: 14px; white-space: nowrap; }
-.pet-actions .btn.primary { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; justify-content: flex-start; gap: 8px; padding: 11px 14px; }
-.pet-actions .more-btn { flex: none; }
-/* Swim and More share one height, whatever their icons and padding */
-.pet-actions .btn { height: 46px; padding-top: 0; padding-bottom: 0; box-sizing: border-box; }
-.pet-actions .btn .ic, .pet-more-actions .btn .ic { width: 18px; height: 18px; color: inherit; }
-.more-btn .chev { width: 16px; height: 16px; flex: none; transition: transform 0.3s var(--spring-smooth); }
-.petcard.open .more-btn .chev { transform: rotate(180deg); }
 .pet-tiny { flex: 1; color: var(--muted); font-size: 12.5px; padding-left: 4px; }
 .btn.ghost { background: #eef4f5; color: var(--ink); }
-
-.pet-more { margin-top: 10px; padding: 10px 12px; border-radius: 14px; background: #f1f7f8; font-size: 13px; }
-.pet-more .sci { margin-bottom: 4px; }
-.pet-more p { margin: 4px 0; color: var(--ink); line-height: 1.4; }
-.pet-more .needs { color: var(--muted); }
-.pet-more p.temp-need { display: flex; align-items: center; gap: 6px; color: var(--muted); font-variant-numeric: tabular-nums; }
-.pet-more p.temp-need .ic { width: 16px; height: 16px; flex: none; }
-.pet-more p.temp-need.bad { color: #c2253c; font-weight: 700; }
 .tgroup .row.bad small { color: #c2253c; font-weight: 700; }
-.pet-more .hintline { color: #c2253c; font-weight: 600; }
-.pet-more-actions { display: flex; gap: 8px; margin-top: 10px; }
-.pet-more-actions .btn { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 9px 8px; border-radius: 12px; }
 .pstatus .ic { color: inherit; }
-.pet-actions .btn.primary .ic { width: 20px; height: 20px; }
+
+/* a pet's card is one big button: a tap opens its profile */
+.petcard.tappable { cursor: pointer; transition: transform 0.25s var(--spring-snappy), box-shadow 0.2s ease; }
+.petcard.tappable:active:not(:has(button:active)) { transform: scale(0.98); transition-duration: 0.08s; }
+.petcard.tappable:focus-visible { outline: 3px solid #3fa9ff; outline-offset: 2px; }
+.pet-main > .chev { width: 20px; height: 20px; flex: none; color: var(--muted); }
+.pet-name b { font-size: 17px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+
+/* Tank → a pet's profile page */
+/* the Tank sheet's back arrow (shown on a pet's profile), left of the title */
+.head-back { flex: none; display: grid; place-items: center; width: 36px; height: 36px; margin-right: -2px; border-radius: 50%; background: #e6eef0; color: var(--ink); }
+.head-back .chev { width: 18px; height: 18px; color: inherit; }
+.pet-profile { touch-action: pan-y; }
+.pp-hero { background: #fff; border-radius: 20px; overflow: hidden; margin: 0 0 12px; box-shadow: 0 2px 10px rgba(0, 30, 40, 0.08); }
+/* the picture is rendered on the water color (#a8dceb, ui/thumbs.ts), so the backdrop matches it; the sand sits over its foot */
+.pp-pic { position: relative; height: 180px; overflow: hidden; display: flex; justify-content: center; align-items: flex-start; background: #a8dceb; }
+.pp-pic::after { content: ""; position: absolute; z-index: 1; left: -10%; right: -10%; bottom: -30px; height: 58px; border-radius: 50%; background: #e9dcc0; box-shadow: 0 -3px 0 #f6efdf; }
+.pp-pic img { width: 240px; height: 180px; object-fit: contain; }
+.pp-tags { position: absolute; z-index: 2; top: 10px; left: 10px; display: flex; gap: 6px; }
+.pp-tags span { padding: 5px 10px; border-radius: 999px; background: rgba(255, 255, 255, 0.9); font-size: 12px; font-weight: 800; color: var(--ink); }
+.pp-id { padding: 12px 16px 14px; }
+.pp-id .pet-sp { display: block; font-size: 19px; color: var(--ink); white-space: normal; }
+.pp-id .sci { font-size: 12px; margin-top: 2px; }
+.pp-id .pstatus { margin-top: 9px; font-size: 12.5px; padding: 5px 10px; }
+.pp-actions { display: grid; gap: 8px; margin: 0 0 12px; }
+.pp-actions .pet-care { margin: 0; }
+.pp-swim { width: 100%; height: 50px; border-radius: 14px; font-size: 15.5px; gap: 8px; }
+.pp-swim .ic { width: 20px; height: 20px; color: inherit; }
+.pp-actions .pet-tiny { padding: 4px 2px; text-align: center; }
+/* (.tgroup sets its own padding further down: this is more specific so it wins) */
+.tgroup.pp-card { padding: 6px 16px 16px; }
+.pp-card > h4 { margin-bottom: 4px; }
+.pp-card .pet-stats { margin-top: 8px; }
+.pp-note { display: flex; align-items: flex-start; gap: 6px; margin: 10px 0 0; padding: 8px 10px; border-radius: 10px; background: #e6f8ee; color: #1e7a4b; font-size: 13px; font-weight: 600; line-height: 1.35; }
+.pp-note.warn { background: #fff6e3; color: #7a5200; }
+.pp-note .ic { width: 16px; height: 16px; flex: none; margin-top: 0.5px; }
+.pp-look { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 8px; }
+.pp-tile { padding: 9px 12px; border-radius: 14px; background: #f1f7f8; min-width: 0; }
+.pp-tile small { display: block; font-size: 11px; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); }
+.pp-tile b { display: block; font-size: 15px; margin-top: 2px; overflow-wrap: anywhere; }
+.pp-lore { margin: 8px 0 0; padding: 2px 0 2px 12px; border-left: 3px solid #7fd3c6; font-style: italic; font-size: 14px; line-height: 1.45; color: var(--ink); }
+.pp-needs { margin: 8px 0 0; font-size: 13px; line-height: 1.4; color: var(--muted); }
+.pp-card p.temp-need { display: flex; align-items: center; gap: 7px; margin: 8px 0 0; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; line-height: 1.35; }
+.pp-card p.temp-need .ic { width: 16px; height: 16px; flex: none; }
+.pp-card p.temp-need.bad { color: #c2253c; font-weight: 700; }
+.pet-more-actions { display: flex; gap: 8px; margin: 4px 0 20px; }
+.pet-more-actions .btn { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 11px 8px; border-radius: 12px; }
+.pet-more-actions .btn .ic { width: 18px; height: 18px; color: inherit; }
 
 /* press feedback + smooth hover on every button */
 .btn, .close, .round { transition: background 0.2s ease, transform 0.25s var(--spring-snappy), box-shadow 0.2s ease, opacity 0.2s ease; }
@@ -761,8 +794,8 @@ html.reduce-motion .sheet.closing { animation: fadeOut 0.2s linear forwards !imp
 .row label > .ic { width: 20px; height: 20px; vertical-align: 0; }
 .tc-here, .swipe-tip, .buy, .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 .btn.big { display: flex; }
-.pet-note, .pet-more p.note { display: flex; align-items: flex-start; gap: 6px; line-height: 1.35; }
-.pet-note .ic, .pet-more p.note .ic { margin-top: 0.5px; }
+.pet-note { display: flex; align-items: flex-start; gap: 6px; line-height: 1.35; }
+.pet-note .ic { margin-top: 0.5px; }
 .pstatus, .pchip { line-height: 1; }
 .ic { vertical-align: -0.22em; }
 
@@ -771,6 +804,10 @@ html.reduce-motion .sheet.closing { animation: fadeOut 0.2s linear forwards !imp
 .sheet-head h2 { display: flex; align-items: baseline; gap: 8px; min-width: 0; line-height: 1.2; }
 .sheet-head h2 small { font-size: 14px; font-weight: 700; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .sheet-head h2 small:empty { display: none; }
+/* a pet's profile: its name is the title (cut short if long), with the rename pencil right after it */
+#tankTitle { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.head-rename { flex: none; align-self: center; width: 30px; height: 30px; margin: -4px 0 -4px -4px; display: grid; place-items: center; border-radius: 50%; padding: 0; background: none; color: var(--muted); }
+.head-rename .ic { width: 18px; height: 18px; }
 .close { flex: none; display: grid; place-items: center; }
 
 /* sheet tabs: icon beside the label, a slimmer bar */
@@ -795,16 +832,13 @@ html.reduce-motion .sheet.closing { animation: fadeOut 0.2s linear forwards !imp
 .petcard { padding: 11px 12px; }
 .pet-main { gap: 11px; }
 .pet-main img { width: 64px; height: 54px; border-radius: 12px; }
-.pet-rename b { font-size: 16px; }
+.pet-name b { font-size: 16px; }
 .pet-id .pstatus { margin-top: 5px; }
 .pet-stats { gap: 4px; margin-top: 9px; }
 .pbar { grid-template-columns: 16px 68px 1fr 36px; }
-.pet-actions { margin-top: 9px; }
-.pet-actions .btn { height: 40px; font-size: 13.5px; }
-.pet-actions .btn.primary .ic { width: 18px; height: 18px; }
 .pet-summary { margin: 0 0 10px; justify-content: center; }
 
-/* My Tanks: tidy cards, one info line that doesn't wrap mid-phrase */
+/* My Aquariums: tidy cards, one info line that doesn't wrap mid-phrase */
 .tank-card { gap: 12px; padding: 10px 12px 10px 10px; }
 .tank-card img { width: 64px; height: 64px; }
 .tank-card h3 { gap: 2px; line-height: 1.2; }
@@ -816,9 +850,8 @@ html.reduce-motion .sheet.closing { animation: fadeOut 0.2s linear forwards !imp
 .swatches.light-swatches { grid-template-columns: repeat(5, 1fr); gap: 8px; }
 .swatches.light-swatches .sw, .swatches.light-swatches .sw-pick { height: 34px; border-radius: 12px; }
 .lamp-pad { max-height: 150px; }
-/* no layout jumps: room for the scrollbar is always kept, and More / Less keep one width */
+/* no layout jumps: room for the scrollbar is always kept */
 .sheet-body { scrollbar-gutter: stable both-edges; }
-.pet-actions .more-btn { width: 104px; justify-content: center; }
 
 
 /* =====================================================================
@@ -996,12 +1029,12 @@ html[data-clock="bottom center"]:not(.no-wall-clock) #wallHint { bottom: calc(56
 .spot-grid button.on::before { width: 22px; border-radius: 4px; background: var(--ink); }
 
 /* ---------- multiplayer (src/ui/players.ts) ---------- */
-/* the Players button sits beside My Tanks while the server can be reached; the badge counts offers for you */
-#btnPlayers { position: absolute; right: calc(74px + var(--safe-r)); top: calc(60px + var(--safe-t)); width: 56px; height: 44px; border-radius: 22px; z-index: 1; pointer-events: auto; box-shadow: 0 4px 14px rgba(0, 20, 30, 0.25); }
+/* the Friends button sits under the allowance pill while the server can be reached; the badge counts offers for you */
+#btnPlayers { position: absolute; right: calc(10px + var(--safe-r)); top: calc(60px + var(--safe-t)); width: 56px; height: 44px; border-radius: 22px; z-index: 1; pointer-events: auto; box-shadow: 0 4px 14px rgba(0, 20, 30, 0.25); }
 #btnPlayers .ic { width: 26px; height: 26px; }
 .badge { position: absolute; top: -5px; right: -4px; min-width: 20px; height: 20px; padding: 0 5px; box-sizing: border-box; border-radius: 10px; background: var(--bad); color: #fff; font-size: 12px; font-weight: 900; display: grid; place-items: center; box-shadow: 0 2px 6px rgba(0, 20, 30, 0.3); }
 @media (min-width: 700px) and (pointer: fine) {
-  #app:has(#shop:not(.hidden), #tankPanel:not(.hidden), #settingsPanel:not(.hidden), #tanksPanel:not(.hidden), #playersPanel:not(.hidden)) #btnPlayers { opacity: 0; pointer-events: none; }
+  #app:has(#shop:not(.hidden), #tankPanel:not(.hidden), #settingsPanel:not(.hidden), #playersPanel:not(.hidden), #journalPanel:not(.hidden)) #btnPlayers { opacity: 0; pointer-events: none; }
 }
 .mp-me { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 18px; background: #e3f7ee; margin: 0 0 10px; }
 .mp-me-main { flex: 1; min-width: 0; }
@@ -1098,10 +1131,8 @@ html[data-clock="bottom center"]:not(.no-wall-clock) #wallHint { bottom: calc(56
   #btnPause .ic, #btnSettings .ic { width: 18px; height: 18px; }
   #clock { height: 34px; padding: 0 12px; gap: 6px; font-size: 15px; }
   #clock svg { width: 19px; height: 19px; }
-  #btnTanks, #btnPlayers { top: calc(46px + var(--safe-t)); width: 44px; height: 34px; border-radius: 17px; }
-  #btnTanks { right: calc(8px + var(--safe-r)); }
-  #btnPlayers { right: calc(58px + var(--safe-r)); }
-  #btnTanks .ic, #btnPlayers .ic { width: 20px; height: 20px; }
+  #btnPlayers { top: calc(46px + var(--safe-t)); right: calc(8px + var(--safe-r)); width: 44px; height: 34px; border-radius: 17px; }
+  #btnPlayers .ic { width: 20px; height: 20px; }
   #toolbar { bottom: calc(6px + var(--safe-b)); padding: 4px; gap: 2px; border-radius: 17px; }
   .tool { width: 48px; height: 44px; border-radius: 13px; font-size: 10px; }
   .tool .ic { width: 20px; height: 20px; }
@@ -1122,6 +1153,71 @@ html[data-clock="bottom center"]:not(.no-wall-clock) #wallHint { bottom: calc(56
 .sheet :is(.sheet-head, .sheet-body), #tankPanel #gauges { padding-inline: max(16px, calc(50% - 380px)); }
 .sheet .tabs { margin-inline: max(16px, calc(50% - 380px)); }
 #shopGrid { padding-inline: max(16px, calc(50% - 560px)); }
+
+/* ---------- Collection (src/ui/journal.ts) ---------- */
+/* opened from the button floating at the bottom of Tank → Pets (.sheet-fab) */
+.jr-count { height: 36px; padding: 0 12px; display: inline-flex; align-items: center; font-weight: 800; font-variant-numeric: tabular-nums; }
+.jr-summary { background: #fff; border-radius: 18px; padding: 12px 14px; margin: 0 0 10px; box-shadow: 0 2px 10px rgba(0, 30, 40, 0.08); }
+.jr-sum-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.jr-sum-top b { font-size: 15px; }
+.jr-sum-top small { color: var(--muted); font-weight: 700; font-size: 12.5px; }
+.jr-bar { height: 8px; margin-top: 8px; border-radius: 999px; background: #e6eef0; overflow: hidden; }
+.jr-bar i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #2fc27a, #22b3c4); }
+.jr-filter, .jr-tabs { margin: 0 0 6px; }
+.jr-sec { display: flex; justify-content: space-between; align-items: baseline; margin: 16px 2px 8px; font-size: 15px; }
+.jr-sec small { color: var(--muted); font-size: 13px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.jr-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 8px; }
+.jr-tile { position: relative; display: flex; flex-direction: column; align-items: center; padding: 4px; border-radius: 16px; background: #fff; box-shadow: 0 2px 8px rgba(0, 30, 40, 0.08); min-width: 0; }
+.jr-tile img { width: 100%; aspect-ratio: 4 / 3; object-fit: contain; border-radius: 12px; background: #a8dceb; }
+.jr-tile.missing { background: #f3ead8; box-shadow: none; }
+.jr-tile.missing img { background: none; opacity: 0.55; }
+.jr-tile.missing .jr-dot { box-shadow: 0 0 0 2px #f3ead8; }
+/* rarity: green common, blue uncommon, purple rare, gold very rare */
+.jr-dot { position: absolute; right: 8px; bottom: 8px; box-shadow: 0 0 0 2px #fff; width: 9px; height: 9px; border-radius: 50%; }
+.jr-dot.common, .jr-rarity.common { background: #4fb86f; }
+.jr-dot.uncommon, .jr-rarity.uncommon { background: #3f95e0; }
+.jr-dot.rare, .jr-rarity.rare { background: #9a74e0; }
+.jr-dot.legendary, .jr-rarity.legendary { background: #e0a020; }
+.jr-rarity { display: inline-block; margin-top: 9px; padding: 4px 12px; border-radius: 999px; color: #fff; font-size: 12.5px; font-weight: 800; }
+.jr-hero .jr-title { display: block; font-size: 22px; }
+.pp-pic.missing { background: #f3ead8; }
+.pp-pic.missing img { opacity: 0.55; }
+.jr-looks { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 8px; margin-top: 10px; }
+.jr-look { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 4px 4px 7px; border-radius: 14px; background: #f1f7f8; border: 2px solid transparent; min-width: 0; }
+.jr-look img { width: 100%; aspect-ratio: 4 / 3; object-fit: contain; border-radius: 10px; background: #a8dceb; }
+.jr-look span { max-width: 100%; font-size: 11.5px; font-weight: 700; line-height: 1.2; text-align: center; overflow-wrap: anywhere; }
+.jr-look.on { border-color: var(--ink); background: #fff; }
+.jr-look.missing { background: #f3ead8; }
+.jr-look.missing img { background: none; opacity: 0.55; }
+.jr-look.missing span { color: #b39a76; }
+.jr-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.jr-chip { display: inline-flex; align-items: center; gap: 4px; padding: 5px 10px; border-radius: 999px; border: 1.5px dashed #c9b796; color: #b39a76; font-size: 12.5px; font-weight: 700; }
+.jr-chip.on { border: 1.5px solid #9cc9a8; background: #e6f8ee; color: #1e7a4b; }
+.jr-chip .ic { width: 14px; height: 14px; }
+
+/* My Aquariums: refreshed cards. A big rounded picture, the name with the tank's size under it, two fill meters (pets,
+   plants & decor) and a footer with the last visit (or You're here) and the friends switch */
+.tank-card.mine { position: relative; overflow: hidden; align-items: stretch; gap: 14px; padding: 0 12px 0 0; margin: 0 0 12px; border-radius: 22px; background: linear-gradient(180deg, #f7fbfc, #eef6f8); box-shadow: 0 1px 0 rgba(255, 255, 255, 0.9) inset, 0 2px 10px rgba(0, 40, 55, 0.07); transition: transform 0.2s var(--spring-snappy), box-shadow 0.2s; }
+.tank-card.mine.here { background: linear-gradient(180deg, #effbf5, #e1f6eb); box-shadow: 0 2px 12px rgba(31, 157, 99, 0.14); }
+.tank-card.mine.here::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: 0 0 0 2px #9fe3c3 inset; pointer-events: none; } /* the ring sits over the flush picture */
+.tank-card.mine.go:active { transform: scale(0.985); background: linear-gradient(180deg, #eef5f7, #e4eff2); }
+.tank-card.mine .tc-pic { position: relative; flex: none; width: 116px; align-self: stretch; } /* the picture runs flush down the card's whole left side */
+.tank-card.mine .tc-pic img { display: block; width: 100%; height: 100%; min-height: 116px; border-radius: 0; object-fit: contain; background: #a8dceb; /* whole tank, never cropped; the bands match the picture's water backdrop */ box-shadow: 0 0 0 1px rgba(0, 60, 80, 0.06) inset; }
+.tank-card.mine .tc-size { margin: -6px 0 0; font-size: 13px; font-weight: 700; color: var(--muted); }
+.tank-card.mine .tc-main { padding: 12px 0; display: flex; flex-direction: column; gap: 8px; justify-content: center; }
+.tank-card.mine h3 { font-size: 17px; }
+.tank-card.mine .tc-meters { display: grid; gap: 6px; }
+.tank-card.mine .tc-meter { display: grid; grid-template-columns: 16px 3.6ch 1fr; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; }
+.tank-card.mine .tc-meter .ic { width: 16px; height: 16px; }
+.tank-card.mine .tc-meter i { display: block; height: 7px; border-radius: 999px; background: #dbe9ed; overflow: hidden; }
+.tank-card.mine .tc-meter b { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #5cc8e6, #2fa8cf); transition: width 0.4s var(--spring-smooth); }
+.tank-card.mine .tc-items b { background: linear-gradient(90deg, #8ddc8a, #4dbb6a); }
+.tank-card.mine .tc-meter.full { color: #b26a12; }
+.tank-card.mine .tc-meter.full b { background: linear-gradient(90deg, #ffc46b, #f29a2e); }
+.tank-card.mine .tc-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+.tank-card.mine .tc-foot small { margin: 0; }
+.tank-card.mine .tc-foot .tc-share { margin: 0 0 0 auto; }
+.tank-card.mine .tc-here { padding: 4px 10px 4px 8px; }
 
 /* ---------- glass: the floating controls are iOS-style frosted glass ----------
    A translucent white fill over a blur that lifts the scene's colors (saturate), a sheen brightest along the top edge,

@@ -23,6 +23,7 @@ invertebrates beside Invertebrates, and the rarer ones (those with a `rare` deli
 | Blue Tang | *Paracanthurus hepatus* | $32 | 24–28 °C | 1.2 |
 | Nardoa Sea Star | *Nardoa novaecaledoniae* | $22 (+) | 24–27 °C | 0.4 |
 | Porcupine Pufferfish | *Diodon holocanthus* | $30 | 24–28 °C | 1.6 |
+| Peacock Mantis Shrimp | *Odontodactylus scyllarus* | $35 | 24–28 °C | 0.6 |
 | Red Lionfish | *Pterois volitans* | $38 | 23–28 °C | 1.8 |
 
 | Pet | Tank (sold / happy) | What it does and wants |
@@ -38,6 +39,7 @@ invertebrates beside Invertebrates, and the rarer ones (those with a `rare` deli
 | Blue Tang | Medium / Large | Swims laps and grazes **Caulerpa**. Wants a plant to graze, rock to dive into and open water. |
 | Nardoa Sea Star | Medium | Glides slowly, grazing film off rock and glass. Hates dirty water. Wants rock. Breaks down when it dies (no shell). |
 | Porcupine Pufferfish | Medium / Large | Watches you with big eyes and crunches shrimp and snails now and then. A real fright makes it **puff up into a spiky ball** for a few seconds. Eats pellets. |
+| Peacock Mantis Shrimp | Medium | A green smasher with leopard-spotted shoulders and eyes that swivel on their own. Walks the sand and makes short swims (it never climbs the glass), punching its clubs out now and then (more often when alarmed). A hunter like the panther crab: smashes snails and shrimp and grabs slow or bottom-dwelling fish (45% per check), but leaves the sea star alone. Wants live rock to dig in under, and no other mantis shrimp. Rare (1 in 2 deliveries). **Controllable**. |
 | Red Lionfish | Medium / Large | Drifts with its fans spread and swallows any fish under about half its length, and shrimp. Wants rock to hang under. Eats pellets. |
 
 **Cleaners** (`cleaner: true`): any fish close to a cleaner shrimp or a cleaner wrasse slowly gains health and

@@ -1,6 +1,6 @@
 // The loading screen: a screen of soap bubbles. They rise from the bottom and swell until they fill the screen, the scene
 // changes behind them, then they pop one by one to reveal it. It is the first thing you see on load (see bubbleBoot.ts),
-// and plays again for the Pet Store doors and the tank-upgrade restart. Drawn on one canvas, no images.
+// and plays again for the Pet Store doors and switching tanks. Drawn on one canvas, no images.
 // With "reduce motion" it is a plain fade.
 import { prefs } from "#prefs";
 
@@ -24,7 +24,7 @@ const easeOutBack = (t: number) => 1 + 2.1 * Math.pow(t - 1, 3) + 1.1 * Math.pow
 const reduced = () => prefs.reducedMotion;
 
 /**
- * Handing the bubble screen across a page reload (switching tanks, a tank upgrade): the page about to reload stores the
+ * Handing the bubble screen across a page reload (switching tanks): the page about to reload stores the
  * bubbles' layout seed and a picture of the last frame. The new page's head script shows the picture on its very first
  * paint (see index.html), then bubbleBoot rebuilds the same bubbles in the same places, bobbing in step (their motion
  * runs on the wall clock), so it looks like one loading screen, not two.

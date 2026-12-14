@@ -9,7 +9,7 @@ export type SpeciesId =
   | "cherry" | "amano" | "bamboo" | "vampire" | "ghost" | "crystal"
   | "pompom" | "panther" | "crayfish"
   | "nerite" | "mystery" | "ramshorn" | "mts" | "assassin" | "pond"
-  | "clown" | "gramma" | "damsel" | "blenny" | "tang" | "butterfly" | "puffer" | "seahorse" | "lionfish" | "wrasse" | "lysmata" | "nardoa";
+  | "clown" | "gramma" | "damsel" | "blenny" | "tang" | "butterfly" | "puffer" | "seahorse" | "lionfish" | "wrasse" | "lysmata" | "nardoa" | "mantis";
 
 /** fish swim; shrimp and snails crawl on the gravel and the glass (shrimp also hop-swim) */
 export type PetKind = "fish" | "shrimp" | "snail";
@@ -154,6 +154,8 @@ export interface SpeciesDef {
     /** fish: "fry" eats growing ones, "slow" eats slow or bottom-dwelling ones, "small" swallows any that fit its
      *  mouth (a lionfish), "nip" only hurts slow long-finned ones */
     fish?: "fry" | "slow" | "small" | "nip";
+    /** what the toast says it did to its catch (default "caught"; a mantis shrimp "smashed" it) */
+    verb?: string;
   };
   /** a fin nipper: now and then it picks a fish it stresses (see interactions.ts) and chases it, biting once */
   nips?: {

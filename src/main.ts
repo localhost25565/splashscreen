@@ -42,7 +42,7 @@ import { NightTint, clockInfo, gameHour, LAMP_DIM, isShopOpen, nextCheckinTime, 
 import { TankFx } from "./scene/fx";
 import { haptics } from "./haptics";
 import { graphics } from "./graphics";
-import { clearState, defaultState, exportSave, grownOnLoad, importSave, loadState, newTank, putSave, skipPausedTime, switchTank, writeState, type FishSave, type GameState, type TankSave } from "./save";
+import { clearState, defaultState, exportSave, grownOnLoad, importSave, loadState, newTank, noteJournal, putSave, skipPausedTime, switchTank, writeState, type FishSave, type GameState, type TankSave } from "./save";
 import { CloudSync, noteSave, type Conflict } from "./net/cloud";
 import { $, Hud, fitApp, fmtMoney, sizeFrom, watchViewport, type GaugeLevel } from "./ui/hud";
 import { TankPip, pipSupported } from "./ui/pip";
@@ -51,6 +51,7 @@ import { FishGlow, type Glower } from "./systems/fishGlow";
 import { fishFx } from "./models/fish/swimMaterial";
 import { backgroundById, substrateById } from "./scene/look";
 import { Panels, type DebugHost } from "./ui/panels";
+import { Journal } from "./ui/journal";
 import { choicePopup, popupOpen } from "./ui/popups";
 import { bubbleBoot, bubbleOpen, bubbleWipe } from "./ui/bubbleWipe";
 import { applyUpdate, holdUpdatesWhile, initUpdates } from "./update";
@@ -316,7 +317,7 @@ const panels: Panels = new Panels({
   buyItem(id: string) {
     const c = catalogById(id);
     if (c.extraTank) {
-      // a whole new tank: added to the list (it's bought in the Pet Store, so the player goes to it from the My Tanks button)
+      // a whole new tank: added to the list (the player goes to it from My Aquariums: the tank's name on the Tank sheet)
       const price = extraTankPrice(state.tanks.length);
       if (state.tanks.length >= MAX_TANKS) return sound.nope(), "Owned";
       if (state.cents < price) return sound.nope(), "Not enough";
@@ -324,9 +325,8 @@ const panels: Panels = new Panels({
       const name = `Tank ${state.tanks.length + 1}`;
       state.tanks.push(newTank(name));
       buyFeedback();
-      hud.toast(`Bought ${name}! Go to it from My Tanks, the button under your allowance.`, "star");
+      hud.toast(`Bought ${name}! Go to it from Tank: tap your tank's name at the top.`, "star");
       save();
-      renderTankSwitch();
       return null;
     }
     if (!tankAtLeast(itemMinTank(c))) return sound.nope(), `Needs ${tankOrBigger(itemMinTank(c))}`;
@@ -354,15 +354,9 @@ const panels: Panels = new Panels({
     buyFeedback();
     hud.toast(`Bought ${c.name}!`);
     save();
-    if (TANK_UPGRADES[id]) {
-      // the bigger tank is built in place behind the bubbles (as switching tanks does), and you're back at the tank
-      behindBubbles(() => {
-        panels.close();
-        if (store.isOpen) store.closeNow();
-        save(); // the pets as they are now, to come back in the bigger tank
-        rebuildActiveTank();
-      });
-    }
+    // the bigger tank is built in place right away, with Supplies left open, so the next size can be bought straight
+    // after (the save above holds the pets as they are now, to come back in the bigger tank)
+    if (TANK_UPGRADES[id]) rebuildActiveTank();
     return null;
   },
   fishList: () => fish.map((f) => ({ id: f.id, name: f.name, species: f.def.id, variant: f.variant, seed: f.seed, hunger: f.hunger, happiness: f.happiness, sick: f.sick, treated: f.treated > 0, treatLeft: f.treated, health: f.health, note: f.note, grow: f.grow })),
@@ -484,12 +478,11 @@ const panels: Panels = new Panels({
       // (the tank on screen was already switched away from: i is never the active one here)
       state.tanks.splice(i, 1);
       if (state.active > i) state.active--;
-      renderTankSwitch();
       save();
       void mp.upload().catch(() => {}); // friends stop seeing it right away
       sound.click();
       hud.toast(`${name} was removed`, "check");
-      if (panels.isShown("tanksPanel")) panels.renderTanks();
+      panels.renderTanks();
     };
     if (i !== state.active) {
       save(); // the tank on screen, packed into the list before the list changes
@@ -505,10 +498,10 @@ const panels: Panels = new Panels({
     });
     return null;
   },
+  openCollection: () => openCollection(),
   renameTank(i, name) {
     if (!state.tanks[i] || !name.trim()) return;
     state.tanks[i].name = name.trim().slice(0, 16);
-    renderTankSwitch();
     save();
   },
   moveToTank(id, to) {
@@ -838,6 +831,7 @@ function save() {
   tank.pack();
   state.escaped = escapees.toSave();
   state.paused = paused && !upgrading;
+  noteFinds();
   writeState(state);
   noteSave(autoSaving);
 }
@@ -900,24 +894,33 @@ function rebuildActiveTank() {
   rig.orbitReset();
   rig.zoomReset();
   onResize();
-  renderTankSwitch();
   if (!visit) refreshHud(); // (its gauge warnings are about your own water, never a visited tank's)
   save();
 }
 
-/** the My Tanks button under the allowance pill (icon only; its label names the tank you're looking at); it opens the My Tanks list */
-function renderTankSwitch() {
-  const label = `My tanks (now: ${state.tanks[state.active].name})`;
-  $("btnTanks").setAttribute("aria-label", label);
+
+// ------------------------------------------------------------------ Collection (ui/journal.ts)
+/** write the pets you have now into the Collection, and say so for a species you never had before */
+function noteFinds() {
+  for (const id of noteJournal(state)) hud.toast(`New in your Collection: ${SPECIES[id].name}!`, "book");
 }
-$("btnTanks").addEventListener("click", () => {
-  if (store.isOpen || rig.inPov || upgrading) return;
-  sound.unlock();
-  sound.click();
-  if (panels.isShown("tanksPanel")) panels.close("tanksPanel");
-  else panels.openTanks();
+const journal = new Journal({
+  state,
+  renderer,
+  note() {
+    if (visit) return; // the scene holds someone else's tank
+    tank.pack();
+    noteFinds();
+  },
+  // its back arrow returns to the Tank sheet's Pets tab, where it was opened from
+  back: () => panels.openTank(),
 });
-renderTankSwitch();
+/** the Collection opens from the button floating at the bottom of Tank → Pets */
+function openCollection() {
+  if (store.isOpen || rig.inPov || upgrading) return;
+  panels.openSheet("journalPanel");
+  journal.opened();
+}
 
 // ------------------------------------------------------------------ multiplayer: visits, gifts and trades
 // (net/multiplayer.ts talks to the server; ui/players.ts draws the Players sheet and the visit bar)

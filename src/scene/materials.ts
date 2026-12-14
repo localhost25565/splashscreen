@@ -17,11 +17,12 @@ export const plantMat = new MeshStandardMaterial({
 plantMat.onBeforeCompile = (shader) => {
   shader.uniforms.uTime = timeUniform;
   shader.vertexShader = shader.vertexShader
-    .replace("#include <common>", "#include <common>\nuniform float uTime;")
+    .replace("#include <common>", "#include <common>\nuniform float uTime;\nattribute float aRoot;")
     .replace(
       "#include <begin_vertex>",
       `#include <begin_vertex>
-      float h = max(position.y, 0.0);
+      // sways about aRoot: the gravel for most plants, the point a leaf leaves its stiff stem for others
+      float h = max(position.y - aRoot, 0.0);
       #ifdef USE_INSTANCING
         vec3 ip = instanceMatrix[3].xyz;
       #else
