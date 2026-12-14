@@ -48,6 +48,8 @@ export abstract class Pet {
   grow = 1;
   /** hatched in the player's tank, not bought */
   bred = false;
+  /** epoch ms it came to the player (missing for pets saved before this was kept) */
+  since?: number;
   /** male or female, for species that pair up to breed (guppies); null for the rest */
   readonly sex: Sex | null;
   /** pregnant (livebearers): how far along, 0..1, and the father's look (the fry take after both) */
@@ -123,6 +125,7 @@ export abstract class Pet {
     this.seed = s.seed ?? s.id; // fish saved before seeds existed keep their id-based look
     this.grow = s.grow ?? 1;
     this.bred = !!s.bred;
+    this.since = s.since;
     this.sex = sexOf(s.species, this.variant, s.seed ?? s.id);
     this.brood = s.brood && !s.dead ? { ...s.brood } : null;
     this.broodRest = s.rest ?? 0;
@@ -301,6 +304,7 @@ export abstract class Pet {
       seed: this.seed,
       ...(this.grow < 1 ? { grow: +this.grow.toFixed(2) } : {}),
       ...(this.bred ? { bred: true } : {}),
+      ...(this.since ? { since: this.since } : {}),
       ...(this.boxed ? { box: true } : {}),
       ...(this.broodRest > 0 && !this.dead ? { rest: Math.round(this.broodRest) } : {}),
       ...(this.brood && !this.dead ? { brood: { t: +this.brood.t.toFixed(3), sire: this.brood.sire } } : {}),

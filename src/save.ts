@@ -23,6 +23,8 @@ export interface FishSave {
   box?: boolean;
   /** hatched in the player's tank rather than bought: rehoming it pays a much smaller gift */
   bred?: boolean;
+  /** epoch ms it came to the player (bought, born, given or a starter); missing for pets saved before this was kept */
+  since?: number;
   name: string;
   hunger: number;
   happiness: number;
@@ -223,7 +225,7 @@ function starterFish(): FishSave[] {
     const j = Math.floor(Math.random() * (i + 1));
     [names[i], names[j]] = [names[j], names[i]];
   }
-  return Array.from({ length: n }, (_, i) => ({ id: i + 1, species, variant: SPECIES[species].variants[0].id, name: names[i], hunger: 60, happiness: 75, health: 100, x: (i - (n - 1) / 2) * 0.8, y: 3, z: 0 }));
+  return Array.from({ length: n }, (_, i) => ({ id: i + 1, species, variant: SPECIES[species].variants[0].id, name: names[i], since: Date.now(), hunger: 60, happiness: 75, health: 100, x: (i - (n - 1) / 2) * 0.8, y: 3, z: 0 }));
 }
 
 /** an empty tank's water, gear and look, as a brand-new game starts with */
@@ -406,6 +408,7 @@ export function cleanFish(f: unknown): FishSave | null {
   if (typeof f.rest === "number" && f.rest > 0) out.rest = num(f.rest, 0, 0, 600);
   if (isObj(f.brood) && typeof f.brood.sire === "string") out.brood = { t: num(f.brood.t, 0, 0, 1), sire: normalizeVariant(species, f.brood.sire) };
   if (f.bred === true) out.bred = true;
+  if (typeof f.since === "number" && Number.isFinite(f.since) && f.since > 0) out.since = Math.min(f.since, Date.now());
   if (f.box === true) out.box = true;
   if (f.sick === true) out.sick = true;
   if (f.dead === true) out.dead = true;

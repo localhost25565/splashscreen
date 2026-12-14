@@ -31,6 +31,9 @@ import {
   randomVariant,
   withLookPart,
   sexOf,
+  grownCm,
+  biggestCm,
+  cmText,
   itemWater,
   tankWater,
   pptOf,
@@ -70,7 +73,7 @@ export interface PanelHost {
   placeStored(id: string): string | null;
   /** put a piece of the tank's decor away in storage */
   storeDecor(uid: number): void;
-  fishList(): { id: number; name: string; species: SpeciesId; variant: string; seed: number; hunger: number; happiness: number; sick: boolean; treated: boolean; treatLeft: number; health: number; note: string | null; grow?: number; expecting?: boolean }[];
+  fishList(): { id: number; name: string; species: SpeciesId; variant: string; seed: number; hunger: number; happiness: number; sick: boolean; treated: boolean; treatLeft: number; health: number; note: string | null; grow?: number; expecting?: boolean; bred?: boolean; since?: number }[];
   /** open the Pet Store's Supplies on Food & Care (if the store is open) */
   buyMedicine(): void;
   swimAs(id: number): void;
@@ -1995,6 +1998,24 @@ export class Panels {
     hero.querySelector(".sci")!.textContent = sp.scientific;
     body.appendChild(hero);
 
+    // ---- how big and how old: its length now (and grown), its stage of life and how long it has been yours
+    const grow = f.grow ?? 1;
+    const full = grownCm(f.species, f.seed, sexOf(f.species, f.variant, f.seed));
+    const facts = document.createElement("div");
+    facts.className = "pp-facts";
+    const stat = (ic: IconName, label: string, value: string, sub: string) => {
+      const t = document.createElement("div");
+      t.className = "pp-tile pp-fact";
+      t.innerHTML = `${icon(ic)}<small></small><b></b><span></span>`;
+      t.querySelector("small")!.textContent = label;
+      t.querySelector("b")!.textContent = value;
+      t.querySelector("span")!.textContent = sub;
+      facts.appendChild(t);
+    };
+    stat("ruler", "Size", cmText(full * grow), grow < 1 ? `Grows to ${cmText(full)}` : `Biggest: ${cmText(biggestCm(f.species))}`);
+    stat("clock", "Age", lifeStage(f.species, grow), sinceText(f.since, !!f.bred));
+    body.appendChild(facts);
+
     // ---- swim as them (or drive a big crawler), and medicine when they're sick
     const actions = document.createElement("div");
     actions.className = "pp-actions";
@@ -2129,6 +2150,31 @@ const chev = (d: string) => `<svg class="ic chev" viewBox="0 0 24 24" aria-hidde
 export const CHEV_LEFT = chev("M15 5.5l-6.5 6.5 6.5 6.5");
 export const CHEV_RIGHT = chev("M9 5.5l6.5 6.5-6.5 6.5");
 const CHEV_DOWN = chev("M6.5 9.5l5.5 5.5 5.5-5.5");
+
+/** a pet's stage of life, by how grown it is: fry (tadpoles, shrimplets, hatchlings) are babies, then young, then grown */
+function lifeStage(species: SpeciesId, grow: number): string {
+  if (grow >= 1) return "Adult";
+  if (grow < 0.5) return species === "dwarf" ? "Tadpole" : SPECIES[species].kind === "fish" && species !== "musk" && species !== "axolotl" ? "Fry" : "Baby";
+  return "Juvenile";
+}
+
+/** how long a pet has been yours: "Born 12 min ago", "Joined today", "Joined 3 days ago" */
+function sinceText(since: number | undefined, bred: boolean): string {
+  if (!since) return "With you from early on";
+  const verb = bred ? "Born" : "Joined";
+  const min = Math.max(0, (Date.now() - since) / 60000);
+  if (min < 1) return `${verb} just now`;
+  if (min < 60) return `${verb} ${Math.floor(min)} min ago`;
+  if (bred && min < 60 * 24) return `${verb} ${Math.floor(min / 60)} h ago`;
+  // calendar days, so last night's pet "joined yesterday"
+  const day = (t: number) => Math.floor((t - new Date(t).getTimezoneOffset() * 60000) / 86400000);
+  const days = day(Date.now()) - day(since);
+  if (days <= 0) return `${verb} today`;
+  if (days === 1) return `${verb} yesterday`;
+  if (days < 60) return `${verb} ${days} days ago`;
+  if (days < 730) return `${verb} ${Math.floor(days / 30.4)} months ago`;
+  return `${verb} ${Math.floor(days / 365)} years ago`;
+}
 
 /** "fresh water" → "Fresh water" */
 const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);

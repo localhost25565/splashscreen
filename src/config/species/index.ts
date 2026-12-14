@@ -254,6 +254,7 @@ function rawWithPart(species: SpeciesId, variant: string, key: string, id: strin
 
 export type * from "./types";
 export { pickWeighted, pickOne, randomSeed, BASE_FISH_SCALE, sizeFromSeed } from "./util";
+export { grownCm, biggestCm, cmText } from "./lengths";
 export * from "./fish/betta";
 export * from "./fish/guppy";
 export { DWARF_COLORS, DWARF_PATTERNS } from "./fish/dwarfFrog";

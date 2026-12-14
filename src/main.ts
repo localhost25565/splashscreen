@@ -292,6 +292,7 @@ function addFish(species: SpeciesId, variant: string, seed: number, price: numbe
     variant: normalizeVariant(species, variant),
     seed,
     name: name || unusedName(fish),
+    since: Date.now(),
     hunger: 70,
     happiness: 70,
     health: 100,
@@ -397,7 +398,7 @@ const panels: Panels = new Panels({
     if (TANK_UPGRADES[id]) rebuildActiveTank();
     return null;
   },
-  fishList: () => fish.map((f) => ({ id: f.id, name: f.name, species: f.def.id, variant: f.variant, seed: f.seed, hunger: f.hunger, happiness: f.happiness, sick: f.sick, treated: f.treated > 0, treatLeft: f.treated, health: f.health, note: f.note, grow: f.grow, expecting: !!f.brood })),
+  fishList: () => fish.map((f) => ({ id: f.id, name: f.name, species: f.def.id, variant: f.variant, seed: f.seed, hunger: f.hunger, happiness: f.happiness, sick: f.sick, treated: f.treated > 0, treatLeft: f.treated, health: f.health, note: f.note, grow: f.grow, expecting: !!f.brood, bred: f.bred, since: f.since })),
   buyMedicine() {
     // through the Pet Store's door, so its opening hours still apply
     openStore();
@@ -1073,7 +1074,7 @@ const mpHost: MpHost = {
       }
     }
     const size = ownTankSize(i);
-    const s: FishSave = { ...p, id: g.nextId++, x: +((Math.random() - 0.5) * size.w * 0.5).toFixed(2), y: +(size.h * 0.75).toFixed(2), z: 0 };
+    const s: FishSave = { ...p, id: g.nextId++, since: Date.now(), x: +((Math.random() - 0.5) * size.w * 0.5).toFixed(2), y: +(size.h * 0.75).toFixed(2), z: 0 };
     delete s.dead;
     if (i === g.active && !visit) {
       state.fish.push(s);

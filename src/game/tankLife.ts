@@ -483,6 +483,7 @@ export class TankLife {
       seed: randomSeed(),
       grow,
       bred: true,
+      since: Date.now(),
       name: unusedName(fish),
       hunger: 80,
       happiness: 75,
