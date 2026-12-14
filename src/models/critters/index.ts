@@ -1,6 +1,6 @@
 // Shrimp and snail models: assembled from the parametric builders into a small group of
 // meshes (body + a few animated parts) that share one vertex-colored material.
-import { Box3, BufferGeometry, Group, MathUtils, Mesh, MeshStandardMaterial, Object3D, Vector3, Vector4 } from "three";
+import { Box3, BufferGeometry, Color, Group, MathUtils, Mesh, MeshStandardMaterial, Object3D, Vector3, Vector4 } from "three";
 import { SPECIES, type SpeciesId } from "#config";
 import type { FishModel } from "#models/fish";
 import { buildCrab, buildCrayfish } from "./crab";
@@ -27,6 +27,8 @@ export interface CritterParts {
   claw?: [number, number, number, number];
   /** mantis shrimp: how far (radians) the clubs swing out from the elbow when they punch */
   strike?: number;
+  /** shrimp and crayfish: the eggs a berried female carries under her tail (hidden until she is berried) */
+  berry?: BufferGeometry;
 }
 
 interface Cached {
@@ -76,13 +78,13 @@ export function buildCritter(species: SpeciesId, variant?: string): FishModel {
     for (const g of [p.body, p.foot, p.head]) if (g) padBounds(g, 1.5);
     c.ready = true;
   }
-  const uJ = { uWalk: { value: Math.random() * 10 }, uMove: { value: 0 }, uSwim: { value: 0 }, uT: { value: Math.random() * 10 }, uClaw: { value: new Vector4(...(p.claw ?? [0, 0, 0, 0])) } };
+  const uJ = { uWalk: { value: Math.random() * 10 }, uMove: { value: 0 }, uSwim: { value: 0 }, uT: { value: Math.random() * 10 }, uFan: { value: 0 }, uClaw: { value: new Vector4(...(p.claw ?? [0, 0, 0, 0])) } };
   const material = new MeshStandardMaterial({ vertexColors: true, roughness: def.kind === "snail" ? 0.42 : 0.55, metalness: 0 });
   if (p.body.getAttribute("aJ")) jointShader(material, uJ);
   const root = new Group();
   const body = new Group();
   root.add(body);
-  const uniforms = { uPhase: { value: 0 }, uAmp: { value: 0 }, uPec: { value: 0 }, uZ0: { value: 0 }, uZ1: { value: 0 }, uK: { value: 3.6 }, uEA: { value: 0.2 }, uWave: { value: 1 }, uBend: { value: 0 }, uClamp: { value: 0 }, uFlare: { value: 0 } };
+  const uniforms = { uPhase: { value: 0 }, uAmp: { value: 0 }, uPec: { value: 0 }, uZ0: { value: 0 }, uZ1: { value: 0 }, uK: { value: 3.6 }, uEA: { value: 0.2 }, uWave: { value: 1 }, uBend: { value: 0 }, uClamp: { value: 0 }, uFlare: { value: 0 }, uGravid: { value: 0 } };
   const mesh = (g: BufferGeometry, parent: Object3D, at?: Vector3 | [number, number, number]) => {
     const m = new Mesh(g, material);
     if (at) m.position.set(...(at instanceof Vector3 ? at.toArray() : at));
@@ -90,6 +92,18 @@ export function buildCritter(species: SpeciesId, variant?: string): FishModel {
     return m;
   };
   const shell = mesh(p.body, body);
+  // a berried female's eggs: their own material, tinted the species' egg color and darkening as the young develop
+  const eggColor = new Color(def.breeds?.berry ?? 0xd8c060);
+  const eggDark = eggColor.clone().multiplyScalar(0.55);
+  let berry: Mesh | null = null;
+  if (p.berry) {
+    const m = new MeshStandardMaterial({ vertexColors: true, roughness: 0.3, metalness: 0, color: eggColor.clone() });
+    if (p.berry.getAttribute("aJ")) jointShader(m, uJ);
+    berry = new Mesh(p.berry, m);
+    berry.visible = false;
+    berry.userData.ownMaterial = true; // freed by releaseFish
+    body.add(berry);
+  }
   // snails: foot + head hang off a "soft" group that can shrink into the shell
   const wd = new Vector3(...(p.withdraw ?? [0, 0, 0]));
   const soft = new Group();
@@ -125,6 +139,14 @@ export function buildCritter(species: SpeciesId, variant?: string): FishModel {
     uJ.uWalk.value = walk;
     uJ.uMove.value = move;
     uJ.uSwim.value = swim;
+    if (berry) {
+      // she carries them the whole time she's berried: they fill out quickly, then darken as the babies grow (eyed eggs)
+      const g = uniforms.uGravid.value;
+      uJ.uFan.value = g > 0.005 ? 1 : 0;
+      berry.visible = g > 0.005;
+      berry.scale.setScalar(0.55 + 0.45 * MathUtils.smoothstep(g, 0, 0.2));
+      (berry.material as MeshStandardMaterial).color.copy(eggColor).lerp(eggDark, MathUtils.smoothstep(g, 0.4, 1));
+    }
     if (head) {
       // the head bobs along with the gliding foot and the feelers wave about
       head.rotation.x = Math.sin(walk * 0.5) * 0.035 * (0.4 + move) + Math.sin(t * 0.7) * 0.02;
@@ -159,7 +181,7 @@ function jointShader(m: MeshStandardMaterial, u: Record<string, { value: number 
   m.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, u);
     shader.vertexShader = shader.vertexShader
-      .replace("#include <common>", "#include <common>\nattribute vec4 aJ; uniform float uWalk; uniform float uMove; uniform float uSwim; uniform float uT; uniform vec4 uClaw;\n" +
+      .replace("#include <common>", "#include <common>\nattribute vec4 aJ; uniform float uWalk; uniform float uMove; uniform float uSwim; uniform float uT; uniform float uFan; uniform vec4 uClaw;\n" +
         "vec3 jRotX(vec3 p, vec2 pv, float a) { float dy = p.y - pv.x, dz = p.z - pv.y; float c = cos(a), s = sin(a); return vec3(p.x, pv.x + dy * c - dz * s, pv.y + dy * s + dz * c); }\n" +
         "vec3 jRotY(vec3 p, vec2 pv, float a) { float dx = p.x - pv.x, dz = p.z - pv.y; float c = cos(a), s = sin(a); return vec3(pv.x + dx * c + dz * s, p.y, pv.y - dx * s + dz * c); }\n" +
         "float jHash(float n) { return fract(sin(n * 127.1) * 43758.5453); }")
@@ -182,8 +204,9 @@ function jointShader(m: MeshStandardMaterial, u: Record<string, { value: number 
             ang = sin(ph) * 0.34 * (0.1 + uMove) * (1.0 - uSwim) + uSwim * 0.55;
             lift = max(0.0, -cos(ph)) * 0.03 * uMove * (1.0 - uSwim);
           } else if (jk < 2.5) {
-            float rate = 7.0 + uSwim * 14.0;
-            ang = sin(uT * rate + aJ.z) * (0.22 + uSwim * 0.5);
+            // a berried female fans her eggs: quicker, deeper beats (uFan)
+            float rate = 7.0 + uSwim * 14.0 + uFan * 5.0;
+            ang = sin(uT * rate + aJ.z) * (0.22 + uSwim * 0.5 + uFan * 0.18);
           }
           if (jk < 2.5) {
             float dy = transformed.y - pv.x, dz = transformed.z - pv.y;

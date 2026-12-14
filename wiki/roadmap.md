@@ -9,10 +9,9 @@ Ideas, in rough order. Nothing here is built yet unless marked.
 ### Breeding system (built)
 
 Every pet now breeds the way it does in life or says why it can't (see [Breeding](pets.md#breeding)): live young
-(guppies, seahorse fathers), egg scatterers, a betta bubble nest, guarding pairs, snail and turtle eggs, and clones for
-shrimp and pest snails. Ideas left for later:
+(guppies, seahorse fathers), egg scatterers, a betta bubble nest, guarding pairs and snail and turtle eggs. Berried
+shrimp and crayfish carry their eggs under the tail, and pest snails just multiply. Ideas left for later:
 
-- **Berried shrimp:** a cherry shrimp female carrying her eggs under the tail for a while before the babies appear.
 - **Fine food for fry:** baby brine shrimp that makes young grow faster.
 - **A breeder box:** a floating box that keeps fry safe from tank mates.
 

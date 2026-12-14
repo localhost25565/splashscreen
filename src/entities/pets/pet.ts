@@ -477,8 +477,9 @@ export abstract class Pet {
     u.uClamp.value += (clamp - u.uClamp.value) * Math.min(1, dt * 1.5);
     const flare = this.sick ? 0 : this.excitement;
     u.uFlare.value += (flare - u.uFlare.value) * Math.min(1, dt * 7);
-    // a pregnant livebearer rounds out as the brood grows
-    if (u.uGravid) u.uGravid.value = this.brood ? MathUtils.smoothstep(this.brood.t, 0.05, 0.95) : 0;
+    // a pregnant livebearer rounds out as the brood grows; a berried shrimp shows her eggs from the start
+    const berried = this.def.breeds?.style === "berried";
+    if (u.uGravid) u.uGravid.value = !this.brood ? 0 : berried ? Math.max(0.02, this.brood.t) : MathUtils.smoothstep(this.brood.t, 0.05, 0.95);
   }
 
   // ------------------------------------------------------------ health & death

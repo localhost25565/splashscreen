@@ -4,7 +4,7 @@
 // Body length is 1 (rostrum → tail fan); the species' `size` scales it to the tank.
 import { BufferGeometry, Color } from "three";
 import type { SpeciesId } from "#config";
-import { blob, combine, hash3, joint, lerpColor, limb, pair, tube, type Paint, type V3 } from "./kit";
+import { blob, combine, eggCluster, hash3, joint, lerpColor, limb, pair, tube, type Paint, type V3 } from "./kit";
 import type { CritterParts } from "./index";
 
 interface ShrimpLook {
@@ -167,6 +167,15 @@ export function buildShrimp(species: SpeciesId, variant: string): CritterParts {
   core.computeBoundingBox();
   const coreBox = core.boundingBox!.clone();
   joint(ant, 3, 0.34, 0.42);
-  return { body: combine([core, ...legs, ...paddles, ...ant]), core: coreBox, hip: [0, 0.15, 0.1] };
+  // a berried female's eggs: rows under the first four tail plates, tucked up against them among the swimmerets
+  // (a full clump: two layers of eggs under each of the first four plates, the lower layer narrower)
+  const berry = combine(joint(eggCluster([0, 1, 2, 3].flatMap((i) => {
+    const t = i / (segs - 1), p = curve(t), k = 1 - 0.38 * t;
+    return [
+      { at: [0, p[1] - 0.1 * k * th, p[2] + 0.02] as V3, spread: 0.06 * k * th, n: 4 },
+      { at: [0, p[1] - 0.1 * k * th - 0.05, p[2] - 0.01] as V3, spread: 0.04 * k * th, n: 3 },
+    ];
+  }), 0.034), 0, 0, 0));
+  return { body: combine([core, ...legs, ...paddles, ...ant]), core: coreBox, hip: [0, 0.15, 0.1], berry };
 }
 

@@ -139,6 +139,7 @@ export function breedText(species: SpeciesId): string {
   const b = sp.breeds;
   if (!b) return sp.noBreed ?? "Doesn't breed in a home tank";
   if (b.when === "dirty") return "Multiplies in a dirty or overfed tank";
+  if (b.style === "berried") return "A male and a female: she carries her eggs under her tail until the babies hatch";
   if (b.style === "livebearer") return b.carrier === "m" ? "Pairs up; the father carries the young in a pouch and gives birth" : "A male and a female: she gives birth to live young";
   if (b.style !== "eggs" || !b.eggs) return "Breeds on its own in a clean, happy tank";
   const e = b.eggs;
@@ -157,7 +158,7 @@ export function breedText(species: SpeciesId): string {
 /** species that need a male and a female to breed */
 export const pairsBySex = (species: SpeciesId) => {
   const b = SPECIES[species].breeds;
-  return !!b && (b.style === "livebearer" || b.style === "eggs") && (b.pair ?? "pair") === "pair";
+  return !!b && (b.style === "livebearer" || b.style === "eggs" || b.style === "berried") && (b.pair ?? "pair") === "pair";
 };
 
 /** A sex from a pet's seed, for species that look the same either way (half and half; not tied to its size) */

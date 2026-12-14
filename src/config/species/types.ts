@@ -86,8 +86,12 @@ export interface BreedDef {
    * "livebearer": a pair; one carries the brood (`carrier`), swelling as it grows, then gives birth to live young whose
    * looks mix both parents (the look codec's `cross`). Guppies, and seahorses (the father carries them).
    * "eggs": a pair spawns, laying `eggs` somewhere in the tank; they hatch unless tank mates eat them first.
+   * "berried": a pair mates and she carries her eggs under her tail (`berry` color) for `gestation` seconds, fanning
+   * them, until tiny copies of the parents hatch. Shrimp and crayfish.
    */
-  style?: "clone" | "livebearer" | "eggs";
+  style?: "clone" | "livebearer" | "eggs" | "berried";
+  /** berried: the color of the eggs she carries */
+  berry?: number;
   /** who has to be there: a male and a female (default for livebearers and egg layers), any two grown ones (clownfish
    *  change sex to make a pair), or just one (nerites lay eggs on their own) */
   pair?: "pair" | "any" | "one";
@@ -95,7 +99,7 @@ export interface BreedDef {
   carrier?: Sex;
   /** livebearers: young in one brood [min, max]; egg layers: most young that hatch from one clutch */
   brood?: [number, number];
-  /** livebearers: seconds from mating to birth */
+  /** livebearers (and berried females): seconds from mating to birth */
   gestation?: number;
   /** egg layers: their eggs */
   eggs?: EggDef;

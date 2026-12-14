@@ -177,8 +177,12 @@ the pom pom crab waves its pom-poms high and often, the panther crab and the cra
   little free cleaning by grazing (it counts for less the bigger the tank's capacity). Grazing also keeps their hunger from running out in a healthy tank.
 - **Population:** they count toward bioload (babies count less), so a crowd of them can still overcrowd the tank.
 - **Breeding:** ramshorn, trumpet and pond snails multiply when the tank is dirty (below 70% clean) or has lots of
-  leftover food; cherry, crystal and ghost shrimp and dwarf crayfish breed when the tank is clean, warm enough and
-  everyone is happy and fed. Babies start at 40% size and grow up in about 3 minutes. Each species has a cap (8 snails,
+  leftover food. Cherry, crystal and ghost shrimp and dwarf crayfish pair up when the tank is clean, warm enough and
+  everyone is happy and fed: the female is then **berried**, carrying a clump of eggs under her tail (yellow on cherry
+  shrimp, amber on crystals, green on ghost shrimp, brown on crayfish) and fanning them with fast swimmeret beats. The
+  eggs darken as the babies develop, and hatch after 3 to 5 minutes into shrimplets that take one parent's look. The
+  pet card shows each one's sex, and "Berried" while she carries eggs. Babies start at 40% size and grow up in about
+  5 to 6 minutes. Each species has a cap (8 snails,
   10 cherry shrimp) and the tank still has the overall pet limit for its size. A check runs about every 25 seconds.
   Mystery, nerite and assassin snails lay eggs instead (see [Breeding](#breeding)); amano, bamboo and vampire shrimp and
   the crabs don't breed in fresh water.
@@ -362,7 +366,8 @@ and a parent rests afterwards. Config: `breeds` (or `noBreed`) on each species, 
 | **Guarding pairs** (`flat`, `cave`, `gravel`, `anemone`) | Angelfish and flowerhorn (both parents, on a flat leaf, stone or the glass); royal gramma, blenny (in a cave), damselfish (on a flat surface) and red piranha (a pit in the gravel), guarded by the male; clownfish beside their anemone, guarded by both (any two clownfish can pair) |
 | **Snail eggs** | Mystery snail: a pink clutch on the glass **above** the water; the babies drop in. Nerite: single white eggs on the glass and decor that never hatch in fresh water and wear away in about 15 minutes. Assassin snail: a few single eggs on the glass |
 | **Turtle eggs** (`deck`) | Musk turtle: only on a Basking Platform (without one she drops the eggs in the water, where they can't hatch). They hatch after 10 minutes |
-| **Clones** | Cherry, crystal and ghost shrimp, dwarf crayfish and the pest snails just add babies (see [Shrimp & snails](#shrimp--snails)) |
+| **Berried females** (`berried`) | Cherry, crystal and ghost shrimp and dwarf crayfish: a pair mates, and she carries her eggs under her tail until they hatch (see [Shrimp & snails](#shrimp--snails)) |
+| **Clones** | Ramshorn, trumpet and pond snails just add babies when the tank is dirty |
 | **Doesn't breed** | Arowanas (mouthbrooders that need ponds), bala shark (farm-bred with hormones), amano, bamboo and vampire shrimp and the freshwater crabs (larvae need brackish water or the sea), and the open-water spawners: tangs, butterflyfish, wrasse, puffer, lionfish, peppermint shrimp, mantis shrimp and sea stars |
 
 - **Sex:** guppies and bettas carry it in the look; every other species that pairs gets it from its seed (`seedSex`),

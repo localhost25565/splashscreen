@@ -2,7 +2,7 @@
 //   designs/  one FishDesign per species (betta, guppy, neonTetra, glowTetra, tigerBarb, fancyGoldfish, kuhliLoach, silverDollar)
 //   rigs/     hand-built models with their own animation (dwarfFrog, axolotl)
 // This file turns a FishDesign into one merged, swimming mesh.
-import { Box3, BufferAttribute, BufferGeometry, Color, Float32BufferAttribute, Group, MathUtils, Mesh, MeshStandardMaterial, Object3D, TorusGeometry, Vector3 } from "three";
+import { Box3, BufferAttribute, BufferGeometry, Color, Float32BufferAttribute, Group, MathUtils, type Material, Mesh, MeshStandardMaterial, Object3D, TorusGeometry, Vector3 } from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { BASE_FISH_SCALE, SPECIES, normalizeVariant, sizeFromSeed, type SpeciesId } from "#config";
 import { padBounds, paint } from "#models/geo";
@@ -374,6 +374,10 @@ export function buildFish(species: SpeciesId, variant?: string, seed?: number): 
  */
 export function releaseFish(m: FishModel) {
   m.material.dispose();
+  // parts with a material of their own on a shared model (a berried shrimp's eggs)
+  m.root.traverse((o) => {
+    if (o.userData.ownMaterial) ((o as Mesh).material as Material).dispose();
+  });
   if (ownsParts.delete(m)) {
     // hand-built rigs (frog, axolotl, turtle) make fresh geometry and materials for every model: free them all
     m.root.traverse((o) => {

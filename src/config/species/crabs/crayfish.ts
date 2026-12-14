@@ -55,6 +55,6 @@ export const crayfish: SpeciesDef = {
   look,
   stock: [2, 5],
   crawl: { speed: 0.17, turn: 4.5, climb: 0.1, hop: 0.05, tidy: 0.0014, graze: 0.07, bask: true },
-  breeds: { when: "clean", max: 8, need: 2 },
+  breeds: { when: "clean", max: 8, need: 2, style: "berried", berry: 0x6e5636, gestation: 300, brood: [2, 4], grows: 360 },
   predator: { chance: 0.2, shrimp: "baby", fish: "nip" },
 };

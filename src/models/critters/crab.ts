@@ -2,7 +2,7 @@
 // Same building blocks as the shrimp (one merged mesh; legs, swimmerets and feelers are tagged joints for the shader).
 // Body length is about 1; the species' `size` scales it to the tank.
 import { BufferGeometry, Color } from "three";
-import { blob, combine, hash3, joint, lerpColor, limb, pair, tube, type Paint, type V3 } from "./kit";
+import { blob, combine, eggCluster, hash3, joint, lerpColor, limb, pair, tube, type Paint, type V3 } from "./kit";
 import type { CritterParts } from "./index";
 
 const _col = new Color();
@@ -349,5 +349,10 @@ export function buildCrayfish(variant: string): CritterParts {
   core.computeBoundingBox();
   const coreBox = core.boundingBox!.clone();
   joint(ant, 3, 0.2, 0.5);
-  return { body: combine([core, ...legs, ...paddles, ...ant]), core: coreBox, hip: [0, 0.12, 0.1], claw: [sy, sz, 0.2, 0.7] };
+  // a berried female's eggs under the tail plates, flicking with the tail (the same joint and phase as each plate)
+  const berry = combine(eggCluster([0, 1, 2, 3].map((i) => {
+    const t = i / (segs - 1), p = tailAt(t), k = 1 - 0.3 * t;
+    return { at: [0, p[1] - 0.06 * k, p[2]] as V3, spread: 0.075 * k, n: 5 };
+  }), 0.03).map((g, i) => joint([g], 6, ty, tz, 0.25 + 0.75 * (i / (tail.length - 1)))[0]));
+  return { body: combine([core, ...legs, ...paddles, ...ant]), core: coreBox, hip: [0, 0.12, 0.1], claw: [sy, sz, 0.2, 0.7], berry };
 }

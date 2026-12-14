@@ -1822,7 +1822,7 @@ export class Panels {
         <div class="pet-care"></div>`;
     (card.querySelector("img") as HTMLImageElement).src = fishThumb(this.host.renderer, f.species, f.variant, false, f.seed, f.grow);
     card.querySelector("b")!.textContent = f.name;
-    card.querySelector(".pet-sp")!.textContent = (f.grow !== undefined && f.grow < 1 ? "Baby " : f.expecting ? "Expecting · " : "") + petTitle(f.species, f.variant);
+    card.querySelector(".pet-sp")!.textContent = (f.grow !== undefined && f.grow < 1 ? "Baby " : f.expecting ? `${SPECIES[f.species].breeds?.style === "berried" ? "Berried" : "Expecting"} · ` : "") + petTitle(f.species, f.variant);
     // what's bothering them, right on the card (so you know what to fix without opening the profile)
     if (f.note && st[0] < 3) {
       const n = card.querySelector<HTMLElement>(".pet-note")!;
@@ -1891,7 +1891,7 @@ export class Panels {
         </div>`;
     hero.querySelector("img")!.src = fishThumb(this.host.renderer, f.species, f.variant, true, f.seed, f.grow);
     const tags = hero.querySelector(".pp-tags")!;
-    for (const t of [cap(WATER_NAMES[pw]), baby ? "Baby" : "", f.expecting ? "Expecting" : ""]) {
+    for (const t of [cap(WATER_NAMES[pw]), baby ? "Baby" : "", f.expecting ? (SPECIES[f.species].breeds?.style === "berried" ? "Berried" : "Expecting") : ""]) {
       if (!t) continue;
       const c = document.createElement("span");
       c.textContent = t;

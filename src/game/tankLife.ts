@@ -33,6 +33,10 @@ const BREED_EVERY = 25, HUNT_EVERY = 40;
 /** seconds a livebearer mother rests after a brood before she can carry another */
 /** what the first young of a species are like, when it isn't just "their colors come in" */
 const YOUNG_NOTE: Partial<Record<SpeciesId, string>> = {
+  cherry: "The shrimplets are tiny copies of their parents, each taking one parent's color. Moss and plants keep them safe.",
+  crystal: "The shrimplets are tiny copies of their parents. Crystals are fussy: keep the water spotless while they grow.",
+  ghost: "The shrimplets are tiny and glass-clear.",
+  crayfish: "The babies are tiny copies of their parents, and hide under plants and decor while they grow.",
   dwarf: "They start out as tadpoles, and grow their legs as they grow up.",
   musk: "Hatchlings are tiny, the size of a coin, and grow slowly into their shells.",
   axolotl: "The larvae are tiny, and grow quickly with plenty of food.",
@@ -524,7 +528,7 @@ export class TankLife {
       if (!b) continue;
       const mine = fish.filter((f) => f.def.id === id && !f.dead);
       if (!mine.length) continue;
-      if (b.style === "livebearer" || b.style === "eggs") {
+      if (b.style === "livebearer" || b.style === "eggs" || b.style === "berried") {
         this.tryPair(id, mine);
         continue;
       }
@@ -567,7 +571,7 @@ export class TankLife {
     if (!this.goodForBabies(id, mine) || this.tank.env.crowd(this.tank.envInputs()) >= 1 || Math.random() >= (b.chance ?? 0.3)) return;
     const pr = this.pickPair(id, mine);
     if (!pr) return;
-    if (b.style === "livebearer") this.conceive(pr.mom, pr.dad);
+    if (b.style === "livebearer" || b.style === "berried") this.conceive(pr.mom, pr.dad);
     else this.spawnEggs(pr.mom, pr.dad);
   }
 
@@ -583,7 +587,9 @@ export class TankLife {
     if (!this.hintedLines.has(key)) {
       this.hintedLines.add(key);
       this.host.hud.toast(
-        carrier === mom
+        b.style === "berried"
+          ? `🦐 ${mom.name} is berried: she carries her eggs under her tail, fanning them with her swimmerets, until the babies hatch. Moss and plants give them somewhere to hide.`
+          : carrier === mom
           ? `💕 ${mom.name} is expecting! Watch her belly grow round. Plants give the young somewhere to hide when they come.`
           : `💕 ${mom.name} gave her eggs to ${dad.name}: seahorse fathers carry the young in a pouch. Watch it swell!`,
       );
@@ -618,7 +624,8 @@ export class TankLife {
     parent.broodRest = MOTHER_REST;
     const [lo, hi] = b.brood ?? [2, 4];
     const n = lo + Math.floor(Math.random() * (hi - lo + 1));
-    const hungry = fish.some((o) => o !== parent && !o.dead && o.swims && o.grow >= 1 && o.def.id !== "seahorse");
+    // (newborn shrimp and crayfish drop straight to the gravel: the tank's hunters find them in their own time)
+    const hungry = b.style !== "berried" && fish.some((o) => o !== parent && !o.dead && o.swims && o.grow >= 1 && o.def.id !== "seahorse");
     const lives = hungry ? MathUtils.clamp(0.4 + this.cover(), 0.4, 0.95) : 1;
     let born = 0, eaten = 0;
     const [mom, dad] = parent.sex === "m" ? [other, parent.variant] : [parent.variant, other];
@@ -628,7 +635,8 @@ export class TankLife {
       this.newborn(parent.def.id, parent.pos, crossLooks(parent.def.id, mom, dad), this.bornSize(parent.def.id));
       born++;
     }
-    this.announceYoung(parent.def.id, parent.name, born, eaten, parent.sex === "m" ? "gave birth (seahorse fathers do)" : "gave birth");
+    if (b.style === "berried") this.announceYoung(parent.def.id, `${parent.name}'s eggs`, born, eaten, "hatched");
+    else this.announceYoung(parent.def.id, parent.name, born, eaten, parent.sex === "m" ? "gave birth (seahorse fathers do)" : "gave birth");
     this.host.save();
   }
 
