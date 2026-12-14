@@ -2103,7 +2103,7 @@ export class Panels {
     const more = document.createElement("div");
     more.className = "pet-more-actions";
     const box = this.host.breederState(f.id);
-    more.innerHTML = `${box ? `<button class="btn ghost breeder">${iconText("heart", box === "in" ? "Let out of breeder box" : "Into breeder box")}</button>` : ""}${s.tanks.length > 1 ? `<button class="btn ghost move">${iconText("move", "Move tank")}</button>` : ""}<button class="btn danger give">${iconText("wave", "Give to a friend")}</button>`;
+    more.innerHTML = `${box ? `<button class="btn ghost breeder">${iconText("heart", box === "in" ? "Let out of breeder box" : "Into breeder box")}</button>` : ""}${s.tanks.length > 1 ? `<button class="btn ghost move">${iconText("move", "Move tank")}</button>` : ""}<button class="btn danger give">${iconText("wave", "Rehome")}</button>`;
     body.appendChild(more);
     more.querySelector(".breeder")?.addEventListener("click", () => {
       const err = this.host.toggleBreeder(f.id);
@@ -2125,7 +2125,7 @@ export class Panels {
       });
     });
     more.querySelector(".give")!.addEventListener("click", () => {
-      confirmPopup(`Give ${f.name} away?`, `${f.name} will go live in a friend's tank. This frees up space.`, "Give away", () => {
+      confirmPopup(`Rehome ${f.name}?`, `${f.name} goes to a new home with a family nearby. This frees up space.`, "Rehome", () => {
         this.host.rehome(f.id);
         this.showPet(null);
       });

@@ -482,15 +482,15 @@ const panels: Panels = new Panels({
     const f = fish[i];
     f.dispose();
     fish.splice(i, 1);
-    // a well-cared-for fish might earn a thank-you gift from the friend; the better its stats, the likelier & bigger
+    // a well-cared-for fish might earn a thank-you gift from its new family; the better its stats, the likelier & bigger
     const condition = f.sick
       ? 0
       : (Math.min(1, f.health / 100) + Math.min(1, f.happiness / 100) + Math.min(1, f.hunger / 50)) / 3;
-    const bye = `${f.name} went to live in a friend's tank. Bye ${f.name}!`;
+    const bye = `${f.name} went to a new home. Bye ${f.name}!`;
     const chance = Math.max(0, (condition - 0.4) / 0.6); // 0 below 40% condition, 100% at perfect
     if (Math.random() < chance) {
       const gift = Math.max(5, Math.round((f.def.price * (f.bred ? PAY.rehomeBredShare : PAY.rehomeShare) * condition) / 5) * 5);
-      earn(gift, `${bye} Their friend gave you a thank-you gift!`, null, window.innerWidth / 2, 80, "money");
+      earn(gift, `${bye} The new family gave you a thank-you gift!`, null, window.innerWidth / 2, 80, "money");
     } else {
       hud.toast(bye, "wave");
     }
