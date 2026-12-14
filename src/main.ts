@@ -579,6 +579,7 @@ const panels: Panels = new Panels({
     if (waterKind(sgOf(t.env.salt ?? 0, t.env.evap ?? 0)) !== petWater(f.def.id)) return sound.nope(), `${f.name} needs ${WATER_NAMES[petWater(f.def.id)]}`;
     // it arrives somewhere in the middle of the other tank (that tank may be a different size)
     const s = f.toSave();
+    delete s.box; // the Breeder Box stays behind: it arrives in the other tank's open water
     s.x = +((Math.random() - 0.5) * size.w * 0.5).toFixed(2);
     s.y = +(size.h * 0.6).toFixed(2);
     s.z = 0;
@@ -1076,6 +1077,7 @@ const mpHost: MpHost = {
     const size = ownTankSize(i);
     const s: FishSave = { ...p, id: g.nextId++, since: Date.now(), x: +((Math.random() - 0.5) * size.w * 0.5).toFixed(2), y: +(size.h * 0.75).toFixed(2), z: 0 };
     delete s.dead;
+    delete s.box; // it was in the sender's Breeder Box: here it swims free
     if (i === g.active && !visit) {
       state.fish.push(s);
       tank.spawn(s);

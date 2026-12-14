@@ -30,7 +30,10 @@ export function catchUpOffline(state: GameState, env: Environment): { msg: strin
     const b = SPECIES[f.species].breeds;
     if (f.grow !== undefined && f.grow < 1) {
       f.grow = Math.min(1, f.grow + away / (b?.grows ?? 180));
-      if (f.grow >= 1) delete f.grow;
+      if (f.grow >= 1) {
+        delete f.grow;
+        delete f.box; // grown fry let themselves out of the Breeder Box (as TankLife.tendBreederBox does live)
+      }
     }
     if (f.rest) f.rest = Math.max(0, f.rest - away) || undefined;
     if (f.brood && !f.sick) f.brood.t = Math.min(1, f.brood.t + away / (b?.gestation ?? 240));
