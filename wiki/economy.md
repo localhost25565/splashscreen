@@ -44,7 +44,7 @@ a visit comes as a surprise. Pausing stops the wait, like the clock.
 
 ### Rehoming gifts
 
-When you give a fish to a friend, the friend sometimes sends a thank-you gift, based on the fish's condition (the
+When you **Rehome** a fish, its new family sometimes sends a thank-you gift, based on the fish's condition (the
 average of its health, happiness and hunger; a sick fish counts as zero):
 
 - The **chance** is 0% at or below 40% condition and rises to 100% for a perfectly kept fish.
