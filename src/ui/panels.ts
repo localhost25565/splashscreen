@@ -1819,7 +1819,7 @@ export class Panels {
         <div class="pet-stats">${statBar("heart", "Health", f.health)}${statBar("feed", "Fullness", f.hunger)}${statBar("happy", "Happiness", f.happiness)}</div>
         <div class="pet-note" hidden></div>
         <div class="pet-care"></div>`;
-    (card.querySelector("img") as HTMLImageElement).src = fishThumb(this.host.renderer, f.species, f.variant, false, f.seed);
+    (card.querySelector("img") as HTMLImageElement).src = fishThumb(this.host.renderer, f.species, f.variant, false, f.seed, f.grow);
     card.querySelector("b")!.textContent = f.name;
     card.querySelector(".pet-sp")!.textContent = (f.grow !== undefined && f.grow < 1 ? "Baby " : f.expecting ? "Expecting · " : "") + petTitle(f.species, f.variant);
     // what's bothering them, right on the card (so you know what to fix without opening the profile)
@@ -1888,7 +1888,7 @@ export class Panels {
           <i class="sci"></i>
           <span class="pstatus ${st[1]}">${iconText(st[2], st[3])}</span>
         </div>`;
-    hero.querySelector("img")!.src = fishThumb(this.host.renderer, f.species, f.variant, true, f.seed);
+    hero.querySelector("img")!.src = fishThumb(this.host.renderer, f.species, f.variant, true, f.seed, f.grow);
     const tags = hero.querySelector(".pp-tags")!;
     for (const t of [cap(WATER_NAMES[pw]), baby ? "Baby" : "", f.expecting ? "Expecting" : ""]) {
       if (!t) continue;

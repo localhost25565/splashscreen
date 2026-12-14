@@ -16,6 +16,8 @@ export interface FishSave {
   grow?: number;
   /** a pregnant livebearer (guppy): `t` 0..1 of the way to the fry, `sire` the father's look */
   brood?: { t: number; sire: string };
+  /** seconds a livebearer mother still rests after a brood before she can carry another */
+  rest?: number;
   /** hatched in the player's tank rather than bought: rehoming it pays a much smaller gift */
   bred?: boolean;
   name: string;
@@ -380,7 +382,8 @@ export function cleanFish(f: unknown): FishSave | null {
   const out: FishSave = {
     id: int(f.id, 0),
     species,
-    variant: normalizeVariant(species, typeof f.variant === "string" ? f.variant : undefined),
+    // a young guppy's look ("-y") is only ever built for its model, never a pet's own: an edited save gets the grown one
+    variant: normalizeVariant(species, typeof f.variant === "string" ? f.variant.replace(/-y$/, "") : undefined),
     name: str(f.name, "Fishy"),
     hunger: num(f.hunger, 60, 0, 100),
     happiness: num(f.happiness, 70, 0, 100),
@@ -391,6 +394,7 @@ export function cleanFish(f: unknown): FishSave | null {
   };
   if (typeof f.seed === "number" && Number.isFinite(f.seed)) out.seed = f.seed;
   if (typeof f.grow === "number" && Number.isFinite(f.grow)) out.grow = num(f.grow, 1, 0.2, 1);
+  if (typeof f.rest === "number" && f.rest > 0) out.rest = num(f.rest, 0, 0, 600);
   if (isObj(f.brood) && typeof f.brood.sire === "string") out.brood = { t: num(f.brood.t, 0, 0, 1), sire: normalizeVariant(species, f.brood.sire) };
   if (f.bred === true) out.bred = true;
   if (f.sick === true) out.sick = true;

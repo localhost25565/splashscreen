@@ -4,11 +4,16 @@
 // Kinds of pet extend this: Fish (free swimmers, fish.ts) and Critter (crawlers on gravel and glass, critter.ts),
 // and species with their own habits extend those (species/). Always make pets with createPet() (index.ts), never
 // with `new`: it picks the right class and places the pet once every subclass field exists.
-import { Color, Group, MathUtils, Matrix4, Quaternion, Vector3 } from "three";
-import { GROWN_LOOK, SPECIES, TANK, type Sex, type SpeciesDef, normalizeVariant, keepInTank, pastGlass, sexOf, youngLook } from "#config";
-import { buildFish, releaseFish, type FishModel } from "#models/fish";
+import { Color, Group, MathUtils, Matrix4, Object3D, Quaternion, Vector3 } from "three";
+import { SPECIES, TANK, type Sex, type SpeciesDef, fryShade, lookAtAge, normalizeVariant, keepInTank, pastGlass, sexOf } from "#config";
+import { buildFish, releaseFish, type FishModel, type FishUniforms } from "#models/fish";
 import type { FishSave } from "#save";
 import { hollowCollide, inDoorway, inRoom, type Obstacle, type PetWorld } from "./world";
+
+/** seconds a change of look (a young guppy growing up) takes to fade from the old model to the new one */
+const FADE_SECS = 2.5;
+/** the swim and mood uniforms the fading old look copies from the new one */
+const FADE_UNIFORMS: (keyof FishUniforms)[] = ["uPhase", "uAmp", "uPec", "uBend", "uHead", "uClamp", "uFlare", "uFry"];
 
 /** What is left behind when a pet dies: a body that floats up (fish), an empty shell (snails), or nothing (shrimp). */
 export type Remains = "corpse" | "shell" | "dissolve";
@@ -38,6 +43,10 @@ export abstract class Pet {
   readonly sex: Sex | null;
   /** pregnant (livebearers): how far along, 0..1, and the father's look (the fry take after both) */
   brood: { t: number; sire: string } | null = null;
+  /** seconds a livebearer mother still rests after a brood before she can carry another */
+  broodRest = 0;
+  /** the old look fading out while the new one fades in (a young male getting his colors and tail) */
+  private fading: { old: FishModel; parts: Object3D[]; t: number } | null = null;
   /** the model's full-grown size, which `grow` scales down for babies */
   private base: { scale: number; length: number; total: number; noseZ: number; radius: number; up: number; down: number };
   name: string;
@@ -101,6 +110,7 @@ export abstract class Pet {
     this.bred = !!s.bred;
     this.sex = sexOf(s.species, this.variant);
     this.brood = this.sex === "f" && s.brood && !s.dead ? { ...s.brood } : null;
+    this.broodRest = s.rest ?? 0;
     this.sick = !!s.sick && !s.dead;
     this.critical = s.health <= 0 && !s.dead ? Math.max(0, s.critical ?? 0) : 0;
     this.model = buildFish(s.species, this.lookNow, this.seed);
@@ -177,9 +187,9 @@ export abstract class Pet {
     m.down = b.down * g;
   }
 
-  /** the look it shows at its age: young guppies all look like little females until the males color up */
+  /** the look it shows at its age: young guppies all look plain, like little females, until they color up */
   private get lookNow() {
-    return this.grow < GROWN_LOOK ? youngLook(this.def.id, this.variant) : this.variant;
+    return lookAtAge(this.def.id, this.variant, this.grow);
   }
 
   /** a baby grows a little toward full size (in the species' `breeds.grows` seconds, default three minutes) */
@@ -192,29 +202,62 @@ export abstract class Pet {
   }
 
   /**
-   * Swap the model for another look of the same pet (a young male growing his tail). The root stays (`pos` is its
-   * position, and the tank holds it): only the parts inside it change.
+   * Change to another look of the same pet (a young male getting his tail and colors). The root stays (`pos` is its
+   * position, and the tank holds it): the new parts go in beside the old ones, which fade out over a second or two.
    */
   private restyle(variant: string) {
+    this.endFade();
     const old = this.model;
     const m = buildFish(this.def.id, variant, this.seed);
-    const oldParts = new Group();
-    for (const k of [...old.root.children]) oldParts.add(k);
-    releaseFish({ ...old, root: oldParts });
+    const parts = [...old.root.children];
+    // the old look draws after the new one and doesn't hide it
+    for (const k of parts) k.traverse((o) => (o.renderOrder = 1));
+    old.material.depthWrite = false;
     for (const k of [...m.root.children]) old.root.add(k);
     this.model = { ...m, root: old.root };
     this.base = { ...this.base, length: m.length, total: m.total, noseZ: m.noseZ, radius: m.radius, up: m.up, down: m.down };
+    this.fading = { old, parts, t: 0 };
+  }
+
+  /** the old look follows the new one's swimming and tint while it fades out */
+  private fade(dt: number) {
+    const f = this.fading;
+    if (!f) return;
+    f.t += dt / FADE_SECS;
+    if (f.t >= 1 || this.dead) return this.endFade();
+    const from = this.model.uniforms, to = f.old.uniforms;
+    for (const k of FADE_UNIFORMS) if (from[k] && to[k]) to[k]!.value = from[k]!.value;
+    f.old.body.rotation.copy(this.model.body.rotation);
+    f.old.material.color.copy(this.model.material.color);
+    f.old.material.emissive.copy(this.model.material.emissive);
+    f.old.material.opacity = this.model.material.opacity * (1 - f.t);
+  }
+
+  /** 0..1 how far the new look has faded in (1 when no change is under way) */
+  protected get fadeIn() {
+    return this.fading ? this.fading.t : 1;
+  }
+
+  /** drop the old look for good */
+  private endFade() {
+    const f = this.fading;
+    if (!f) return;
+    this.fading = null;
+    const g = new Group();
+    for (const k of f.parts) g.add(k);
+    releaseFish({ ...f.old, root: g });
   }
 
   /** 0..1 how much of a fry it still is: see-through and colorless at first, the colors coming in as it grows */
   get fry() {
-    return this.swims ? MathUtils.clamp((0.75 - this.grow) / 0.45, 0, 1) : 0;
+    return fryShade(this.def.id, this.grow);
   }
 
   // ------------------------------------------------------------ events (kinds that care override these)
   /** per-frame upkeep that runs for every pet (growing up, leg animation) */
   tick(dt: number) {
     this.growUp(dt);
+    this.fade(dt);
   }
   /** player control for crawlers (see Critter); swimmers use CameraRig.drive */
   povCrawl(_moveY: number, _yaw: number, _pitch: number, _boost: number, _w: PetWorld) {}
@@ -239,6 +282,7 @@ export abstract class Pet {
       seed: this.seed,
       ...(this.grow < 1 ? { grow: +this.grow.toFixed(2) } : {}),
       ...(this.bred ? { bred: true } : {}),
+      ...(this.broodRest > 0 && !this.dead ? { rest: Math.round(this.broodRest) } : {}),
       ...(this.brood && !this.dead ? { brood: { t: +this.brood.t.toFixed(3), sire: this.brood.sire } } : {}),
       name: this.name,
       hunger: this.hunger,
@@ -492,10 +536,11 @@ export abstract class Pet {
     const g = this.stress;
     this.model.material.emissive.setRGB(0.05 * s + 0.09 * g + 0.06 * y, 0.055 * s + 0.09 * g + 0.065 * y, 0.065 * s + 0.095 * g + 0.07 * y);
     // ...and they are see-through, like real fry (only the eyes and gut show)
-    if (this.swims) this.model.material.opacity = 1 - 0.35 * y;
+    if (this.swims) this.model.material.opacity = (1 - 0.35 * y) * this.fadeIn;
   }
 
   dispose() {
+    this.endFade();
     this.model.root.removeFromParent();
     releaseFish(this.model);
   }

@@ -1,6 +1,6 @@
 // Shop/fish-list thumbnails rendered from the real procedural models (no image files).
 import { Box3, BoxGeometry, CircleGeometry, Color, CylinderGeometry, DirectionalLight, DoubleSide, Group, HemisphereLight, IcosahedronGeometry, MathUtils, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PerspectiveCamera, Scene, Sphere, SphereGeometry, Vector2, WebGLRenderer } from "three";
-import { catalogById, type SpeciesId } from "#config";
+import { catalogById, fryShade, lookAtAge, type SpeciesId } from "#config";
 import { buildFish, releaseFish } from "#models/fish";
 import { meshFor } from "#systems/items";
 import { bubbler } from "#models/gear/bubbler";
@@ -74,11 +74,16 @@ function snap(renderer: WebGLRenderer, obj: Object3D, side: boolean, scale = 1, 
   return canvas2d.toDataURL("image/png");
 }
 
-export function fishThumb(renderer: WebGLRenderer, species: SpeciesId, variant?: string, big = false, seed?: number) {
-  const key = "fish:" + species + ":" + (variant ?? "") + ":" + (seed ?? "") + (big ? ":big" : "");
+/** `grow` below 1: a baby, shown as it looks at that age (a young guppy's plain look, a fry's missing colors) */
+export function fishThumb(renderer: WebGLRenderer, species: SpeciesId, variant?: string, big = false, seed?: number, grow = 1) {
+  const look = variant === undefined ? undefined : lookAtAge(species, variant, grow);
+  // fry color up gradually: a few steps are enough for a picture (and keep the cache small)
+  const fry = Math.round(fryShade(species, grow) * 4) / 4;
+  const key = "fish:" + species + ":" + (look ?? "") + ":" + (seed ?? "") + (big ? ":big" : "") + (fry ? ":fry" + fry : "");
   let url = cache.get(key);
   if (!url) {
-    const m = buildFish(species, variant, seed);
+    const m = buildFish(species, look, seed);
+    if (m.uniforms.uFry) m.uniforms.uFry.value = fry;
     m.root.rotation.y = Math.PI / 2;
     m.uniforms.uPhase.value = 1.2;
     m.uniforms.uAmp.value = 0.04;

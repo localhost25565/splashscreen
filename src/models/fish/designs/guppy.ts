@@ -18,6 +18,8 @@ export function guppyDesign(variant?: string, seed = 0): FishDesign {
   const hit = cache.get(key);
   if (hit) return hit;
   const female = look.sex === "f";
+  // a young guppy (fry and juveniles, either sex): plain like a female, slim, with big eyes and a short tail
+  const young = !!look.young;
   const paint = female ? femaleGuppyPaint(look, seed) : guppyPaint(look, seed);
   const fins = female ? femaleFins : GUPPY_FINS[look.tail];
   const detailed = look.pattern === "cobra" || look.pattern === "mosaic" || look.pattern === "grass";
@@ -26,7 +28,15 @@ export function guppyDesign(variant?: string, seed = 0): FishDesign {
     key: "guppy:" + key,
     palette: { body: [0xc8d6dc, 0x9fc6e0], fin: [paint.main, paint.main] },
     // females are longer and much deeper-bellied than the slim males
-    profile: female
+    profile: young
+      ? {
+          len: 0.98,
+          t: [0, 0.16, 0.42, 0.64, 0.84, 0.95, 1],
+          h: [0.05, 0.068, 0.12, 0.148, 0.135, 0.09, 0.03],
+          w: [0.025, 0.04, 0.072, 0.088, 0.085, 0.055, 0.022],
+          y: [0.01, 0, -0.012, -0.016, -0.004, 0.01, 0.02],
+        }
+      : female
       ? {
           len: 1.08,
           t: [0, 0.16, 0.42, 0.62, 0.84, 0.95, 1],
@@ -43,7 +53,7 @@ export function guppyDesign(variant?: string, seed = 0): FishDesign {
         },
     // patterned bodies need a finer mesh to stay crisp
     bodyRes: detailed ? [64, 28] : [30, 20],
-    eye: { r: female ? 0.045 : 0.04 },
+    eye: { r: young ? 0.056 : female ? 0.045 : 0.04 },
     pectoral: { scale: 0.7, c0: paint.pec[0], c1: paint.pec[1] },
     bodyColor: (spot, o) => paint.body(spot, o),
     fins: (k) => fins(k, paint.fin, detailed ? 150 : 80),

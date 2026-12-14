@@ -322,12 +322,15 @@ A guppy is described by a tail shape, a color pattern and a color. Variant ids l
   low down near plants. It pauses while she is ill or starving. Saved as `brood` (`t` 0..1 and the father's look).
 - **Birth:** 2 to 4 fry. If other grown fish are in the tank, each fry survives with a chance of 40% plus 15% per plant
   (floating duckweed counts by its cover), up to 95%; the toast says how many were eaten. After a brood she rests
-  2½ minutes. Guppies are capped at 14 in a tank, and the tank's pet limit still applies.
+  2½ minutes (saved as `rest`). Guppies are capped at 14 in a tank, and the tank's pet limit still applies.
 - **Looks:** each of a fry's tail, pattern and color comes from one parent at random (6% chance each of a new one), and
   its sex is 50/50, so breeding turns up looks the store hasn't brought.
 - **Fry:** born at 22% size, clear and colorless, hiding in plants (or under duckweed). Colors come in as they grow;
-  they are grown in 7 minutes. Every young guppy looks like a small female until 70% grown, when the males get their
-  long tails. Fry count less toward bioload, and crabs and crayfish that eat fry can catch them. Bred guppies are
+  they are grown in 7 minutes. Every young guppy has a plain, slim, big-eyed young look (a `-y` id, built for the model
+  only, never saved) until 70% grown; then it fades over 2½ seconds into its grown look (a male's long tail and colors,
+  or a female's deeper body). Thumbnails show a baby as it looks at its age.
+- **Time away:** babies keep growing and pregnancies carry on (not while she's ill); a brood that came due is born as
+  soon as the tank runs again. Fry count less toward bioload, and crabs and crayfish that eat fry can catch them. Bred guppies are
   marked `bred`, so rehoming them pays the small bred share.
 
 ### African dwarf frog looks

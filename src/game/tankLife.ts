@@ -42,8 +42,6 @@ export class TankLife {
   private readonly hinted = new Set<SpeciesId>();
   /** other one-time explanations already given ("guppy:mated") */
   private readonly hintedLines = new Set<string>();
-  /** livebearer mothers resting after a brood: pet id → seconds left before she can carry another */
-  private readonly resting = new Map<number, number>();
   private readonly schoolSum = new Map<SpeciesId, { x: number; y: number; z: number; n: number }>();
   private breedTimer = BREED_EVERY;
   private huntTimer = HUNT_EVERY;
@@ -503,7 +501,7 @@ export class TankLife {
     const b = SPECIES[id].breeds!;
     const ready = (f: Pet) => f.grow >= 1 && !f.sick && f.health >= 60;
     const males = mine.filter((f) => f.sex === "m" && ready(f));
-    const females = mine.filter((f) => f.sex === "f" && ready(f) && !f.brood && !this.resting.has(f.id));
+    const females = mine.filter((f) => f.sex === "f" && ready(f) && !f.brood && f.broodRest <= 0);
     const carrying = mine.filter((f) => f.brood).length;
     // fry already on the way count toward the species' cap
     if (!males.length || !females.length || mine.length + carrying * (b.brood?.[0] ?? 1) >= b.max) return;
@@ -522,11 +520,8 @@ export class TankLife {
 
   /** pregnancies move along (paused while she is ill or starving); a brood that is due is born */
   private carryBroods(dt: number) {
-    for (const [id, left] of this.resting) {
-      if (left <= dt) this.resting.delete(id);
-      else this.resting.set(id, left - dt);
-    }
     for (const f of this.tank.fish) {
+      if (f.broodRest > 0) f.broodRest = Math.max(0, f.broodRest - dt);
       const br = f.brood;
       if (!br || f.dead) continue;
       if (f.sick || f.hunger < 10) continue;
@@ -541,7 +536,7 @@ export class TankLife {
     const b = mom.def.breeds!;
     const sire = mom.brood!.sire;
     mom.brood = null;
-    this.resting.set(mom.id, MOTHER_REST);
+    mom.broodRest = MOTHER_REST;
     const [lo, hi] = b.brood ?? [2, 4];
     const n = lo + Math.floor(Math.random() * (hi - lo + 1));
     // cover: rooted plants and floating ones (fry hide right under the surface too)

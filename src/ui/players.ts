@@ -388,10 +388,10 @@ export class PlayersUi {
     });
   }
 
-  private petImg(p: { species: string; variant?: string; seed?: number }) {
+  private petImg(p: { species: string; variant?: string; seed?: number; grow?: number }) {
     const img = el("img") as HTMLImageElement;
     img.alt = "";
-    if (known(p.species)) img.src = fishThumb(this.host.renderer, p.species, p.variant, false, p.seed);
+    if (known(p.species)) img.src = fishThumb(this.host.renderer, p.species, p.variant, false, p.seed, p.grow);
     return img;
   }
 

@@ -3,6 +3,7 @@
 // Adding a pet: write its data file (fish/, shrimp/, snails/, crabs/ or marine/), add its id to SpeciesId in types.ts and list it
 // below. TypeScript then points at what else is missing (a model in src/models, and, if it behaves differently
 // from its kind, a class in src/entities/pets/species). See "Adding a new pet" in wiki.md.
+import { MathUtils } from "three";
 import type { LookCodec, Sex, SpeciesDef, SpeciesId } from "./types";
 import type { TankSize } from "#config/tank";
 import type { WaterKind } from "#config/water";
@@ -113,6 +114,12 @@ export const youngLook = (species: SpeciesId, variant: string): string => LOOKS[
 
 /** how grown (Pet.grow) a pet must be to show its grown look */
 export const GROWN_LOOK = 0.7;
+
+/** The look a pet shows at `grow` (1 = grown up). */
+export const lookAtAge = (species: SpeciesId, variant: string, grow = 1): string => (grow < GROWN_LOOK ? youngLook(species, variant) : variant);
+
+/** 0..1 how much of a fry a fish still is at `grow`: see-through and colorless at first, the colors coming in as it grows */
+export const fryShade = (species: SpeciesId, grow = 1): number => (SPECIES[species].kind === "fish" ? MathUtils.clamp((0.75 - grow) / 0.45, 0, 1) : 0);
 
 /** A pet's sex, for species that pair up to breed (null for the rest) */
 export const sexOf = (species: SpeciesId, variant: string): Sex | null => LOOKS[species].sex?.(variant) ?? null;

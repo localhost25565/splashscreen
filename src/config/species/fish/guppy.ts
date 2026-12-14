@@ -54,12 +54,14 @@ export interface GuppyLook {
   color: GuppyColor;
   /** missing = male (every guppy saved before breeding is one) */
   sex?: Sex;
+  /** the look of a young guppy of this line (models only, never saved): plain like a female, big-eyed, short-finned */
+  young?: boolean;
 }
 export const GUPPY_SEXES: { id: Sex; name: string }[] = [
   { id: "m", name: "Male" },
   { id: "f", name: "Female" },
 ];
-export const guppyVariant = (l: GuppyLook) => `${l.tail}-${l.pattern}-${l.color}${l.sex === "f" ? "-f" : ""}`;
+export const guppyVariant = (l: GuppyLook) => `${l.tail}-${l.pattern}-${l.color}${l.young ? "-y" : l.sex === "f" ? "-f" : ""}`;
 
 /** Parse a guppy variant id (unknown or old ids, like the pre-designer "sunset", fall back to a Red Delta). */
 export function parseGuppy(variant: string | undefined): GuppyLook {
@@ -68,7 +70,8 @@ export function parseGuppy(variant: string | undefined): GuppyLook {
     tail: GUPPY_TAILS.some((v) => v.id === t) ? (t as GuppyTail) : "delta",
     pattern: GUPPY_PATTERNS.some((v) => v.id === p) ? (p as GuppyPattern) : "solid",
     color: GUPPY_COLORS.some((v) => v.id === c) ? (c as GuppyColor) : "red",
-    sex: x === "f" ? "f" : "m",
+    sex: x === "f" || x === "y" ? "f" : "m",
+    ...(x === "y" ? { young: true } : {}),
   };
 }
 
@@ -125,7 +128,7 @@ const guppyLook: LookCodec = {
     return g.sex === "f" ? Math.round(p * 0.3) - 250 : p;
   },
   sex: (v) => parseGuppy(v).sex ?? "m",
-  young: (v) => guppyVariant({ ...parseGuppy(v), sex: "f" }),
+  young: (v) => guppyVariant({ ...parseGuppy(v), young: true }),
   cross: crossGuppy,
 };
 

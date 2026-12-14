@@ -1,5 +1,5 @@
 // Time away: when a tank is loaded after a break, what happened to it while nobody was looking.
-import { EVAP_MAX, EVAP_RATE } from "#config";
+import { EVAP_MAX, EVAP_RATE, SPECIES } from "#config";
 import type { GameState } from "#save";
 import type { Environment } from "#systems/environment";
 import type { IconName } from "#ui/icons";
@@ -23,6 +23,18 @@ export function catchUpOffline(state: GameState, env: Environment): { msg: strin
   e.temp += (22 - e.temp) * Math.min(1, away / 1800);
   // salt water kept evaporating (the Auto Top-Off kept up with it)
   if ((e.salt ?? 0) > 0 && !env.atoActive()) e.evap = Math.min(EVAP_MAX, (e.evap ?? 0) + EVAP_RATE * (env.lidActive() ? 0.5 : 1) * away);
+
+  // babies kept growing, and pregnancies carried on (a brood that came due is born as soon as the tank runs)
+  for (const f of state.fish) {
+    if (f.dead) continue;
+    const b = SPECIES[f.species].breeds;
+    if (f.grow !== undefined && f.grow < 1) {
+      f.grow = Math.min(1, f.grow + away / (b?.grows ?? 180));
+      if (f.grow >= 1) delete f.grow;
+    }
+    if (f.rest) f.rest = Math.max(0, f.rest - away) || undefined;
+    if (f.brood && !f.sick) f.brood.t = Math.min(1, f.brood.t + away / (b?.gestation ?? 240));
+  }
 
   // Fish can sicken while you're away, within sensible limits:
   //  - the first 20 minutes are a free pass
