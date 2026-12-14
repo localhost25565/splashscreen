@@ -22,6 +22,7 @@ Pet                     stats, saving, model, swimming physics, death        (en
 │   ├─ MuskTurtle       bottom plodder, long rests, rare surface rest
 │   └─ saltwater        Clownfish · RoyalGramma · Blenny · BlueTang and Butterflyfish (grazer.ts) ·
 │                       PorcupinePuffer · Seahorse · CleanerWrasse · Flounder
+│                       (Yellow Tang uses BlueTang, Moorish Idol and Japanese Angelfish Butterflyfish, Mandarinfish Blenny)
 │   (Kuhli Loach, Tiger Barb, Bala Shark, Angelfish, Silver, Black and Asian Arowana, Red Piranha, Flowerhorn, Damselfish and Lionfish use plain Fish)
 └─ Critter              crawling on gravel and glass, hop-swims
     ├─ Shrimp           kind "shrimp": dissolves when it dies (crabs and crayfish too)

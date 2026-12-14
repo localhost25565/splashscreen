@@ -77,7 +77,7 @@ const RULES: MixRule[] = [
   // saltwater: four-stripe damsels chase smaller, gentler reef fish off their patch
   {
     by: ["damsel"],
-    hits: (d) => (["clown", "gramma", "blenny", "seahorse", "wrasse"].includes(d.id) ? 0.25 : isFish(d) && d.id !== "damsel" && d.size <= 0.9 ? 0.15 : 0),
+    hits: (d) => (["clown", "gramma", "blenny", "seahorse", "wrasse", "mandarin"].includes(d.id) ? 0.25 : isFish(d) && d.id !== "damsel" && d.size <= 0.9 ? 0.15 : 0),
     note: () => "Nervous: a four-stripe damsel chases it off its patch",
   },
   // a lionfish corners and swallows small fish and shrimp; a porcupine puffer crunches shrimp, snails and crabs
@@ -99,10 +99,12 @@ const RULES: MixRule[] = [
     note: (d) => (isFish(d) ? "Stressed: a mantis shrimp lurks below" : "Stressed: a mantis shrimp hunts it"),
   },
   { by: ["puffer"], hits: (d) => ((d.kind === "shrimp" && !d.predator) || (d.kind === "snail" && d.id !== "nardoa") ? 0.3 : 0), note: () => "Stressed: a porcupine puffer crunches shellfish" },
-  // seahorses are slow, gentle feeders: fast, boisterous fish outcompete and unsettle them
+  // a yellow tang chases other tangs
+  { by: ["yellowTang"], hits: (d) => (d.id === "tang" ? 0.2 : 0), note: () => "Nervous: a yellow tang chases other tangs" },
+  // seahorses and mandarins are slow, gentle feeders: fast, boisterous fish outcompete and unsettle them
   {
-    by: ["tang", "damsel", "puffer", "lionfish", "butterfly", "barb", "bala", "piranha", "flowerhorn", "arowana", "blackArowana", "asianArowana"],
-    hits: (d) => (d.id === "seahorse" ? 0.2 : 0),
+    by: ["tang", "yellowTang", "damsel", "puffer", "lionfish", "butterfly", "barb", "bala", "piranha", "flowerhorn", "arowana", "blackArowana", "asianArowana"],
+    hits: (d) => (d.id === "seahorse" || d.id === "mandarin" ? 0.2 : 0),
     note: () => "Nervous: fast, pushy tank mates take its food",
   },
   { by: ["pompom"], hits: (d) => (smallShrimp(d) ? 0.2 : 0), note: () => "Stressed: a pom pom crab hunts small shrimp" },

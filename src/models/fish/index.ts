@@ -35,6 +35,10 @@ import { butterflyfish } from "./designs/butterflyfish";
 import { porcupinePuffer } from "./designs/porcupinePuffer";
 import { lionfish } from "./designs/lionfish";
 import { cleanerWrasse } from "./designs/cleanerWrasse";
+import { yellowTang } from "./designs/yellowTang";
+import { moorishIdol } from "./designs/moorishIdol";
+import { japaneseAngel } from "./designs/japaneseAngel";
+import { mandarinDesign } from "./designs/mandarin";
 import { swimMaterial, type FishUniforms } from "./swimMaterial";
 
 export type { FishUniforms } from "./swimMaterial";
@@ -58,6 +62,9 @@ export const FISH_DESIGNS: Partial<Record<SpeciesId, FishDesign>> = {
   puffer: porcupinePuffer,
   lionfish,
   wrasse: cleanerWrasse,
+  yellowTang,
+  idol: moorishIdol,
+  japaneseAngel,
 };
 
 /** species with a hand-built rig instead of a FishDesign (own parts and animation; see dwarfFrog.ts) */
@@ -311,6 +318,7 @@ export function designFor(species: SpeciesId, variant?: string, seed?: number): 
   if (species === "angel") return angelDesign(variant);
   if (species === "arowana" || species === "asianArowana" || species === "blackArowana") return arowanaDesign(species, variant);
   if (species === "clown") return clownDesign(variant);
+  if (species === "mandarin") return mandarinDesign(seed);
   return FISH_DESIGNS[species]!;
 }
 

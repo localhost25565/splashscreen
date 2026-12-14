@@ -16,11 +16,16 @@ invertebrates beside Invertebrates, and the rarer ones (those with a `rare` deli
 | Royal Gramma | *Gramma loreto* | $14 | 24–28 °C | 0.45 |
 | Four-Stripe Damselfish | *Dascyllus melanurus* | $7 | 23–28 °C | 0.5 |
 | Bicolor Blenny | *Ecsenius bicolor* | $11 | 24–28 °C | 0.45 |
+| Mandarinfish | *Synchiropus splendidus* | $24 | 24–27 °C | 0.35 |
 | Bluestreak Cleaner Wrasse | *Labroides dimidiatus* | $18 | 24–28 °C | 0.4 |
 | Skunk Cleaner Shrimp | *Lysmata amboinensis* | $15 | 24–28 °C | 0.35 |
+| Scarlet Reef Hermit Crab | *Paguristes cadenati* | $6 | 23–28 °C | 0.2 |
 | Seahorse | *Hippocampus kuda* | $26 (+) | 23–26 °C | 0.5 |
 | Yellow Longnose Butterflyfish | *Forcipiger flavissimus* | $28 | 24–28 °C | 0.9 |
+| Japanese Angelfish | *Centropyge interrupta* | $48 | 21–26 °C | 0.7 |
 | Blue Tang | *Paracanthurus hepatus* | $32 | 24–28 °C | 1.2 |
+| Yellow Tang | *Zebrasoma flavescens* | $28 | 24–28 °C | 1.1 |
+| Moorish Idol | *Zanclus cornutus* | $45 | 24–28 °C | 1.1 |
 | Nardoa Sea Star | *Nardoa novaecaledoniae* | $22 (+) | 24–27 °C | 0.4 |
 | Porcupine Pufferfish | *Diodon holocanthus* | $30 | 24–28 °C | 1.6 |
 | Peacock Mantis Shrimp | *Odontodactylus scyllarus* | $35 | 24–28 °C | 0.6 |
@@ -33,11 +38,16 @@ invertebrates beside Invertebrates, and the rarer ones (those with a `rare` deli
 | Royal Gramma | Small | Keeps to **live rock**, hovering at a ledge, often rolled over upside down under it. Wants rock. |
 | Four-Stripe Damselfish | Small / Medium | Hardy and bold. Nips smaller, gentler reef fish (clowns, grammas, blennies, seahorses, wrasses) and gets scrappy when crowded. |
 | Bicolor Blenny | Small | No swim bladder: hops from perch to perch (rock tops, else the gravel), props itself up and looks about. Wants rock. |
+| Mandarinfish | Medium | Hops from perch to perch on its big pelvic fins (like the blenny), hovering on a blur of clear pectorals, painted in wavy orange lines on blue. A male's first dorsal fin is a tall spiny sail. Fast, pushy tank mates and damsels unsettle it. Wants plenty of live rock (two pieces) to pick copepods from. |
 | Bluestreak Cleaner Wrasse | Small / Medium | Swims up to one fish after another and cleans it. Wants at least 3 fish to clean. |
 | Skunk Cleaner Shrimp | Small | A crawler with long white feelers. Fish that pass its station get cleaned. |
+| Scarlet Reef Hermit Crab | Small | A red hermit with yellow eyestalks that carries a snail shell. Crawls the sand, rock and glass grazing algae and leftovers (a strong tidier). Peaceful. |
 | Seahorse (yellow, black, red) | Small / Medium | A poor swimmer that stays upright and spends most of its day hitched to **coral** (or a plant). Fast, pushy tank mates unsettle it. Cooler water (23–26 °C). |
 | Yellow Longnose Butterflyfish | Medium / Large | Picks at the live rock with its long snout. Wants rock. |
+| Japanese Angelfish | Medium | A rare dwarf angel, orange in front and blue-violet with electric-blue spots behind. Picks at the live rock like the butterflyfish. Cooler water (21–26 °C). Wants rock, and squabbles with a second one. Rare (about 1 in 3 deliveries). |
 | Blue Tang | Medium / Large | Swims laps and grazes **Caulerpa**. Wants a plant to graze, rock to dive into and open water. |
+| Yellow Tang | Medium / Large | Swims laps with its sail-like fins and grazes Caulerpa, like the blue tang. Chases blue tangs and fights another yellow tang. |
+| Moorish Idol | Medium / Large | A tall banded disc with a long snout and a white streamer trailing from its dorsal fin. Picks at the live rock. Fussy: wants two pieces of rock, very clean water and room to swim. Rare (4 in 10 deliveries). |
 | Nardoa Sea Star | Medium | Glides slowly, grazing film off rock and glass. Hates dirty water. Wants rock. Breaks down when it dies (no shell). |
 | Porcupine Pufferfish | Medium / Large | Watches you with big eyes and crunches shrimp and snails now and then. A real fright makes it **puff up into a spiky ball** for a few seconds. Eats pellets. |
 | Peacock Mantis Shrimp | Medium | A green smasher with leopard-spotted shoulders and eyes that swivel on their own. Walks the sand and makes short swims (it never climbs the glass), punching its clubs out now and then (more often when alarmed). A hunter like the panther crab: smashes snails and shrimp and grabs slow or bottom-dwelling fish (45% per check), but leaves the sea star alone. Wants live rock to dig in under, and no other mantis shrimp. Rare (1 in 2 deliveries). **Controllable**. |
@@ -66,6 +76,6 @@ pair needs clean water, and the young are born or hatch at about a fifth to a th
 Tank mates eat unguarded eggs, so a guarding parent matters. The Breeder Box and Baby Brine Shrimp work for reef fry
 too (see [Supplies](supplies.md)).
 
-The rest don't breed in a home tank, as in life, and their Collection page says why: the blue tang, butterflyfish,
-cleaner wrasse, pufferfish, lionfish and peacock flounder spawn into open water, where the eggs drift off as plankton; the cleaner and
-mantis shrimp's larvae drift as plankton for months; and the sea star spawns into open water too.
+The rest don't breed in a home tank, as in life, and their Collection page says why: the blue and yellow tangs, butterflyfish,
+cleaner wrasse, Moorish idol, Japanese angelfish, mandarins, pufferfish, lionfish and peacock flounder spawn into open water, where the eggs drift off as plankton; the cleaner and
+mantis shrimp's and the hermit crab's larvae drift as plankton; and the sea star spawns into open water too.

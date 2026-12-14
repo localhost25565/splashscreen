@@ -72,7 +72,8 @@ controlled in 3D. Full details are in [the wiki](wiki/pets.md).
 Pour reef salt mix into any tank to turn it into a saltwater reef: watch the salinity (hydrometer, refractometer), top
 off what evaporates (or fit an auto top-off), and add a protein skimmer, live rock, Caulerpa, an anemone and corals.
 A Saltwater shelf in the Pet Store sells the Ocellaris Clownfish, Royal Gramma, Four-Stripe Damselfish, Bicolor Blenny,
-Bluestreak Cleaner Wrasse, Skunk Cleaner Shrimp, Seahorse, Yellow Longnose Butterflyfish, Blue Tang, Nardoa Sea Star,
+Mandarinfish, Bluestreak Cleaner Wrasse, Skunk Cleaner Shrimp, Scarlet Reef Hermit Crab, Seahorse, Yellow Longnose
+Butterflyfish, Japanese Angelfish, Blue Tang, Yellow Tang, Moorish Idol, Nardoa Sea Star,
 Porcupine Pufferfish, Red Lionfish, Peacock Flounder and Peacock Mantis Shrimp ([pets](wiki/pets-saltwater.md), [salt water](wiki/saltwater.md)).
 
 ## Multiplayer

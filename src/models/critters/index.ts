@@ -8,6 +8,7 @@ import { buildShrimp } from "./shrimp";
 import { buildSnail } from "./snail";
 import { buildSeaStar } from "./seaStar";
 import { buildMantis } from "./mantis";
+import { buildHermit } from "./hermit";
 import { padBounds } from "#models/geo";
 
 /** geometry pieces a builder returns (all in the animal's frame: +Z forward, origin on the ground) */
@@ -54,6 +55,7 @@ function cached(species: SpeciesId, variant: string): Cached {
     : species === "crayfish" ? buildCrayfish(variant)
     : species === "nardoa" ? buildSeaStar(variant)
     : species === "mantis" ? buildMantis()
+    : species === "scarletHermit" ? buildHermit()
     : SPECIES[species].kind === "shrimp" ? buildShrimp(species, variant)
     : buildSnail(species, variant);
   const box = boxOf(parts.body);

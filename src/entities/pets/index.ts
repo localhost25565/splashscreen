@@ -63,6 +63,10 @@ const SPECIES_CLASSES: Partial<Record<SpeciesId, PetClass>> = {
   wrasse: CleanerWrasse,
   nardoa: SeaStar,
   flounder: Flounder,
+  yellowTang: BlueTang,
+  idol: Butterflyfish,
+  japaneseAngel: Butterflyfish,
+  mandarin: Blenny,
 };
 
 /** Make a pet from its saved data, as the right class, placed in the tank. */

@@ -8,7 +8,7 @@ kind of water has its own page:
 | Page | Who's on it |
 | --- | --- |
 | [Freshwater pets](pets-freshwater.md) | Fish, the axolotl, frog and turtle, shrimp, snails, crabs and crayfish |
-| [Saltwater pets](pets-saltwater.md) | Reef fish, the cleaner shrimp, the sea star and the mantis shrimp |
+| [Saltwater pets](pets-saltwater.md) | Reef fish, the cleaner shrimp, the hermit crab, the sea star and the mantis shrimp |
 
 This page covers what they all share. For the water itself, see [Saltwater](saltwater.md).
 
@@ -54,7 +54,7 @@ a **flowerhorn** bullies every other fish (slow and long-finned ones most) excep
 shrimp and snails a little; **red piranhas** stress everything but the arowanas (small, slow and long-finned fish most;
 a pack under four is nastier); the **panther crab**, **pom pom crab** and **crayfish** worry the prey they hunt. In salt water, **four-stripe
 damsels** chase smaller, gentler reef fish, a **lionfish** or a **peacock flounder** worries small fish and shrimp, a **porcupine puffer** shrimp
-and snails, a **mantis shrimp** the snails, shrimp and slow fish it hunts, and seahorses are unsettled by fast, pushy tank mates. A pet's
+and snails, a **mantis shrimp** the snails, shrimp and slow fish it hunts, a **yellow tang** chases blue tangs, and seahorses and mandarins are unsettled by fast, pushy tank mates. A pet's
 stress from all of these adds up to at most 0.6 need points. Beyond stress, two behaviors are real: tiger barbs, red
 piranhas, flowerhorns and four-stripe damsels **nip** (`nips` on the species: now and then one chases a fish it stresses and bites once;
 barbs −3 health, −9 happiness, damsels −3 and −8, piranhas and flowerhorns −4 and −10), and the betta, goldfish, axolotl, musk
@@ -108,7 +108,7 @@ and a parent rests afterwards. Config: `breeds` (or `noBreed`) on each species, 
 | **Turtle eggs** (`deck`) | Musk turtle: only on a Basking Platform (without one she drops the eggs in the water, where they can't hatch). They hatch after 10 minutes |
 | **Berried females** (`berried`) | Cherry, crystal and ghost shrimp and dwarf crayfish: a pair mates, and she carries her eggs under her tail until they hatch (see [Shrimp & snails](pets-freshwater.md#shrimp--snails)) |
 | **Clones** | Ramshorn, trumpet and pond snails just add babies when the tank is dirty |
-| **Doesn't breed** | Arowanas (mouthbrooders that need ponds), bala shark (farm-bred with hormones), amano, bamboo and vampire shrimp and the freshwater crabs (larvae need brackish water or the sea), and the open-water spawners: tangs, butterflyfish, wrasse, puffer, lionfish, flounder, peppermint shrimp, mantis shrimp and sea stars |
+| **Doesn't breed** | Arowanas (mouthbrooders that need ponds), bala shark (farm-bred with hormones), amano, bamboo and vampire shrimp and the freshwater crabs (larvae need brackish water or the sea), and the open-water spawners: tangs, butterflyfish, wrasse, Moorish idol, Japanese angelfish, mandarin, puffer, lionfish, flounder, peppermint shrimp, scarlet hermit crab, mantis shrimp and sea stars |
 
 - **Sex:** guppies and bettas carry it in the look; every other species that pairs gets it from its seed (`seedSex`),
   shown on the pet card.
