@@ -60,6 +60,8 @@ export interface Stage {
   lidHit: Mesh;
   /** the sideboard picture frame, for holding it */
   photoHit: Mesh;
+  /** the stand under the tank, for tapping it */
+  standHit: Mesh;
   /** the player's own picture in that frame (undefined = the fish drawing); kept across a rebuild */
   setPhoto(url: string | undefined): void;
   /** the Tank Light as a real spotlight: it lights (and is blocked by) what is in the tank, so plants, decor and pets catch the beam and throw shadows. (At night the tank is kept out of the night tint while it shines, so it needs no extra push.) */
@@ -636,6 +638,7 @@ void main() {
     lidStrip: t.lidStrip,
     lidHit: t.lidHit,
     photoHit: t.room.photoHit,
+    standHit: t.room.standHit,
     setPhoto(url) {
       photoUrl = url;
       t.room.setPhoto(url);
@@ -791,6 +794,7 @@ void main() {
     stage.lidStrip = t.lidStrip;
     stage.lidHit = t.lidHit;
     stage.photoHit = t.room.photoHit;
+    stage.standHit = t.room.standHit;
     t.room.setPhoto(photoUrl);
     stage.murk = t.murk;
     stage.haze = t.haze;

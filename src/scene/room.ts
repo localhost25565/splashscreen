@@ -4,7 +4,7 @@
 // Ivory white walls and a light oak floor. Faces the camera can never see in play are dropped. All vertex-colored geometry built in code (the
 // furniture itself is in furniture.ts), merged into a few meshes.
 import type { MeshBasicMaterialParameters } from "three";
-import { AdditiveBlending, Box3, BufferAttribute, BufferGeometry, CircleGeometry, Color, CylinderGeometry, DoubleSide, ExtrudeGeometry, FrontSide, Group, MathUtils, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, Path, PlaneGeometry, Ray, Shape, SphereGeometry, SRGBColorSpace, Texture, TextureLoader, Vector3 } from "three";
+import { AdditiveBlending, Box3, BoxGeometry, BufferAttribute, BufferGeometry, CircleGeometry, Color, CylinderGeometry, DoubleSide, ExtrudeGeometry, FrontSide, Group, MathUtils, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, Path, PlaneGeometry, Ray, Shape, SphereGeometry, SRGBColorSpace, Texture, TextureLoader, Vector3 } from "three";
 import { TANK } from "#config";
 import { paint, merge } from "#models/geo";
 import { decorMat as tankDecorMat } from "./materials";
@@ -25,6 +25,8 @@ export interface Room {
   bounds: { xMin: number; xMax: number; yMin: number; yMax: number; zMin: number; zMax: number };
   /** the picture frame's window, for holding it (never drawn) */
   photoHit: Mesh;
+  /** the stand under the tank, for tapping it open (never drawn) */
+  standHit: Mesh;
   /** show the player's own picture (a data URL) in the frame, or the fish drawing again */
   setPhoto(url: string | undefined): void;
   /** hide each piece of furniture that stands between the camera and the tank (free flight: only one the camera is inside) */
@@ -317,6 +319,10 @@ export function createRoom(): Room {
     sb.push(paint(new SphereGeometry(0.16, 10, 8), col(0xf0cf7a)).translate(hx, -3.2, front + 0.2)); // knob
   }
   group.add(new Mesh(merge(sb), decorMat));
+  // the tap target: the whole stand, from the floor to the top of its slab
+  const standHit = new Mesh(new BoxGeometry(standL + 0.6, -0.375 - floorY, slabFront - slabBack), new MeshBasicMaterial({ visible: false }));
+  standHit.position.set(0, (floorY - 0.375) / 2, (slabFront + slabBack) / 2);
+  group.add(standHit);
 
   // things on the stand: the photo stand and a plant right of the tank (and a trash can on the floor at its right end)
   const topY = -0.375;
@@ -594,6 +600,7 @@ export function createRoom(): Room {
     group, povOnly, overhead, frontZ: southZ,
     bounds: { xMin: wX, xMax: eX, yMin: floorY, yMax: ceilY, zMin: wallZ, zMax: southZ },
     photoHit: photo.hit,
+    standHit,
     setPhoto: photo.setPhoto,
     cutaway,
     propBoxes: props.flatMap((p) => p.boxes),

@@ -593,7 +593,7 @@ input[type="range"]:disabled { opacity: 0.4; }
 /* desktop side sheets cover the top-right corner: tuck the allowance pill away while one is open (the Shop and its
    sheets show the money themselves) */
 @media (min-width: 700px) and (pointer: fine) {
-  #app:has(#shop:not(.hidden), #tankPanel:not(.hidden), #settingsPanel:not(.hidden), #playersPanel:not(.hidden), #journalPanel:not(.hidden)) #money { opacity: 0; pointer-events: none; }
+  #app:has(#shop:not(.hidden), #tankPanel:not(.hidden), #settingsPanel:not(.hidden), #playersPanel:not(.hidden), #storagePanel:not(.hidden), #journalPanel:not(.hidden)) #money { opacity: 0; pointer-events: none; }
 }
 .fishrow { padding: 10px 0; gap: 10px; }
 
@@ -954,6 +954,9 @@ html.reduce-motion .sheet.closing { animation: fadeOut 0.2s linear forwards !imp
 }
 .shop-room { margin-bottom: 4px; }
 /* a line of explanation across a shop section (e.g. why the bowl takes no backdrop) */
+#storageBody .shop-grid { gap: 8px; }
+#storageBody div.shop-section { padding-inline: 2px; }
+#storageBody .shop-sec-grid { overflow: visible; margin-bottom: 0; padding-bottom: 6px; }
 .shop-note { grid-column: 1 / -1; margin: 0 2px; font-size: 13px; line-height: 1.35; color: var(--muted); }
 @media (prefers-reduced-motion: reduce) { .shop-sec-body, .shop-sec-grid, .shop-sec.folded .shop-sec-grid, .shop-section .chev { transition: none; } }
 
@@ -1034,7 +1037,7 @@ html[data-clock="bottom center"]:not(.no-wall-clock) #wallHint { bottom: calc(56
 #btnPlayers .ic { width: 26px; height: 26px; }
 .badge { position: absolute; top: -5px; right: -4px; min-width: 20px; height: 20px; padding: 0 5px; box-sizing: border-box; border-radius: 10px; background: var(--bad); color: #fff; font-size: 12px; font-weight: 900; display: grid; place-items: center; box-shadow: 0 2px 6px rgba(0, 20, 30, 0.3); }
 @media (min-width: 700px) and (pointer: fine) {
-  #app:has(#shop:not(.hidden), #tankPanel:not(.hidden), #settingsPanel:not(.hidden), #playersPanel:not(.hidden), #journalPanel:not(.hidden)) #btnPlayers { opacity: 0; pointer-events: none; }
+  #app:has(#shop:not(.hidden), #tankPanel:not(.hidden), #settingsPanel:not(.hidden), #playersPanel:not(.hidden), #storagePanel:not(.hidden), #journalPanel:not(.hidden)) #btnPlayers { opacity: 0; pointer-events: none; }
 }
 .mp-me { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 18px; background: #e3f7ee; margin: 0 0 10px; }
 .mp-me-main { flex: 1; min-width: 0; }
@@ -1152,7 +1155,7 @@ html[data-clock="bottom center"]:not(.no-wall-clock) #wallHint { bottom: calc(56
 /* a full page on a wide screen keeps its lists to a readable column (the shop's card grid can use a bit more) */
 .sheet :is(.sheet-head, .sheet-body), #tankPanel #gauges { padding-inline: max(16px, calc(50% - 380px)); }
 .sheet .tabs { margin-inline: max(16px, calc(50% - 380px)); }
-#shopGrid { padding-inline: max(16px, calc(50% - 560px)); }
+#shopGrid, #storagePanel #storageBody { padding-inline: max(16px, calc(50% - 560px)); }
 
 /* ---------- Collection (src/ui/journal.ts) ---------- */
 /* opened from the button floating at the bottom of Tank → Pets (.sheet-fab) */

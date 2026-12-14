@@ -35,7 +35,7 @@ bun run server       # multiplayer server (needs DATABASE_URL; see wiki/multipla
 ## Play
 
 - With no tool on, tap a fish to swim as it. **Feed** tap or drag over the water · **Clean** drag to scrub ·
-  **Move** drag decor and gear · **Tank** your pets (Pets), the water (Water) and the gear (Equipment) · **Shop** (tap your allowance) the Pet Store (tanks on shelves) and Supplies.
+  **Move** drag decor and gear · **Storage** (tap the stand under the tank) put decor away, shared by all tanks · **Tank** your pets (Pets), the water (Water) and the gear (Equipment) · **Shop** (tap your allowance) the Pet Store (tanks on shelves) and Supplies.
 - Tanks come in real sizes, grown in order from Supplies → Gear: the round **5 gal Bowl** you start with, then a 15, 40
   and 125 gal tank. Each pet, plant and decor piece has a smallest tank it's sold for and a size it's happy in (smaller
   and it's cramped). Own up to four tanks (Extra Tank), switch between them in **My Aquariums** (tap the tank's name at the top of the Tank panel), and remove an empty one

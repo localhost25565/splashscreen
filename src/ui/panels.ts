@@ -63,6 +63,12 @@ export interface PanelHost {
   state: GameState;
   renderer: WebGLRenderer;
   buyItem(id: string): string | null;
+  /** why this stored decor can't go into the tank on screen right now, or null */
+  placeBlock(id: string): string | null;
+  /** take one out of storage into the tank; an error message, or null */
+  placeStored(id: string): string | null;
+  /** put a piece of the tank's decor away in storage */
+  storeDecor(uid: number): void;
   fishList(): { id: number; name: string; species: SpeciesId; variant: string; seed: number; hunger: number; happiness: number; sick: boolean; treated: boolean; treatLeft: number; health: number; note: string | null; grow?: number }[];
   /** open the Pet Store's Supplies on Food & Care (if the store is open) */
   buyMedicine(): void;
@@ -188,7 +194,7 @@ function readList(key: string): string[] {
   }
 }
 /** every sheet (a full page on phones, a side panel that pulls out into one on desktop); only one is open at a time */
-const SHEETS = ["shop", "tankPanel", "settingsPanel", "playersPanel", "journalPanel"] as const;
+const SHEETS = ["shop", "tankPanel", "settingsPanel", "playersPanel", "journalPanel", "storagePanel"] as const;
 /** which sheets were left as full pages (desktop), saved on the device so each opens at the size you left it */
 const PAGES_KEY = "splashscreen.pages.v1";
 const fullPages = new Set<string>(readList(PAGES_KEY));
@@ -438,6 +444,83 @@ export class Panels {
   /** show a sheet whose contents another module draws (the Players sheet, ui/players.ts) */
   openSheet(id: (typeof SHEETS)[number]) {
     this.reveal(id);
+  }
+
+  /** the storage in the tank stand: decor put away, shared by all tanks, and the decor this tank has out */
+  openStorage() {
+    this.reveal("storagePanel");
+    this.renderStorage();
+  }
+
+  renderStorage() {
+    const s = this.host.state;
+    const grid = document.createElement("div");
+    grid.className = "grid shop-grid";
+    const used = s.items.length, max = maxItems();
+    const room = document.createElement("div");
+    room.className = "shop-room" + (used >= max ? " full" : "");
+    room.innerHTML = `<span>${iconText("aquarium", "Room in this tank")}</span><b></b><div class="bar"><i></i></div>`;
+    room.querySelector("b")!.textContent = `${used} / ${max}`;
+    room.querySelector<HTMLElement>(".bar i")!.style.width = `${Math.min(100, (used / max) * 100)}%`;
+    grid.appendChild(room);
+
+    // a heading over its cards, or over a line saying why there are none
+    const section = (ic: IconName, title: string, cards: HTMLElement[], empty: string) => {
+      const sec = document.createElement("section");
+      const h = document.createElement("div");
+      h.className = "shop-section";
+      h.innerHTML = `${iconText(ic, title)}<small></small>`;
+      h.querySelector("small")!.textContent = String(cards.length);
+      const inner = document.createElement("div");
+      inner.className = "shop-sec-grid";
+      if (cards.length) inner.append(...cards);
+      else {
+        const note = document.createElement("p");
+        note.className = "shop-note";
+        note.textContent = empty;
+        inner.appendChild(note);
+      }
+      sec.append(h, inner);
+      grid.appendChild(sec);
+    };
+    const card = (c: CatalogItem, count: number, label: string, block: string | null, act: () => void) => {
+      const el = document.createElement("div");
+      el.className = "card shop-card";
+      el.innerHTML = `<div class="stage"><img class="thumb" alt=""><span class="have"></span></div><div class="info"><h3></h3></div><button class="buy use"></button>`;
+      el.querySelector("img")!.src = itemThumb(this.host.renderer, c.id);
+      el.querySelector(".have")!.textContent = `× ${count}`;
+      el.querySelector("h3")!.textContent = c.name;
+      const b = el.querySelector("button")!;
+      b.textContent = block ?? label;
+      if (block) {
+        b.disabled = true;
+        b.classList.add("blocked");
+      }
+      b.addEventListener("click", () => {
+        sound.click();
+        act();
+        this.renderStorage();
+      });
+      return el;
+    };
+    const decor = CATALOG.filter((c) => c.kind === "decor");
+    const stored = decor.flatMap((c) => {
+      const n = s.storage?.[c.id] ?? 0;
+      return n ? [card(c, n, "Put in tank", this.host.placeBlock(c.id), () => {
+        const err = this.host.placeStored(c.id);
+        if (err) this.host.toast(err);
+      })] : [];
+    });
+    const out = decor.flatMap((c) => {
+      const mine = s.items.filter((it) => it.id === c.id);
+      return mine.length ? [card(c, mine.length, "Store", null, () => this.host.storeDecor(mine[mine.length - 1].uid))] : [];
+    });
+    section("storage", "In storage", stored, "Nothing put away yet. Decor you store here can go into any of your tanks.");
+    section("decor", "In this tank", out, "This tank has no decor out.");
+    const body = $("storageBody");
+    const y = body.scrollTop;
+    body.replaceChildren(grid);
+    body.scrollTop = y;
   }
 
   /** the Supplies sheet (plants, decor, gear, food); fish are bought in the pet store */

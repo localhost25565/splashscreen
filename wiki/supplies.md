@@ -73,6 +73,17 @@ The saltwater items (salt mix, Caulerpa, live rock, the reef pieces and the salt
 
 Gear is one per kind **in each tank** (owned gear shows *Owned* with a tick); the size upgrades are per tank too. Plants and decor can be bought repeatedly until the tank is full.
 
+### Storage
+
+With no tool on, tap **the stand under the tank** to open **Storage**, one cupboard shared by all your tanks. It holds
+decor only for now (not plants or gear), with no limit on how much.
+
+- **Put away:** press **Store** under *In this tank*, or pick a piece with the Move tool and press **Remove**.
+- **Take out:** press **Put in tank** under *In storage*. The piece goes into the tank you're looking at, on the same
+  rules as buying it: the tank needs a free spot, must be big enough, and reef pieces need salt water.
+
+Storing is free and keeps the piece. On a plant, **Remove** still takes it out for good.
+
 ### More tanks
 
 You can own up to **four tanks**. Buy them with the **Extra Tank** item in Supplies → Gear ($10 each). Each new tank
@@ -83,7 +94,7 @@ starts as a **Bowl, empty and with no gear**, and grows with the same size upgra
 - water (cleanliness, oxygen, temperature, poop, algae, shells, food in the water)
 - background, substrate and frame (looks you have bought can be used in any tank)
 
-Money, food, medicine, conditioner, stats, the Pet Store's stock and the day/night clock are shared by all tanks.
+Money, food, medicine, conditioner, [stored decor](#storage), stats, the Pet Store's stock and the day/night clock are shared by all tanks.
 
 **My Aquariums** is a page of the Tank panel: tap the tank's name (the pill with a ▾) in the Tank panel's header. It
 lists a card for every tank: its size, pets and plants & decor against

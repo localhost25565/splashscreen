@@ -119,6 +119,8 @@ const ICONS: Record<string, [Tone, string]> = {
   sprout: ["green", `<path d="M12 20.5v-7"/><path d="M12 13.5c-.4-3.2-2.5-5.4-6.4-5.4.1 3.6 2.6 5.5 6.4 5.4z" ${T}/>
     <path d="M12 14.6c.3-3.4 2.7-6 6.6-6-.2 3.8-2.8 6-6.6 6z" ${T2}/><path d="M5 20.5h14"/>`],
   decor: ["purple", `<path d="M4 21V7h2.4v2.2h2.2V7H11v2.2h2V7h2.4v2.2h2.2V7H20v14z" ${T}/><path d="M9.8 21v-3.6a2.2 2.2 0 0 1 4.4 0V21"/>`],
+  // an open box of put-away things (the storage in the tank stand)
+  storage: ["amber", `<path d="M4.5 10v8.5A1.5 1.5 0 0 0 6 20h12a1.5 1.5 0 0 0 1.5-1.5V10" ${T}/><rect x="3" y="5" width="18" height="5" rx="1.4" ${T2}/><path d="M10 14h4" stroke-width="2.2"/>`],
   wrench: ["slate", `<g transform="rotate(45 12 12)"><path d="M7.5 6a4.5 4.5 0 0 0 3 4.24V20.5a1.5 1.5 0 0 0 3 0V10.24A4.5 4.5 0 0 0 16.5 6c0-1.2-.5-2.4-1.3-3.2V6.5H8.8V2.8C8 3.6 7.5 4.8 7.5 6z" ${T}/></g>`],
   pill: ["pink", `<g transform="rotate(-45 12 12)"><path d="M12 7.5H8.5a4.5 4.5 0 0 0 0 9H12z" ${T2}/><path d="M12 7.5h3.5a4.5 4.5 0 0 1 0 9H12z" ${T}/></g>`],
   flame: ["orange", `<path d="M12 21.5c-3.9 0-6.5-2.6-6.5-6.2 0-3.4 2.3-5.4 3.6-8 .9 1.4 1.5 2.8 1.6 4.2C12.6 9.8 13.5 6 12.6 2.5c3.7 2 6.9 6.5 6.9 11.6 0 4.3-3.1 7.4-7.5 7.4z" ${T}/>
@@ -151,7 +153,7 @@ export type IconName =
   | "look" | "eyeOff" | "feed" | "clean" | "move" | "wave" | "tank" | "aquarium" | "tankStyle" | "swap" | "vibrate" | "joystick" | "calm" | "music" | "cloudSync" | "database" | "alert" | "shop" | "soundOn" | "soundOff" | "flake" | "pellet"
   | "heart" | "heartBroken" | "sparkle" | "bubbles" | "temp" | "fish" | "boost" | "close" | "trash" | "check" | "plant"
   | "sprout" | "decor" | "wrench" | "pill" | "flame" | "bulb" | "sun" | "moon" | "clock" | "snowflake" | "swirl" | "pencil" | "info" | "happy"
-  | "worried" | "sick" | "warning" | "star" | "money" | "flower" | "pause" | "play" | "gear" | "rotateCw" | "rotateCcw" | "up" | "players" | "gift" | "salt" | "book";
+  | "worried" | "sick" | "warning" | "star" | "money" | "flower" | "pause" | "play" | "gear" | "rotateCw" | "rotateCcw" | "up" | "players" | "gift" | "salt" | "book" | "storage";
 
 /** inline SVG markup for an icon (colored with its default tone unless the context overrides it) */
 export function icon(name: IconName, cls = "") {
