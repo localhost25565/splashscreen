@@ -8,7 +8,8 @@
 // device had played. The player's game notices the newer revision at its next check-in (about once a minute, or when
 // the tab comes back) and reloads onto it. If that device has played since its last sync, the player is asked which
 // game to keep instead ("Admin gift" vs this device); picking their own device drops the gift.
-// Players without a cloud save (offline only, or cloud sync off) can't be reached.
+// Players without a cloud save (offline only, or cloud sync off) can't be reached. Gifts go to online players only
+// (their game checked in within the last few minutes), so it picks the gift up right away.
 //
 // Run:  DATABASE_URL=postgres://… bun admin/server.ts      (from the repository root; port ADMIN_PORT, default 8790)
 // Sign in with ADMIN_USER / ADMIN_PASS (defaults below).
@@ -20,6 +21,9 @@ const USER = process.env.ADMIN_USER ?? "money";
 const PASS = process.env.ADMIN_PASS ?? "monetmonet";
 const PORT = Number(process.env.ADMIN_PORT ?? process.env.PORT ?? 8790);
 const SESSION_HOURS = 12;
+/** a player is online when their game checked in this recently (the game checks in every minute while it is open;
+ *  the same 3 minutes as ONLINE_MS in server/index.ts) */
+const ONLINE_MIN = 3;
 
 const url = process.env.DATABASE_URL;
 if (!url) {
@@ -270,8 +274,8 @@ async function api(req: Request, path: string, ip: string): Promise<Response> {
     const rows = await sql`
       select p.id, p.name, p.pet_count, p.tank_count, p.last_seen, s.rev, s.updated_at as saved_at, s.device_label
       from players p left join saves s on s.player_id = p.id
-      where p.name_key like ${like}
-      order by p.last_seen desc limit 100`;
+      where p.name_key like ${like} and p.last_seen > now() - make_interval(mins => ${ONLINE_MIN})
+      order by p.name_key limit 200`;
     return Response.json(rows);
   }
 
@@ -284,13 +288,15 @@ async function api(req: Request, path: string, ip: string): Promise<Response> {
       if (!p) throw new HttpError(404, "No such player");
       const [s] = await sql`select data, rev, updated_at, device_label from saves where player_id = ${id}`;
       const log = await sql`select at, what from admin_log where player_id = ${id} order by at desc limit 20`;
-      return Response.json({ id: p.id, name: p.name, lastSeen: p.last_seen, save: s ? { rev: Number(s.rev), updatedAt: s.updated_at, device: s.device_label, ...summary(parseSave(s.data)) } : null, log });
+      const online = Date.now() - new Date(p.last_seen).getTime() < ONLINE_MIN * 60_000;
+      return Response.json({ id: p.id, name: p.name, lastSeen: p.last_seen, online, save: s ? { rev: Number(s.rev), updatedAt: s.updated_at, device: s.device_label, ...summary(parseSave(s.data)) } : null, log });
     }
     if (m[2] && req.method === "POST") {
       const g = await readJson(req);
       const out = await sql.begin(async (tx) => {
-        const [p] = await tx`select name from players where id = ${id}`;
+        const [p] = await tx`select name, last_seen > now() - make_interval(mins => ${ONLINE_MIN}) as online from players where id = ${id}`;
         if (!p) throw new HttpError(404, "No such player");
+        if (!p.online) throw new HttpError(409, "This player is offline: gifts go to online players only");
         const [s] = await tx`select data from saves where player_id = ${id} for update`;
         if (!s) throw new HttpError(409, "This player has no cloud save yet (they play offline only, or turned cloud sync off)");
         const save = parseSave(s.data);

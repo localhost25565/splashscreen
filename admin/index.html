@@ -40,6 +40,8 @@
   .hidden { display:none !important; }
   table { width:100%; border-collapse:collapse; font-size:13px; }
   td { padding:4px 6px; border-top:1px solid var(--line); vertical-align:top; }
+  .dot { display:inline-block; width:8px; height:8px; border-radius:50%; background:var(--ok); margin-right:6px; }
+  .off { color:var(--bad); }
   .note { font-size:13px; color:var(--dim); margin:6px 0 0; }
 </style>
 </head>
@@ -56,7 +58,7 @@
   <header><h1>Splashscreen admin</h1><button class="ghost" id="logout">Sign out</button></header>
   <main>
     <section class="panel">
-      <h2>Players</h2>
+      <h2>Online players <span id="count"></span></h2>
       <input id="q" placeholder="Search by name" style="width:100%">
       <ul class="players" id="players"></ul>
     </section>
@@ -68,7 +70,7 @@
           <div class="dim" id="pSync"></div>
           <div class="stats" id="pStats" style="margin-top:10px"></div>
           <div id="pTanks"></div>
-          <p class="note">Gifts are written into the player's cloud save. Their game picks it up within about a minute
+          <p class="note">Only online players are listed, and only they can get gifts. Gifts are written into the player's cloud save. Their game picks it up within about a minute
             and reloads. If that device played since its last sync, the player is asked which game to keep, and
             picking their own drops the gift.</p>
         </div>
@@ -162,10 +164,19 @@ $("#login").addEventListener("submit", async (e) => {
 $("#logout").onclick = async () => { await call("POST", "/api/logout").catch(() => {}); showLogin(); };
 
 let qt = 0;
+// the list follows who comes and goes
+setInterval(() => { if (!$("#app").classList.contains("hidden") && !document.hidden) search().catch(() => {}); }, 20_000);
 $("#q").addEventListener("input", () => { clearTimeout(qt); qt = setTimeout(search, 250); });
 async function search() {
   const rows = await call("GET", "/api/players?q=" + encodeURIComponent($("#q").value));
-  $("#players").innerHTML = rows.map((p) => `<li data-id="${esc(p.id)}" class="${current?.id === p.id ? "on" : ""}"><span>${esc(p.name)}<br><small>${p.rev ? "cloud save" : "no cloud save"} · seen ${esc(ago(p.last_seen))}</small></span><small>${esc(p.pet_count)} pets</small></li>`).join("") || `<li class="dim">Nobody found</li>`;
+  $("#players").innerHTML = rows.map((p) => `<li data-id="${esc(p.id)}" class="${current?.id === p.id ? "on" : ""}"><span>${esc(p.name)}<br><small><span class="dot"></span>${p.rev ? "cloud save" : "no cloud save"}</small></span><small>${esc(p.pet_count)} pets</small></li>`).join("") || `<li class="dim">${$("#q").value ? "Nobody online by that name" : "Nobody is online right now"}</li>`;
+  $("#count").textContent = rows.length ? `(${rows.length})` : "";
+  // the open player went offline: say so and stop gifts
+  if (current) {
+    const here = rows.some((p) => p.id === current.id);
+    if (current.online && !here && !$("#q").value) open(current.id).catch(() => {}); // went offline
+    else if (!current.online && here) open(current.id).catch(() => {}); // back online
+  }
 }
 $("#players").addEventListener("click", (e) => { const li = e.target.closest("li[data-id]"); if (li) open(li.dataset.id); });
 
@@ -201,8 +212,8 @@ async function open(id) {
 function render() {
   const p = current, s = p.save;
   $("#pName").textContent = p.name;
-  $("#pSync").textContent = s ? `Cloud save rev ${s.rev}, last from ${s.device || "a device"} ${ago(s.updatedAt)} · seen ${ago(p.lastSeen)}` : `No cloud save: this player can't be given anything until their game syncs (sign in + cloud sync on).`;
-  for (const f of document.querySelectorAll("#player form")) for (const el of f.elements) el.disabled = !s;
+  $("#pSync").innerHTML = (p.online ? `<span class="dot"></span>Online · ` : `<span class="off">Offline: gifts go to online players only</span> · `) + esc(s ? `Cloud save rev ${s.rev}, last from ${s.device || "a device"} ${ago(s.updatedAt)} · seen ${ago(p.lastSeen)}` : `No cloud save: this player can't be given anything until their game syncs (sign in + cloud sync on).`);
+  for (const f of document.querySelectorAll("#player form")) for (const el of f.elements) el.disabled = !s || !p.online;
   if (!s) { $("#pStats").innerHTML = ""; $("#pTanks").innerHTML = ""; $("#pLog").innerHTML = ""; return; }
   const st = (label, v) => `<div class="stat"><span class="dim">${label}</span><b>${esc(v)}</b></div>`;
   $("#pStats").innerHTML = st("Money", money(s.cents)) + st("Flake", s.food.flake ?? 0) + st("Pellet", s.food.pellet ?? 0) + st("Brine", s.food.brine ?? 0) + st("Medicine", s.medicine) + st("Conditioner", s.conditioner) + st("Salt mix", s.saltMix) + st("In storage", Object.values(s.storage).reduce((a, b) => a + b, 0));
@@ -234,7 +245,7 @@ for (const form of document.querySelectorAll("#player form")) form.addEventListe
     current = await call("GET", "/api/players/" + current.id); render();
     msg.className = "msg ok"; msg.textContent = keep;
   } catch (err) { msg.className = "msg bad"; msg.textContent = err.message; }
-  finally { btn.disabled = !current?.save; }
+  finally { btn.disabled = !current?.save || !current?.online; }
 });
 
 start();

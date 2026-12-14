@@ -23,6 +23,8 @@ minute, or when the tab comes back), reloads onto it and shows "Picked up your g
 
 - If that device played since its last sync, the player is asked which game to keep, and keeping their own drops the
   gift. Sending it again afterwards works.
+- Only online players are listed, and only they can get gifts (the server refuses the rest). Online means their game
+  checked in within the last 3 minutes: it does so every minute while it is open. The list refreshes every 20 seconds.
 - Only players with a cloud save can get gifts: they picked a player name and have cloud sync on. Others show
   "No cloud save".
 - Every gift is logged in the `admin_log` table and listed under the player.
