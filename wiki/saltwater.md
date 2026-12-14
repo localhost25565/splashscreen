@@ -36,39 +36,20 @@ moving a pet to a tank of the wrong water is blocked, and a gift goes to a tank 
 
 ## Saltwater pets
 
-They have their own **Saltwater** block in the [Pet Store](pet-store.md), to the right of the freshwater shelves (a
-species goes there because of its water: `sectionOf` in `config/store.ts`). Salt fish stand beside the Fish shelf,
-invertebrates beside Invertebrates, and the rarer ones (those with a `rare` delivery chance) beside Rare & Unique. All like 23–28 °C.
-
-| Pet | Tank (sold / happy) | What it does and wants |
-| --- | --- | --- |
-| Ocellaris Clownfish (orange, black, snowflake) | Small | Lives in a **Bubble-tip Anemone**: with one in the tank it spends most of its time nestled in it or hovering over it. Wants one. |
-| Royal Gramma | Small | Keeps to **live rock**, hovering at a ledge, often rolled over upside down under it. Wants rock. |
-| Four-Stripe Damselfish | Small / Medium | Hardy and bold. Nips smaller, gentler reef fish (clowns, grammas, blennies, seahorses, wrasses) and gets scrappy when crowded. |
-| Bicolor Blenny | Small | No swim bladder: hops from perch to perch (rock tops, else the gravel), props itself up and looks about. Wants rock. |
-| Bluestreak Cleaner Wrasse | Small / Medium | Swims up to one fish after another and cleans it. Wants at least 3 fish to clean. |
-| Skunk Cleaner Shrimp (*Lysmata amboinensis*) | Small | A crawler with long white feelers. Fish that pass its station get cleaned. |
-| Seahorse (yellow, black, red) | Small / Medium | A poor swimmer that stays upright and spends most of its day hitched to **coral** (or a plant). Fast, pushy tank mates unsettle it. Cooler water (23–26 °C). |
-| Yellow Longnose Butterflyfish | Medium / Large | Picks at the live rock with its long snout. Wants rock. |
-| Blue Tang | Medium / Large | Swims laps and grazes **Caulerpa**. Wants a plant to graze, rock to dive into and open water. |
-| Nardoa Sea Star | Medium | Glides slowly, grazing film off rock and glass. Hates dirty water. Wants rock. Breaks down when it dies (no shell). |
-| Porcupine Pufferfish | Medium / Large | Watches you with big eyes and crunches shrimp and snails now and then. A real fright makes it **puff up into a spiky ball** for a few seconds. Eats pellets. |
-| Red Lionfish | Medium / Large | Drifts with its fans spread and swallows any fish under about half its length, and shrimp. Wants rock to hang under. Eats pellets. |
-
-**Cleaners** (`cleaner: true`): any fish close to a cleaner shrimp or a cleaner wrasse slowly gains health and
-happiness while it's there (`cleanStations` in `game/tankLife.ts`).
+See [Saltwater pets](pets-saltwater.md) for the species, their prices and needs.
 
 ## Reef supplies
 
-| Item | Kind | Notes |
-| --- | --- | --- |
-| Caulerpa | Plant (salt) | A macroalga: makes oxygen like a plant; blue tangs graze it |
-| Live Rock | Decor (salt) | Porous rock that filters the water: each piece adds capacity (up to three count). Caves and ledges for grammas, blennies, butterflyfish, sea stars and lionfish |
-| Bubble-tip Anemone | Reef (salt) | A clownfish's home. Makes a little oxygen under the Tank Light |
-| Mushroom Coral, Staghorn Coral | Reef (salt) | Make oxygen under the Tank Light. Seahorses hitch to coral |
-| Hydrometer, Refractometer | Gear | Read the salinity (see above) |
-| Auto Top-Off | Gear (salt, Small+) | Keeps the water level, and so the salinity, steady |
-| Protein Skimmer | Gear (salt, Small+) | More capacity, cleaner water and a little more oxygen |
+| Item | Kind | Price | Notes |
+| --- | --- | --- | --- |
+| Reef Salt Mix ×6 | Care | $6 | Turns a tank salty (see [Salinity](#salinity)) |
+| Caulerpa | Plant (salt) | $5 | A macroalga: makes oxygen like a plant; blue tangs graze it |
+| Live Rock | Decor (salt) | $9 | Porous rock that filters the water: each piece adds capacity (up to three count). Caves and ledges for grammas, blennies, butterflyfish, sea stars and lionfish |
+| Bubble-tip Anemone | Reef (salt) | $18 | A clownfish's home. Makes a little oxygen under the Tank Light |
+| Mushroom Coral, Staghorn Coral | Reef (salt) | $12, $22 | Make oxygen under the Tank Light. Seahorses hitch to coral |
+| Hydrometer, Refractometer | Gear | $5, $15 | Read the salinity (see above); the Refractometer needs the Hydrometer |
+| Auto Top-Off | Gear (salt, Small+) | $25 | Keeps the water level, and so the salinity, steady |
+| Protein Skimmer | Gear (salt, Small+) | $30 | More capacity, cleaner water and a little more oxygen |
 
 Reef pieces need light: they make their oxygen only under the Tank Light, more the brighter it is. Salt-only
 plants, decor and gear can't be bought for a freshwater tank (the card says "Needs a saltwater tank"), and salt gear

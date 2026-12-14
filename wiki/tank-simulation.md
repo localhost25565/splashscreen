@@ -4,7 +4,8 @@
 
 ## The tank simulation
 
-The six gauges (cleanliness, oxygen, temperature, population, hunger and happiness) live at the top of the **Tank**
+The six gauges (cleanliness, oxygen, temperature, population, hunger and happiness), plus a salinity gauge in a salt tank
+or with saltwater pets, live at the top of the **Water** tab in the **Tank**
 panel. They aren't on the main screen: instead a **warning notification** appears when one slips into trouble ("Your fish
 are getting hungry. Time to feed them!"), at most once every 90 seconds per gauge.
 
@@ -38,7 +39,7 @@ Limits depend on the [tank size](supplies.md#tank-sizes-and-the-lid): 5 gal Bowl
 
 The tank has its own day/night cycle: **6 minutes of day, then 6 minutes of night**. The last minute of each
 period is a dusk (or dawn) that fades the blue night tint in (or out): 4 to 6 PM and 4 to 6 AM on the clock. At night the tint covers the 3D view (the
-buttons and gauges stay bright; glow tetras [glow through it](pets.md#glow-and-shimmer)), and a notification announces dusk and dawn. The top-left **clock** shows the in-game time: the 12-minute cycle is a 24-hour day, with
+buttons and gauges stay bright; glow tetras [glow through it](pets-freshwater.md#glow-and-shimmer)), and a notification announces dusk and dawn. The top-left **clock** shows the in-game time: the 12-minute cycle is a 24-hour day, with
 day from 6 AM to 6 PM and night from 6 PM to 6 AM. The cycle runs off the saved play time, so it continues where you
 left off, a new game starts in daytime, and it stops while paused.
 
@@ -56,7 +57,7 @@ The **Pet Store is open from 8 AM to 8 PM** in-game. While it is open, the allow
 ## Sickness, medicine and death
 
 1. **Getting sick.** When a fish's health falls below 30 it turns sick: pale, listing and slower. Health drops when a
-   fish is suffering (very unhappy, starving, low oxygen or filthy water).
+   fish is suffering (very unhappy, starving, low oxygen, filthy water or water of the wrong salinity).
 2. **Medicine.** A sick fish does **not** recover by waiting. Good care keeps it from getting worse, but it needs
    medicine. Buy **Fish Medicine ×2** ($4) in Supplies → Food & Care, then press **Give medicine** on the fish's card in Tank → Pets.
    Treatment lasts 45 seconds and heals fast while the water is good. At 55% health the fish is well again. Bad
@@ -64,7 +65,7 @@ The **Pet Store is open from 8 AM to 8 PM** in-game. While it is open, the allow
 3. **Very weak.** If health stays at zero for 90 seconds you get a warning.
 4. **Death.** If health stays at zero for 240 seconds (4 minutes), the fish dies. It turns gray, flips belly-up and drifts to the
    surface. The fish you're swimming as can't die, and no predator catches it. A snail instead leaves its
-   [empty shell](pets.md#shrimp--snails) on the gravel to scrub up, and a shrimp simply vanishes (see below).
+   [empty shell](pets-freshwater.md#shrimp--snails) on the gravel to scrub up, and a shrimp simply vanishes (see below).
 5. **Goodbye.** Tap the dead fish (in look mode) to remove it. Dead fish are saved with the tank.
 6. **Neglect has a price.** A dead fish makes the cleanliness drain much faster (algae blooms) and, after about
    90 seconds, drops waste. Dead fish don't count toward population or check-ins.
@@ -75,4 +76,4 @@ Decor and the sword plant are blocked by several tight circles that follow the m
 
 ### Duckweed rides the waves and shades the tank
 
-Floating rafts bob, tilt and drift with the rippling water surface (`surfaceWave` in `scene/stage.ts`, applied by `ItemSystem.updateFloaters`). Once they cover more than about one raft's worth of the surface they also **shade the tank** (`matShade` in `systems/environment.ts`, up to 60% at about 4 rafts): the Tank Light's beam, glow and light shafts weaken, the light's oxygen bonus for plants shrinks, and plants make up to 35% less oxygen. Skim the surface with the Clean tool to bring the light back.
+Floating rafts bob, tilt and drift with the rippling water surface (`surfaceWave` in `scene/stage.ts`, applied by `ItemSystem.updateFloaters`). Once they cover more than about one raft's worth of the surface they also **shade the tank** (`matShade` in `systems/environment.ts`, up to 60% at about 4 rafts): the Tank Light's beam, glow and light shafts weaken, the light's oxygen bonus for plants shrinks, and plants make up to about 20% less oxygen. Skim the surface with the Clean tool to bring the light back.

@@ -32,7 +32,9 @@ fish, and a bigger tank (which holds more) earns more. A full Medium Tank brings
 Large Tank about $6–$7. The score then decides how much of that you get. Feeding pays back less than the food costs, so it can't be farmed.
 
 The check-in score combines cleanliness, oxygen, temperature comfort, fish happiness and hunger. Below roughly 45%
-the parent says the tank "needs some love" and pays nothing. Overcrowding cuts the payout. Only living fish count
+the parent says the tank "needs some love" and pays nothing, but
+leaves a little help: a dose of medicine if a pet is sick and you have none, otherwise a water conditioner if you have
+none. Overcrowding cuts the payout. Only living fish count
 toward the check-in, and an empty tank earns no allowance. With several tanks, only the tank you're looking at is judged.
 
 Mom or Dad drop by at random times, but only while they're up: **8 AM to 8 PM** on the in-game clock. Each visit

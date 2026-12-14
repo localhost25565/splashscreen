@@ -4,7 +4,7 @@
 
 ## Supplies
 
-The shop has three tabs, in this order: **Food & Care** (food and medicine), **Decor** (sections for plants,
+The shop has three tabs, in this order: **Food & Care** (food, medicine, water conditioner and salt mix), **Decor** (sections for plants,
 decorations, backdrops and substrates) and **Gear**. They sit side by side in one fixed row (icon over a label)
 that always fits the screen. Tap a tab, or **swipe the items left or right** to move to the next one: the dark highlight follows your
 finger and the new page slides in from that side. The first time Supplies opens on a device, the items nudge
@@ -48,7 +48,7 @@ sizes say Upgrade from the start, since they grow the tank you already have. The
 | Gear | Air Bubbler | $8 | Big O₂ boost, fish play in its bubbles. Its air line runs up to the rim (in the Bowl, out through the opening, so the stone stays under it) |
 | | Heater | $10 | Warms water toward your target |
 | | Chiller | $12 | Cools water toward your target |
-| | Tank Light Lv 1 | $9 | LED bar hanging in the air gap under the lid, clear of the water: a rounded aluminum housing with a soft diffuser under it, on round hanger posts (built to the length of each tank, end to end; in the Bowl, with no lid to hang from, a short bar lies across the glass lip). **3 brightness levels** (Low / Medium / High, set in Tank → Equipment): plants make +30% / +50% / +70% O₂, the night tint is softer, and the light shafts and the water's glow get stronger. The glow is a soft wash over the water only, so a brighter light lights the tank without brightening the whole room. **Too much light for your plants lets algae bloom**: the light "wants" about 1.5 / 2.5 / 3.5 plants (Low / Medium / High; duckweed rafts count), and each plant it is short of makes the water get dirty a little faster. A note in Tank → Equipment tells you when it is too bright. Without it the tank has no light at all: no lit lid strip and no light shafts. It also makes **silver dollars and neon tetras shimmer** and brightens **glow tetras** (see [Glow and shimmer](pets.md#glow-and-shimmer)) |
+| | Tank Light Lv 1 | $9 | LED bar hanging in the air gap under the lid, clear of the water: a rounded aluminum housing with a soft diffuser under it, on round hanger posts (built to the length of each tank, end to end; in the Bowl, with no lid to hang from, a short bar lies across the glass lip). **3 brightness levels** (Low / Medium / High, set in Tank → Equipment): plants make +30% / +50% / +70% O₂, the night tint is softer, and the light shafts and the water's glow get stronger. The glow is a soft wash over the water only, so a brighter light lights the tank without brightening the whole room. **Too much light for your plants lets algae bloom**: the light "wants" about 1.5 / 2.5 / 3.5 plants (Low / Medium / High; duckweed rafts count), and each plant it is short of makes the water get dirty a little faster. A note in Tank → Equipment tells you when it is too bright. Without it the tank has no light at all: no lit lid strip and no light shafts. It also makes **silver dollars and neon tetras shimmer** and brightens **glow tetras** (see [Glow and shimmer](pets-freshwater.md#glow-and-shimmer)) |
 | | Tank Light Lv 2 | $15 | Adds **RGB**: pick one of 8 preset colors or any color with the picker. The bar's face, the lid strip, the light shafts and the tank's glow take the color. **Plants use some colors better than others**: red boosts the plant oxygen most (up to ×1.2), white is ×1, and blue and green are about equal, a little below white (×0.9); mixes fall in between (magenta and yellow ×1.05). As in real life, red light drives photosynthesis best, and green is used about as well as blue, not wasted. Also adds **Position**: drag the dot on a top-down map of the tank (Tank → Equipment) to move where the beam shines from, left/right along the bar and the bar itself back/front; the spotlight, shadows and light shafts follow. And **Beam width**: a slider from a narrow, focused spotlight to a wide cone that also reaches the top corners |
 | | Tank Light Lv 3 | $25 | Adds **Auto day / night**: the light turns itself on and off so you never have to switch it. **Shine during** picks **Day** (on 6 AM to 6 PM, off at night) or **Night** (the other way round); either way it fades over dusk and dawn. A **Moonlight** option makes it glow a dim blue whenever auto mode has it off, fading in exactly as the light fades out; pick its brightness (**Faint**, **Soft** or **Bright**). Moonlight is just for looks (no oxygen or algae effect), and makes glow tetras fluoresce, as does a blue or violet light color |
 | | Tank Lid | $6 | Starts the game without one. Tap the top of the tank (no tool selected) to put it on or take it off (see [Tank sizes and the lid](#tank-sizes-and-the-lid)) |
@@ -66,6 +66,9 @@ sizes say Upgrade from the start, since they grow the tank you already have. The
 | | Pellets ×10 | $2.50 | Sinks fast, extra filling and happy |
 | | Water Conditioner ×3 | $3 | Use in Tank → Water: +20% cleanliness at once and dirt builds up at about a third of the speed for 3 minutes |
 | | Fish Medicine ×2 | $4 | Cures a sick fish |
+
+The saltwater items (salt mix, Caulerpa, live rock, the reef pieces and the salt gear) are listed under
+[Reef supplies](saltwater.md#reef-supplies).
 
 Gear is one per kind **in each tank** (owned gear shows *Owned* with a tick); the size upgrades are per tank too. Plants and decor can be bought repeatedly until the tank is full.
 
@@ -125,7 +128,7 @@ they're happy or roomy in; the shop and Pet Store cards show both ("15 gal+, hap
 - **Pets** below their smallest size aren't sold (the Buy button says *Needs a 15 gal+ tank*), and can't be moved there
   from My Tanks; a gift from a friend goes to one of your tanks big enough for it when there is one. In a tank smaller
   than the one they're happy in they're **cramped**: −30% happiness need for each size short (−60% at most), shown on
-  their card. See [Tank size](pets.md#tank-size) for every species.
+  their card. See [Tank size](pets.md#tank-size) for how to find each species' sizes.
 - **Plants and decor** too tall or big for the Bowl (vallisneria, java fern, sword plant, shipwreck, pirate ship) need
   the Small Tank; the Basking Platform needs the Medium. A piece in a tank smaller than its roomy size still fits, but
   each one takes about 15% of the swimming room (the tank's capacity; half at most).
