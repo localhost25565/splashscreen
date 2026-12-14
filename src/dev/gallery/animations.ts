@@ -112,7 +112,7 @@ export function fishActions(pet: any): Action[] {
     go(c, axolotl ? Math.min(0.2, sp) : sp);
   });
   if (turtle) add(M, "paddle", "Paddle swim (off the bottom)", 6, (c) => go(c, sp));
-  add(M, "fast", axolotl ? "Swim hard (legs fold back)" : "Swim to food (1.5×)", 5, (c) => {
+  add(M, "fast", axolotl ? "Swim hard (legs and gills fold back)" : "Swim to food (1.5×)", 5, (c) => {
     if (turtle) low(c);
     go(c, axolotl ? Math.max(1.1, sp * 1.5) : sp * 1.5);
   });

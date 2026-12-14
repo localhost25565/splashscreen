@@ -3,7 +3,7 @@
 // the tip); a slim body with short stubby legs (the front pair right behind the head); and a long tadpole tail, over
 // half the length, a tall narrow blade tapering to a point along the belly line.
 // Body and tail are ONE smooth loft, so there is no seam: the tail swims by bending that mesh with a wave that
-// travels down it (see `animate`). Legs paddle when it potters about and tuck back along the body when it swims fast.
+// travels down it (see `animate`). Legs paddle when it potters about; legs and gills sweep back along the body when it swims fast.
 // Looks: a color morph (`MORPHS`: the pigment) × a pattern painted over it (`patternPainter`); GFP fluoresces green.
 import { BufferGeometry, Color, Float32BufferAttribute, Group, MathUtils, Mesh, MeshStandardMaterial, Quaternion, Vector3, type Object3D } from "three";
 import { SPECIES, parseAxolotl, type AxolotlColor, type AxolotlPattern } from "#config";
@@ -453,7 +453,8 @@ export function buildAxolotl(seed?: number, variant?: string): FishModel {
   mesh([...face, ...mouth], mat, body);
 
   // ---- gills: three chunky lobes per side with a few big rounded tufts, rooted just inside the head, fanned up / out / down-out and back
-  const gills: { sw: Group; s: 1 | -1; k: number }[] = [];
+  /** each gill's pivot, its rest pose, and its pose swept back along the head (swimming fast) */
+  const gills: { g: Group; sw: Group; s: 1 | -1; k: number; rest: Quaternion; back: Quaternion }[] = [];
   /** direction (out, up, back), roll (flat side faces the fan) and length per leaf: top, middle, bottom */
   const FAN: { d: V3; roll: number; len: number }[] = [
     { d: [0.45, 1.0, -0.55], roll: 1.25, len: 0.2 },
@@ -472,7 +473,13 @@ export function buildAxolotl(seed?: number, variant?: string): FishModel {
       const leaf = new Mesh(gillLobe(len, L.gill, L.gillTip, sd + k * 7 + (s > 0 ? 0 : 3)), gillMat);
       sw.add(leaf);
       body.add(g);
-      gills.push({ sw, s, k });
+      // swept back: the gill turns from its fanned-out direction to lie along the head, a little out and still
+      // stacked top to bottom, keeping its roll so the fan stays flat
+      const rest = g.quaternion.clone();
+      const out = new Vector3(0, 0, 1).applyQuaternion(rest);
+      const flat = new Vector3(out.x * 0.3, out.y * 0.3, -1).normalize();
+      const back = new Quaternion().setFromUnitVectors(out, flat).multiply(rest);
+      gills.push({ g, sw, s, k, rest, back });
     });
   }
 
@@ -504,9 +511,10 @@ export function buildAxolotl(seed?: number, variant?: string): FishModel {
 
   // ---- animation ------------------------------------------------------------------------------------------------
   // `move` is the swim speed. A wave travels from the hips to the tail tip, bigger and quicker the faster it goes; the
-  // head counter-sways a little; legs paddle while pottering and fold back against the body when swimming fast.
+  // head counter-sways a little; legs paddle while pottering; legs and gills fold back against the body when swimming fast.
   let t = Math.random() * 10, phase = Math.random() * 6;
   let swim = 0; // eased 0..1 swim amount
+  let sweep = 0; // eased 0..1: how far the gills are pressed back
   let flick = 0;
   const wave = (z: number, amp: number) => {
     if (z >= TAIL_Z0) return 0;
@@ -549,8 +557,13 @@ export function buildAxolotl(seed?: number, variant?: string): FishModel {
     // the gills have their own material: keep their health and stress tint in step with the skin
     gillMat.color.copy(mat.color);
     gillMat.emissive.copy(mat.emissive);
-    for (const { sw, s, k } of gills) {
-      sw.rotation.x = Math.sin(t * 2.4 + k * 0.9 + (s > 0 ? 0 : 1.7)) * (0.1 + 0.05 * swim) * (1 - 0.7 * low) + Math.sin(flick + k) * 0.22 * hi;
+    // swimming fast, the water presses the gills back along the head (like the legs fold back); they fan out again as
+    // it slows. Swept back they only flutter, quick and small, in the flow
+    // (its own curve: full at the speeds an axolotl actually reaches when it swims hard, ~0.45)
+    sweep += (0.92 * sm(sp, 0.12, 0.45) - sweep) * Math.min(1, dt * 4);
+    for (const { g, sw, s, k, rest, back } of gills) {
+      g.quaternion.slerpQuaternions(rest, back, sweep);
+      sw.rotation.x = Math.sin(t * 2.4 + k * 0.9 + (s > 0 ? 0 : 1.7)) * 0.1 * (1 - 0.7 * low) * (1 - 0.6 * sweep) + Math.sin(t * 13 + k * 1.7 + s) * 0.05 * sweep + Math.sin(flick + k) * 0.22 * hi;
       sw.rotation.y = Math.sin(t * 1.9 + k * 1.3 + s) * 0.08 - s * 0.7 * low;
     }
     for (const { g, s, hind } of legs) {
