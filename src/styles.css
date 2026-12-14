@@ -1,6 +1,6 @@
 :root {
   --bg: #1d3b42;
-  --panel: rgba(255, 255, 255, 0.92);
+  --panel: rgba(255, 255, 255, 0.92); /* solid fallback; the glass section at the end turns it translucent */
   --ink: #17323a;
   --muted: #5d7a82;
   --accent: #ff7aa8;
@@ -1221,3 +1221,75 @@ html[data-clock="bottom center"]:not(.no-wall-clock) #wallHint { bottom: calc(56
 .tank-card.mine .tc-foot small { margin: 0; }
 .tank-card.mine .tc-foot .tc-share { margin: 0 0 0 auto; }
 .tank-card.mine .tc-here { padding: 4px 10px 4px 8px; }
+
+/* ---------- glass: the floating controls are iOS-style frosted glass ----------
+   A translucent white fill over a blur that lifts the scene's colors (saturate), a sheen brightest along the top edge,
+   a hairline rim, and a soft drop shadow, so the tank shows through every button, pill and card on the HUD. Sheets
+   stay solid for long reading. Without backdrop-filter, or with Reduce Transparency, everything falls back to solid. */
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root {
+    --panel: rgba(255, 255, 255, 0.58);
+    --glass-blur: blur(16px) saturate(1.8) brightness(1.06);
+    --glass-sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.4), rgba(255, 255, 255, 0.06) 55%, rgba(255, 255, 255, 0.14));
+    --glass-rim: inset 0 1px 0.5px rgba(255, 255, 255, 0.9), inset 0 -0.5px 1px rgba(255, 255, 255, 0.35), inset 0 0 0 0.5px rgba(255, 255, 255, 0.5);
+  }
+  /* phones start on Low graphics: a lighter blur costs less behind every control */
+  :root[data-gfx="low"] { --glass-blur: blur(10px) saturate(1.7) brightness(1.06); }
+  .pill, .gauge, #toolbar, .chip, .round, #joyKnob, .store-top .btn, .store-card, .visit-bar .btn:not(.primary) {
+    background-image: var(--glass-sheen);
+    -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
+  }
+  .pill, .chip, .round, .store-top .btn, .visit-bar .btn:not(.primary) { box-shadow: var(--glass-rim), 0 4px 14px rgba(0, 20, 30, 0.22); }
+  .gauge { box-shadow: var(--glass-rim), 0 3px 10px rgba(0, 20, 30, 0.18); }
+  .gauge.warn { box-shadow: 0 0 0 2px var(--warn), var(--glass-rim), 0 3px 10px rgba(0, 20, 30, 0.18); }
+  .gauge.bad { box-shadow: 0 0 0 2px var(--bad), var(--glass-rim), 0 3px 10px rgba(0, 20, 30, 0.18); }
+  #toolbar { box-shadow: var(--glass-rim), 0 8px 24px rgba(0, 20, 30, 0.26); }
+  #btnRow .round, #btnTanks { box-shadow: var(--glass-rim), 0 4px 14px rgba(0, 20, 30, 0.22); }
+  #joyKnob { box-shadow: var(--glass-rim), 0 4px 10px rgba(0, 20, 30, 0.26); }
+  .store-card { background-color: rgba(255, 255, 255, 0.66); box-shadow: var(--glass-rim), 0 8px 26px rgba(0, 20, 30, 0.3); }
+  /* the joystick's ring and the dark hint pills: tinted glass */
+  #joy, .hint, .swipe-tip { -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); }
+  .hint, .swipe-tip { background: rgba(10, 35, 42, 0.5); box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.25); }
+  /* glass is lighter than the old panel: labels and icons go a shade darker to keep their contrast */
+  .tool, #btnRow .round { color: #3b5960; }
+  /* tracks and pressed tools read on glass as darker tints rather than flat grey */
+  .gauge .bar, .mini .bar { background: rgba(20, 60, 70, 0.16); }
+  .tool.active { background: rgba(255, 214, 229, 0.75); }
+  /* popups: thicker glass, so their text stays easy to read */
+  #gameOver .pill, #confirmPopup .pill { background-color: rgba(255, 255, 255, 0.78); box-shadow: var(--glass-rim), 0 14px 40px rgba(0, 20, 30, 0.4); }
+  #pauseOverlay, #confirmPopup, #gameOver { -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
+
+  /* ---------- glass menus: the sheets (Supplies, Tank, Settings, My Tanks, …) are frosted too ----------
+     Thicker glass than the HUD, so the room shows through as soft color, never as detail behind text. Grey wells
+     inside become translucent tints of the ink and white cards become milky glass; colored chips keep their colors. */
+  .sheet {
+    background: rgba(244, 249, 250, 0.74);
+    -webkit-backdrop-filter: blur(30px) saturate(1.8); backdrop-filter: blur(30px) saturate(1.8);
+  }
+  :root[data-gfx="low"] .sheet { -webkit-backdrop-filter: blur(20px) saturate(1.7); backdrop-filter: blur(20px) saturate(1.7); }
+  @media (min-width: 700px) and (pointer: fine) {
+    .sheet { box-shadow: inset 1px 0 0 rgba(255, 255, 255, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.6), -10px 0 40px rgba(0, 20, 30, 0.3); }
+  }
+  .tabs, .close, .pick, .btn, .seg, .spot-grid, .shop-section small, .shop-card .buy.use, .buy.owned { background-color: rgba(20, 60, 70, 0.08); }
+  .seg button.on { background: rgba(255, 255, 255, 0.9); }
+  .card, .petcard { background: rgba(255, 255, 255, 0.66); }
+  .tank-card, .mp-row, .mp-pet, .pet-more, .sp-info, .dbg-preview, .pchip, .btn.ghost { background-color: rgba(255, 255, 255, 0.5); }
+  #tankPanel .gauge { background: rgba(255, 255, 255, 0.5); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .pbar .bar, .shop-room .bar, .shop-card .lv i { background-color: rgba(20, 60, 70, 0.14); }
+  .tab-ink { box-shadow: 0 2px 8px rgba(0, 20, 30, 0.2); }
+  .toggle:not(.on) { background: rgba(20, 60, 70, 0.24); }
+
+  /* icons on glass: the drawn icons' thin 1.8px lines and pale tint wash out on a see-through background, so here
+     their lines are bolder, their tints stronger, and colored icons a shade deeper */
+  :is(.pill, .gauge, #toolbar, .chip, .round, .store-top .btn, .store-card, .visit-bar .btn, .tabs, .close, .sheet .btn) .ic { stroke-width: 2.2; }
+  :is(.pill, .gauge, #toolbar, .chip, .round, .store-top .btn, .store-card, .visit-bar .btn, .tabs, .sheet .btn) .ic [fill-opacity=".2"] { fill-opacity: 0.38; }
+  :is(.pill, .gauge, .chip, .round, .store-top .btn, .store-card) .ic { filter: brightness(0.82) saturate(1.35); }
+  #btnPause .ic, #btnSettings .ic { color: #2f4d55; filter: none; }
+  .tool { color: #34535b; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  :root { --panel: rgba(255, 255, 255, 0.96); --glass-sheen: none; }
+  .sheet { background: #f7fbfc; }
+  * { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+  .hint, .swipe-tip { background: rgba(10, 35, 42, 0.88); }
+}
