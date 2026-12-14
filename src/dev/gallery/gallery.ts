@@ -1,0 +1,471 @@
+// Dev-only model gallery: every pet (with its looks, animations and moods) and every plant and decor piece, to orbit
+// and zoom. `bun run gallery`, then http://localhost:3001. The production build (scripts/build.ts) bundles only the
+// game's index.html, so nothing here ships.
+import { Color, DirectionalLight, GridHelper, HemisphereLight, MathUtils, Mesh, PerspectiveCamera, Scene, Vector3, WebGLRenderer } from "three";
+import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
+import { CATALOG, SPECIES, SPECIES_IDS, TANK, itemWater, lookParts, normalizeVariant, petWater, randomVariant, setTankSize, variantName, withLookPart, type SpeciesId } from "#config";
+import { createPet, type PetWorld } from "#entities/pets";
+import { fishFx } from "#models/fish/swimMaterial";
+import { timeUniform } from "#scene/materials";
+import { meshFor } from "#systems/items";
+import { JOINT_NAMES, calm, critterActions, fishActions, floorY, jointKinds, moodsFor, type Action, type Drive, type Mood } from "./animations";
+
+// a roomy box tank (not the round bowl a fresh save starts with), so nothing is clamped by glass
+setTankSize("medium");
+
+const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
+const el = <K extends keyof HTMLElementTagNameMap>(tag: K, text = "", cls = "") => {
+  const e = document.createElement(tag);
+  e.textContent = text;
+  if (cls) e.className = cls;
+  return e;
+};
+
+// ------------------------------------------------------------------ scene
+const canvas = $<HTMLCanvasElement>("view");
+const renderer = new WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+const scene = new Scene();
+const BG = { light: 0xa8dceb, dark: 0x0c1c24 };
+scene.background = new Color(BG.light);
+// the tank's own lights (scene/stage.ts)
+scene.add(new HemisphereLight(0xffffff, 0xa9c9d2, 2.4));
+const sun = new DirectionalLight(0xfff6e8, 0.55);
+sun.position.set(2, 5, 4);
+scene.add(sun);
+const camera = new PerspectiveCamera(35, 1, 0.005, 200);
+const controls = new OrbitControls(camera, canvas);
+controls.enableDamping = true;
+
+let grid: GridHelper | null = null;
+let gridCell = 0.25;
+const scroll = new Vector3();
+
+function resize() {
+  const { clientWidth: w, clientHeight: h } = $("stage");
+  if (!w || !h) return;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+}
+resize(); // before the first view() frames a model
+new ResizeObserver(resize).observe($("stage"));
+
+// ------------------------------------------------------------------ what is shown
+type Entry = { kind: "pet"; id: SpeciesId } | { kind: "item"; id: string };
+interface Running<T> {
+  item: T;
+  loop: boolean;
+  t: number;
+}
+
+let entry: Entry;
+let variant = "";
+let seed = 7;
+let pet: any = null;
+let item: Mesh | null = null;
+let actions: Action[] = [];
+let moods: Mood[] = [];
+let action: Running<Action> | null = null;
+let mood: Running<Mood> | null = null;
+const MOOD_SECONDS = 6;
+let paused = false;
+let rate = 1;
+/** the pet's heading (radians about Y; +X to start, so the camera sees it side on) */
+let yaw = Math.PI / 2;
+let radius = 1;
+const center = new Vector3();
+let time = 0;
+
+const world = { dt: 0, time: 0, temp: 25, oxygen: 100, obstacles: [], floorAt: () => TANK.sand } as unknown as PetWorld;
+
+function makePet(id: SpeciesId) {
+  pet?.dispose();
+  const def = SPECIES[id];
+  pet = createPet({ id: 1, species: id, variant, seed, name: def.name, hunger: 90, happiness: 100, health: 100, x: 0, y: TANK.h / 2, z: 0 });
+  // the "excited" mood: what each species calls excitement, or forced on
+  let proto = Object.getPrototypeOf(pet), own: PropertyDescriptor | undefined;
+  while (proto && !(own = Object.getOwnPropertyDescriptor(proto, "excitement"))) proto = Object.getPrototypeOf(proto);
+  Object.defineProperty(pet, "excitement", { get: () => (pet.galleryExcited ? 1 : own!.get!.call(pet)) });
+  yaw = Math.PI / 2;
+  pet.hd = yaw;
+  pet.vel.set(0, 0, 0);
+  pet.model.root.rotation.set(0, yaw, 0);
+  pet.pos.set(0, 0, 0);
+  scene.add(pet.model.root);
+}
+
+function select(next: Entry, keepLook = false) {
+  const same = entry?.kind === next.kind && entry.id === next.id;
+  entry = next;
+  action = mood = null;
+  if (item) scene.remove(item);
+  item = null;
+  pet?.dispose();
+  pet = null;
+  scroll.set(0, 0, 0);
+
+  if (next.kind === "pet") {
+    if (!keepLook && !same) variant = normalizeVariant(next.id, undefined);
+    makePet(next.id);
+    const m = pet.model;
+    radius = Math.max(m.total, m.up + m.down, 0.1) * 0.62;
+    center.set(0, (m.up - m.down) / 2, 0);
+    if (pet.def.kind === "fish") {
+      actions = fishActions(pet);
+    } else {
+      actions = critterActions(pet, jointKinds(pet));
+    }
+    moods = moodsFor(pet);
+  } else {
+    item = meshFor(next.id);
+    item.geometry.computeBoundingBox();
+    const box = item.geometry.boundingBox!;
+    box.getCenter(center);
+    radius = box.getSize(new Vector3()).length() / 2;
+    scene.add(item);
+    actions = [];
+    moods = [];
+  }
+  placeGrid();
+  if (!same) view("quarter");
+  renderPanel();
+  markList();
+  history.replaceState(null, "", `#${next.kind}/${next.id}${next.kind === "pet" ? "/" + variant : ""}`);
+}
+
+function placeGrid() {
+  if (grid) {
+    scene.remove(grid);
+    grid.dispose();
+  }
+  gridCell = Math.max(0.05, radius / 3);
+  grid = new GridHelper(gridCell * 24, 24, 0x5b8f9c, 0x7fb3c0);
+  const y = entry.kind === "pet" ? (pet.def.kind === "fish" ? -pet.model.down - radius * 0.15 : 0) : item!.geometry.boundingBox!.min.y;
+  grid.position.y = y - 0.002;
+  grid.visible = $<HTMLInputElement>("grid").checked;
+  scene.add(grid);
+}
+
+/** look at the model from a side, relative to the way it faces */
+function view(name: string) {
+  const dist = (radius / Math.sin(MathUtils.degToRad(camera.fov / 2))) * Math.max(1.05, 1.05 / camera.aspect);
+  const fwd = new Vector3(Math.sin(yaw), 0, Math.cos(yaw));
+  if (entry.kind === "item") fwd.set(1, 0, 0); // items face the front glass (+Z)
+  const side = new Vector3(-fwd.z, 0, fwd.x);
+  const up = new Vector3(0, 1, 0);
+  const dir =
+    name === "side" ? side
+    : name === "front" ? (entry.kind === "pet" ? fwd : new Vector3(0, 0, 1))
+    : name === "top" ? up.clone().addScaledVector(side, 0.001)
+    : name === "below" ? up.clone().negate().addScaledVector(side, 0.001)
+    : side.clone().addScaledVector(fwd, 0.6).addScaledVector(up, 0.4);
+  controls.target.copy(center);
+  camera.position.copy(center).addScaledVector(dir.normalize(), dist);
+  controls.minDistance = radius * 0.25;
+  controls.maxDistance = radius * 14;
+  controls.update();
+}
+
+// ------------------------------------------------------------------ playing
+function playAction(a: Action, loop: boolean) {
+  const stop = action?.item === a && action.loop === loop;
+  if (action?.item.fatal) revive();
+  action = stop ? null : { item: a, loop, t: 0 };
+  if (action) begin(action);
+  markRows();
+}
+function begin(r: Running<Action>) {
+  r.t = 0;
+  if (r.item.fatal && pet.dead) revive();
+  r.item.start?.({ pet, drive: still(), t: 0, dt: 0 });
+}
+function playMood(m: Mood, loop: boolean) {
+  mood = mood?.item === m && mood.loop === loop ? null : { item: m, loop, t: 0 };
+  markRows();
+}
+/** after a death: a fresh one, facing the same way */
+function revive() {
+  const heading = yaw;
+  makePet(entry.id as SpeciesId);
+  yaw = pet.hd = heading;
+  pet.model.root.rotation.set(0, yaw, 0);
+}
+
+const still = (): Drive => ({ speed: 0, turn: 0, climb: 0, place: "open" });
+
+function stepPet(dt: number) {
+  const drive = still();
+  if (!pet.dead) calm(pet);
+  if (action) {
+    action.t += dt;
+    if (action.t >= action.item.duration) {
+      if (!action.loop) {
+        if (action.item.fatal) revive();
+        action = null;
+        markRows();
+      } else if (action.item.restart) begin(action);
+    }
+  }
+  if (mood) {
+    mood.t += dt;
+    if (!mood.loop && mood.t >= MOOD_SECONDS) {
+      mood = null;
+      markRows();
+    }
+  }
+
+  world.dt = dt;
+  world.time = time;
+  if (pet.dead) {
+    const y = Math.min(radius, pet.deadFor * 0.28 * radius);
+    pet.pos.set(0, TANK.h / 2, 0);
+    pet.updateDead(world);
+    pet.pos.set(0, y, 0);
+    return;
+  }
+
+  mood?.item.apply(pet);
+  action?.item.update({ pet, drive, t: action.t, dt });
+  yaw = MathUtils.euclideanModulo(yaw + drive.turn * dt, Math.PI * 2);
+  const vigor = pet.computeVigor(SPECIES[entry.id as SpeciesId].tempMin, 100);
+  pet.updateSleep(dt);
+  pet.updateMood(dt);
+
+  if (pet.def.kind === "fish") {
+    const speed = drive.speed * pet.stroke(dt) * vigor * (pet.sleeping ? 0.25 : 1);
+    const k = Math.sqrt(1 - drive.climb * drive.climb);
+    pet.vel.set(Math.sin(yaw) * speed * k, speed * drive.climb, Math.cos(yaw) * speed * k);
+    pet.pos.set(0, drive.place === "floor" ? floorY(pet) : TANK.h / 2, 0);
+    pet.target.copy(pet.pos);
+    // a standing pet still faces its heading (integrate only turns one that moves)
+    scroll.x += pet.vel.x * dt;
+    scroll.z += pet.vel.z * dt;
+    pet.integrate(world);
+    pet.pos.set(0, 0, 0);
+  } else {
+    const speed = drive.speed * vigor;
+    const glass = drive.place === "glass";
+    pet.mode = glass ? "front" : drive.place === "open" && action && ["swim", "swimmerets"].includes(action.item.id) ? "swim" : "deck";
+    pet.hd = glass ? Math.PI / 2 : yaw;
+    pet.vel.set(Math.sin(yaw) * speed, 0, Math.cos(yaw) * speed);
+    pet.pos.set(0, 0, 0);
+    pet.tick(dt);
+    pet.orient(dt, null);
+    if (!glass) {
+      scroll.x += pet.vel.x * dt;
+      scroll.z += pet.vel.z * dt;
+    }
+  }
+  pet.updateTint();
+}
+
+let last = performance.now();
+function frame(now: number) {
+  requestAnimationFrame(frame);
+  const dt = paused ? 0 : Math.min(0.05, (now - last) / 1000) * rate;
+  last = now;
+  if (dt > 0) {
+    time += dt;
+    timeUniform.value = time;
+    fishFx.time.value = time;
+    if (pet) stepPet(dt);
+  }
+  if (grid) {
+    grid.position.x = -MathUtils.euclideanModulo(scroll.x, gridCell);
+    grid.position.z = -MathUtils.euclideanModulo(scroll.z, gridCell);
+  }
+  showNow();
+  controls.update();
+  renderer.render(scene, camera);
+}
+
+// ------------------------------------------------------------------ the list
+interface ListItem {
+  entry: Entry;
+  name: string;
+  note: string;
+  group: string;
+  button: HTMLButtonElement;
+}
+const list: ListItem[] = [];
+
+function lookCount(id: SpeciesId) {
+  const seen = new Set<string>();
+  const walk = (v: string) => {
+    if (seen.has(v)) return;
+    seen.add(v);
+    for (const part of lookParts(id, v)) for (const o of part.options) walk(withLookPart(id, v, part.key, o.id));
+  };
+  walk(normalizeVariant(id, undefined));
+  return seen.size;
+}
+
+function buildList() {
+  const push = (entry: Entry, name: string, note: string, group: string) => {
+    const button = el("button");
+    button.type = "button";
+    button.append(el("span", name), el("small", note));
+    button.onclick = () => {
+      select(entry);
+      $("list").classList.remove("open");
+    };
+    list.push({ entry, name, note, group, button });
+  };
+  for (const [water, title] of [["fresh", "Freshwater pets"], ["salt", "Saltwater pets"]] as const)
+    for (const id of SPECIES_IDS.filter((s) => petWater(s) === water)) {
+      const n = lookCount(id);
+      push({ kind: "pet", id }, SPECIES[id].name, n > 1 ? `${n} looks` : "", title);
+    }
+  for (const [kind, title] of [["plant", "Plants"], ["decor", "Decor"]] as const)
+    for (const c of CATALOG.filter((c) => c.kind === kind)) push({ kind: "item", id: c.id }, c.name, itemWater(c) === "salt" ? "salt" : "", title);
+  filterList("");
+}
+
+function filterList(q: string) {
+  const box = $("entries");
+  box.replaceChildren();
+  const shown = list.filter((l) => `${l.name} ${l.group} ${l.entry.id}`.toLowerCase().includes(q.toLowerCase()));
+  for (const group of new Set(shown.map((l) => l.group))) {
+    const inGroup = shown.filter((l) => l.group === group);
+    box.append(el("h2", `${group} (${inGroup.length})`), ...inGroup.map((l) => l.button));
+  }
+}
+const markList = () => {
+  for (const l of list) l.button.classList.toggle("on", l.entry.kind === entry.kind && l.entry.id === entry.id);
+};
+
+// ------------------------------------------------------------------ the panel
+let rows: { key: Action | Mood; once: HTMLButtonElement; loop: HTMLButtonElement }[] = [];
+
+function row(key: Action | Mood, label: string, play: (loop: boolean) => void) {
+  const div = el("div", "", "row");
+  const once = el("button", "Play once"), loop = el("button", "Loop");
+  once.type = loop.type = "button";
+  once.onclick = () => play(false);
+  loop.onclick = () => play(true);
+  div.dataset.id = key.id;
+  div.append(el("span", label), once, loop);
+  rows.push({ key, once, loop });
+  return div;
+}
+
+function markRows() {
+  for (const r of rows) {
+    const run = action?.item === r.key ? action : mood?.item === r.key ? mood : null;
+    r.once.classList.toggle("on", !!run && !run.loop);
+    r.loop.classList.toggle("on", !!run && run.loop);
+  }
+}
+
+function showNow() {
+  const now = $("now");
+  const parts = [action && `${action.item.label}${action.loop ? " (loop)" : ""}`, mood && `${mood.item.label}${mood.loop ? " (loop)" : ""}`].filter(Boolean);
+  now.hidden = !parts.length;
+  if (!parts.length) return;
+  $("nowText").textContent = parts.join("  +  ");
+  const run = action ?? mood!;
+  const dur = action ? action.item.duration : MOOD_SECONDS;
+  ($("progress").firstElementChild as HTMLElement).style.width = `${((run.t % dur) / dur) * 100}%`;
+}
+
+function renderPanel() {
+  rows = [];
+  const looks = $("looks"), acts = $("actions"), md = $("moods");
+  looks.replaceChildren();
+  acts.replaceChildren();
+  md.replaceChildren();
+
+  if (entry.kind === "item") {
+    const c = CATALOG.find((x) => x.id === entry.id)!;
+    $("name").textContent = c.name;
+    $("sub").textContent = c.scientific ?? "";
+    $("blurb").textContent = c.blurb;
+    if (c.kind === "plant") looks.append(el("p", "Plants sway with the current all the time."));
+    return;
+  }
+
+  const id = entry.id;
+  const def = SPECIES[id];
+  $("name").textContent = def.name;
+  $("sub").textContent = def.scientific;
+  const joints = def.kind === "fish" ? [] : [...jointKinds(pet)].sort().map((k) => JOINT_NAMES[k]);
+  $("blurb").textContent = def.blurb + (joints.length ? ` Moving joints: ${joints.join(", ")}.` : "");
+
+  looks.append(el("h2", "Look"));
+  const restyle = () => select(entry, true);
+  for (const part of lookParts(id, variant)) {
+    const label = el("label", part.label, "field");
+    const sel = el("select");
+    for (const o of part.options) sel.append(new Option(o.name, o.id, false, o.id === part.value));
+    sel.onchange = () => {
+      variant = withLookPart(id, variant, part.key, sel.value);
+      restyle();
+    };
+    label.append(sel);
+    looks.append(label);
+  }
+  const bar = el("div", "", "bar");
+  const button = (text: string, fn: () => void) => {
+    const b = el("button", text);
+    b.type = "button";
+    b.onclick = fn;
+    bar.append(b);
+  };
+  if (lookParts(id, variant).length) button("Random look", () => { variant = randomVariant(id); restyle(); });
+  button("New seed (size, markings)", () => { seed = 1 + Math.floor(Math.random() * 1e6); restyle(); });
+  looks.append(el("p", `${variantName(id, variant)} · seed ${seed}`), bar);
+
+  acts.append(el("h2", "Animations"));
+  let group = "";
+  for (const a of actions) {
+    if (a.group !== group) acts.append(el("h3", (group = a.group)));
+    acts.append(row(a, a.label, (loop) => playAction(a, loop)));
+  }
+  md.append(el("h2", "Mood (layers over an animation)"));
+  for (const m of moods) md.append(row(m, m.label, (loop) => playMood(m, loop)));
+}
+
+// ------------------------------------------------------------------ controls
+$<HTMLInputElement>("search").oninput = (e) => filterList((e.target as HTMLInputElement).value);
+$("menu").onclick = () => $("list").classList.toggle("open");
+canvas.addEventListener("pointerdown", () => $("list").classList.remove("open"));
+for (const b of $("views").querySelectorAll("button")) b.onclick = () => view(b.dataset.view!);
+$("pause").onclick = () => {
+  paused = !paused;
+  $("pause").textContent = paused ? "Resume" : "Pause";
+  $("pause").classList.toggle("on", paused);
+};
+$("stop").onclick = () => {
+  if (action?.item.fatal) revive();
+  action = mood = null;
+  markRows();
+};
+$<HTMLInputElement>("speed").oninput = (e) => {
+  rate = +(e.target as HTMLInputElement).value;
+  $("speedOut").textContent = `${rate}×`;
+};
+$<HTMLInputElement>("grid").onchange = (e) => { if (grid) grid.visible = (e.target as HTMLInputElement).checked; };
+$<HTMLInputElement>("lamp").onchange = (e) => { fishFx.light.value = (e.target as HTMLInputElement).checked ? 1 : 0; };
+$<HTMLInputElement>("blue").onchange = (e) => { fishFx.blue.value = (e.target as HTMLInputElement).checked ? 1 : 0; };
+$<HTMLInputElement>("dark").onchange = (e) => (scene.background as Color).setHex((e.target as HTMLInputElement).checked ? BG.dark : BG.light);
+
+buildList();
+const [, kind, id, look] = location.hash.match(/^#(pet|item)\/([^/]+)\/?(.*)$/) ?? [];
+const found = list.find((l) => l.entry.kind === kind && l.entry.id === id);
+if (found?.entry.kind === "pet") variant = normalizeVariant(found.entry.id, look);
+select(found?.entry ?? list[0].entry, true);
+view("quarter");
+requestAnimationFrame(frame);
+
+(window as unknown as { __gallery: unknown }).__gallery = {
+  list: list.map((l) => l.entry),
+  select,
+  view,
+  play: (id: string, loop = true) => playAction(actions.find((a) => a.id === id)!, loop),
+  mood: (id: string, loop = true) => playMood(moods.find((m) => m.id === id)!, loop),
+  get actions() { return actions.map((a) => a.id); },
+  get moods() { return moods.map((m) => m.id); },
+  get pet() { return pet; },
+  step: (seconds: number) => { for (let t = 0; t < seconds; t += 1 / 60) { time += 1 / 60; if (pet) stepPet(1 / 60); } controls.update(); renderer.render(scene, camera); },
+};

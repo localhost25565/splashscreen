@@ -28,6 +28,7 @@
   },
   "scripts": {
     "dev": "bun --hot ./index.html",
+    "gallery": "bun --hot --port 3001 ./src/dev/gallery/gallery.html",
     "build": "bun run scripts/build.ts",
     "preview": "bun ./server.ts",
     "server": "bun server/index.ts",
@@ -39,6 +40,6 @@
   "devDependencies": {
     "@types/bun": "^1.4.5",
     "@types/three": "^0.187.0",
-    "typescript": "^5.6.0"
+    "typescript": "^7.0.2"
   }
 }

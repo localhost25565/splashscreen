@@ -6,6 +6,12 @@
       "runtimeExecutable": "bun",
       "runtimeArgs": ["--hot", "--port", "3000", "./index.html"],
       "port": 3000
+    },
+    {
+      "name": "gallery",
+      "runtimeExecutable": "bun",
+      "runtimeArgs": ["--hot", "--port", "3001", "./src/dev/gallery/gallery.html"],
+      "port": 3001
     }
   ]
 }
