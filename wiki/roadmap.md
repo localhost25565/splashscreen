@@ -6,36 +6,15 @@
 
 Ideas, in rough order. Nothing here is built yet unless marked.
 
-### Breeding system (fish: guppies built, the rest planned)
+### Breeding system (built)
 
-Shrimp and snails already breed (see [Shrimp & snails](pets.md#shrimp--snails)). This plan is for fish. **Guppies are
-built** (see [Guppy breeding](pets.md#guppy-breeding)): sex, courtship, pregnancy, live fry, growth and mixed looks.
-Next: egg scatterers (eggs on plants, eaten without cover), then bettas' bubble nests and cave spawners.
+Every pet now breeds the way it does in life or says why it can't (see [Breeding](pets.md#breeding)): live young
+(guppies, seahorse fathers), egg scatterers, a betta bubble nest, guarding pairs, snail and turtle eggs, and clones for
+shrimp and pest snails. Ideas left for later:
 
-The plan builds on pieces that already exist: the chase system, the betta bubble nest, per-fish seeds, species needs
-and the pet store's price tiers.
-
-1. **Eligibility.** A pair breeds only when conditions are good:
-   - two fish of the same species and opposite sex
-   - both healthy, fed and happy (the species-needs score counts)
-   - the tank not crowded
-   - a cooldown after each spawn
-
-   Fish need a `sex` field in `FishSave`, defaulted for existing saves.
-2. **Courtship.** The existing chase behavior is reused. A male guppy circles and displays his tail near a female.
-   A betta pair does a brief, gentler version of the flare, then builds a bubble nest under a plant (the
-   surface-gulp behavior already points this way).
-3. **Eggs and fry.** The pair produces a clutch. Guppies bear live fry; other species lay eggs hidden near plants.
-   Fry are a smaller `Fish` with a `growth` value from 0 to 1: scaled down, hiding in plants, and growing up over a
-   few play-hours.
-4. **Genetics.** Betta looks already come from a seed plus tail and pattern, so a baby can inherit one parent's tail
-   and color with a small chance of mutation. Koi and marble bettas could pass on rare patterns.
-5. **Cost and balance.** Fry count toward population, so a tank can get overcrowded. Extras can be rehomed for
-   money, with a small payout for good-looking fish.
-
-**First step (done):** guppies, since they're live-bearing and simple. Their sex lives in the look (`-f` on a
-female's variant), so the store, thumbnails, Collection and visits all show it without a new field; `brood` in
-`FishSave` holds a pregnancy, and `LookCodec.cross` mixes the parents' looks.
+- **Berried shrimp:** a cherry shrimp female carrying her eggs under the tail for a while before the babies appear.
+- **Fine food for fry:** baby brine shrimp that makes young grow faster.
+- **A breeder box:** a floating box that keeps fry safe from tank mates.
 
 ### Other ideas
 

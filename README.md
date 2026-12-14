@@ -49,10 +49,15 @@ bun run server       # multiplayer server (needs DATABASE_URL; see wiki/multipla
 
 ## Fish
 
-Betta, Fancy Guppy (males and females that breed, with fry that mix both parents' looks), Neon Tetra, Glow Tetra (six glow colors), Tiger Barb, Fancy Goldfish, Kuhli Loach, Silver Dollar, Bala Shark, African Dwarf Frog, the Musk Turtle (a bottom-walker that rarely leaves the water) and the rare Axolotl, Freshwater Angelfish, Silver Arowana, Black Arowana, Asian Arowana, Red Piranha and Flowerhorn (these sit on the store's Rare & Unique shelf), each with its own look, behavior and needs (see the
+Betta (males and females: a male builds a bubble nest and guards the eggs), Fancy Guppy (males and females that breed, with fry that mix both parents' looks), Neon Tetra, Glow Tetra (six glow colors), Tiger Barb, Fancy Goldfish, Kuhli Loach, Silver Dollar, Bala Shark, African Dwarf Frog, the Musk Turtle (a bottom-walker that rarely leaves the water) and the rare Axolotl, Freshwater Angelfish, Silver Arowana, Black Arowana, Asian Arowana, Red Piranha and Flowerhorn (these sit on the store's Rare & Unique shelf), each with its own look, behavior and needs (see the
 [species table](wiki/pets.md#species-behavior-and-needs)). The kuhli loach is a shy, eel-like bottom dweller that wants
 friends and plants to hide in. Water surface ripples and food (every flake and pellet has its own size and shade) are
 generated in code like everything else.
+
+Pets breed the way they do in life: guppies bear live fry, seahorse fathers carry the young in a pouch, tetras and barbs
+scatter eggs that tank mates eat unless plants hide them, angelfish and clownfish guard their clutch, mystery snails lay
+above the water and dwarf frogs start out as tadpoles. Pets that can't breed in a home tank say why in the Collection
+(see [Breeding](wiki/pets.md#breeding)).
 
 ## Shrimp & snails
 

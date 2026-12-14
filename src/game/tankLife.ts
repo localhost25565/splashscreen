@@ -31,6 +31,13 @@ export interface TankLifeHost {
 /** seconds between tries at a baby, and at a hunt (assassin snails, crabs and other predators) */
 const BREED_EVERY = 25, HUNT_EVERY = 40;
 /** seconds a livebearer mother rests after a brood before she can carry another */
+/** what the first young of a species are like, when it isn't just "their colors come in" */
+const YOUNG_NOTE: Partial<Record<SpeciesId, string>> = {
+  dwarf: "They start out as tadpoles, and grow their legs as they grow up.",
+  musk: "Hatchlings are tiny, the size of a coin, and grow slowly into their shells.",
+  axolotl: "The larvae are tiny, and grow quickly with plenty of food.",
+  seahorse: "The babies are tiny copies of their parents, and drift and hide among plants at first.",
+};
 const MOTHER_REST = 150;
 /** seconds an egg-laying pair rests after spawning before they can spawn again */
 const SPAWN_REST = 240;
@@ -629,10 +636,11 @@ export class TankLife {
   private announceYoung(id: SpeciesId, who: string, born: number, eaten: number, verb: string) {
     const hint = !this.hinted.has(id);
     this.hinted.add(id);
-    const kind = SPECIES[id].kind === "fish" ? "🐟" : SPECIES[id].kind === "snail" ? "🐌" : "🦐";
+    const EMOJI: Partial<Record<SpeciesId, string>> = { musk: "🐢", dwarf: "🐸", axolotl: "🦎", seahorse: "🐴" };
+    const kind = EMOJI[id] ?? (SPECIES[id].kind === "fish" ? "🐟" : SPECIES[id].kind === "snail" ? "🐌" : "🦐");
     let msg = born ? `${kind} ${who} ${verb}: ${born === 1 ? "one baby" : `${born} babies`}!` : `${kind} ${who} ${verb}, but none of the young made it.`;
     if (eaten) msg += ` ${eaten === 1 ? "One was" : `${eaten} were`} eaten: plants give the young somewhere to hide.`;
-    else if (born && hint) msg += " Their looks come from both parents: watch their colors come in as they grow.";
+    else if (born && hint) msg += ` ${YOUNG_NOTE[id] ?? (SPECIES[id].kind === "fish" ? "Their looks come from both parents: watch their colors come in as they grow." : "Their looks come from both parents.")}`;
     this.host.hud.toast(msg);
     if (born) sound.welcome();
   }

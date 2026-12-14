@@ -159,7 +159,7 @@ the pom pom crab waves its pom-poms high and often, the panther crab and the cra
 | Bamboo Shrimp | *Atyopsis moluccensis* | $11 | 22–27 °C | 0.8 | Big, tan, fan hands. **Controllable** |
 | Vampire Shrimp | *Atya gabonensis* | $14 | 22–27 °C | 0.9 | Big, dark, speckled, fan hands. **Controllable** |
 | Ghost Shrimp | *Palaemonetes paludosus* | $1.50 | 20–28 °C | 0.3 | Glass-clear |
-| Crystal Shrimp | *Caridina cantonensis* | $6 (+) | 21–25 °C | 0.3 | Crystal Red (red and white bands) or the rarer Crystal Black (+$2, black and white bands). Fussy: its happiness drops when cleanliness is below 75%. Doesn't breed |
+| Crystal Shrimp | *Caridina cantonensis* | $6 (+) | 21–25 °C | 0.3 | Crystal Red (red and white bands) or the rarer Crystal Black (+$2, black and white bands). Fussy: its happiness drops when cleanliness is below 75%, and it only breeds above 75% |
 | Nerite Snail | *Neritina spp.* | $3.50 (+) | 21–28 °C | 0.35 | Zebra or Tiger (+$0.50) |
 | Mystery Snail | *Pomacea spp.* | $6 (+) | 20–27 °C | 0.7 | Gold, Ivory, Blue, Purple. Big. **Controllable** |
 | Ramshorn Snail | *Planorbidae* | $1.50 (+) | 20–28 °C | 0.25 | Brown, Red, Pink, Blue |
@@ -177,9 +177,11 @@ the pom pom crab waves its pom-poms high and often, the panther crab and the cra
   little free cleaning by grazing (it counts for less the bigger the tank's capacity). Grazing also keeps their hunger from running out in a healthy tank.
 - **Population:** they count toward bioload (babies count less), so a crowd of them can still overcrowd the tank.
 - **Breeding:** ramshorn, trumpet and pond snails multiply when the tank is dirty (below 70% clean) or has lots of
-  leftover food; cherry shrimp breed when the tank is clean, warm enough and everyone is happy and fed. Babies start
-  at 40% size and grow up in about 3 minutes. Each species has a cap (8 snails, 10 cherry shrimp) and the tank still
-  has the overall pet limit for its size. A check runs about every 25 seconds.
+  leftover food; cherry, crystal and ghost shrimp and dwarf crayfish breed when the tank is clean, warm enough and
+  everyone is happy and fed. Babies start at 40% size and grow up in about 3 minutes. Each species has a cap (8 snails,
+  10 cherry shrimp) and the tank still has the overall pet limit for its size. A check runs about every 25 seconds.
+  Mystery, nerite and assassin snails lay eggs instead (see [Breeding](#breeding)); amano, bamboo and vampire shrimp and
+  the crabs don't breed in fresh water.
 - **Assassin snails:** about every 40 seconds an assassin snail may eat a pest snail (ramshorn, trumpet or pond),
   smallest first, unless it is full. Nerites and mystery snails are safe. The victim's empty shell sinks to the gravel.
 - **Empty shells:** a snail that dies (of neglect, or eaten by an assassin snail) leaves no body. Its empty shell,
@@ -332,6 +334,50 @@ A guppy is described by a tail shape, a color pattern and a color. Variant ids l
 - **Time away:** babies keep growing and pregnancies carry on (not while she's ill); a brood that came due is born as
   soon as the tank runs again. Fry count less toward bioload, and crabs and crayfish that eat fry can catch them. Bred guppies are
   marked `bred`, so rehoming them pays the small bred share.
+
+#### Betta females and bubble nests
+
+- **Sex:** a female betta's id ends in `-f` (`halfmoon-solid-red-f`); older ids are males. Whatever her line, a female
+  has short rounded fins that thin to clear at the edge, softer colors, a slightly rounder belly and a small white egg
+  spot under it. About 1 in 4 store bettas is female, and they cost less. The betta designer has a Sex choice.
+- **Getting along:** two males still flare and fight (the "another male" stress note). A male only shows off to a
+  female, and females flare at each other but rarely charge; any second betta is a mild stress.
+- **Spawning:** a male and a female spawn under a bubble nest he blows at the surface, under floating plants or a
+  plant's top leaves if there are any. He guards the 30 to 50 eggs and chases off every fish, the female too. The
+  nest hides the eggs from raiders 40% of the time. 2 to 4 fry hatch after 2½ minutes; fry cross both parents' looks
+  (tail from either, pattern and color together from one, 5% chance of something new).
+
+### Breeding
+
+Every pet either breeds or its Collection page says why it can't in a home tank. A check runs about every 25 seconds;
+a species breeds only when its pets are grown, healthy, happy and fed, the water is clean enough (60%, or 75% for
+fussy kinds) and warm enough, and the tank isn't overcrowded. Each species has a cap, the tank's pet limit applies,
+and a parent rests afterwards. Config: `breeds` (or `noBreed`) on each species, `BreedDef` in `config/species/types.ts`.
+
+| How | Pets |
+| --- | --- |
+| **Live young** (`livebearer`) | Fancy guppy (see [Guppy breeding](#guppy-breeding)); seahorse, where the **male** carries the young: his brood pouch swells over 5 minutes, then he gives birth |
+| **Egg scatterers** (`plants`, `floaters`) | Neon and glow tetras, tiger barb, goldfish, silver dollar and axolotl scatter eggs among plants; kuhli loaches and dwarf frogs under floating plants. No parent cares for them |
+| **Bubble nest** (`surface`) | Betta: the male builds it and guards the eggs |
+| **Guarding pairs** (`flat`, `cave`, `gravel`, `anemone`) | Angelfish and flowerhorn (both parents, on a flat leaf, stone or the glass); royal gramma, blenny (in a cave), damselfish (on a flat surface) and red piranha (a pit in the gravel), guarded by the male; clownfish beside their anemone, guarded by both (any two clownfish can pair) |
+| **Snail eggs** | Mystery snail: a pink clutch on the glass **above** the water; the babies drop in. Nerite: single white eggs on the glass and decor that never hatch in fresh water and wear away in about 15 minutes. Assassin snail: a few single eggs on the glass |
+| **Turtle eggs** (`deck`) | Musk turtle: only on a Basking Platform (without one she drops the eggs in the water, where they can't hatch). They hatch after 10 minutes |
+| **Clones** | Cherry, crystal and ghost shrimp, dwarf crayfish and the pest snails just add babies (see [Shrimp & snails](#shrimp--snails)) |
+| **Doesn't breed** | Arowanas (mouthbrooders that need ponds), bala shark (farm-bred with hormones), amano, bamboo and vampire shrimp and the freshwater crabs (larvae need brackish water or the sea), and the open-water spawners: tangs, butterflyfish, wrasse, puffer, lionfish, peppermint shrimp, mantis shrimp and sea stars |
+
+- **Sex:** guppies and bettas carry it in the look; every other species that pairs gets it from its seed (`seedSex`),
+  shown on the pet card.
+- **Spawning:** the pair circles the spot for a few seconds, then the eggs are there: small instanced eggs that darken
+  as they develop (`models/eggs.ts`, `systems/eggs.ts`), saved in `env.eggs`.
+- **Raiders:** grown tank mates swim over now and then to eat eggs (not their own). Eggs among plants are hidden by
+  cover (as for guppy fry). Guarding parents hover by the clutch and chase off anything that comes close.
+- **Clean tool:** scrubbing over a clutch removes it (for nerite eggs, or a clutch you don't want).
+- **Hatching:** as many young as there is room for (the species' `brood`) come out at the clutch, or drop into the
+  water from above it, at 20 to 35% size, and grow up over 5 to 15 minutes.
+- **Young:** fish fry are see-through and colorless at first; dwarf frogs start as **tadpoles** (a round body and a
+  rippling tail fin, built for the model only as a `~tadpole` look) and turn into frogs at 70% grown.
+- **Time away:** eggs keep developing, pregnancies carry on and young keep growing; anything that came due happens as
+  soon as the tank runs again.
 
 ### African dwarf frog looks
 
