@@ -25,6 +25,7 @@ invertebrates beside Invertebrates, and the rarer ones (those with a `rare` deli
 | Porcupine Pufferfish | *Diodon holocanthus* | $30 | 24–28 °C | 1.6 |
 | Peacock Mantis Shrimp | *Odontodactylus scyllarus* | $35 | 24–28 °C | 0.6 |
 | Red Lionfish | *Pterois volitans* | $38 | 23–28 °C | 1.8 |
+| Peacock Flounder | *Bothus lunatus* | $36 | 23–28 °C | 1.4 |
 
 | Pet | Tank (sold / happy) | What it does and wants |
 | --- | --- | --- |
@@ -41,6 +42,7 @@ invertebrates beside Invertebrates, and the rarer ones (those with a `rare` deli
 | Porcupine Pufferfish | Medium / Large | Watches you with big eyes and crunches shrimp and snails now and then. A real fright makes it **puff up into a spiky ball** for a few seconds. Eats pellets. |
 | Peacock Mantis Shrimp | Medium | A green smasher with leopard-spotted shoulders and eyes that swivel on their own. Walks the sand and makes short swims (it never climbs the glass), punching its clubs out now and then (more often when alarmed). A hunter like the panther crab: smashes snails and shrimp and grabs slow or bottom-dwelling fish (45% per check), but leaves the sea star alone. Wants live rock to dig in under, and no other mantis shrimp. Rare (1 in 2 deliveries). **Controllable**. |
 | Red Lionfish | Medium / Large | Drifts with its fans spread and swallows any fish under about half its length, and shrimp. Wants rock to hang under. Eats pellets. |
+| Peacock Flounder | Medium / Large | A flatfish with both eyes on top, swiveling on their own, and bright blue rings. Lies on the sand for long spells, its colors fading to match it, then glides off low with its fin fringe rippling and its body undulating. A male raises his long pectoral fin like a flag when worked up. Snaps up fish small enough to swallow and any shrimp (25% per check). Wants the sand to itself. Eats pellets. Rare (1 in 2 deliveries). |
 
 **Cleaners** (`cleaner: true`): any fish close to a cleaner shrimp or a cleaner wrasse slowly gains health and
 happiness while it's there (`cleanStations` in `game/tankLife.ts`).
@@ -65,5 +67,5 @@ Tank mates eat unguarded eggs, so a guarding parent matters. The Breeder Box and
 too (see [Supplies](supplies.md)).
 
 The rest don't breed in a home tank, as in life, and their Collection page says why: the blue tang, butterflyfish,
-cleaner wrasse, pufferfish and lionfish spawn into open water, where the eggs drift off as plankton; the cleaner and
+cleaner wrasse, pufferfish, lionfish and peacock flounder spawn into open water, where the eggs drift off as plankton; the cleaner and
 mantis shrimp's larvae drift as plankton for months; and the sea star spawns into open water too.

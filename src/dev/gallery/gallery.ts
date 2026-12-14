@@ -77,7 +77,7 @@ let radius = 1;
 const center = new Vector3();
 let time = 0;
 
-const world = { dt: 0, time: 0, temp: 25, oxygen: 100, obstacles: [], floorAt: () => TANK.sand } as unknown as PetWorld;
+const world = { dt: 0, time: 0, temp: 25, oxygen: 100, obstacles: [], floorAt: () => TANK.sand, breederBox: () => false } as unknown as PetWorld;
 
 function makePet(id: SpeciesId) {
   pet?.dispose();

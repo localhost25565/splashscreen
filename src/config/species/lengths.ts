@@ -15,7 +15,7 @@ const ADULT_CM: Record<SpeciesId, number> = {
   pompom: 2, panther: 5, crayfish: 4,
   nerite: 2.5, mystery: 5, ramshorn: 2.5, mts: 2.5, assassin: 2.5, pond: 2,
   clown: 8, gramma: 7.5, damsel: 8, blenny: 10, tang: 25, butterfly: 18, puffer: 30, seahorse: 15, lionfish: 30,
-  wrasse: 10, lysmata: 5, nardoa: 15, mantis: 10,
+  wrasse: 10, lysmata: 5, nardoa: 15, mantis: 10, flounder: 30,
 };
 
 /** females that grow bigger than the males (guppy females are half as long again) */

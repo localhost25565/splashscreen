@@ -86,6 +86,12 @@ const RULES: MixRule[] = [
     hits: (d) => (d.id === "lionfish" ? 0 : isFish(d) && d.size <= 1.0 ? 0.35 : d.kind === "shrimp" && !d.predator ? 0.25 : 0),
     note: (d) => (d.kind === "shrimp" ? "Stressed: a lionfish hunts shrimp" : "Stressed: a lionfish hunts small fish"),
   },
+  // a peacock flounder lies in wait on the sand and snaps up small fish and shrimp that come close
+  {
+    by: ["flounder"],
+    hits: (d) => (d.id === "flounder" ? 0 : isFish(d) && d.size <= 0.8 ? 0.3 : d.kind === "shrimp" && !d.predator ? 0.25 : 0),
+    note: (d) => (d.kind === "shrimp" ? "Stressed: a peacock flounder hunts shrimp" : "Stressed: a peacock flounder lies in wait for it"),
+  },
   // a mantis shrimp punches open snails and shrimp and grabs slow fish (the sea star it leaves alone)
   {
     by: ["mantis"],

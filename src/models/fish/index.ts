@@ -21,6 +21,7 @@ import { buildDwarfFrog } from "./rigs/dwarfFrog";
 import { buildAxolotl } from "./rigs/axolotl";
 import { buildMuskTurtle } from "./rigs/muskTurtle";
 import { buildSeahorse } from "./rigs/seahorse";
+import { buildFlounder } from "./rigs/flounder";
 import { kuhliLoach } from "./designs/kuhliLoach";
 import { neonTetra } from "./designs/neonTetra";
 import { tigerBarb } from "./designs/tigerBarb";
@@ -65,6 +66,7 @@ const CUSTOM_MODELS: Partial<Record<SpeciesId, (seed?: number, variant?: string)
   axolotl: buildAxolotl,
   musk: buildMuskTurtle,
   seahorse: buildSeahorse,
+  flounder: buildFlounder,
 };
 
 export interface FishModel {

@@ -49,7 +49,7 @@ src/
       fish/              betta.ts (+ betta designer tables) · guppy.ts (+ guppy designer tables) · tetra.ts · glowTetra.ts (+ six glow colors) ·
                          tigerBarb.ts · goldfish.ts · kuhli.ts · silverDollar.ts · balaShark.ts · angelfish.ts · arowana.ts · blackArowana.ts · asianArowana.ts · piranha.ts · flowerhorn.ts · axolotl.ts (+ colors) · dwarfFrog.ts (+ color × pattern looks) · muskTurtle.ts
       marine/            the saltwater pets: clownfish.ts · royalGramma.ts · damselfish.ts · blenny.ts · cleanerWrasse.ts · cleanerShrimp.ts · seahorse.ts ·
-                         butterflyfish.ts · blueTang.ts · seaStar.ts · porcupinePuffer.ts · lionfish.ts · mantisShrimp.ts
+                         butterflyfish.ts · blueTang.ts · seaStar.ts · porcupinePuffer.ts · lionfish.ts · flounder.ts · mantisShrimp.ts
       shrimp/            cherry · amano · bamboo · vampire · ghost · crystal
       snails/            nerite · mystery · ramshorn · trumpet · assassin · pond
       crabs/             pompom · panther · crayfish (kind "shrimp", with `predator` data)
@@ -94,7 +94,7 @@ src/
                          glowTetra.ts, tigerBarb.ts, fancyGoldfish.ts, kuhliLoach.ts, silverDollar.ts, balaShark.ts, angelfish.ts, arowana.ts (silver, black and Asian), piranha.ts, flowerhorn.ts; saltwater: clownfish.ts,
                          royalGramma.ts, damselfish.ts, blenny.ts, cleanerWrasse.ts, butterflyfish.ts, blueTang.ts,
                          porcupinePuffer.ts, lionfish.ts (+ marineParts.ts)
-    rigs/                hand-built models with their own parts and animation: dwarfFrog.ts, axolotl.ts, muskTurtle.ts, seahorse.ts (+ kit.ts)
+    rigs/                hand-built models with their own parts and animation: dwarfFrog.ts, axolotl.ts, muskTurtle.ts, seahorse.ts, flounder.ts (+ kit.ts)
   models/critters/       shrimp, snail, crab & crayfish models: kit.ts (blobs, limbs, spiral shell loft) · shrimp.ts · snail.ts · crab.ts · seaStar.ts · mantis.ts ·
                          index.ts (assembly + leg / feeler / claw / pincer / tail / eye / club-strike animation)
   models/plants/         vallisneria.ts · javaFern.ts · swordPlant.ts · javaMoss.ts · anubias.ts · duckweed.ts · caulerpa.ts · luckyBamboo.ts (+ kit.ts)
@@ -111,7 +111,7 @@ src/
     fish.ts              Fish: swim AI (wander, food, school, beg, gasp, curiosity, idle play, chases, night rest)
     critter.ts           Critter: crawl on gravel and glass, graze algae, hop-swim, tuck in at night, player control
     shrimp.ts · snail.ts what differs between shrimp and snails (remains, dash, withdrawing into the shell)
-    species/             Betta · Guppy · Tetra (also glow tetras) · SilverDollar · Goldfish · DwarfFrog · Axolotl · MuskTurtle · Clownfish · RoyalGramma · Blenny · grazer.ts (BlueTang, Butterflyfish) · PorcupinePuffer · Seahorse · CleanerWrasse · SeaStar: each species' own habits
+    species/             Betta · Guppy · Tetra (also glow tetras) · SilverDollar · Goldfish · DwarfFrog · Axolotl · MuskTurtle · Clownfish · RoyalGramma · Blenny · grazer.ts (BlueTang, Butterflyfish) · PorcupinePuffer · Seahorse · CleanerWrasse · Flounder · SeaStar: each species' own habits
   controls/player.ts     2D↔3D camera rig + player swim controller + dash (costs hunger; none for snails)
   controls/noclip.ts     debug free-fly camera, switched on from the hidden Debug panel
   systems/environment.ts water simulation

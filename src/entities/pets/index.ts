@@ -31,6 +31,7 @@ import { PorcupinePuffer } from "./species/porcupinePuffer";
 import { Seahorse } from "./species/seahorse";
 import { CleanerWrasse } from "./species/cleanerWrasse";
 import { SeaStar } from "./species/seaStar";
+import { Flounder } from "./species/flounder";
 
 type PetClass = new (s: FishSave) => Pet;
 
@@ -61,6 +62,7 @@ const SPECIES_CLASSES: Partial<Record<SpeciesId, PetClass>> = {
   seahorse: Seahorse,
   wrasse: CleanerWrasse,
   nardoa: SeaStar,
+  flounder: Flounder,
 };
 
 /** Make a pet from its saved data, as the right class, placed in the tank. */

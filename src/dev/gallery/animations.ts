@@ -204,6 +204,10 @@ export function fishActions(pet: any): Action[] {
       go(c, c.t < 3.8 ? sp * 0.25 : 0);
     }, { restart: true });
   }
+  if (id === "flounder") {
+    add(S, "rest", "Lie on the sand (colors fade to match)", 10, (c) => { c.pet.restT = 1; low(c); });
+    add(S, "glide", "Glide low over the sand (fins ripple)", 6, (c) => { low(c); go(c, sp); });
+  }
   if (id === "seahorse") {
     add(S, "hitch", "Hitch on and hold still", 5, (c) => { c.pet.holdT = 1; });
   }
