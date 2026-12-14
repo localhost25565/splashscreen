@@ -26,6 +26,7 @@ Pet                     stats, saving, model, swimming physics, death        (en
 │   (Kuhli Loach, Tiger Barb, Bala Shark, Angelfish, Silver, Black and Asian Arowana, Red Piranha, Flowerhorn, Damselfish and Lionfish use plain Fish)
 └─ Critter              crawling on gravel and glass, hop-swims
     ├─ Shrimp           kind "shrimp": dissolves when it dies (crabs and crayfish too)
+    │   └─ PygmyOctopus nocturnal, dens under live rock, jets and inks when startled, skin moods
     └─ Snail            kind "snail": leaves a shell, no dash, withdraws to sleep (SeaStar extends it)
 ```
 

@@ -1,4 +1,4 @@
-// Snails that climbed out of an open tank: they crawl slowly along the sideboard with a "!" marker above them. Tap one
+// Snails (and octopuses) that climbed out of an open tank: they crawl slowly along the sideboard with a "!" marker above them. Tap one
 // (Look tool) to put it back, or it dries out. A lid keeps them in.
 import { MathUtils, Vector3, type PerspectiveCamera } from "three";
 import { TANK, type SpeciesId } from "#config";
@@ -32,8 +32,8 @@ export interface EscapeesHost {
   save(): void;
 }
 
-/** the snails that really do climb out of open tanks */
-const ESCAPERS = new Set<SpeciesId>(["nerite", "mystery"]);
+/** the pets that really do climb out of open tanks, and how much likelier than a snail (an octopus is famous for it) */
+const ESCAPERS = new Map<SpeciesId, number>([["nerite", 1], ["mystery", 1], ["octopus", 2]]);
 /** top of the sideboard the tank stands on */
 const SIDEBOARD_Y = -0.33;
 /** seconds out of the water before the marker turns urgent */
@@ -149,7 +149,7 @@ export class Escapees {
       this.cool = 20;
       if (!env.lidActive()) {
         const p = state.env.cleanliness < 50 ? 0.12 : 0.06;
-        const f = fish.find((x) => x instanceof Critter && ESCAPERS.has(x.def.id) && !x.dead && !x.sick && x.grow >= 1 && this.host.rig.fish !== x && Math.random() < p);
+        const f = fish.find((x) => x instanceof Critter && ESCAPERS.has(x.def.id) && !x.dead && !x.sick && x.grow >= 1 && this.host.rig.fish !== x && Math.random() < p * ESCAPERS.get(x.def.id)!);
         if (f) this.letEscape(f as Critter);
       }
     }
@@ -161,7 +161,7 @@ export class Escapees {
         e.mark.remove();
         list.splice(i, 1);
         e.f.dispose();
-        this.host.hud.toast(`${e.f.name} dried out on the sideboard. An open tank is risky: a lid keeps snails in.`, "sick");
+        this.host.hud.toast(`${e.f.name} dried out on the sideboard. An open tank is risky: a lid keeps them in.`, "sick");
         this.host.save();
         continue;
       }

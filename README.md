@@ -74,7 +74,7 @@ off what evaporates (or fit an auto top-off), and add a protein skimmer, live ro
 A Saltwater shelf in the Pet Store sells the Ocellaris Clownfish, Royal Gramma, Four-Stripe Damselfish, Bicolor Blenny,
 Mandarinfish, Bluestreak Cleaner Wrasse, Skunk Cleaner Shrimp, Scarlet Reef Hermit Crab, Seahorse, Yellow Longnose
 Butterflyfish, Japanese Angelfish, Blue Tang, Yellow Tang, Moorish Idol, Nardoa Sea Star,
-Porcupine Pufferfish, Red Lionfish, Peacock Flounder and Peacock Mantis Shrimp ([pets](wiki/pets-saltwater.md), [salt water](wiki/saltwater.md)).
+Porcupine Pufferfish, Red Lionfish, Peacock Flounder, Peacock Mantis Shrimp and Atlantic Pygmy Octopus ([pets](wiki/pets-saltwater.md), [salt water](wiki/saltwater.md)).
 
 ## Multiplayer
 

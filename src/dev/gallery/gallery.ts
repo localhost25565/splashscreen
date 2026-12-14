@@ -285,7 +285,7 @@ function stepPet(dt: number) {
   } else {
     const speed = drive.speed * vigor;
     const glass = drive.place === "glass";
-    pet.mode = glass ? "front" : drive.place === "open" && action && ["swim", "swimmerets"].includes(action.item.id) ? "swim" : "deck";
+    pet.mode = glass ? "front" : drive.place === "open" && action && ["swim", "swimmerets", "ink"].includes(action.item.id) ? "swim" : "deck";
     pet.hd = glass ? Math.PI / 2 : yaw;
     pet.vel.set(Math.sin(yaw) * speed, 0, Math.cos(yaw) * speed);
     pet.pos.set(0, 0, 0);

@@ -358,7 +358,7 @@ export class TankLife {
       sound.nope();
       if (f.remains === "dissolve") {
         tank.shrimpGone(f);
-        hud.toast(`${f.name} passed away from neglect. Shrimp break down fast: the water is getting dirty and algae is spreading.`, "heartBroken");
+        hud.toast(`${f.name} passed away from neglect. ${f.def.id === "octopus" ? "An octopus breaks" : "Shrimp break"} down fast: the water is getting dirty and algae is spreading.`, "heartBroken");
       } else if (f.remains === "shell") {
         tank.dropShell(f);
         hud.toast(`${f.name} passed away from neglect. Their empty shell sank to the gravel: scrub it up with the cleaning tool.`, "heartBroken");
@@ -1031,7 +1031,7 @@ export class TankLife {
         if (victim.remains === "shell") tank.dropShell(victim);
         else victim.dispose();
         hunter.hunger = Math.min(100, hunter.hunger + 30);
-        hud.toast(`${hunter.def.id === "mantis" ? "🦐" : hunter.def.kind === "shrimp" ? "🦀" : "🐟"} ${who} ${pr.verb ?? "caught"} ${victim.name} the ${victim.def.name.toLowerCase()}!`, "sick");
+        hud.toast(`${hunter.def.id === "octopus" ? "🐙" : hunter.def.id === "mantis" ? "🦐" : hunter.def.kind === "shrimp" ? "🦀" : "🐟"} ${who} ${pr.verb ?? "caught"} ${victim.name} the ${victim.def.name.toLowerCase()}!`, "sick");
       }
       this.host.save();
     }

@@ -9,6 +9,7 @@ import { buildSnail } from "./snail";
 import { buildSeaStar } from "./seaStar";
 import { buildMantis } from "./mantis";
 import { buildHermit } from "./hermit";
+import { buildOctopus } from "./octopus";
 import { padBounds } from "#models/geo";
 
 /** geometry pieces a builder returns (all in the animal's frame: +Z forward, origin on the ground) */
@@ -69,6 +70,8 @@ function cached(species: SpeciesId, variant: string): Cached {
 
 /** Create a shrimp or snail model (same interface as a fish model, so the rest of the game needs no special cases). */
 export function buildCritter(species: SpeciesId, variant?: string): FishModel {
+  // the octopus is a model of its own: arms posed in its shader (see octopus.ts)
+  if (species === "octopus") return buildOctopus();
   const def = SPECIES[species];
   const c = cached(species, variant ?? def.variants[0].id);
   const p = c.parts;

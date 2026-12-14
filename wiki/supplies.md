@@ -173,7 +173,7 @@ around them.
 - **The Tank lid** is a $6 gear item. Once bought, **tap the top of the tank** (no tool selected) to put it on or take it off. With the lid on, the
   dark hood is on the tank and you can swing round the sides but not look down through it. With it off (or before you buy it) you get the full top view.
 - **Escaping snails:** with the lid off, nerite and mystery snails (the ones that really climb out of open tanks) may go over
-  the top, about 6% per 20 seconds each, or 12% when the water is under 50% clean (babies, sick snails and the one you're
+  the top, about 6% per 20 seconds each, or 12% when the water is under 50% clean, and the octopus twice as often (babies, sick snails and the one you're
   controlling stay put). The snail turns up on the sideboard beside the tank with a red "!" over it. **Tap it** in look mode
   (no tool switched on) to drop it back in; when it's off-screen the "!" waits at the edge of the screen and can be tapped instead. It crawls slowly meanwhile, and dries out
   after about 2½ minutes if nobody puts it back. It stays outside through a reload, and it still counts as your pet, so the
