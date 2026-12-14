@@ -123,8 +123,8 @@ function armLoft(a: V3, b: V3, r0: number, wristW: number, wristH: number, c0: n
 }
 
 /**
- * One gill along +z, in the game's smooth style: a soft, flattened lobe whose edges ripple in rounded scallops, the
- * stylized stand-in for the real gill's fringe of filaments. Pale down the middle, pink toward the edges and tip, a
+ * One gill along +z, in the game's smooth style: a soft, flattened lobe whose edges ripple in rounded scallops, with
+ * soft, fairly thick filaments (the real gill's fimbriae) fanning off both edges. Pale down the middle, pink toward the edges and tip, a
  * deeper pink on the crest of each scallop. Rounded at both ends, so it is one closed surface.
  */
 function gillLobe(len: number, c0: number, c1: number, seed: number) {
@@ -134,13 +134,14 @@ function gillLobe(len: number, c0: number, c1: number, seed: number) {
   const bend = (u: number) => 0.1 * len * u * u; // the tip curls a touch toward +y
   const N = 72, M = 20; // along (enough rings for crisp notches between the scallops) × around
   const pos: number[] = [], col: number[] = [], idx: number[] = [];
+  /** how far out the scallop at u bulges (0 in a notch .. 1 on a crest), and the lobe's half-width there */
+  const crestAt = (u: number) => Math.pow(Math.abs(Math.sin(Math.PI * SCALLOPS * u + phase)), 0.6) * sm(u, 0.12, 0.35);
+  const halfW = (u: number) => 0.026 * (0.8 + 0.25 * u) * Math.pow(Math.sin(Math.PI * Math.min(1, u * 0.96 + 0.02)), 0.4) * (0.82 + 0.38 * crestAt(u));
   for (let i = 0; i <= N; i++) {
     const u = i / N;
-    const round = Math.pow(Math.sin(Math.PI * Math.min(1, u * 0.96 + 0.02)), 0.4); // blunt, domed ends
-    // rounded bumps along both edges with a clear notch between each, fading out toward the root
-    const wave = Math.pow(Math.abs(Math.sin(Math.PI * SCALLOPS * u + phase)), 0.6);
-    const crest = wave * sm(u, 0.12, 0.35);
-    const hw = 0.026 * (0.8 + 0.25 * u) * round * (0.82 + 0.38 * crest), ht = hw * 0.4;
+    // blunt, domed ends; rounded bumps along both edges with a clear notch between each, fading out toward the root
+    const crest = crestAt(u);
+    const hw = halfW(u), ht = hw * 0.4;
     for (let j = 0; j <= M; j++) {
       const a = (j / M) * Math.PI * 2;
       const edge = Math.abs(Math.cos(a));
@@ -156,6 +157,58 @@ function gillLobe(len: number, c0: number, c1: number, seed: number) {
       const a = i * (M + 1) + j, b = a + M + 1;
       idx.push(a, b, a + 1, a + 1, b, b + 1);
     }
+
+  // ---- filaments: soft, fairly thick strands fanning off both edges, rooted inside the lobe's rim. Each is a smooth
+  // 5-sided tube that tapers to a rounded tip and curves toward the gill's tip; deep pink at the root, a lighter pink
+  // at the tip, so they read soft rather than spiky
+  const SIDES = 5;
+  const tipC = new Color(c1).lerp(new Color(c0), 0.3);
+  const n1 = new Vector3(), n2 = new Vector3(), p = new Vector3(), d = new Vector3();
+  const strand = (root: Vector3, out: Vector3, flen: number, r0: number) => {
+    const T = [0, 0.3, 0.6, 0.85, 0.96];
+    const R = [1, 0.85, 0.7, 0.55, 0.38];
+    const base = pos.length / 3;
+    for (let k = 0; k < T.length; k++) {
+      const t = T[k];
+      // the direction swings toward +z (the gill's tip) along the strand, so it curves
+      d.copy(out).lerp(new Vector3(0, out.y * 0.4, 1), 0.35 * t).normalize();
+      p.copy(root).addScaledVector(out, flen * t).add(new Vector3(0, 0, flen * 0.3 * t * t));
+      n1.set(1, 0, 0).cross(d).normalize();
+      n2.copy(d).cross(n1).normalize();
+      _c.copy(deep).lerp(tipC, sm(t, 0.2, 1));
+      for (let j = 0; j < SIDES; j++) {
+        const a = (j / SIDES) * Math.PI * 2, r = r0 * R[k];
+        pos.push(p.x + (n1.x * Math.cos(a) + n2.x * Math.sin(a)) * r, p.y + (n1.y * Math.cos(a) + n2.y * Math.sin(a)) * r, p.z + (n1.z * Math.cos(a) + n2.z * Math.sin(a)) * r);
+        col.push(_c.r, _c.g, _c.b);
+      }
+    }
+    // a rounded end: one point just past the last ring
+    p.addScaledVector(d, r0 * 0.45);
+    pos.push(p.x, p.y, p.z);
+    col.push(tipC.r, tipC.g, tipC.b);
+    const tip = pos.length / 3 - 1;
+    for (let k = 0; k < T.length - 1; k++)
+      for (let j = 0; j < SIDES; j++) {
+        const a0 = base + k * SIDES + j, a1 = base + k * SIDES + ((j + 1) % SIDES);
+        idx.push(a0, a1, a0 + SIDES, a1, a1 + SIDES, a0 + SIDES);
+      }
+    const last = base + (T.length - 1) * SIDES;
+    for (let j = 0; j < SIDES; j++) idx.push(last + j, last + ((j + 1) % SIDES), tip);
+    for (let j = 1; j < SIDES - 1; j++) idx.push(base, base + j + 1, base + j); // cap the root (inside the lobe)
+  };
+  const COUNT = 18; // per side
+  for (const sy of [1, -1]) {
+    for (let k = 0; k < COUNT; k++) {
+      const h = hash3(seed, k, sy), h2 = hash3(k, seed + 3, sy);
+      const u = 0.14 + (0.82 * (k + 0.4 * h)) / COUNT;
+      // longest past the middle, shorter at both ends (a feather's outline)
+      const flen = len * 0.2 * Math.pow(Math.sin(Math.PI * Math.min(1, (u - 0.06) / 1.0)), 0.6) * (0.85 + 0.3 * h2);
+      const tilt = (h - 0.5) * 0.9; // some lift off the flat, to either face
+      const out = new Vector3(Math.sin(tilt) * 0.5, sy * Math.cos(tilt), 0.6 + 0.3 * u).normalize();
+      strand(new Vector3(0, sy * halfW(u) * 0.75 + bend(u), u * len), out, flen, 0.0042);
+    }
+  }
+
   const g = new BufferGeometry();
   g.setAttribute("position", new Float32BufferAttribute(pos, 3));
   g.setAttribute("color", new Float32BufferAttribute(col, 3));
