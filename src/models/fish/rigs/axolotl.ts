@@ -1,5 +1,5 @@
 // Axolotl, proportioned after a reference model: a slightly flattened round head with small dot eyes (black; pink on
-// albinos) and a thin smiling mouth; three soft gill lobes fanned back each side (pale down the middle, pink scalloped edges) (pale at the root, colored at
+// albinos) and a thin smiling mouth; three chunky gill lobes fanned back each side (a few big rounded tufts, white at the root, pink outside) (pale at the root, colored at
 // the tip); a slim body with short stubby legs (the front pair right behind the head); and a long tadpole tail, over
 // half the length, a tall narrow blade tapering to a point along the belly line.
 // Body and tail are ONE smooth loft, so there is no seam: the tail swims by bending that mesh with a wave that
@@ -123,32 +123,42 @@ function armLoft(a: V3, b: V3, r0: number, wristW: number, wristH: number, c0: n
 }
 
 /**
- * One gill along +z, in the game's smooth style: a soft, flattened lobe whose edges ripple in rounded scallops, with
- * soft, fairly thick filaments (the real gill's fimbriae) fanning off both edges. Pale down the middle, pink toward the edges and tip, a
+ * One gill along +z, in the game's smooth style: a chunky, flattened lobe with a few big rounded tufts down both
+ * edges, leaning toward the tip (the stylized stand-in for the real gill's fringe of filaments). White at the root,
+ * pink filling the outer half. Pale down the middle, pink toward the edges and tip, a
  * deeper pink on the crest of each scallop. Rounded at both ends, so it is one closed surface.
  */
 function gillLobe(len: number, c0: number, c1: number, seed: number) {
-  const pale = new Color(c0).lerp(new Color(0xffffff), 0.25), paleTip = new Color(c0).lerp(new Color(c1), 0.4);
+  const pale = new Color(c0).lerp(new Color(0xffffff), 0.25);
   const pink = new Color(c1).lerp(new Color(c0), 0.12), deep = new Color(c1).offsetHSL(0, 0.1, -0.08);
-  const SCALLOPS = 7, phase = hash3(seed, 1, 2) * Math.PI;
+  const TUFTS = 4, phase = hash3(seed, 1, 2) * 0.2;
   const bend = (u: number) => 0.1 * len * u * u; // the tip curls a touch toward +y
-  const N = 72, M = 20; // along (enough rings for crisp notches between the scallops) × around
+  const N = 64, M = 22; // along (enough rings for crisp notches between the tufts) × around
   const pos: number[] = [], col: number[] = [], idx: number[] = [];
-  /** how far out the scallop at u bulges (0 in a notch .. 1 on a crest), and the lobe's half-width there */
-  const crestAt = (u: number) => Math.pow(Math.abs(Math.sin(Math.PI * SCALLOPS * u + phase)), 0.6) * sm(u, 0.12, 0.35);
-  const halfW = (u: number) => 0.026 * (0.8 + 0.25 * u) * Math.pow(Math.sin(Math.PI * Math.min(1, u * 0.96 + 0.02)), 0.4) * (0.82 + 0.38 * crestAt(u));
+  /**
+   * How far out the tuft at u bulges (0 in a notch .. 1 on its crest): a few big rounded tufts, each swelling slowly
+   * and dropping into a notch just past its crest, so they lean toward the tip like leaflets. Then the lobe's
+   * half-width there.
+   */
+  const crestAt = (u: number) => {
+    const f = (((TUFTS * (u - 0.2)) / 0.8 + phase) % 1 + 1) % 1;
+    return Math.pow(Math.sin(Math.PI * Math.pow(f, 1.6)), 0.7) * sm(u, 0.15, 0.4);
+  };
+  /** the lobe's half-width without its tufts */
+  const coreW = (u: number) => 0.03 * (0.8 + 0.25 * u) * Math.pow(Math.sin(Math.PI * Math.min(1, u * 0.96 + 0.02)), 0.4);
   for (let i = 0; i <= N; i++) {
     const u = i / N;
     // blunt, domed ends; rounded bumps along both edges with a clear notch between each, fading out toward the root
     const crest = crestAt(u);
-    const hw = halfW(u), ht = hw * 0.4;
+    const core = coreW(u), hw = core * (0.8 + 0.5 * crest), ht = core * 0.42; // the tufts are flat flaps: only the width grows
     for (let j = 0; j <= M; j++) {
       const a = (j / M) * Math.PI * 2;
       const edge = Math.abs(Math.cos(a));
-      _c.copy(pale).lerp(paleTip, sm(u, 0.1, 1));
-      _c.lerp(pink, sm(edge + u * 0.4, 0.4, 0.85) * sm(u, 0.05, 0.22));
-      _c.lerp(deep, sm(edge, 0.6, 0.95) * (0.35 + 0.65 * crest) * sm(u, 0.1, 0.3) * 0.9);
-      pos.push(Math.sin(a) * ht, Math.cos(a) * hw + bend(u), u * len);
+      // white at the root, pink filling the outer half, deepest on the tufts' crests and the tip
+      _c.copy(pale).lerp(pink, sm(u + edge * 0.25, 0.35, 0.85));
+      _c.lerp(deep, Math.max(sm(edge, 0.6, 0.95) * crest, sm(u, 0.8, 1)) * sm(u, 0.25, 0.5) * 0.7);
+      // the edges sweep toward the tip on each tuft, so the flaps lean like leaflets
+      pos.push(Math.sin(a) * ht, Math.cos(a) * hw + bend(u), u * len + Math.pow(edge, 3) * crest * len * 0.07);
       col.push(_c.r, _c.g, _c.b);
     }
   }
@@ -157,57 +167,6 @@ function gillLobe(len: number, c0: number, c1: number, seed: number) {
       const a = i * (M + 1) + j, b = a + M + 1;
       idx.push(a, b, a + 1, a + 1, b, b + 1);
     }
-
-  // ---- filaments: soft, fairly thick strands fanning off both edges, rooted inside the lobe's rim. Each is a smooth
-  // 5-sided tube that tapers to a rounded tip and curves toward the gill's tip; deep pink at the root, a lighter pink
-  // at the tip, so they read soft rather than spiky
-  const SIDES = 5;
-  const tipC = new Color(c1).lerp(new Color(c0), 0.3);
-  const n1 = new Vector3(), n2 = new Vector3(), p = new Vector3(), d = new Vector3();
-  const strand = (root: Vector3, out: Vector3, flen: number, r0: number) => {
-    const T = [0, 0.3, 0.6, 0.85, 0.96];
-    const R = [1, 0.85, 0.7, 0.55, 0.38];
-    const base = pos.length / 3;
-    for (let k = 0; k < T.length; k++) {
-      const t = T[k];
-      // the direction swings toward +z (the gill's tip) along the strand, so it curves
-      d.copy(out).lerp(new Vector3(0, out.y * 0.4, 1), 0.35 * t).normalize();
-      p.copy(root).addScaledVector(out, flen * t).add(new Vector3(0, 0, flen * 0.3 * t * t));
-      n1.set(1, 0, 0).cross(d).normalize();
-      n2.copy(d).cross(n1).normalize();
-      _c.copy(deep).lerp(tipC, sm(t, 0.2, 1));
-      for (let j = 0; j < SIDES; j++) {
-        const a = (j / SIDES) * Math.PI * 2, r = r0 * R[k];
-        pos.push(p.x + (n1.x * Math.cos(a) + n2.x * Math.sin(a)) * r, p.y + (n1.y * Math.cos(a) + n2.y * Math.sin(a)) * r, p.z + (n1.z * Math.cos(a) + n2.z * Math.sin(a)) * r);
-        col.push(_c.r, _c.g, _c.b);
-      }
-    }
-    // a rounded end: one point just past the last ring
-    p.addScaledVector(d, r0 * 0.45);
-    pos.push(p.x, p.y, p.z);
-    col.push(tipC.r, tipC.g, tipC.b);
-    const tip = pos.length / 3 - 1;
-    for (let k = 0; k < T.length - 1; k++)
-      for (let j = 0; j < SIDES; j++) {
-        const a0 = base + k * SIDES + j, a1 = base + k * SIDES + ((j + 1) % SIDES);
-        idx.push(a0, a1, a0 + SIDES, a1, a1 + SIDES, a0 + SIDES);
-      }
-    const last = base + (T.length - 1) * SIDES;
-    for (let j = 0; j < SIDES; j++) idx.push(last + j, last + ((j + 1) % SIDES), tip);
-    for (let j = 1; j < SIDES - 1; j++) idx.push(base, base + j + 1, base + j); // cap the root (inside the lobe)
-  };
-  const COUNT = 18; // per side
-  for (const sy of [1, -1]) {
-    for (let k = 0; k < COUNT; k++) {
-      const h = hash3(seed, k, sy), h2 = hash3(k, seed + 3, sy);
-      const u = 0.14 + (0.82 * (k + 0.4 * h)) / COUNT;
-      // longest past the middle, shorter at both ends (a feather's outline)
-      const flen = len * 0.2 * Math.pow(Math.sin(Math.PI * Math.min(1, (u - 0.06) / 1.0)), 0.6) * (0.85 + 0.3 * h2);
-      const tilt = (h - 0.5) * 0.9; // some lift off the flat, to either face
-      const out = new Vector3(Math.sin(tilt) * 0.5, sy * Math.cos(tilt), 0.6 + 0.3 * u).normalize();
-      strand(new Vector3(0, sy * halfW(u) * 0.75 + bend(u), u * len), out, flen, 0.0042);
-    }
-  }
 
   const g = new BufferGeometry();
   g.setAttribute("position", new Float32BufferAttribute(pos, 3));
@@ -492,7 +451,7 @@ export function buildAxolotl(seed?: number, variant?: string): FishModel {
   }
   mesh([...face, ...mouth], mat, body);
 
-  // ---- gills: three soft lobes per side with rounded, scalloped edges, rooted just inside the head, fanned up / out / down-out and back
+  // ---- gills: three chunky lobes per side with a few big rounded tufts, rooted just inside the head, fanned up / out / down-out and back
   const gills: { sw: Group; s: 1 | -1; k: number }[] = [];
   /** direction (out, up, back), roll (flat side faces the fan) and length per leaf: top, middle, bottom */
   const FAN: { d: V3; roll: number; len: number }[] = [
