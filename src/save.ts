@@ -380,10 +380,13 @@ const oldVariant = (species: unknown, v: unknown) => (species === "glow" && type
 // the green, golden and super red arowanas were looks of the silver arowana; they are the Asian arowana, a species of its own.
 const ASIAN_AROWANA = new Set(["green", "golden", "red"]);
 const isAsianArowana = (s: unknown, v: unknown) => s === "arowana" && typeof v === "string" && ASIAN_AROWANA.has(v);
+// MIGRATION (remove after 2027-04-01, see README: Temporary code to remove):
+// the black arowana's one look, "black", became Dark Charcoal ("charcoal") when it got Blue, Purple and Silver-Grey.
+const oldBlackArowana = (species: unknown, v: unknown) => (species === "blackArowana" && v === "black" ? "charcoal" : v);
 /** a saved species id and variant, renamed to today's ids */
 const renamed = (s: unknown, v: unknown): [unknown, unknown] => {
   const sp = oldSpecies(s);
-  return isAsianArowana(sp, v) ? ["asianArowana", v] : [sp, oldVariant(sp, v)];
+  return isAsianArowana(sp, v) ? ["asianArowana", v] : [sp, oldBlackArowana(sp, oldVariant(sp, v))];
 };
 
 export function cleanFish(f: unknown): FishSave | null {
@@ -550,11 +553,11 @@ export function sanitizeSave(raw: unknown): any | null {
     }, 50);
   }
   if (Array.isArray(raw.journal)) {
-    out.journal = [...new Set(raw.journal.filter((x): x is string => typeof x === "string" && x.length < 80 && journalEntry(x) !== null))].slice(0, JOURNAL_MAX);
+    out.journal = [...new Set(raw.journal.filter((x): x is string => typeof x === "string" && x.length < 80 && journalEntry(x) !== null).map((x) => (x === "blackArowana:black" ? "blackArowana:charcoal" : x)))].slice(0, JOURNAL_MAX); // MIGRATION (remove after 2027-04-01): the map
   }
   for (const k of ["checkinAt", "checkinFrom", "checkinTimer"]) if (typeof raw[k] === "number" && Number.isFinite(raw[k])) out[k] = raw[k];
   if (Array.isArray(raw.store)) {
-    out.store = list(raw.store, (t) => (isObj(t) && (t.species = oldSpecies(t.species), true) && typeof t.species === "string" && Object.prototype.hasOwnProperty.call(SPECIES, t.species) ? { species: t.species as SpeciesId, restockAt: num(t.restockAt, 0, 0, 1e14), fish: list(t.fish, (f) => (isObj(f) && !isAsianArowana(t.species, f.variant) ? { variant: normalizeVariant(t.species as SpeciesId, (f.variant = oldVariant(t.species, f.variant), typeof f.variant === "string" ? f.variant : undefined)), seed: num(f.seed, 0) } : null), 50) } : null), 50);
+    out.store = list(raw.store, (t) => (isObj(t) && (t.species = oldSpecies(t.species), true) && typeof t.species === "string" && Object.prototype.hasOwnProperty.call(SPECIES, t.species) ? { species: t.species as SpeciesId, restockAt: num(t.restockAt, 0, 0, 1e14), fish: list(t.fish, (f) => (isObj(f) && !isAsianArowana(t.species, f.variant) ? { variant: normalizeVariant(t.species as SpeciesId, (f.variant = oldBlackArowana(t.species, oldVariant(t.species, f.variant)), typeof f.variant === "string" ? f.variant : undefined)), seed: num(f.seed, 0) } : null), 50) } : null), 50);
   }
   if (raw.version === 2) {
     if (!Array.isArray(raw.tanks)) return null;

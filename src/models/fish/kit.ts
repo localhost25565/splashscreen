@@ -75,11 +75,19 @@ export interface FishDesign {
    * (default 0).
    */
   bodyRes?: [number, number] | [number, number, number];
-  /** eye radius and ring color; `t` where along the body it sits (default 0.85), `y` how high, in body half-heights (default 0.28) */
-  eye: { r: number; ring?: number; t?: number; y?: number };
+  /**
+   * eye radius and ring color; `t` where along the body it sits (default 0.85), `y` how high, in body half-heights
+   * (default 0.28); `color` the eye itself (default glossy black; pink-red on albinos)
+   */
+  eye: { r: number; ring?: number; t?: number; y?: number; color?: number };
   /** swim wave shape (default: k 3.6, front 0.2, amp 1, start 0.35 of the way back from the nose) */
   wave?: { k?: number; front?: number; amp?: number; start?: number };
-  pectoral: { scale: number; c0?: number; c1?: number; shade?: FinShade };
+  /**
+   * pectoral fins: size and colors; `t` where along the body they sit (default 0.68), `low` how far down the flank,
+   * 0 (midline) .. 1 (belly) (default 0.4: fish whose pectorals sit low behind the gills, like arowanas, go further down);
+   * `tilt` radians the tips lift as they sweep back (default 0.35; negative sweeps them down along the belly)
+   */
+  pectoral: { scale: number; c0?: number; c1?: number; shade?: FinShade; t?: number; low?: number; tilt?: number };
   bodyColor(spot: BodySpot, out: Color): void;
   /**
    * Reshape the body surface in place (a jutting jaw, a hump): move `p`, a vertex of the body loft. t 0 (tail) .. 1
@@ -277,9 +285,9 @@ export function place(g: BufferGeometry, root: P2, x: number, rotY = 0, rotZ = 0
   return g;
 }
 
-/** glossy black eye with a white highlight */
-export function eye(x: number, y: number, z: number, r: number) {
-  const e = paint(new SphereGeometry(r, 14, 10), (_x, _y, _z, o) => o.setHex(0x0a0a10), true);
+/** glossy eye (black unless `color` says otherwise) with a white highlight */
+export function eye(x: number, y: number, z: number, r: number, color = 0x0a0a10) {
+  const e = paint(new SphereGeometry(r, 14, 10), (_x, _y, _z, o) => o.setHex(color), true);
   e.scale(0.6, 1, 1);
   e.translate(x, y, z);
   const hl = paint(new SphereGeometry(r * 0.3, 8, 6), (_x, _y, _z, o) => o.setHex(0xffffff), true);

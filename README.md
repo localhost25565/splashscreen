@@ -121,6 +121,11 @@ arowana; saves from before hold them as species `"arowana"`. `src/save.ts` moves
 (`ASIAN_AROWANA`, `isAsianArowana()` and their uses, marked `MIGRATION (remove after 2027-03-01)`). Once removed, such
 a fish in an old save loads as a silver arowana.
 
+**After Apr 1 2027, remove the black arowana look rename.** Its only look used to be `"black"`; it is now Dark
+Charcoal, `"charcoal"`, beside Blue, Purple and Silver-Grey. `src/save.ts` renames it in saved fish, store stock and the
+Collection (`oldBlackArowana()`, its uses and the `journal` map, marked `MIGRATION (remove after 2027-04-01)`). Once
+removed, such a fish in an old save still loads as Dark Charcoal (an unknown look falls back to the first).
+
 **After Jan 1 2027, remove the Tiny Tank → Bowl migration.** When the Tiny Tank became the round 5 gal Bowl, saves
 from before then got a free 15 gal Small Tank for each Tiny Tank, once. By 2027 every active player has loaded the game
 since, so the code can go. Each piece is marked `MIGRATION (remove after 2027-01-01)`:

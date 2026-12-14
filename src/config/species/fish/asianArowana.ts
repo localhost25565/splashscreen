@@ -1,6 +1,7 @@
 // Asian arowana (Southeast Asia): the "dragon fish". A different species and genus from the silver arowana: a deeper
-// body, five rows of very large scales, shorter fins set far back and a big rounded tail. Comes in Green, Golden and
-// the rare Super Red.
+// body, five rows of very large scales, shorter fins set far back and a big rounded tail. Comes in Green, Red Tail
+// Golden, Highback Golden, Crossback Golden and the rare Super Red (the id "golden" is the Crossback, from before there
+// were other golds).
 import type { SpeciesDef } from "#config/species/types";
 
 export const asianArowana: SpeciesDef = {
@@ -28,8 +29,10 @@ export const asianArowana: SpeciesDef = {
   lore: "From the blackwater rivers and swamps of Southeast Asia, prized for centuries as a lucky dragon. It glides just under the surface, snatching insects and small fish, and can leap clear of the water, so a lid helps.",
   needs: "Plenty of room, warm water (24–30 °C) and no small fish for tank mates. It likes a lid over the tank.",
   variants: [
-    { id: "green", name: "Green", weight: 5 },
-    { id: "golden", name: "Golden", extra: 1500, weight: 3 },
+    { id: "green", name: "Green", weight: 6 },
+    { id: "rtg", name: "Red Tail Golden", extra: 1000, weight: 4 },
+    { id: "highback", name: "Highback Golden", extra: 1500, weight: 3 },
+    { id: "golden", name: "Crossback Golden", extra: 2500, weight: 2 },
     { id: "red", name: "Super Red", extra: 3000, weight: 1 },
   ],
   stock: [1, 2],

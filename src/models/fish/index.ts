@@ -212,7 +212,7 @@ function buildGeometry(d: FishDesign): Built {
   const ez = -half + et * p.len;
   const ew = sample(p.w, p.t, et);
   const ey = sample(p.h, p.t, et) * (d.eye.y ?? 0.28) + (p.y ? sample(p.y, p.t, et) : 0);
-  parts.push(...eye(ew * 0.8, ey, ez, er), ...eye(-ew * 0.8, ey, ez, er));
+  parts.push(...eye(ew * 0.8, ey, ez, er, d.eye.color), ...eye(-ew * 0.8, ey, ez, er, d.eye.color));
   if (d.eye.ring !== undefined) {
     const ring = paint(new TorusGeometry(er * 1.02, er * 0.22, 8, 16), (_x, _y, _z, o) => o.setHex(d.eye.ring!), true);
     ring.rotateY(Math.PI / 2);
@@ -242,12 +242,14 @@ function buildGeometry(d: FishDesign): Built {
 
   // ---------- pectoral fins: rooted inside the body, angled out & back ----------
   const pecParts: BufferGeometry[] = [];
-  const pt = 0.68;
-  const px = sample(p.w, p.t, pt) * 0.55;
-  const py = kit.bot(pt) * 0.4 + yAt(pt) * 0.6;
+  const pt = d.pectoral.t ?? 0.68;
+  const low = d.pectoral.low ?? 0.4;
+  // the root sits inside the body: the lower down the flank, the narrower the body there (an ellipse)
+  const px = sample(p.w, p.t, pt) * 0.55 * Math.sqrt((1 - low * low) / 0.84);
+  const py = kit.bot(pt) * low + yAt(pt) * (1 - low);
   for (const side of [1, -1]) {
     const g = pectoral(d.pectoral.scale, d.pectoral.c0 ?? d.palette.fin[0], d.pectoral.c1 ?? d.palette.fin[1], d.pectoral.shade);
-    g.rotateX(0.35);
+    g.rotateX(d.pectoral.tilt ?? 0.35);
     g.rotateY(side * 0.6);
     g.translate(side * px, py, kit.z(pt));
     const a = g.getAttribute("aPec") as BufferAttribute;
@@ -316,7 +318,7 @@ export function designFor(species: SpeciesId, variant?: string, seed?: number): 
   if (species === "glow") return glowTetraDesign(variant);
   if (species === "flowerhorn") return flowerhornDesign(variant);
   if (species === "angel") return angelDesign(variant);
-  if (species === "arowana" || species === "asianArowana" || species === "blackArowana") return arowanaDesign(species, variant);
+  if (species === "arowana" || species === "asianArowana" || species === "blackArowana") return arowanaDesign(species, variant, seed);
   if (species === "clown") return clownDesign(variant);
   if (species === "mandarin") return mandarinDesign(seed);
   return FISH_DESIGNS[species]!;
