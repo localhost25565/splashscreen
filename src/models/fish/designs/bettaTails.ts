@@ -80,4 +80,15 @@ const delta: FinSet = (k, shade) => {
   return [tailFin, dorsal, anal, ...ventrals(k, shade, 0.3)];
 };
 
+/** a female of any line: a short rounded tail, a small dorsal and a modest anal fin */
+export const femaleBettaFins: FinSet = (k, shade) => {
+  const { top, bot, z, tz, tail, DX } = k;
+  const tailFin = tail([[0.05, tz - 0.01], [0.14, -0.57], [0.2, -0.66], [0.16, -0.74], [0.05, -0.77], [-0.05, -0.77], [-0.16, -0.74], [-0.2, -0.66], [-0.14, -0.57], [-0.05, tz - 0.01]], 0, 0, shade, 70);
+  const dr: P2 = [top(0.4) - 0.04, z(0.4)];
+  const dorsal = place(fin(dr, [[top(0.52) - 0.03, z(0.52)], [top(0.44) + 0.07, z(0.42)], [top(0.3) + 0.11, z(0.26)], [top(0.19) + 0.09, z(0.14)], [top(0.16) + 0.02, z(0.11)], [top(0.17) - 0.02, z(0.17)]], 0, 0, 40, 0.85, shade), dr, DX);
+  const ar: P2 = [bot(0.5) + 0.04, z(0.5)];
+  const anal = place(fin(ar, [[bot(0.6) + 0.03, z(0.6)], [bot(0.54) - 0.07, z(0.52)], [bot(0.38) - 0.13, z(0.34)], [bot(0.2) - 0.14, z(0.13)], [bot(0.14) - 0.04, z(0.09)], [bot(0.16) + 0.02, z(0.17)]], 0, 0, 40, 0.85, shade), ar, -DX);
+  return [tailFin, dorsal, anal, ...ventrals(k, shade, 0.17)];
+};
+
 export const BETTA_FINS: Record<BettaTail, FinSet> = { halfmoon, crowntail, plakat, veiltail, delta };

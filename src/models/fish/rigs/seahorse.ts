@@ -5,8 +5,8 @@
 //
 // One loft runs from the snout tip to the tail tip through the head, neck, belly and tail (no joints, closed at both
 // ends). The fins are thin membranes on their own pivots, so they can flutter.
-import { BufferGeometry, CatmullRomCurve3, Color, Float32BufferAttribute, Group, MathUtils, Mesh, MeshStandardMaterial, DoubleSide, Vector3 } from "three";
-import { SPECIES } from "#config";
+import { BufferGeometry, CatmullRomCurve3, Color, Float32BufferAttribute, Group, MathUtils, Matrix4, Mesh, MeshStandardMaterial, DoubleSide, Vector3 } from "three";
+import { SPECIES, seedSex } from "#config";
 import { blob, combine, valueNoise, type V3 } from "#models/critters/kit";
 import type { FishModel } from "..";
 import { fin, tmpColor, type P2 } from "#models/fish/kit";
@@ -119,6 +119,26 @@ export function buildSeahorse(seed?: number, variant?: string): FishModel {
   }
   body.add(new Mesh(combine(parts), mat));
 
+  // ---- a male's brood pouch: a smooth bulge on the front of the trunk below the belly, a little full always and
+  // swelling round while he carries young (uGravid). It sits half buried in the body so it never floats free.
+  const male = seedSex(seed ?? 0) === "m";
+  let pouch: Group | null = null;
+  if (male) {
+    const pu = 0.58, at = curve.getPointAt(pu), tan = curve.getTangentAt(pu);
+    // (down the trunk the spine runs tail-ward, so the side plane normal points back: flip it to the front)
+    const front = new Vector3().crossVectors(tan, new Vector3(1, 0, 0)).normalize();
+    pouch = new Group();
+    pouch.position.copy(at).addScaledVector(front, depthAt(pu) * 0.42);
+    // local y along the spine, local z out of the front
+    pouch.quaternion.setFromRotationMatrix(new Matrix4().makeBasis(new Vector3().crossVectors(tan, front), tan, front));
+    const d = depthAt(pu), w = widthAt(pu);
+    pouch.add(new Mesh(blob([0, 0, 0], [w * 0.78, d * 1.45, d * 0.9], (_x, _y, z, o) => {
+      // pale on the front where it stretches, the body color where it melts into the trunk
+      o.setHex(look.body).lerp(tmpColor.setHex(look.belly), 0.75 * sm(z, -0.2, 0.7));
+    }, [0, 0, 0], [18, 14]), mat));
+    body.add(pouch);
+  }
+
   // ---- fins: the dorsal on the back over the belly, and a tiny pectoral behind each eye, each on its own pivot
   const finGeo = (outline: P2[], c0: number, c1: number) => {
     const g = fin([0, 0], outline, c0, c1, 24);
@@ -150,8 +170,14 @@ export function buildSeahorse(seed?: number, variant?: string): FishModel {
     for (let i = 0; i < pecs.length; i++) pecs[i].rotation.z = (i ? -1 : 1) * Math.sin(t * rate * 0.8 + i) * 0.4 * (1 - 0.6 * sick);
     // the head nods a little as it hunts; drawn in and hunched when unwell
     body.rotation.x = Math.sin(t * 0.9) * 0.04 + 0.12 * sick;
+    if (pouch) {
+      // the pouch fills out forward and down as the young grow (they rock it gently as he breathes)
+      const g = uniforms.uGravid!.value;
+      const s = 1 + g * (0.75 + 0.03 * Math.sin(t * 2.1));
+      pouch.scale.set(1 + g * 0.3, 1 + g * 0.3, s);
+    }
   };
 
-  const uniforms = idleUniforms();
+  const uniforms = { ...idleUniforms(), uGravid: { value: 0 } };
   return rigModel(def, seed, { root, body, material: mat, uniforms, animate }, { length: 0.4, total: 0.45, noseZ: 0.3, radius: 0.32, up: 0.43, down: 0.32 });
 }

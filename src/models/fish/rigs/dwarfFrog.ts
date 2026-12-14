@@ -6,7 +6,7 @@
 // The trunk is rigid. The back legs, knees and arms are separate parts posed from a
 // kick-and-glide cycle (see `animate`), so it moves like a frog and not like a fish.
 import { BufferGeometry, Group, MathUtils, Mesh, MeshStandardMaterial, Object3D } from "three";
-import { SPECIES } from "#config";
+import { SPECIES, TADPOLE } from "#config";
 import { blob, combine, hash3, limb, tube, type V3 } from "#models/critters/kit";
 import { Color } from "three";
 import type { FishModel } from "..";
@@ -106,6 +106,7 @@ function capsule(a: V3, b: V3, r0: number, r1: number, color: number, root = col
 }
 
 export function buildDwarfFrog(seed?: number, variant?: string): FishModel {
+  if (variant?.endsWith(TADPOLE)) return buildTadpole(seed, variant.slice(0, -TADPOLE.length));
   const sd = (seed ?? 0) % 997;
   const { pal, belly, pattern } = paletteFor(variant, sd);
   const def = SPECIES.dwarf;
@@ -237,4 +238,69 @@ export function buildDwarfFrog(seed?: number, variant?: string): FishModel {
 
   const uniforms = idleUniforms();
   return rigModel(def, seed, { root, body, material: mat, uniforms, animate }, { length: P.len, total: P.len + 0.35, noseZ: HALF, radius: 0.42, up: 0.09, down: 0.16 }, -1);
+}
+
+/**
+ * A young dwarf frog, still a tadpole: a round, see-through grey-brown body with the dark coil of its gut showing, a
+ * tiny eye on each side, and a long tail fin. The tail is one soft shape that ripples from root to tip (its vertices
+ * move each frame), fast when it swims and slow when it hangs head-down in the water, as these tadpoles do.
+ */
+function buildTadpole(seed: number | undefined, variant: string): FishModel {
+  const sd = (seed ?? 0) % 997;
+  const { pal } = paletteFor(variant, sd);
+  const def = SPECIES.dwarf;
+  const mat = new MeshStandardMaterial({ vertexColors: true, roughness: 0.45, metalness: 0, transparent: true, opacity: 0.92 });
+  const root = new Group();
+  const body = new Group();
+  root.add(body);
+  const skin = mix(pal.back, 0xb8b0a0, 0.45), pale = mix(skin, 0xece6da, 0.6), gut = mix(pal.back, 0x201810, 0.6);
+  // the fin is clear but for a smoky tint, so it still shows against pale sand or a bright background
+  const fin = mix(skin, 0x9a9488, 0.5);
+
+  // the body: a plump oval, darker above, the gut a soft dark patch low in the middle, freckled faintly
+  const bodyParts: BufferGeometry[] = [
+    blob([0, 0, 0.16], [0.11, 0.095, 0.17], (x, y, z, o) => {
+      o.setHex(skin).lerp(tmpColor.setHex(pale), sm(-y, -0.1, 0.7));
+      o.lerp(tmpColor.setHex(gut), (1 - sm(Math.hypot(x * 1.3, y + 0.35, z + 0.1), 0.25, 0.6)) * 0.75);
+      o.lerp(tmpColor.setHex(pal.spot), sm(vnoise(x * 6, y * 6, z * 6, sd), 0.7, 0.8) * 0.4 * sm(y, 0, 0.5));
+    }, [0, 0, 0], [22, 16]),
+  ];
+  for (const s of [1, -1]) {
+    bodyParts.push(blob([s * 0.08, 0.035, 0.26], [0.024, 0.024, 0.024], EYE, [0, 0, 0], [8, 6]));
+    bodyParts.push(blob([s * 0.098, 0.043, 0.268], [0.006, 0.006, 0.006], 0xffffff, [0, 0, 0], [5, 4]));
+  }
+  body.add(new Mesh(combine(bodyParts), mat));
+
+  // the tail: a flattened, tapering lens from deep inside the body to a soft point, a little darker along its middle
+  const tail = blob([0, 0, -0.16], [0.03, 0.1, 0.3], (_x, y, _z, o) => o.setHex(fin).lerp(tmpColor.setHex(skin), 1 - sm(Math.abs(y), 0.15, 0.6)), [0, 0, 0], [16, 28]);
+  const pos = tail.getAttribute("position");
+  for (let i = 0; i < pos.count; i++) {
+    const z = pos.getZ(i);
+    // taper toward the tip: thinner and lower, the root swelling to meet the body
+    const k = 1 - sm(z, -0.46, 0.06);
+    pos.setX(i, pos.getX(i) * MathUtils.lerp(1.4, 0.35, k));
+    pos.setY(i, pos.getY(i) * MathUtils.lerp(0.9, 0.3, k * k));
+  }
+  tail.computeVertexNormals();
+  const base = Float32Array.from(pos.array as Float32Array);
+  body.add(new Mesh(tail, mat));
+
+  let t = Math.random() * 10;
+  const animate = (dt: number, move: number) => {
+    t += dt;
+    const low = uniforms.uClamp.value, hi = uniforms.uFlare.value;
+    // swimming: quick beats; resting: a slow sway; sick: barely moving
+    const rate = (move < 0 ? 4 : 16 + 6 * hi) * (1 - 0.6 * low);
+    const amp = (move < 0 ? 0.03 : 0.07) * (1 - 0.5 * low);
+    for (let i = 0; i < pos.count; i++) {
+      const z = base[i * 3 + 2];
+      const k = 1 - sm(z, -0.46, 0.04);
+      pos.setX(i, base[i * 3] + Math.sin(t * rate + z * 9) * amp * k * k);
+    }
+    pos.needsUpdate = true;
+    body.rotation.y = Math.sin(t * rate + 1) * amp * 0.4; // the head swings a little against the tail
+  };
+
+  const uniforms = idleUniforms();
+  return rigModel(def, seed, { root, body, material: mat, uniforms, animate }, { length: 0.62, total: 0.66, noseZ: 0.33, radius: 0.3, up: 0.1, down: 0.1 }, -1);
 }

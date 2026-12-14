@@ -222,7 +222,11 @@ export class TankLife {
     const e = state.env;
     const cleanScore = e.cleanliness / 100;
     const species = Object.fromEntries((Object.keys(SPECIES) as SpeciesId[]).map((id) => [id, 0])) as Record<SpeciesId, number>;
-    for (const f of fish) species[f.def.id]++;
+    const males = { ...species };
+    for (const f of fish) {
+      species[f.def.id]++;
+      if (f.sex === "m" && f.grow >= 0.6) males[f.def.id]++;
+    }
     const o2Score = MathUtils.clamp((e.oxygen - 15) / 45, 0, 1);
 
     const dying: Pet[] = [];
@@ -271,7 +275,7 @@ export class TankLife {
       // the wrong salinity drags everything down: a pet in water far from its own can't be happy however well it's kept
       const salty = env.salinityScore(f.def);
       const target = 100 * (0.3 * MathUtils.clamp(f.hunger / 60, 0, 1) + 0.2 * cleanScore + 0.2 * o2Score + 0.2 * env.tempScore(f.def.tempMin, f.def.tempMax) + 0.1 * crowdScore) * (0.35 + 0.65 * salty);
-      this.speciesNeeds(f, species, ratio, salty);
+      this.speciesNeeds(f, species, males, ratio, salty);
       // a fish whose species needs aren't met is less happy (up to 30%)
       f.happiness += (target * (0.7 + 0.3 * f.need) - f.happiness) * Math.min(1, dt * 0.06);
       // trouble drains health gently and in proportion: starving or gasping hurts most, a gloomy mood only a little (a pet takes ~15 min to wear down)
@@ -374,9 +378,9 @@ export class TankLife {
   }
 
   /** What each species needs from the tank (plants, friends, space, no bullies) → f.need 0..1 and a note for the info card. */
-  private speciesNeeds(f: Pet, count: Record<SpeciesId, number>, crowd: number, salty = 1) {
+  private speciesNeeds(f: Pet, count: Record<SpeciesId, number>, males: Record<SpeciesId, number>, crowd: number, salty = 1) {
     const { state, plants } = this.tank;
-    const r = f.def.habitat?.({ count, plants: plants.count, crowd, cleanliness: state.env.cleanliness, corals: plants.corals, anemones: plants.anemones, rock: plants.rock }) ?? { need: 1, note: null };
+    const r = f.def.habitat?.({ count, males, me: f.sex ?? undefined, plants: plants.count, crowd, cleanliness: state.env.cleanliness, corals: plants.corals, anemones: plants.anemones, rock: plants.rock }) ?? { need: 1, note: null };
     const mix = mixedTank(f.def, count); // bullies and hunters in the same tank (config/species/interactions.ts)
     // a tank smaller than it's happy in: cramped, more so for each size it is short of
     const short = tankSteps(tankSize(), petHappyTank(f.def.id));
@@ -697,7 +701,7 @@ export class TankLife {
     if (def.dud) return `🥚 ${mom.name} laid little white eggs. Nerite eggs only hatch in brackish water, so these never will: they wear away in time, or scrub them off with the Clean tool.`;
     switch (def.site) {
       case "aboveWater": return `🥚 ${mom.name} climbed out and laid a clutch on the glass above the water! Leave it to hatch (the babies drop in), or scrub it off with the Clean tool.`;
-      case "surface": return `🫧 ${dad.name} built a bubble nest, and ${who} spawned under it. He guards the eggs and chases everyone off, ${mom.name} too.`;
+      case "surface": return `🫧 ${dad.name} built a bubble nest, and ${mom.name} spawned with him under it. He guards the eggs and chases everyone off, her too: move her to another tank if he gets rough.`;
       case "deck": return `🥚 ${mom.name} dug in on the Basking Platform and laid her eggs. They take a long while to hatch.`;
       case "plants": case "floaters": return `🥚 ${who} scattered eggs in the plants. ${sp}s don't look after their eggs: the more plants, the fewer get eaten.`;
       default: return `🥚 ${who} laid a clutch of eggs${def.guard === "both" ? " and are guarding it together" : def.guard ? `, and ${def.guard === "male" ? dad.name : mom.name} guards it` : ""}. Guarding parents chase other fish away.`;
@@ -820,7 +824,7 @@ export class TankLife {
   /** a fish snaps at eggs near it: among dense plants it may not find them; a nest's eggs are tucked in the bubbles */
   private eatEgg(f: Pet): boolean {
     if (this.host.visiting()) return false;
-    const c = this.tank.eggs.nearest(f.pos, f.radius * 0.5 + 0.35, f.id);
+    const c = this.tank.eggs.nearest(f.pos, f.radius * 0.5 + 0.75, f.id);
     if (!c) return false;
     const hidden = c.def.site === "plants" || c.def.site === "floaters" ? this.cover() : c.def.site === "surface" ? 0.4 : 0;
     if (Math.random() < hidden) return false;

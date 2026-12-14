@@ -88,6 +88,18 @@ function listLook(sp: SpeciesDef): LookCodec {
 }
 const LOOKS = Object.fromEntries(SPECIES_IDS.map((id) => [id, SPECIES[id].look ?? listLook(SPECIES[id])])) as Record<SpeciesId, LookCodec>;
 
+/** a young dwarf frog is still a tadpole: its model-only look is the grown look plus this (never saved) */
+export const TADPOLE = "~tadpole";
+{
+  const frog = LOOKS.dwarf;
+  const grown = (v: string | undefined) => (v?.endsWith(TADPOLE) ? v.slice(0, -TADPOLE.length) : v);
+  LOOKS.dwarf = {
+    ...frog,
+    normalize: (v) => frog.normalize(grown(v)) + (v?.endsWith(TADPOLE) ? TADPOLE : ""),
+    young: (v) => frog.normalize(grown(v)) + TADPOLE,
+  };
+}
+
 /** How a species' looks are read, named, priced and picked. */
 export const lookOf = (species: SpeciesId) => LOOKS[species];
 
@@ -196,6 +208,7 @@ export function lookParts(species: SpeciesId, variant: string): LookPart[] {
   if (species === "betta") {
     const l = parseBetta(variant);
     const parts: LookPart[] = [
+      { key: "sex", label: "Sex", value: l.sex ?? "m", options: opts(GUPPY_SEXES) },
       { key: "tail", label: "Tail", value: l.tail, options: opts(BETTA_TAILS) },
       { key: "pattern", label: "Pattern", value: l.pattern, options: opts(BETTA_PATTERNS) },
     ];

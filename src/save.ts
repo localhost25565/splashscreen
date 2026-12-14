@@ -386,7 +386,7 @@ export function cleanFish(f: unknown): FishSave | null {
     id: int(f.id, 0),
     species,
     // a young guppy's look ("-y") is only ever built for its model, never a pet's own: an edited save gets the grown one
-    variant: normalizeVariant(species, typeof f.variant === "string" ? f.variant.replace(/-y$/, "") : undefined),
+    variant: normalizeVariant(species, typeof f.variant === "string" ? f.variant.replace(/-y$|~tadpole$/, "") : undefined),
     name: str(f.name, "Fishy"),
     hunger: num(f.hunger, 60, 0, 100),
     happiness: num(f.happiness, 70, 0, 100),

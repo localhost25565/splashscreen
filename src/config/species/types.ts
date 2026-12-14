@@ -115,6 +115,10 @@ export type Sex = "m" | "f";
 export interface HabitatContext {
   /** living pets of each species */
   count: Record<SpeciesId, number>;
+  /** grown males of each species (for species whose sex is known) */
+  males: Record<SpeciesId, number>;
+  /** this pet's sex, when known */
+  me?: Sex;
   /** rooted plants in the tank */
   plants: number;
   /** how full the tank is (1 = at capacity) */

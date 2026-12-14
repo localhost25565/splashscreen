@@ -235,7 +235,7 @@ export class Fish extends Pet {
     // 0b. breeding: laying eggs with a mate, then guarding them
     if (!this.sick && (this.spawning(w, dt) || (this.chaseT <= 0 && this.guarding(w, dt)))) return;
     // 0c. species-specific life: territory, gulping air, pecking, darting…; snapping up eggs
-    if (!sleepy && !this.sick && (this.chase(w, dt) || this.speciesLife(w, dt) || this.eggRaid(w, dt) || this.nip(w, dt))) return;
+    if (!sleepy && !this.sick && (this.chase(w, dt) || this.eggRaid(w, dt) || this.speciesLife(w, dt) || this.nip(w, dt))) return;
 
     // 1. curiosity: for a moment, loosely trail the player's fish
     if (!pl || pl === this || pl.dead || this.sick) this.curiousT = 0;
@@ -423,7 +423,7 @@ export class Fish extends Pet {
       this.keepTargetInside(w);
       this.paceMul = 0.9;
       this.biteT -= dt;
-      if (this.biteT <= 0 && this.pos.distanceTo(_tmp) < this.radius * 0.5 + 0.2) {
+      if (this.biteT <= 0 && this.pos.distanceTo(_tmp) < this.wallMargin + this.radius * 0.5 + 0.3) {
         this.biteT = 0.9;
         w.eatEgg(this);
       }
