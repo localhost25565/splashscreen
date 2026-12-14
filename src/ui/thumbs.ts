@@ -1,10 +1,11 @@
 // Shop/fish-list thumbnails rendered from the real procedural models (no image files).
 import { Box3, BoxGeometry, CircleGeometry, Color, CylinderGeometry, DirectionalLight, DoubleSide, Group, HemisphereLight, IcosahedronGeometry, MathUtils, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PerspectiveCamera, Scene, Sphere, SphereGeometry, Vector2, WebGLRenderer } from "three";
-import { catalogById, type SpeciesId } from "#config";
+import { catalogById, TANK, type SpeciesId } from "#config";
 import { buildFish, releaseFish } from "#models/fish";
 import { meshFor } from "#systems/items";
 import { bubbler } from "#models/gear/bubbler";
 import { saltBucket } from "#models/gear/saltBucket";
+import { bowlLamp } from "#models/gear/bowlLamp";
 import { decorMat } from "#scene/materials";
 
 const cache = new Map<string, string>();
@@ -125,7 +126,8 @@ export function silhouetteThumb(renderer: WebGLRenderer, species: SpeciesId, var
 }
 
 export function itemThumb(renderer: WebGLRenderer, id: string) {
-  const key = "item:" + id;
+  const bowlLight = TANK.round && id.startsWith("light"); // the bowl's Tank Light is its own desk lamp
+  const key = "item:" + id + (bowlLight ? ":bowl" : "");
   let url = cache.get(key);
   if (!url) {
     const c = catalogById(id);
@@ -187,6 +189,10 @@ export function itemThumb(renderer: WebGLRenderer, id: string) {
     } else if (id === "bubbler") {
       // the bubbler's air line runs the full tank height, which shrinks the stone to a speck: show a short one
       const geo = bubbler(0.75);
+      obj = new Mesh(geo, decorMat);
+      free = () => geo.dispose();
+    } else if (bowlLight) {
+      const geo = bowlLamp(id === "light3" ? 3 : id === "light2" ? 2 : 1);
       obj = new Mesh(geo, decorMat);
       free = () => geo.dispose();
     } else obj = meshFor(id); // (shared geometry and material: nothing to free)
