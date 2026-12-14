@@ -1,5 +1,5 @@
 // Axolotl, proportioned after a reference model: a slightly flattened round head with small dot eyes (black; pink on
-// albinos) and a thin smiling mouth; three plump, round-tipped gill lobes fanned back each side (pale at the root, colored at
+// albinos) and a thin smiling mouth; three feathery gills fanned back each side (a pale stalk fringed with pink filaments) (pale at the root, colored at
 // the tip); a slim body with short stubby legs (the front pair right behind the head); and a long tadpole tail, over
 // half the length, a tall narrow blade tapering to a point along the belly line.
 // Body and tail are ONE smooth loft, so there is no seam: the tail swims by bending that mesh with a wave that
@@ -123,33 +123,27 @@ function armLoft(a: V3, b: V3, r0: number, wristW: number, wristH: number, c0: n
 }
 
 /**
- * One gill lobe along +z: a plump, soft finger (length len, half-width w across its flat side, half-thickness th),
- * rounded at both ends so it is one closed surface, a little wider toward its blunt tip and curving gently along its
- * flat side. Painted like the reference: a pale streak down the middle of each face, `c1` pink filling out toward the
- * edges and tip, and a clear darker outline along both edges and round the tip.
+ * One gill along +z, like the real thing: a pale, tapering stalk (rachis) fringed down both sides with fine filaments
+ * (fimbriae), so it reads as a fluffy feather. The filaments are longest past the middle, lean toward the tip, and
+ * some tilt off the flat to fill the fringe out; pale `c0` on the stalk, deepening to `c1` and darker at the filament
+ * tips. Every piece is closed (the stalk has domed ends, each filament is a capped cone).
  */
-function gillLobe(len: number, w: number, th: number, c0: number, c1: number) {
-  const N = 26, M = 28; // along × around: enough for a crisp outline band
-  const pale = new Color(c0).lerp(new Color(0xffffff), 0.35);
-  const pink = new Color(c1);
-  const rim = new Color(c1).multiplyScalar(0.72);
+function gillFeather(len: number, c0: number, c1: number, seed: number) {
   const pos: number[] = [], col: number[] = [], idx: number[] = [];
+  const stalk0 = new Color(c0).lerp(new Color(0xffffff), 0.25), stalk1 = new Color(c0).lerp(new Color(c1), 0.45);
+  const fil0 = new Color(c1).lerp(new Color(c0), 0.12), fil1 = new Color(c1).offsetHSL(0, 0.15, -0.1);
+  /** stalk half-width (in y) at u */
+  const stalkR = (u: number) => (0.0115 - 0.006 * u) * Math.pow(Math.sin(Math.PI * Math.min(1, u * 0.96 + 0.02)), 0.35);
+
+  // ---- the stalk: a slightly flattened loft, curling a touch toward +y at the tip
+  const bend = (u: number) => 0.1 * len * u * u;
+  const N = 16, M = 10;
   for (let i = 0; i <= N; i++) {
-    const u = i / N;
-    const round = Math.pow(Math.sin(Math.PI * u), 0.4); // blunt, domed ends
-    const hw = w * (0.78 + 0.32 * u) * round, ht = th * (0.9 + 0.1 * u) * round;
-    const bend = 0.12 * len * u * u; // the tip curls a little toward +y
+    const u = i / N, r = stalkR(u);
+    _c.copy(stalk0).lerp(stalk1, sm(u, 0.1, 1));
     for (let j = 0; j <= M; j++) {
       const a = (j / M) * Math.PI * 2;
-      const cy = Math.cos(a), cx = Math.sin(a);
-      pos.push(cx * ht, cy * hw + bend, u * len);
-      const edge = Math.abs(cy); // 0 mid-face .. 1 on the edge
-      // pink spreads in from the edges, and covers more of the lobe toward the tip
-      const fill = sm(edge + u * 0.55, 0.35, 0.8);
-      _c.copy(pale).lerp(pink, fill * sm(u, 0.04, 0.22));
-      // the outline: both edges, and the whole rounded tip
-      const outline = Math.max(sm(edge, 0.86, 0.97), sm(u, 0.9, 0.98));
-      _c.lerp(rim, outline * 0.85 * sm(u, 0.12, 0.3));
+      pos.push(Math.sin(a) * r * 0.8, Math.cos(a) * r + bend(u), u * len);
       col.push(_c.r, _c.g, _c.b);
     }
   }
@@ -158,6 +152,54 @@ function gillLobe(len: number, w: number, th: number, c0: number, c1: number) {
       const a = i * (M + 1) + j, b = a + M + 1;
       idx.push(a, b, a + 1, a + 1, b, b + 1);
     }
+
+  // ---- the filaments: thin 3-sided cones, two segments each so they curve toward the tip
+  const SIDES = 3;
+  const cone = (root: Vector3, dir: Vector3, flen: number) => {
+    const side = new Vector3(1, 0, 0);
+    if (Math.abs(dir.x) > 0.9) side.set(0, 0, 1);
+    const n1 = side.clone().cross(dir).normalize(), n2 = dir.clone().cross(n1).normalize();
+    const base = pos.length / 3;
+    const rings = [
+      { t: 0, r: 0.0034, c: fil0 },
+      { t: 0.55, r: 0.0023, c: _c.copy(fil0).lerp(fil1, 0.6).clone() },
+    ];
+    for (const { t, r, c } of rings) {
+      // a slight curve: the outer half bends further toward the gill's tip
+      const p = root.clone().addScaledVector(dir, flen * t);
+      for (let j = 0; j < SIDES; j++) {
+        const a = (j / SIDES) * Math.PI * 2;
+        pos.push(p.x + (n1.x * Math.cos(a) + n2.x * Math.sin(a)) * r, p.y + (n1.y * Math.cos(a) + n2.y * Math.sin(a)) * r, p.z + (n1.z * Math.cos(a) + n2.z * Math.sin(a)) * r);
+        col.push(c.r, c.g, c.b);
+      }
+    }
+    const tip = root.clone().addScaledVector(dir, flen).add(new Vector3(0, 0, flen * 0.18));
+    pos.push(tip.x, tip.y, tip.z);
+    col.push(fil1.r, fil1.g, fil1.b);
+    const t = base + SIDES * 2;
+    for (let j = 0; j < SIDES; j++) {
+      const a0 = base + j, a1 = base + ((j + 1) % SIDES), b0 = a0 + SIDES, b1 = a1 + SIDES;
+      idx.push(a0, a1, b0, a1, b1, b0, b0, b1, t);
+    }
+    idx.push(base, base + 2, base + 1); // cap the root (buried in the stalk anyway)
+  };
+  const COUNT = 28; // per side
+  for (const sy of [1, -1]) {
+    for (let k = 0; k < COUNT; k++) {
+      const h = hash3(seed, k, sy), h2 = hash3(k, seed + 3, sy);
+      const u = 0.1 + (0.88 * (k + 0.5 * h)) / COUNT;
+      // a feather's outline: short near the root, longest past the middle, shorter again at the tip
+      const flen = len * 0.3 * Math.pow(Math.sin(Math.PI * Math.min(1, (u - 0.04) / 1.02)), 0.6) * (0.8 + 0.35 * h2);
+      const r = stalkR(u) * 0.8;
+      const lean = 0.75 + 0.25 * u; // toward the tip, more so further out
+      const tilt = (h - 0.5) * 1.6; // some lift off the flat, to either face
+      const dir = new Vector3(Math.sin(tilt) * 0.6, sy * Math.cos(tilt), lean).normalize();
+      cone(new Vector3(0, sy * r + bend(u), u * len), dir, flen);
+    }
+  }
+  // a little tuft off the end
+  for (let k = 0; k < 3; k++) cone(new Vector3(0, bend(0.97), 0.97 * len), new Vector3((k - 1) * 0.3, (k - 1) * 0.5, 1).normalize(), len * 0.12);
+
   const g = new BufferGeometry();
   g.setAttribute("position", new Float32BufferAttribute(pos, 3));
   g.setAttribute("color", new Float32BufferAttribute(col, 3));
@@ -365,7 +407,7 @@ export function buildAxolotl(seed?: number, variant?: string): FishModel {
   const sd = (seed ?? 0) % 997;
   const def = SPECIES.axolotl;
   const mat = new MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0 });
-  // the gill lobes are closed, but drawn both sides so a squashed tip never shows a hole
+  // the gill filaments are very thin: draw both sides so none ever looks see-through
   const gillMat = new MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0, side: 2 });
   if (L.glow !== undefined) for (const m of [mat, gillMat]) fluoresce(m, L.glow);
   const root = new Group();
@@ -441,7 +483,7 @@ export function buildAxolotl(seed?: number, variant?: string): FishModel {
   }
   mesh([...face, ...mouth], mat, body);
 
-  // ---- gills: three plump, round-tipped lobes per side, rooted just inside the head, fanned up / out / down-out and back
+  // ---- gills: three feathery gills per side (a stalk fringed with filaments), rooted just inside the head, fanned up / out / down-out and back
   const gills: { sw: Group; s: 1 | -1; k: number }[] = [];
   /** direction (out, up, back), roll (flat side faces the fan) and length per leaf: top, middle, bottom */
   const FAN: { d: V3; roll: number; len: number }[] = [
@@ -458,7 +500,7 @@ export function buildAxolotl(seed?: number, variant?: string): FishModel {
       g.rotation.set(-Math.asin(dy / Math.hypot(dx, dy, dz)), Math.atan2(s * dx, dz), s * roll);
       const sw = new Group();
       g.add(sw);
-      const leaf = new Mesh(gillLobe(len * 0.88, 0.031, 0.013, L.gill, L.gillTip), gillMat);
+      const leaf = new Mesh(gillFeather(len, L.gill, L.gillTip, sd + k * 7 + (s > 0 ? 0 : 3)), gillMat);
       sw.add(leaf);
       body.add(g);
       gills.push({ sw, s, k });
