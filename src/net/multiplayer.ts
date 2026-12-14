@@ -90,6 +90,8 @@ export interface Offer {
   wantPet: unknown;
   /** a sale's price in cents */
   price: number | null;
+  /** a public sale: its pet stays in the seller's tank (not at the post office) until someone buys it */
+  held?: boolean;
   /** your game already applied its outcome (only finished offers listed again with `all=1` have this set) */
   settled?: boolean;
   createdAt: string;
@@ -471,7 +473,27 @@ export class Multiplayer {
     this.rescueLost();
     await this.settleUnsureBuys(asked);
     if ((await this.applyAll()) && replay) this.cloud?.replayDone();
+    await this.unlistGone();
     this.onChange();
+  }
+
+  /** your public sale of this pet, while it's up (the pet stays in your tank meanwhile) */
+  listing(petId: number): Offer | undefined {
+    return this.offers.find((o) => o.held && o.mine === "from" && o.status === "pending" && o.pet.id === petId);
+  }
+
+  /** a pet for sale in your tank that isn't there anymore (it died, got out, or this save never had it): off sale */
+  private async unlistGone() {
+    if (this.host.busy() || !this.profile) return;
+    for (const o of this.offers) {
+      if (!o.held || o.mine !== "from" || o.status !== "pending" || this.host.findPet(o.pet)) continue;
+      try {
+        const r = await api<{ offer: Offer }>("POST", `/offers/${o.id}/cancel`, { token: this.profile.token });
+        this.replace(r.offer);
+      } catch {
+        /* (bought meanwhile, or no answer: the next list of offers tells) */
+      }
+    }
   }
 
   /** a pet at the post office whose offer isn't in this list (and was sent a while ago) */
@@ -600,7 +622,21 @@ export class Multiplayer {
     let changed = false;
     const settle: string[] = [];
     for (const o of this.offers) {
-      if (o.mine === "from") {
+      if (o.mine === "from" && o.held) {
+        // your public sale: the pet swims in your tank until it's bought, then moves out to the buyer
+        if (o.status === "pending") continue;
+        if (!this.has("done:" + o.id)) {
+          if (o.status === "accepted") {
+            this.host.takePet(o.pet);
+            const price = Math.max(0, Math.round(o.price ?? 0));
+            this.host.pay(price);
+            this.host.toast(`${o.to?.name ?? "Someone"} bought ${o.pet.name} the ${petLabel(o.pet)}: you earned $${money(price)}! ${o.pet.name} moved to their tank.`, "money");
+          } else if (o.status === "expired") this.host.toast(`Nobody bought ${o.pet.name} in a week, so ${o.pet.name} is off sale.`, "wave");
+          this.mark("done:" + o.id);
+          changed = true;
+        }
+        settle.push(o.id);
+      } else if (o.mine === "from") {
         if (!this.has("sent:" + o.id)) {
           const pet = this.host.takePet(o.pet);
           // (not in this save anymore: it died, moved on, or this copy of the game never had it. Nothing waits at the

@@ -164,7 +164,7 @@ had show their picture, the rest are silhouettes (see [Saving](saving.md)). Its 
 - **Swim as {name}** (or **Control {name}** for the big shrimp and snails): enter 3D mode as that pet. Baby pets
   that are too small show "Too tiny to control".
 - **More** (or tap the picture): opens the details: scientific name, the species' traits and what it needs, plus
-  **Rename**, **Gift to a friend** (send it to a player on your Friends list, who says yes or no), **Sell** (to a friend, or to anyone who visits your tanks) and **Rehome** (send it to a new home to free up space; a well-cared-for pet may earn a
+  **Rename**, **Gift to a friend** (send it to a player on your Friends list, who says yes or no), **Sell** (to a friend, or to anyone who visits your tanks: it stays in your tank with a price tag until someone buys it) and **Rehome** (send it to a new home to free up space; a well-cared-for pet may earn a
   [thank-you gift](economy.md#rehoming-gifts)). **Less** closes them.
 
 ### 3D fish cam

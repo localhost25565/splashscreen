@@ -1224,3 +1224,16 @@ html[data-clock="bottom center"]:not(.no-wall-clock) #wallHint { bottom: calc(56
 .tank-card.mine .tc-foot small { margin: 0; }
 .tank-card.mine .tc-foot .tc-share { margin: 0 0 0 auto; }
 .tank-card.mine .tc-here { padding: 4px 10px 4px 8px; }
+
+/* price tags over the pets for sale in a tank you're visiting (tap one to buy) */
+#saleTags { overflow: hidden; }
+.sale-tag {
+  position: absolute; left: 0; top: 0; display: inline-flex; align-items: center; gap: 4px; padding: 4px 9px 4px 7px;
+  border: 0; border-radius: 999px; background: #dff6e8; color: #1c8a52; font: inherit; font-weight: 900; font-size: 13px;
+  font-variant-numeric: tabular-nums; box-shadow: 0 2px 8px rgba(0, 40, 30, 0.25); cursor: pointer; will-change: transform;
+}
+.sale-tag svg { width: 15px; height: 15px; }
+#app:has(.sheet:not(.hidden)) #saleTags { display: none; }
+html.wallpaper #saleTags { display: none !important; }
+/* a pet's page while it's up for sale in your tank */
+.pet-for-sale { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; padding: 10px 12px; border-radius: 14px; background: #dff6e8; color: #1c8a52; font-weight: 800; font-size: 13.5px; }

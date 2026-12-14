@@ -19,6 +19,8 @@ export interface PlayersHost {
   myPets(): { pet: FishSave; tank: string }[];
   /** the tank you're visiting, if any */
   visiting(): { player: VisitedPlayer; tank: number } | null;
+  /** you bought this pet from the tank you're visiting: it leaves that tank on screen */
+  petSold(petId: number): void;
   visit(player: VisitedPlayer, tank: number): void;
   leaveVisit(): void;
   /** the Friends button may be used now (not shopping, swimming or switching tanks) */
@@ -183,7 +185,7 @@ export class PlayersUi {
     $("visitTank").textContent = t.name;
     ($("visitPrev") as HTMLButtonElement).hidden = ($("visitNext") as HTMLButtonElement).hidden = v.player.tanks.length < 2;
     ($("visitGift") as HTMLButtonElement).disabled = !this.mp.profile;
-    const n = v.player.forSale.length;
+    const n = this.salePrices()?.size ?? 0;
     $("visitPets").innerHTML = iconText("fish", n ? `Their pets · ${n} for sale` : "Their pets");
     if (this.panels.isShown("playersPanel") && this.view.kind === "visitPets") this.render();
   }
@@ -424,7 +426,7 @@ export class PlayersUi {
           : o.kind === "sale"
             ? o.to
               ? `${pet} is for sale to ${o.to.name} for ${price}: waiting for an answer.`
-              : `${pet} is for sale to anyone who visits your tanks, for ${price}.`
+              : `${pet} is for sale in your tank for ${price}: anyone who visits can buy it.`
             : `Your ${pet} for ${o.to?.name}'s ${want}: waiting for an answer.`;
     card.appendChild(el("p", "", text));
     const actions = el("div", "mp-offer-actions");
@@ -531,18 +533,20 @@ export class PlayersUi {
     if (this.mp.profile) {
       body.appendChild(this.sendButtons(v.player));
     } else body.appendChild(el("p", "mp-note", "Pick a player name (Friends button) to send gifts, sales and trades."));
-    this.forSale(v.player, body);
-    if (v.player.forSale.length && pets.length) body.appendChild(el("h3", "mp-h", "In this tank"));
     if (!pets.length) return void body.appendChild(el("p", "mp-note", "No pets in this tank."));
-    body.appendChild(el("p", "mp-note", `Like one of ${v.player.name}'s pets? Offer one of yours for it.`));
-    for (const f of pets) {
+    const sale = (f: FishSave) => v.player.forSale.find((o) => o.pet.id === f.id);
+    const n = pets.filter(sale).length;
+    body.appendChild(el("p", "mp-note", n ? `${n === 1 ? "One pet is" : `${n} pets are`} for sale here: tap a price tag in the tank, or Buy below. Like another one? Offer one of yours for it.` : `Like one of ${v.player.name}'s pets? Offer one of yours for it.`));
+    for (const f of [...pets.filter(sale), ...pets.filter((f) => !sale(f))]) {
       const row = el("div", "mp-pet");
       row.appendChild(this.petImg(f));
       const main = el("div", "mp-pet-main");
       main.appendChild(el("b", "", f.name));
       main.appendChild(el("small", "", (f.grow !== undefined && f.grow < 1 ? "Baby " : "") + petLabel(f)));
       row.appendChild(main);
-      if (this.mp.profile) {
+      const o = sale(f);
+      if (o) row.appendChild(this.buyButton(v.player, o));
+      else if (this.mp.profile) {
         const b = el("button", "btn primary");
         b.innerHTML = iconText("swap", "Trade");
         b.addEventListener("click", () => this.trade(v.player, f));
@@ -620,7 +624,7 @@ export class PlayersUi {
       });
       list.appendChild(b);
     };
-    if (sell) choice("look", "Anyone who visits", "Up for sale in your tanks: the first visitor to buy it gets it", () => this.offerSale(mine, null, onSent));
+    if (sell) choice("look", "Anyone who visits", "Stays in your tank with a price tag: the first visitor to buy it gets it", () => this.offerSale(mine, null, onSent));
     for (const f of ok) {
       const note = "online" in f ? (f.online ? "Online now" : `${f.pets} pet${f.pets === 1 ? "" : "s"}`) : "";
       choice("players", f.name, note, () => (sell ? this.offerSale(mine, f, onSent) : this.offerGift(mine, f, onSent)));
@@ -649,14 +653,13 @@ export class PlayersUi {
   /** ask for a price, then offer `mine` for sale to `to`, or (null) to anyone who visits your tanks */
   private offerSale(mine: PetRef, to: { id: string; name: string } | null, onSent: () => void) {
     const suggest = known(mine.species) ? SPECIES[mine.species].price : 100;
-    const who = to ? to.name : "a visitor";
     popup({
       title: `Sell ${mine.name}?`,
       text:
         `Set a price for ${mine.name} the ${petLabel(mine)} (the store price is $${fmtMoney(suggest)}). ` +
         (to
           ? `If ${to.name} buys, you get the money; until then ${mine.name} waits at the pet post office (you can take the offer back).`
-          : `Anyone who visits your tanks can buy ${mine.name}, and you get the money. Until then ${mine.name} waits at the pet post office (you can take it off sale from Friends, Offers).`),
+          : `${mine.name} stays in your tank with a price tag, and anyone who visits can buy it. Once bought, ${mine.name} moves out at your next check-in and you get the money. You can take it off sale any time.`),
       ok: to ? "Offer to sell" : "Put up for sale",
       input: fmtMoney(suggest),
       inputMode: "decimal",
@@ -667,7 +670,7 @@ export class PlayersUi {
         if (cents < 1 || cents > 999_999) return "Prices go from $0.01 to $9,999.99";
         const err = await this.mp.send(to, mine, undefined, cents);
         if (err) return err;
-        this.host.toast(`${mine.name} is for sale to ${who === "a visitor" ? "anyone who visits" : who} for $${fmtMoney(cents)}`, "money");
+        this.host.toast(to ? `${mine.name} is for sale to ${to.name} for $${fmtMoney(cents)}` : `${mine.name} is for sale for $${fmtMoney(cents)}: visitors to your tanks can buy it`, "money");
         onSent();
         return null;
       },
@@ -675,40 +678,71 @@ export class PlayersUi {
   }
 
   /** a player's public sales, each with a Buy button (on their page, and in the visit's pets) */
+  /** a player's public sales whose pets are in their tanks (on their page): where each swims, and Buy */
   private forSale(p: VisitedPlayer, body: HTMLElement) {
-    if (!p.forSale.length) return;
-    body.appendChild(el("h3", "mp-h", `For sale (${p.forSale.length})`));
-    for (const o of p.forSale) {
+    const listed = p.forSale.map((o) => ({ o, tank: p.tanks.find((t) => t.fish.some((f) => f.id === o.pet.id && !f.dead)) })).filter((x) => x.tank);
+    if (!listed.length) return;
+    body.appendChild(el("h3", "mp-h", `For sale (${listed.length})`));
+    for (const { o, tank } of listed) {
       const row = el("div", "mp-pet");
       row.appendChild(this.petImg(o.pet));
       const main = el("div", "mp-pet-main");
       main.appendChild(el("b", "", o.pet.name));
-      main.appendChild(el("small", "", (typeof o.pet.grow === "number" && o.pet.grow < 1 ? "Baby " : "") + petLabel(o.pet)));
+      main.appendChild(el("small", "", `${typeof o.pet.grow === "number" && o.pet.grow < 1 ? "Baby " : ""}${petLabel(o.pet)} · ${tank!.name}`));
       row.appendChild(main);
-      const price = "$" + fmtMoney(o.price ?? 0);
-      if (this.mp.profile) {
-        const b = el("button", "btn primary");
-        b.innerHTML = iconText("money", `Buy ${price}`);
-        b.addEventListener("click", () => {
-          sound.click();
-          popup({
-            title: `Buy ${o.pet.name}?`,
-            text: `${o.pet.name} the ${petLabel(o.pet)} moves into one of your tanks, and ${p.name} gets your ${price}.`,
-            ok: `Buy ${price}`,
-            onOk: async () => {
-              const err = await this.mp.accept(o);
-              // (bought, or gone to someone else: either way it's off this list)
-              if (!err || /bought|not for sale|off sale/i.test(err)) p.forSale = p.forSale.filter((x) => x.id !== o.id);
-              this.showVisit(this.host.visiting());
-              this.render();
-              return err;
-            },
-          });
-        });
-        row.appendChild(b);
-      } else row.appendChild(el("span", "mp-price", price));
+      row.appendChild(this.buyButton(p, o));
       body.appendChild(row);
     }
+  }
+
+  /** Buy ($price) on a pet for sale, or just its price without a player name */
+  private buyButton(p: VisitedPlayer, o: Offer) {
+    const price = "$" + fmtMoney(o.price ?? 0);
+    if (!this.mp.profile) return el("span", "mp-price", price);
+    const b = el("button", "btn primary");
+    b.innerHTML = iconText("money", `Buy ${price}`);
+    b.addEventListener("click", () => this.buy(p, o));
+    return b;
+  }
+
+  /** ask, then buy one of a player's public sales: the pet moves from their tank into yours */
+  private buy(p: VisitedPlayer, o: Offer) {
+    sound.click();
+    const price = "$" + fmtMoney(o.price ?? 0);
+    if (!this.mp.profile) return this.askName(false);
+    popup({
+      title: `Buy ${o.pet.name}?`,
+      text: `${o.pet.name} the ${petLabel(o.pet)} moves from ${p.name}'s tank into one of yours, and ${p.name} gets your ${price}.`,
+      ok: `Buy ${price}`,
+      onOk: async () => {
+        const err = await this.mp.accept(o);
+        // (bought, or not for sale anymore: either way it's off the list)
+        if (!err || /bought|for sale|off sale|anymore/i.test(err)) p.forSale = p.forSale.filter((x) => x.id !== o.id);
+        if (!err) {
+          // it left their tank: the visit shows it gone
+          for (const t of p.tanks) t.fish = t.fish.filter((f) => f.id !== o.pet.id);
+          this.host.petSold(o.pet.id);
+        }
+        this.showVisit(this.host.visiting());
+        this.render();
+        return err;
+      },
+    });
+  }
+
+  /** the pets for sale in the tank you're visiting: their price tags (pet id → "$3.50") */
+  salePrices(): Map<number, string> | null {
+    const v = this.host.visiting();
+    if (!v) return null;
+    const here = new Set(v.player.tanks[v.tank]?.fish.map((f) => f.id));
+    return new Map(v.player.forSale.filter((o) => here.has(o.pet.id)).map((o) => [o.pet.id, "$" + fmtMoney(o.price ?? 0)]));
+  }
+
+  /** a price tag over a pet in the tank you're visiting was tapped */
+  buyPet(petId: number) {
+    const v = this.host.visiting();
+    const o = v?.player.forSale.find((x) => x.pet.id === petId);
+    if (v && o) this.buy(v.player, o);
   }
 
   private trade(to: VisitedPlayer, theirs: FishSave) {

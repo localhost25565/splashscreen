@@ -94,8 +94,9 @@ export async function migrate() {
   await sql`create index if not exists offers_from on offers (from_id) where not from_settled`;
   await sql`create index if not exists offers_to on offers (to_id) where not to_settled`;
   // public sales came later still: a sale with no recipient yet is a listing that anyone the seller lets visit can
-  // buy (the buyer becomes its recipient)
+  // buy (the buyer becomes its recipient). Its pet is `held`: it stays in the seller's tank until it is bought
   await sql`alter table offers alter column to_id drop not null`;
+  await sql`alter table offers add column if not exists held boolean not null default false`;
   await sql`create index if not exists offers_listed on offers (from_id) where to_id is null and status = 'pending'`;
 }
 
@@ -126,6 +127,8 @@ export interface OfferRow {
   want_preview: Record<string, unknown> | null;
   want_pet: Record<string, unknown> | null;
   status: "pending" | "accepted" | "declined" | "cancelled" | "expired";
+  /** a public sale: the pet stays in the seller's tank (not at the post office) until someone buys it */
+  held: boolean;
   from_settled: boolean;
   to_settled: boolean;
   created_at: Date;

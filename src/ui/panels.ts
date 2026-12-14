@@ -80,8 +80,12 @@ export interface PanelHost {
   rehome(id: number): void;
   /** send this pet to a player on your Friends list (they say yes or no); `onSent` once it has left */
   giftPet(id: number, onSent: () => void): void;
-  /** offer this pet for sale to a friend, or to anyone who visits your tanks; `onSent` once it has left */
+  /** offer this pet for sale to a friend, or to anyone who visits your tanks; `onSent` once it's sent or up for sale */
   sellPet(id: number, onSent: () => void): void;
+  /** this pet's price (cents) while it's up for sale in your tank, else null */
+  saleOf(id: number): number | null;
+  /** take this pet off sale; `done` once it is */
+  unlistPet(id: number, done: () => void): void;
   /** the Breeder Box for this pet: "in" it, "out" of it (and it could go in), or null (no box, or it can't use one) */
   breederState(id: number): "in" | "out" | null;
   /** move a pet into the Breeder Box or let it out; an error message, or null */
@@ -2107,7 +2111,20 @@ export class Panels {
     const more = document.createElement("div");
     more.className = "pet-more-actions";
     const box = this.host.breederState(f.id);
-    more.innerHTML = `${box ? `<button class="btn ghost breeder">${iconText("heart", box === "in" ? "Let out of breeder box" : "Into breeder box")}</button>` : ""}${s.tanks.length > 1 ? `<button class="btn ghost move">${iconText("move", "Move tank")}</button>` : ""}<button class="btn ghost gift">${iconText("gift", "Gift to a friend")}</button><button class="btn ghost sell">${iconText("money", "Sell")}</button><button class="btn danger give">${iconText("wave", "Rehome")}</button>`;
+    // up for sale in your tank: visitors can buy it, so it can't be given away meanwhile
+    const sale = this.host.saleOf(f.id);
+    const onSale = () => {
+      if (sale === null) return false;
+      this.host.toast(`${f.name} is for sale. Take ${f.name} off sale first.`);
+      return true;
+    };
+    if (sale !== null) {
+      const tag = document.createElement("p");
+      tag.className = "pet-for-sale";
+      tag.innerHTML = iconText("money", `For sale for $${fmtMoney(sale)}: anyone who visits your tanks can buy ${f.name}.`);
+      body.appendChild(tag);
+    }
+    more.innerHTML = `${box ? `<button class="btn ghost breeder">${iconText("heart", box === "in" ? "Let out of breeder box" : "Into breeder box")}</button>` : ""}${s.tanks.length > 1 ? `<button class="btn ghost move">${iconText("move", "Move tank")}</button>` : ""}<button class="btn ghost gift">${iconText("gift", "Gift to a friend")}</button><button class="btn ghost sell">${iconText("money", sale === null ? "Sell" : `Take off sale (${"$" + fmtMoney(sale)})`)}</button><button class="btn danger give">${iconText("wave", "Rehome")}</button>`;
     body.appendChild(more);
     more.querySelector(".breeder")?.addEventListener("click", () => {
       const err = this.host.toggleBreeder(f.id);
@@ -2128,9 +2145,12 @@ export class Panels {
         this.showPet(null);
       });
     });
-    more.querySelector(".gift")!.addEventListener("click", () => this.host.giftPet(f.id, () => this.showPet(null)));
-    more.querySelector(".sell")!.addEventListener("click", () => this.host.sellPet(f.id, () => this.showPet(null)));
+    more.querySelector(".gift")!.addEventListener("click", () => onSale() || this.host.giftPet(f.id, () => this.showPet(null)));
+    // (a public sale keeps the pet here: its page shows the sale; sold to a friend, it has left)
+    const after = () => (this.host.saleOf(f.id) !== null ? this.renderTank() : this.showPet(null));
+    more.querySelector(".sell")!.addEventListener("click", () => (sale === null ? this.host.sellPet(f.id, after) : this.host.unlistPet(f.id, () => this.renderTank())));
     more.querySelector(".give")!.addEventListener("click", () => {
+      if (onSale()) return;
       confirmPopup(`Rehome ${f.name}?`, `${f.name} goes to a new home with a family nearby. This frees up space.`, "Rehome", () => {
         this.host.rehome(f.id);
         this.showPet(null);

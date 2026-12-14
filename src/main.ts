@@ -62,6 +62,7 @@ import { preventZoom } from "./ui/noZoom";
 import { hydrateIcons, icon, type IconName } from "./ui/icons";
 import { initSound, sound } from "./audio";
 import { ScreenRipple } from "./scene/screenRipple";
+import { SaleTags } from "./ui/saleTags";
 import { Multiplayer, type MpHost, type PetRef, type VisitedPlayer } from "./net/multiplayer";
 import { API_BASE, ApiError, api } from "./net/api";
 import { PlayersUi } from "./ui/players";
@@ -478,6 +479,15 @@ const panels: Panels = new Panels({
   },
   giftPet: (id, onSent) => playersUi.sendPet(id, "gift", onSent),
   sellPet: (id, onSent) => playersUi.sendPet(id, "sell", onSent),
+  saleOf: (id) => mp.listing(id)?.price ?? null,
+  async unlistPet(id, done) {
+    const o = mp.listing(id);
+    if (!o) return done();
+    const err = await mp.cancel(o);
+    if (err) hud.toast(err, "warning");
+    else hud.toast(`${o.pet.name} is off sale.`, "wave");
+    done();
+  },
   rehome(id) {
     const i = fish.findIndex((x) => x.id === id);
     if (i < 0) return;
@@ -1201,10 +1211,21 @@ function leaveVisit() {
   behindBubbles(restoreHome);
 }
 
+const saleTags = new SaleTags((id) => playersUi.buyPet(id));
 const playersUi = new PlayersUi(mp, panels, {
   renderer,
   myPets: () => ownPets().map(({ pet, tank }) => ({ pet, tank: own().tanks[tank].name })),
   visiting: () => (visit ? { player: visit.player, tank: visit.tank } : null),
+  petSold(id) {
+    // bought from the tank you're visiting: it leaves the copy of their tank on screen (yours gets it from the server)
+    if (!visit) return;
+    const f = fish.find((x) => x.id === id);
+    if (f && !(rig.inPov && rig.fish === f)) {
+      f.dispose();
+      fish.splice(fish.indexOf(f), 1);
+    }
+    state.fish = state.fish.filter((x) => x.id !== id);
+  },
   visit: visitTank,
   leaveVisit,
   canOpen: () => !store.isOpen && !rig.inPov && !upgrading && !paused && !wallpaper.active,
@@ -1514,6 +1535,8 @@ function frame() {
 
   rig.update(dt);
   noclip.update(dt);
+  // visiting: price tags over the pets for sale in their tank (not while swimming as one of them)
+  saleTags.update(fish, camera, visit && !rig.inPov ? playersUi.salePrices() : null);
   waterLook.update(dt, {
     cleanliness: state.env.cleanliness,
     brownShare: tank.brownShare(),

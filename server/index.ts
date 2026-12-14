@@ -184,6 +184,7 @@ function offerOut(o: OfferRow, me: string) {
     want: o.want_preview,
     wantPet: o.want_pet,
     price: o.price,
+    held: o.held,
     settled: mine === "from" ? o.from_settled : o.to_settled,
     createdAt: o.created_at,
     decidedAt: o.decided_at,
@@ -207,7 +208,16 @@ async function buyListed(o: OfferRow, me: string, b: Record<string, any>) {
   if (b.sales !== true) throw new HttpError(409, "Update the game to buy pets");
   if (!(await lets(o.from_id, me))) throw new HttpError(403, "They haven't added you back yet");
   if (new Date(o.created_at).getTime() < Date.now() - OFFER_DAYS * 86_400_000) throw new HttpError(409, "It's not for sale anymore");
-  const [done] = await sql`update offers set to_id = ${me}, status = 'accepted', decided_at = now()
+  // the pet swims in the seller's tank until it's bought: the buyer gets it as their tanks last showed it (gone from
+  // them, e.g. it died: no sale)
+  let pet = o.pet;
+  if (o.held) {
+    const [seller]: PlayerRow[] = await sql`select tanks from players where id = ${o.from_id}`;
+    const f = findPet(seller?.tanks, o.pet.id as number);
+    if (!f || f.species !== o.pet.species) throw new HttpError(409, `${o.pet.name} isn't in their tanks anymore`);
+    pet = cleanPet(f);
+  }
+  const [done] = await sql`update offers set to_id = ${me}, status = 'accepted', decided_at = now(), pet = ${JSON.stringify(pet)}::text::jsonb
                            where id = ${o.id} and to_id is null and status = 'pending' returning id`;
   if (!done) throw new HttpError(409, "Someone else just bought it");
   return { offer: offerOut(await loadOffer(o.id, me), me) };
@@ -523,7 +533,7 @@ route("POST", "/api/offers", async (req) => {
   const [{ n }] = await sql`select count(*)::int as n from offers where from_id = ${me.id} and status = 'pending'`;
   if (n >= MAX_OPEN_OFFERS) throw new HttpError(429, `You already have ${MAX_OPEN_OFFERS} offers waiting for an answer`);
   const [dup] = await sql`select 1 from offers where from_id = ${me.id} and status = 'pending' and (pet->>'id')::int = ${pet.id as number}`;
-  if (dup) throw new HttpError(409, "That pet is already on its way to someone");
+  if (dup) throw new HttpError(409, "That pet is already for sale or on its way to someone");
   // a pet that already left in an accepted offer (pets that come back or arrive get a new id, so this one is gone):
   // another device signed in as this player hasn't caught up yet (cloud sync), and must not hand it out twice
   const seed = typeof pet.seed === "number" && Number.isFinite(pet.seed) ? pet.seed : null;
@@ -536,8 +546,9 @@ route("POST", "/api/offers", async (req) => {
                            and species = ${pet.species as string} and seed is not distinct from ${seed}::float8
                          limit 1`;
   if (gone) throw new HttpError(409, "That pet already went to someone from your other device. Give the game a moment to catch up.");
-  await sql`insert into offers (id, from_id, to_id, kind, pet, want_id, want_preview, price)
-            values (${id}, ${me.id}, ${to?.id ?? null}, ${kind}, ${JSON.stringify(pet)}::text::jsonb, ${wantId}, ${want ? JSON.stringify(want) : null}::text::jsonb, ${price})`;
+  // (a public sale's pet stays in your tank: `held`)
+  await sql`insert into offers (id, from_id, to_id, kind, pet, want_id, want_preview, price, held)
+            values (${id}, ${me.id}, ${to?.id ?? null}, ${kind}, ${JSON.stringify(pet)}::text::jsonb, ${wantId}, ${want ? JSON.stringify(want) : null}::text::jsonb, ${price}, ${open})`;
   return { offer: offerOut(await loadOffer(id, me.id), me.id) };
 });
 
@@ -556,6 +567,8 @@ route("POST", "/api/offers/:id/accept", async (req, params) => {
   if (o.kind === "trade") {
     const p = cleanPet(b.pet);
     if (p.id !== o.want_id || p.species !== o.want_preview?.species) throw new HttpError(400, "That's not the pet they asked for");
+    const [listed] = await sql`select 1 from offers where from_id = ${me.id} and held and status = 'pending' and (pet->>'id')::int = ${p.id as number}`;
+    if (listed) throw new HttpError(409, `${p.name} is for sale in your tank. Take it off sale first to trade it.`);
     wantPet = JSON.stringify(p);
   }
   const [done] = await sql`update offers set status = 'accepted', decided_at = now(), want_pet = ${wantPet}::text::jsonb
