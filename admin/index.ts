@@ -2,16 +2,14 @@
 //
 // Kept apart from the game on purpose: the multiplayer server (server/index.ts) loads this folder only if it is there,
 // and the game's site (netlify.toml) passes /admin through to the server. Delete this folder to remove it (and, if you
-// like, those few lines, and the log table: `drop table admin_log`). It only READS the game's catalog (src/config) to
+// like, those few lines, and the gift table: `drop table admin_gifts`). It only READS the game's catalog (src/config) to
 // know which pets and items exist.
 //
-// How a gift reaches a player: the server keeps each online player's whole save (table `saves`, see
-// src/net/cloud.ts). A gift edits that cloud save and bumps its revision, as if another device had played. The
-// player's game notices the newer revision at its next check-in (about once a minute) and reloads onto it. If that
-// device has played since its last sync, the player is asked which game to keep instead ("Admin gift" vs this
-// device); picking their own device drops the gift. Players without a cloud save (cloud sync off) can't be reached.
-// Gifts go to online players only (their game checked in within the last few minutes), so it picks the gift up
-// right away.
+// How a gift reaches a player: it waits on the server (table admin_gifts) until the player's game collects it with its
+// offers, about once a minute, and adds it to the running game the way a friend's gift arrives ("makeGift" below).
+// The save isn't replaced, so the player is never asked which game to keep. The game has to be a version that knows
+// admin gifts (src/net/multiplayer.ts, AdminGift); an older one leaves them waiting. Gifts go to online players only
+// (their game checked in within the last few minutes), so they arrive right away.
 //
 // Sign in with ADMIN_USER / ADMIN_PASS (defaults below).
 import { sql } from "../server/db";
@@ -25,16 +23,19 @@ const SESSION_HOURS = 12;
  *  the same 3 minutes as ONLINE_MS in server/index.ts) */
 const ONLINE_MIN = 3;
 
-// A log of every gift, in a table of its own (drop it with this app: `drop table admin_log`).
+// Every gift, waiting for the player's game or delivered, in a table of its own (drop it with this app:
+// `drop table admin_gifts`).
 let ready: Promise<unknown> | null = null;
 const setup = () => (ready ??= sql`
-  create table if not exists admin_log (
-    id         bigserial primary key,
+  create table if not exists admin_gifts (
+    id         uuid primary key default gen_random_uuid(),
     at         timestamptz not null default now(),
-    player_id  uuid not null,
+    player_id  uuid not null references players(id) on delete cascade,
     player     text not null,
-    what       text not null
-  )`.catch((e) => {
+    what       text not null,
+    data       jsonb not null,
+    done_at    timestamptz
+  )`.then(() => sql`create index if not exists admin_gifts_waiting on admin_gifts (player_id) where done_at is null`).catch((e) => {
     ready = null; // try again on the next request
     throw e;
   }));
@@ -107,10 +108,14 @@ const money = (c: number) => `${c < 0 ? "-" : ""}$${(Math.abs(c) / 100).toFixed(
 
 // ---- reading a save
 type Save = Record<string, any>;
-function parseSave(text: string): Save {
-  const s = JSON.parse(text);
-  if (!isObj(s) || s.version !== 2 || !Array.isArray(s.tanks) || !s.tanks.length) throw new HttpError(409, "This player's save is from an old version of the game: it can be changed once they play again");
-  return s;
+/** the player's cloud save (null when it can't be read: an old version of the game, or not a save) */
+function readSave(text: string): Save | null {
+  try {
+    const s = JSON.parse(text);
+    return isObj(s) && s.version === 2 && Array.isArray(s.tanks) && s.tanks.length ? s : null;
+  } catch {
+    return null;
+  }
 }
 const waterOf = (t: Save) => waterKind(sgOf(Number(t?.env?.salt) || 0, Number(t?.env?.evap) || 0));
 
@@ -137,100 +142,100 @@ function summary(s: Save) {
   };
 }
 
-// ---- applying a gift
-const rnd = (a: number, b: number) => +(a + Math.random() * (b - a)).toFixed(2);
+// ---- making a gift
+// A gift is queued in admin_gifts. The player's game picks it up with its offers (GET /api/offers, about once a
+// minute: server/index.ts asks giftsFor), adds it to the running game the way a friend's gift arrives, remembers it in
+// the save (`gift:<id>` in mpDone, so it is never added twice) and tells the server (giftDone). Nothing in the save is
+// replaced, so the player is never asked which game to keep.
 const PET_NAMES = ["Bubbles", "Finn", "Coral", "Pebble", "Splash", "Nemo", "Ripple", "Sunny", "Mochi", "Pip", "Kelp", "Luna", "Ziggy", "Biscuit", "Tango", "Maple"];
 
-/** apply a gift to the save in place; returns a line for the log */
-function apply(s: Save, g: Save): string {
-  const done: string[] = [];
-  const tankAt = (i: unknown) => {
-    const n = int(i, 0, s.tanks.length - 1, "Tank");
-    const t = s.tanks[n];
-    t.fish ??= [];
-    t.items ??= [];
-    t.gear ??= [];
-    return t as Save;
-  };
-  s.nextId = Math.max(Number(s.nextId) || 10, 10);
+/** what the game receives (the same shape as AdminGift in src/net/multiplayer.ts) */
+interface Gift {
+  what: string;
+  cents?: number;
+  food?: { flake?: number; pellet?: number; brine?: number };
+  medicine?: number;
+  conditioner?: number;
+  saltMix?: number;
+  /** plants and decor go into tank `tank` (decor into the storage under the tanks with `storage`); gear (and what it
+   *  needs) is fitted to tank `tank` */
+  item?: { id: string; n: number; tank: number; storage?: true };
+  /** pets, given like a friend's gift (into the tank on screen if it suits them, else one that does) */
+  pets?: { species: string; variant: string; seed: number; name: string; grow?: number; hunger: number; happiness: number; health: number; id: number; x: number; y: number; z: number }[];
+}
 
+/** check the page's request and turn it into a gift */
+function makeGift(g: Save, tanks: number): Gift {
+  const out: Gift = { what: "" };
+  const done: string[] = [];
   if (g.cents) {
-    const c = int(g.cents, -1e9, 1e9, "Money");
-    s.cents = Math.min(1e9, Math.max(0, (Number(s.cents) || 0) + c));
-    done.push(`${money(c)} (now ${money(s.cents)})`);
+    out.cents = int(g.cents, -1e9, 1e9, "Money");
+    done.push(money(out.cents));
   }
   for (const k of ["flake", "pellet", "brine"] as const) {
     const n = int(g.food?.[k], -9999, 9999, `${k} food`);
     if (!n) continue;
-    s.food ??= { flake: 0, pellet: 0, brine: 0 };
-    s.food[k] = Math.min(9999, Math.max(0, (Number(s.food[k]) || 0) + n));
-    done.push(`${n} ${k}`);
+    (out.food ??= {})[k] = n;
+    done.push(`${n} ${k} food`);
   }
+  const careName = { medicine: "medicine", conditioner: "water conditioner", saltMix: "salt mix" };
   for (const k of ["medicine", "conditioner", "saltMix"] as const) {
     const n = int(g[k], -9999, 9999, k);
     if (!n) continue;
-    s[k] = Math.min(9999, Math.max(0, (Number(s[k]) || 0) + n));
-    done.push(`${n} ${k}`);
+    out[k] = n;
+    done.push(`${n} ${careName[k]}`);
   }
   if (g.item) {
     const c = byId.get(String(g.item.id));
     if (!c || c.kind === "food" || c.kind === "care") throw new HttpError(400, "Unknown item");
-    const n = int(g.item.n ?? 1, 1, 50, "How many");
-    if (c.kind === "decor" && g.item.where === "storage") {
-      s.storage ??= {};
-      s.storage[c.id] = Math.min(STORE_MAX, (Number(s.storage[c.id]) || 0) + n);
-      done.push(`${n} × ${c.name} to storage`);
-    } else if (ITEM_KINDS.has(c.kind)) {
-      const t = tankAt(g.item.tank);
-      if (t.items.length + n > MAX_ITEMS) throw new HttpError(400, `A tank holds at most ${MAX_ITEMS} items`);
-      const size = TANK_SIZES[(t.tank as TankSize) ?? "medium"] ?? TANK_SIZES.medium;
-      for (let i = 0; i < n; i++) t.items.push({ uid: s.nextId++, id: c.id, x: rnd(-size.w * 0.35, size.w * 0.35), z: rnd(-size.d * 0.3, size.d * 0.3), rot: rnd(0, 6.28) });
-      done.push(`${n} × ${c.name} in ${t.name}`);
-    } else if (c.kind === "gear") {
-      const t = tankAt(g.item.tank);
-      // the gear it needs comes along (Lv 3 brings Lv 2 and Lv 1)
+    const n = c.kind === "gear" ? 1 : int(g.item.n ?? 1, 1, 50, "How many");
+    const tank = int(g.item.tank, 0, Math.max(0, tanks - 1), "Tank");
+    const storage = c.kind === "decor" && g.item.where === "storage";
+    out.item = { id: c.id, n, tank, ...(storage ? { storage: true as const } : {}) };
+    if (c.kind === "gear") {
       const chain: string[] = [];
       for (let id: string | undefined = c.id; id && byId.has(id); id = byId.get(id)!.requires) chain.unshift(id);
-      for (const id of chain) if (!t.gear.includes(id)) t.gear.push(id);
-      const size = TANK_GEAR[c.id];
-      if (size && SIZE_ORDER.indexOf(size) > SIZE_ORDER.indexOf(t.tank ?? "tiny")) t.tank = size;
-      done.push(`${chain.map((id) => byId.get(id)!.name).join(" + ")} for ${t.name}`);
-    }
+      done.push(chain.map((id) => byId.get(id)!.name).join(" + "));
+    } else done.push(`${n > 1 ? n + " × " : ""}${c.name}${storage ? " (in the storage)" : ""}`);
   }
   if (g.pet) {
+    if (!Object.prototype.hasOwnProperty.call(SPECIES, String(g.pet.species))) throw new HttpError(400, "Unknown species");
     const sp = SPECIES[String(g.pet.species) as SpeciesId];
-    if (!sp || !Object.prototype.hasOwnProperty.call(SPECIES, String(g.pet.species))) throw new HttpError(400, "Unknown species");
     const v = g.pet.variant ? sp.variants.find((x) => x.id === g.pet.variant) : null;
     if (g.pet.variant && !v) throw new HttpError(400, "Unknown look for that species");
     const n = int(g.pet.n ?? 1, 1, 30, "How many");
-    const t = tankAt(g.pet.tank);
-    if (t.fish.length + n > MAX_PETS) throw new HttpError(400, `A tank holds at most ${MAX_PETS} pets in a save`);
-    const size = TANK_SIZES[(t.tank as TankSize) ?? "medium"] ?? TANK_SIZES.medium;
     const baby = g.pet.baby === true;
     const base = typeof g.pet.name === "string" ? g.pet.name.replace(/[\u0000-\u001f\u007f<>]/g, "").trim().slice(0, 16) : "";
+    out.pets = [];
     for (let i = 0; i < n; i++) {
       const look = v ?? sp.variants[Math.floor(Math.random() * sp.variants.length)];
       const name = base ? (n > 1 ? `${base.slice(0, 13)} ${i + 1}` : base) : PET_NAMES[Math.floor(Math.random() * PET_NAMES.length)];
-      t.fish.push({
-        id: s.nextId++,
-        species: sp.id,
-        variant: look.id,
-        seed: Math.random(),
-        ...(baby ? { grow: 0.35 } : {}),
-        since: Date.now(),
-        name,
-        hunger: 70,
-        happiness: 85,
-        health: 100,
-        x: rnd(-size.w * 0.3, size.w * 0.3),
-        y: +(size.h * 0.55).toFixed(2),
-        z: rnd(-size.d * 0.2, size.d * 0.2),
-      });
+      out.pets.push({ id: 0, species: sp.id, variant: look.id, seed: Math.random(), ...(baby ? { grow: 0.35 } : {}), name, hunger: 70, happiness: 85, health: 100, x: 0, y: 1, z: 0 });
     }
-    done.push(`${n} × ${sp.name}${v ? ` (${v.name})` : ""}${baby ? " babies" : ""} in ${t.name}`);
+    done.push(`${n > 1 ? n + " × " : "a "}${sp.name}${v ? ` (${v.name})` : ""}${baby ? (n > 1 ? " babies" : " baby") : ""}`);
   }
   if (!done.length) throw new HttpError(400, "Nothing to give");
-  return done.join(", ");
+  out.what = done.join(", ");
+  return out;
+}
+
+/** gifts how long ago are listed again for a game catching up on another copy of its save (as offers are) */
+const REPLAY_DAYS = 30;
+
+/** the gifts the player's game hasn't picked up yet (with `all`: also those of the last 30 days, marked `settled`) */
+export async function giftsFor(player: string, all: boolean): Promise<(Gift & { id: string; settled: boolean })[]> {
+  await setup();
+  const rows = await sql`select id, data, done_at from admin_gifts
+                         where player_id = ${player} and (done_at is null or (${all} and at > now() - make_interval(days => ${REPLAY_DAYS})))
+                         order by at limit 50`;
+  return rows.map((r: Save) => ({ ...(typeof r.data === "string" ? JSON.parse(r.data) : r.data), id: r.id, settled: r.done_at !== null }));
+}
+
+/** the player's game added this gift */
+export async function giftDone(player: string, id: string) {
+  if (!UUID.test(id)) return;
+  await setup();
+  await sql`update admin_gifts set done_at = now() where id = ${id.toLowerCase()} and player_id = ${player} and done_at is null`;
 }
 
 // ---- routes
@@ -285,30 +290,23 @@ async function api(req: Request, path: string, ip: string): Promise<Response> {
       const [p] = await sql`select id, name, last_seen from players where id = ${id}`;
       if (!p) throw new HttpError(404, "No such player");
       const [s] = await sql`select data, rev, updated_at, device_label from saves where player_id = ${id}`;
-      const log = await sql`select at, what from admin_log where player_id = ${id} order by at desc limit 20`;
+      const log = await sql`select at, what, done_at from admin_gifts where player_id = ${id} order by at desc limit 20`;
       const online = Date.now() - new Date(p.last_seen).getTime() < ONLINE_MIN * 60_000;
-      return Response.json({ id: p.id, name: p.name, lastSeen: p.last_seen, online, save: s ? { rev: Number(s.rev), updatedAt: s.updated_at, device: s.device_label, ...summary(parseSave(s.data)) } : null, log });
+      const save = s ? readSave(s.data) : null;
+      return Response.json({ id: p.id, name: p.name, lastSeen: p.last_seen, online, save: save ? { rev: Number(s.rev), updatedAt: s.updated_at, device: s.device_label, ...summary(save) } : null, log });
     }
     if (m[2] && req.method === "POST") {
       const g = await readJson(req);
-      const out = await sql.begin(async (tx) => {
-        const [p] = await tx`select name, last_seen > now() - make_interval(mins => ${ONLINE_MIN}) as online from players where id = ${id}`;
-        if (!p) throw new HttpError(404, "No such player");
-        if (!p.online) throw new HttpError(409, "This player is offline: gifts go to online players only");
-        const [s] = await tx`select data from saves where player_id = ${id} for update`;
-        if (!s) throw new HttpError(409, "This player has no cloud save yet (they play offline only, or turned cloud sync off)");
-        const save = parseSave(s.data);
-        const what = apply(save, g);
-        save.savedAt = Date.now();
-        const [r] = await tx`update saves set data = ${JSON.stringify(save)}, rev = rev + 1, device = 'admin', device_label = 'Admin gift', updated_at = now()
-                             where player_id = ${id} returning rev`;
-        await tx`insert into admin_log (player_id, player, what) values (${id}, ${p.name}, ${what})`;
-        return { rev: Number(r.rev), what };
-      });
-      return Response.json(out);
+      const [p] = await sql`select name, last_seen > now() - make_interval(mins => ${ONLINE_MIN}) as online from players where id = ${id}`;
+      if (!p) throw new HttpError(404, "No such player");
+      if (!p.online) throw new HttpError(409, "This player is offline: gifts go to online players only");
+      const [s] = await sql`select data from saves where player_id = ${id}`;
+      const gift = makeGift(g, (s && readSave(s.data)?.tanks.length) || 1);
+      const [r] = await sql`insert into admin_gifts (player_id, player, what, data) values (${id}, ${p.name}, ${gift.what}, ${JSON.stringify(gift)}::text::jsonb) returning id`;
+      return Response.json({ id: r.id, what: gift.what });
     }
   }
-  if (path === "/admin/api/log" && req.method === "GET") return Response.json(await sql`select at, player, what from admin_log order by at desc limit 100`);
+  if (path === "/admin/api/log" && req.method === "GET") return Response.json(await sql`select at, player, what, done_at from admin_gifts order by at desc limit 100`);
   throw new HttpError(404, "Not found");
 }
 

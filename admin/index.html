@@ -70,9 +70,9 @@
           <div class="dim" id="pSync"></div>
           <div class="stats" id="pStats" style="margin-top:10px"></div>
           <div id="pTanks"></div>
-          <p class="note">Only online players are listed, and only they can get gifts. Gifts are written into the player's cloud save. Their game picks it up within about a minute
-            and reloads. If that device played since its last sync, the player is asked which game to keep, and
-            picking their own drops the gift.</p>
+          <p class="note">Only online players are listed, and only they can get gifts. A gift waits on the server until
+            the player's game collects it (about once a minute) and adds it to their game with a message, like a
+            friend's gift. Pets go into the tank on screen if it suits them, else into one that does.</p>
         </div>
         <div class="cards">
           <form class="panel" data-kind="money">
@@ -116,8 +116,7 @@
               <label class="grow">Name (optional) <input name="name" maxlength="16"></label>
               <label style="flex-direction:row;align-items:center;gap:6px">Baby <input name="baby" type="checkbox"></label>
             </div>
-            <div class="row" style="margin-top:8px">
-              <label class="grow">Tank <select name="tank"></select></label>
+            <div class="row" style="margin-top:8px;justify-content:flex-end">
               <button>Give</button>
             </div>
             <div class="msg"></div>
@@ -164,6 +163,19 @@ $("#login").addEventListener("submit", async (e) => {
 $("#logout").onclick = async () => { await call("POST", "/admin/api/logout").catch(() => {}); showLogin(); };
 
 let qt = 0;
+// a gift waiting for the player's game: check until it's delivered
+setInterval(async () => {
+  if (!current || !current.log.some((l) => !l.done_at) || document.hidden) return;
+  try {
+    const p = await call("GET", "/admin/api/players/" + current.id);
+    if (p.id !== current?.id) return;
+    const arrived = p.log.filter((l) => l.done_at).length > current.log.filter((l) => l.done_at).length;
+    current.log = p.log;
+    renderLog();
+    // delivered: their game uploads its save right after, so show the new money, pets and gear a moment later
+    if (arrived) setTimeout(async () => { try { const q = await call("GET", "/admin/api/players/" + p.id); if (q.id === current?.id) { current = q; render(); } } catch {} }, 4000);
+  } catch {}
+}, 5000);
 // the list follows who comes and goes
 setInterval(() => { if (!$("#app").classList.contains("hidden") && !document.hidden) search().catch(() => {}); }, 20_000);
 $("#q").addEventListener("input", () => { clearTimeout(qt); qt = setTimeout(search, 250); });
@@ -195,8 +207,8 @@ $("form[data-kind=pet] [name=species]").addEventListener("change", fillVariants)
 function fillWhere() {
   const id = $("form[data-kind=item] [name=id]").value;
   const it = catalog.items.find((i) => i.id === id);
-  const tanks = current?.save?.tanks ?? [];
-  const opts = tanks.map((t) => `<option value="tank:${t.i}">${esc(t.name)} (${esc(catalog.sizes[t.size]?.name ?? t.size)})</option>`);
+  const tanks = current?.save?.tanks ?? [{ i: 0, name: "Tank on screen", size: "" }];
+  const opts = tanks.map((t) => `<option value="tank:${t.i}">${esc(t.name)} ${t.size ? ` (${esc(catalog.sizes[t.size]?.name ?? t.size)})` : ""}</option>`);
   if (it?.kind === "decor") opts.unshift(`<option value="storage">Storage under the tank</option>`);
   $("form[data-kind=item] [name=where]").innerHTML = opts.join("");
 }
@@ -212,9 +224,10 @@ async function open(id) {
 function render() {
   const p = current, s = p.save;
   $("#pName").textContent = p.name;
-  $("#pSync").innerHTML = (p.online ? `<span class="dot"></span>Online · ` : `<span class="off">Offline: gifts go to online players only</span> · `) + esc(s ? `Cloud save rev ${s.rev}, last from ${s.device || "a device"} ${ago(s.updatedAt)} · seen ${ago(p.lastSeen)}` : `No cloud save: this player can't be given anything until their game syncs (sign in + cloud sync on).`);
-  for (const f of document.querySelectorAll("#player form")) for (const el of f.elements) el.disabled = !s || !p.online;
-  if (!s) { $("#pStats").innerHTML = ""; $("#pTanks").innerHTML = ""; $("#pLog").innerHTML = ""; return; }
+  $("#pSync").innerHTML = (p.online ? `<span class="dot"></span>Online · ` : `<span class="off">Offline: gifts go to online players only</span> · `) + esc(s ? `Cloud save rev ${s.rev}, last from ${s.device || "a device"} ${ago(s.updatedAt)} · seen ${ago(p.lastSeen)}` : `No cloud save to show (cloud sync off): gifts still reach them · seen ${ago(p.lastSeen)}`);
+  for (const f of document.querySelectorAll("#player form")) for (const el of f.elements) el.disabled = !p.online;
+  renderLog();
+  if (!s) { $("#pStats").innerHTML = ""; $("#pTanks").innerHTML = ""; fillWhere(); return; }
   const st = (label, v) => `<div class="stat"><span class="dim">${label}</span><b>${esc(v)}</b></div>`;
   $("#pStats").innerHTML = st("Money", money(s.cents)) + st("Flake", s.food.flake ?? 0) + st("Pellet", s.food.pellet ?? 0) + st("Brine", s.food.brine ?? 0) + st("Medicine", s.medicine) + st("Conditioner", s.conditioner) + st("Salt mix", s.saltMix) + st("In storage", Object.values(s.storage).reduce((a, b) => a + b, 0));
   $("#pTanks").innerHTML = s.tanks.map((t) => {
@@ -222,9 +235,10 @@ function render() {
     const pets = t.pets.filter((x) => !x.dead);
     return `<div class="tank"><b style="color:var(--text)">${esc(t.name)}</b> · ${esc(size?.name ?? t.size)} · ${esc(t.water)} water · ${pets.length}/${size?.maxPets ?? "?"} pets · ${t.items.length}/${size?.maxItems ?? "?"} items · gear: ${esc(t.gear.join(", ") || "none")}<br>${esc(pets.map((x) => `${x.name} (${x.species})`).join(", ") || "no pets")}</div>`;
   }).join("");
-  $("form[data-kind=pet] [name=tank]").innerHTML = s.tanks.map((t) => `<option value="${t.i}" ${t.i === s.active ? "selected" : ""}>${esc(t.name)} (${esc(catalog.sizes[t.size]?.name ?? t.size)}, ${esc(t.water)})</option>`).join("");
   fillWhere();
-  $("#pLog").innerHTML = p.log.map((l) => `<tr><td class="dim" style="white-space:nowrap">${esc(new Date(l.at).toLocaleString())}</td><td>${esc(l.what)}</td></tr>`).join("") || `<tr><td class="dim">None yet</td></tr>`;
+}
+function renderLog() {
+  $("#pLog").innerHTML = current.log.map((l) => `<tr><td class="dim" style="white-space:nowrap">${esc(new Date(l.at).toLocaleString())}</td><td>${esc(l.what)}</td><td style="white-space:nowrap" class="${l.done_at ? "" : "dim"}">${l.done_at ? "✓ Delivered" : "Waiting for their game…"}</td></tr>`).join("") || `<tr><td class="dim">None yet</td></tr>`;
 }
 
 for (const form of document.querySelectorAll("#player form")) form.addEventListener("submit", async (e) => {
@@ -235,7 +249,7 @@ for (const form of document.querySelectorAll("#player form")) form.addEventListe
     case "money": g = { cents: Math.round(n("dollars") * 100) }; break;
     case "supplies": g = { food: { flake: n("flake"), pellet: n("pellet"), brine: n("brine") }, medicine: n("medicine"), conditioner: n("conditioner"), saltMix: n("saltMix") }; break;
     case "item": { const w = f.elements["where"].value; g = { item: { id: f.elements["id"].value, n: n("n"), where: w === "storage" ? "storage" : "tank", tank: w.startsWith("tank:") ? Number(w.slice(5)) : 0 } }; break; }
-    case "pet": g = { pet: { species: f.elements["species"].value, variant: f.elements["variant"].value, n: n("n"), name: f.elements["name"].value, baby: f.elements["baby"].checked, tank: Number(f.elements["tank"].value) } }; break;
+    case "pet": g = { pet: { species: f.elements["species"].value, variant: f.elements["variant"].value, n: n("n"), name: f.elements["name"].value, baby: f.elements["baby"].checked } }; break;
   }
   const btn = $("button", f); btn.disabled = true; msg.className = "msg"; msg.textContent = "Sending…";
   try {
@@ -245,7 +259,7 @@ for (const form of document.querySelectorAll("#player form")) form.addEventListe
     current = await call("GET", "/admin/api/players/" + current.id); render();
     msg.className = "msg ok"; msg.textContent = keep;
   } catch (err) { msg.className = "msg bad"; msg.textContent = err.message; }
-  finally { btn.disabled = !current?.save || !current?.online; }
+  finally { btn.disabled = !current?.online; }
 });
 
 start();

@@ -19,6 +19,9 @@
 //   gone:<id>  sender: the offered pet had already left this save another way (it died, moved on, or this copy of
 //              the game never had it), so nothing waits at the post office and nothing comes back
 // After applying a step the game "settles" the offer so the server stops reporting it.
+//
+// Gifts from the admin page (admin/) come with the offers too, and are added the same way: once, marked
+// `gift:<id>` in the save, then reported done. (Remove AdminGift, applyGifts and MpHost.receiveGift with the admin page.)
 import { api, ApiError, API_BASE } from "./api";
 import { cleanFish, visitTank, MP_DONE_MAX, type FishSave, type TankSave } from "#save";
 import { petTitle, SPECIES, type SpeciesId } from "#config";
@@ -92,6 +95,23 @@ export interface Offer {
   createdAt: string;
 }
 
+/** a gift from the admin page (admin/index.ts makes these): money, supplies, one kind of item, or pets */
+export interface AdminGift {
+  id: string;
+  /** what it is, for the message ("$10.00, a Betta") */
+  what: string;
+  /** a gift this save may have already: listed again for a catch-up after cloud sync switched copies */
+  settled?: boolean;
+  cents?: number;
+  food?: { flake?: number; pellet?: number; brine?: number };
+  medicine?: number;
+  conditioner?: number;
+  saltMix?: number;
+  /** plants and decor go into tank `tank` (decor into the storage with `storage`); gear is fitted to tank `tank` */
+  item?: { id: string; n: number; tank: number; storage?: boolean };
+  pets?: unknown[];
+}
+
 /** What multiplayer needs from the game (main.ts). Your pets live in the live scene and in the shelf tanks. */
 export interface MpHost {
   /** in the middle of something (switching tanks, swimming as a pet): apply offers a little later */
@@ -118,6 +138,8 @@ export interface MpHost {
   outbox(): { id: string; pet: FishSave; at: number }[];
   save(): void;
   toast(msg: string, ic?: IconName): void;
+  /** add a gift from the admin page to your game (pets through givePet) */
+  receiveGift(g: AdminGift): void;
 }
 
 export const petLabel = (p: { species: string; variant?: string }) =>
@@ -451,7 +473,7 @@ export class Multiplayer {
   async refreshOffers(all = false) {
     if (!this.profile) return;
     const token = this.profile.token;
-    const get = (all: boolean) => this.call(() => api<{ offers: Offer[]; addedYou?: number }>("GET", "/offers?sales=1" + (all ? "&all=1" : ""), { token }));
+    const get = (all: boolean) => this.call(() => api<{ offers: Offer[]; addedYou?: number; gifts?: AdminGift[] }>("GET", "/offers?sales=1" + (all ? "&all=1" : ""), { token }));
     const replay = all || !!this.cloud?.replayWanted;
     const asked = ++this.clock;
     let r = await get(replay);
@@ -460,8 +482,39 @@ export class Multiplayer {
     this.addedYou = r.addedYou ?? 0;
     this.rescueLost();
     await this.settleUnsureBuys(asked);
-    if ((await this.applyAll()) && replay) this.cloud?.replayDone();
+    if ((await this.applyAll()) && (await this.applyGifts(r.gifts ?? [])) && replay) this.cloud?.replayDone();
     this.onChange();
+  }
+
+  /** add the admin page's gifts this save hasn't had yet, then tell the server (false: the game is busy, later) */
+  private async applyGifts(gifts: AdminGift[]): Promise<boolean> {
+    if (!gifts.length) return true;
+    if (this.host.busy()) {
+      this.kick(5000);
+      return false;
+    }
+    const done: string[] = [];
+    const got: string[] = [];
+    for (const g of gifts) {
+      if (typeof g?.id !== "string" || g.id.length > 80) continue;
+      if (!this.has("gift:" + g.id)) {
+        this.host.receiveGift(g);
+        this.mark("gift:" + g.id);
+        got.push(String(g.what ?? "").slice(0, 120));
+      }
+      if (!g.settled) done.push(g.id);
+    }
+    if (got.length) {
+      // one message for everything that came at once
+      this.host.toast(`${got.length > 1 ? "Gifts" : "A gift"} for you: ${got.join("; ")}!`, "gift");
+      this.host.save();
+      void this.cloud?.upload(); // (like the offer steps: so another device signed in as you gets it too)
+    }
+    if (done.length && this.profile) {
+      const token = this.profile.token;
+      await Promise.all(done.map((id) => api("POST", `/gifts/${encodeURIComponent(id)}/done`, { token }).catch(() => {})));
+    }
+    return true;
   }
 
   /** a pet at the post office whose offer isn't in this list (and was sent a while ago) */

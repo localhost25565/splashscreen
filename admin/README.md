@@ -9,24 +9,31 @@ It is served by the multiplayer server (`server/index.ts`), and the game's site 
 
 ## Removing it
 
-It is kept apart from the game: nothing in `src/` uses it, and it only reads the game's catalog from `src/config`.
+The admin page is kept apart from the game as far as it can be: nothing in the game needs it.
 
 1. Delete this folder. The server loads it only if it is there, so it keeps running without it.
-2. Tidy up: the two `/admin` redirects at the end of `netlify.toml`, the admin lines in `Dockerfile` (install, `src/config`,
-   `admin`), the few lines marked "admin page" in `server/index.ts`, and the log table: `drop table admin_log`.
+2. Tidy up the lines marked "admin page":
+   - `server/index.ts`: gifts in the offers answer and the `/api/gifts/:id/done` route,
+   - `src/net/multiplayer.ts`: `AdminGift`, `applyGifts` and `receiveGift` in `MpHost`,
+   - `src/main.ts`: `receiveGift` in `mpHost`,
+   - the two `/admin` redirects at the end of `netlify.toml`, the admin lines in `Dockerfile` and `.dockerignore`,
+   - and the gift table: `drop table admin_gifts`.
 
 ## How gifts reach a player
 
-The server keeps each online player's whole save (cloud save). A gift edits that save and bumps its revision, as
-another device would. The player's game sees the newer revision at its next check-in (about once a minute), reloads
-onto it and shows "Picked up your game from Admin gift".
+A gift waits on the server (table `admin_gifts`) until the player's game collects it with its friends' offers,
+about once a minute. The game adds it to the running game the way a friend's gift arrives, shows "A gift for you:
+…", remembers it in the save so it is never added twice, and tells the server, which marks it Delivered on the page.
+The save is never replaced, so the player is never asked which game to keep.
 
 - Only online players are listed, and only they can get gifts (the server refuses the rest). Online means their game
   checked in within the last 3 minutes: it does so every minute while it is open. The list refreshes every 20 seconds.
-- If that device played since its last sync, the player is asked which game to keep, and keeping their own drops the
-  gift. Sending it again afterwards works.
-- Only players with a cloud save can get gifts: they picked a player name and have cloud sync on.
-- Every gift is logged in the `admin_log` table and listed under the player.
+- Pets go into the tank on screen if it suits them (big enough, right water), else into one that does. Plants and
+  decor go into the tank you pick (decor can go into the storage instead); gear is fitted to the tank you pick, with
+  the gear it needs (Filter Lv 3 brings Lv 1 and 2). Tank upgrades only ever make a tank bigger.
+- The money, supplies and tanks shown for a player come from their cloud save, so they update once their game syncs.
+  Players without cloud sync still get gifts; there's just nothing to show.
+- A gift waits until a game of a version that knows admin gifts collects it.
 
 ## Trying it locally
 

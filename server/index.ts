@@ -457,7 +457,16 @@ route("GET", "/api/offers", async (req) => {
   // (for the badge) players who added you that you haven't added back, counted as far as /friends lists them
   const [{ n }] = await sql`select least(count(*), ${MAX_ADDED_YOU})::int as n from friends f where f.friend_id = ${me.id}
                             and not exists (select 1 from friends g where g.player_id = ${me.id} and g.friend_id = f.player_id)`;
-  return { offers: rows.map((o) => offerOut(o, me.id)), addedYou: n };
+  // admin page: gifts from the admin page (admin/) waiting for this game
+  const gifts = admin ? await admin.giftsFor(me.id, all) : undefined;
+  return { offers: rows.map((o) => offerOut(o, me.id)), addedYou: n, ...(gifts?.length ? { gifts } : {}) };
+});
+
+/** admin page: the game added a gift from the admin page to its save */
+route("POST", "/api/gifts/:id/done", async (req, params) => {
+  const me = await auth(req);
+  await admin?.giftDone(me.id, params.id);
+  return { ok: true };
 });
 
 /** send a gift, offer a pet for sale, or propose a trade for one of their pets (only to players who added you).

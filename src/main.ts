@@ -46,7 +46,7 @@ import { NightTint, clockInfo, gameHour, LAMP_DIM, isShopOpen, nextCheckinTime, 
 import { TankFx } from "./scene/fx";
 import { haptics } from "./haptics";
 import { graphics } from "./graphics";
-import { clearState, defaultState, exportSave, grownOnLoad, importSave, loadState, newTank, noteJournal, putSave, skipPausedTime, switchTank, writeState, type FishSave, type GameState, type TankSave } from "./save";
+import { cleanFish, clearState, defaultState, exportSave, grownOnLoad, importSave, loadState, newTank, noteJournal, putSave, skipPausedTime, switchTank, writeState, type FishSave, type GameState, type TankSave } from "./save";
 import { CloudSync, noteSave, type Conflict } from "./net/cloud";
 import { $, Hud, fitApp, fmtMoney, sizeFrom, watchViewport, type GaugeLevel } from "./ui/hud";
 import { TankPip, pipSupported } from "./ui/pip";
@@ -1144,6 +1144,65 @@ const mpHost: MpHost = {
   outbox: () => (own().mpOut ??= []),
   save: () => save(),
   toast: (msg, ic) => hud.toast(msg, ic),
+  // admin page (admin/): a gift from it, added like a friend's (remove with the admin page)
+  receiveGift(g) {
+    const s = own();
+    const add = (v: unknown, have: number) => (Number.isInteger(v) ? Math.min(9999, Math.max(0, have + (v as number))) : have);
+    if (Number.isInteger(g.cents) && g.cents) mpHost.pay(g.cents!);
+    for (const k of ["flake", "pellet", "brine"] as const) s.food[k] = add(g.food?.[k], s.food[k]);
+    s.medicine = add(g.medicine, s.medicine);
+    if (g.conditioner) s.conditioner = add(g.conditioner, s.conditioner ?? 0);
+    if (g.saltMix) s.saltMix = add(g.saltMix, s.saltMix ?? 0);
+    const c = g.item ? catalogById(String(g.item.id)) : undefined;
+    if (c && !c.extraTank && g.item) {
+      const n = Math.max(1, Math.min(50, Math.round(Number(g.item.n) || 1)));
+      const i = Number.isInteger(g.item.tank) && s.tanks[g.item.tank] ? g.item.tank : s.active;
+      const live = i === s.active && !visit; // the tank on screen: added to the scene as well
+      const t = i === s.active ? { items: s.items, gear: s.gear, size: s.tank ?? "tiny" } : { items: s.tanks[i].items, gear: s.tanks[i].gear, size: s.tanks[i].tank };
+      if (c.kind === "decor" && g.item.storage) {
+        const st = (s.storage ??= {});
+        st[c.id] = Math.min(9999, (st[c.id] ?? 0) + n);
+      } else if (c.kind === "plant" || c.kind === "decor") {
+        const size = ownTankSize(i);
+        for (let k = 0; k < n; k++) {
+          if (live) items.add(c.id);
+          else t.items.push({ uid: s.nextId++, id: c.id, x: +((Math.random() - 0.5) * size.w * 0.7).toFixed(2), z: +((Math.random() - 0.5) * size.d * 0.6).toFixed(2), rot: +(Math.random() * 6.28).toFixed(2) });
+        }
+        if (live) tank.refreshPlants();
+      } else if (c.kind === "gear") {
+        // with the gear it needs (Lv 3 brings Lv 2 and Lv 1); a tank upgrade only ever makes the tank bigger
+        const chain: string[] = [];
+        for (let id: string | undefined = c.id; id && !chain.includes(id); id = catalogById(id)?.requires) chain.unshift(id);
+        let grew = false;
+        for (const id of chain) {
+          if (!t.gear.includes(id)) t.gear.push(id);
+          const up = TANK_UPGRADES[id];
+          if (up && !sizeAtLeast(t.size, up)) {
+            t.size = up;
+            grew = true;
+          }
+          if (id === "lid" && live) state.env.lidOn = true;
+        }
+        if (i === s.active) s.tank = t.size;
+        else s.tanks[i].tank = t.size;
+        if (live) {
+          items.rebuildGear();
+          if (grew) {
+            save();
+            rebuildActiveTank();
+          }
+        }
+      }
+    }
+    if (Array.isArray(g.pets)) for (const p of g.pets.slice(0, 30)) {
+      const f = cleanFish(p);
+      if (f) mpHost.givePet({ ...f, since: Date.now() });
+    }
+    if (!visit) {
+      updateFoodChips();
+      refreshHud();
+    }
+  },
 };
 const mp = new Multiplayer(mpHost);
 
