@@ -32,7 +32,7 @@ Saves from before v2.1, when every tank came with a Lv 1 filter, keep it: it's a
 
 While you're away (capped at 1 hour, and not counted at all if you left the game paused; with several tanks, each
 tank counts from when you last left it, minus any time the game spent paused, so going to a tank you haven't looked at for a while catches it up the same way) the tank gets a bit dirty
-and the fish get a bit hungry, but never below 45% clean or 15% fullness from the time away alone (a tank that was
+and the fish get a bit hungry, the water temperature drifts toward the room's 22 °C (over about half an hour), but never below 45% clean or 15% fullness from the time away alone (a tank that was
 already worse than that stays as it was, never better). Fish can also
 **sicken** while you're gone, within sensible limits:
 

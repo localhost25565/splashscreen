@@ -112,7 +112,7 @@ Desktop Chrome / Edge: the install icon in the address bar.
 `.github/workflows/deploy.yml` builds with Bun and publishes `dist/` to GitHub Pages on every push to `main`.
 One-time setup: **Settings → Pages → Source: GitHub Actions**.
 `netlify.toml` is there to host the same build on Netlify.
-The multiplayer server (API only) deploys to Render as a Blueprint (`render.yaml`: a Docker web service plus a Postgres
+The multiplayer server (the API, plus the [admin page](wiki/multiplayer.md#admin-page) at `/admin`) deploys to Render as a Blueprint (`render.yaml`: a Docker web service plus a Postgres
 database), at `https://splashscreen-5tu0.onrender.com`; `netlify.toml` and the GitHub Pages workflow point their builds there with
 `MP_SERVER_URL` (see [wiki](wiki/multiplayer.md#hosting-the-server-on-render)).
 
@@ -152,6 +152,7 @@ Saves that still carry the `"tinyGrown"` entry in their owned looks are harmless
 index.html        app shell + HUD markup
 server.ts         static server for ./dist (bun run preview)
 server/           multiplayer server: names, tank copies, gifts and trades (Bun + Postgres)
+admin/            the admin page at /admin, served by that server (can be deleted)
 scripts/          production build (PWA manifest, icons, service worker) and the icon generator
 src/
   main.ts         bootstrap: builds the scene, tank and UI, wires them together, runs the main loop
