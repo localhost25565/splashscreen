@@ -71,7 +71,7 @@ const RULES: MixRule[] = [
   // crabs and crayfish
   {
     by: ["panther"],
-    hits: (d) => (d.predator ? 0 : d.kind === "snail" || d.kind === "shrimp" || slowFish(d) || (isFish(d) && d.depth[1] <= 0.4) ? 0.3 : 0),
+    hits: (d) => (d.predator || d.pearls ? 0 : d.kind === "snail" || d.kind === "shrimp" || slowFish(d) || (isFish(d) && d.depth[1] <= 0.4) ? 0.3 : 0),
     note: () => "Stressed: a panther crab hunts it",
   },
   // saltwater: four-stripe damsels chase smaller, gentler reef fish off their patch

@@ -1,7 +1,7 @@
 // Empty shells left behind when a snail dies. They sink to the gravel, foul the water like waste,
 // and the player scrubs them up with the cleaning tool for a little pocket money.
 import { Camera, Group, Mesh, MeshStandardMaterial, Vector3 } from "three";
-import type { SpeciesId } from "#config";
+import { SPECIES, type SpeciesId } from "#config";
 import { buildEmptyShell } from "#models/critters/snail";
 import { floorHeight } from "#scene/stage";
 
@@ -25,7 +25,7 @@ interface Shell extends ShellSave {
 
 const _v = new Vector3();
 /** cones lie on their side; a ramshorn's flat coil rests on its edge, leaning a little */
-const rollFor = (s: SpeciesId) => (s === "ramshorn" ? 0.3 : 1.35);
+const rollFor = (s: SpeciesId) => (s === "ramshorn" ? 0.3 : SPECIES[s].pearls ? 0 : 1.35); // (a bivalve's valves lie open, as built)
 
 export class ShellSystem {
   readonly group = new Group();

@@ -5,7 +5,7 @@ import { sizeFromSeed } from "./util";
 
 /**
  * A typical grown adult's length in a home aquarium, in cm: nose to tail for fish, shrimp and crayfish (without
- * the feelers), the shell for snails and the turtle, the carapace's width for crabs, arm tip to arm tip for the sea
+ * the feelers), the shell for snails, mussels, the oyster and the turtle, the carapace's width for crabs, arm tip to arm tip for the sea
  * star and the octopus. Each pet is 0.85×–1.15× of this, by its seed (the same spread its model gets).
  */
 const ADULT_CM: Record<SpeciesId, number> = {
@@ -17,6 +17,7 @@ const ADULT_CM: Record<SpeciesId, number> = {
   clown: 8, gramma: 7.5, damsel: 8, blenny: 10, tang: 25, butterfly: 18, puffer: 30, seahorse: 15, lionfish: 30,
   wrasse: 10, lysmata: 5, nardoa: 15, mantis: 10, flounder: 30,
   yellowTang: 18, idol: 20, japaneseAngel: 15, mandarin: 6, scarletHermit: 3, octopus: 12,
+  akoya: 7.5, swanMussel: 12, triangleMussel: 15,
 };
 
 /** females that grow bigger than the males (guppy females are half as long again) */

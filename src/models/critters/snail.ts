@@ -1,6 +1,7 @@
 // Freshwater snails: Nerite, Mystery, Ramshorn, Malaysian Trumpet, Assassin and Bladder / Pond.
 // A lofted spiral shell on a soft foot, with a head that bobs and feelers that sway.
 // Length is about 1 (head → foot tail); the species' `size` scales it to the tank.
+import { buildEmptyBivalve, isBivalveModel } from "./bivalve";
 import { BufferGeometry, Color, MathUtils, Matrix4, Vector3 } from "three";
 import type { SpeciesId } from "#config";
 import { blob, combine, hash3, lerpColor, spiralShell, tube, type ShellSpec, type V3 } from "./kit";
@@ -230,6 +231,16 @@ export function buildEmptyShell(species: SpeciesId, variant: string): BufferGeom
   const key = species + ":" + variant;
   let g = shellCache.get(key);
   if (!g) {
+    if (isBivalveModel(species)) {
+      // the oyster and the mussels leave their two valves, fallen open
+      g = buildEmptyBivalve(species, variant);
+      g.computeBoundingBox();
+      const c = g.boundingBox!.getCenter(new Vector3());
+      g.translate(-c.x, -c.y, -c.z);
+      g.computeBoundingBox();
+      shellCache.set(key, g);
+      return g;
+    }
     const sp = specFor(species, LOOKS[species][variant] ? variant : Object.keys(LOOKS[species])[0]);
     g = spiralShell(sp.shell, sp.place);
     g.computeBoundingBox();

@@ -5,7 +5,7 @@
 // wait in `tanks`. On disk (version 2) the tank fields live only inside `tanks`; writeState packs the active tank in.
 import type { EggSave } from "#systems/eggs";
 import { isPhoto } from "./ui/photo";
-import { CATALOG, EVAP_MAX, FISH_NAMES, MAX_TANKS, SALT_MAX, SPECIES, TANK_SIZES, TINY_GROWN, normalizeVariant, type SpeciesId, type TankSize } from "./config";
+import { CATALOG, EVAP_MAX, PEARLS_MAX, PEARL_OVERGROW, isPearlColor, isPearlShape, type PearlGrowth, type PearlSave, FISH_NAMES, MAX_TANKS, SALT_MAX, SPECIES, TANK_SIZES, TINY_GROWN, normalizeVariant, type SpeciesId, type TankSize } from "./config";
 
 export interface FishSave {
   id: number;
@@ -31,6 +31,9 @@ export interface FishSave {
   health: number;
   /** ill (health fell under 30 and hasn't climbed back over 55 yet) */
   sick?: boolean;
+  /** a pearl oyster or mussel: the pearl growing in it (see config/pearls.ts), and seconds before it starts another */
+  pearl?: PearlGrowth;
+  pearlRest?: number;
   /** passed away from neglect; stays floating until the player removes it */
   dead?: boolean;
   /** seconds spent at zero health so far: the countdown to dying carries on after a reload or tank switch */
@@ -151,6 +154,8 @@ export interface GameState {
     /** seconds left for each shrimp that died: its remains break down unseen, fouling the water (algae grows) */
     decay?: number[];
   };
+  /** the Pearl Collection: pearls harvested from oysters and mussels, kept in the storage (shared by all tanks) to sell */
+  pearls?: PearlSave[];
   /** decor put away in the stand under the tank, shared by all tanks: catalog id -> how many */
   storage?: Record<string, number>;
   /** snails that climbed out of an open tank: waiting on the sideboard to be tapped back in, or they dry out */
@@ -416,7 +421,18 @@ export function cleanFish(f: unknown): FishSave | null {
   if (f.sick === true) out.sick = true;
   if (f.dead === true) out.dead = true;
   if (typeof f.critical === "number" && f.critical > 0 && out.health <= 0) out.critical = num(f.critical, 0, 0, 240);
+  if (SPECIES[species].pearls) {
+    const g = f.pearl;
+    if (isObj(g) && isPearlColor(g.c) && isPearlShape(g.sh)) out.pearl = { t: num(g.t, 0, 0, 1 + PEARL_OVERGROW), q: num(g.q, 0.5, 0, 1), c: g.c, sh: g.sh };
+    if (typeof f.pearlRest === "number" && f.pearlRest > 0) out.pearlRest = num(f.pearlRest, 0, 0, 3600);
+  }
   return out;
+}
+
+/** a pearl in the collection, checked (null for one the game can't use) */
+function cleanPearl(p: unknown): PearlSave | null {
+  if (!isObj(p) || !isPearlColor(p.c) || !isPearlShape(p.sh) || typeof p.sp !== "string" || !Object.prototype.hasOwnProperty.call(SPECIES, p.sp)) return null;
+  return { id: int(p.id, 0), sp: p.sp as SpeciesId, c: p.c, sh: p.sh, mm: +num(p.mm, 6, 1, 30).toFixed(1), q: num(p.q, 0.5, 0, 1), from: str(p.from, "a shellfish"), at: num(p.at, 0, 0, Date.now()) };
 }
 
 function cleanItem(it: unknown): ItemSave | null {
@@ -545,6 +561,7 @@ export function sanitizeSave(raw: unknown): any | null {
     }
     out.storage = stored;
   }
+  if (Array.isArray(raw.pearls)) out.pearls = list(raw.pearls, cleanPearl, PEARLS_MAX);
   if (Array.isArray(raw.mpDone)) out.mpDone = raw.mpDone.filter((x): x is string => typeof x === "string" && x.length < 80).slice(-MP_DONE_MAX);
   if (Array.isArray(raw.mpOut)) {
     out.mpOut = list(raw.mpOut, (o) => {

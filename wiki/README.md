@@ -6,11 +6,12 @@ For setup and hosting, see the [README](../README.md).
 | Page | What's in it |
 | --- | --- |
 | [Getting started and controls](getting-started.md) | What the game is, the 2D tools, pause, settings, Tank panel, 3D fish cam, panels |
-| [Money, gifts and game over](economy.md) | Allowance sources, parent check-ins, rehoming gifts, game over |
+| [Money, gifts and game over](economy.md) | Allowance sources, selling pearls, parent check-ins, rehoming gifts, game over |
 | [The tank simulation](tank-simulation.md) | The six gauges, day and night, sickness and medicine, decor collision, duckweed shading |
 | [Pets](pets.md) | What all pets share: tank size, body language, needs, mixed-tank rules, [everyday behavior and night rest](pets.md#everyday-behavior-and-night-rest) |
-| [Freshwater pets](pets-freshwater.md) | Fish species, sizes and needs; [shrimp, snails and crabs](pets-freshwater.md#shrimp-snails-and-crabs); duckweed; [looks, glow and shimmer](pets-freshwater.md#looks-glow-and-shimmer) |
-| [Saltwater pets](pets-saltwater.md) | The reef fish, cleaner shrimp, hermit crab, sea star, mantis shrimp and octopus |
+| [Freshwater pets](pets-freshwater.md) | Fish species, sizes and needs; [shrimp, snails, crabs and mussels](pets-freshwater.md#shrimp-snails-and-crabs); duckweed; [looks, glow and shimmer](pets-freshwater.md#looks-glow-and-shimmer) |
+| [Saltwater pets](pets-saltwater.md) | The reef fish, cleaner shrimp, hermit crab, sea star, mantis shrimp, octopus and pearl oyster |
+| [Pearls](pearls.md) | The pearl oyster and freshwater mussels: growing, harvesting and selling pearls, the Pearl Collection |
 | [Saltwater](saltwater.md) | Salinity, salt mix, evaporation and top-offs, reef supplies |
 | [Pet Store](pet-store.md) | Shelves, rotation, stock and deliveries |
 | [Supplies](supplies.md) | Plants, decor, gear, food, [more tanks](supplies.md#more-tanks), tank sizes and the lid, backgrounds and substrates |

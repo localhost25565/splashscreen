@@ -1,6 +1,6 @@
 // Shop/fish-list thumbnails rendered from the real procedural models (no image files).
 import { Box3, BoxGeometry, CircleGeometry, Color, CylinderGeometry, DirectionalLight, DoubleSide, Group, HemisphereLight, IcosahedronGeometry, MathUtils, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PerspectiveCamera, Scene, Sphere, SphereGeometry, SRGBColorSpace, WebGLRenderer, WebGLRenderTarget } from "three";
-import { catalogById, fryShade, lookAtAge, TANK, type SpeciesId } from "#config";
+import { catalogById, fryShade, SPECIES, lookAtAge, TANK, type SpeciesId } from "#config";
 import { buildFish, releaseFish } from "#models/fish";
 import { meshFor } from "#systems/items";
 import { bubbler } from "#models/gear/bubbler";
@@ -43,6 +43,8 @@ function snap(key: string, renderer: WebGLRenderer, obj: Object3D, side: boolean
   canvas2d.width = W;
   canvas2d.height = H;
   scene!.add(obj);
+  // children set their own matrix (matrixAutoUpdate off): bring every world matrix up to date before measuring
+  obj.updateMatrixWorld(true);
   const box = new Box3().setFromObject(obj);
   const sphere = box.getBoundingSphere(new Sphere());
   const dist = sphere.radius / Math.sin(MathUtils.degToRad(15)) * 0.95;
@@ -82,7 +84,8 @@ export function fishThumb(renderer: WebGLRenderer, species: SpeciesId, variant?:
   if (!url) {
     const m = buildFish(species, look, seed);
     if (m.uniforms.uFry) m.uniforms.uFry.value = fry;
-    m.root.rotation.y = Math.PI / 2;
+    // shellfish face the viewer with their gape (+Z); everything else is shown side on
+    m.root.rotation.y = SPECIES[species].pearls ? 0.35 : Math.PI / 2;
     m.uniforms.uPhase.value = 1.2;
     m.uniforms.uAmp.value = 0.04;
     url = snap(key, renderer, m.root, true, big ? 2 : 1);

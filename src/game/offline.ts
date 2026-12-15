@@ -1,5 +1,5 @@
 // Time away: when a tank is loaded after a break, what happened to it while nobody was looking.
-import { EVAP_MAX, EVAP_RATE, SPECIES } from "#config";
+import { EVAP_MAX, EVAP_RATE, PEARL_OVERGROW, SPECIES } from "#config";
 import type { GameState } from "#save";
 import type { Environment } from "#systems/environment";
 import type { IconName } from "#ui/icons";
@@ -37,6 +37,16 @@ export function catchUpOffline(state: GameState, env: Environment): { msg: strin
     }
     if (f.rest) f.rest = Math.max(0, f.rest - away) || undefined;
     if (f.brood && !f.sick) f.brood.t = Math.min(1, f.brood.t + away / (b?.gestation ?? 240));
+  }
+
+  // pearls kept growing in the oysters and mussels, at the pace the care they had when you left allows (new ones start
+  // when the tank runs again)
+  for (const f of state.fish) {
+    const p = SPECIES[f.species].pearls;
+    if (!p || f.dead || f.sick) continue;
+    if (f.pearlRest) f.pearlRest = Math.max(0, f.pearlRest - away) || undefined;
+    const care = Math.min(1, Math.max(0, (f.happiness - 30) / 60)) * 0.6 + (f.health / 100) * 0.25 + Math.min(1, f.hunger / 60) * 0.15;
+    if (f.pearl && care >= 0.25) f.pearl.t = Math.min(1 + PEARL_OVERGROW, f.pearl.t + (away * (0.35 + 0.65 * care)) / p.grows);
   }
 
   // eggs kept developing (any that came due hatch as soon as the tank runs; eggs that never hatch wore away)

@@ -47,6 +47,8 @@ export interface TankInputHost {
   /** put a piece of decor away in the storage under the tank */
   storeDecor(uid: number): void;
   enterPov(f: Pet): void;
+  /** a tap on a pearl oyster or mussel: harvest its pearl if it's ready and the shell is open (else it clamps shut) */
+  tapShellfish(f: Pet, sx: number, sy: number): void;
   openStore(): void;
   openPip(): void;
   leaveVisit(): void;
@@ -391,6 +393,7 @@ export class TankInput {
         if (f) {
           press.consumed = true;
           if (f.dead) { if (!host.visiting()) host.life.removeCorpse(f); }
+          else if (f.def.pearls) host.tapShellfish(f, press.x, press.y);
           else host.enterPov(f);
         } else if (host.visiting()) {
           // a visit: no photo frame or wallpaper mode
@@ -504,6 +507,7 @@ export class TankInput {
     if (tool === "look") {
       const f = this.pickFish(e.clientX, e.clientY);
       if (f?.dead) { if (!host.visiting()) host.life.removeCorpse(f); }
+      else if (f?.def.pearls) host.tapShellfish(f, e.clientX, e.clientY);
       else if (f) host.enterPov(f);
       else if (host.visiting()) this.tapGlass(e.clientX, e.clientY);
       else {

@@ -1,6 +1,6 @@
 // Splashscreen: pet fish tank game. Bootstrap + main loop: builds the scene, the tank and the UI, wires them to each
 // other, handles input, and runs the frame loop. The rules of the game live in game/ (see wiki/code-layout.md).
-import { Box3, Color, MathUtils, MeshBasicMaterial, type Vector3 } from "three";
+import { Box3, Color, MathUtils, MeshBasicMaterial, Vector3 } from "three";
 import {
   LIGHT_MOON,
   LIGHT_WHITE,
@@ -19,6 +19,8 @@ import {
   maxItems,
   maxPets,
   normalizeVariant,
+  pearlFacts,
+  pearlTitle,
   petMinTank,
   petTitle,
   petWater,
@@ -34,7 +36,8 @@ import {
   type TankSize,
   type WaterKind,
 } from "./config";
-import type { Pet } from "./entities/pets";
+import type { Bivalve, Pet } from "./entities/pets";
+import { collectPearl, pearlPrice, removePearls } from "./game/pearls";
 import { CameraRig, BOOST } from "./controls/player";
 import { BEAM, createStage, floorHeight } from "./scene/stage";
 import { timeUniform } from "./scene/materials";
@@ -325,6 +328,48 @@ function storeDecor(uid: number) {
   save();
 }
 
+/**
+ * A tap on a pearl oyster or mussel. Open, with a ready pearl: the pearl comes out and goes into the Pearl Collection
+ * (in the storage under the tank). Otherwise the touch only makes it clamp shut, and a toast says why there's no pearl
+ * yet: be gentle, and wait for the shell to open again.
+ */
+function tapShellfish(pet: Pet, sx: number, sy: number) {
+  const f = pet as Bivalve;
+  if (visit) {
+    hud.toast(`${f.name}'s pearls are for their owner to harvest.`, "pearl");
+    return;
+  }
+  const r = f.harvest();
+  if (r.kind === "pearl") {
+    const at = f.pearlAt(new Vector3());
+    const { pearl, sold } = collectPearl(state, r.pearl);
+    sound.pearl();
+    haptics.buzz("buy");
+    hud.floatAt(`${pearl.mm.toFixed(1)} mm pearl!`, at, camera, sx, sy);
+    hud.toast(`${f.name} gave you a ${pearlTitle(pearl)} (${pearlFacts(pearl)}). It's in your Pearl Collection, in the storage under the tank: worth $${fmtMoney(pearlPrice(pearl))}.`, "pearl");
+    if (sold) earn(sold, "Your Pearl Collection was full: the oldest pearl was sold to make room.", null, sx, sy, "money");
+    save();
+    return;
+  }
+  sound.clack();
+  haptics.buzz("tap");
+  if (r.kind === "shut") hud.toast(`${f.name}'s pearl is ready, but the touch made it clamp shut! Wait for the shell to open again, then tap it once, gently. Knocking on the glass shuts it too.`, "pearl");
+  else if (r.kind === "growing") hud.toast(`${f.name}'s pearl is ${Math.floor(Math.min(1, r.t) * 100)}% grown. Clean water and a calm, well-fed tank make it grow faster and shine brighter.`, "pearl");
+  else if (r.why === "young") hud.toast(`${f.name} is too young to grow a pearl yet.`, "pearl");
+  else if (r.why === "sick") hud.toast(`${f.name} is too unwell to grow a pearl. Treat it and clean the water.`, "sick");
+  else if (r.why === "rest") hud.toast(`${f.name} is resting after its last pearl. It'll start a new one soon.`, "pearl");
+  else hud.toast(`${f.name} needs a cleaner, happier tank before it starts a pearl.`, "worried");
+}
+
+/** sell pearls from the collection (one, or a few at once) */
+function sellPearls(ids: number[]) {
+  if (visit || !ids.length) return;
+  const n = ids.length;
+  const cents = removePearls(state, ids);
+  earn(cents, n === 1 ? "Sold a pearl to the jeweler." : `Sold ${n} pearls to the jeweler.`, null, window.innerWidth / 2, 80, "money");
+  save();
+}
+
 /** why a piece of stored decor can't go into the tank on screen (the same rules as buying it), or null */
 function placeBlock(id: string): string | null {
   const c = catalogById(id);
@@ -353,6 +398,7 @@ const panels: Panels = new Panels({
     return null;
   },
   storeDecor: (uid) => storeDecor(uid),
+  sellPearls,
   buyItem(id: string) {
     const c = catalogById(id);
     if (c.extraTank) {
@@ -398,7 +444,7 @@ const panels: Panels = new Panels({
     if (TANK_UPGRADES[id]) rebuildActiveTank();
     return null;
   },
-  fishList: () => fish.map((f) => ({ id: f.id, name: f.name, species: f.def.id, variant: f.variant, seed: f.seed, hunger: f.hunger, happiness: f.happiness, sick: f.sick, treated: f.treated > 0, treatLeft: f.treated, health: f.health, note: f.note, grow: f.grow, expecting: !!f.brood, bred: f.bred, since: f.since })),
+  fishList: () => fish.map((f) => ({ id: f.id, name: f.name, species: f.def.id, variant: f.variant, seed: f.seed, hunger: f.hunger, happiness: f.happiness, sick: f.sick, treated: f.treated > 0, treatLeft: f.treated, health: f.health, note: f.note, grow: f.grow, expecting: !!f.brood, bred: f.bred, since: f.since, pearl: f.def.pearls ? (f as Bivalve).pearl : undefined })),
   buyMedicine() {
     // through the Pet Store's door, so its opening hours still apply
     openStore();
@@ -855,6 +901,7 @@ const input: TankInput = new TankInput({
   foodChanged: () => updateFoodChips(),
   storeDecor,
   enterPov: (f) => enterPov(f),
+  tapShellfish,
   openStore: () => openStore(),
   openPip: () => openPip(),
   leaveVisit: () => leaveVisit(),

@@ -39,6 +39,7 @@ src/
     feeder.ts            the auto feeder (timer, amount, hunger sensor)
     checkin.ts           the parents' check-in: allowance for a well-kept tank, or a little help
     offline.ts           catching a tank up on the time it was away
+    pearls.ts            the Pearl Collection: collecting a harvested pearl, its price, selling pearls
     names.ts             pet names: "A, B and C" in messages, a free name for a new pet
   audio.ts               music and sound effects (wallpaper mode's splash in and drain out too), generated in code; recovers when the phone pauses audio (calls, lock screen, other apps)
   config/                game data, split by topic; `import … from "./config"` gets all of it (index.ts re-exports)
@@ -50,10 +51,12 @@ src/
                          tigerBarb.ts · goldfish.ts · kuhli.ts · silverDollar.ts · balaShark.ts · angelfish.ts · arowana.ts · blackArowana.ts · asianArowana.ts · piranha.ts · flowerhorn.ts · axolotl.ts (+ colors) · dwarfFrog.ts (+ color × pattern looks) · muskTurtle.ts
       marine/            the saltwater pets: clownfish.ts · royalGramma.ts · damselfish.ts · blenny.ts · cleanerWrasse.ts · cleanerShrimp.ts · seahorse.ts ·
                          butterflyfish.ts · blueTang.ts · seaStar.ts · porcupinePuffer.ts · lionfish.ts · flounder.ts · mantisShrimp.ts · pygmyOctopus.ts ·
-                         yellowTang.ts · moorishIdol.ts · japaneseAngel.ts · mandarin.ts · scarletHermit.ts
+                         yellowTang.ts · moorishIdol.ts · japaneseAngel.ts · mandarin.ts · scarletHermit.ts · akoya.ts (the pearl oyster)
       shrimp/            cherry · amano · bamboo · vampire · ghost · crystal
       snails/            nerite · mystery · ramshorn · trumpet · assassin · pond
       crabs/             pompom · panther · crayfish (kind "shrimp", with `predator` data)
+      bivalves/          swanMussel · triangleMussel (kind "snail", with `pearls` data)
+    pearls.ts            pearls: colors, shapes, luster, starting one, its size and value
     store.ts             pet store restocking (stock ranges come from each species)
     catalog.ts           Supplies catalog, Tank Light levels and colors
     economy.ts           payouts, hunger pace, pet names
@@ -96,7 +99,7 @@ src/
                          royalGramma.ts, damselfish.ts, blenny.ts, cleanerWrasse.ts, butterflyfish.ts, blueTang.ts,
                          porcupinePuffer.ts, lionfish.ts, yellowTang.ts, moorishIdol.ts, japaneseAngel.ts, mandarin.ts (male and female) (+ marineParts.ts)
     rigs/                hand-built models with their own parts and animation: dwarfFrog.ts, axolotl.ts, muskTurtle.ts, seahorse.ts, flounder.ts (+ kit.ts)
-  models/critters/       shrimp, snail, crab & crayfish models: kit.ts (blobs, limbs, spiral shell loft) · shrimp.ts · snail.ts · crab.ts · seaStar.ts · mantis.ts · hermit.ts · octopus.ts (its own material: arms posed in the shader, skin moods, ink) ·
+  models/critters/       shrimp, snail, crab & crayfish models: kit.ts (blobs, limbs, spiral shell loft) · shrimp.ts · snail.ts · crab.ts · seaStar.ts · mantis.ts · hermit.ts · octopus.ts (its own material: arms posed in the shader, skin moods, ink) · bivalve.ts (pearl oyster and mussels: valves, nacre, mantle, siphons, the pearl, its twinkle and harvest) ·
                          index.ts (assembly + leg / feeler / claw / pincer / tail / eye / club-strike animation)
   models/plants/         vallisneria.ts · javaFern.ts · swordPlant.ts · javaMoss.ts · anubias.ts · duckweed.ts · caulerpa.ts · luckyBamboo.ts (+ kit.ts)
   models/decor/          pebbleRocks.ts · stoneArch.ts · castle.ts · driftwood.ts · treasureChest.ts ·
@@ -112,7 +115,7 @@ src/
     fish.ts              Fish: swim AI (wander, food, school, beg, gasp, curiosity, idle play, chases, night rest)
     critter.ts           Critter: crawl on gravel and glass, graze algae, hop-swim, tuck in at night, player control
     shrimp.ts · snail.ts what differs between shrimp and snails (remains, dash, withdrawing into the shell)
-    species/             Betta · Guppy · Tetra (also glow tetras) · SilverDollar · Goldfish · DwarfFrog · Axolotl · MuskTurtle · Clownfish · RoyalGramma · Blenny · grazer.ts (BlueTang, Butterflyfish) · PorcupinePuffer · Seahorse · CleanerWrasse · Flounder · SeaStar · PygmyOctopus: each species' own habits
+    species/             Betta · Guppy · Tetra (also glow tetras) · SilverDollar · Goldfish · DwarfFrog · Axolotl · MuskTurtle · Clownfish · RoyalGramma · Blenny · grazer.ts (BlueTang, Butterflyfish) · PorcupinePuffer · Seahorse · CleanerWrasse · Flounder · SeaStar · PygmyOctopus · Bivalve (gaping, clamping shut, growing pearls, harvest): each species' own habits
   controls/player.ts     2D↔3D camera rig + player swim controller + dash (costs hunger; none for snails)
   controls/noclip.ts     debug free-fly camera, switched on from the hidden Debug panel
   systems/environment.ts water simulation
@@ -132,7 +135,7 @@ src/
   ui/wallpaper.ts        wallpaper mode: full screen, the clock, alerts, swiping between tanks, keeping the screen awake, 30 fps when idle
   ui/settingsButton.ts   the Settings button, and the hidden debug mode behind it (hold 4 s)
   ui/icons.ts            SVG icon set, soft duotone (all UI icons; no emoji)
-  ui/panels.ts           Supplies, Tank (Pets cards, Water gauges, Equipment), My Aquariums (a page of the Tank sheet, from the tank's name in its header: every tank, go, rename, remove) + Settings (graphics, sound, updates, start over)
+  ui/panels.ts           Supplies, Tank (Pets cards, Water gauges, Equipment), My Aquariums (a page of the Tank sheet, from the tank's name in its header: every tank, go, rename, remove) + Settings (graphics, sound, updates, start over); Storage's Pearl Collection
                          + the hidden Debug panel (money, time, water, game speed, pet spawner with look pickers)
   ui/popups.ts           in-game popup cards, used instead of the browser's confirm and prompt boxes
   ui/swipeTabs.ts        tab row with a sliding highlight + swipe between pages (Supplies, Tank)

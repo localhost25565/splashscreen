@@ -10,6 +10,7 @@ import { buildSeaStar } from "./seaStar";
 import { buildMantis } from "./mantis";
 import { buildHermit } from "./hermit";
 import { buildOctopus } from "./octopus";
+import { buildBivalve, isBivalveModel } from "./bivalve";
 import { padBounds } from "#models/geo";
 
 /** geometry pieces a builder returns (all in the animal's frame: +Z forward, origin on the ground) */
@@ -72,6 +73,8 @@ function cached(species: SpeciesId, variant: string): Cached {
 export function buildCritter(species: SpeciesId, variant?: string): FishModel {
   // the octopus is a model of its own: arms posed in its shader (see octopus.ts)
   if (species === "octopus") return buildOctopus();
+  // the pearl oyster and the mussels: hinged valves that gape and snap shut (see bivalve.ts)
+  if (isBivalveModel(species)) return buildBivalve(species, variant ?? SPECIES[species].variants[0].id);
   const def = SPECIES[species];
   const c = cached(species, variant ?? def.variants[0].id);
   const p = c.parts;

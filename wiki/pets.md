@@ -7,8 +7,8 @@ kind of water has its own page:
 
 | Page | Who's on it |
 | --- | --- |
-| [Freshwater pets](pets-freshwater.md) | Fish, the axolotl, frog and turtle, shrimp, snails, crabs and crayfish |
-| [Saltwater pets](pets-saltwater.md) | Reef fish, the cleaner shrimp, the hermit crab, the sea star, the mantis shrimp and the octopus |
+| [Freshwater pets](pets-freshwater.md) | Fish, the axolotl, frog and turtle, shrimp, snails, crabs, crayfish and pearl mussels |
+| [Saltwater pets](pets-saltwater.md) | Reef fish, the cleaner shrimp, the hermit crab, the sea star, the mantis shrimp, the octopus and the pearl oyster ([pearls](pearls.md)) |
 
 This page covers what they all share. For the water itself, see [Saltwater](saltwater.md).
 
