@@ -141,6 +141,8 @@ the pom pom crab waves its pom-poms high and often, the panther crab and the cra
 | Freshwater Pom Pom Crab | *Ptychognathus barbatus* | $7 | 22–28 °C | 0.25 | Fluffy pom-pom claws it waves about. Peaceful with fast fish; may grab slow fry or very small shrimp |
 | Panther Crab | *Parathelphusa pantherina* | $14 | 22–28 °C | 0.6 | Big, dark brown with yellow spots, semi-aggressive. Eats snails, shrimp and slow or bottom-dwelling fish. **Controllable** |
 | Dwarf Crayfish | *Cambarellus species* | $9 (+) | 18–26 °C | 0.35 | Orange (+$0.50), Brown / Tan, Chocolate (+$0.50), Blue (+$1.50, rare); striped or marbled. May nip slow long-finned fish or baby shrimp. Breeds in a clean tank |
+| Swan Mussel | *Anodonta cygnea* | $14 (+) | 14–24 °C | 0.6 | Olive or Amber (+$1.50). A big pond mussel standing front end down in the gravel, siphons showing; now and then ploughs slowly about on its pale foot (reach, anchor, pull). Grows small baroque pearls ([pearls](pearls.md)) |
+| Triangle Sail Mussel | *Hyriopsis cumingii* | $22 (+) | 18–28 °C | 0.8 | Brown or Jade (+$2), a tall sail along its back. Medium tank. Rare. Grows big pink, peach and lavender pearls ([pearls](pearls.md)) |
 
 - **Moving about:** they graze the gravel, climb the front and back glass (you see their feet from outside), and
   shrimp take short swims, or swim up to floating food. New pets plop in from the top and sink to the gravel.

@@ -1,6 +1,6 @@
 // The species registry: every pet the game knows, plus helpers that work for any species' looks.
 //
-// Adding a pet: write its data file (fish/, shrimp/, snails/, crabs/ or marine/), add its id to SpeciesId in types.ts and list it
+// Adding a pet: write its data file (fish/, shrimp/, snails/, crabs/, bivalves/ or marine/), add its id to SpeciesId in types.ts and list it
 // below. TypeScript then points at what else is missing (a model in src/models, and, if it behaves differently
 // from its kind, a class in src/entities/pets/species). See "Adding a new pet" in wiki.md.
 import { MathUtils } from "three";
@@ -59,6 +59,7 @@ import { lionfish } from "./marine/lionfish";
 import { wrasse } from "./marine/cleanerWrasse";
 import { lysmata } from "./marine/cleanerShrimp";
 import { nardoa } from "./marine/seaStar";
+import { patiria } from "./marine/batStar";
 import { mantis } from "./marine/mantisShrimp";
 import { flounder } from "./marine/flounder";
 import { yellowTang } from "./marine/yellowTang";
@@ -66,6 +67,10 @@ import { idol } from "./marine/moorishIdol";
 import { japaneseAngel } from "./marine/japaneseAngel";
 import { mandarin } from "./marine/mandarin";
 import { scarletHermit } from "./marine/scarletHermit";
+import { octopus } from "./marine/pygmyOctopus";
+import { akoya } from "./marine/akoya";
+import { swanMussel } from "./bivalves/swanMussel";
+import { triangleMussel } from "./bivalves/triangleMussel";
 
 /** Every species, in store / menu order. */
 export const SPECIES: Record<SpeciesId, SpeciesDef> = {
@@ -76,8 +81,10 @@ export const SPECIES: Record<SpeciesId, SpeciesDef> = {
   nerite, mystery, ramshorn, mts, assassin, pond,
   // crabs and crayfish
   pompom, panther, crayfish,
+  // freshwater mussels (they grow pearls)
+  swanMussel, triangleMussel,
   // saltwater (their own store shelf)
-  clown, gramma, damsel, blenny, mandarin, wrasse, lysmata, scarletHermit, seahorse, butterfly, japaneseAngel, tang, yellowTang, idol, nardoa, puffer, lionfish, flounder, mantis,
+  clown, gramma, damsel, blenny, mandarin, wrasse, lysmata, scarletHermit, seahorse, butterfly, japaneseAngel, tang, yellowTang, idol, nardoa, patiria, puffer, lionfish, flounder, mantis, octopus, akoya,
 };
 
 export const SPECIES_IDS = Object.keys(SPECIES) as SpeciesId[];

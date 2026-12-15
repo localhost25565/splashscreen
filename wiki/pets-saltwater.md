@@ -27,10 +27,13 @@ invertebrates beside Invertebrates, and the rarer ones (those with a `rare` deli
 | Yellow Tang | *Zebrasoma flavescens* | $28 | 24–28 °C | 1.1 |
 | Moorish Idol | *Zanclus cornutus* | $45 | 24–28 °C | 1.1 |
 | Nardoa Sea Star | *Nardoa novaecaledoniae* | $22 (+) | 24–27 °C | 0.4 |
+| Blue Bat Star | *Patiria pectinifera* | $14 (+) | 20–25 °C | 0.3 |
 | Porcupine Pufferfish | *Diodon holocanthus* | $30 | 24–28 °C | 1.6 |
 | Peacock Mantis Shrimp | *Odontodactylus scyllarus* | $35 | 24–28 °C | 0.6 |
 | Red Lionfish | *Pterois volitans* | $38 | 23–28 °C | 1.8 |
 | Peacock Flounder | *Bothus lunatus* | $36 | 23–28 °C | 1.4 |
+| Atlantic Pygmy Octopus | *Octopus joubini* | $42 | 22–26 °C | 0.7 |
+| Akoya Pearl Oyster | *Pinctada fucata* | $32 (+) | 20–27 °C | 0.45 |
 
 | Pet | Tank (sold / happy) | What it does and wants |
 | --- | --- | --- |
@@ -49,10 +52,13 @@ invertebrates beside Invertebrates, and the rarer ones (those with a `rare` deli
 | Yellow Tang | Medium / Large | Swims laps with its sail-like fins and grazes Caulerpa, like the blue tang. Chases blue tangs and fights another yellow tang. |
 | Moorish Idol | Medium / Large | A tall banded disc with a long snout and a white streamer trailing from its dorsal fin. Picks at the live rock. Fussy: wants two pieces of rock, very clean water and room to swim. Rare (4 in 10 deliveries). |
 | Nardoa Sea Star | Medium | Glides slowly, grazing film off rock and glass. Hates dirty water. Wants rock. Breaks down when it dies (no shell). |
+| Blue Bat Star | Medium | A flat, webbed pentagon of a sea star, blue-gray with orange-red mottling (Blue, Slate and a pricier Orange look). Glides slowly, grazing film off rock and glass; hardier than the Nardoa (it only minds quite dirty water) but takes cooler water. Wants rock. Breaks down when it dies (no shell). Rare (6 in 10 deliveries). |
 | Porcupine Pufferfish | Medium / Large | Watches you with big eyes and crunches shrimp and snails now and then. A real fright makes it **puff up into a spiky ball** for a few seconds. Eats pellets. |
 | Peacock Mantis Shrimp | Medium | A green smasher with leopard-spotted shoulders and eyes that swivel on their own. Walks the sand and makes short swims (it never climbs the glass), punching its clubs out now and then (more often when alarmed). A hunter like the panther crab: smashes snails and shrimp and grabs slow or bottom-dwelling fish (45% per check), but leaves the sea star alone. Wants live rock to dig in under, and no other mantis shrimp. Rare (1 in 2 deliveries). **Controllable**. |
 | Red Lionfish | Medium / Large | Drifts with its fans spread and swallows any fish under about half its length, and shrimp. Wants rock to hang under. Eats pellets. |
 | Peacock Flounder | Medium / Large | A flatfish with both eyes on top, swiveling on their own, and bright blue rings. Lies on the sand for long spells, its colors fading to match it, then glides off low with its fin fringe rippling and its body undulating. A male raises his long pectoral fin like a flag when worked up. Snaps up fish small enough to swallow and any shrimp (25% per check). Wants the sand to itself. Eats pellets. Rare (1 in 2 deliveries). |
+| Atlantic Pygmy Octopus | Medium | A small rusty red octopus with golden, bar-pupiled eyes on raised turrets and eight short arms lined with two rows of cream suckers. **Nocturnal**: by day it tucks into a den at the foot of the live rock, its arms coiled round it and its skin faded to a bumpy, sandy mottle; at night it crawls the sand and climbs the glass, waves passing down its arms, one arm now and then stretching out to feel about. A tap on the glass close by makes it flush dark red and **jet off** mantle first, arms trailing; right beside it, it also squirts a cloud of **ink** (once every 45 s at most). Stressed or ill, it blanches pale. A hunter like the mantis shrimp: grabs snails and shrimp (35% per check), but leaves the sea star alone, and lionfish, pufferfish and mantis shrimp frighten it. Wants live rock for a den, very clean water and no other octopus. An **escape artist**: with the lid off it climbs out twice as often as a snail. Rare (4 in 10 deliveries). **Controllable**. |
+| Akoya Pearl Oyster | Small | A flattish brown or green-rayed (+$2) shell with a long straight hinge, scaly frills and pale rays, mother of pearl inside. Lies anchored by its byssus threads, open a crack with its fringed mantle showing, and snaps shut at a knock. Never moves. Grows round, lustrous pearls you harvest with a gentle tap ([pearls](pearls.md)). Wants live rock and clean water. Only the octopus, mantis shrimp and pufferfish can get into it. Rare (3 in 4 deliveries). |
 
 **Cleaners** (`cleaner: true`): any fish close to a cleaner shrimp or a cleaner wrasse slowly gains health and
 happiness while it's there (`cleanStations` in `game/tankLife.ts`).
@@ -78,4 +84,5 @@ too (see [Supplies](supplies.md)).
 
 The rest don't breed in a home tank, as in life, and their Collection page says why: the blue and yellow tangs, butterflyfish,
 cleaner wrasse, Moorish idol, Japanese angelfish, mandarins, pufferfish, lionfish and peacock flounder spawn into open water, where the eggs drift off as plankton; the cleaner and
-mantis shrimp's and the hermit crab's larvae drift as plankton; and the sea star spawns into open water too.
+mantis shrimp's and the hermit crab's larvae drift as plankton; the sea star spawns into open water too; and a female
+octopus lays a single clutch, guards it until it hatches and then dies.

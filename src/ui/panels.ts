@@ -3,6 +3,11 @@
 import type { WebGLRenderer } from "three";
 import {
   CATALOG,
+  PEARL_COLORS,
+  lusterOf,
+  pearlFacts,
+  pearlTitle,
+  pearlValue,
   LIGHT_COLORS,
   LIGHT_LEVELS,
   MOON_LEVELS,
@@ -73,7 +78,9 @@ export interface PanelHost {
   placeStored(id: string): string | null;
   /** put a piece of the tank's decor away in storage */
   storeDecor(uid: number): void;
-  fishList(): { id: number; name: string; species: SpeciesId; variant: string; seed: number; hunger: number; happiness: number; sick: boolean; treated: boolean; treatLeft: number; health: number; note: string | null; grow?: number; expecting?: boolean; bred?: boolean; since?: number }[];
+  /** sell pearls from the Pearl Collection (paid at once) */
+  sellPearls(ids: number[]): void;
+  fishList(): { id: number; name: string; species: SpeciesId; variant: string; seed: number; hunger: number; happiness: number; sick: boolean; treated: boolean; treatLeft: number; health: number; note: string | null; grow?: number; expecting?: boolean; bred?: boolean; since?: number; pearl?: { t: number; q: number } | null }[];
   /** open the Pet Store's Supplies on Food & Care (if the store is open) */
   buyMedicine(): void;
   swimAs(id: number): void;
@@ -523,8 +530,53 @@ export class Panels {
       const mine = s.items.filter((it) => it.id === c.id);
       return mine.length ? [card(c, mine.length, "Store", null, () => this.host.storeDecor(mine[mine.length - 1].uid))] : [];
     });
+    // the Pearl Collection: each pearl (a pearly ball drawn in CSS, its size, shape and luster) to keep or sell
+    const pearls = [...(s.pearls ?? [])].reverse(); // newest first
+    const worth = (p: (typeof pearls)[number]) => pearlValue(p, SPECIES[p.sp]?.pearls);
+    const pearlCards = pearls.map((p) => {
+      const el = document.createElement("div");
+      el.className = "card shop-card pearl-card";
+      el.innerHTML = `<div class="stage pearl-stage"><span class="pearl-gem"></span><span class="have"></span></div><div class="info"><h3></h3><small class="need"></small><small class="need from"></small></div><button class="buy"></button>`;
+      const c = PEARL_COLORS[p.c];
+      const gem = el.querySelector<HTMLElement>(".pearl-gem")!;
+      gem.classList.add(`sh-${p.sh}`, `lu-${lusterOf(p.q).name.toLowerCase()}`);
+      gem.style.setProperty("--pc", `#${c.hex.toString(16).padStart(6, "0")}`);
+      gem.style.setProperty("--pg", `#${c.glow.toString(16).padStart(6, "0")}`);
+      // bigger pearls look bigger
+      gem.style.setProperty("--ps", String(Math.min(1.25, Math.max(0.55, p.mm / 8))));
+      el.querySelector(".have")!.textContent = `${p.mm.toFixed(1)} mm`;
+      el.querySelector("h3")!.textContent = pearlTitle(p);
+      el.querySelector(".need")!.textContent = pearlFacts(p).split(" · ")[1];
+      el.querySelector(".from")!.textContent = `From ${p.from} the ${SPECIES[p.sp]?.name ?? "shellfish"}`;
+      const b = el.querySelector("button")!;
+      b.innerHTML = `${icon("money")} Sell $${fmtMoney(worth(p))}`;
+      b.addEventListener("click", () => {
+        sound.click();
+        this.host.sellPearls([p.id]);
+        this.renderStorage();
+      });
+      return el;
+    });
+    const pearlSection = () => {
+      section("pearl", "Pearl Collection", pearlCards, "No pearls yet. Pearl oysters and freshwater mussels (Pet Store) grow them: when one's ready it glints in the open shell. Tap the shell gently while it's open to harvest it.");
+      if (pearls.length < 2) return;
+      // sell the lot at once
+      const total = pearls.reduce((a, p) => a + worth(p), 0);
+      const all = document.createElement("button");
+      all.className = "btn pearl-sell-all";
+      all.innerHTML = `${icon("money")} Sell all ${pearls.length} · $${fmtMoney(total)}`;
+      all.addEventListener("click", () => {
+        confirmPopup(`Sell all ${pearls.length} pearls?`, `The jeweler pays $${fmtMoney(total)} for the whole collection.`, "Sell all", () => {
+          this.host.sellPearls(pearls.map((p) => p.id));
+          this.renderStorage();
+        });
+      });
+      grid.lastElementChild!.querySelector(".shop-section")!.appendChild(all);
+    };
+    if (pearls.length) pearlSection();
     section("storage", "In storage", stored, "Nothing put away yet. Decor you store here can go into any of your tanks.");
     section("decor", "In this tank", out, "This tank has no decor out.");
+    if (!pearls.length) pearlSection();
     const body = $("storageBody");
     const y = body.scrollTop;
     body.replaceChildren(grid);
@@ -1920,7 +1972,7 @@ export class Panels {
         <div class="pet-care"></div>`;
     showThumb(card.querySelector("img") as HTMLImageElement, fishThumb(this.host.renderer, f.species, f.variant, false, f.seed, f.grow));
     card.querySelector("b")!.textContent = f.name;
-    card.querySelector(".pet-sp")!.textContent = (f.grow !== undefined && f.grow < 1 ? "Baby " : f.expecting ? `${SPECIES[f.species].breeds?.style === "berried" ? "Berried" : "Expecting"} · ` : "") + petTitle(f.species, f.variant);
+    card.querySelector(".pet-sp")!.textContent = (f.grow !== undefined && f.grow < 1 ? "Baby " : f.expecting ? `${SPECIES[f.species].breeds?.style === "berried" ? "Berried" : "Expecting"} · ` : f.pearl && f.pearl.t >= 1 ? "Pearl ready · " : "") + petTitle(f.species, f.variant);
     // what's bothering them, right on the card (so you know what to fix without opening the profile)
     if (f.note && st[0] < 3) {
       const n = card.querySelector<HTMLElement>(".pet-note")!;
@@ -2033,6 +2085,20 @@ export class Panels {
         this.host.swimAs(f.id);
       });
       actions.appendChild(swim);
+    } else if (sp.pearls) {
+      // a pearl oyster or mussel: how its pearl is coming along, and how to get it
+      const box = document.createElement("div");
+      box.className = "healing pearl-progress";
+      const g = f.pearl;
+      const pct = g ? Math.floor(Math.min(1, g.t) * 100) : 0;
+      box.innerHTML = `${iconText("pearl", g ? (g.t >= 1 ? "Pearl ready!" : `Pearl growing: ${pct}%`) : "No pearl yet")}<div class="bar"><i></i></div><small></small>`;
+      box.querySelector<HTMLElement>(".bar i")!.style.width = `${g ? Math.max(4, pct) : 0}%`;
+      box.querySelector("small")!.textContent = !g
+        ? baby ? `${f.name} starts growing pearls once it's grown up.` : f.sick ? `${f.name} is too unwell to start a pearl.` : `${f.name} starts a new pearl when it's settled and well kept.`
+        : g.t >= 1
+          ? `Tap ${f.name} in the tank while its shell is open (look for the glint). Knocking on the glass makes it clamp shut. Luster so far: ${lusterOf(g.q).name}. Left in, it keeps growing a little bigger.`
+          : `Luster so far: ${lusterOf(g.q).name}. Clean water and a calm, fed, happy ${f.name} make it grow faster and shine brighter.`;
+      actions.appendChild(box);
     } else {
       const tiny = document.createElement("small");
       tiny.className = "pet-tiny";

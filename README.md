@@ -63,7 +63,7 @@ Box keeps a pregnant fish and her fry safe from tank mates. Pets that can't bree
 ## Shrimp & snails
 
 Besides fish, the Pet Store sells freshwater shrimp (Cherry, Amano, Bamboo, Vampire, Ghost, Crystal in red or black) and snails (Nerite,
-Mystery, Ramshorn, Malaysian Trumpet, Assassin, Bladder & Pond), plus the Pom Pom Crab, Panther Crab and Dwarf Crayfish, which hunt now and then. They crawl on the gravel and the glass, clean algae,
+Mystery, Ramshorn, Malaysian Trumpet, Assassin, Bladder & Pond), plus the Pom Pom Crab, Panther Crab and Dwarf Crayfish, which hunt now and then. The Swan Mussel and Triangle Sail Mussel plough the gravel and grow pearls ([pearls](wiki/pearls.md)). They crawl on the gravel and the glass, clean algae,
 breed (or get hunted by assassin snails), and the big ones (bamboo and vampire shrimp, mystery snail, panther crab) can be
 controlled in 3D. Full details are in [the wiki](wiki/pets.md).
 
@@ -73,8 +73,15 @@ Pour reef salt mix into any tank to turn it into a saltwater reef: watch the sal
 off what evaporates (or fit an auto top-off), and add a protein skimmer, live rock, Caulerpa, an anemone and corals.
 A Saltwater shelf in the Pet Store sells the Ocellaris Clownfish, Royal Gramma, Four-Stripe Damselfish, Bicolor Blenny,
 Mandarinfish, Bluestreak Cleaner Wrasse, Skunk Cleaner Shrimp, Scarlet Reef Hermit Crab, Seahorse, Yellow Longnose
-Butterflyfish, Japanese Angelfish, Blue Tang, Yellow Tang, Moorish Idol, Nardoa Sea Star,
-Porcupine Pufferfish, Red Lionfish, Peacock Flounder and Peacock Mantis Shrimp ([pets](wiki/pets-saltwater.md), [salt water](wiki/saltwater.md)).
+Butterflyfish, Japanese Angelfish, Blue Tang, Yellow Tang, Moorish Idol, Nardoa Sea Star, Blue Bat Star,
+Porcupine Pufferfish, Red Lionfish, Peacock Flounder, Peacock Mantis Shrimp, Atlantic Pygmy Octopus and the Akoya Pearl Oyster ([pets](wiki/pets-saltwater.md), [salt water](wiki/saltwater.md)).
+
+## Pearls
+
+The Akoya Pearl Oyster and the freshwater mussels grow a pearl over time; the better they're kept, the brighter its
+luster. A ready pearl glints in the open shell: tap the shell gently with the Look tool while it's open to harvest it
+(a knock or a tap while it's shut makes it clamp up). Pearls go to the **Pearl Collection** in Storage, where each one
+can be sold to the jeweler ([pearls](wiki/pearls.md)).
 
 ## Multiplayer
 

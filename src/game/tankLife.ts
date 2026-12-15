@@ -1,8 +1,9 @@
 // Life in the tank, tick by tick: what each pet sees of the tank (PetWorld), its needs, eating, health, sickness and
 // dying of neglect; babies, assassin snails, predators and cleaners; and duckweed spreading over the surface.
 import { MathUtils, Vector3, type Camera } from "three";
-import { HUNGER_PACE, PAY, SG_RANGE, SPECIES, TANK, WATER_NAMES, bowlRadius, catalogById, crossLooks, keepInTank, maxItems, maxPets, mixedTank, petHappyTank, randomSeed, sgText, sizeFromSeed, tankOrBigger, tankSize, tankSteps, type EggSite, type FoodType, type SpeciesId, type WaterKind } from "#config";
-import type { Pet, PetWorld } from "#entities/pets";
+import { HUNGER_PACE, PAY, pearlMm, pearlTitle, SG_RANGE, SPECIES, TANK, WATER_NAMES, bowlRadius, catalogById, crossLooks, keepInTank, maxItems, maxPets, mixedTank, petHappyTank, randomSeed, sgText, sizeFromSeed, tankOrBigger, tankSize, tankSteps, type EggSite, type FoodType, type SpeciesId, type WaterKind } from "#config";
+import type { Bivalve, Pet, PetWorld } from "#entities/pets";
+import { collectPearl } from "./pearls";
 import type { BaskDeck } from "#entities/pets/world";
 import type { Clutch } from "#systems/eggs";
 import { sound } from "#audio";
@@ -358,10 +359,13 @@ export class TankLife {
       sound.nope();
       if (f.remains === "dissolve") {
         tank.shrimpGone(f);
-        hud.toast(`${f.name} passed away from neglect. Shrimp break down fast: the water is getting dirty and algae is spreading.`, "heartBroken");
+        hud.toast(`${f.name} passed away from neglect. ${f.def.id === "octopus" ? "An octopus breaks" : "Shrimp break"} down fast: the water is getting dirty and algae is spreading.`, "heartBroken");
       } else if (f.remains === "shell") {
+        // a pearl oyster or mussel with a pearl ready: it's found in the empty shell (it goes into the Pearl Collection)
+        const g = f.def.pearls ? (f as Bivalve).pearl : null;
+        const found = g && g.t >= 1 ? collectPearl(tank.state, { sp: f.def.id, c: g.c, sh: g.sh, mm: pearlMm(f.def.pearls!, g, sizeFromSeed(f.seed)), q: +g.q.toFixed(3), from: f.name }).pearl : null;
         tank.dropShell(f);
-        hud.toast(`${f.name} passed away from neglect. Their empty shell sank to the gravel: scrub it up with the cleaning tool.`, "heartBroken");
+        hud.toast(`${f.name} passed away from neglect. Their empty shell sank to the gravel: scrub it up with the cleaning tool.${found ? ` Their ${pearlTitle(found)} was inside: it's in your Pearl Collection.` : ""}`, "heartBroken");
       } else {
         corpses.push(f);
         f.die();
@@ -1007,6 +1011,9 @@ export class TankLife {
         if (v === rig.fish) return false; // the pet you're swimming as is safe (as from dying and climbing out)
         if (v.boxed !== hunter.boxed) return false; // the Breeder Box's walls are between them
         const d = v.def;
+        // big shellfish shut too tight for a crab or a turtle: only the reef's shell crackers (octopus, mantis shrimp,
+        // pufferfish) get into a pearl oyster
+        if (d.pearls) return !!pr.snails && hunter.def.water === "salt";
         if (d.kind === "snail") return !!pr.snails && v.remains === "shell"; // (nothing eats a sea star)
         if (d.kind === "shrimp") return pr.shrimp === "any" || (pr.shrimp === "small" && (v.grow < 1 || d.size <= 0.3)) || (pr.shrimp === "baby" && v.grow < 1);
         if (pr.fish === "fry") return v.grow < 1;
@@ -1031,7 +1038,7 @@ export class TankLife {
         if (victim.remains === "shell") tank.dropShell(victim);
         else victim.dispose();
         hunter.hunger = Math.min(100, hunter.hunger + 30);
-        hud.toast(`${hunter.def.id === "mantis" ? "🦐" : hunter.def.kind === "shrimp" ? "🦀" : "🐟"} ${who} ${pr.verb ?? "caught"} ${victim.name} the ${victim.def.name.toLowerCase()}!`, "sick");
+        hud.toast(`${hunter.def.id === "octopus" ? "🐙" : hunter.def.id === "mantis" ? "🦐" : hunter.def.kind === "shrimp" ? "🦀" : "🐟"} ${who} ${pr.verb ?? "caught"} ${victim.name} the ${victim.def.name.toLowerCase()}!`, "sick");
       }
       this.host.save();
     }

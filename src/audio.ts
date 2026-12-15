@@ -457,6 +457,19 @@ class AudioEngine {
     if (!this.ok("welcome", 500)) return;
     [392, 494, 587, 784].forEach((f, i) => this.tone(f, 0.4, { vol: 0.3, delay: i * 0.11 }));
   }
+  /** a pearl comes out of its shell: a shimmering run up and a bell-like ring */
+  pearl() {
+    if (!this.ok("pearl", 600)) return;
+    [784, 988, 1319, 1568, 2093].forEach((f, i) => this.tone(f, 0.3, { type: "sine", vol: 0.14, delay: i * 0.06 }));
+    this.ring(1568, 0.34, 0.1, 1.4);
+    this.ring(2349, 0.42, 0.06, 1.1);
+  }
+  /** a shell clamps shut: a soft, hollow clack */
+  clack() {
+    if (!this.ok("clack", 250)) return;
+    this.tone(520, 0.05, { type: "triangle", vol: 0.18, slideTo: 300 });
+    this.tone(300, 0.08, { type: "sine", vol: 0.12, delay: 0.02, slideTo: 180 });
+  }
   /** a notification toast */
   notify() {
     if (this.ok("notify", 300)) this.tone(740, 0.18, { vol: 0.2, slideTo: 620 });

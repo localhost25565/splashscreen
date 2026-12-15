@@ -88,6 +88,32 @@ export abstract class Critter extends Pet {
   protected get withdraws() {
     return false;
   }
+  /** rests by day and is up and about at night (the octopus) */
+  protected get nocturnal() {
+    return false;
+  }
+  /** how far the model tucks in (0..1): a snail withdrawing into its shell, partly when ill or stressed, or for a moment when alarmed */
+  protected get tuckPose() {
+    const u = this.model.uniforms;
+    return this.withdraws ? Math.max(this.sleep, 0.55 * u.uClamp.value, 0.8 * u.uFlare.value) : 0;
+  }
+  /** speed multiplier while swimming (an octopus' jet) */
+  protected get swimPace() {
+    return 1;
+  }
+  /** a spot of its own to rest in, if it has one (an octopus' den under the rock); else the usual quiet corner */
+  protected denSpot(_w: PetWorld, _out: Vector3): boolean {
+    return false;
+  }
+  /** off in a short swim to `to`, starting now (from the gravel or the glass) */
+  protected dart(to: Vector3, secs: number) {
+    this.mode = "swim";
+    this.swimLeft = secs;
+    this.goal.copy(to);
+    this.task = "wander";
+    this.rest = 0;
+    this.stuck = 0;
+  }
 
   /** put back in the tank from the top: plops down to the gravel */
   dropIn(x: number, z: number) {
@@ -115,12 +141,9 @@ export abstract class Critter extends Pet {
     const sp = this.vel.length();
     this.moveAmt += ((sp > 0.005 ? Math.min(1, sp / (c.speed * 1.6)) : 0) - this.moveAmt) * Math.min(1, dt * 5);
     this.swimAmt += ((this.mode === "swim" ? 1 : 0) - this.swimAmt) * Math.min(1, dt * 4);
-    // asleep: feelers and legs barely stir
-    // snails withdraw into their shell to sleep
-    // ...and part way when ill or stressed, or for a moment when alarmed
+    // asleep: feelers and legs barely stir (snails withdraw into their shell: tuckPose)
     this.alarmT = Math.max(0, this.alarmT - dt);
-    const tuck = Math.max(this.sleep, 0.55 * this.model.uniforms.uClamp.value, 0.8 * this.model.uniforms.uFlare.value);
-    this.model.animate?.(dt * (1 - 0.75 * this.sleep), this.moveAmt, this.swimAmt, this.withdraws ? tuck : 0);
+    this.model.animate?.(dt * (1 - 0.75 * this.sleep), this.moveAmt, this.swimAmt, this.tuckPose);
   }
 
   override get wallMargin() {
@@ -268,6 +291,10 @@ export abstract class Critter extends Pet {
     const p = this.pos;
     let bd = 1e9;
     const a = Math.random() * PI * 2;
+    if (this.denSpot(w, out)) {
+      keepInTank(out, TANK.sand, this.wallMargin);
+      return;
+    }
     if (w.nearestPlant(p, _t)) {
       out.set(_t.x + Math.sin(a) * 0.25, 0, _t.z + Math.cos(a) * 0.25);
       bd = (_t.x - p.x) ** 2 + (_t.z - p.z) ** 2;
@@ -317,7 +344,8 @@ export abstract class Critter extends Pet {
     const vig = this.computeVigor(w.temp, w.oxygen);
     this.scan -= dt;
     // night (9 PM-7 AM): off the glass, no swimming about, slow down and tuck in somewhere quiet. Only real hunger wakes them.
-    const night = w.night && !this.sick;
+    // (a nocturnal one does all that by day instead)
+    const night = (this.nocturnal ? !w.night : w.night) && !this.sick;
     const hungry = night ? 40 : 75;
 
     if (this.mode === "swim") {
@@ -542,7 +570,7 @@ export abstract class Critter extends Pet {
     this.swimLeft -= dt;
     const floor = this.floorAt(w, p.x, p.z);
     const canSwim = d.crawl!.hop > 0;
-    let speed = d.speed * vig;
+    let speed = d.speed * vig * this.swimPace;
     if (!canSwim || this.swimLeft <= 0) {
       // drift down to the gravel, still heading the way it was going
       if (p.y <= floor + 0.04) {
@@ -566,7 +594,7 @@ export abstract class Critter extends Pet {
       if (dist > 1e-4) _d.multiplyScalar(Math.min(speed, dist * 1.2 + 0.1) / dist);
       this.avoid(w, _d, speed);
     }
-    this.vel.lerp(_d, Math.min(1, 3 * dt));
+    this.vel.lerp(_d, Math.min(1, 3 * Math.max(1, this.swimPace) * dt));
     if (Math.hypot(this.vel.x, this.vel.z) > 0.03) this.hd = Math.atan2(this.vel.x, this.vel.z);
     this.integrate(w); // moves, collides, faces its heading
     this.collide(w);

@@ -15,6 +15,7 @@ Money is shown in the pill in the top-right, which also opens the Shop. Ways to 
 | Vacuuming a poop | about $0.06–$0.17 (about $0.10 average; bigger fish leave bigger poop that pays more) |
 | Scrubbing up an empty snail shell | $0.20 |
 | Skimming duckweed | $0.08 per full raft's worth skimmed off (paid in small steps as you brush) |
+| Selling a **pearl** from the Pearl Collection in Storage ([pearls](pearls.md)) | about $1–$5 for a small mussel pearl, $25–$40 for a fine round oyster pearl; big, rare-colored ones more |
 | **Parent check-in** at random times between 8 AM and 8 PM in-game | up to $1.80, plus $0.05–$0.30 for each healthy pet you bought (bigger pets count more), $8.00 at most |
 
 Poop size follows the fish's size (species size times its own 0.85–1.15× variation), so a big goldfish leaves a

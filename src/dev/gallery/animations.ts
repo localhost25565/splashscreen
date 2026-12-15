@@ -242,12 +242,13 @@ export function critterActions(pet: any, joints: Set<number>): Action[] {
   const d = pet.def;
   const c0 = d.crawl;
   const shrimp = d.kind === "shrimp";
-  const star = d.id === "nardoa";
+  const star = d.id === "nardoa" || d.id === "patiria";
   const legs = joints.has(1);
   const out: Action[] = [];
   const add = (group: string, id: string, label: string, duration: number, update: (c: Ctx) => void, more?: Partial<Action>) =>
     out.push({ id, group, label, duration, update, ...more });
   const still = [joints.has(3) && "feelers", joints.has(2) && "swimmerets"].filter(Boolean).join(" and ");
+  if (d.id === "octopus") return octopusActions(pet);
 
   const M = "Movement";
   add(M, "idle", still ? `Stand (${still} sway)` : shrimp ? "Stand" : star ? "Lie still" : "Sit (eye stalks sway)", 6, () => {});
@@ -277,6 +278,31 @@ export function critterActions(pet: any, joints: Set<number>): Action[] {
   } });
   if (pet.withdraws) add(P, "withdraw", "Duck into its shell and come out", 6, (c) => { c.pet.alarmT = c.t < 3 ? 1 : 0; }, { restart: true });
   breedingActions(pet, add, null);
+  return out;
+}
+
+/** the octopus (species/pygmyOctopus.ts, models/critters/octopus.ts): arms posed in its shader, moods on its skin */
+function octopusActions(pet: any): Action[] {
+  const c0 = pet.def.crawl;
+  const out: Action[] = [];
+  const add = (group: string, id: string, label: string, duration: number, update: (c: Ctx) => void, more?: Partial<Action>) =>
+    out.push({ id, group, label, duration, update, ...more });
+  const M = "Movement";
+  add(M, "idle", "Sit (arms stir, tips curled, breathing; fades to camouflage)", 8, () => {});
+  add(M, "walk", "Crawl (waves pass down the arms, each reaching and pushing in turn)", 6, (c) => { c.drive.speed = c0.speed * 1.6; });
+  add(M, "dash", "Crawl fast (player speed)", 5, (c) => { c.drive.speed = Math.max(0.4, c0.speed * 3.2); });
+  add(M, "turnL", "Turn left", 4, (c) => { c.drive.speed = c0.speed; c.drive.turn = 1.6; });
+  add(M, "turnR", "Turn right", 4, (c) => { c.drive.speed = c0.speed; c.drive.turn = -1.6; });
+  add(M, "climb", "Climb the glass (suckers view)", 6, (c) => { c.drive.place = "glass"; c.drive.speed = c0.speed * 1.6; });
+  add(M, "swim", "Jet (mantle first, arms trailing, mantle pumping)", 5, (c) => { c.drive.place = "open"; c.drive.speed = pet.def.speed; });
+  const P = "Parts";
+  add(P, "reach", "Reach out with one arm and feel about", 6, (c) => { c.pet.model.reachHold = c.t < 5 ? 1 : 0; }, { restart: true });
+  add(P, "ink", "Startled: flush dark, squirt ink and jet off", 6, (c) => {
+    c.pet.jetT = c.t < 1.3 ? 1 : 0;
+    c.pet.alarmT = c.t < 1.3 ? 1 : 0;
+    c.drive.place = c.t < 2.2 ? "open" : "floor";
+    c.drive.speed = c.t < 1.3 ? pet.def.speed * 3.4 : c.t < 2.2 ? pet.def.speed : 0;
+  }, { restart: true, start: (c) => c.pet.model.ink(new Vector3(0, 0.25, 0)) });
   return out;
 }
 
@@ -344,12 +370,12 @@ export function moodsFor(pet: any): Mood[] {
   const out: Mood[] = [
     fish
       ? { id: "excited", label: "Excited / flared fins", apply: (p) => { p.galleryExcited = true; } }
-      : { id: "excited", label: pet.withdraws ? "Alarmed (tap on the glass)" : "Alarmed (claws up, tap on the glass)", apply: (p) => { p.alarmT = 1; } },
+      : { id: "excited", label: pet.def.id === "octopus" ? "Alarmed (flushes dark, dark clouds pass over it)" : pet.withdraws ? "Alarmed (tap on the glass)" : "Alarmed (claws up, tap on the glass)", apply: (p) => { p.alarmT = 1; } },
     { id: "stressed", label: "Stressed (washed out)", apply: (p) => { p.happiness = 0; } },
     { id: "weak", label: "Weak (health under 60)", apply: (p) => { p.health = 50; } },
     { id: "sick", label: fish ? "Sick (clamped, pale, listing)" : "Sick (pale, slow)", apply: (p) => { p.sick = true; } },
   ];
-  if (!fish || pet.sleepsAtNight) out.push({ id: "sleep", label: "Asleep (faded, still)", apply: (p) => { p.sleeping = true; } });
+  if (!fish || pet.sleepsAtNight) out.push({ id: "sleep", label: pet.def.id === "octopus" ? "Resting in its den by day (arms coiled round it, camouflaged)" : "Asleep (faded, still)", apply: (p) => { p.sleeping = true; } });
   return out;
 }
 
@@ -368,6 +394,8 @@ export function calm(pet: any) {
     if (k in pet) pet[k] = 0;
   if ("flipped" in pet) pet.flipped = false;
   if ("basking" in pet) pet.basking = false;
+  if ("jetT" in pet) pet.jetT = 0;
+  if ("reachHold" in pet.model) pet.model.reachHold = 0;
 }
 
 /** where a turtle stands to count as walking on the bottom (see MuskTurtle.pose) */

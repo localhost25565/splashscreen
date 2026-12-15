@@ -26,7 +26,9 @@ Pet                     stats, saving, model, swimming physics, death        (en
 │   (Kuhli Loach, Tiger Barb, Bala Shark, Angelfish, Silver, Black and Asian Arowana, Red Piranha, Flowerhorn, Damselfish and Lionfish use plain Fish)
 └─ Critter              crawling on gravel and glass, hop-swims
     ├─ Shrimp           kind "shrimp": dissolves when it dies (crabs and crayfish too)
+    │   └─ PygmyOctopus nocturnal, dens under live rock, jets and inks when startled, skin moods
     └─ Snail            kind "snail": leaves a shell, no dash, withdraws to sleep (SeaStar extends it)
+        └─ Bivalve      pearl oyster and mussels: gapes and clamps shut, grows pearls (`pearls` in its data)
 ```
 
 Where the game used to ask "is this a snail?" it now asks the pet: `swims`, `canBoost`, `remains`

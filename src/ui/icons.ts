@@ -141,6 +141,8 @@ const ICONS: Record<string, [Tone, string]> = {
   warning: ["amber", `<path d="M10.3 4.4a2 2 0 0 1 3.4 0l7.6 13.1a2 2 0 0 1-1.7 3H4.4a2 2 0 0 1-1.7-3z" ${T}/><path d="M12 9.3v4.9" stroke-width="2"/><circle cx="12" cy="17" r="1.1" ${S}/>`],
   book: ["brown", `<path d="M12 6.5C10 5 7 4.6 4 5v13c3-.4 6 0 8 1.5 2-1.5 5-1.9 8-1.5V5c-3-.4-6 0-8 1.5z" ${T}/><path d="M12 6.5v13"/><path d="M7 9c1.2 0 2.3.2 3 .6M7 12c1.2 0 2.3.2 3 .6"/>`],
   star: ["amber", `<path d="M12 3l2.7 5.5 6 .9-4.4 4.2 1 6L12 16.8l-5.3 2.8 1-6-4.4-4.2 6-.9z" ${T2}/>`],
+  // a pearl in an open shell (pearl oysters and mussels, the Pearl Collection)
+  pearl: ["purple", `<path d="M3 13.6h18l-1.9 4.1a3 3 0 0 1-2.7 1.8H7.6a3 3 0 0 1-2.7-1.8z" ${T}/><path d="M4.2 11.2C5.3 6.4 9 4 13.2 4.4c3.6.4 6.2 2.9 6.8 6.4"/><path d="M9 16.6l1-3M15 16.6l-1-3M12 17.2v-3.6" stroke-width="1.2"/><circle cx="12" cy="11" r="2.6" ${T2}/>`],
   // a banknote (the allowance pill and money banners)
   money: ["green", `<rect x="2" y="6" width="20" height="12" rx="2" ${T}/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/>`],
   flower: ["pink", `${[0, 1, 2, 3, 4]
@@ -155,7 +157,7 @@ export type IconName =
   | "look" | "eyeOff" | "feed" | "clean" | "move" | "wave" | "tank" | "aquarium" | "tankStyle" | "swap" | "vibrate" | "joystick" | "calm" | "music" | "cloudSync" | "database" | "alert" | "shop" | "soundOn" | "soundOff" | "flake" | "pellet" | "brine"
   | "heart" | "heartBroken" | "sparkle" | "bubbles" | "temp" | "fish" | "boost" | "close" | "trash" | "check" | "plant"
   | "sprout" | "decor" | "wrench" | "pill" | "flame" | "bulb" | "sun" | "moon" | "clock" | "ruler" | "snowflake" | "swirl" | "pencil" | "info" | "happy"
-  | "worried" | "sick" | "warning" | "star" | "money" | "flower" | "pause" | "play" | "gear" | "rotateCw" | "rotateCcw" | "up" | "players" | "gift" | "salt" | "book" | "storage";
+  | "worried" | "sick" | "warning" | "star" | "money" | "flower" | "pause" | "play" | "gear" | "rotateCw" | "rotateCcw" | "up" | "players" | "gift" | "salt" | "book" | "storage" | "pearl";
 
 /** inline SVG markup for an icon (colored with its default tone unless the context overrides it) */
 export function icon(name: IconName, cls = "") {

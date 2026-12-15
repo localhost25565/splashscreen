@@ -4,8 +4,8 @@
 //   ├─ Fish (fish.ts)          free-swimming AI: food, begging, schooling, sleep…   - kind "fish"
 //   │   └─ species/*.ts        Betta, Guppy, Tetra, SilverDollar, Goldfish, DwarfFrog, and the saltwater fish
 //   └─ Critter (critter.ts)    crawling on gravel and glass, short swims
-//       ├─ Shrimp (shrimp.ts)  - kind "shrimp"
-//       └─ Snail (snail.ts)    - kind "snail" (SeaStar in species/ too)
+//       ├─ Shrimp (shrimp.ts)  - kind "shrimp" (PygmyOctopus in species/)
+//       └─ Snail (snail.ts)    - kind "snail" (SeaStar and Bivalve, the pearl oyster and mussels, in species/ too)
 //
 // A species without its own class uses its kind's class (the kuhli loach is a plain Fish). To give a species
 // its own habits, extend its kind's class in species/ and list it in SPECIES_CLASSES below.
@@ -32,6 +32,8 @@ import { Seahorse } from "./species/seahorse";
 import { CleanerWrasse } from "./species/cleanerWrasse";
 import { SeaStar } from "./species/seaStar";
 import { Flounder } from "./species/flounder";
+import { PygmyOctopus } from "./species/pygmyOctopus";
+import { Bivalve } from "./species/bivalve";
 
 type PetClass = new (s: FishSave) => Pet;
 
@@ -62,11 +64,16 @@ const SPECIES_CLASSES: Partial<Record<SpeciesId, PetClass>> = {
   seahorse: Seahorse,
   wrasse: CleanerWrasse,
   nardoa: SeaStar,
+  patiria: SeaStar,
   flounder: Flounder,
   yellowTang: BlueTang,
   idol: Butterflyfish,
   japaneseAngel: Butterflyfish,
   mandarin: Blenny,
+  octopus: PygmyOctopus,
+  akoya: Bivalve,
+  swanMussel: Bivalve,
+  triangleMussel: Bivalve,
 };
 
 /** Make a pet from its saved data, as the right class, placed in the tank. */
@@ -82,4 +89,5 @@ export { Fish } from "./fish";
 export { Critter, type CrawlMode } from "./critter";
 export { Shrimp } from "./shrimp";
 export { Snail } from "./snail";
+export { Bivalve, type HarvestResult } from "./species/bivalve";
 export * from "./world";

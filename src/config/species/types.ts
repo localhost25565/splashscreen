@@ -3,13 +3,15 @@
 
 import type { TankSize } from "#config/tank";
 import type { WaterKind } from "#config/water";
+import type { PearlDef } from "#config/pearls";
 
 export type SpeciesId =
   | "betta" | "guppy" | "tetra" | "glow" | "barb" | "goldfish" | "kuhli" | "silver" | "dwarf" | "axolotl" | "musk" | "angel" | "arowana" | "asianArowana" | "blackArowana" | "piranha" | "bala" | "flowerhorn"
   | "cherry" | "amano" | "bamboo" | "vampire" | "ghost" | "crystal"
   | "pompom" | "panther" | "crayfish"
   | "nerite" | "mystery" | "ramshorn" | "mts" | "assassin" | "pond"
-  | "clown" | "gramma" | "damsel" | "blenny" | "tang" | "butterfly" | "puffer" | "seahorse" | "lionfish" | "wrasse" | "lysmata" | "nardoa" | "mantis" | "flounder" | "yellowTang" | "idol" | "japaneseAngel" | "mandarin" | "scarletHermit";
+  | "clown" | "gramma" | "damsel" | "blenny" | "tang" | "butterfly" | "puffer" | "seahorse" | "lionfish" | "wrasse" | "lysmata" | "nardoa" | "patiria" | "mantis" | "flounder" | "yellowTang" | "idol" | "japaneseAngel" | "mandarin" | "scarletHermit" | "octopus" | "akoya"
+  | "swanMussel" | "triangleMussel";
 
 /** fish swim; shrimp and snails crawl on the gravel and the glass (shrimp also hop-swim) */
 export type PetKind = "fish" | "shrimp" | "snail";
@@ -248,6 +250,8 @@ export interface SpeciesDef {
   messy?: number;
   /** fish only: the only food it will eat (default: any) */
   diet?: "flake" | "pellet";
+  /** a shellfish that grows pearls (the pearl oyster, freshwater mussels): how (see config/pearls.ts) */
+  pearls?: PearlDef;
   /** chance (0..1) that a store delivery brings any at all (default: always) */
   rare?: number;
   /** what this species wants from the tank (plants, friends, space…); no function = always content */

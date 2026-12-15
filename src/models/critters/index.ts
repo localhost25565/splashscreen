@@ -7,8 +7,11 @@ import { buildCrab, buildCrayfish } from "./crab";
 import { buildShrimp } from "./shrimp";
 import { buildSnail } from "./snail";
 import { buildSeaStar } from "./seaStar";
+import { buildBatStar } from "./batStar";
 import { buildMantis } from "./mantis";
 import { buildHermit } from "./hermit";
+import { buildOctopus } from "./octopus";
+import { buildBivalve, isBivalveModel } from "./bivalve";
 import { padBounds } from "#models/geo";
 
 /** geometry pieces a builder returns (all in the animal's frame: +Z forward, origin on the ground) */
@@ -54,6 +57,7 @@ function cached(species: SpeciesId, variant: string): Cached {
     species === "pompom" || species === "panther" ? buildCrab(species)
     : species === "crayfish" ? buildCrayfish(variant)
     : species === "nardoa" ? buildSeaStar(variant)
+    : species === "patiria" ? buildBatStar(variant)
     : species === "mantis" ? buildMantis()
     : species === "scarletHermit" ? buildHermit()
     : SPECIES[species].kind === "shrimp" ? buildShrimp(species, variant)
@@ -69,6 +73,10 @@ function cached(species: SpeciesId, variant: string): Cached {
 
 /** Create a shrimp or snail model (same interface as a fish model, so the rest of the game needs no special cases). */
 export function buildCritter(species: SpeciesId, variant?: string): FishModel {
+  // the octopus is a model of its own: arms posed in its shader (see octopus.ts)
+  if (species === "octopus") return buildOctopus();
+  // the pearl oyster and the mussels: hinged valves that gape and snap shut (see bivalve.ts)
+  if (isBivalveModel(species)) return buildBivalve(species, variant ?? SPECIES[species].variants[0].id);
   const def = SPECIES[species];
   const c = cached(species, variant ?? def.variants[0].id);
   const p = c.parts;
