@@ -44,6 +44,9 @@ src/
     offline.ts           catching a tank up on the time it was away
     pearls.ts            the Pearl Collection: collecting a harvested pearl, its price, selling pearls
     names.ts             pet names: "A, B and C" in messages, a free name for a new pet
+  dev/gallery/          the dev-only model gallery (`bun run gallery`, http://localhost:3001; never shipped): every pet with its looks, an
+                         Age picker (newborn, young, grown), moods and animations (including the breeding ones: pregnant or berried,
+                         spawning, guarding, eggs developing and hatching), plus every plant and decor piece
   audio.ts               music and sound effects (wallpaper mode's splash in and drain out too), generated in code; recovers when the phone pauses audio (calls, lock screen, other apps)
   config/                game data, split by topic; `import … from "./config"` gets all of it (index.ts re-exports)
     tank.ts              tank sizes and the water volume (the active tank's size; setTankSize changes it in place)

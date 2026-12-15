@@ -109,7 +109,7 @@ and a parent rests afterwards. Config: `breeds` (or `noBreed`) on each species, 
 | **Turtle eggs** (`deck`) | Musk turtle: only on a Basking Platform (without one she drops the eggs in the water, where they can't hatch). They hatch after 10 minutes |
 | **Berried females** (`berried`) | Cherry, crystal and ghost shrimp and dwarf crayfish: a pair mates, and she carries her eggs under her tail until they hatch (see [Shrimp & snails](pets-freshwater.md#shrimp--snails)) |
 | **Clones** | Ramshorn, trumpet and pond snails just add babies when the tank is dirty |
-| **Doesn't breed** | Arowanas (mouthbrooders that need ponds), bala shark (farm-bred with hormones), amano, bamboo and vampire shrimp and the freshwater crabs (larvae need brackish water or the sea), and the open-water spawners: tangs, butterflyfish, wrasse, Moorish idol, Japanese angelfish, mandarin, puffer, lionfish, flounder, peppermint shrimp, scarlet hermit crab, mantis shrimp and sea stars; the octopus (one clutch, then the mother dies) |
+| **Doesn't breed** | Arowanas (mouthbrooders that need ponds), bala shark (farm-bred with hormones), amano, bamboo and vampire shrimp and the freshwater crabs (larvae need brackish water or the sea), and the open-water spawners: tangs, butterflyfish, wrasse, Moorish idol, Japanese angelfish, mandarin, puffer, lionfish, flounder, peppermint shrimp, scarlet hermit crab, mantis shrimp and sea stars (the blue bat star too); the octopus (one clutch, then the mother dies), the pearl oyster and the freshwater mussels (their larvae need open water or a fish's gills) |
 
 - **Sex:** guppies and bettas carry it in the look; every other species that pairs gets it from its seed (`seedSex`),
   shown on the pet card.
