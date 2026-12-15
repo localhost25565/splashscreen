@@ -15,7 +15,7 @@ const ADULT_CM: Record<SpeciesId, number> = {
   pompom: 2, panther: 5, crayfish: 4,
   nerite: 2.5, mystery: 5, ramshorn: 2.5, mts: 2.5, assassin: 2.5, pond: 2,
   clown: 8, gramma: 7.5, damsel: 8, blenny: 10, tang: 25, butterfly: 18, puffer: 30, seahorse: 15, lionfish: 30,
-  wrasse: 10, lysmata: 5, nardoa: 15, mantis: 10, flounder: 30,
+  wrasse: 10, lysmata: 5, nardoa: 15, patiria: 10, mantis: 10, flounder: 30,
   yellowTang: 18, idol: 20, japaneseAngel: 15, mandarin: 6, scarletHermit: 3, octopus: 12,
   akoya: 7.5, swanMussel: 12, triangleMussel: 15,
 };

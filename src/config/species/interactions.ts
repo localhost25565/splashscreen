@@ -21,6 +21,7 @@ const LONG_FINNED = new Set<SpeciesId>(["betta", "guppy", "goldfish"]);
 const AROWANAS = new Set<SpeciesId>(["arowana", "blackArowana", "asianArowana"]);
 const isFish = (d: SpeciesDef) => d.kind === "fish";
 const slowFish = (d: SpeciesDef) => isFish(d) && d.speed <= 0.6;
+const isStar = (d: SpeciesDef) => d.id === "nardoa" || d.id === "patiria";
 /** shrimp small enough to be a snack (the crabs and crayfish are shrimp by kind but hunters themselves) */
 const smallShrimp = (d: SpeciesDef) => d.kind === "shrimp" && !d.predator && d.size <= 0.45;
 
@@ -95,18 +96,18 @@ const RULES: MixRule[] = [
   // a mantis shrimp punches open snails and shrimp and grabs slow fish (the sea star it leaves alone)
   {
     by: ["mantis"],
-    hits: (d) => (d.predator ? 0 : (d.kind === "snail" && d.id !== "nardoa") || d.kind === "shrimp" ? 0.3 : slowFish(d) || (isFish(d) && d.depth[1] <= 0.4) ? 0.25 : 0),
+    hits: (d) => (d.predator ? 0 : (d.kind === "snail" && !isStar(d)) || d.kind === "shrimp" ? 0.3 : slowFish(d) || (isFish(d) && d.depth[1] <= 0.4) ? 0.25 : 0),
     note: (d) => (isFish(d) ? "Stressed: a mantis shrimp lurks below" : "Stressed: a mantis shrimp hunts it"),
   },
   // an octopus hunts snails and shrimp at night (the sea star it leaves alone)
   {
     by: ["octopus"],
-    hits: (d) => (d.predator ? 0 : (d.kind === "snail" && d.id !== "nardoa") || d.kind === "shrimp" ? 0.3 : 0),
+    hits: (d) => (d.predator ? 0 : (d.kind === "snail" && !isStar(d)) || d.kind === "shrimp" ? 0.3 : 0),
     note: () => "Stressed: an octopus hunts it at night",
   },
   // ...and is hunted itself: lionfish, pufferfish and mantis shrimp all eat small octopuses
   { by: ["lionfish", "puffer", "mantis"], hits: (d) => (d.id === "octopus" ? 0.35 : 0), note: () => "Frightened: a hunter that eats octopuses shares its tank" },
-  { by: ["puffer"], hits: (d) => ((d.kind === "shrimp" && !d.predator) || (d.kind === "snail" && d.id !== "nardoa") ? 0.3 : 0), note: () => "Stressed: a porcupine puffer crunches shellfish" },
+  { by: ["puffer"], hits: (d) => ((d.kind === "shrimp" && !d.predator) || (d.kind === "snail" && !isStar(d)) ? 0.3 : 0), note: () => "Stressed: a porcupine puffer crunches shellfish" },
   // a yellow tang chases other tangs
   { by: ["yellowTang"], hits: (d) => (d.id === "tang" ? 0.2 : 0), note: () => "Nervous: a yellow tang chases other tangs" },
   // seahorses and mandarins are slow, gentle feeders: fast, boisterous fish outcompete and unsettle them

@@ -242,7 +242,7 @@ export function critterActions(pet: any, joints: Set<number>): Action[] {
   const d = pet.def;
   const c0 = d.crawl;
   const shrimp = d.kind === "shrimp";
-  const star = d.id === "nardoa";
+  const star = d.id === "nardoa" || d.id === "patiria";
   const legs = joints.has(1);
   const out: Action[] = [];
   const add = (group: string, id: string, label: string, duration: number, update: (c: Ctx) => void, more?: Partial<Action>) =>

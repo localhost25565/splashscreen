@@ -7,6 +7,7 @@ import { buildCrab, buildCrayfish } from "./crab";
 import { buildShrimp } from "./shrimp";
 import { buildSnail } from "./snail";
 import { buildSeaStar } from "./seaStar";
+import { buildBatStar } from "./batStar";
 import { buildMantis } from "./mantis";
 import { buildHermit } from "./hermit";
 import { buildOctopus } from "./octopus";
@@ -56,6 +57,7 @@ function cached(species: SpeciesId, variant: string): Cached {
     species === "pompom" || species === "panther" ? buildCrab(species)
     : species === "crayfish" ? buildCrayfish(variant)
     : species === "nardoa" ? buildSeaStar(variant)
+    : species === "patiria" ? buildBatStar(variant)
     : species === "mantis" ? buildMantis()
     : species === "scarletHermit" ? buildHermit()
     : SPECIES[species].kind === "shrimp" ? buildShrimp(species, variant)

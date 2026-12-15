@@ -27,6 +27,7 @@ invertebrates beside Invertebrates, and the rarer ones (those with a `rare` deli
 | Yellow Tang | *Zebrasoma flavescens* | $28 | 24–28 °C | 1.1 |
 | Moorish Idol | *Zanclus cornutus* | $45 | 24–28 °C | 1.1 |
 | Nardoa Sea Star | *Nardoa novaecaledoniae* | $22 (+) | 24–27 °C | 0.4 |
+| Blue Bat Star | *Patiria pectinifera* | $14 (+) | 20–25 °C | 0.3 |
 | Porcupine Pufferfish | *Diodon holocanthus* | $30 | 24–28 °C | 1.6 |
 | Peacock Mantis Shrimp | *Odontodactylus scyllarus* | $35 | 24–28 °C | 0.6 |
 | Red Lionfish | *Pterois volitans* | $38 | 23–28 °C | 1.8 |
@@ -51,6 +52,7 @@ invertebrates beside Invertebrates, and the rarer ones (those with a `rare` deli
 | Yellow Tang | Medium / Large | Swims laps with its sail-like fins and grazes Caulerpa, like the blue tang. Chases blue tangs and fights another yellow tang. |
 | Moorish Idol | Medium / Large | A tall banded disc with a long snout and a white streamer trailing from its dorsal fin. Picks at the live rock. Fussy: wants two pieces of rock, very clean water and room to swim. Rare (4 in 10 deliveries). |
 | Nardoa Sea Star | Medium | Glides slowly, grazing film off rock and glass. Hates dirty water. Wants rock. Breaks down when it dies (no shell). |
+| Blue Bat Star | Medium | A flat, webbed pentagon of a sea star, blue-gray with orange-red mottling (Blue, Slate and a pricier Orange look). Glides slowly, grazing film off rock and glass; hardier than the Nardoa (it only minds quite dirty water) but takes cooler water. Wants rock. Breaks down when it dies (no shell). Rare (6 in 10 deliveries). |
 | Porcupine Pufferfish | Medium / Large | Watches you with big eyes and crunches shrimp and snails now and then. A real fright makes it **puff up into a spiky ball** for a few seconds. Eats pellets. |
 | Peacock Mantis Shrimp | Medium | A green smasher with leopard-spotted shoulders and eyes that swivel on their own. Walks the sand and makes short swims (it never climbs the glass), punching its clubs out now and then (more often when alarmed). A hunter like the panther crab: smashes snails and shrimp and grabs slow or bottom-dwelling fish (45% per check), but leaves the sea star alone. Wants live rock to dig in under, and no other mantis shrimp. Rare (1 in 2 deliveries). **Controllable**. |
 | Red Lionfish | Medium / Large | Drifts with its fans spread and swallows any fish under about half its length, and shrimp. Wants rock to hang under. Eats pellets. |

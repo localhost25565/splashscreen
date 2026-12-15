@@ -64,6 +64,7 @@ const SPECIES_CLASSES: Partial<Record<SpeciesId, PetClass>> = {
   seahorse: Seahorse,
   wrasse: CleanerWrasse,
   nardoa: SeaStar,
+  patiria: SeaStar,
   flounder: Flounder,
   yellowTang: BlueTang,
   idol: Butterflyfish,

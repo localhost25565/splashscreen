@@ -32,7 +32,7 @@ export const wrasse: SpeciesDef = {
   noBreed: "Spawns into open water, where the eggs drift off as plankton: it doesn't breed in a home tank.",
   habitat({ count }) {
     let fish = 0;
-    for (const [id, n] of Object.entries(count)) if (id !== "wrasse" && id !== "lysmata" && id !== "nardoa") fish += n;
+    for (const [id, n] of Object.entries(count)) if (id !== "wrasse" && id !== "lysmata" && id !== "nardoa" && id !== "patiria") fish += n;
     return fish >= 3 ? { need: 1, note: null } : { need: 0.65, note: "Wants more fish to clean (3 or more)" };
   },
 };
