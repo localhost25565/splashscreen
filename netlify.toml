@@ -13,3 +13,15 @@
   for = "/sw.js"
   [headers.values]
     Cache-Control = "no-cache"
+
+# The admin page (admin/, served by the Render server): /admin on the game's site passes through to it.
+[[redirects]]
+  from = "/admin"
+  to = "https://splashscreen-5tu0.onrender.com/admin"
+  status = 200
+  force = true
+[[redirects]]
+  from = "/admin/*"
+  to = "https://splashscreen-5tu0.onrender.com/admin/:splat"
+  status = 200
+  force = true

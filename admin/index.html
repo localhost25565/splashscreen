@@ -141,7 +141,7 @@ const ago = (t) => { if (!t) return "never"; const m = Math.round((Date.now() - 
 async function call(method, path, body) {
   const r = await fetch(path, { method, headers: body ? { "Content-Type": "application/json" } : {}, body: body ? JSON.stringify(body) : undefined });
   const j = await r.json().catch(() => ({}));
-  if (r.status === 401 && path !== "/api/login") { showLogin(); throw new Error("Signed out"); }
+  if (r.status === 401 && path !== "/admin/api/login") { showLogin(); throw new Error("Signed out"); }
   if (!r.ok) throw new Error(j.error || "Error " + r.status);
   return j;
 }
@@ -150,7 +150,7 @@ let catalog = null, current = null;
 
 function showLogin() { $("#app").classList.add("hidden"); $("#login").classList.remove("hidden"); }
 async function start() {
-  try { catalog = await call("GET", "/api/catalog"); } catch { return showLogin(); }
+  try { catalog = await call("GET", "/admin/api/catalog"); } catch { return showLogin(); }
   $("#login").classList.add("hidden"); $("#app").classList.remove("hidden");
   fillCatalog(); search();
 }
@@ -158,17 +158,17 @@ async function start() {
 $("#login").addEventListener("submit", async (e) => {
   e.preventDefault();
   const f = e.target;
-  try { await call("POST", "/api/login", { user: f.user.value, pass: f.pass.value }); f.pass.value = ""; $("#loginMsg").textContent = ""; start(); }
+  try { await call("POST", "/admin/api/login", { user: f.user.value, pass: f.pass.value }); f.pass.value = ""; $("#loginMsg").textContent = ""; start(); }
   catch (err) { $("#loginMsg").textContent = err.message; }
 });
-$("#logout").onclick = async () => { await call("POST", "/api/logout").catch(() => {}); showLogin(); };
+$("#logout").onclick = async () => { await call("POST", "/admin/api/logout").catch(() => {}); showLogin(); };
 
 let qt = 0;
 // the list follows who comes and goes
 setInterval(() => { if (!$("#app").classList.contains("hidden") && !document.hidden) search().catch(() => {}); }, 20_000);
 $("#q").addEventListener("input", () => { clearTimeout(qt); qt = setTimeout(search, 250); });
 async function search() {
-  const rows = await call("GET", "/api/players?q=" + encodeURIComponent($("#q").value));
+  const rows = await call("GET", "/admin/api/players?q=" + encodeURIComponent($("#q").value));
   $("#players").innerHTML = rows.map((p) => `<li data-id="${esc(p.id)}" class="${current?.id === p.id ? "on" : ""}"><span>${esc(p.name)}<br><small><span class="dot"></span>${p.rev ? "cloud save" : "no cloud save"}</small></span><small>${esc(p.pet_count)} pets</small></li>`).join("") || `<li class="dim">${$("#q").value ? "Nobody online by that name" : "Nobody is online right now"}</li>`;
   $("#count").textContent = rows.length ? `(${rows.length})` : "";
   // the open player went offline: say so and stop gifts
@@ -203,7 +203,7 @@ function fillWhere() {
 $("form[data-kind=item] [name=id]").addEventListener("change", fillWhere);
 
 async function open(id) {
-  current = await call("GET", "/api/players/" + id);
+  current = await call("GET", "/admin/api/players/" + id);
   for (const li of document.querySelectorAll("#players li")) li.classList.toggle("on", li.dataset.id === id);
   $("#empty").classList.add("hidden"); $("#player").classList.remove("hidden");
   for (const m of document.querySelectorAll("#player .msg")) { m.textContent = ""; m.className = "msg"; }
@@ -239,10 +239,10 @@ for (const form of document.querySelectorAll("#player form")) form.addEventListe
   }
   const btn = $("button", f); btn.disabled = true; msg.className = "msg"; msg.textContent = "Sending…";
   try {
-    const r = await call("POST", `/api/players/${current.id}/grant`, g);
+    const r = await call("POST", `/admin/api/players/${current.id}/grant`, g);
     msg.className = "msg ok"; msg.textContent = "Sent: " + r.what;
     const keep = msg.textContent;
-    current = await call("GET", "/api/players/" + current.id); render();
+    current = await call("GET", "/admin/api/players/" + current.id); render();
     msg.className = "msg ok"; msg.textContent = keep;
   } catch (err) { msg.className = "msg bad"; msg.textContent = err.message; }
   finally { btn.disabled = !current?.save || !current?.online; }

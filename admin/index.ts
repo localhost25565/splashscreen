@@ -1,46 +1,43 @@
-// Splashscreen admin: a separate little web app for giving players money, supplies, gear, decor and pets.
+// Splashscreen admin, at /admin: a page for giving online players money, supplies, gear, decor and pets.
 //
-// It is kept apart from the game on purpose (nothing in src/ or server/ imports it), so deleting this folder removes
-// it. It only READS the game's catalog (src/config) to know which pets and items exist.
+// Kept apart from the game on purpose: the multiplayer server (server/index.ts) loads this folder only if it is there,
+// and the game's site (netlify.toml) passes /admin through to the server. Delete this folder to remove it (and, if you
+// like, those few lines, and the log table: `drop table admin_log`). It only READS the game's catalog (src/config) to
+// know which pets and items exist.
 //
-// How a gift reaches a player: the game keeps each online player's whole save on the multiplayer server (table
-// `saves`, see src/net/cloud.ts). This app edits that cloud save directly and bumps its revision, as if another
-// device had played. The player's game notices the newer revision at its next check-in (about once a minute, or when
-// the tab comes back) and reloads onto it. If that device has played since its last sync, the player is asked which
-// game to keep instead ("Admin gift" vs this device); picking their own device drops the gift.
-// Players without a cloud save (offline only, or cloud sync off) can't be reached. Gifts go to online players only
-// (their game checked in within the last few minutes), so it picks the gift up right away.
+// How a gift reaches a player: the server keeps each online player's whole save (table `saves`, see
+// src/net/cloud.ts). A gift edits that cloud save and bumps its revision, as if another device had played. The
+// player's game notices the newer revision at its next check-in (about once a minute) and reloads onto it. If that
+// device has played since its last sync, the player is asked which game to keep instead ("Admin gift" vs this
+// device); picking their own device drops the gift. Players without a cloud save (cloud sync off) can't be reached.
+// Gifts go to online players only (their game checked in within the last few minutes), so it picks the gift up
+// right away.
 //
-// Run:  DATABASE_URL=postgres://… bun admin/server.ts      (from the repository root; port ADMIN_PORT, default 8790)
 // Sign in with ADMIN_USER / ADMIN_PASS (defaults below).
-import { SQL } from "bun";
+import { sql } from "../server/db";
 import { randomBytes, timingSafeEqual, createHash } from "node:crypto";
 import { CATALOG, SPECIES, TANK_SIZES, sgOf, waterKind, type SpeciesId, type TankSize } from "#config";
 
 const USER = process.env.ADMIN_USER ?? "money";
 const PASS = process.env.ADMIN_PASS ?? "monetmonet";
-const PORT = Number(process.env.ADMIN_PORT ?? process.env.PORT ?? 8790);
 const SESSION_HOURS = 12;
 /** a player is online when their game checked in this recently (the game checks in every minute while it is open;
  *  the same 3 minutes as ONLINE_MS in server/index.ts) */
 const ONLINE_MIN = 3;
 
-const url = process.env.DATABASE_URL;
-if (!url) {
-  console.error("DATABASE_URL is not set (the multiplayer server's Postgres: postgres://user:pass@host:5432/db)");
-  process.exit(1);
-}
-const sql = new SQL(url);
-
 // A log of every gift, in a table of its own (drop it with this app: `drop table admin_log`).
-await sql`
+let ready: Promise<unknown> | null = null;
+const setup = () => (ready ??= sql`
   create table if not exists admin_log (
     id         bigserial primary key,
     at         timestamptz not null default now(),
     player_id  uuid not null,
     player     text not null,
     what       text not null
-  )`;
+  )`.catch((e) => {
+    ready = null; // try again on the next request
+    throw e;
+  }));
 
 // ---- the catalog, as the page needs it
 const MAX_PETS = 100; // per tank: sanitizeSave keeps no more (src/save.ts)
@@ -251,24 +248,25 @@ async function readJson(req: Request): Promise<Save> {
 }
 
 async function api(req: Request, path: string, ip: string): Promise<Response> {
-  if (path === "/api/login" && req.method === "POST") {
+  await setup();
+  if (path === "/admin/api/login" && req.method === "POST") {
     if (tooMany(ip)) throw new HttpError(429, "Too many tries: wait a minute");
     const b = await readJson(req);
     if (!same(String(b.user ?? ""), USER) || !same(String(b.pass ?? ""), PASS)) throw new HttpError(401, "Wrong user or password");
     const tok = randomBytes(32).toString("hex");
     sessions.set(hashTok(tok), Date.now() + SESSION_HOURS * 3600_000);
-    return Response.json({ ok: true }, { headers: { "Set-Cookie": `adm=${tok}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${SESSION_HOURS * 3600}${req.url.startsWith("https:") || req.headers.get("x-forwarded-proto") === "https" ? "; Secure" : ""}` } });
+    return Response.json({ ok: true }, { headers: { "Set-Cookie": `adm=${tok}; HttpOnly; SameSite=Strict; Path=/admin; Max-Age=${SESSION_HOURS * 3600}${req.url.startsWith("https:") || req.headers.get("x-forwarded-proto") === "https" ? "; Secure" : ""}` } });
   }
-  if (path === "/api/logout" && req.method === "POST") {
+  if (path === "/admin/api/logout" && req.method === "POST") {
     const m = /(?:^|;\s*)adm=([a-f0-9]{64})/.exec(req.headers.get("cookie") ?? "");
     if (m) sessions.delete(hashTok(m[1]));
-    return Response.json({ ok: true }, { headers: { "Set-Cookie": "adm=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0" } });
+    return Response.json({ ok: true }, { headers: { "Set-Cookie": "adm=; HttpOnly; SameSite=Strict; Path=/admin; Max-Age=0" } });
   }
   if (!sessionOf(req)) throw new HttpError(401, "Sign in");
 
-  if (path === "/api/catalog" && req.method === "GET") return Response.json(catalog);
+  if (path === "/admin/api/catalog" && req.method === "GET") return Response.json(catalog);
 
-  if (path === "/api/players" && req.method === "GET") {
+  if (path === "/admin/api/players" && req.method === "GET") {
     const q = (new URL(req.url).searchParams.get("q") ?? "").trim().toLowerCase().slice(0, 32);
     const like = `%${q.replace(/[\\%_]/g, (c) => "\\" + c)}%`;
     const rows = await sql`
@@ -279,7 +277,7 @@ async function api(req: Request, path: string, ip: string): Promise<Response> {
     return Response.json(rows);
   }
 
-  const m = /^\/api\/players\/([^/]+)(\/grant)?$/.exec(path);
+  const m = /^\/admin\/api\/players\/([^/]+)(\/grant)?$/.exec(path);
   if (m) {
     if (!UUID.test(m[1])) throw new HttpError(404, "No such player");
     const id = m[1].toLowerCase();
@@ -310,30 +308,26 @@ async function api(req: Request, path: string, ip: string): Promise<Response> {
       return Response.json(out);
     }
   }
-  if (path === "/api/log" && req.method === "GET") return Response.json(await sql`select at, player, what from admin_log order by at desc limit 100`);
+  if (path === "/admin/api/log" && req.method === "GET") return Response.json(await sql`select at, player, what from admin_log order by at desc limit 100`);
   throw new HttpError(404, "Not found");
 }
 
 const page = Bun.file(new URL("./index.html", import.meta.url));
-const server = Bun.serve({
-  port: PORT,
-  async fetch(req, srv) {
-    const path = new URL(req.url).pathname;
-    const ip = srv.requestIP(req)?.address ?? "?";
-    const sec = { "Cache-Control": "no-store", "X-Frame-Options": "DENY", "Referrer-Policy": "no-referrer", "X-Robots-Tag": "noindex" };
-    if (!path.startsWith("/api/")) {
-      if (path !== "/" && path !== "/index.html") return new Response("Not found", { status: 404 });
-      return new Response(page, { headers: { ...sec, "Content-Type": "text/html; charset=utf-8" } });
-    }
-    try {
-      const r = await api(req, path, ip);
-      for (const [k, v] of Object.entries(sec)) r.headers.set(k, v);
-      return r;
-    } catch (e) {
-      if (e instanceof HttpError) return Response.json({ error: e.message }, { status: e.status, headers: sec });
-      console.error(req.method, path, e);
-      return Response.json({ error: "Server error" }, { status: 500, headers: sec });
-    }
-  },
-});
-console.log(`Splashscreen admin → http://localhost:${server.port}`);
+const SEC = { "Cache-Control": "no-store", "X-Frame-Options": "DENY", "Referrer-Policy": "no-referrer", "X-Robots-Tag": "noindex" };
+
+/** answer a request for /admin or anything under it (`ip`: the caller's address, for the sign-in limit) */
+export async function handleAdmin(req: Request, path: string, ip: string): Promise<Response> {
+  if (!path.startsWith("/admin/api/")) {
+    if (path !== "/admin" && path !== "/admin/") return new Response("Not found", { status: 404, headers: SEC });
+    return new Response(page, { headers: { ...SEC, "Content-Type": "text/html; charset=utf-8" } });
+  }
+  try {
+    const r = await api(req, path, ip);
+    for (const [k, v] of Object.entries(SEC)) r.headers.set(k, v);
+    return r;
+  } catch (e) {
+    if (e instanceof HttpError) return Response.json({ error: e.message }, { status: e.status, headers: SEC });
+    console.error("admin", req.method, path, e);
+    return Response.json({ error: "Server error" }, { status: 500, headers: SEC });
+  }
+}

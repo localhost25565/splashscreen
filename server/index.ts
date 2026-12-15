@@ -575,6 +575,12 @@ const purge = () => void purgeOffers().catch((e) => console.error("purge offers"
 purge();
 setInterval(purge, 24 * 3600_000);
 
+// The admin page at /admin (admin page: admin/, kept apart so it can be deleted: without that folder the server runs without it)
+const admin = await import("../admin/index.ts").catch((e) => {
+  if (e?.code !== "ERR_MODULE_NOT_FOUND" && !/Cannot find module/.test(String(e))) console.error("admin page not loaded:", e);
+  return null;
+});
+
 const server = Bun.serve({
   port: PORT,
   maxRequestBodySize: MAX_BODY_BYTES, // (Bun's default is 128 MB: a few such bodies would run a small instance out of memory)
@@ -586,6 +592,7 @@ const server = Bun.serve({
     } catch {
       return new Response("Bad request", { status: 400 });
     }
+    if (admin && (path === "/admin" || path.startsWith("/admin/"))) return admin.handleAdmin(req, path, clientIp(req));
     if (!path.startsWith("/api/")) return new Response("Splashscreen multiplayer server", { status: path === "/" ? 200 : 404 });
     const head = cors(req);
     if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: head });
