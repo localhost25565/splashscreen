@@ -142,7 +142,7 @@ they're happy or roomy in; the shop and Pet Store cards show both ("15 gal+, hap
   from My Aquariums; a gift from a friend goes to one of your tanks big enough for it when there is one. In a tank smaller
   than the one they're happy in they're **cramped**: −30% happiness need for each size short (−60% at most), shown on
   their card. See [Tank size](pets.md#tank-size) for how to find each species' sizes.
-- **Plants and decor** too tall or big for the Bowl (vallisneria, java fern, sword plant, shipwreck, pirate ship) need
+- **Plants and decor** too tall or big for the Bowl (vallisneria, java fern, sword plant, lucky bamboo, shipwreck, pirate ship, the Breeder Box) need
   the Small Tank; the Basking Platform needs the Medium. A piece in a tank smaller than its roomy size still fits, but
   each one takes about 15% of the swimming room (the tank's capacity; half at most).
 - **Gear that doesn't suit a bowl** isn't sold for it: the **chiller, lid, auto feeder** and **Lv 2 filter** need the Small

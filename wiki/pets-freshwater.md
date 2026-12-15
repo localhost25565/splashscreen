@@ -45,9 +45,9 @@ The smallest tank each species is sold for and happy in (see [Tank size](pets.md
 | --- | --- | --- |
 | any tank | 5 gal Bowl | betta, fancy guppy, cherry, crystal and ghost shrimp, every freshwater snail |
 | any tank | 15 gal | African dwarf frog, Amano shrimp, pom pom crab, dwarf crayfish |
-| 15 gal | 15 gal | neon tetra, glow tetra, bamboo shrimp |
+| 15 gal | 15 gal | neon tetra, glow tetra, bamboo shrimp, swan mussel |
 | 15 gal | 40 gal | tiger barb, fancy goldfish, kuhli loach, vampire shrimp, panther crab |
-| 40 gal | 40 gal | axolotl, musk turtle, freshwater angelfish |
+| 40 gal | 40 gal | axolotl, musk turtle, freshwater angelfish, triangle sail mussel |
 | 40 gal | 125 gal | silver dollar, red piranha, bala shark, flowerhorn |
 | 125 gal | 125 gal | silver arowana, black arowana, Asian arowana |
 
@@ -63,7 +63,7 @@ behaves differently when nothing urgent is going on.
 | **Neon Tetra** | Swims in a tight school: matches headings, stays together, keeps a little space. Scatters when a betta flares nearby or a fast fish swoops past. | A school of 3 or more tetras. |
 | **Glow Tetra** | Schools like the neon tetra and is startled the same way. Comes in six colors: red, blue, green, orange, purple and pink; any mix schools together. | A school of 3 or more glow tetras. Tiger barbs and bettas make it nervous. |
 | **Tiger Barb** | Fast, striped shoaler. Unhappy kept in a small group. | A school of 5 or more tiger barbs. A betta in the tank makes it edgy. |
-| **Axolotl** | Rare in the store (about 1 delivery in 4 brings one) and sold on the Rare & Unique shelf. Slow, gentle, loves cool water. **Only eats pellets**: it ignores flakes. Five colors: Wild Type, Leucistic, Golden Albino, Melanoid and Copper (the last three cost extra). | Cool water (14–21 °C, so a chiller helps), pellets, some plants. Tiger barbs stress it badly (they nip its gills); a betta stresses it too. |
+| **Axolotl** | Rare in the store (about 1 delivery in 4 brings one) and sold on the Rare & Unique shelf. Slow, gentle, loves cool water. **Only eats pellets**: it ignores flakes. Seven color morphs: Wild Type, Leucistic, Albino, Golden Albino, Melanoid, Copper and GFP (the last five cost extra; see [Axolotl looks](#axolotl-looks)). | Cool water (14–21 °C, so a chiller helps), pellets, some plants. Tiger barbs stress it badly (they nip its gills); a betta stresses it too. |
 | **Silver Dollar** | Peaceful shoaler: swims in a school like the tetras, cruising the middle of the tank. Every 25–50 s it swims to a plant and nibbles it for about 6 seconds (leaf bits drift off, now and then it leaves a little waste, and about 1 bite in 25 chews the plant loose; tap it to replant, like a goldfish dig). | A school of 3 or more silver dollars, and an uncrowded tank. |
 | **Freshwater Angelfish** | Rare in the store (about 1 delivery in 2 brings one), sold on the Rare & Unique shelf. A tall, kite-shaped silver cichlid with black bars and long trailing fins. Six colors: Silver, Zebra (+$2), Gold (+$3), Blue (+$5), Marble (+$4) and the rare Koi (+$8). It glides slowly through the middle of the tank, never darting. | Warm water (24–29 °C), at least 2 plants to glide between and an uncrowded tank. Tiny fish (tetras, guppies, dwarf frogs) and small shrimp make poor tank mates: it stresses them. |
 | **Silver Arowana** | Rare in the store (about 3 deliveries in 10), sold on the Rare & Unique shelf. A long, tapering surface cruiser from South America with big metallic silver scales (darker olive-gray along the back, pale below), an upturned mouth, two chin barbels and very long dorsal and anal fins running back into a small tail. Its gray fins warm to red-orange toward the tail, and under the Tank Light the scales and long fins shimmer pink, green and pale blue. It patrols the top of the tank. Looks: Silver, Albino (+$20, cream with pink-red eyes), Snow White (+$30, leucistic: nearly white with dark eyes) and the rare Platinum (+$65, bright metallic white with the strongest shimmer). | Plenty of room: it is unhappy once the tank passes 70% full. Fish smaller than a goldfish and small shrimp are stressed by it. |
@@ -83,7 +83,7 @@ What each freshwater species takes off its [needs score](pets.md#happiness-and-n
 hunters come from the [mixed-tank rules](pets.md#mixed-tank-rules), and a tank smaller than a pet is happy in
 [cramps it](#tank-size).
 
-- **Betta:** −0.4 with no plants, −0.4 if another betta is in the tank.
+- **Betta:** −0.4 with no plants, −0.4 if another male betta is in the tank (females don't count), −0.15 with any other betta.
 - **Guppy:** −0.3 with no plants, −0.35 if any betta is in the tank.
 - **Tetra:** drops to 0.3 if alone, 0.65 with only two tetras, and −0.2 if any betta is in the tank.
 - **Goldfish:** falls as the tank gets crowded past 85% of capacity, and −0.2 if any betta is in the tank.
@@ -156,7 +156,7 @@ the pom pom crab waves its pom-poms high and often, the panther crab and the cra
   shrimp, amber on crystals, green on ghost shrimp, brown on crayfish) and fanning them with fast swimmeret beats. The
   eggs darken as the babies develop, and hatch after 3 to 5 minutes into shrimplets that take one parent's look. The
   pet card shows each one's sex, and "Berried" while she carries eggs. Babies start at 40% size and grow up in about
-  5 to 6 minutes. Each species has a cap (8 of each pest snail, 10 cherry shrimp, 8 crayfish) and the tank still has
+  5 to 6 minutes. Each species has a cap (8 of each pest snail, 10 cherry or crystal shrimp, 8 ghost shrimp, 8 crayfish) and the tank still has
   the overall pet limit for its size. A check runs about every 25 seconds. Mystery, nerite and assassin snails lay eggs
   instead (see [Breeding](pets.md#breeding)); amano, bamboo and vampire shrimp and the crabs don't breed in fresh water.
 - **Assassin snails:** about every 40 seconds an assassin snail may eat a pest snail (ramshorn, trumpet or pond),

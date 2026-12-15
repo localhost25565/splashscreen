@@ -189,7 +189,7 @@ Environment settings); the defaults are in `admin/index.ts`, so set your own on 
 ## Hosting the server on Render
 
 The server is the API plus the [admin page](#admin-page) (the game itself stays on Netlify) and is plain Bun with Bun's built-in Postgres client, so
-it has no npm packages and its Docker image holds just `server/`.
+it needs no npm packages of its own (only the admin page does: the game's catalog imports `three`, so the image installs it). Its Docker image holds `server/`, `admin/` and the game's `src/config` (the admin page reads the game's catalog), plus `package.json` and `bun.lock`; `.dockerignore` lets in nothing else.
 
 1. Push the repository to GitHub, then in Render: **New → Blueprint**, pick the repository. `render.yaml` creates
    the web service `splashscreen` (Docker, from `Dockerfile`) and the Postgres database `splashscreen-db`, and

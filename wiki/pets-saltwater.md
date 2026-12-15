@@ -84,5 +84,5 @@ too (see [Supplies](supplies.md)).
 
 The rest don't breed in a home tank, as in life, and their Collection page says why: the blue and yellow tangs, butterflyfish,
 cleaner wrasse, Moorish idol, Japanese angelfish, mandarins, pufferfish, lionfish and peacock flounder spawn into open water, where the eggs drift off as plankton; the cleaner and
-mantis shrimp's and the hermit crab's larvae drift as plankton; the sea star spawns into open water too; and a female
+mantis shrimp's and the hermit crab's larvae drift as plankton; the sea stars (the bat star too) and the pearl oyster spawn into open water too; and a female
 octopus lays a single clutch, guards it until it hatches and then dies.
