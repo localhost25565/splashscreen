@@ -13,7 +13,9 @@
 //   mussel: dug in front end first, the back end raised, two siphons open at it (a fringed inhalant one, a smooth
 //           exhalant one above): both valves part along the seam. The triangle sail mussel has a tall wing on its hinge.
 //
-// How they move (as in life): they lie still, gaping a little to filter the water, the mantle edge and siphons
+// How they move (as in life): a mussel ploughs on its foot, a pale muscular tongue it pushes out between the valves at
+// the buried front end: it reaches forward into the gravel, swells its tip into an anchor, then contracts and pulls the
+// shell after it in a lurch, nose dipping, and reaches out again. Otherwise they lie still, gaping a little to filter the water, the mantle edge and siphons
 // breathing in and out; a knock or a shadow and the valves snap shut in a blink, opening again only slowly. A ready
 // pearl sits in the gape at the mantle edge, catching the light now and then (a twinkle). When it's harvested the
 // shell opens wide and the pearl rises out.
@@ -356,11 +358,71 @@ const GLINT_QUAD = new PlaneGeometry(1, 1);
 // an empty box: the twinkle never counts toward the shell's size (thumbnails frame the model by its box)
 GLINT_QUAD.boundingBox = new Box3();
 
+// ------------------------------------------------------------ the mussel's foot
+/** how far the foot reaches from its root inside the shell when fully out (model units, before the model's scale) */
+const FOOT_LEN = 0.4;
+
+interface Foot {
+  geo: BufferGeometry;
+  /** its root, inside the shell (in the model's frame: ground at y 0, front end to -X) */
+  at: Vector3;
+}
+
+/**
+ * A mussel's foot, in its own frame: from its root (the origin, deep in the shell) forward along -X and down into the
+ * gravel. Thin from side to side and tall (a blade, like the real one), pale where it shows and blending into the body
+ * color at the root. The model stretches it along X to push it out and draw it in.
+ */
+function footGeometry(spec: ShellSpec, look: ShellLook): Foot {
+  // where it comes out: the front-most point of the seam that's just above the gravel (the front end is dug in)
+  const m = new Group();
+  posture(spec, m);
+  let exit: Vector3 | null = null;
+  const curve = new CatmullRomCurve3(spec.outline.map(([a, b]) => new Vector3(a, b, 0)), true, "centripetal");
+  for (const q of curve.getSpacedPoints(160)) {
+    const w = new Vector3(0, -q.y, q.x).applyMatrix4(m.matrix);
+    if (w.y < 0.0 || w.y > 0.06) continue;
+    if (!exit || w.x < exit.x) exit = w;
+  }
+  exit ??= new Vector3(-0.4, 0.02, 0);
+  // the root: well back inside the shell from there (and a little up), so it never shows when drawn in
+  const at = new Vector3(exit.x + 0.13, exit.y + 0.03, exit.z);
+  const reach = FOOT_LEN - 0.13;
+  const pale = new Color(look.mantle).lerp(new Color(0xf6dcc0), 0.55);
+  const paint = (_x: number, y: number, _z: number, out: Color) => {
+    // y runs -0.5 (root) .. 0.5 (tip)
+    out.setHex(look.mantle).multiplyScalar(0.8).lerp(pale, sm(y, -0.35, 0.05));
+    out.multiplyScalar(0.92 + 0.08 * Math.sin(y * 30));
+  };
+  const parts = tube([[0.04, 0, 0], [-0.13, 0, 0], [-0.13 - reach * 0.6, 0, 0], [-FOOT_LEN, 0, 0]], 0.05, 0.042, paint, 12);
+  // close the root end too (buried in the shell, but never left open)
+  parts.push(blob([0.04, 0, 0], [0.05, 0.05, 0.05], (x, y, z, out) => out.setHex(look.mantle).multiplyScalar(0.8), [0, 0, 0], [8, 6]));
+  const list = parts.map((g) => {
+    const n = g.index ? g.toNonIndexed() : g;
+    for (const k of Object.keys(n.attributes)) if (k !== "position" && k !== "color") n.deleteAttribute(k);
+    return n;
+  });
+  const geo = mergeGeometries(list)!;
+  // a hatchet-shaped blade: thin side to side (Z), deepest a little past the middle of what shows, its tip rounded off
+  const pos = geo.getAttribute("position") as BufferAttribute;
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), u = MathUtils.clamp(-x / FOOT_LEN, 0, 1);
+    const deep = 1 + 0.75 * Math.sin(Math.PI * Math.pow(u, 1.3)) - 0.1 * u;
+    pos.setY(i, pos.getY(i) * deep);
+    pos.setZ(i, pos.getZ(i) * 0.5);
+  }
+  // pointing ahead and a little down into the gravel
+  geo.rotateZ(0.07);
+  geo.computeVertexNormals();
+  return { geo, at };
+}
+
 // ------------------------------------------------------------ assembly
 interface Built {
   left: Valve;
   right: Valve;
   soft: BufferGeometry;
+  foot: Foot | null;
 }
 const cache = new Map<string, Built>();
 
@@ -371,7 +433,7 @@ function built(species: SpeciesId, variant: string): { b: Built; spec: ShellSpec
   let b = cache.get(key);
   if (!b) {
     const o = sampleOutline(spec);
-    b = { left: buildValve(spec, o, look, 1), right: buildValve(spec, o, look, -1), soft: softBody(spec, look) };
+    b = { left: buildValve(spec, o, look, 1), right: buildValve(spec, o, look, -1), soft: softBody(spec, look), foot: spec.oyster ? null : footGeometry(spec, look) };
     cache.set(key, b);
   }
   return { b, spec, look };
@@ -411,6 +473,10 @@ export interface BivalveModel extends FishModel {
   pearlWorld(out: Vector3): Vector3;
   /** how open the shell is right now, 0 shut .. 1 gaping */
   readonly openness: number;
+  /** a mussel's foot: how far it's pushed out (0 drawn in .. 1 full reach) and how swollen its tip is (the anchor) */
+  setFoot(ext: number, anchor: number): void;
+  /** how far the foot reaches when fully out, in the model's units (0 for the oyster: it has no foot to walk on) */
+  readonly footReach: number;
 }
 
 const MAX_GAPE = 0.16;
@@ -446,6 +512,15 @@ export function buildBivalve(species: SpeciesId, variant: string): BivalveModel 
   const valve = (v: Valve) => pivot(new Mesh(v.outer, material), own(new Mesh(v.inner, nacre)), own(new Mesh(v.mantle, soft)));
   const L = valve(b.left), R = valve(b.right);
   const middle = pivot(own(new Mesh(b.soft, soft)));
+  // the foot: in the body's frame, hidden until it's pushed out
+  const foot = new Group();
+  if (b.foot) {
+    foot.position.copy(b.foot.at);
+    foot.add(own(new Mesh(b.foot.geo, soft)));
+    foot.visible = false;
+    body.add(foot);
+  }
+  let footExt = 0, footWant = 0, footAnchor = 0;
 
   // the pearl, at the mantle edge in the gape
   // (in the middle group's frame: hanging from the hinge; on the oyster it rests on the lower lobe)
@@ -495,6 +570,14 @@ export function buildBivalve(species: SpeciesId, variant: string): BivalveModel 
     }
     // siphons and mantle edge breathe in and out with the gape
     middle.scale.setScalar(0.94 + 0.06 * Math.min(1, open));
+    if (b.foot) {
+      // it can't be out further than the valves let it (snapping shut draws it in at once)
+      footExt = Math.min(MathUtils.damp(footExt, footWant, 6, dt || 1), open * 1.6);
+      foot.visible = footExt > 0.02;
+      foot.scale.set(Math.max(0.02, footExt), 1 + 0.25 * footAnchor, 1 + 0.7 * footAnchor);
+      // the tip feels about a little as it reaches
+      foot.rotation.z = 0.06 * Math.sin(t * 0.9) * (1 - footAnchor);
+    }
     // the pearl: tucked in the gape, only once it's ready
     if (pop >= 0) {
       pop += dt;
@@ -554,6 +637,8 @@ export function buildBivalve(species: SpeciesId, variant: string): BivalveModel 
     harvest: () => { pop = 0; tw = 1; },
     pearlWorld: (out) => pearl.getWorldPosition(out),
     get openness() { return open; },
+    setFoot: (ext, anchor) => { footWant = MathUtils.clamp(ext, 0, 1); footAnchor = MathUtils.clamp(anchor, 0, 1); },
+    footReach: b.foot ? FOOT_LEN : 0,
   };
   animate(0, 0, 0, 0);
   return model;

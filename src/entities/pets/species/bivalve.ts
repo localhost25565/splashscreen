@@ -1,6 +1,7 @@
 // Pearl shellfish: the Akoya pearl oyster and the freshwater mussels. They behave as the real animals do:
 //   - The oyster stays where it settles, anchored by its byssus; a mussel lies dug in and now and then ploughs slowly
-//     along on its hidden foot, front end first, turning a little as it goes (more often at night).
+//     along on its foot, front end first, turning a little as it goes (more often at night). Each stroke: the foot
+//     reaches out into the gravel, swells its tip to anchor, then contracts and drags the shell after it in a lurch.
 //   - They gape to filter the water, and snap shut at a knock on the glass nearby, a fright or a tap on the shell,
 //     opening again only slowly. Now and then they clap shut for a moment on their own (clearing their gills), and a
 //     stressed or ill one stays mostly closed (the model reads uClamp).
@@ -37,6 +38,12 @@ export class Bivalve extends Snail {
   private plowT = 0;
   private nextPlow = 30 + Math.random() * 90;
   private turn = 0;
+  /** where it is in a stroke of the foot (0..1: reach, anchor, pull), and the foot's reach and anchor */
+  private stroke = 0;
+  private footExt = 0;
+  private footAnchor = 0;
+  /** 0..1 how hard it's pulling right now (the shell lurches and dips its nose) */
+  private lurch = 0;
   /** dropped in from the top: sinking to the gravel */
   private sinking = false;
   /** what the model was last told about the pearl (so it's only told on a change) */
@@ -93,7 +100,7 @@ export class Bivalve extends Snail {
   /** how shut it is meant to be, 0 gaping .. 1 shut (the model opens slowly and shuts in a blink) */
   protected override get tuckPose() {
     if (this.shutT > 0) return 1;
-    if (this.clapT < 0.8) return 0.85; // a brief clap
+    if (this.clapT < 0.8 && this.plowT <= 0) return 0.85; // a brief clap (not with its foot out)
     return Math.min(0.8, 0.6 * this.stress);
   }
 
@@ -198,21 +205,20 @@ export class Bivalve extends Snail {
       if (this.plowT <= 0 && this.nextPlow <= 0 && this.shutT <= 0 && !this.sick) {
         this.plowT = 20 + Math.random() * 40;
         this.nextPlow = 90 + Math.random() * 180;
-        this.turn = (Math.random() - 0.5) * 0.02;
+        this.turn = (Math.random() - 0.5) * 0.3;
       }
       if (this.plowT > 0) {
-        // ploughing on its foot: front end first (the model's -X), in little pushes
         this.plowT -= dt;
-        if (this.shutT > 0) this.plowT = 0; // startled: it stops and clams up
-        const push = 0.6 + 0.4 * Math.sin(w.time * 1.3 + this.seed);
-        const v = this.def.crawl!.speed * push * this.computeVigor(w.temp, w.oxygen);
-        this.hd += this.turn * dt * 10;
-        this.vel.set(-Math.cos(this.hd) * v, 0, Math.sin(this.hd) * v);
-        p.addScaledVector(this.vel, dt);
-        // ran into the glass: it turns about over the next while
-        const m = this.wallMargin;
-        if (Math.abs(p.x) > TANK.w / 2 - m - 0.05 || Math.abs(p.z) > TANK.d / 2 - m - 0.05) this.turn = 0.08 * Math.sign(this.turn || 1);
+        if (this.shutT > 0) this.plowT = 0; // startled: it stops, draws its foot in and clams up
+        this.footStroke(w, dt);
+      } else {
+        // between trips the foot is drawn back in
+        this.footExt = 0;
+        this.footAnchor = 0;
+        this.lurch = 0;
+        this.stroke = 0;
       }
+      this.shell.setFoot(this.footExt, this.footAnchor);
     }
     // nudged out of decor and plants
     for (const o of w.obstacles) {
@@ -227,10 +233,58 @@ export class Bivalve extends Snail {
     }
     keepInTank(p, floor, this.wallMargin);
     p.y = w.floorAt(p.x, p.z) + 0.01;
-    // a mussel rocks a little as it ploughs
-    const rock = this.plowT > 0 ? Math.sin(w.time * 1.3 + this.seed) * 0.04 : 0;
+    // pulled along, it dips its front end toward the foot and rocks a little from side to side
     this.model.root.quaternion.setFromAxisAngle(_up, this.hd);
-    this.model.root.rotateX(rock);
+    this.model.root.rotateZ(0.07 * this.lurch);
+    this.model.root.rotateX(0.035 * this.lurch * Math.sin(this.seed * 7 + this.stroke * 3));
+  }
+
+  /**
+   * One stroke of the foot, as a real mussel ploughs: reach out into the gravel (the shell still), swell the tip into an
+   * anchor, then contract, dragging the shell forward just as far as the foot draws in (the anchored tip stays put).
+   * A stroke takes 6–14 s, slower when it's cold or the water's poor; on average it covers the species' crawl speed.
+   */
+  private footStroke(w: PetWorld, dt: number) {
+    const p = this.pos;
+    const reach = this.shell.footReach * this.model.root.scale.x;
+    const vigor = Math.max(0.3, this.computeVigor(w.temp, w.oxygen));
+    // each stroke gains the foot's pull, 65% of its reach
+    const period = MathUtils.clamp((reach * 0.65) / (this.def.crawl!.speed * vigor), 6, 14);
+    const was = this.footExt;
+    this.stroke += dt / period;
+    if (this.stroke >= 1) {
+      this.stroke -= 1;
+      // a new heading now and then, mostly ahead
+      if (Math.random() < 0.35) this.turn = (Math.random() - 0.5) * 0.3;
+    }
+    const f = this.stroke;
+    const sm = MathUtils.smoothstep;
+    if (f < 0.5) {
+      // (from drawn in, on the first stroke, the model eases it out)
+      this.footExt = 0.35 + 0.65 * sm(f, 0, 0.5);
+      this.footAnchor = 0;
+      this.lurch = 0;
+    } else if (f < 0.65) {
+      this.footExt = 1;
+      this.footAnchor = sm(f, 0.5, 0.65);
+      this.lurch = 0;
+    } else {
+      this.footExt = 1 - 0.65 * sm(f, 0.65, 1);
+      this.footAnchor = 1 - sm(f, 0.92, 1);
+      this.lurch = Math.sin(Math.PI * sm(f, 0.65, 1));
+    }
+    // the pull: the shell follows the foot in (front end first: the model's -X)
+    const pulled = f >= 0.65 ? Math.max(0, was - this.footExt) * reach : 0;
+    if (pulled > 0) {
+      this.hd += this.turn * (pulled / reach);
+      const fx = -Math.cos(this.hd), fz = Math.sin(this.hd);
+      p.x += fx * pulled;
+      p.z += fz * pulled;
+      this.vel.set(fx, 0, fz).multiplyScalar(pulled / Math.max(dt, 1e-3));
+      // ran into the glass: it turns about over the next strokes
+      const m = this.wallMargin;
+      if (Math.abs(p.x) > TANK.w / 2 - m - 0.05 || Math.abs(p.z) > TANK.d / 2 - m - 0.05) this.turn = 0.8 * Math.sign(this.turn || 1);
+    }
   }
 
   /** where its pearl is in the tank (for effects) */
