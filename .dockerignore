@@ -1,2 +1,7 @@
 *
 !server
+# the admin page (admin/) and the game catalog it reads; remove these with the admin folder
+!admin
+!src/config
+!package.json
+!bun.lock
