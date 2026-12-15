@@ -21,8 +21,11 @@ index.html               app shell + HUD markup
 server.ts                static server for ./dist (bun run preview)
 server/                  multiplayer server (bun run server): index.ts (API routes, auth, rate limits, CORS) ·
                          db.ts (Postgres tables: players with their tank copies, friends, offers, cloud saves, transfer codes, pets already given away). See multiplayer.md
-Dockerfile, render.yaml  the multiplayer server (API only) as a Render Blueprint (web service + Postgres)
-netlify.toml             Netlify build and cache settings
+admin/                   the admin page at /admin: index.ts (sign-in, player list, gifts; table admin_gifts) · index.html · README.md.
+                         Served by the multiplayer server and kept apart so the folder can be deleted. See multiplayer.md
+Dockerfile, render.yaml  the multiplayer server (and the admin page) as a Render Blueprint (web service + Postgres)
+.dockerignore            keeps the Docker build context to server/, admin/, src/config, package.json and bun.lock
+netlify.toml             Netlify build and cache settings, MP_SERVER_URL, and the /admin pass-through to the server
 scripts/build.ts         production build + PWA manifest, icons and service worker
 scripts/icon.ts          procedural app icon → PNG: a fish bowl with the picture frame's fish doodle in it
 src/
@@ -51,7 +54,7 @@ src/
                          tigerBarb.ts · goldfish.ts · kuhli.ts · silverDollar.ts · balaShark.ts · angelfish.ts · arowana.ts · blackArowana.ts · asianArowana.ts · piranha.ts · flowerhorn.ts · axolotl.ts (+ colors) · dwarfFrog.ts (+ color × pattern looks) · muskTurtle.ts
       marine/            the saltwater pets: clownfish.ts · royalGramma.ts · damselfish.ts · blenny.ts · cleanerWrasse.ts · cleanerShrimp.ts · seahorse.ts ·
                          butterflyfish.ts · blueTang.ts · seaStar.ts · porcupinePuffer.ts · lionfish.ts · flounder.ts · mantisShrimp.ts · pygmyOctopus.ts ·
-                         yellowTang.ts · moorishIdol.ts · japaneseAngel.ts · mandarin.ts · scarletHermit.ts · akoya.ts (the pearl oyster)
+                         batStar.ts · yellowTang.ts · moorishIdol.ts · japaneseAngel.ts · mandarin.ts · scarletHermit.ts · akoya.ts (the pearl oyster)
       shrimp/            cherry · amano · bamboo · vampire · ghost · crystal
       snails/            nerite · mystery · ramshorn · trumpet · assassin · pond
       crabs/             pompom · panther · crayfish (kind "shrimp", with `predator` data)
@@ -66,7 +69,7 @@ src/
   prefs.ts               comfort settings: reduce motion and the left-handed 3D layout
   styles.css             HUD and panel styles
   net/api.ts             multiplayer server calls (where the server is: ?server=, or MP_SERVER_URL at build time; neither = offline only)
-  net/multiplayer.ts     player name, check-ins, tank uploads, gifts and trades applied once each (mpDone / mpOut in the save)
+  net/multiplayer.ts     player name, check-ins, tank uploads, gifts and trades applied once each (mpDone / mpOut in the save), admin gifts (`applyGifts` / `receiveGift`)
   net/cloud.ts           cloud save: the whole save synced between devices of one player (revisions, asking which game to keep)
   save.ts                localStorage state: save version 2 keeps a list of tanks (TankSave); the active one is unpacked flat into GameState
   scene/stage.ts         renderer, camera fit, soft lights, the Tank Light spotlight (BEAM, movable from Lv 2), tank frame or rimless

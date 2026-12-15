@@ -159,11 +159,36 @@ All JSON. Calls marked 🔑 need `Authorization: Bearer <token>`.
 | POST | `/api/transfer` · `/api/transfer/claim` | park a save and player under a one-time 6-character code (15 minutes) · fetch it once |
 | POST 🔑 | `/api/offers` | `{ id, to, kind: "gift" \| "sale" \| "trade", pet, wantId?, price? }` (`to` must have added you; `price` in cents) |
 | POST 🔑 | `/api/offers/:id/accept` | recipient, `{ sales: true }`; a trade also sends `pet`, the pet they asked for |
+| POST 🔑 | `/api/gifts/:id/done` | your game added an [admin gift](#admin-page) to its save; the page then shows it as Delivered |
 | POST 🔑 | `/api/offers/:id/decline` · `/cancel` · `/settle` | recipient says no · sender takes it back · your game applied the outcome |
+
+## Admin page
+
+The server also serves an admin page at **/admin** (the game's Netlify site passes `/admin` through to it, so it opens on
+the game's own address). It is for giving online players money, food and care supplies, plants, decor, gear (tank upgrades
+too) and pets. Sign in with the user and password in `ADMIN_USER` / `ADMIN_PASS` on the server (Render: the service's
+Environment settings); the defaults are in `admin/index.ts`, so set your own on a public server.
+
+- **Who:** only players who are online (their game checked in within the last 3 minutes; it does so every minute while
+  open). The server refuses gifts for anyone else. The list refreshes every 20 seconds. The money, supplies and tanks
+  shown come from the player's cloud save, so they update when their game syncs; players without cloud sync can still
+  get gifts.
+- **How a gift arrives:** it waits on the server (table `admin_gifts`) until the player's game collects it with its
+  friends' offers, about once a minute. The game adds it to the running game the way a friend's gift arrives, shows
+  "A gift for you: …", records it once in the save (`gift:<id>` in `mpDone`, so it is never added twice) and tells the
+  server (`/api/gifts/:id/done`). The save is never replaced, so the player is never asked which game to keep. A game from
+  before admin gifts leaves it waiting.
+- **Where things go:** pets go into the tank on screen if it suits them (big enough, right water), else into one that does.
+  Plants and decor go into the tank you pick (decor can go into the storage instead). Gear is fitted to the tank you pick,
+  with the gear it needs (Filter Lv 3 brings Lv 1 and 2). Tank upgrades only make a tank bigger.
+- **Removing it:** delete `admin/`; the server runs without it. The lines marked "admin page" in `server/index.ts`,
+  `src/net/multiplayer.ts` and `src/main.ts`, the `/admin` redirects in `netlify.toml`, the admin lines in `Dockerfile` and
+  `.dockerignore`, and `drop table admin_gifts` are listed in `admin/README.md`.
+- **Locally:** `DATABASE_URL=postgres://… bun server/index.ts`, then open `http://localhost:8787/admin`.
 
 ## Hosting the server on Render
 
-The server is API only (the game itself stays on Netlify) and is plain Bun with Bun's built-in Postgres client, so
+The server is the API plus the [admin page](#admin-page) (the game itself stays on Netlify) and is plain Bun with Bun's built-in Postgres client, so
 it has no npm packages and its Docker image holds just `server/`.
 
 1. Push the repository to GitHub, then in Render: **New → Blueprint**, pick the repository. `render.yaml` creates
