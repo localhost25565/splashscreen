@@ -8,12 +8,12 @@ import type { CritterParts } from "./index";
 const _col = new Color();
 
 /** a limb with a rounded end (no needle tips) */
-function rod(a: V3, b: V3, r0: number, r1: number, paint: Paint, seg = 9): BufferGeometry[] {
+export function rod(a: V3, b: V3, r0: number, r1: number, paint: Paint, seg = 9): BufferGeometry[] {
   const capPaint: Paint = typeof paint === "number" ? paint : (x, y, z, o) => paint(x, 0.5, z, o);
   return [limb(a, b, r0, r1, paint, seg), blob(b, [r1, r1, r1], capPaint, [0, 0, 0], [seg, 6])];
 }
 /** a bendy tube with smooth elbows and a rounded end */
-function bend(pts: V3[], r0: number, r1: number, paint: Paint, cap: number, seg = 9): BufferGeometry[] {
+export function bend(pts: V3[], r0: number, r1: number, paint: Paint, cap: number, seg = 9): BufferGeometry[] {
   const out = tube(pts, r0, r1, paint, seg);
   pts.forEach((p, i) => {
     if (i === 0) return;

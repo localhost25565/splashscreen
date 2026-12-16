@@ -4,6 +4,7 @@ import { Box3, BufferGeometry, Color, Group, MathUtils, Mesh, MeshStandardMateri
 import { SPECIES, type SpeciesId } from "#config";
 import type { FishModel } from "#models/fish";
 import { buildCrab, buildCrayfish } from "./crab";
+import { buildLobster } from "./lobster";
 import { buildShrimp } from "./shrimp";
 import { buildSnail } from "./snail";
 import { buildSeaStar } from "./seaStar";
@@ -59,6 +60,7 @@ function cached(species: SpeciesId, variant: string): Cached {
     : species === "nardoa" ? buildSeaStar(variant)
     : species === "patiria" ? buildBatStar(variant)
     : species === "mantis" ? buildMantis()
+    : species === "enoplometopus" ? buildLobster(variant)
     : species === "scarletHermit" ? buildHermit()
     : SPECIES[species].kind === "shrimp" ? buildShrimp(species, variant)
     : buildSnail(species, variant);

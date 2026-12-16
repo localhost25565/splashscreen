@@ -61,6 +61,7 @@ import { lysmata } from "./marine/cleanerShrimp";
 import { nardoa } from "./marine/seaStar";
 import { patiria } from "./marine/batStar";
 import { mantis } from "./marine/mantisShrimp";
+import { enoplometopus } from "./marine/reefLobster";
 import { flounder } from "./marine/flounder";
 import { yellowTang } from "./marine/yellowTang";
 import { idol } from "./marine/moorishIdol";
@@ -84,7 +85,7 @@ export const SPECIES: Record<SpeciesId, SpeciesDef> = {
   // freshwater mussels (they grow pearls)
   swanMussel, triangleMussel,
   // saltwater (their own store shelf)
-  clown, gramma, damsel, blenny, mandarin, wrasse, lysmata, scarletHermit, seahorse, butterfly, japaneseAngel, tang, yellowTang, idol, nardoa, patiria, puffer, lionfish, flounder, mantis, octopus, akoya,
+  clown, gramma, damsel, blenny, mandarin, wrasse, lysmata, scarletHermit, seahorse, butterfly, japaneseAngel, tang, yellowTang, idol, nardoa, patiria, puffer, lionfish, flounder, mantis, enoplometopus, octopus, akoya,
 };
 
 export const SPECIES_IDS = Object.keys(SPECIES) as SpeciesId[];

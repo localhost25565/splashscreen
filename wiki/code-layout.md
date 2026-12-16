@@ -56,7 +56,7 @@ src/
       fish/              betta.ts (+ betta designer tables) · guppy.ts (+ guppy designer tables) · tetra.ts · glowTetra.ts (+ six glow colors) ·
                          tigerBarb.ts · goldfish.ts · kuhli.ts · silverDollar.ts · balaShark.ts · angelfish.ts · arowana.ts · blackArowana.ts · asianArowana.ts · piranha.ts · flowerhorn.ts · axolotl.ts (+ colors) · dwarfFrog.ts (+ color × pattern looks) · muskTurtle.ts
       marine/            the saltwater pets: clownfish.ts · royalGramma.ts · damselfish.ts · blenny.ts · cleanerWrasse.ts · cleanerShrimp.ts · seahorse.ts ·
-                         butterflyfish.ts · blueTang.ts · seaStar.ts · porcupinePuffer.ts · lionfish.ts · flounder.ts · mantisShrimp.ts · pygmyOctopus.ts ·
+                         butterflyfish.ts · blueTang.ts · seaStar.ts · porcupinePuffer.ts · lionfish.ts · flounder.ts · mantisShrimp.ts · reefLobster.ts · pygmyOctopus.ts ·
                          batStar.ts · yellowTang.ts · moorishIdol.ts · japaneseAngel.ts · mandarin.ts · scarletHermit.ts · akoya.ts (the pearl oyster)
       shrimp/            cherry · amano · bamboo · vampire · ghost · crystal
       snails/            nerite · mystery · ramshorn · trumpet · assassin · pond
@@ -105,7 +105,7 @@ src/
                          royalGramma.ts, damselfish.ts, blenny.ts, cleanerWrasse.ts, butterflyfish.ts, blueTang.ts,
                          porcupinePuffer.ts, lionfish.ts, yellowTang.ts, moorishIdol.ts, japaneseAngel.ts, mandarin.ts (male and female) (+ marineParts.ts)
     rigs/                hand-built models with their own parts and animation: dwarfFrog.ts, axolotl.ts, muskTurtle.ts, seahorse.ts, flounder.ts (+ kit.ts)
-  models/critters/       shrimp, snail, crab & crayfish models: kit.ts (blobs, limbs, spiral shell loft) · shrimp.ts · snail.ts · crab.ts · seaStar.ts · mantis.ts · hermit.ts · octopus.ts (its own material: arms posed in the shader, skin moods, ink) · bivalve.ts (pearl oyster and mussels: valves, nacre, mantle, siphons, the pearl, its twinkle and harvest) ·
+  models/critters/       shrimp, snail, crab & crayfish models: kit.ts (blobs, limbs, spiral shell loft) · shrimp.ts · snail.ts · crab.ts · lobster.ts · seaStar.ts · mantis.ts · hermit.ts · octopus.ts (its own material: arms posed in the shader, skin moods, ink) · bivalve.ts (pearl oyster and mussels: valves, nacre, mantle, siphons, the pearl, its twinkle and harvest) ·
                          index.ts (assembly + leg / feeler / claw / pincer / tail / eye / club-strike animation)
   models/plants/         vallisneria.ts · javaFern.ts · swordPlant.ts · javaMoss.ts · anubias.ts · duckweed.ts · caulerpa.ts · luckyBamboo.ts (+ kit.ts)
   models/decor/          pebbleRocks.ts · stoneArch.ts · castle.ts · driftwood.ts · treasureChest.ts ·

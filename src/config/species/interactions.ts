@@ -99,6 +99,12 @@ const RULES: MixRule[] = [
     hits: (d) => (d.predator ? 0 : (d.kind === "snail" && !isStar(d)) || d.kind === "shrimp" ? 0.3 : slowFish(d) || (isFish(d) && d.depth[1] <= 0.4) ? 0.25 : 0),
     note: (d) => (isFish(d) ? "Stressed: a mantis shrimp lurks below" : "Stressed: a mantis shrimp hunts it"),
   },
+  // a reef lobster snaps up snails and shrimp and grabs slow fish, like the mantis shrimp (the sea star it leaves alone)
+  {
+    by: ["enoplometopus"],
+    hits: (d) => (d.predator ? 0 : (d.kind === "snail" && !isStar(d)) || d.kind === "shrimp" ? 0.3 : slowFish(d) || (isFish(d) && d.depth[1] <= 0.4) ? 0.25 : 0),
+    note: (d) => (isFish(d) ? "Stressed: a reef lobster lurks below" : "Stressed: a reef lobster hunts it"),
+  },
   // an octopus hunts snails and shrimp at night (the sea star it leaves alone)
   {
     by: ["octopus"],
@@ -106,7 +112,7 @@ const RULES: MixRule[] = [
     note: () => "Stressed: an octopus hunts it at night",
   },
   // ...and is hunted itself: lionfish, pufferfish and mantis shrimp all eat small octopuses
-  { by: ["lionfish", "puffer", "mantis"], hits: (d) => (d.id === "octopus" ? 0.35 : 0), note: () => "Frightened: a hunter that eats octopuses shares its tank" },
+  { by: ["lionfish", "puffer", "mantis", "enoplometopus"], hits: (d) => (d.id === "octopus" ? 0.35 : 0), note: () => "Frightened: a hunter that eats octopuses shares its tank" },
   { by: ["puffer"], hits: (d) => ((d.kind === "shrimp" && !d.predator) || (d.kind === "snail" && !isStar(d)) ? 0.3 : 0), note: () => "Stressed: a porcupine puffer crunches shellfish" },
   // a yellow tang chases other tangs
   { by: ["yellowTang"], hits: (d) => (d.id === "tang" ? 0.2 : 0), note: () => "Nervous: a yellow tang chases other tangs" },

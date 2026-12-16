@@ -93,7 +93,7 @@ function shuffled<T>(list: T[], seed: number): T[] {
 
 /**
  * The saltwater pets are a block of their own to the right of the freshwater shelves, beside the shelf they'd be on in
- * fresh water: salt fish beside Fish, the cleaner shrimp, sea star, mantis shrimp and octopus beside Invertebrates, the rarer ones beside Rare.
+ * fresh water: salt fish beside Fish, the cleaner shrimp, sea star, mantis shrimp, reef lobster and octopus beside Invertebrates, the rarer ones beside Rare.
  */
 function saltRow(id: SpeciesId) {
   const d = SPECIES[id];

@@ -10,7 +10,7 @@ For setup and hosting, see the [README](../README.md).
 | [The tank simulation](tank-simulation.md) | The six gauges, day and night, sickness and medicine, decor collision, duckweed shading |
 | [Pets](pets.md) | What all pets share: tank size, body language, needs, mixed-tank rules, [everyday behavior and night rest](pets.md#everyday-behavior-and-night-rest) |
 | [Freshwater pets](pets-freshwater.md) | Fish species, sizes and needs; [shrimp, snails, crabs and mussels](pets-freshwater.md#shrimp-snails-and-crabs); duckweed; [looks, glow and shimmer](pets-freshwater.md#looks-glow-and-shimmer) |
-| [Saltwater pets](pets-saltwater.md) | The reef fish, cleaner shrimp, hermit crab, sea star, mantis shrimp, octopus and pearl oyster |
+| [Saltwater pets](pets-saltwater.md) | The reef fish, cleaner shrimp, hermit crab, sea star, mantis shrimp, reef lobster, octopus and pearl oyster |
 | [Pearls](pearls.md) | The pearl oyster and freshwater mussels: growing, harvesting and selling pearls, the Pearl Collection |
 | [Saltwater](saltwater.md) | Salinity, salt mix, evaporation and top-offs, reef supplies |
 | [Pet Store](pet-store.md) | Shelves, rotation, stock and deliveries |
