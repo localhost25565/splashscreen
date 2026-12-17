@@ -58,7 +58,7 @@ and snails, a **mantis shrimp** or **reef lobster** the snails, shrimp and slow 
 stress from all of these adds up to at most 0.6 need points. Beyond stress, two behaviors are real: tiger barbs, red
 piranhas, flowerhorns and four-stripe damsels **nip** (`nips` on the species: now and then one chases a fish it stresses and bites once;
 barbs −3 health, −9 happiness, damsels −3 and −8, piranhas and flowerhorns −4 and −10), and the betta, goldfish, axolotl, musk
-turtle, porcupine puffer, lionfish, peacock flounder, mantis shrimp and octopus have `predator` data too (betta: baby shrimp; goldfish and axolotl: small shrimp and
+turtle, porcupine puffer, lionfish, peacock flounder, mantis shrimp, reef lobster and octopus have `predator` data too (betta: baby shrimp; goldfish and axolotl: small shrimp and
 fry; turtle: snails, small shrimp and fry; puffer: snails and any shrimp; lionfish and flounder: any shrimp and small fish; mantis and reef lobster: snails, any shrimp and slow fish; octopus: snails and any shrimp), run by the same `tryPredation` as the crabs. Crabs and crayfish still never eat each other.
 
 ## Everyday behavior and night rest
