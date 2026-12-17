@@ -63,6 +63,7 @@
             <div id="clock" class="pill" aria-label="Time of day"><span id="clockIcon"></span><b id="clockText">6:00 AM</b></div>
             <div id="btnRow">
               <button id="btnPause" class="round" aria-label="Pause"></button>
+              <button id="btnInbox" class="round" aria-label="Inbox"><span id="inboxBadge" class="badge hidden"></span></button>
               <button id="btnSettings" class="round" aria-label="Settings"></button>
             </div>
           </div>
@@ -169,6 +170,12 @@
       <div id="journalPanel" class="sheet hidden">
         <div class="sheet-head"><button id="journalBack" class="head-back" aria-label="Back"></button><h2>Collection</h2><span id="journalCount" class="pill jr-count"></span><button class="close" data-close="journalPanel" data-icon="close"></button></div>
         <div class="sheet-body" id="journalBody"></div>
+      </div>
+
+      <!-- the notification inbox: important messages kept to read again (src/ui/inbox.ts) -->
+      <div id="inboxPanel" class="sheet hidden">
+        <div class="sheet-head"><h2>Inbox <small>On this device</small></h2><button id="inboxClear" class="head-clear hidden" aria-label="Delete all messages"></button><button class="close" data-close="inboxPanel" data-icon="close"></button></div>
+        <div class="sheet-body" id="inboxBody"></div>
       </div>
 
       <div id="settingsPanel" class="sheet hidden">

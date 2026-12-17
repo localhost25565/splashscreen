@@ -151,7 +151,7 @@ export class TankLife {
           if (it) {
             tank.refreshPlants();
             sound.nope();
-            hud.toast(`${f.name} chewed a plant loose! Tap it to replant.`, "sprout");
+            hud.notify(`${f.name} chewed a plant loose! Tap it to replant.`, "sprout");
             host.save();
           }
         }
@@ -166,7 +166,7 @@ export class TankLife {
           if (it) {
             tank.refreshPlants();
             sound.nope();
-            hud.toast(`${f.name} dug up a plant! Tap it to replant.`, "sprout");
+            hud.notify(`${f.name} dug up a plant! Tap it to replant.`, "sprout");
             host.save();
           }
         }
@@ -309,11 +309,11 @@ export class TankLife {
       f.health = MathUtils.clamp(f.health + (suffering ? -drain : mend) * dt, 0, 100);
       if (!f.sick && f.health < 30) {
         f.sick = true;
-        hud.toast(`${f.name} is sick! Fix the tank, then give medicine (Tank → Pets).`, "sick");
+        hud.notify(`${f.name} is sick! Fix the tank, then give medicine (Tank → Pets).`, "sick", { go: { pet: f.id } });
       } else if (f.sick && f.health > 55) {
         f.sick = false;
         f.treated = 0;
-        hud.toast(`${f.name} feels better!`, "happy");
+        hud.notify(`${f.name} feels better!`, "happy");
       }
       f.updateTint();
       // a friendly heads-up long before hunger can hurt
@@ -327,7 +327,7 @@ export class TankLife {
         f.critical += dt;
         if (f.critical > 90 && !f.warned) {
           f.warned = true;
-          hud.toast(`${f.name} is very weak! Feed them and fix the water, quick!`, "warning");
+          hud.notify(`${f.name} is very weak! Feed them and fix the water, quick!`, "warning", { go: { pet: f.id } });
         }
         if (f.critical > 240) dying.push(f);
       } else {
@@ -352,24 +352,24 @@ export class TankLife {
     }
 
     if (!visiting && hungryNow.length) {
-      hud.toast(`${nameList(hungryNow)} ${hungryNow.length === 1 ? "is" : "are"} getting hungry. Drop in a pinch of food!`, "feed");
+      hud.notify(`${nameList(hungryNow)} ${hungryNow.length === 1 ? "is" : "are"} getting hungry. Drop in a pinch of food!`, "feed");
     }
     for (const f of dying) {
       fish.splice(fish.indexOf(f), 1);
       sound.nope();
       if (f.remains === "dissolve") {
         tank.shrimpGone(f);
-        hud.toast(`${f.name} passed away from neglect. ${f.def.id === "octopus" ? "An octopus breaks" : "Shrimp break"} down fast: the water is getting dirty and algae is spreading.`, "heartBroken");
+        hud.notify(`${f.name} passed away from neglect. ${f.def.id === "octopus" ? "An octopus breaks" : "Shrimp break"} down fast: the water is getting dirty and algae is spreading.`, "heartBroken");
       } else if (f.remains === "shell") {
         // a pearl oyster or mussel with a pearl ready: it's found in the empty shell (it goes into the Pearl Collection)
         const g = f.def.pearls ? (f as Bivalve).pearl : null;
         const found = g && g.t >= 1 ? collectPearl(tank.state, { sp: f.def.id, c: g.c, sh: g.sh, mm: pearlMm(f.def.pearls!, g, sizeFromSeed(f.seed)), q: +g.q.toFixed(3), from: f.name }).pearl : null;
         tank.dropShell(f);
-        hud.toast(`${f.name} passed away from neglect. Their empty shell sank to the gravel: scrub it up with the cleaning tool.${found ? ` Their ${pearlTitle(found)} was inside: it's in your Pearl Collection.` : ""}`, "heartBroken");
+        hud.notify(`${f.name} passed away from neglect. Their empty shell sank to the gravel: scrub it up with the cleaning tool.${found ? ` Their ${pearlTitle(found)} was inside: it's in your Pearl Collection.` : ""}`, "heartBroken");
       } else {
         corpses.push(f);
         f.die();
-        hud.toast(`${f.name} passed away from neglect. Tap ${f.name} to say goodbye.`, "heartBroken");
+        hud.notify(`${f.name} passed away from neglect. Tap ${f.name} to say goodbye.`, "heartBroken");
       }
       this.host.save();
     }
@@ -515,7 +515,7 @@ export class TankLife {
     this.newborn(parent.def.id, parent.pos, parent.variant, this.bornSize(parent.def.id));
     const dirty = parent.def.breeds!.when === "dirty";
     const icon = parent.def.kind === "snail" ? "🐌" : "🦐";
-    this.host.hud.toast(
+    this.host.hud.notify(
       this.hinted.has(parent.def.id)
         ? `${icon} A baby ${parent.def.name} hatched!`
         : dirty
@@ -601,7 +601,7 @@ export class TankLife {
     const key = `${mom.def.id}:mated`;
     if (!this.hintedLines.has(key)) {
       this.hintedLines.add(key);
-      this.host.hud.toast(
+      this.host.hud.notify(
         b.style === "berried"
           ? `🦐 ${mom.name} is berried: she carries her eggs under her tail, fanning them with her swimmerets, until the babies hatch. Moss and plants give them somewhere to hide.`
           : carrier === mom
@@ -654,7 +654,7 @@ export class TankLife {
     if (parent.boxed && born) {
       // one message, not two: the box's own note replaces the usual birth announcement
       this.hinted.add(parent.def.id);
-      this.host.hud.toast(`🛟 ${parent.name}'s ${born === 1 ? "baby was" : `${born} babies were`} born in the Breeder Box, all safe. Let ${parent.sex === "m" ? "him" : "her"} out now (from the pet card): parents eat their own fry.`, "heart");
+      this.host.hud.notify(`🛟 ${parent.name}'s ${born === 1 ? "baby was" : `${born} babies were`} born in the Breeder Box, all safe. Let ${parent.sex === "m" ? "him" : "her"} out now (from the pet card): parents eat their own fry.`, "heart");
       sound.welcome();
     } else if (b.style === "berried") this.announceYoung(parent.def.id, `${parent.name}'s eggs`, born, eaten, "hatched");
     else this.announceYoung(parent.def.id, parent.name, born, eaten, parent.sex === "m" ? "gave birth (seahorse fathers do)" : "gave birth");
@@ -685,7 +685,7 @@ export class TankLife {
     if (out.length) {
       // a brood grows up together: one message for all of them
       const who = out.length === 1 ? `${out[0]} is` : out.length === 2 ? `${out[0]} and ${out[1]} are` : `${out.length} young fish are`;
-      this.host.hud.toast(`🛟 ${who} grown and swam out of the Breeder Box.`);
+      this.host.hud.notify(`🛟 ${who} grown and swam out of the Breeder Box.`);
       this.host.save();
     }
     this.boxTimer -= dt;
@@ -698,7 +698,7 @@ export class TankLife {
       fish.splice(fish.indexOf(fry), 1);
       this.tank.bubbles.emit(fry.pos.x, fry.pos.y, fry.pos.z, 0.03, 0.12, 0.5);
       fry.dispose();
-      this.host.hud.toast(`${f.name} ate one of the fry in the Breeder Box! Let the grown fish out once the young are born.`, "worried");
+      this.host.hud.notify(`${f.name} ate one of the fry in the Breeder Box! Let the grown fish out once the young are born.`, "worried");
       this.host.save();
       return;
     }
@@ -715,7 +715,7 @@ export class TankLife {
     let msg = born ? `${kind} ${who} ${verb}: ${born === 1 ? "one baby" : `${born} babies`}!` : `${kind} ${who} ${verb}, but none of the young made it.`;
     if (eaten) msg += ` ${eaten === 1 ? "One was" : `${eaten} were`} eaten: plants give the young somewhere to hide.`;
     else if (born && hint) msg += ` ${YOUNG_NOTE[id] ?? (SPECIES[id].kind === "fish" ? "Their looks come from both parents: watch their colors come in as they grow." : "Their looks come from both parents.")}`;
-    this.host.hud.toast(msg);
+    this.host.hud.notify(msg, "heart");
     if (born) sound.welcome();
   }
 
@@ -734,7 +734,7 @@ export class TankLife {
         const key = `${mom.def.id}:nodeck`;
         if (!this.hintedLines.has(key)) {
           this.hintedLines.add(key);
-          this.host.hud.toast(`🥚 ${mom.name} dropped her eggs in the water, where they can't hatch. Turtles lay on dry land: a Basking Platform gives her somewhere to dig in.`);
+          this.host.hud.notify(`🥚 ${mom.name} dropped her eggs in the water, where they can't hatch. Turtles lay on dry land: a Basking Platform gives her somewhere to dig in.`);
         }
       }
       return;
@@ -769,7 +769,7 @@ export class TankLife {
       const key = `${mom.def.id}:eggs`;
       if (!this.hintedLines.has(key)) {
         this.hintedLines.add(key);
-        this.host.hud.toast(this.eggHint(mom, dad));
+        this.host.hud.notify(this.eggHint(mom, dad), "heart");
       }
       this.host.save();
     }
@@ -916,7 +916,7 @@ export class TankLife {
     if (!this.hintedLines.has(key)) {
       this.hintedLines.add(key);
       const g = c.def.guard;
-      this.host.hud.toast(`🥚 ${f.name} is eating the ${SPECIES[c.s].name}'s eggs! ${g ? "The parents try to chase it off." : "Lots of plants hide them better."}`, "worried");
+      this.host.hud.notify(`🥚 ${f.name} is eating the ${SPECIES[c.s].name}'s eggs! ${g ? "The parents try to chase it off." : "Lots of plants hide them better."}`, "worried");
     }
     return true;
   }
@@ -975,7 +975,7 @@ export class TankLife {
     tank.bubbles.emit(victim.pos.x, victim.pos.y + 0.1, victim.pos.z, 0.03, 0.15, 0.6);
     tank.dropShell(victim);
     hunter.hunger = Math.min(100, hunter.hunger + 30);
-    this.host.hud.toast(`🐌 ${hunter.name} the assassin snail ate a ${victim.def.name}!`);
+    this.host.hud.notify(`🐌 ${hunter.name} the assassin snail ate a ${victim.def.name}!`);
     this.host.save();
   }
 
@@ -1031,14 +1031,14 @@ export class TankLife {
         victim.health = Math.max(5, victim.health - 15);
         victim.happiness = Math.max(0, victim.happiness - 20);
         bubbles.emit(victim.pos.x, victim.pos.y, victim.pos.z, 0.03, 0.12, 0.5);
-        hud.toast(`🦞 ${who} nipped ${victim.name}!`, "sick");
+        hud.notify(`🦞 ${who} nipped ${victim.name}!`, "sick");
       } else {
         fish.splice(fish.indexOf(victim), 1);
         bubbles.emit(victim.pos.x, victim.pos.y + 0.1, victim.pos.z, 0.03, 0.15, 0.6);
         if (victim.remains === "shell") tank.dropShell(victim);
         else victim.dispose();
         hunter.hunger = Math.min(100, hunter.hunger + 30);
-        hud.toast(`${hunter.def.id === "octopus" ? "🐙" : hunter.def.id === "mantis" ? "🦐" : hunter.def.kind === "shrimp" ? "🦀" : "🐟"} ${who} ${pr.verb ?? "caught"} ${victim.name} the ${victim.def.name.toLowerCase()}!`, "sick");
+        hud.notify(`${hunter.def.id === "octopus" ? "🐙" : hunter.def.id === "mantis" ? "🦐" : hunter.def.kind === "shrimp" ? "🦀" : "🐟"} ${who} ${pr.verb ?? "caught"} ${victim.name} the ${victim.def.name.toLowerCase()}!`, "sick");
       }
       this.host.save();
     }
@@ -1059,7 +1059,7 @@ export class TankLife {
     const cover = items.surfaceCover();
     if (cover > 3.2 && !this.coverWarned) {
       this.coverWarned = true;
-      this.host.hud.toast("Duckweed is covering the surface and blocking air. Skim it with the Clean tool!", "sprout");
+      this.host.hud.notify("Duckweed is covering the surface and blocking air. Skim it with the Clean tool!", "sprout");
     } else if (cover < 2.4) this.coverWarned = false;
     // sizes feed the oxygen total, so keep it fresh now and then
     if (Math.random() < dt * 0.2) tank.refreshPlants();

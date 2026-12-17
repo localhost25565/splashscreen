@@ -67,6 +67,23 @@ room's brown (`html.booted`) only comes in after. With Settings → Reduce motio
 - Double-tap and pinch zoom are disabled so fast taps always go to the game.
 - The joystick and close (X) button are hidden on desktop (keyboard and mouse do the job).
 - Scrollbars are thin and tinted to match the game.
+- **Toasts and the Inbox.** Toasts are banners for quick news: they drop in from the top, last 4.2 s, and at most 3
+  show at once (a 4th pushes the oldest out). Anything a player shouldn't miss also goes to the **Inbox**, the bell
+  between Pause and Settings, with a red count of unread messages: deaths, sickness and weakness, pets caught or
+  nipped, escapes, plants dug up, duckweed, babies, eggs and the Breeder Box, the water turning salty, fresh or brackish,
+  gauge warnings, pearls, new Collection finds, the time-away summary, the auto feeder running empty, and friends' news
+  (offers waiting for you, gifts, sales, trades, pets coming home). Dad's check-in and anything you did yourself
+  ("Bought it!", "Replanted!", medicine given) stay toasts only.
+  - Newest first, each with its icon, how long ago, and (once messages come from more than one tank) the tank's name.
+    The same message again while unread becomes one line with a count (×3). Opening the Inbox marks everything read;
+    messages new since the last look keep a tinted background until it closes. Delete one with its ×, or all with the bin.
+  - Some messages have a button: **See pet** opens that pet's card (while it's alive in the tank on screen), **Open
+    Supplies** (the feeder is out of food), **Open Friends** (an offer is waiting).
+  - Kept on this device only (`splashscreen.inbox.v1`): the newest 50, none older than 14 days. It isn't part of the
+    save, so backups and cloud sync leave it out, like the device settings. `splashscreen.inboxSeen.v1` remembers
+    which friends' offers were already announced.
+  - In code: `hud.toast(msg, icon)` is a toast only; `hud.notify(msg, icon, { go, anyTank })` is a toast plus an Inbox
+    copy, filed under the tank on screen unless `anyTank`; `hud.keep()` files it without a toast.
 
 ---
 

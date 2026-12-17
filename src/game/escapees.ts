@@ -101,10 +101,11 @@ export class Escapees {
     const z = 0.1 + Math.random() * (TANK.d / 2 - 0.3);
     this.add(f, x, z, Math.random() * 6.28, 150);
     // in wallpaper mode the pulsing marker at the top center says it (and plays the sound): no toast to pop up later
+    const msg = `${f.name} the ${f.def.name.toLowerCase()} climbed out of the open tank! Switch to the Look tool and tap ${f.name} to put them back.`;
     if (!this.host.wallpaper()) {
-      this.host.hud.toast(`${f.name} the ${f.def.name.toLowerCase()} climbed out of the open tank! Switch to the Look tool and tap ${f.name} to put them back.`, "warning");
+      this.host.hud.notify(msg, "warning");
       sound.notify();
-    }
+    } else this.host.hud.keep(msg, "warning"); // still in the inbox for later
     this.host.save();
   }
 
@@ -161,7 +162,7 @@ export class Escapees {
         e.mark.remove();
         list.splice(i, 1);
         e.f.dispose();
-        this.host.hud.toast(`${e.f.name} dried out on the sideboard. An open tank is risky: a lid keeps them in.`, "sick");
+        this.host.hud.notify(`${e.f.name} dried out on the sideboard. An open tank is risky: a lid keeps them in.`, "sick");
         this.host.save();
         continue;
       }

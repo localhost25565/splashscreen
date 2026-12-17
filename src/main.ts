@@ -65,9 +65,10 @@ import { preventZoom } from "./ui/noZoom";
 import { hydrateIcons, icon, type IconName } from "./ui/icons";
 import { initSound, sound } from "./audio";
 import { ScreenRipple } from "./scene/screenRipple";
-import { Multiplayer, type MpHost, type PetRef, type VisitedPlayer } from "./net/multiplayer";
+import { Multiplayer, petLabel, type MpHost, type PetRef, type VisitedPlayer } from "./net/multiplayer";
 import { API_BASE, ApiError, api } from "./net/api";
 import { PlayersUi } from "./ui/players";
+import { Inbox, InboxPanel } from "./ui/inbox";
 import { TankOutliner } from "./scene/tankOutline";
 import { WaterLook } from "./scene/waterLook";
 import { AdaptiveResolution } from "./scene/adaptiveResolution";
@@ -177,6 +178,10 @@ const lampMoon = new Color();
 const fx = new TankFx(scene);
 
 const hud = new Hud();
+// important messages are kept in the inbox (on this device), filed under the tank on screen
+const inbox = new Inbox();
+hud.inbox = inbox;
+hud.where = () => (visit ? null : { tank: state.active, name: state.tanks[state.active]?.name ?? "Tank" });
 const rig = new CameraRig(stage);
 const pov = new PovControls(view);
 // debug: a free-fly camera (switched on from the debug panel) to look around the room and tank
@@ -205,7 +210,7 @@ const life = new TankLife(tank, {
 /** load the active tank's world from the save (after catching it up on the time it was away) */
 function loadWorld() {
   const away = catchUpOffline(state, env);
-  if (away) setTimeout(() => hud.toast(away.msg, away.icon), 600);
+  if (away) setTimeout(() => hud.notify(away.msg, away.icon), 600);
   tank.load();
   escapees.load(state.escaped);
 }
@@ -216,9 +221,9 @@ function syncWater() {
   const changed = tank.syncWater();
   if (!changed) return;
   const { water: w, wilt } = changed;
-  if (w === "salt") hud.toast(`The water is salty now (SG ${sgText(env.salinity)}): it's a saltwater tank.${wilt ? " Freshwater plants wilt in it." : ""}`, "star");
-  else if (w === "fresh") hud.toast(`${state.tanks[state.active]?.name ?? "The tank"} is fresh water again.${wilt ? " Saltwater plants and corals wilt in it." : ""}`, "star");
-  else hud.toast("The water is brackish: too salty for freshwater pets, not salty enough for saltwater ones.", "worried");
+  if (w === "salt") hud.notify(`The water is salty now (SG ${sgText(env.salinity)}): it's a saltwater tank.${wilt ? " Freshwater plants wilt in it." : ""}`, "star");
+  else if (w === "fresh") hud.notify(`${state.tanks[state.active]?.name ?? "The tank"} is fresh water again.${wilt ? " Saltwater plants and corals wilt in it." : ""}`, "star");
+  else hud.notify("The water is brackish: too salty for freshwater pets, not salty enough for saltwater ones.", "worried");
 }
 
 // ------------------------------------------------------------------ economy
@@ -308,7 +313,7 @@ function addFish(species: SpeciesId, variant: string, seed: number, price: numbe
   sound.welcome();
   hud.toast(`Welcome home, ${f.name} the ${petTitle(species, f.variant)}!`, "star");
   const ratio = env.crowd(tank.envInputs());
-  if (ratio > 1) hud.toast("The tank is overcrowded! Add plants or a better filter.", "warning");
+  if (ratio > 1) hud.notify("The tank is overcrowded! Add plants or a better filter.", "warning");
   save();
   return null;
 }
@@ -346,7 +351,7 @@ function tapShellfish(pet: Pet, sx: number, sy: number) {
     sound.pearl();
     haptics.buzz("buy");
     hud.floatAt(`${pearl.mm.toFixed(1)} mm pearl!`, at, camera, sx, sy);
-    hud.toast(`${f.name} gave you a ${pearlTitle(pearl)} (${pearlFacts(pearl)}). It's in your Pearl Collection, in the storage under the tank: worth $${fmtMoney(pearlPrice(pearl))}.`, "pearl");
+    hud.notify(`${f.name} gave you a ${pearlTitle(pearl)} (${pearlFacts(pearl)}). It's in your Pearl Collection, in the storage under the tank: worth $${fmtMoney(pearlPrice(pearl))}.`, "pearl");
     if (sold) earn(sold, "Your Pearl Collection was full: the oldest pearl was sold to make room.", null, sx, sy, "money");
     save();
     return;
@@ -783,7 +788,7 @@ function openStore() {
 
 new SettingsButton(panels, { busy: () => store.isOpen || rig.inPov, debug: debugHost, toast: (msg) => hud.toast(msg) });
 const checkin = new ParentsCheckin(tank, { hud, earn, save: () => save() });
-const feeder = new AutoFeeder(tank, { toast: (msg, ic) => hud.toast(msg, ic), stockChanged: () => updateFoodChips() });
+const feeder = new AutoFeeder(tank, { toast: (msg, ic) => hud.notify(msg, ic, { go: "supplies" }), stockChanged: () => updateFoodChips() });
 
 // ------------------------------------------------------------------ 2D tools & input
 const toolbar = new Toolbar((t) => {
@@ -1023,7 +1028,7 @@ function rebuildActiveTank() {
 // ------------------------------------------------------------------ Collection (ui/journal.ts)
 /** write the pets you have now into the Collection, and say so for a species you never had before */
 function noteFinds() {
-  for (const id of noteJournal(state)) hud.toast(`New in your Collection: ${SPECIES[id].name}!`, "book");
+  for (const id of noteJournal(state)) hud.notify(`New in your Collection: ${SPECIES[id].name}!`, "book");
 }
 const journal = new Journal({
   state,
@@ -1144,6 +1149,7 @@ const mpHost: MpHost = {
   outbox: () => (own().mpOut ??= []),
   save: () => save(),
   toast: (msg, ic) => hud.toast(msg, ic),
+  notify: (msg, ic) => hud.notify(msg, ic, { anyTank: true }),
   // admin page (admin/): a gift from it, added like a friend's (remove with the admin page)
   receiveGift(g) {
     const s = own();
@@ -1310,8 +1316,29 @@ const playersUi = new PlayersUi(mp, panels, {
   canOpen: () => !store.isOpen && !rig.inPov && !upgrading && !paused && !wallpaper.active,
   toast: (msg, ic) => hud.toast(msg, ic),
 });
-mp.onChange = () => playersUi.refreshButton();
+mp.onChange = () => {
+  playersUi.refreshButton();
+  // a friend's offer waiting for an answer: one message in the inbox (the Friends badge counts them too)
+  for (const o of mp.incoming) {
+    if (!inbox.firstTime("offer:" + o.id)) continue;
+    const pet = `${o.pet.name} the ${petLabel(o.pet)}`;
+    const msg =
+      o.kind === "gift" ? `${o.from.name} wants to give you ${pet}!`
+      : o.kind === "sale" ? `${o.from.name} offers you ${pet} for $${fmtMoney(o.price ?? 0)}.`
+      : `${o.from.name} offers to trade ${pet} for one of your pets.`;
+    hud.notify(`${msg} Open Friends → Offers to answer.`, o.kind === "gift" ? "gift" : o.kind === "sale" ? "money" : "swap", { anyTank: true, go: "friends" });
+  }
+};
 mp.start();
+
+new InboxPanel(inbox, panels, {
+  canOpen: () => !store.isOpen && !rig.inPov && !upgrading && !wallpaper.active && !visit,
+  activeTank: () => state.active,
+  hasPet: (id) => fish.some((f) => f.id === id && !f.dead),
+  openSupplies: () => panels.openShop(0),
+  openFriends: () => playersUi.open(),
+  openPet: (id) => panels.openPet(id),
+});
 
 let saveTimer = 0;
 document.addEventListener("visibilitychange", () => {
@@ -1658,6 +1685,8 @@ function frame() {
 if (process.env.NODE_ENV !== "production") {
   (window as unknown as { __game: unknown }).__game = {
     spawnFish: (s: FishSave) => tank.spawn(s),
+    hud,
+    inbox,
     state,
     fish,
     rig,
@@ -1716,7 +1745,7 @@ requestAnimationFrame(() => {
       // a save from before the Bowl: its Tiny Tank was made a Small Tank (save.ts loadState). Say so once.
       if (grownOnLoad.length) {
         const which = grownOnLoad.length === 1 ? `Your Tiny Tank "${grownOnLoad[0]}" is` : `Your ${grownOnLoad.length} Tiny Tanks are`;
-        setTimeout(() => hud.toast(`${which} now a 15 gal Small Tank, free! New tanks start as a round 5 gal Bowl.`, "aquarium"), from ? 4200 : 1200);
+        setTimeout(() => hud.notify(`${which} now a 15 gal Small Tank, free! New tanks start as a round 5 gal Bowl.`, "aquarium"), from ? 4200 : 1200);
       }
       // first start: ask for a player name (it can wait: "Later" plays on without one)
       if (mp.needsName) setTimeout(() => !popupOpen() && playersUi.askName(true), 900);

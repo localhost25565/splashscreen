@@ -3,6 +3,7 @@ import { prefs } from "#prefs";
 import { sound } from "#audio";
 import { Camera, Vector3 } from "three";
 import { icon, iconText, type IconName } from "./icons";
+import type { Inbox, InboxGo, InboxWhere } from "./inbox";
 
 export const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -85,6 +86,9 @@ export class Hud {
   private floaters = $("floaters");
   private toasts = $("toasts");
   private lastCents = -1;
+  /** where notify() keeps its messages, and the tank on screen to file them under (set by main) */
+  inbox: Inbox | null = null;
+  where: () => InboxWhere | null = () => null;
 
   constructor() {
     const g = $("gauges");
@@ -135,7 +139,7 @@ export class Hud {
       const now = performance.now();
       if (lvl !== "ok" && now - g.lastWarn > 90000) {
         g.lastWarn = now;
-        this.toast(g.warning, lvl === "bad" ? "warning" : "worried");
+        this.notify(g.warning, lvl === "bad" ? "warning" : "worried");
       }
     }
   }
@@ -154,13 +158,24 @@ export class Hud {
     }
   }
 
+  /** An important message: the toast, plus a copy in the inbox to read again later (deaths, sickness, escapes, babies,
+   *  sales and gifts). `anyTank` for news that isn't about the tank on screen (friends, money); `go` puts a button on it. */
+  notify(msg: string, ic: IconName = "fish", opts: { anyTank?: boolean; go?: InboxGo } = {}) {
+    if (this.toast(msg, ic)) this.keep(msg, ic, opts);
+  }
+  /** into the inbox without a toast (something else on screen already says it, like the wallpaper alerts) */
+  keep(msg: string, ic: IconName = "fish", opts: { anyTank?: boolean; go?: InboxGo } = {}) {
+    this.inbox?.add(msg, ic, opts.anyTank ? null : this.where(), opts.go);
+  }
+
   private toastAt = new Map<string, number>();
   /** A notification banner: drops in from the top like a phone notification, newest on top (max 3).
-   *  Tap it or flick it up to dismiss; it leaves on its own after a few seconds. */
-  toast(msg: string, ic: IconName = "fish") {
+   *  Tap it or flick it up to dismiss; it leaves on its own after a few seconds. Quick feedback only: anything the
+   *  player shouldn't miss goes through notify(). False when it was skipped as a repeat. */
+  toast(msg: string, ic: IconName = "fish"): boolean {
     // the same message again within 3 s is spam (held key, mashed button): ignore it
     const now = performance.now();
-    if (now - (this.toastAt.get(msg) ?? -1e9) < 3000) return;
+    if (now - (this.toastAt.get(msg) ?? -1e9) < 3000) return false;
     // (only recent messages matter for skipping repeats: forget the rest, so a long session doesn't keep every one)
     if (this.toastAt.size > 50) for (const [m, t] of this.toastAt) if (now - t >= 3000) this.toastAt.delete(m);
     this.toastAt.set(msg, now);
@@ -210,6 +225,7 @@ export class Hud {
     };
     n.addEventListener("pointerup", end);
     n.addEventListener("pointercancel", end);
+    return true;
   }
 
   /** Floating "+$0.20" at a world position (or screen point). */

@@ -138,6 +138,8 @@ export interface MpHost {
   outbox(): { id: string; pet: FishSave; at: number }[];
   save(): void;
   toast(msg: string, ic?: IconName): void;
+  /** a toast that is also kept in the inbox (gifts, sales, pets coming home) */
+  notify(msg: string, ic?: IconName): void;
   /** add a gift from the admin page to your game (pets through givePet) */
   receiveGift(g: AdminGift): void;
 }
@@ -506,7 +508,7 @@ export class Multiplayer {
     }
     if (got.length) {
       // one message for everything that came at once
-      this.host.toast(`${got.length > 1 ? "Gifts" : "A gift"} for you: ${got.join("; ")}!`, "gift");
+      this.host.notify(`${got.length > 1 ? "Gifts" : "A gift"} for you: ${got.join("; ")}!`, "gift");
       this.host.save();
       void this.cloud?.upload(); // (like the offer steps: so another device signed in as you gets it too)
     }
@@ -540,7 +542,7 @@ export class Multiplayer {
       if (this.has("done:" + o.id)) continue;
       this.mark("done:" + o.id);
       const where = this.host.givePet({ ...o.pet, dead: false });
-      this.host.toast(`The pet post office lost track of ${o.pet.name}, so ${o.pet.name} swam back home to ${where}.`, "wave");
+      this.host.notify(`The pet post office lost track of ${o.pet.name}, so ${o.pet.name} swam back home to ${where}.`, "wave");
       changed = true;
     }
     if (changed) {
@@ -595,7 +597,7 @@ export class Multiplayer {
       const cost = this.host.done().find((x) => x.startsWith(`cost:${id}:`));
       const cents = cost ? Number(cost.slice(`cost:${id}:`.length)) : price;
       if (!this.unpay(id, price)) continue;
-      this.host.toast(`Buying ${o ? o.pet.name : "that pet"} didn't go through, so your $${money(cents ?? 0)} came back.`, "money");
+      this.host.notify(`Buying ${o ? o.pet.name : "that pet"} didn't go through, so your $${money(cents ?? 0)} came back.`, "money");
     }
   }
 
@@ -671,15 +673,15 @@ export class Multiplayer {
           const where = back ? this.host.givePet(back) : "";
           if (o.status === "accepted" && o.kind === "sale") {
             this.host.pay(price);
-            this.host.toast(`${o.to.name} bought ${o.pet.name} the ${petLabel(o.pet)}: you earned $${money(price)}!`, "money");
+            this.host.notify(`${o.to.name} bought ${o.pet.name} the ${petLabel(o.pet)}: you earned $${money(price)}!`, "money");
           } else if (o.status === "accepted") {
-            this.host.toast(
+            this.host.notify(
               o.kind === "trade" ? `${o.to.name} took your trade! ${back!.name} the ${petLabel(back!)} moved into ${where}.` : `${o.to.name} welcomed ${o.pet.name} into their tank. What a kind gift!`,
               o.kind === "trade" ? "swap" : "gift",
             );
           } else {
             const why = o.status === "declined" ? `${o.to.name} said no thanks` : o.status === "expired" ? `${o.to.name} didn't answer in time` : "You took the offer back";
-            this.host.toast(`${why}: ${back!.name} swam back home to ${where}.`, "wave");
+            this.host.notify(`${why}: ${back!.name} swam back home to ${where}.`, "wave");
           }
           this.mark("done:" + o.id);
           const out = this.host.outbox();
@@ -697,7 +699,7 @@ export class Multiplayer {
           const price = o.kind === "sale" ? Math.max(0, Math.round(o.price ?? 0)) : 0;
           if (price && !this.has("paid:" + o.id)) this.host.pay(-price); // (normally already paid when you tapped Buy)
           const where = this.host.givePet(p);
-          this.host.toast(
+          this.host.notify(
             price ? `You bought ${p.name} the ${petLabel(p)} from ${o.from.name} for $${money(price)}. ${p.name} moved into ${where}!` : `${p.name} the ${petLabel(p)} from ${o.from.name} moved into ${where}!`,
             o.kind === "trade" ? "swap" : o.kind === "sale" ? "money" : "gift",
           );

@@ -135,7 +135,7 @@ src/
   systems/items.ts       placing plants/decor/gear, obstacles, drag-to-move (decor and gear), uprooting
   ui/bubbleWipe.ts       bubble loading screen (start, Pet Store doors, switching tanks)
   ui/bubbleBoot.ts       inlined boot script that puts the bubble screen up before the game loads
-  ui/hud.ts              gauges (shown in the Tank panel), gauge warnings, money, notification banners (tap or flick up to dismiss), floating +$
+  ui/hud.ts              gauges (shown in the Tank panel), gauge warnings, money, notification banners (tap or flick up to dismiss; notify() also keeps a copy in the Inbox), floating +$
   ui/toolbar.ts          the Feed / Clean / Move toggles and the food chooser
   ui/tankInput.ts        taps, drags, holds, pinches and the wheel on the tank for each tool; keyboard shortcuts; the photo frame
   ui/wallpaper.ts        wallpaper mode: full screen, the clock, alerts, swiping between tanks, keeping the screen awake, 30 fps when idle
@@ -150,6 +150,7 @@ src/
   ui/thumbStore.ts       where those pictures are kept: in memory, and in the published game on the device (IndexedDB, per version)
   ui/journal.ts          Collection (from the button floating at the bottom of Tank → Pets): every species, found (its picture) or not (a silhouette), by store shelf, with a page
                          per species (about it; every look found, or how many of each look part for bettas, guppies, crayfish)
+  ui/inbox.ts            the Inbox: important messages kept on the device to read again (bell + unread count, the sheet, See pet / Open Supplies / Open Friends)
   ui/players.ts          multiplayer UI: first-start name prompt, Friends sheet (add friend, friends, offers, their tanks), visit bar, pet pickers
   ui/photo.ts            your own picture for the sideboard frame: shrinks it to a small JPEG, and its popup
   ui/pip.ts              picture-in-picture (desktop Chrome / Edge): moves the tank's canvas into a floating window and back

@@ -209,7 +209,7 @@ function readList(key: string): string[] {
   }
 }
 /** every sheet (a full page on phones, a side panel that pulls out into one on desktop); only one is open at a time */
-const SHEETS = ["shop", "tankPanel", "settingsPanel", "playersPanel", "journalPanel", "storagePanel"] as const;
+const SHEETS = ["shop", "tankPanel", "settingsPanel", "playersPanel", "journalPanel", "storagePanel", "inboxPanel"] as const;
 /** which sheets were left as full pages (desktop), saved on the device so each opens at the size you left it */
 const PAGES_KEY = "splashscreen.pages.v1";
 const fullPages = new Set<string>(readList(PAGES_KEY));
@@ -589,6 +589,12 @@ export class Panels {
     this.reveal("shop");
     this.renderShop();
     this.swipeHint();
+  }
+
+  /** the Tank sheet open on one pet's card (from a message in the inbox) */
+  openPet(id: number) {
+    this.openTank();
+    this.showPet(id);
   }
 
   /** the Tank sheet open on My Aquariums */
