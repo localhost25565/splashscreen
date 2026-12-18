@@ -113,7 +113,10 @@ self.addEventListener("activate", (e) => {
 });
 self.addEventListener("fetch", (e) => {
   const req = e.request;
-  if (req.method !== "GET" || new URL(req.url).origin !== location.origin) return;
+  const url = new URL(req.url);
+  if (req.method !== "GET" || url.origin !== location.origin) return;
+  // the admin page is the server's, not the game's: never answer it with the cached game (not even on a 5xx)
+  if (url.pathname === "/admin" || url.pathname.startsWith("/admin/")) return;
   if (req.mode === "navigate") {
     // page: try the network first so updates arrive, fall back to the cached copy offline (or when the host has an
     // outage). The page fetched here is never stored: each build's cache keeps the page it was installed with, which
