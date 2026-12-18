@@ -2,7 +2,7 @@
 import { AdditiveBlending, type Box3, BackSide, PCFShadowMap, ShaderMaterial, SpotLight, BoxGeometry, BufferAttribute, BufferGeometry, Color, CylinderGeometry, Float32BufferAttribute, LatheGeometry, TorusGeometry, Vector2, DirectionalLight, DoubleSide, Fog, Group, HemisphereLight, MathUtils, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PerspectiveCamera, PlaneGeometry, SRGBColorSpace, Scene, Vector3, WebGLRenderer } from "three";
 import { BOWL_FOOT, TANK, bowlRadius, bowlRim } from "#config";
 import { lerpHex, paint, merge } from "#models/geo";
-import { floorMat, decorMat, plantMat } from "./materials";
+import { floorMat, decorMat, glowMat, glowAmount, plantMat } from "./materials";
 import { backgroundTexture, skirtColor, substrateById, substrateColor } from "./look";
 import { createRoom, roomLitMat, roomTint, type Room } from "./room";
 import { graphics } from "#graphics";
@@ -646,6 +646,7 @@ void main() {
     setLightRig(color, strength) {
       const k = Math.min(1, strength);
       // with the lamp on, the flat ambient steps back and the lamp does the lighting
+      glowAmount.value = 0.12 + 0.6 * (1 - k); // glow-in-the-dark decor shines most in the dark
       hemi.intensity = 2.4 - 1.4 * k;
       hemi.color.setHex(0xffffff).lerp(backTint.setHex(color), 0.2 * k);
       hemi.groundColor.setHex(0xa9c9d2).lerp(backTint.setHex(color).multiplyScalar(0.35), 0.7 * k);
@@ -771,7 +772,7 @@ void main() {
   };
   let photoUrl: string | undefined;
   // materials made fresh by each build (shared ones such as the gravel's are reused, so they're left alone)
-  const keep = new Set<unknown>([glassMat, bowlGlassMat, sideWaterMat, hazeMat, backdropMat, sheenMat, floorMat, decorMat, plantMat, roomLitMat]);
+  const keep = new Set<unknown>([glassMat, bowlGlassMat, sideWaterMat, hazeMat, backdropMat, sheenMat, floorMat, decorMat, glowMat, plantMat, roomLitMat]);
   stage.rebuild = () => {
     const old = t;
     scene.remove(old.root);

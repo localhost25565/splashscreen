@@ -5,7 +5,7 @@ import { decorGeometry, gearGeometry, plantGeometry } from "#models/items";
 import { baskingLayout } from "#models/decor/baskingPlatform";
 import { breederLayout } from "#models/decor/breederBox";
 import type { BaskDeck, Obstacle } from "#entities/pets";
-import { decorMat, plantMat } from "#scene/materials";
+import { decorMat, glowMat, plantMat } from "#scene/materials";
 import { castShadows, floorHeight, lightBarLength, surfaceWave } from "#scene/stage";
 import { light, lightFace } from "#models/gear/light";
 import { bowlLamp, bowlLampFace } from "#models/gear/bowlLamp";
@@ -28,7 +28,7 @@ function geometryFor(id: string) {
 /** Fresh mesh for a catalog item (used by the tank and by shop thumbnails). */
 export function meshFor(id: string) {
   const c = catalogById(id);
-  return new Mesh(geometryFor(id), c.kind === "plant" ? plantMat : decorMat);
+  return new Mesh(geometryFor(id), c.kind === "plant" ? plantMat : id === "glowrocks" ? glowMat : decorMat);
 }
 
 export const GEAR_SPOTS: Record<string, Vector3> = {

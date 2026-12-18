@@ -35,6 +35,8 @@ sizes say Upgrade from the start, since they grow the tank you already have. The
 | | Lucky Bamboo (*Dracaena sanderiana*) | $4.50 | Three stiff, jointed canes cut to stepped heights, with leafy side shoots and red-orange water roots, +O₂. The canes stand still in the current; only the leaves stir. Pets swim around the canes, not through them |
 | | Duckweed (*Lemna minor*) | $2.50 | A raft of tiny leaves floating on the surface, +O₂. It floats at the water line (drag it sideways with the Move tool), so fish can't dig it up. It **grows and spreads** (see below). Silver dollars love to nibble it (it never gets chewed loose), and with no standing plant in the tank fish sleep under it at night and bettas blow their bubble nest beneath it |
 | | Pebble Rocks | $2 | A cozy rock pile |
+| | White Pebbles | $2.50 | Smooth white stones |
+| | Glow Pebbles | $6 | Pale green stones that glow in the dark (brightest with the Tank Light off) |
 | | Stone Arch | $7 | Fish swim through it |
 | | Castle | $10 | A tiny castle with towers |
 | | Driftwood | $5 | Twisty old branch |

@@ -1,6 +1,6 @@
 // Plant / decor / gear model registry. Each model lives in its own file:
 //   plants/  vallisneria · javaFern · swordPlant · javaMoss · anubias · luckyBamboo · duckweed
-//   decor/   pebbleRocks · stoneArch · castle · driftwood · treasureChest · shipwreck · clayPot · sunkenStatue · baskingPlatform · breederBox · pirateShip · pineappleHouse · blackSeiryu
+//   decor/   pebbleRocks (+ white and glow pebbles) · stoneArch · castle · driftwood · treasureChest · shipwreck · clayPot · sunkenStatue · baskingPlatform · breederBox · pirateShip · pineappleHouse · blackSeiryu
 //   reef/    liveRock · anemone · mushroomCoral · staghornCoral (salt water only)
 //   gear/    bubbler · heater · chiller · filter · light · feeder · fishbowl (the Extra Tank picture) · skimmer · ato · saltMeter
 // Every model is deterministic (same shape every time): smooth-shaded vertex colors, no textures.
@@ -11,7 +11,7 @@ import { blackSeiryu } from "./decor/blackSeiryu";
 import { castle } from "./decor/castle";
 import { clayPot } from "./decor/clayPot";
 import { driftwood } from "./decor/driftwood";
-import { pebbleRocks } from "./decor/pebbleRocks";
+import { glowPebbles, whitePebbles, pebbleRocks } from "./decor/pebbleRocks";
 import { pineappleHouse } from "./decor/pineappleHouse";
 import { pirateShip } from "./decor/pirateShip";
 import { shipwreck } from "./decor/shipwreck";
@@ -59,6 +59,8 @@ export const PLANT_MODELS: Record<string, Builder> = {
 
 export const DECOR_MODELS: Record<string, Builder> = {
   rocks: pebbleRocks,
+  whiterocks: whitePebbles,
+  glowrocks: glowPebbles,
   arch: stoneArch,
   castle,
   wood: driftwood,

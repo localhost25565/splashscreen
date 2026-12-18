@@ -7,6 +7,18 @@ export const timeUniform = { value: 0 };
 /** Vertex-colored material used by rocks, decor, gear (hard or smooth edges come from each geometry's normals). */
 export const decorMat = new MeshStandardMaterial({ vertexColors: true, flatShading: false, roughness: 0.8 });
 
+/** Glow-in-the-dark decor: the vertex colors also shine on their own, more the darker the tank (`glowAmount`, set from
+ *  the Tank Light's strength in stage.ts: 1 with the lamp off, a faint sheen with it on). */
+export const glowAmount = { value: 1 };
+export const glowMat = decorMat.clone();
+glowMat.onBeforeCompile = (shader) => {
+  shader.uniforms.uGlow = glowAmount;
+  shader.fragmentShader = shader.fragmentShader
+    .replace("#include <common>", "#include <common>\nuniform float uGlow;")
+    .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\n#ifdef USE_COLOR\ntotalEmissiveRadiance += vColor * uGlow;\n#endif");
+};
+glowMat.customProgramCacheKey = () => "glowDecor";
+
 /** Plants sway in the vertex shader based on height (attribute-free: uses local y). */
 export const plantMat = new MeshStandardMaterial({
   vertexColors: true,
