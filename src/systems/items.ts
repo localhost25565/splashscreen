@@ -192,11 +192,11 @@ export class ItemSystem {
   }
 
   /** the glow-in-the-dark decor, for the night glow drawn above the night tint (see fishGlow.ts) */
-  glowers(out: { body: Object3D; pos: Vector3; radius: number }[]) {
+  glowers(out: { body: Object3D; pos: Vector3; radius: number; soft?: number }[]) {
     for (const it of this.s.items) {
       if (it.id !== "glowrocks") continue;
       const m = this.meshes.get(it.uid);
-      if (m) out.push({ body: m, pos: m.position, radius: (catalogById(it.id).radius ?? 0.5) * 0.9 });
+      if (m) out.push({ body: m, pos: m.position, radius: (catalogById(it.id).radius ?? 0.5) * 0.9, soft: 0.25 });
     }
   }
 

@@ -11,6 +11,8 @@ export interface Glower {
   pos: Vector3;
   /** roughly the fish's half length in world units */
   radius: number;
+  /** 0..1: how soft its glow is next to a fish's (1 if left out); stones keep their outline */
+  soft?: number;
 }
 
 /** the camera layer that holds only what glows (and the lights, so the fish shader stays the same program) */
@@ -48,10 +50,10 @@ export class FishGlow {
     const perUnit = this.parent.clientHeight / (2 * Math.tan(MathUtils.degToRad(camera.fov) / 2) / camera.zoom);
     for (const g of list) {
       g.body.layers.enable(LAYER);
-      size += (g.radius * perUnit) / Math.max(0.1, camera.position.distanceTo(g.pos));
+      size += ((g.radius * (g.soft ?? 1)) * perUnit) / Math.max(0.1, camera.position.distanceTo(g.pos));
     }
     // softened in step with how big the fish look, so the glow hugs their shape near and far
-    const blur = `blur(${MathUtils.clamp((size / list.length) * 0.11, 1.5, 9).toFixed(0)}px)`;
+    const blur = `blur(${MathUtils.clamp((size / list.length) * 0.11, 0.8, 9).toFixed(0)}px)`;
     if (blur !== this.blur) this.canvas.style.filter = this.blur = blur;
 
     const mask = camera.layers.mask, background = scene.background, shadows = renderer.shadowMap.autoUpdate;

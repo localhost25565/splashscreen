@@ -18,7 +18,7 @@ glowMat.onBeforeCompile = (shader) => {
   shader.fragmentShader = shader.fragmentShader
     .replace("#include <common>", "#include <common>\nuniform float uGlow;\nuniform float uGlowPass;")
     // the night glow pass (systems/fishGlow.ts) draws these flat in their own green, to be laid above the night tint
-    .replace("#include <opaque_fragment>", "#include <opaque_fragment>\n#ifdef USE_COLOR\nif (uGlowPass > 0.5) gl_FragColor = vec4(pow(vColor.rgb / max(max(vColor.r, vColor.g), max(vColor.b, 0.001)), vec3(2.2)), 1.0);\n#endif")
+    .replace("#include <opaque_fragment>", "#include <opaque_fragment>\n#ifdef USE_COLOR\nif (uGlowPass > 0.5) {\nfloat top = max(max(vColor.r, vColor.g), max(vColor.b, 0.001));\ngl_FragColor = vec4(pow(vColor.rgb / top, vec3(2.2)) * (0.3 + 0.7 * smoothstep(0.3, 0.95, top)) * (0.65 + 0.35 * abs(dot(normalize(normal), normalize(vViewPosition)))), 1.0);\n}\n#endif")
     .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\n#ifdef USE_COLOR\ntotalEmissiveRadiance += vColor.rgb * uGlow;\n#endif");
 };
 glowMat.customProgramCacheKey = () => "glowDecor";
