@@ -63,7 +63,7 @@ room's brown (`html.booted`) only comes in after. With Settings → Reduce motio
   - iPhone / iPad: Safari → Share → Add to Home Screen.
   - Android (Chrome): ⋮ → Add to Home screen / Install app.
   - Desktop Chrome / Edge: the install icon in the address bar.
-- Updates install themselves: the service worker is versioned by the build's contents.
+- Updates install themselves: the service worker is versioned by the build's contents. It never answers `/admin` (the server's page): an outage shows the real error, not the cached game.
 - Double-tap and pinch zoom are disabled so fast taps always go to the game.
 - The joystick and close (X) button are hidden on desktop (keyboard and mouse do the job).
 - Scrollbars are thin and tinted to match the game.

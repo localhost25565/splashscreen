@@ -25,7 +25,7 @@ admin/                   the admin page at /admin: index.ts (sign-in, player lis
                          Served by the multiplayer server and kept apart so the folder can be deleted. See multiplayer.md
 Dockerfile, render.yaml  the multiplayer server (and the admin page) as a Render Blueprint (web service + Postgres)
 .dockerignore            keeps the Docker build context to server/, admin/, src/config, package.json and bun.lock
-netlify.toml             Netlify build and cache settings, MP_SERVER_URL, and the /admin pass-through to the server
+netlify.toml             Netlify build and cache settings, MP_SERVER_URL, and the /admin pass-through to the server (the service worker in `scripts/build.ts` skips `/admin` too)
 scripts/build.ts         production build + PWA manifest, icons and service worker
 scripts/icon.ts          procedural app icon → PNG: a fish bowl with the picture frame's fish doodle in it
 src/
@@ -129,7 +129,7 @@ src/
                          (the night tint turns lamp-warm and lighter while the room's ceiling light is on)
   systems/particles.ts   food + bubble instanced pools (food is saved)
   systems/cleaning.ts    algae + waste, scrubbing, nibbling
-  systems/fishGlow.ts    night glow for glow tetras: their own shapes drawn again, blurred, above the night tint
+  systems/fishGlow.ts    night glow for glow tetras and Glow Pebbles: their own shapes drawn again, blurred, above the night tint (`soft` keeps a stone's outline; `ItemSystem.glowers()` lists the pebbles)
   systems/ripples.ts     surface ripples: food landing, gulps, bubble pops (instanced shader wave packets that ride the surface and bounce off the glass)
   systems/shells.ts      empty shells left by snails that died: sink, save, scrub for coins
   systems/items.ts       placing plants/decor/gear, obstacles, drag-to-move (decor and gear), uprooting

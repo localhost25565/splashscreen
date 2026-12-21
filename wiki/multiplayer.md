@@ -165,7 +165,7 @@ All JSON. Calls marked 🔑 need `Authorization: Bearer <token>`.
 ## Admin page
 
 The server also serves an admin page at **/admin** (the game's Netlify site passes `/admin` through to it, so it opens on
-the game's own address). It is for giving online players money, food and care supplies, plants, decor, gear (tank upgrades
+the game's own address; the game's service worker lets `/admin` through to the network, so an outage shows the real error instead of the cached game). It is for giving online players money, food and care supplies, plants, decor, gear (tank upgrades
 too) and pets. Sign in with the user and password in `ADMIN_USER` / `ADMIN_PASS` on the server (Render: the service's
 Environment settings); the defaults are in `admin/index.ts`, so set your own on a public server.
 
