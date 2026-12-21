@@ -191,6 +191,15 @@ export class ItemSystem {
     this.meshes.set(it.uid, m);
   }
 
+  /** the glow-in-the-dark decor, for the night glow drawn above the night tint (see fishGlow.ts) */
+  glowers(out: { body: Object3D; pos: Vector3; radius: number }[]) {
+    for (const it of this.s.items) {
+      if (it.id !== "glowrocks") continue;
+      const m = this.meshes.get(it.uid);
+      if (m) out.push({ body: m, pos: m.position, radius: (catalogById(it.id).radius ?? 0.5) * 0.9 });
+    }
+  }
+
   /** lay an uprooted plant over and lift it off the gravel; an upright one stands normally */
   private poseUproot(it: ItemSave, m: Mesh) {
     m.rotation.z = it.up ? 1.35 : 0;

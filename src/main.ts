@@ -1455,6 +1455,7 @@ function glowers() {
     n++;
   }
   glowList.length = n;
+  items.glowers(glowList);
   return glowList;
 }
 /** how much the glow tetras' glow shows above the night tint (0..1), set each tick for the frame's drawing */

@@ -1,6 +1,7 @@
 // Shared materials + small shader patches (sway for plants, caustics for the floor).
 import { DoubleSide, MeshStandardMaterial } from "three";
 import { gfxUniforms } from "#graphics";
+import { fishFx } from "#models/fish/swimMaterial";
 
 export const timeUniform = { value: 0 };
 
@@ -13,8 +14,11 @@ export const glowAmount = { value: 1 };
 export const glowMat = decorMat.clone();
 glowMat.onBeforeCompile = (shader) => {
   shader.uniforms.uGlow = glowAmount;
+  shader.uniforms.uGlowPass = fishFx.glowPass;
   shader.fragmentShader = shader.fragmentShader
-    .replace("#include <common>", "#include <common>\nuniform float uGlow;")
+    .replace("#include <common>", "#include <common>\nuniform float uGlow;\nuniform float uGlowPass;")
+    // the night glow pass (systems/fishGlow.ts) draws these flat in their own green, to be laid above the night tint
+    .replace("#include <opaque_fragment>", "#include <opaque_fragment>\n#ifdef USE_COLOR\nif (uGlowPass > 0.5) gl_FragColor = vec4(pow(vColor.rgb / max(max(vColor.r, vColor.g), max(vColor.b, 0.001)), vec3(2.2)), 1.0);\n#endif")
     .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\n#ifdef USE_COLOR\ntotalEmissiveRadiance += vColor.rgb * uGlow;\n#endif");
 };
 glowMat.customProgramCacheKey = () => "glowDecor";
