@@ -44,6 +44,9 @@ const YOUNG_NOTE: Partial<Record<SpeciesId, string>> = {
   seahorse: "The babies are tiny copies of their parents, and drift and hide among plants at first.",
 };
 /** seconds of double-speed growing one bite of fry food gives a baby, and the most it can bank */
+/** how far from its shell a pearl shellfish filters food out of the water (world units) */
+const FILTER_REACH = 1.3;
+const _filterAt = new Vector3();
 const FRY_FOOD_SECS = 20, FRY_FOOD_MAX = 90;
 const MOTHER_REST = 150;
 /** seconds an egg-laying pair rests after spawning before they can spawn again */
@@ -273,6 +276,8 @@ export class TankLife {
           mouth.copy(f.pos).addScaledVector(fwd, f.model.noseZ * 0.45); // the head
           ate = food.eatAt(mouth, Math.max(0.25, f.model.radius * 1.2), f.model.down + 0.3, f.def.diet, f.young);
         }
+        // filter feeders (the pearl shellfish) can't go after food: they draw in whatever drifts or settles near their shell
+        if (!ate && f.def.pearls && !f.sick) ate = food.eatAt(_filterAt.copy(f.pos).setY(f.pos.y + 0.3), FILTER_REACH, 0.5, f.def.diet, f.young);
         if (ate) {
           this.onEat(f, ate);
           if (mouth.y > TANK.h - 0.5) ripples.emit(mouth.x, mouth.z, 0.32, 0.4); // snapped it up at the surface

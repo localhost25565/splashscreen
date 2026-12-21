@@ -24,6 +24,10 @@ Harvested pearls go into the **Pearl Collection** in Storage, where you keep the
 3. The shell gapes, the pearl rises out of it with a shimmer, and it goes straight to the Pearl Collection, with a toast
    showing its size, luster and value.
 
+Shellfish **filter-feed**: they can't go after food, so they draw in flakes and pellets that drift or settle within about a
+hand's width of the shell (no need to drop food right on top). A sick one doesn't feed. They also pick at the film in the
+water, which keeps them fed in a clean tank, but dirty water (cleanliness 35 or below) stops that, so keep it clean.
+
 Shellfish are wary, as in life:
 
 - A tap while the shell is shut, or a knock on the glass nearby, makes it **clamp shut** for a few seconds. Wait for it
