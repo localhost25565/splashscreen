@@ -15,7 +15,7 @@ glowMat.onBeforeCompile = (shader) => {
   shader.uniforms.uGlow = glowAmount;
   shader.fragmentShader = shader.fragmentShader
     .replace("#include <common>", "#include <common>\nuniform float uGlow;")
-    .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\n#ifdef USE_COLOR\ntotalEmissiveRadiance += vColor * uGlow;\n#endif");
+    .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\n#ifdef USE_COLOR\ntotalEmissiveRadiance += vColor.rgb * uGlow;\n#endif");
 };
 glowMat.customProgramCacheKey = () => "glowDecor";
 
