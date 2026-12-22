@@ -251,6 +251,8 @@ export class Panels {
   }
   /** the pet whose profile page shows on the Tank sheet (in place of its tabs), or null for the tabs */
   private profilePet: number | null = null;
+  /** the Breeding card on that profile is unfolded (kept while the page redraws) */
+  private breedOpen = false;
   /** the My Aquariums list shows on the Tank sheet (in place of its tabs), opened from the tank's name in the header */
   private tanksPage = false;
   /** the Tank sheet shows a page reached from somewhere else (a pet's profile or My Aquariums) instead of its tabs */
@@ -1610,6 +1612,7 @@ export class Panels {
     const tb = $("tankBody");
     if (id !== null) this.listScroll = tb.scrollTop;
     this.profilePet = id;
+    this.breedOpen = false; // folded each time a profile opens
     this.renderTank();
     tb.scrollTop = id === null ? this.listScroll : 0;
     this.slideIn(id !== null, from);
@@ -2212,30 +2215,46 @@ export class Panels {
   }
 
   /** the breeding guide on a pet's profile: how its kind breeds, what is ready in this tank and what isn't yet, and
-   *  what to expect (or why it doesn't breed) */
+   *  what to expect (or why it doesn't breed). Folded until its heading is tapped */
   private breedingCard(body: HTMLElement, f: PetInfo) {
+    const info = this.host.breedInfo(f.id);
     const card = section("heart", "Breeding");
+    card.classList.add("pp-fold");
+    const met = info?.checks.filter((c) => c.ok).length ?? 0;
+    card.querySelector("h4")!.innerHTML = `<button type="button" aria-controls="breedGuide">${iconText("heart", "Breeding")}<span class="pp-fold-n">${info ? `${met} / ${info.checks.length}` : ""}</span>${CHEV_DOWN}</button>`;
+    card.insertAdjacentHTML("beforeend", `<div class="pp-fold-body" id="breedGuide"><div></div></div>`);
+    const wrap = card.querySelector<HTMLElement>(".pp-fold-body")!, inner = wrap.firstElementChild!;
+    const head = card.querySelector("h4 button")!;
+    const sync = () => {
+      card.classList.toggle("folded", !this.breedOpen);
+      head.setAttribute("aria-expanded", String(this.breedOpen));
+      wrap.inert = !this.breedOpen;
+    };
+    head.addEventListener("click", () => {
+      sound.click();
+      this.breedOpen = !this.breedOpen;
+      sync();
+    });
+    sync();
     const line = (cls: string, ic: IconName, text: string) => {
       const p = document.createElement("p");
       p.className = cls;
       p.innerHTML = `${icon(ic)}<span></span>`;
       p.querySelector("span")!.textContent = text;
-      card.appendChild(p);
+      inner.appendChild(p);
     };
     const sub = (text: string) => {
       const h = document.createElement("h5");
       h.textContent = text;
-      card.appendChild(h);
+      inner.appendChild(h);
     };
     const how = document.createElement("p");
     how.className = "pp-needs";
     how.textContent = breedText(f.species);
-    card.appendChild(how);
-    const info = this.host.breedInfo(f.id);
+    inner.appendChild(how);
     if (info?.now) line("pp-note", "clock", info.now);
     if (info) {
-      const met = info.checks.filter((c) => c.ok).length;
-      sub(`What it takes · ${met} / ${info.checks.length}`);
+      sub("What it takes");
       for (const c of info.checks) line("temp-need" + (c.ok ? "" : " todo"), c.ok ? "check" : "warning", c.text);
     }
     const tips = breedTips(f.species);
