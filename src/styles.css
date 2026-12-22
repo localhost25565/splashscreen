@@ -735,6 +735,8 @@ input[type="range"]:disabled { opacity: 0.4; }
 .pp-needs { margin: 8px 0 0; font-size: 13px; line-height: 1.4; color: var(--muted); }
 .pp-card p.temp-need { display: flex; align-items: center; gap: 7px; margin: 8px 0 0; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; line-height: 1.35; }
 .pp-card p.temp-need .ic { width: 16px; height: 16px; flex: none; }
+.pp-card h5 { margin: 14px 0 0; font-size: 11px; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); }
+.pp-card p.temp-need.todo { color: #7a5200; font-weight: 700; }
 .pp-card p.temp-need.bad { color: #c2253c; font-weight: 700; }
 .pet-more-actions { display: flex; gap: 8px; margin: 4px 0 20px; }
 .pet-more-actions .btn { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 11px 8px; border-radius: 12px; }

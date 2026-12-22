@@ -543,6 +543,10 @@ const panels: Panels = new Panels({
     }
     save();
   },
+  breedInfo(id) {
+    const f = fish.find((x) => x.id === id);
+    return f ? life.breedInfo(f) : null;
+  },
   breederState(id) {
     const f = fish.find((x) => x.id === id);
     if (!f || f.dead || !tank.items.breederBox(_breeder)) return null;

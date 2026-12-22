@@ -157,6 +157,11 @@ Juvenile, then Adult, by how grown it is, over "Joined 3 days ago" or, for one b
 Pets from before this was kept say "With you from early on". Lengths: `config/species/lengths.ts`; the date is the
 pet's `since` in the save.
 
+Further down, the **Breeding** card is a guide for that pet: how its kind breeds (or why it doesn't in a home tank), what
+it is busy with now (expecting, eggs about to hatch, resting, still growing), a checklist of **what it takes** with a
+tick for everything this tank already has (a mate, happiness, fullness, clean and warm water, room), and how long eggs
+and babies take and how to keep them safe. See [Breeding](pets.md#breeding).
+
 The **Collection** is the round 📖 book button at the bottom right of the Pets tab. It opens every species in the game: the ones you've
 had show their picture, the rest are silhouettes (see [Saving](saving.md)). Its back arrow returns to Pets.
 

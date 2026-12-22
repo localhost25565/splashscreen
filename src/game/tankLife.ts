@@ -52,6 +52,22 @@ const MOTHER_REST = 150;
 /** seconds an egg-laying pair rests after spawning before they can spawn again */
 const SPAWN_REST = 240;
 const _n = new Vector3();
+/** what breeding takes, in % (the same numbers show in the Breeding card on a pet's profile; see breedInfo) */
+const BREED_HAPPY = 65, BREED_FED = 40, BREED_CLEAN = 60, BREED_HEALTH = 60;
+/** pest snails multiply below this cleanliness, or with this many leftovers on the gravel */
+const PEST_CLEAN = 70, PEST_LEFTOVERS = 6;
+
+/** one thing a pet needs before it breeds, and whether the tank has it now */
+export interface BreedCheck {
+  ok: boolean;
+  text: string;
+}
+/** where a pet stands with breeding right now (its profile's Breeding card) */
+export interface BreedInfo {
+  /** what it is busy with (carrying young, eggs waiting to hatch, resting, still growing), or null */
+  now: string | null;
+  checks: BreedCheck[];
+}
 /** cleanliness below which the water itself wears pets down */
 const FILTHY = 25;
 
@@ -530,18 +546,114 @@ export class TankLife {
     this.hinted.add(parent.def.id);
   }
 
-  /** the tank suits a clean-water breeder right now: its kind happy, fed and warm enough, the water clean */
-  private goodForBabies(id: SpeciesId, mine: Pet[]) {
+  /** what a clean-water breeder wants of the tank: its kind happy, fed and warm enough, the water clean */
+  private careChecks(id: SpeciesId, mine: Pet[]): BreedCheck[] {
     const { env, state } = this.tank;
     const happy = mine.reduce((a, f) => a + f.happiness, 0) / mine.length;
     const fed = mine.reduce((a, f) => a + f.hunger, 0) / mine.length;
-    const b = SPECIES[id].breeds;
-    return happy >= 65 && fed >= 40 && state.env.cleanliness >= (b?.clean ?? 60) && env.tempScore(SPECIES[id].tempMin, SPECIES[id].tempMax) >= 1;
+    const { breeds, tempMin, tempMax } = SPECIES[id];
+    const clean = breeds?.clean ?? BREED_CLEAN;
+    const avg = mine.length > 1 ? " on average" : "";
+    // (rounded down, so a number just short of the mark never reads as if it were there)
+    return [
+      { ok: happy >= BREED_HAPPY, text: `Happiness ${Math.floor(happy)}%${avg} (needs ${BREED_HAPPY}%)` },
+      { ok: fed >= BREED_FED, text: `Fullness ${Math.floor(fed)}%${avg} (needs ${BREED_FED}%)` },
+      { ok: state.env.cleanliness >= clean, text: `Water ${Math.floor(state.env.cleanliness)}% clean (needs ${clean}%)` },
+      { ok: env.tempScore(tempMin, tempMax) >= 1, text: `Water at ${state.env.temp.toFixed(1)}°C (needs ${tempMin}–${tempMax}°C)` },
+    ];
+  }
+
+  private goodForBabies(id: SpeciesId, mine: Pet[]) {
+    return this.careChecks(id, mine).every((c) => c.ok);
+  }
+
+  /** dirty water or leftovers: what pest snails multiply in */
+  private goodForPests() {
+    return this.tank.state.env.cleanliness < PEST_CLEAN || this.tank.food.settledCount() >= PEST_LEFTOVERS;
+  }
+
+  /** a species is at its cap (young already on the way count toward it) */
+  private atCap(id: SpeciesId, mine: Pet[]) {
+    const b = SPECIES[id].breeds!;
+    const carrying = mine.filter((f) => f.brood).length + this.tank.eggs.list.filter((c) => c.s === id && !c.def.dud).length;
+    return mine.length + carrying * (b.brood?.[0] ?? 1) >= b.max;
+  }
+
+  /** crowded fish don't breed */
+  private crowded() {
+    return this.tank.env.crowd(this.tank.envInputs()) >= 1;
+  }
+
+  /** grown, well and out in the tank: fit to be a parent */
+  private fitParent(f: Pet) {
+    return !f.boxed && f.grow >= 1 && !f.sick && f.health >= BREED_HEALTH;
+  }
+
+  /** fit, and not already carrying, spawning or resting (nor being swum as by the player) */
+  private readyParent(f: Pet) {
+    return this.fitParent(f) && !f.brood && f.broodRest <= 0 && f.spawnT <= 0 && f !== this.host.rig.fish;
+  }
+
+  /** how a pet stands with breeding, for its profile: the same rules tryBreed goes by. Null if its young never come here. */
+  breedInfo(f: Pet): BreedInfo | null {
+    const { fish, eggs } = this.tank;
+    const id = f.def.id, b = f.def.breeds;
+    if (!b || b.eggs?.dud || f.dead) return null;
+    const mine = fish.filter((o) => o.def.id === id && !o.dead);
+    const left = (secs: number) => (secs < 60 ? "under a minute" : `about ${Math.round(secs / 60)} min`);
+
+    let now: string | null = null;
+    const clutch = eggs.list.find((c) => !c.def.dud && c.s === id && (c.mi === f.id || c.di === f.id));
+    if (f.brood) {
+      const what = b.style === "berried" ? "Carrying eggs" : "Expecting";
+      now = f.sick || f.hunger < 10
+        ? `${what}, but on hold until ${f.name} is ${f.sick ? "well again" : "fed"}`
+        : `${what}: ${left((1 - f.brood.t) * (b.gestation ?? 240))} to go`;
+    } else if (clutch) now = `Eggs in the tank: they hatch in ${left((1 - clutch.t) * clutch.def.hatch)}`;
+    else if (f.young) now = `Still growing up (${Math.floor(f.grow * 100)}%): only adults breed`;
+    else if (f.broodRest > 0) now = `Resting before the next brood: ${left(f.broodRest)}`;
+
+    const room: BreedCheck = fish.length >= maxPets()
+      ? { ok: false, text: "The tank is full: no room for babies" }
+      : this.atCap(id, mine)
+        ? { ok: false, text: `At the limit of ${b.max} of this kind (counting young on the way)` }
+        : { ok: true, text: `Room for babies (${mine.length} of up to ${b.max} of this kind)` };
+    const fit: BreedCheck = f.young
+      ? { ok: false, text: `${f.name} is not grown up yet` }
+      : f.sick || (b.when === "clean" && f.health < BREED_HEALTH)
+        ? { ok: false, text: `${f.name} is not healthy enough` }
+        : f.boxed
+          ? { ok: false, text: `${f.name} is in the Breeder Box: let it out to find a mate` }
+          : { ok: true, text: `${f.name} is grown and healthy` };
+
+    if (b.when === "dirty") {
+      const pests = this.goodForPests();
+      return { now, checks: [fit, { ok: pests, text: pests ? "Dirty water or leftover food to feed on" : `Water under ${PEST_CLEAN}% clean, or lots of leftover food` }, room] };
+    }
+
+    const checks = [fit];
+    const pair = b.pair ?? "pair";
+    if (pair !== "one") {
+      const want = pair === "any" ? "" : f.sex === "f" ? "male " : "female ";
+      const mates = mine.filter((o) => o !== f && (pair === "any" || o.sex !== f.sex));
+      const mate = mates.find((o) => this.readyParent(o)) ?? mates.find((o) => this.fitParent(o));
+      checks.push(
+        mate
+          ? { ok: true, text: `A grown ${want}mate: ${mate.name}` }
+          : { ok: false, text: mates.length ? `Its ${want}mate must be grown, healthy and out of the Breeder Box` : `Needs a ${want}mate in this tank` },
+      );
+    }
+    checks.push(...this.careChecks(id, mine));
+    if (b.eggs?.site === "deck") {
+      const deck = this.world.baskingDeck(f.pos, { x0: 0, z0: 0, dir: 1, y: 0, len: 1, hw: 0.5 });
+      checks.push({ ok: deck, text: deck ? "A Basking Platform to lay on" : "Needs a Basking Platform to lay on" });
+    }
+    checks.push(room.ok && this.crowded() ? { ok: false, text: "The tank is too crowded" } : room);
+    return { now, checks };
   }
 
   private tryBreed() {
-    const { state, fish, food } = this.tank;
-    const e = state.env;
+    const { fish } = this.tank;
     for (const id of Object.keys(SPECIES) as SpeciesId[]) {
       if (fish.length >= maxPets()) return;
       const b = SPECIES[id].breeds;
@@ -554,9 +666,7 @@ export class TankLife {
       }
       const adults = mine.filter((f) => f.grow >= 1 && !f.sick);
       if (adults.length < b.need || mine.length >= b.max) continue;
-      let ok: boolean;
-      if (b.when === "dirty") ok = e.cleanliness < 70 || food.settledCount() >= 6;
-      else ok = this.goodForBabies(id, mine);
+      const ok = b.when === "dirty" ? this.goodForPests() : this.goodForBabies(id, mine);
       if (ok && Math.random() < (b.when === "dirty" ? 0.55 : (b.chance ?? 0.3))) this.addBaby(adults[Math.floor(Math.random() * adults.length)]);
     }
   }
@@ -564,10 +674,9 @@ export class TankLife {
   /** A pair (or, for some, any two, or one alone) ready to breed: the right pets, healthy and grown, in a tank fit for babies. */
   private pickPair(id: SpeciesId, mine: Pet[]): { mom: Pet; dad: Pet } | null {
     const b = SPECIES[id].breeds!;
-    const ready = (f: Pet) => !f.boxed && f.grow >= 1 && !f.sick && f.health >= 60 && !f.brood && f.broodRest <= 0 && f.spawnT <= 0 && f !== this.host.rig.fish;
     const pick = <T,>(xs: T[]) => xs[Math.floor(Math.random() * xs.length)];
     const pair = b.pair ?? "pair";
-    const ok = mine.filter(ready);
+    const ok = mine.filter((f) => this.readyParent(f));
     if (pair === "one") {
       const f = ok.length ? pick(ok) : null;
       return f ? { mom: f, dad: f } : null;
@@ -584,11 +693,8 @@ export class TankLife {
   /** livebearers fall pregnant, egg layers spawn: when a pair is ready and the tank is good for it */
   private tryPair(id: SpeciesId, mine: Pet[]) {
     const b = SPECIES[id].breeds!;
-    const carrying = mine.filter((f) => f.brood).length + this.tank.eggs.list.filter((c) => c.s === id && !c.def.dud).length;
-    // young already on the way count toward the species' cap
-    if (mine.length + carrying * (b.brood?.[0] ?? 1) >= b.max) return;
-    // crowded fish don't breed
-    if (!this.goodForBabies(id, mine) || this.tank.env.crowd(this.tank.envInputs()) >= 1 || Math.random() >= (b.chance ?? 0.3)) return;
+    if (this.atCap(id, mine)) return;
+    if (!this.goodForBabies(id, mine) || this.crowded() || Math.random() >= (b.chance ?? 0.3)) return;
     const pr = this.pickPair(id, mine);
     if (!pr) return;
     if (b.style === "livebearer" || b.style === "berried") this.conceive(pr.mom, pr.dad);

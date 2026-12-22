@@ -36,6 +36,8 @@ import {
   randomVariant,
   withLookPart,
   sexOf,
+  breedText,
+  breedTips,
   grownCm,
   biggestCm,
   cmText,
@@ -55,6 +57,7 @@ import {
   type SpeciesId,
   type WaterKind,
 } from "#config";
+import type { BreedInfo } from "#game/tankLife";
 import type { GameState } from "#save";
 import { $, fmtMoney } from "./hud";
 import { BEAM_RANGE, lightBarLength } from "#scene/stage";
@@ -85,6 +88,8 @@ export interface PanelHost {
   buyMedicine(): void;
   swimAs(id: number): void;
   rehome(id: number): void;
+  /** how this pet stands with breeding right now (see TankLife.breedInfo), or null if its kind has no young here */
+  breedInfo(id: number): BreedInfo | null;
   /** the Breeder Box for this pet: "in" it, "out" of it (and it could go in), or null (no box, or it can't use one) */
   breederState(id: number): "in" | "out" | null;
   /** move a pet into the Breeder Box or let it out; an error message, or null */
@@ -2171,6 +2176,8 @@ export class Panels {
     }
     body.appendChild(home);
 
+    this.breedingCard(body, f);
+
     // ---- the rarely used actions
     const more = document.createElement("div");
     more.className = "pet-more-actions";
@@ -2202,6 +2209,39 @@ export class Panels {
         this.showPet(null);
       });
     });
+  }
+
+  /** the breeding guide on a pet's profile: how its kind breeds, what is ready in this tank and what isn't yet, and
+   *  what to expect (or why it doesn't breed) */
+  private breedingCard(body: HTMLElement, f: PetInfo) {
+    const card = section("heart", "Breeding");
+    const line = (cls: string, ic: IconName, text: string) => {
+      const p = document.createElement("p");
+      p.className = cls;
+      p.innerHTML = `${icon(ic)}<span></span>`;
+      p.querySelector("span")!.textContent = text;
+      card.appendChild(p);
+    };
+    const sub = (text: string) => {
+      const h = document.createElement("h5");
+      h.textContent = text;
+      card.appendChild(h);
+    };
+    const how = document.createElement("p");
+    how.className = "pp-needs";
+    how.textContent = breedText(f.species);
+    card.appendChild(how);
+    const info = this.host.breedInfo(f.id);
+    if (info?.now) line("pp-note", "clock", info.now);
+    if (info) {
+      const met = info.checks.filter((c) => c.ok).length;
+      sub(`What it takes · ${met} / ${info.checks.length}`);
+      for (const c of info.checks) line("temp-need" + (c.ok ? "" : " todo"), c.ok ? "check" : "warning", c.text);
+    }
+    const tips = breedTips(f.species);
+    if (tips.length) sub("Good to know");
+    for (const t of tips) line("temp-need", t.icon, t.text);
+    body.appendChild(card);
   }
 }
 

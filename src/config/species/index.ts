@@ -170,6 +170,36 @@ export function breedText(species: SpeciesId): string {
   return `${who} ${where[e.site]}${guard}`;
 }
 
+/** "4 min", "2½ min" */
+const mins = (secs: number) => `${Math.floor(secs / 60) || ""}${secs % 60 >= 30 ? "½" : ""} min`;
+
+/** What to expect and how to help when a species breeds, for a pet's profile: how long, how many, and keeping the young
+ *  alive. Empty for species that don't breed. */
+export function breedTips(species: SpeciesId): { icon: "clock" | "sprout" | "plant" | "heart" | "brine" | "clean"; text: string }[] {
+  const sp = SPECIES[species], b = sp.breeds;
+  if (!b) return [];
+  if (b.eggs?.dud) return [{ icon: "clean", text: "The eggs wear away in time, or scrub them off with the Clean tool" }];
+  const grown = `Babies grow up in ${mins(b.grows ?? 180)}`;
+  if (b.when === "dirty") return [
+    { icon: "sprout", text: grown },
+    { icon: "clean", text: "Too many? Clean the tank and feed less, or keep an assassin snail" },
+  ];
+  const out: ReturnType<typeof breedTips> = [];
+  const [lo, hi] = b.brood ?? [2, 4];
+  const young = `${lo}–${hi} babies`;
+  if (b.eggs) out.push({ icon: "clock", text: `Eggs hatch after ${mins(b.eggs.hatch)}: ${young} at most` });
+  else if (b.gestation) out.push({ icon: "clock", text: `${b.style === "berried" ? "Eggs carried" : "Young carried"} for ${mins(b.gestation)}, then ${young}` });
+  out.push({ icon: "sprout", text: grown });
+  const site = b.eggs?.site;
+  if (site === "plants" || site === "floaters") out.push({ icon: "plant", text: `Tank mates eat the eggs: ${site === "floaters" ? "floating plants and other plants" : "plants"} hide them` });
+  else if (b.eggs?.guard) out.push({ icon: "heart", text: "Tank mates may eat the eggs: fewer of them makes guarding easier" });
+  else if (b.style === "livebearer") out.push({ icon: "plant", text: "Grown fish eat newborns: plants give them somewhere to hide" });
+  else if (b.style === "berried") out.push({ icon: "plant", text: "Moss and plants give the babies somewhere to hide" });
+  if (sp.kind === "fish" && species !== "musk") out.push({ icon: "heart", text: "A Breeder Box keeps the fry safe from tank mates" });
+  out.push({ icon: "brine", text: "Baby Brine Shrimp makes the young grow twice as fast for a while" });
+  return out;
+}
+
 /** species that need a male and a female to breed */
 export const pairsBySex = (species: SpeciesId) => {
   const b = SPECIES[species].breeds;
