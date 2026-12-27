@@ -120,7 +120,8 @@ follows a pet only once you pick one. It can't be started on a visit, in the fis
 **On screen:** the tank's name and size at the top left; the time, temperature and cleanliness (red when it's low) at
 the top right, with **Pause**, **Settings** and the way back to the game; **Actions**, **Tank** and **Journal** in the bar at
 the bottom, with the followed pet's card to its left; and two buttons at the bottom right, to hide the controls and to go
-full screen.
+full screen. On phones the bar and **Front view** are icons alone, side by side. Resting the mouse on a
+button shows its name and key (`ui/tips.ts`).
 
 - **Follow:** a long lens outside the front glass keeps one pet in focus and picks an angle that sees past plants, wood and
   stones. Tap another pet, or use the arrows on the card, to change; drag to go all the way round, scroll or pinch to zoom. If the pet leaves the
@@ -153,17 +154,19 @@ full screen.
 - **Pause** makes the tank stand still, but you can still look round, follow a pet, change the view and open the sheets.
   Pausing from the normal view still covers the screen until you resume.
 - **Hide the controls** leaves only the tank; a tap, `H` or `Esc` brings them back.
-- **Full screen:** tap the button to go full screen, or **hold** it for [wallpaper mode](getting-started.md#wallpaper-mode).
+- **Full screen:** tap the button to go full screen, or **hold** it for [wallpaper mode](getting-started.md#wallpaper-mode):
+  its border fills with gold as you hold, and letting go early cancels.
   Leaving wallpaper mode brings you back to Watch mode and the same pet (unless you left by tapping a marker). Where a page can't go full screen (iPhone Safari), a tap
   starts wallpaper mode.
 - **Field journal** (`game/fieldNotes.ts`): what pets were seen doing and the tank's news, newest first, per tank. Kept on
-  this device only (`splashscreen.fieldNotes.v1`, the newest 160), like the Inbox. A dot on Journal means there are new notes;
+  this device only (`splashscreen.fieldNotes.v1`, the newest 160), like the Inbox. A dot on Journal means there are new notes, and a ring goes out from it as each one comes in;
   tap a note about a pet that is in the tank to follow it.
 - **Colors:** this screen has a palette of its own (`html.watching` in `styles.css`): night `#0E1819` (the glass), lagoon `#274A4C`
   (quiet buttons), moss `#4E6133` (switched on) and honey `#DB9942` (picked, and the icons). The rest of the game keeps its colors.
 - At night the darkness and the glow of fluorescent fish are lighter up close, so pets can still be made out.
-- Keys: `1` `2` `3` feed, clean, move, `←` `→` (or `A` `D`) previous / next pet, `T` tour, `E` tank menu, `J` journal, `K` pause, `S` settings, `H` hide the controls,
-  `F` full screen, `V` back to the game. `Esc` closes what is open first (a sheet, the journal, a menu, a tool), then goes back.
+- Keys: `1` `2` `3` feed, clean, move, `←` `→` previous / next pet, `A` actions, `T` tour, `E` tank menu, `J` journal, `P` pause (on the normal screen too), `S` settings, `H` hide the controls,
+  `F` full screen (held: wallpaper mode, like the button), `V` back to the game. `Esc` closes what is open first (a sheet, the journal, a menu, a tool), then goes back.
+  `Tab` goes into the menu or panel that is open, then on from its button (`ui/tabbing.ts`).
 
 ---
 

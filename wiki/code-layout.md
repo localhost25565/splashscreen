@@ -155,6 +155,8 @@ src/
   ui/wallpaper.ts        wallpaper mode: full screen, the clock, alerts, swiping between tanks, keeping the screen awake, 30 fps when idle
   ui/settingsButton.ts   the Settings buttons (the HUD's and Watch mode's), and the hidden debug mode behind them (hold 4 s, then double tap)
   ui/icons.ts            SVG icon set, soft duotone (all UI icons; no emoji)
+  ui/tabbing.ts          Tab goes into the open menu, panel or popup, and focus back to its button when it closes
+  ui/tips.ts             Watch mode's hover tips: a button's name, key and what else it does (data-tip, data-key, data-note)
   ui/panels.ts           Supplies, Tank (Pets cards, Water gauges, Equipment), My Aquariums (a page of the Tank sheet, from the tank's name in its header: every tank, go, rename, remove) + Settings (graphics, sound, updates, start over); Storage's Pearl Collection
                          + the hidden Debug panel (money, time, water, game speed, pet spawner with look pickers)
   ui/popups.ts           in-game popup cards, used instead of the browser's confirm and prompt boxes

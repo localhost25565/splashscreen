@@ -87,24 +87,24 @@ brings you back to Watch mode.
 
 ### Picture-in-picture (desktop Chrome and Edge)
 
-Press **`P`** and the tank moves into a small window (520 × 360, resizable) that stays on top of your other apps, so it
+Press **`/`** and the tank moves into a small window (520 × 360, resizable) that stays on top of your other apps, so it
 can sit in a corner while you work. The game keeps running there even when its tab is in the background, and the page
 shows "Your tank is in its own window" in its place. The camera goes back to the front view and the Look tool comes back.
 
 - In the window the tank is only watched: a **click knocks on the glass**. There are no tools, HUD or markers.
-- **`P`** or **`Esc`** (in the window), **`P`** or a click on the page, or the window's own close button bring the
+- **`/`** or **`Esc`** (in the window), **`/`** or a click on the page, or the window's own close button bring the
   tank back to the page.
 - It isn't offered in the fish cam, while paused, in the Pet Store or while a tank is switching.
 - It uses the Document Picture-in-Picture API, which only Chromium browsers on desktop have (Chrome and Edge, and the app
-  installed from them). Elsewhere `P` does nothing.
+  installed from them). Elsewhere `/` does nothing.
 - A new build isn't switched on while the tank is in the window (it would reload the page and close it); it waits until
   the tank is back.
 - The ripple is a post pass (`src/scene/screenRipple.ts`) that only runs for the ~1 s it plays.
 
 ### Pause
 
-The pause button freezes the whole game: fish, hunger, water, food and the check-in timer. The HUD is hidden and a
-dim "Paused" message shows; **tap anywhere** (or press `Esc`) to resume. Panels close when you pause, and the shop,
+The pause button (or `P`) freezes the whole game: fish, hunger, water, food and the check-in timer. The HUD is hidden and a
+dim "Paused" message shows; **tap anywhere** (or press `P` or `Esc`) to resume. Panels close when you pause, and the shop,
 3D mode and tank taps are blocked until you resume. (Paused from [Watch mode](#watch-mode), the tank stands still but you can go on looking round it.) Pause is saved: a game closed while paused reopens paused, and the
 time it was closed doesn't count against the tank (no [time-away](saving.md#saving-and-time-away) catch-up). The
 pause covers every tank: your other tanks don't count paused time as time away either.

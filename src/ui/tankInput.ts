@@ -538,19 +538,21 @@ export class TankInput {
   private key(e: KeyboardEvent) {
     const { host } = this;
     const { pip, wallpaper, panels, toolbar } = host;
-    // P: the tank floats in its own window (desktop Chrome / Edge), and P again brings it back
+    // /: the tank floats in its own window (desktop Chrome / Edge), and / again brings it back (by what the key types: it
+    // sits elsewhere on other keyboards)
     if (pip.isOpen) {
-      if (e.code === "KeyP" && !e.repeat) pip.close();
+      if (e.key === "/" && !e.repeat) pip.close();
       return; // the page only says where the tank went
     }
-    if (e.code === "KeyP" && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && !typing(e)) return host.openPip();
+    if (e.key === "/" && !e.repeat && !e.ctrlKey && !e.metaKey && !typing(e)) return host.openPip();
+    const pauses = e.code === "KeyP" && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && !typing(e) && !popupOpen();
     // (also while paused: you can still look round. An open popup, a slider or a text field keeps its own keys)
     if (host.watch.active) {
       if (!popupOpen() && !e.defaultPrevented && (e.code === "Escape" || !typing(e))) host.watch.key(e);
       return;
     }
     if (host.paused()) {
-      if (e.code === "Escape") host.setPaused(false);
+      if (e.code === "Escape" || pauses) host.setPaused(false);
       return;
     }
     if (wallpaper.active) {
@@ -571,6 +573,7 @@ export class TankInput {
       return;
     }
     if (e.code === "KeyV" && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && !typing(e)) return host.watch.enter();
+    if (pauses) return host.setPaused(true);
     const map: Record<string, Tool> = { Digit1: "feed", Digit2: "clean", Digit3: "move" };
     if (map[e.code]) toolbar.toggle(map[e.code]);
     else if (e.code === "Escape" && toolbar.tool !== "look") toolbar.set("look");

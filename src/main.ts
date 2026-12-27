@@ -992,7 +992,7 @@ const tankPip = new TankPip(view, {
       win.document.addEventListener(type, quiet, { capture: true, passive: false });
     }
     win.addEventListener("keydown", (e) => {
-      if ((e.code === "KeyP" || e.code === "Escape") && !e.repeat) tankPip.close();
+      if ((e.key === "/" || e.code === "Escape") && !e.repeat) tankPip.close();
     });
     onResize();
     loopIn(win);

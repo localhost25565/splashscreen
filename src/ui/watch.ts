@@ -20,6 +20,8 @@ import { $ } from "./hud";
 import { icon } from "./icons";
 import { when } from "./inbox";
 import type { Tool } from "./toolbar";
+import { followOpen } from "./tabbing";
+import { hoverTips } from "./tips";
 import { WALL_HOLD_MS, type WallpaperFrom } from "./wallpaper";
 
 export interface WatchHost {
@@ -84,6 +86,8 @@ export class Watch {
   private topKey = "";
   /** when the journal was last read: a dot on its button says there are newer notes */
   private readAt = Date.now();
+  /** the newest note the dot has sent its ring out for */
+  private pinged = 0;
 
   private readonly card = $("watchCard");
   private readonly actions = $("watchActions");
@@ -91,6 +95,9 @@ export class Watch {
   /** puts what was borrowed from the HUD back where it was */
   private giveBack: (() => void)[] = [];
   private readonly notesPanel = $("watchNotes");
+  /** F goes down, and a hold that is called off (holdFull) */
+  private pressFull = () => {};
+  private dropFull = () => {};
 
   constructor(private readonly cam: WatchCam, private readonly notes: FieldNotes, private readonly host: WatchHost) {
     const tap = (id: string, f: () => void) =>
@@ -114,12 +121,7 @@ export class Watch {
       if (!this.cam.pet) this.step(1);
       shut();
     });
-    tap("watchActionsBtn", () => {
-      this.host.closeSheet();
-      this.angles(false);
-      this.toggleTank(false);
-      this.toggle(this.actions, "watchActionsBtn");
-    });
+    tap("watchActionsBtn", () => this.toggleActions());
     tap("waAnglesBtn", () => this.angles(true));
     tap("waBack", () => this.angles(false));
     tap("watchToolDone", () => this.host.setTool("look"));
@@ -145,10 +147,13 @@ export class Watch {
     // (the settings button is ui/settingsButton.ts, with the debug panel behind it)
     tap("watchHide", () => this.setHidden(true));
     this.holdFull($("watchFull"));
+    hoverTips($("watchHud"), $("watchTip"));
+    followOpen();
     $("watchPause").addEventListener("click", () => this.pause()); // (pausing clicks by itself)
     $("watchHint").querySelector("span")!.textContent = matchMedia("(pointer: coarse)").matches ? "Drag to look around · Pinch to zoom" : "Drag to look around · Scroll to zoom";
     if (!canFullscreen) {
-      $("watchFull").title = "Wallpaper mode";
+      $("watchFull").dataset.tip = "Wallpaper mode";
+      delete $("watchFull").dataset.note;
       $("watchFull").setAttribute("aria-label", "Wallpaper mode");
     }
     for (const v of VIEWS) {
@@ -203,6 +208,7 @@ export class Watch {
     if (now) this.cam.stop(true);
     if (!this.on) return;
     this.on = false;
+    this.dropFull();
     this.tour = false;
     this.cam.stop(now);
     this.shut();
@@ -253,6 +259,14 @@ export class Watch {
   shut() {
     this.toggle(this.actions, "watchActionsBtn", false);
     this.toggleTank(false);
+  }
+  /** the actions; an open sheet and the Tank menu make way for them */
+  private toggleActions() {
+    if (this.hidden) this.setHidden(false); // (the key, with the controls hidden)
+    this.host.closeSheet();
+    this.angles(false);
+    this.toggleTank(false);
+    this.toggle(this.actions, "watchActionsBtn");
   }
   /** the Tank menu; an open sheet makes way for it */
   private toggleTank(open = !!this.tankMenu.hidden) {
@@ -390,7 +404,7 @@ export class Watch {
     b.innerHTML = icon(paused ? "play" : "pause");
     b.classList.toggle("on", paused);
     b.setAttribute("aria-label", paused ? "Resume" : "Pause");
-    b.title = paused ? "Resume (K)" : "Pause (K)";
+    b.dataset.tip = paused ? "Resume" : "Pause";
     document.documentElement.classList.toggle("watch-paused", paused);
   }
   /** once the camera has left the front view, how to look round makes way for the button back to it (the card of a pet
@@ -404,7 +418,15 @@ export class Watch {
   /** the dot on the Journal button */
   private drawNew() {
     if (!this.notesPanel.hidden) this.readAt = Date.now();
-    $("watchNew").hidden = !this.notes.of(this.host.tank().index).some((n) => n.at > this.readAt);
+    const dot = $("watchNew");
+    const fresh = this.notes.of(this.host.tank().index).find((n) => n.at > this.readAt);
+    dot.hidden = !fresh;
+    if (!fresh || fresh.id === this.pinged) return;
+    this.pinged = fresh.id;
+    // (reading the width in between starts the ring again if one is still going out)
+    dot.classList.remove("ping");
+    void dot.offsetWidth;
+    dot.classList.add("ping");
   }
   private pause() {
     if (!this.host.paused()) this.putAway();
@@ -525,31 +547,47 @@ export class Watch {
       this.host.closeSheet();
     }
   }
-  /** the full screen button: a tap turns full screen on or off, holding it starts wallpaper mode (as holding the tank does
-   *  outside Watch mode) */
+  /** the full screen button, and its key F: a tap turns full screen on or off, holding starts wallpaper mode (as holding
+   *  the tank does outside Watch mode) */
   private holdFull(b: HTMLElement) {
-    let timer = 0, held = false;
+    let timer = 0, held = false, key = false;
+    b.style.setProperty("--hold", WALL_HOLD_MS + "ms"); // (the ring that fills round its border)
     const stop = () => {
       clearTimeout(timer);
+      key = false;
       b.classList.remove("holding");
     };
-    b.addEventListener("pointerdown", (e) => {
-      if (e.button !== 0) return;
+    const start = (x?: number, y?: number) => {
+      stop();
       held = false;
       b.classList.add("holding");
       timer = window.setTimeout(() => {
         stop();
         held = true;
-        this.toWallpaper(e.clientX, e.clientY);
+        this.toWallpaper(x, y);
       }, WALL_HOLD_MS);
+    };
+    b.addEventListener("pointerdown", (e) => {
+      if (e.button === 0) start(e.clientX, e.clientY);
     });
-    for (const t of ["pointerup", "pointercancel", "pointerleave"]) b.addEventListener(t, stop);
+    for (const t of ["pointerup", "pointercancel", "pointerleave"]) b.addEventListener(t, () => { if (!key) stop(); });
     b.addEventListener("contextmenu", (e) => e.preventDefault()); // (a long press on Android)
     b.addEventListener("click", (e) => {
       if (held && e.detail) return; // the end of a hold
       sound.click();
       this.fullscreen();
     });
+    this.pressFull = () => {
+      start(); // (no place on the screen: wallpaper mode takes that for a key, and goes full screen at once)
+      key = true;
+    };
+    window.addEventListener("keyup", (e) => {
+      if (e.code !== "KeyF" || !key) return;
+      stop();
+      this.fullscreen();
+    });
+    window.addEventListener("blur", stop); // (the key may be let go where the page can't see it)
+    this.dropFull = stop;
   }
   /** make way for wallpaper mode, and come back to the same pet (and to full screen) when it is left */
   private toWallpaper(x?: number, y?: number) {
@@ -589,15 +627,16 @@ export class Watch {
       case "Digit2": return this.host.setTool(this.host.tool() === "clean" ? "look" : "clean");
       case "Digit3": return this.host.setTool(this.host.tool() === "move" ? "look" : "move");
       case "KeyV": return this.exit();
-      case "ArrowLeft": case "KeyA": return this.step(-1);
-      case "ArrowRight": case "KeyD": return this.step(1);
+      case "ArrowLeft": return this.step(-1);
+      case "ArrowRight": return this.step(1);
+      case "KeyA": return this.toggleActions();
       case "KeyT": return this.setTour(!this.tour);
       case "KeyJ": return this.toggleNotes();
       case "KeyE": return this.toggleTank();
       case "KeyS": return this.toggleSettings();
-      case "KeyK": return this.pause();
+      case "KeyP": return this.pause();
       case "KeyH": return this.setHidden(!this.hidden);
-      case "KeyF": return this.fullscreen();
+      case "KeyF": return this.pressFull();
     }
   }
 }

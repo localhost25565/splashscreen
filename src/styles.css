@@ -1167,21 +1167,33 @@ html.reduce-motion .glass { animation: none; }
 /* hidden debug mode is on, as on the game's own Settings button */
 #watchHud #watchSettings.debug { background: #a83a28; border-color: #c8604c; color: var(--cream); }
 #watchHud #watchFull { transition: transform 0.2s, background 0.2s, border-color 0.2s; }
-#watchHud #watchFull.holding { transform: scale(1.18); border-color: var(--gold); transition: transform 0.65s ease-out, border-color 0.65s; }
+#watchHud #watchFull.holding { transform: scale(1.12); border-color: var(--line); transition: transform var(--hold) ease-out, border-color 0.1s; }
+/* held down, its border fills with gold clockwise from the top: full is wallpaper mode (--hold: ui/watch.ts). It waits a
+   moment first, so a tap doesn't flash it, and runs back when let go early */
+#watchFull { position: relative; --wait: 0.12s; }
+.hold-ring { position: absolute; inset: -1px; transform: rotate(-90deg); overflow: visible; pointer-events: none; }
+.hold-ring circle { fill: none; stroke: var(--gold); stroke-width: 2.5; stroke-dasharray: 1 1; stroke-dashoffset: 1; opacity: 0; transition: stroke-dashoffset 0.2s ease-out, opacity 0.2s; }
+#watchFull.holding .hold-ring circle { stroke-dashoffset: 0; opacity: 1; transition: stroke-dashoffset calc(var(--hold) - var(--wait)) linear var(--wait), opacity 0.05s linear var(--wait); }
+html.reduce-motion #watchFull.holding .hold-ring circle { transition-duration: calc(var(--hold) - var(--wait)), 0.05s !important; } /* (it says how long to hold) */
+/* hover tips (ui/tips.ts): what a button is called, its key and what else it does */
+#watchTip { position: absolute; z-index: 5; left: 0; top: 0; width: max-content; max-width: 260px; padding: 8px 12px; border-radius: 12px; background: rgba(14, 24, 25, 0.92); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35), inset 0 0 0 1px var(--line); pointer-events: none; opacity: 0; visibility: hidden; transform: translateY(-4px); transition: opacity 0.14s, transform 0.14s, visibility 0s 0.14s; }
+#watchTip.up { transform: translateY(4px); }
+#watchTip.show { opacity: 1; visibility: visible; transform: none; transition: opacity 0.14s, transform 0.14s; }
+#watchTip b { display: flex; align-items: center; gap: 9px; font-size: 13.5px; font-weight: 600; line-height: 1.35; }
+#watchTip kbd { min-width: 20px; padding: 1px 6px; border-radius: 6px; background: rgba(242, 232, 192, 0.1); color: #ffe0a6; font: inherit; font-size: 11.5px; text-align: center; }
+#watchTip small { display: block; margin-top: 2px; font-size: 12.5px; color: var(--dim); }
 #watchHint { position: absolute; left: calc(var(--edge) + var(--safe-l)); bottom: calc(40px + var(--safe-b)); display: flex; align-items: center; gap: 10px; margin: 0; font-size: 14.5px; color: var(--dim); }
 #watchHint i { display: grid; }
 #watchHint[hidden], #watchFront[hidden] { display: none; }
-#watchFront { position: absolute; left: calc(var(--edge) - 14px + var(--safe-l)); bottom: calc(26px + var(--safe-b)); display: flex; align-items: center; gap: 11px; height: 48px; padding: 0 18px 0 14px; border-radius: 999px; font-size: 15px; font-weight: 500; white-space: nowrap; pointer-events: auto; transition: background 0.2s; animation: glassIn 0.4s var(--spring-smooth); }
+#watchFront { position: absolute; left: calc(var(--edge) - 14px + var(--safe-l)); bottom: calc(26px + var(--safe-b)); display: flex; align-items: center; gap: 11px; height: 48px; padding: 0 18px 0 14px; border-radius: 999px; font-size: 15px; font-weight: 500; white-space: nowrap; pointer-events: auto; transition: background 0.2s, color 0.2s; animation: glassIn 0.4s var(--spring-smooth); }
 #watchFront i { display: grid; color: var(--gold); transform: rotate(-90deg); }
-#watchFront:hover { background: rgba(255, 255, 255, 0.1); }
 html.reduce-motion #watchFront { animation: none; }
 /* (no room beside the bar: above it, like the card) */
 @media (max-width: 1060px) { #watchFront { left: calc(var(--edge) + var(--safe-l)); bottom: calc(86px + var(--safe-b)); border: 1px solid var(--line); background: rgba(14, 24, 25, 0.45); } }
 @media (max-width: 699px) { #watchFront { bottom: calc(110px + var(--safe-b)); } #watchHud:has(:is(#watchNotes, #watchActions, #watchTankMenu):not([hidden])) #watchFront { display: none; } } /* (clear of the view's name) */
 @media (orientation: landscape) and (max-height: 500px) { #watchFront { bottom: calc(8px + var(--safe-b)); height: 40px; } }
 #watchCorner { position: absolute; right: calc(var(--edge) + var(--safe-r)); bottom: calc(26px + var(--safe-b)); display: flex; align-items: center; gap: 14px; }
-#watchCorner .bare { width: 48px; height: 48px; display: grid; place-items: center; border-radius: 50%; transition: background 0.2s; }
-#watchCorner .bare:hover { background: rgba(255, 255, 255, 0.1); }
+#watchCorner .bare { width: 48px; height: 48px; display: grid; place-items: center; border-radius: 50%; transition: background 0.2s, color 0.2s; }
 @media (max-width: 1060px) { #watchHint { display: none; } }
 #watchHud h2, #watchHud h3 { margin: 0; font-family: var(--serif); font-weight: 600; }
 /* bottom left, level with the bar where the window is wide enough for both, else above it */
@@ -1207,17 +1219,31 @@ html.reduce-motion #watchFront { animation: none; }
 #watchDock { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(22px + var(--safe-b)); display: grid; justify-items: center; gap: 10px; max-width: calc(100vw - 16px); }
 #watchPlace { font: 600 17px/1.2 var(--serif); text-shadow: 0 1px 8px rgba(14, 24, 25, 0.8); }
 #watchPlace:empty { display: none; }
-#watchBar { display: flex; align-items: center; padding: 6px 8px; border-radius: 999px; }
+#watchBar { display: flex; align-items: center; padding: 6px; border-radius: 999px; }
 #watchBar button { position: relative; display: flex; align-items: center; gap: 11px; height: 46px; padding: 0 19px; margin: 0 6px; border-radius: 999px; font-size: 15.5px; font-weight: 500; white-space: nowrap; transition: background 0.2s, color 0.2s; }
 #watchBar button + button::before { content: ""; position: absolute; left: -7px; top: 14px; bottom: 14px; width: 1px; background: var(--line); }
-#watchBar button:hover { background: rgba(255, 255, 255, 0.1); }
-#watchBar button.on { background: rgba(219, 153, 66, 0.2); color: var(--gold); }
+/* (the end buttons' pills sit as far from the bar's end as from its top) */
+#watchBar button:first-child { margin-left: 0; }
+#watchBar button:last-child { margin-right: 0; }
+/* the Front view and hide buttons light up like the bar's (only with a mouse: on a touch screen the last button tapped
+   would stay lit) */
+@media (hover: hover) { :is(#watchBar button, #watchFront, #watchCorner .bare):hover { background: rgba(242, 232, 192, 0.09); color: #ffebbe; } }
+:is(#watchBar button, #watchFront, #watchCorner .bare):active { color: #ffdf97; }
+#watchBar button.on { background: rgba(222, 180, 110, 0.16); color: #ffe0a6; }
 #watchBar i { display: grid; color: var(--gold); }
 #watchBar .caret { margin-left: -4px; transition: transform 0.25s; }
 #watchBar .caret .ic { width: 15px; height: 15px; }
 #watchBar .on .caret { transform: rotate(180deg); }
 /* (in the corner, so the buttons keep their size when it comes and goes) */
 #watchBar .dot { position: absolute; top: 9px; left: 32px; width: 7px; height: 7px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 0 3px rgba(219, 153, 66, 0.25); }
+/* the Journal's sits after the word, in room the button always keeps for it, level with the middle of the capital J (a
+   touch below the button's middle); each new note sends a ring out from it, twice */
+#watchBar #watchNotesBtn { padding-right: 29px; }
+#watchBar #watchNew { top: calc(50% - 1.5px); left: auto; right: 16px; width: 5px; height: 5px; box-shadow: 0 0 8px rgba(244, 186, 82, 0.47); }
+#watchNew::after { content: ""; position: absolute; inset: -9px; border-radius: 50%; border: 1.5px solid #ffdf97; opacity: 0; pointer-events: none; }
+#watchNew.ping::after { animation: note-ping 1.3s ease-out 2; }
+@keyframes note-ping { from { transform: scale(0.2); opacity: 1; } 60% { opacity: 0.7; } to { transform: scale(1); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { #watchNew.ping::after { animation: none; } }
 /* the actions: tiles three to a row (the tools, then ways to watch), and a page of camera angles behind the last row */
 :is(#watchActions, #watchTankMenu) { padding: 8px; width: min(366px, calc(100vw - 16px)); }
 :is(#waMain, #wtMain) { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
@@ -1268,7 +1294,6 @@ html.reduce-motion #watchFront { animation: none; }
   #watchStats > span:first-child { padding-left: 0; }
   #watchNotes { top: calc(136px + var(--safe-t)); }
 }
-@media (max-width: 350px) { #watchBar .caret { display: none; } }
 /* controls hidden: only the tank (a tap, H or Esc brings them back) */
 html.watch-bare #watchHud > *, html.watch-bare #watchHud::before { display: none; }
 html.watch-bare #view { cursor: none; }
@@ -1293,13 +1318,9 @@ html.watch-bare #view { cursor: none; }
   .wc-kind i { display: inline; font-size: 14.5px; margin-left: 4px; }
   #wcText { font-size: 14px; min-height: 0; }
   #watchNotes { left: 8px; right: 8px; width: auto; top: 38%; bottom: calc(80px + var(--safe-b)); }
-  #watchBar button { gap: 8px; height: 48px; padding: 0 13px; margin: 0 3px; font-size: 15px; }
-  #watchBar button + button::before { left: -4px; }
-  #watchBar .dot { left: 26px; }
   #watchHud:has(#watchNotes:not([hidden])) #watchCard { display: none; }
   #watchDock { bottom: calc(10px + var(--safe-b)); }
 }
-@media (max-width: 400px) { #watchBar { padding-inline: 6px; } #watchBar button { gap: 7px; padding: 0 9px; } #watchBar .dot { left: 22px; } } /* small phones: three buttons and two arrows in a row */
 @media (orientation: landscape) and (max-height: 500px) {
   html.watching { --edge: 14px; }
   #watchTop { top: calc(8px + var(--safe-t)); display: flex; }
@@ -1320,14 +1341,31 @@ html.watch-bare #view { cursor: none; }
   #watchHud #wcDoing { font-size: 14.5px; }
   #wcText { font-size: 13px; }
   #watchDock { bottom: calc(6px + var(--safe-b)); }
-  #watchBar button { flex-direction: row; gap: 9px; height: 38px; padding: 0 16px; margin: 0 4px; font-size: 14px; }
-  #watchBar button + button::before { left: -5px; top: 11px; bottom: 11px; }
-  #watchBar .dot { top: 6px; left: 29px; }
   #waAngles { grid-template-columns: repeat(3, 1fr); }
   :is(#watchActions, #watchTankMenu) button { padding: 8px 12px; }
   :is(#waMain, #wtMain) button:not(.wa-row) { padding: 7px 4px 6px; gap: 4px; }
   #watchTool :is(.chip, #watchToolDone) { height: 34px; }
   #watchNotes { top: calc(56px + var(--safe-t)); right: calc(var(--edge) + var(--safe-r)); bottom: calc(60px + var(--safe-b)); left: auto; width: 290px; }
+}
+/* phones, either way up: the bar and Front view are icons alone (their words stay for screen readers), which leaves room
+   for Front view beside the bar. The dots sit on the corner of their icon */
+@media (max-width: 699px), (orientation: landscape) and (max-height: 500px) {
+  #watchHud { --tap: 48px; }
+  #watchDock { width: max-content; } /* (the tool line can be wider than the bar) */
+  :is(#watchBar, #watchFront) span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  #watchBar .caret { display: none; }
+  #watchBar button, #watchBar #watchNotesBtn { justify-content: center; width: 62px; height: var(--tap); padding: 0; margin: 0 4px; }
+  #watchBar button:first-child { margin-left: 0; }
+  #watchBar #watchNotesBtn { margin-right: 0; }
+  #watchBar button + button::before { left: -5px; }
+  #watchBar .ic { width: 22px; height: 22px; }
+  #watchBar :is(#watchNew, #watchTouring) { top: calc(50% - 13px); left: calc(50% + 8px); right: auto; width: 6px; height: 6px; box-shadow: 0 0 8px rgba(244, 186, 82, 0.47); }
+  #watchFront, #watchHud:has(#watchTool:not([hidden])) #watchFront { bottom: calc(16px + var(--safe-b)); justify-content: center; width: var(--tap); height: var(--tap); padding: 0; }
+}
+@media (max-width: 370px) { #watchBar button, #watchBar #watchNotesBtn { width: 50px; } } /* small phones: clear of Front view */
+@media (orientation: landscape) and (max-height: 500px) {
+  #watchHud { --tap: 40px; }
+  #watchFront, #watchHud:has(#watchTool:not([hidden])) #watchFront { bottom: calc(12px + var(--safe-b)); }
 }
 
 /* ---------- landscape phones: a short screen, so a compact HUD that leaves the tank in view ---------- */
