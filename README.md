@@ -21,9 +21,11 @@ its proportions and its [real size](wiki/real-sizes.md), with scales, fin rays, 
 in the shaders. Plants, driftwood and stone are made to look like the natural thing. So for references, use photos of the
 real animal, plant or stone.
 
-Everything is being remade this way in turn. Done so far: every pet, freshwater and saltwater, all the freshwater
-plants, the reef pieces, the stones and clay pot, the ornaments, the castle, the driftwood and the scenery. The basking platform, the breeder box and
-the gear are still the earlier, simpler models.
+Done so far: every pet, freshwater and saltwater, all the freshwater
+plants, the reef pieces, the stones and clay pot, the ornaments, the castle, the driftwood, the basking platform, the
+breeder box, all the gear, the scenery, the tank itself (glass, trim, water surface and bowl), and the small things: food,
+eggs, waste and algae. Only the shop pictures
+of the food jars and medicine bottles are still simple shapes.
 
 The default **showcase look** adds darkness round the tank, sunlight with real shadows, dense scenery, fine surface detail on plants
 and decor, and a camera lens; it can be switched off for the plain, evenly lit look. The pets are the same models either way.
@@ -60,8 +62,8 @@ bun run server       # multiplayer server (needs DATABASE_URL; see wiki/multipla
 
 Betta (males and females: a male builds a bubble nest and guards the eggs), Fancy Guppy (males and females that breed, with fry that mix both parents' looks), Neon Tetra, Glow Tetra (six glow colors), Tiger Barb, Fancy Goldfish, Kuhli Loach, Silver Dollar, Bala Shark, African Dwarf Frog, the Common Musk Turtle (a bottom-walker that rarely leaves the water) and the rare Axolotl, Freshwater Angelfish, Silver Arowana, Black Arowana, Asian Arowana, Red Piranha and Flowerhorn (these sit on the store's Rare & Unique shelf), each with its own look, behavior and needs (see the
 [species table](wiki/pets-freshwater.md#species-behavior-and-needs)). The kuhli loach is a shy, eel-like bottom dweller that wants
-friends and plants to hide in. Water surface ripples and food (every flake and pellet has its own size and shade) are
-generated in code like everything else.
+friends and plants to hide in. Water surface ripples, food (crinkled flakes and rough pellets, no
+two alike), see-through eggs with a growing embryo, and algae are generated in code like everything else.
 
 They are as long as the real animals, from a 3.5 cm Neon Tetra to a 60 cm Silver Arowana (a young one: a grown one
 couldn't turn round in the tank). The [Real sizes](wiki/real-sizes.md) page lists every pet and item.

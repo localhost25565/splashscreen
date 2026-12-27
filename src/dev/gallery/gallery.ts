@@ -1,4 +1,4 @@
-// Dev-only model gallery: every pet (with its looks, animations and moods) and every plant and decor piece, to orbit
+// Dev-only model gallery: every pet (with its looks, animations and moods) and every plant, decor piece and piece of gear, to orbit
 // and zoom. `bun run gallery`, then http://localhost:3001. The production build (scripts/build.ts) bundles only the
 // game's index.html, so nothing here ships.
 import { Color, DirectionalLight, GridHelper, HemisphereLight, MathUtils, Mesh, PerspectiveCamera, Scene, Vector3, WebGLRenderer } from "three";
@@ -66,7 +66,7 @@ let seed = 7;
 /** how grown the pet is (Pet.grow): 1 grown, down to a newborn's size; held there (it doesn't grow up while shown) */
 let grow = 1;
 let pet: any = null;
-let item: Mesh | null = null;
+let item: ReturnType<typeof meshFor> | null = null;
 let actions: Action[] = [];
 let moods: Mood[] = [];
 let action: Running<Action> | null = null;
@@ -212,7 +212,7 @@ function showClutch(t: number, left: number) {
   if (!clutch) {
     const n = e.count[1];
     const high = e.site === "surface" || e.site === "floaters";
-    const model = buildEggs(e.look, e.color, n, seed, new Vector3(0, high ? -1 : 1, 0));
+    const model = buildEggs(e, n, seed, new Vector3(0, high ? -1 : 1, 0));
     const fwd = new Vector3(Math.sin(yaw), 0, Math.cos(yaw));
     const ground = pet.def.kind === "fish" ? -pet.model.down - radius * 0.15 : 0;
     const at = high ? new Vector3(0, pet.model.up + radius * 0.25, 0) : fwd.multiplyScalar(radius * 1.05).setY(ground);
@@ -356,7 +356,7 @@ function buildList() {
       const n = lookCount(id);
       push({ kind: "pet", id }, SPECIES[id].name, n > 1 ? `${n} looks` : "", title);
     }
-  for (const [kind, title] of [["plant", "Plants"], ["decor", "Decor"]] as const)
+  for (const [kind, title] of [["plant", "Plants"], ["decor", "Decor"], ["gear", "Gear"]] as const)
     for (const c of CATALOG.filter((c) => c.kind === kind)) push({ kind: "item", id: c.id }, c.name, itemWater(c) === "salt" ? "salt" : "", title);
   filterList("");
 }
@@ -518,6 +518,14 @@ requestAnimationFrame(frame);
   list: list.map((l) => l.entry),
   select,
   view,
+  /** look from an angle (degrees round it from the front, and up), `near` times as close as the views, at a point (default: its middle) */
+  look(round: number, up: number, near = 1, x = center.x, y = center.y, z = center.z) {
+    const a = MathUtils.degToRad(round), e = MathUtils.degToRad(up);
+    controls.minDistance = 0;
+    controls.target.set(x, y, z);
+    camera.position.set(Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e)).multiplyScalar(radius / Math.sin(MathUtils.degToRad(camera.fov / 2)) / near).add(controls.target);
+    controls.update();
+  },
   play: (id: string, loop = true) => playAction(actions.find((a) => a.id === id)!, loop),
   mood: (id: string, loop = true) => playMood(moods.find((m) => m.id === id)!, loop),
   get actions() { return actions.map((a) => a.id); },

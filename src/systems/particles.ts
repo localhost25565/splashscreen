@@ -1,8 +1,10 @@
 // Instanced, allocation-free particle pools: food (flakes, pellets and baby brine shrimp) and bubbles.
-import { BufferGeometry, Color, DoubleSide, DynamicDrawUsage, Euler, Group, InstancedBufferAttribute, InstancedMesh, MathUtils, Matrix4, MeshStandardMaterial, PlaneGeometry, Quaternion, ShaderMaterial, Vector3 } from "three";
+import { BufferGeometry, Color, DynamicDrawUsage, Euler, Group, InstancedBufferAttribute, InstancedMesh, MathUtils, Matrix4, MeshStandardMaterial, PlaneGeometry, Quaternion, ShaderMaterial, Vector3, type Material } from "three";
 import { TANK, keepInTank, type FoodType } from "#config";
+import { FOOD } from "#models/food";
 import { SHARED } from "#models/particles";
-import { floorHeight } from "#scene/stage";
+import { brineMat, flakeMat, pelletMat } from "#scene/crumbSkin";
+import { floorHeight, floorSlope } from "#scene/stage";
 
 const _m = new Matrix4();
 const _q = new Quaternion();
@@ -10,6 +12,9 @@ const _e = new Euler();
 const _s = new Vector3();
 const _p = new Vector3();
 const _c = new Color();
+const _q2 = new Quaternion();
+const _n = new Vector3();
+const _up = new Vector3(0, 1, 0);
 
 // ---------------------------------------------------------------- food
 interface FoodPool {
@@ -23,21 +28,36 @@ interface FoodPool {
   vz: Float32Array;
   age: Float32Array;
   float: Float32Array; // seconds left floating on the surface
+  /** the piece's own number (0..6): its shape, size, shade and the way it turns */
   spin: Float32Array;
   settled: Uint8Array;
+  /** per piece, for the shader: its own number 0..1, and how far gone it is (0 fresh .. 1 rotten) */
+  bit: InstancedBufferAttribute;
+  look: FoodLook;
+}
+interface FoodLook {
+  /** world size of the model's 1 */
+  scale: number;
+  /** the colors it comes in: each piece is one of them, a shade lighter or darker */
+  colors: number[];
+  /** seconds on the gravel until it rots */
+  rot: number;
+  /** how high its middle lies above the gravel once it has landed */
+  lies: number;
 }
 
-function foodPool(geo: BufferGeometry, color: number, max: number, scale: number): FoodPool {
-  const mat = new MeshStandardMaterial({ color: 0xffffff, roughness: 0.8, side: DoubleSide });
-  const mesh = new InstancedMesh(geo, mat, max);
-  mesh.setColorAt(0, _c.setHex(color)); // allocate the per-piece color buffer
-  mesh.userData.color = color;
+function foodPool(geo: BufferGeometry, mat: Material, max: number, look: FoodLook): FoodPool {
+  const mesh = new InstancedMesh(geo.clone(), mat, max); // (its own copy of the shape: aBit belongs to this pool)
+  const bit = new InstancedBufferAttribute(new Float32Array(max * 2), 2);
+  bit.setUsage(DynamicDrawUsage);
+  mesh.geometry.setAttribute("aBit", bit);
+  mesh.setColorAt(0, _c.setHex(look.colors[0])); // allocate the per-piece color buffer
   mesh.count = 0;
   mesh.frustumCulled = false;
+  mesh.receiveShadow = true;
   mesh.instanceMatrix.setUsage(DynamicDrawUsage);
-  mesh.userData.scale = scale;
   return {
-    mesh, max, n: 0,
+    mesh, max, n: 0, bit, look,
     x: new Float32Array(max), y: new Float32Array(max), z: new Float32Array(max),
     vx: new Float32Array(max), vz: new Float32Array(max),
     age: new Float32Array(max), float: new Float32Array(max), spin: new Float32Array(max),
@@ -49,15 +69,18 @@ function foodPool(geo: BufferGeometry, color: number, max: number, scale: number
 const PIECES: Record<FoodType, number> = { flake: 4, pellet: 1, brine: 10 };
 
 export class FoodSystem {
-  readonly flakes = foodPool(SHARED.flake, 0xe8873a, 90, 0.05);
-  readonly pellets = foodPool(SHARED.pellet, 0x9b4d2c, 40, 0.04);
-  /** baby brine shrimp: a pinch is a little cloud of tiny pink-orange specks that drift down slowly */
-  readonly brine = foodPool(SHARED.brine, 0xf08a5c, 120, 0.014);
+  /** flakes 6 to 15 mm across, in the colors of a tropical mix: krill, fish meal, spirulina, egg yolk */
+  readonly flakes = foodPool(FOOD.flake, flakeMat, 90, { scale: 0.05, colors: [0xa85c3e, 0xb98048, 0x8f4a34, 0xbd9a58, 0x74803f, 0x7f5a3e], rot: 30, lies: 0.005 });
+  /** pellets 5 to 8 mm long */
+  readonly pellets = foodPool(FOOD.pellet, pelletMat, 40, { scale: 0.03, colors: [0x85583c, 0x744732, 0x8f6644], rot: 30, lies: 0.022 });
+  /** baby brine shrimp: a pinch is a little cloud of them, rowing about as they drift down slowly */
+  readonly brine = foodPool(FOOD.brine, brineMat, 120, { scale: 0.055, colors: [0xdc8a58, 0xe69c6c], rot: 12, lies: 0.008 });
   readonly group = new Group();
   /** called when food rots on the floor -> becomes waste */
   onRot: (x: number, z: number) => void = () => {};
 
   constructor() {
+    this.pellets.mesh.castShadow = true;
     this.group.add(this.flakes.mesh, this.pellets.mesh, this.brine.mesh);
   }
 
@@ -149,11 +172,11 @@ export class FoodSystem {
     this.step(this.flakes, dt, t, 0.16, true);
     this.step(this.pellets, dt, t, 0.55, false);
     // brine shrimp swim weakly: they sink slowly and wander, and die and foul the water soon after they settle
-    this.step(this.brine, dt, t, 0.07, true, 12);
+    this.step(this.brine, dt, t, 0.07, true);
   }
 
-  private step(pool: FoodPool, dt: number, t: number, sink: number, flake: boolean, rot = 30) {
-    const s = pool.mesh.userData.scale as number;
+  private step(pool: FoodPool, dt: number, t: number, sink: number, flutter: boolean) {
+    const { scale, colors, rot, lies } = pool.look;
     for (let i = pool.n - 1; i >= 0; i--) {
       pool.age[i] += dt;
       if (pool.settled[i]) {
@@ -170,7 +193,7 @@ export class FoodSystem {
         pool.z[i] += pool.vz[i] * dt;
       } else {
         pool.y[i] -= sink * dt;
-        if (flake) {
+        if (flutter) {
           pool.x[i] += Math.sin(t * 2.3 + i * 1.7) * 0.15 * dt;
           pool.z[i] += Math.cos(t * 1.9 + i) * 0.1 * dt;
         }
@@ -183,18 +206,31 @@ export class FoodSystem {
       }
     }
     for (let i = 0; i < pool.n; i++) {
-      const spin = pool.settled[i] ? 0 : t * 1.5 + pool.spin[i];
-      _e.set(flake ? -Math.PI / 2 + Math.sin(spin) * 0.6 : spin, spin * 0.7, 0);
+      const own = pool.spin[i], down = pool.settled[i], afloat = pool.float[i] > 0;
+      // how much it still tumbles: hardly at all afloat, less and less once it has landed
+      const loose = down ? Math.max(0, 1 - pool.age[i] * 2.5) : afloat ? 0.12 : 1;
+      // every piece is a little different: its own size and shade, picked from its random number
+      const r1 = (own * 7.13) % 1, r2 = (own * 13.37) % 1, r3 = (own * 29.71) % 1;
+      if (flutter) {
+        // it slips from side to side like a falling leaf, turning slowly
+        _e.set(Math.sin(t * 1.9 + own * 5) * 0.75 * loose, own * 9 + Math.sin(t * 0.6 + own) * 0.7 * loose, Math.cos(t * 1.5 + own * 3) * 0.6 * loose);
+        _s.setScalar(scale * (0.6 + 0.9 * r1));
+      } else {
+        // it rolls over as it drops, and comes to rest on its side or its end
+        _e.set((r3 > 0.3 ? Math.PI / 2 : 0) + Math.sin(t * 1.1 + own * 4) * 1.4 * loose, own * 9, Math.sin(t * 0.9 + own * 2) * 1.2 * loose);
+        _s.setScalar(scale * (0.8 + 0.45 * r1));
+      }
       _q.setFromEuler(_e);
-      // every piece is a little different: its own size and shade, picked from its random seed
-      const r1 = (pool.spin[i] * 7.13) % 1, r2 = (pool.spin[i] * 13.37) % 1;
-      _s.setScalar(s * (flake ? 0.6 + 0.9 * r1 : 0.8 + 0.45 * r1));
-      _p.set(pool.x[i], pool.y[i], pool.z[i]);
+      if (down) _q.premultiply(_q2.setFromUnitVectors(_up, floorSlope(pool.x[i], pool.z[i], _n)));
+      // (it is kept a little off the gravel, for the pets to reach: drawn, it lies on it)
+      _p.set(pool.x[i], down ? pool.y[i] - 0.03 + lies : pool.y[i], pool.z[i]);
       pool.mesh.setMatrixAt(i, _m.compose(_p, _q, _s));
-      _c.setHex(pool.mesh.userData.color as number);
-      _c.offsetHSL(flake ? (r2 - 0.5) * 0.07 : (r2 - 0.5) * 0.02, 0, (r2 - 0.5) * (flake ? 0.22 : 0.16));
+      _c.setHex(colors[Math.floor(r3 * colors.length)]);
+      _c.offsetHSL((r2 - 0.5) * 0.02, 0, (r2 - 0.5) * 0.1);
       pool.mesh.setColorAt(i, _c);
+      pool.bit.setXY(i, own / 6, down ? Math.max(0.02, Math.min(1, pool.age[i] / rot)) : 0);
     }
+    pool.bit.needsUpdate = true;
     if (pool.mesh.instanceColor) pool.mesh.instanceColor.needsUpdate = true;
     pool.mesh.count = pool.n;
     pool.mesh.instanceMatrix.needsUpdate = true;

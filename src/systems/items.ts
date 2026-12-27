@@ -1,5 +1,5 @@
 // Places plants, decor and gear in the tank from saved state; provides obstacles & drag-to-move.
-import { Box3, BoxGeometry, BufferGeometry, Camera, Color, Group, MathUtils, Mesh, MeshBasicMaterial, Object3D, Plane, Quaternion, Raycaster, Vector2, Vector3 } from "three";
+import { Box3, BoxGeometry, BufferGeometry, Camera, Color, Group, type Material, MathUtils, Mesh, MeshBasicMaterial, Object3D, Plane, Quaternion, Raycaster, Vector2, Vector3 } from "three";
 import { bowlRadius, bowlRim, catalogById, gearFits, keepInTank, randomInTank, TANK } from "#config";
 import { decorGeometry, gearGeometry, plantGeometry } from "#models/items";
 import { baskingLayout } from "#models/decor/baskingPlatform";
@@ -11,12 +11,22 @@ import { caulerpaGrips } from "#models/plants/caulerpa";
 import { raft } from "#models/plants/duckweed";
 import { vallisneria } from "#models/plants/vallisneria";
 import { staghornGrips } from "#models/reef/staghornCoral";
-import { decorSkin, gearMat, glowMat, plantSkin } from "#scene/materials";
-import { castShadows, floorHeight, lightBarLength, surfaceWave } from "#scene/stage";
+import { decorSkin, GEAR_SKIN, gearMat, glowMat, plantSkin } from "#scene/materials";
+import { castShadows, floorHeight, lightBarLength } from "#scene/stage";
+import { surfaceWave } from "#scene/waterSurface";
 import { light, lightFace } from "#models/gear/light";
 import { bowlLamp, bowlLampFace } from "#models/gear/bowlLamp";
 import { bubbler } from "#models/gear/bubbler";
+import { ato } from "#models/gear/ato";
+import { chiller } from "#models/gear/chiller";
+import { wayOut } from "#models/gear/cords";
+import { feeder } from "#models/gear/feeder";
+import { filter } from "#models/gear/filter";
+import { heater } from "#models/gear/heater";
+import type { Route } from "#models/gear/kit";
+import { skimmer } from "#models/gear/skimmer";
 import type { GameState, ItemSave } from "#save";
+import type { HardPiece } from "./hardGround";
 import { HeightField } from "./heightField";
 
 const geoCache = new Map<string, BufferGeometry>();
@@ -43,10 +53,27 @@ function gripsOf(id: string): Grip[] {
   return g;
 }
 
+/** A mesh for a model of `GearMesher` (models/gear/kit.ts): its clear parts, if any, see-through and throwing no shadow. */
+export function gearMesh(g: BufferGeometry) {
+  if (!g.groups.length) return new Mesh<BufferGeometry, Material | Material[]>(g, gearMat);
+  const m = new Mesh<BufferGeometry, Material | Material[]>(g, GEAR_SKIN);
+  m.renderOrder = 1.7; // (after the pets in the water behind it, before the surface)
+  m.onBeforeShadow = (_r, _o, _c, _s, geo, _m, group) => geo.setDrawRange(0, (group as unknown as { materialIndex?: number } | null)?.materialIndex ? 0 : Infinity);
+  m.onAfterShadow = (_r, _o, _c, _s, geo) => geo.setDrawRange(0, Infinity);
+  return m;
+}
+/** the room a piece of gear itself takes up, without the cord it trails out of the tank */
+function bodyOf(g: BufferGeometry): Box3 {
+  if (g.userData.body) return g.userData.body as Box3;
+  g.computeBoundingBox();
+  return g.boundingBox!;
+}
+
 /** Fresh mesh for a catalog item (used by the tank and by shop thumbnails). */
-export function meshFor(id: string) {
+export function meshFor(id: string): Mesh<BufferGeometry, Material | Material[]> {
   const c = catalogById(id), g = geometryFor(id);
-  return new Mesh(g, c.kind === "plant" ? plantSkin(g) : id === "glowrocks" ? glowMat : c.kind === "gear" ? gearMat : decorSkin(g));
+  if (g.getAttribute("aGear")) return gearMesh(g);
+  return new Mesh(g, c.kind === "plant" ? plantSkin(g) : id === "glowrocks" ? glowMat : decorSkin(g));
 }
 
 export const GEAR_SPOTS: Record<string, Vector3> = {
@@ -58,12 +85,12 @@ export const GEAR_SPOTS: Record<string, Vector3> = {
 function placeGearSpots() {
   if (TANK.round) {
     // the bowl: the filter hooks over the back of the rolled lip, the heater stands at the back left (the wall curves
-    // out above it), the bubbler sits on the gravel behind the middle and the lamp stands on its board under the bowl
+    // out above it), the bubbler sits on the gravel left of the middle and the lamp stands on its board under the bowl
     const rim = bowlRim(), T = TANK.h + TANK.head;
     GEAR_SPOTS.filter.set(0.25, T - 0.1, -rim + 0.3);
     GEAR_SPOTS.heater.set(-0.75, TANK.sand + 0.05, -0.95);
     GEAR_SPOTS.chiller.set(0.75, TANK.sand + 0.05, -0.95);
-    GEAR_SPOTS.bubbler.set(0.2, 0, -0.35); // under the opening, so its air line rises straight out of it
+    GEAR_SPOTS.bubbler.set(-0.45, 0, -0.1); // under the opening, so its air line rises straight out of it, beside the filter
     GEAR_SPOTS.light.set(0, 0, 0); // the desk lamp is built in the tank's own space (bowlLamp.ts)
     GEAR_SPOTS.feeder.set(-0.4, T + 0.1, -rim + 0.2);
     // (the skimmer and top-off need a 15 gal tank: never in the bowl, but keep their spots sane)
@@ -80,7 +107,7 @@ function placeGearSpots() {
   GEAR_SPOTS.light.set(0, TANK.h + 0.66, 0);
   GEAR_SPOTS.feeder.set(-TANK.w / 2 + 1.1, TANK.h + TANK.head + 0.3, -TANK.d / 2 + 0.45); // sits on the rim
   // salt water: the skimmer hooks over the back rim like the filter, the top-off sensor clips on at the water line
-  GEAR_SPOTS.skimmer.set(TANK.w / 2 - 1.6, TANK.h + TANK.head + 0.2, -TANK.d / 2 + 0.28);
+  GEAR_SPOTS.skimmer.set(TANK.w / 2 - 2.35, TANK.h + TANK.head + 0.2, -TANK.d / 2 + 0.28);
   GEAR_SPOTS.ato.set(-TANK.w / 2 + 2.0, TANK.h, -TANK.d / 2 + 0.02);
 }
 placeGearSpots();
@@ -137,6 +164,8 @@ function fitInBowl(p: { x: number; z: number }, reach: number, y0: number, y1: n
   }
 }
 const glassSide = (x: number) => (x >= 0 ? 1 : -1);
+/** reef pieces that are alive all over, so no hair algae grows on them */
+const SOFT_REEF = new Set(["anemone", "mushroom", "staghorn"]);
 /** pieces that hang on an end glass at the water line: the basking platform and the breeder box */
 export const hangsOnGlass = (id: string) => id === "basking" || id === "breeder";
 /** the bowl: the air stone stays under the opening, so its straight air line rises out of it without touching the glass */
@@ -258,9 +287,9 @@ export class ItemSystem {
     const lightId = has("light3") ? "light3" : has("light2") ? "light2" : has("light") ? "light" : null;
     this.lightFace = null;
     const filterId = has("filter3") ? "filter3" : has("filter2") ? "filter2" : has("filter1") ? "filter1" : null;
-    // (`geo`: a model built to this tank's size; else the gear's usual model. dropGear frees either)
-    const add = (key: string, geoId: string, spot: Vector3, geo?: BufferGeometry) => {
-      const m = new Mesh(geo ?? gearGeometry(geoId), gearMat);
+    // (`make` builds the model, with a cord that runs out of the tank from where it stands)
+    const add = (key: string, spot: Vector3, make: (way: Route | undefined, at: Vector3) => BufferGeometry) => {
+      const m = gearMesh(make(undefined, spot));
       m.position.copy(spot);
       const moved = this.s.gearPos?.[key];
       if (moved && MOVABLE_GEAR[key]) {
@@ -269,18 +298,20 @@ export class ItemSystem {
         if (key === "bubbler" && TANK.round) bubblerInBowl(m.position);
         else if (TANK.round) {
           // a spot saved in a box tank (the Tiny Tank before it became the Bowl): slid in along the back of the bowl
-          m.geometry.computeBoundingBox();
-          const b = m.geometry.boundingBox!;
+          const b = bodyOf(m.geometry);
           const reach = Math.max(-b.min.x, b.max.x, -b.min.z, b.max.z) * 0.8 + 0.04;
           fitInBowl(m.position, reach, Math.max(TANK.sand, m.position.y + b.min.y), Math.min(TANK.h + TANK.head, m.position.y + b.max.y), true);
         }
         if (key === "bubbler") m.position.y = floorHeight(m.position.x, m.position.z) - 0.04;
       }
       m.userData.gear = key;
+      if (key !== "light") {
+        m.geometry.dispose();
+        m.geometry = make(wayOut(m.position), m.position);
+      }
       if (MOVABLE_GEAR[key]) {
         // a wider invisible grab area, so thin parts (the bubbler's airline) are easy to pick up
-        m.geometry.computeBoundingBox();
-        const bb = m.geometry.boundingBox!, size = bb.getSize(new Vector3()), mid = bb.getCenter(new Vector3());
+        const bb = bodyOf(m.geometry), size = bb.getSize(new Vector3()), mid = bb.getCenter(new Vector3());
         const grab = new Mesh(new BoxGeometry(Math.max(size.x, 0.45), size.y, Math.max(size.z, 0.45)), GRAB_MAT);
         grab.position.copy(mid);
         m.add(grab);
@@ -289,28 +320,29 @@ export class ItemSystem {
       this.group.add(m);
       this.gearMeshes.set(key, m);
     };
-    if (filterId) add("filter", filterId, GEAR_SPOTS.filter);
+    if (filterId) add("filter", GEAR_SPOTS.filter, (way) => filter(filterId === "filter3" ? 3 : filterId === "filter2" ? 2 : 1, way));
     if (lightId) {
       const tier = lightId === "light3" ? 3 : lightId === "light2" ? 2 : 1;
       // the bowl has a desk lamp of its own; a tank has a bar built to span it, whatever its length
       const len = lightBarLength();
-      add("light", lightId, GEAR_SPOTS.light, TANK.round ? bowlLamp(tier) : light(tier, len));
+      add("light", GEAR_SPOTS.light, () => (TANK.round ? bowlLamp(tier) : light(tier, len)));
       // a glowing face just under the light that takes its color (see lightFace, bowlLampFace)
-      const face = new Mesh(TANK.round ? bowlLampFace() : lightFace(len), new MeshBasicMaterial({ color: 0x2a3840, fog: false }));
+      const face = new Mesh(TANK.round ? bowlLampFace() : lightFace(len), new MeshBasicMaterial({ color: 0x2a3840, fog: false, vertexColors: true }));
       face.userData.own = true;
       this.gearMeshes.get("light")!.add(face);
       this.lightFace = face;
     }
-    for (const g of ["heater", "chiller", "bubbler", "feeder", "skimmer", "ato"]) {
-      if (has(g)) {
-        const spot = GEAR_SPOTS[g].clone();
-        if (g === "bubbler") {
-          if (TANK.round) bubblerInBowl(spot);
-          spot.y = floorHeight(spot.x, spot.z) - 0.04;
-          // its air line runs up to the rim (a tank's, under the lid), or out through the bowl's opening
-          add(g, g, spot, bubbler(TANK.h + TANK.head + (TANK.round ? 0.3 : 0.1) - spot.y));
-        } else add(g, g, spot);
-      }
+    if (has("heater")) add("heater", GEAR_SPOTS.heater, (way) => heater(way, TANK.round));
+    if (has("chiller")) add("chiller", GEAR_SPOTS.chiller, chiller);
+    if (has("feeder")) add("feeder", GEAR_SPOTS.feeder, () => feeder(has("feeder3") ? 3 : has("feeder2") ? 2 : 1));
+    if (has("skimmer")) add("skimmer", GEAR_SPOTS.skimmer, skimmer);
+    if (has("ato")) add("ato", GEAR_SPOTS.ato, ato);
+    if (has("bubbler")) {
+      const spot = GEAR_SPOTS.bubbler.clone();
+      if (TANK.round) bubblerInBowl(spot);
+      spot.y = floorHeight(spot.x, spot.z) - 0.04;
+      // its air line rises to just over the water, then goes out over the rim
+      add("bubbler", spot, (way, at) => bubbler(TANK.h + (TANK.round ? 0.25 : 0.12) - at.y, way));
     }
   }
 
@@ -755,7 +787,8 @@ export class ItemSystem {
 
   /** real model extents relative to its origin, so wide decor never pokes through the glass */
   private extents(mesh: Mesh) {
-    const box = new Box3().setFromObject(mesh);
+    // (gear: without its cord)
+    const box = mesh.userData.gear ? bodyOf(mesh.geometry).clone().translate(mesh.position) : new Box3().setFromObject(mesh);
     return { x0: box.min.x - mesh.position.x, x1: box.max.x - mesh.position.x, z0: box.min.z - mesh.position.z, z1: box.max.z - mesh.position.z, y0: box.min.y, y1: box.max.y };
   }
 
@@ -796,10 +829,11 @@ export class ItemSystem {
 
   endDrag() {
     if (!this.dragging) return;
-    const it = this.dragging.it;
+    const { it, gear } = this.dragging;
     it.x = +it.x.toFixed(2);
     it.z = +it.z.toFixed(2);
     this.dragging = null;
+    if (gear) this.rebuildGear(); // its cord finds a new way out
     this.refreshObstacles();
   }
 
@@ -831,6 +865,18 @@ export class ItemSystem {
       it.z = +it.z.toFixed(2);
     }
     m.position.set(it.x, this.baseY(it), it.z);
+  }
+
+  /** the placed things hair algae grows on: wood, stone, ornaments and live rock (living corals keep it off themselves) */
+  hardPieces(): HardPiece[] {
+    const out: HardPiece[] = [];
+    for (const it of this.s.items) {
+      const m = this.meshes.get(it.uid);
+      if (!m || catalogById(it.id).kind !== "decor" || hangsOnGlass(it.id) || SOFT_REEF.has(it.id)) continue;
+      m.updateMatrixWorld();
+      out.push({ key: `item${it.uid}`, geo: m.geometry, matrix: m.matrixWorld });
+    }
+    return out;
   }
 
   /** where a placed item stands (its mesh position), or null */

@@ -1,10 +1,15 @@
-// Algae spots on the glass + fish waste on the gravel. Both are scrubbable from the 2D view.
-// Two kinds of algae: green glass algae (too much light; anywhere on the glass; fish and snails graze it) and
-// brown diatoms (overfeeding; a dusty film low on the glass that spreads fast; only snails and shrimp eat it).
-import { Camera, Color, DoubleSide, Euler, InstancedMesh, Matrix4, MeshBasicMaterial, MeshStandardMaterial, Quaternion, Vector3 } from "three";
+// Algae spots + fish waste on the gravel. Both are scrubbable from the 2D view.
+// Three kinds of algae: green glass algae (too much light; anywhere on the glass; fish and snails graze it), brown
+// diatoms (overfeeding; a dusty film low on the glass that spreads fast; only snails and shrimp eat it), and tufts of hair
+// algae on wood and stone (part of the green growth, where there is something for it to hold on to; fish nibble at it).
+import { Camera, Color, DynamicDrawUsage, Euler, Group, InstancedBufferAttribute, InstancedMesh, MathUtils, Matrix4, Quaternion, Vector3 } from "three";
 import { TANK, bowlRadius } from "#config";
-import { SHARED } from "#models/particles";
-import { floorHeight } from "#scene/stage";
+import { FILM, HAIR } from "#models/algae";
+import { DROPPINGS, MULM } from "#models/waste";
+import { filmBowl, filmMat, hairMat } from "#scene/algaeSkin";
+import { wasteMat } from "#scene/crumbSkin";
+import { floorHeight, floorSlope } from "#scene/stage";
+import { findHold, holdAt, holdOut, toAngles, type HardPiece, type Hold } from "./hardGround";
 
 const _m = new Matrix4();
 const _q = new Quaternion();
@@ -16,6 +21,18 @@ const _c2 = new Color();
 const _r = new Quaternion();
 const _z = new Vector3(0, 0, 1);
 const _n = new Vector3();
+const _up = new Vector3(0, 1, 0);
+/** a number in 0..1 that belongs to a spot (it stays the same as others come and go, and after a reload) */
+const own = (x: number, y: number, z: number) => {
+  const h = Math.sin(Math.round(x * 100) * 12.9898 + Math.round(y * 100) * 78.233 + Math.round(z * 100) * 37.719) * 43758.5453;
+  return h - Math.floor(h);
+};
+/** the kinds of algae (`at`) */
+const GREEN = 0, BROWN = 1, HAIRY = 2;
+/** how much of the green growth is hair algae, when there is wood or stone in the tank */
+const HAIR_SHARE = 0.4;
+/** what a pinch of rotted food fouls the water by (it leaves a little heap of mulm, not a dropping: see addWaste) */
+export const ROT = 0.6;
 /** the bowl: the middle of each quarter of its glass, as an angle round from the front (front, back, left, right) */
 const BOWL_QUARTER = [0, Math.PI, -Math.PI / 2, Math.PI / 2];
 
@@ -26,12 +43,30 @@ const WALL_Q = [
   new Quaternion().setFromEuler(new Euler(0, Math.PI / 2, 0)), // right
 ];
 
-const ALGAE_COLORS = [0x4f8f2f, 0x6aa83a, 0x3f7a35, 0x7fb04a, 0x5b8a3a];
-const DIATOM_COLORS = [0x8a6a35, 0x7a5a2c, 0x9a7b3e, 0x6e5230, 0x93733a];
+const ALGAE_COLORS = [0x4c7a2c, 0x5f8a35, 0x3f6e30, 0x6e9240, 0x527a34];
+const DIATOM_COLORS = [0x6f5a36, 0x624d2f, 0x79643d, 0x59462c, 0x75603a];
+const HAIR_COLORS = [0x4a6b38, 0x3d5d32, 0x5a7741, 0x365230, 0x52693d];
+/** how much taller than its size (`as`) a tuft stands: 1 to 4 cm */
+const TUFT = 1.7;
+/** droppings: world size of the model's 1, for a 7 cm fish's */
+const POOP = 0.052;
+
+/** the first n of a mesh's copies are in use */
+function show(m: InstancedMesh, n: number) {
+  m.count = n;
+  m.visible = n > 0;
+  if (!n) return;
+  m.instanceMatrix.needsUpdate = true;
+  m.instanceColor!.needsUpdate = true;
+}
 
 export class CleaningSystem {
   readonly maxAlgae = 110;
-  readonly algaeMesh: InstancedMesh;
+  /** everything drawn: the film, the hair algae and the waste */
+  readonly group = new Group();
+  private readonly filmMesh = new InstancedMesh(FILM, filmMat, this.maxAlgae);
+  private readonly film = new InstancedBufferAttribute(new Float32Array(this.maxAlgae * 4), 4);
+  private readonly hairMesh = new InstancedMesh(HAIR, hairMat, this.maxAlgae);
   algae = 0;
   private ax = new Float32Array(this.maxAlgae);
   private ay = new Float32Array(this.maxAlgae);
@@ -41,16 +76,15 @@ export class CleaningSystem {
   private ag = new Float32Array(this.maxAlgae); // growth 0..1
   private ar = new Float32Array(this.maxAlgae); // patch rotation on the glass
   private aa = new Float32Array(this.maxAlgae); // patch stretch (width / height)
-  private at = new Uint8Array(this.maxAlgae); // 0 green glass algae, 1 brown diatoms
-  /** brown diatoms among the spots */
-  get diatoms() {
-    let n = 0;
-    for (let i = 0; i < this.algae; i++) n += this.at[i];
-    return n;
-  }
+  private at = new Uint8Array(this.maxAlgae); // GREEN glass algae, BROWN diatoms or HAIRY tufts
+  /** a tuft's hold on the wood or stone it grows on (null for film, and for a tuft that has yet to find one) */
+  private hold: (Hold | null)[] = new Array(this.maxAlgae).fill(null);
+  /** the wood and stone in the tank now (null until the tank has been furnished) */
+  private ground: HardPiece[] | null = null;
 
   readonly maxWaste = 70;
-  readonly wasteMesh: InstancedMesh;
+  /** one mesh per shape: the droppings, then the heaps of rotted food */
+  private readonly wasteMeshes: InstancedMesh[];
   waste = 0;
   private wx = new Float32Array(this.maxWaste);
   private wy = new Float32Array(this.maxWaste);
@@ -63,17 +97,56 @@ export class CleaningSystem {
   private spawnCooldown = 0;
 
   constructor() {
-    // Unlit, so its depth is painted on the patch itself (SHARED.algae: a thin, grainy film that fades out at its edge)
-    const mat = new MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 1, depthWrite: false, side: DoubleSide });
-    this.algaeMesh = new InstancedMesh(SHARED.algae, mat, this.maxAlgae);
-    this.algaeMesh.count = 0;
-    this.algaeMesh.frustumCulled = false;
-    this.algaeMesh.renderOrder = 4;
-    this.wasteMesh = new InstancedMesh(SHARED.waste, new MeshStandardMaterial({ color: 0x5a4632, roughness: 1 }), this.maxWaste);
-    this.wasteMesh.count = 0;
-    this.wasteMesh.frustumCulled = false;
-    // init instance colors
-    for (let i = 0; i < this.maxAlgae; i++) this.algaeMesh.setColorAt(i, _c.setHex(ALGAE_COLORS[i % ALGAE_COLORS.length]));
+    this.film.setUsage(DynamicDrawUsage);
+    this.filmMesh.geometry.setAttribute("aFilm", this.film);
+    this.filmMesh.renderOrder = 4;
+    this.wasteMeshes = [...DROPPINGS, ...MULM].map((geo) => {
+      const m = new InstancedMesh(geo, wasteMat, this.maxWaste);
+      geo.setAttribute("aBit", new InstancedBufferAttribute(new Float32Array(this.maxWaste * 2), 2));
+      m.castShadow = true;
+      return m;
+    });
+    for (const m of [this.filmMesh, this.hairMesh, ...this.wasteMeshes]) {
+      m.count = 0;
+      m.visible = false;
+      m.frustumCulled = false;
+      m.receiveShadow = m !== this.filmMesh;
+      m.setColorAt(0, _c.setHex(0xffffff)); // allocate the per-piece color buffer
+      this.group.add(m);
+    }
+  }
+
+  /**
+   * The wood and stone in the tank, whenever things were placed, moved or taken out or the scenery was laid out. Tufts keep
+   * their hold on what is still there; those on a piece the player took out went with it, others find a new place.
+   */
+  setGround(pieces: HardPiece[]) {
+    const now = new Map(pieces.map((p) => [p.key, p]));
+    this.ground = pieces;
+    for (let i = this.algae - 1; i >= 0; i--) {
+      if (this.at[i] !== HAIRY) continue;
+      const h = this.hold[i], same = h && now.get(h.piece.key);
+      if (h && same && same.geo === h.piece.geo) h.piece = same;
+      else if (h?.piece.key.startsWith("item")) this.removeAlgae(i);
+      else {
+        this.hold[i] = holdAt(pieces, _p.set(this.ax[i], this.ay[i], this.az[i])) ?? findHold(pieces);
+        if (!this.hold[i]) this.toGlass(i); // (nothing hard left in the tank)
+      }
+    }
+    this.dirty = true;
+    this.draw();
+  }
+
+  /** a tuft follows what it grows on; true when that has moved */
+  private follow(i: number): boolean {
+    const h = this.hold[i];
+    if (!h) return false;
+    _p.copy(h.at).applyMatrix4(h.piece.matrix);
+    if (Math.abs(_p.x - this.ax[i]) + Math.abs(_p.y - this.ay[i]) + Math.abs(_p.z - this.az[i]) < 1e-5) return false;
+    this.ax[i] = _p.x;
+    this.ay[i] = _p.y;
+    this.az[i] = _p.z;
+    return true;
   }
 
   /** cleanliness above this shows no algae at all */
@@ -90,8 +163,33 @@ export class CleaningSystem {
   private spawnAlgae(grown = false, brownShare = 0) {
     if (this.algae >= this.maxAlgae) return;
     const i = this.algae++;
-    const brown = Math.random() < brownShare ? 1 : 0;
-    this.at[i] = brown;
+    const brown = Math.random() < brownShare;
+    this.at[i] = brown ? BROWN : GREEN;
+    this.hold[i] = null;
+    this.ag[i] = grown ? 1 : 0;
+    this.dirty = true;
+    if (!brown && Math.random() < HAIR_SHARE && (!this.ground || this.ground.length)) {
+      // hair algae, on wood or stone (before the tank is furnished it waits for setGround to give it a place)
+      const h = this.ground && findHold(this.ground);
+      if (h || !this.ground) {
+        this.at[i] = HAIRY;
+        this.hold[i] = h;
+        this.ax[i] = this.ay[i] = this.az[i] = 0;
+        this.aw[i] = 0;
+        this.as[i] = 0.07 + Math.random() * 0.15;
+        this.ar[i] = this.aa[i] = 0;
+        this.follow(i);
+        return;
+      }
+    }
+    this.toGlass(i);
+  }
+
+  /** give spot i a random place on the glass */
+  private toGlass(i: number) {
+    if (this.at[i] === HAIRY) this.at[i] = GREEN;
+    this.hold[i] = null;
+    const brown = this.at[i] === BROWN;
     // walls: 0 front, 1 back, 2 left, 3 right. Front is weighted (most visible).
     const r = Math.random();
     const w = r < 0.5 ? 0 : r < 0.75 ? 1 : r < 0.875 ? 2 : 3;
@@ -114,7 +212,6 @@ export class CleaningSystem {
     this.ay[i] = TANK.h - y + TANK.sand; // more algae near the bottom & sides
     this.aw[i] = w;
     this.as[i] = brown ? 0.09 + Math.random() * 0.14 : 0.07 + Math.random() * 0.16;
-    this.ag[i] = grown ? 1 : 0;
     this.ar[i] = Math.random() * Math.PI * 2;
     this.aa[i] = brown ? 0.9 + Math.random() * 0.9 : 0.55 + Math.random() * 0.9; // diatoms smear out wide
     this.dirty = true;
@@ -125,6 +222,8 @@ export class CleaningSystem {
     this.ax[i] = this.ax[j]; this.ay[i] = this.ay[j]; this.az[i] = this.az[j];
     this.aw[i] = this.aw[j]; this.as[i] = this.as[j]; this.ag[i] = this.ag[j];
     this.ar[i] = this.ar[j]; this.aa[i] = this.aa[j]; this.at[i] = this.at[j];
+    this.hold[i] = this.hold[j];
+    this.hold[j] = null;
     this.dirty = true;
   }
 
@@ -132,7 +231,7 @@ export class CleaningSystem {
   nearestAlgae(p: Vector3, out: Vector3, range: number): boolean {
     let best = -1, bd = range * range;
     for (let i = 0; i < this.algae; i++) {
-      if (this.ag[i] < 0.5 || this.at[i]) continue; // fish leave the brown film to snails and shrimp
+      if (this.ag[i] < 0.5 || this.at[i] === BROWN) continue; // fish leave the brown film to snails and shrimp
       const d2 = (this.ax[i] - p.x) ** 2 + (this.ay[i] - p.y) ** 2 + (this.az[i] - p.z) ** 2;
       if (d2 < bd) { bd = d2; best = i; }
     }
@@ -145,7 +244,7 @@ export class CleaningSystem {
   nibbleAlgae(p: Vector3, r: number, out: Vector3): boolean {
     let best = -1, bd = r * r;
     for (let i = 0; i < this.algae; i++) {
-      if (this.at[i]) continue;
+      if (this.at[i] === BROWN) continue;
       const d2 = (this.ax[i] - p.x) ** 2 + (this.ay[i] - p.y) ** 2 + (this.az[i] - p.z) ** 2;
       if (d2 < bd) { bd = d2; best = i; }
     }
@@ -155,10 +254,15 @@ export class CleaningSystem {
     return true;
   }
 
-  /** Flattened algae for the save file: x, y, z, wall (+4 for diatoms), size, growth, rotation, stretch per spot. */
+  /**
+   * Flattened algae for the save file: x, y, z, wall (+4 for diatoms, 8 for hair algae), size, growth, rotation, stretch per
+   * spot. A tuft of hair algae is found again by its place, so it needs no more than that (its last two are the way it faces).
+   */
   toSave(): number[] {
     const out: number[] = [];
     for (let i = 0; i < this.algae; i++) {
+      const h = this.hold[i];
+      if (h) [this.ar[i], this.aa[i]] = toAngles(holdOut(h, _n));
       out.push(+this.ax[i].toFixed(2), +this.ay[i].toFixed(2), +this.az[i].toFixed(2), this.aw[i] + this.at[i] * 4, +this.as[i].toFixed(3), +this.ag[i].toFixed(2), +this.ar[i].toFixed(2), +this.aa[i].toFixed(2));
     }
     return out;
@@ -168,9 +272,10 @@ export class CleaningSystem {
   clear() {
     this.algae = 0;
     this.waste = 0;
-    this.algaeMesh.count = 0;
-    this.wasteMesh.count = 0;
+    this.hold.fill(null);
+    this.ground = null;
     this.dirty = true;
+    this.draw();
   }
 
   /**
@@ -204,11 +309,12 @@ export class CleaningSystem {
     for (let k = 0; k + 7 < a.length && this.algae < this.maxAlgae; k += 8) {
       const i = this.algae++;
       this.ax[i] = a[k]; this.ay[i] = a[k + 1]; this.az[i] = a[k + 2];
-      const w = Math.max(0, Math.min(7, a[k + 3] | 0));
+      const w = Math.max(0, Math.min(8, a[k + 3] | 0));
       this.aw[i] = w & 3;
       this.at[i] = w >> 2;
+      this.hold[i] = null; // (setGround puts a tuft back on what it grew on)
       this.as[i] = a[k + 4]; this.ag[i] = a[k + 5]; this.ar[i] = a[k + 6]; this.aa[i] = a[k + 7];
-      this.onGlass(i);
+      if (this.at[i] !== HAIRY) this.onGlass(i);
     }
     this.dirty = true;
   }
@@ -219,6 +325,7 @@ export class CleaningSystem {
     while (this.algae < t) this.spawnAlgae(true, brownShare);
   }
 
+  /** `k`: how much it fouls the water (1 = average; exactly ROT = food that rotted), `look`: how big it is drawn */
   addWaste(x: number, y: number, z: number, k = 1, look = k * 0.7) {
     if (this.waste >= this.maxWaste) return;
     const i = this.waste++;
@@ -263,9 +370,10 @@ export class CleaningSystem {
     }
     for (let i = 0; i < this.algae; i++) {
       if (this.ag[i] < 1) {
-        this.ag[i] = Math.min(1, this.ag[i] + dt * (this.at[i] ? 0.07 : 0.04));
+        this.ag[i] = Math.min(1, this.ag[i] + dt * (this.at[i] === BROWN ? 0.07 : this.at[i] === HAIRY ? 0.025 : 0.04));
         this.dirty = true;
       }
+      if (this.follow(i)) this.dirty = true; // (what it grows on is being moved)
     }
     // sinking waste
     for (let i = 0; i < this.waste; i++) {
@@ -279,34 +387,63 @@ export class CleaningSystem {
       }
       this.dirty = true;
     }
+    this.draw();
+  }
+
+  /** put everything that changed on screen */
+  private draw() {
     if (!this.dirty) return;
     this.dirty = false;
+    filmBowl.value = TANK.round ? [TANK.cy, TANK.R] : [0, 0];
+    let film = 0, hair = 0;
     for (let i = 0; i < this.algae; i++) {
+      const g = this.ag[i], h = this.hold[i], me = own(this.as[i] * 7, this.as[i] * 31, this.at[i]);
+      if (this.at[i] === HAIRY) {
+        if (!h) continue; // (no place yet)
+        _p.copy(h.at).applyMatrix4(h.piece.matrix);
+        _q.setFromUnitVectors(_up, holdOut(h, _n)).multiply(_r.setFromAxisAngle(_up, me * 40));
+        const tall = this.as[i] * TUFT * (0.22 + 0.78 * g), wide = tall * (0.85 + 0.5 * ((me * 17) % 1));
+        this.hairMesh.setMatrixAt(hair, _m.compose(_p, _q, _s.set(wide, tall, wide)));
+        this.hairMesh.setColorAt(hair, _c.setHex(HAIR_COLORS[Math.floor(me * HAIR_COLORS.length)]));
+        hair++;
+        continue;
+      }
       this.onGlass(i);
-      const g = this.ag[i];
-      const k = this.as[i] * (0.25 + 0.75 * g);
+      const k = this.as[i] * (0.4 + 0.6 * g), brown = this.at[i] === BROWN;
       _s.set(k * this.aa[i], k / this.aa[i], 1);
       _p.set(this.ax[i], this.ay[i], this.az[i]);
       // flat against the glass: a tank's pane, or the bowl's curve where the spot is
       if (TANK.round) _q.setFromUnitVectors(_z, _n.set(this.ax[i], this.ay[i] - TANK.cy, this.az[i]).normalize());
       else _q.copy(WALL_Q[this.aw[i]]);
-      this.algaeMesh.setMatrixAt(i, _m.compose(_p, _q.multiply(_r.setFromAxisAngle(_z, this.ar[i])), _s));
+      this.filmMesh.setMatrixAt(film, _m.compose(_p, _q.multiply(_r.setFromAxisAngle(_z, this.ar[i])), _s));
       // real films are rarely pure: a green patch has some brown in it and the other way round (a fixed mix per spot)
-      const ci = (i * 7 + this.aw[i]) % ALGAE_COLORS.length, mix = ((i * 37 + this.aw[i] * 11) % 10) / 10 * 0.45;
-      _c.setHex((this.at[i] ? DIATOM_COLORS : ALGAE_COLORS)[ci]).lerp(_c2.setHex((this.at[i] ? ALGAE_COLORS : DIATOM_COLORS)[ci]), mix);
-      this.algaeMesh.setColorAt(i, _c);
+      const ci = Math.floor(me * ALGAE_COLORS.length), mix = ((me * 23) % 1) * 0.4;
+      _c.setHex((brown ? DIATOM_COLORS : ALGAE_COLORS)[ci]).lerp(_c2.setHex((brown ? ALGAE_COLORS : DIATOM_COLORS)[ci]), mix);
+      this.filmMesh.setColorAt(film, _c);
+      this.film.setXYZW(film, me, g, brown ? -_s.y : _s.y, _s.x);
+      film++;
     }
-    this.algaeMesh.count = this.algae;
-    this.algaeMesh.instanceMatrix.needsUpdate = true;
-    if (this.algaeMesh.instanceColor) this.algaeMesh.instanceColor.needsUpdate = true;
-    _q.identity();
+    this.film.needsUpdate = true;
+    show(this.filmMesh, film);
+    show(this.hairMesh, hair);
+    // the waste: each piece one of the shapes, turned its own way
+    const n = this.wasteMeshes.map(() => 0);
     for (let i = 0; i < this.waste; i++) {
-      _p.set(this.wx[i], this.wy[i], this.wz[i]);
-      _s.set(0.06, 0.03, 0.045).multiplyScalar(this.ws[i]);
-      this.wasteMesh.setMatrixAt(i, _m.compose(_p, _q, _s));
+      const x = this.wx[i], z = this.wz[i], me = own(x, 0, z), rotted = Math.abs(this.wk[i] - ROT) < 0.004;
+      const shape = rotted ? DROPPINGS.length + (me < 0.5 ? 0 : 1) : Math.floor(me * DROPPINGS.length), k = n[shape]++, mesh = this.wasteMeshes[shape];
+      // it tumbles as it sinks, and settles flat on the slope it lands on
+      const fall = MathUtils.clamp((this.wy[i] - floorHeight(x, z) - 0.025) / 0.2, 0, 1);
+      _q.setFromUnitVectors(_up, floorSlope(x, z, _n)).multiply(_r.setFromAxisAngle(_up, me * 77));
+      _q.multiply(_r.setFromAxisAngle(_n.set(Math.cos(me * 50), 0, Math.sin(me * 50)), fall * (0.5 + 0.35 * Math.sin(this.wy[i] * 6 + me * 20))));
+      const size = (rotted ? 0.036 + 0.016 * ((me * 31) % 1) : POOP * this.ws[i] * (0.85 + 0.3 * ((me * 13) % 1)));
+      mesh.setMatrixAt(k, _m.compose(_p.set(x, this.wy[i] - 0.025 * (1 - fall), z), _q, _s.setScalar(size)));
+      mesh.setColorAt(k, _c.setScalar(0.8 + 0.4 * ((me * 7) % 1)));
+      (mesh.geometry.getAttribute("aBit") as InstancedBufferAttribute).setXY(k, me, 0);
     }
-    this.wasteMesh.count = this.waste;
-    this.wasteMesh.instanceMatrix.needsUpdate = true;
+    this.wasteMeshes.forEach((m, s) => {
+      show(m, n[s]);
+      m.geometry.getAttribute("aBit").needsUpdate = true;
+    });
   }
 
   /** nearest grown algae spot on the front (+1) or back (-1) glass; writes its position */
@@ -314,7 +451,7 @@ export class CleaningSystem {
     const w = wall > 0 ? 0 : 1;
     let best = maxDist * maxDist, found = -1;
     for (let i = 0; i < this.algae; i++) {
-      if (this.aw[i] !== w || this.ag[i] < 0.3) continue;
+      if (this.aw[i] !== w || this.ag[i] < 0.3 || this.at[i] === HAIRY) continue;
       const d2 = (this.ax[i] - p.x) ** 2 + (this.ay[i] - p.y) ** 2;
       if (d2 < best) {
         best = d2;
@@ -329,7 +466,7 @@ export class CleaningSystem {
   /** a snail or shrimp scrapes algae off the glass: removes one spot within r (in the glass plane) */
   eatAlgae(p: Vector3, r: number): boolean {
     for (let i = this.algae - 1; i >= 0; i--) {
-      if (this.aw[i] > 1 || this.ag[i] < 0.15) continue;
+      if (this.aw[i] > 1 || this.ag[i] < 0.15 || this.at[i] === HAIRY) continue;
       if ((this.ax[i] - p.x) ** 2 + (this.ay[i] - p.y) ** 2 < r * r && Math.abs(this.az[i] - p.z) < 0.3) {
         this.removeAlgae(i);
         return true;

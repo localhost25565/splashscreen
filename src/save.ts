@@ -142,7 +142,7 @@ export interface GameState {
     /** Tank Light Lv 2: how wide the beam's cone is, 0 narrow ... 1 wide (older saves: 0.5, the original cone) */
     lightWidth?: number;
     waste: number[]; // flattened x,z pairs
-    /** algae spots on the glass (see CleaningSystem.toSave); older saves grow them back from cleanliness */
+    /** algae spots on the glass and hair algae on wood and stone (see CleaningSystem.toSave); older saves grow them back from cleanliness */
     algae?: number[];
     wasteK?: number[]; // size factor per waste piece (older saves: all average)
     /** empty shells left by snails that died: species, variant, position, size, turn */

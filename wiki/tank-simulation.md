@@ -12,11 +12,14 @@ are getting hungry. Time to feed them!"), at most once every 90 seconds per gaug
 - **Cleanliness** drains from fish waste (bioload), poop on the gravel and rotting food, and faster when overcrowded
   or when a dead fish is still in the tank. What the animals and leftovers put in is diluted by the tank's capacity
   (see Population below), so a full Large Tank dirties at about the pace of a full Bowl. Below **25% clean** the water
-  is filthy and wears pets' health down (the pest snails that breed in dirty water don't mind). A filter slows it (with none, the water gets dirty noticeably faster). Algae spots on the glass and a green water tint
+  is filthy and wears pets' health down (the pest snails that breed in dirty water don't mind). A filter slows it (with none, the water gets dirty noticeably faster). Algae on the glass, the wood and the stones, and a green water tint,
   follow it (algae only starts below 90%; a starter tank takes about an hour to get really dirty). Scrubbing
   restores it, and so does a fish nibbling algae.
-  **Two kinds of algae** need different care. **Green glass algae** comes from too much light for your plants (add
-  plants or turn the light down), grows anywhere on the glass, and fish, snails and shrimp all graze it. **Brown
+  **Two kinds of algae** need different care. **Green algae** comes from too much light for your plants (add
+  plants or turn the light down). It grows anywhere on the glass as film and round spots, which fish, snails and shrimp all
+  graze, and about two in five new spots are soft tufts of **hair algae** on driftwood, stones, ornaments and the scenery's
+  wood and boulders instead. Fish nibble those (snails and shrimp keep to the glass), and scrubbing takes them off; each
+  counts as one algae spot. A tuft moves with the piece it grows on and leaves with it (`systems/hardGround.ts`). **Brown
   diatoms** come from overfeeding (food rotting on the gravel): a dusty tan film low on the glass that spreads fast, and
   only snails and shrimp eat it, so feed less and clean up leftovers. Which kind a new spot is depends on which
   problem is bigger. Each spot carries a little of the other color, and the murky water and the film over the glass drift
@@ -31,7 +34,8 @@ are getting hungry. Time to feed them!"), at most once every 90 seconds per gaug
   (up to 8 plants count), times the tank size's capacity (Bowl 0.5×, Small 0.7×, Medium 1×, Large 2.6×), less about
   15% for each plant or decor piece too big to sit comfortably in the tank (half at most). Overcrowding speeds up dirt, drains oxygen, lowers happiness and cuts allowance.
 - **Salinity** (salt water only): see [Saltwater](saltwater.md). Live rock and a protein skimmer add capacity there.
-- **Food** that isn't eaten sinks, rots on the gravel and turns into waste.
+- **Food** that isn't eaten sinks, rots on the gravel and turns into waste: a small heap of mulm, where a pet leaves a
+  curled dropping.
 
 Limits depend on the [tank size](supplies.md#tank-sizes-and-the-lid): 5 gal Bowl **5 pets / 3 plants + decor**, 15 gal Small **15 / 8**, 40 gal Medium **30 / 16**, 125 gal Large **50 / 28** (pets are fish, shrimp and snails together; gear is separate).
 

@@ -9,6 +9,7 @@ import { buildLobster } from "./lobster";
 import { buildShrimp } from "./shrimp";
 import { buildFreshwaterShrimp } from "./freshwaterShrimp";
 import { critterSkin, skinKey, skinKinds } from "./skin";
+import { berrySkin } from "#scene/eggSkin";
 import { buildFreshwaterSnail } from "./freshwaterSnail";
 import { buildNerite } from "./nerite";
 import { buildSeaStar } from "./seaStar";
@@ -136,13 +137,19 @@ export function buildCritter(species: SpeciesId, variant?: string, seed = 0): Fi
     return m;
   };
   const shell = mesh(p.body, body);
-  // a berried female's eggs: their own material, tinted the species' egg color and darkening as the young develop
-  const eggColor = new Color(def.breeds?.berry ?? 0xd8c060);
-  const eggDark = eggColor.clone().multiplyScalar(0.55);
+  // a berried female's eggs: their own material, tinted the species' egg color; the yolk is used up and eyes appear as the
+  // young develop
+  const eggAge = { value: 0 };
   let berry: Mesh | null = null;
   if (p.berry) {
-    const m = new MeshStandardMaterial({ vertexColors: true, roughness: 0.3, metalness: 0, color: eggColor.clone() });
-    patch(m, !!p.berry.getAttribute("aJ"), false);
+    const m = new MeshStandardMaterial({ vertexColors: true, roughness: 0.3, metalness: 0, color: def.breeds?.berry ?? 0xd8c060 });
+    if (p.berry.getAttribute("aJ")) jointShader(m, uJ, false);
+    const moves = m.onBeforeCompile, key = m.customProgramCacheKey();
+    m.onBeforeCompile = (shader, r) => {
+      moves.call(m, shader, r);
+      berrySkin(shader, eggAge);
+    };
+    m.customProgramCacheKey = () => key + "berry";
     berry = new Mesh(p.berry, m);
     berry.visible = false;
     berry.userData.ownMaterial = true; // freed by releaseFish
@@ -192,12 +199,12 @@ export function buildCritter(species: SpeciesId, variant?: string, seed = 0): Fi
     uJ.uMove.value = busy;
     uJ.uSwim.value = swim;
     if (berry) {
-      // she carries them the whole time she's berried: they fill out quickly, then darken as the babies grow (eyed eggs)
+      // she carries them the whole time she's berried: they fill out quickly, then get their eyes
       const g = uniforms.uGravid.value;
       uJ.uFan.value = g > 0.005 ? 1 : 0;
       berry.visible = g > 0.005;
       berry.scale.setScalar(0.55 + 0.45 * MathUtils.smoothstep(g, 0, 0.2));
-      (berry.material as MeshStandardMaterial).color.copy(eggColor).lerp(eggDark, MathUtils.smoothstep(g, 0.4, 1));
+      eggAge.value = g;
     }
     if (head) {
       // the head bobs along with the gliding foot and the feelers wave about

@@ -26,15 +26,17 @@ export interface Sheet {
 }
 
 export class CraftMesher {
-  private readonly pos: number[] = [];
-  private readonly col: number[] = [];
-  private readonly craft: number[] = [];
-  private readonly idx: number[] = [];
-  private readonly face = new Map<number, Vector3>();
-  private readonly pairs: [number, number][] = [];
-  private readonly frame = new Matrix4();
-  private kind = 0;
-  private wide = 0;
+  protected readonly pos: number[] = [];
+  protected readonly col: number[] = [];
+  protected readonly craft: number[] = [];
+  protected readonly idx: number[] = [];
+  protected readonly face = new Map<number, Vector3>();
+  protected readonly pairs: [number, number][] = [];
+  protected readonly frame = new Matrix4();
+  protected kind = 0;
+  protected wide = 0;
+  /** the third number of a sheet's cut edges, when it is not the same as its faces' (clear acrylic) */
+  protected rim: number | null = null;
 
   /** what the pieces made after this are made of: `wide` is the third number of its skin, `own` tells one piece from the next (0..1) */
   of(kind: number, wide = 0, own = 0) {
@@ -62,7 +64,7 @@ export class CraftMesher {
   tri(a: number, b: number, c: number) {
     this.idx.push(a, b, c);
   }
-  private hue(paint: Paint, u: number, v: number, p: Vector3) {
+  protected hue(paint: Paint, u: number, v: number, p: Vector3) {
     if (typeof paint === "number") _c.setHex(paint);
     else paint(u, v, p, _c);
     return _c;
@@ -99,6 +101,8 @@ export class CraftMesher {
       this.tri(back[a], back[a + 1], back[b]);
       this.tri(back[a + 1], back[b + 1], back[b]);
       const rim = (i0: number, j0: number, i1: number, j1: number) => {
+        const face = this.wide;
+        this.wide = this.rim ?? face;
         const p = side(1, i0, j0, o.paint), q = side(1, i1, j1, o.paint), r = side(-1, i0, j0, o.paint), s = side(-1, i1, j1, o.paint);
         this.tri(p, q, r);
         this.tri(q, s, r);

@@ -6,7 +6,7 @@ import { catalogById, itemWater, setTankWater, type WaterKind } from "#config";
 import { createPet, type Pet } from "#entities/pets";
 import type { FishSave, GameState } from "#save";
 import { castShadows, floorHeight } from "#scene/stage";
-import { CleaningSystem } from "#systems/cleaning";
+import { CleaningSystem, ROT } from "#systems/cleaning";
 import type { EnvInputs, Environment } from "#systems/environment";
 import { ItemSystem } from "#systems/items";
 import { BubbleSystem, FoodSystem, SiltSystem } from "#systems/particles";
@@ -61,8 +61,8 @@ export class Tank {
     const cleaning = (this.cleaning = new CleaningSystem());
     const shells = (this.shells = new ShellSystem());
     const eggs = (this.eggs = new EggSystem());
-    scene.add(items.group, food.group, bubbles.mesh, ripples.mesh, silt.mesh, cleaning.algaeMesh, cleaning.wasteMesh, shells.group, eggs.group);
-    food.onRot = (x, z) => cleaning.addWaste(x, floorHeight(x, z) + 0.05, z, 0.6);
+    scene.add(items.group, food.group, bubbles.mesh, ripples.mesh, silt.mesh, cleaning.group, shells.group, eggs.group);
+    food.onRot = (x, z) => cleaning.addWaste(x, floorHeight(x, z) + 0.05, z, ROT);
     this.plants = env.plantO2(state.items);
   }
 

@@ -1,6 +1,6 @@
 // Extra tank looks, all procedural: grounding shadows under pets (Low + High),
 // and on High: slow light shafts from the lid and drifting motes of floating particles.
-import { AdditiveBlending, BackSide, BoxGeometry, BufferAttribute, BufferGeometry, CanvasTexture, CircleGeometry, Color, DynamicDrawUsage, Euler, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, Points, PointsMaterial, Quaternion, SRGBColorSpace, Scene, ShaderMaterial, Vector3 } from "three";
+import { AdditiveBlending, BackSide, BoxGeometry, BufferAttribute, BufferGeometry, CanvasTexture, CircleGeometry, Color, DynamicDrawUsage, Euler, Group, InstancedMesh, LatheGeometry, Matrix4, Mesh, MeshBasicMaterial, Points, PointsMaterial, Quaternion, SRGBColorSpace, Scene, ShaderMaterial, Vector2, Vector3 } from "three";
 import { TANK, keepInTank } from "#config";
 import { BEAM, floorHeight } from "./stage";
 import type { Pet } from "#entities/pets";
@@ -81,6 +81,18 @@ export interface FxMood {
   dirt: number;
 }
 
+/** the water the beam shines through, about its own middle: the box of a tank, or the ball of the bowl (so what hugs
+ *  the bowl from outside, like a cord, is seen through all of it) */
+function beamVolume(): BufferGeometry {
+  const { w, h, d, sand, cy, R } = TANK;
+  if (!TANK.round) return new BoxGeometry(w, h - sand, d);
+  const wall = Array.from({ length: 25 }, (_, i) => {
+    const y = sand + ((h - sand) * i) / 24;
+    return new Vector2(Math.sqrt(Math.max(0, (R - 0.03) ** 2 - (y - cy) ** 2)), y - (h + sand) / 2);
+  });
+  return new LatheGeometry([new Vector2(0, wall[0].y), ...wall, new Vector2(0, wall[24].y)], 56);
+}
+
 export class TankFx {
   private shadows: InstancedMesh;
   private beamMat!: ShaderMaterial;
@@ -138,7 +150,7 @@ export class TankFx {
       blending: AdditiveBlending,
       depthWrite: false,
     });
-    this.beamMesh = new Mesh(new BoxGeometry(W, H - TANK.sand, D), this.beamMat);
+    this.beamMesh = new Mesh(beamVolume(), this.beamMat);
     this.beamMesh.position.set(0, (H + TANK.sand) / 2, 0);
     this.beamMesh.renderOrder = 3;
     this.beamMesh.frustumCulled = false;
@@ -191,7 +203,7 @@ export class TankFx {
     u.uBall.value.set(TANK.round ? 1 : 0, TANK.cy, TANK.R - 0.03);
     u.uSurf.value = H;
     this.beamMesh.geometry.dispose();
-    this.beamMesh.geometry = new BoxGeometry(W, H - TANK.sand, D);
+    this.beamMesh.geometry = beamVolume();
     this.beamMesh.position.set(0, (H + TANK.sand) / 2, 0);
     const pos = this.motes.geometry.getAttribute("position") as BufferAttribute;
     const a = pos.array as Float32Array;

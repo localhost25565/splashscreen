@@ -59,7 +59,7 @@ export class EggSystem {
     const normal = new Vector3(s.nx, s.ny, s.nz);
     if (normal.lengthSq() < 1e-6) normal.set(0, 1, 0);
     normal.normalize();
-    const model = buildEggs(def.look, def.color, s.n0, s.k, normal);
+    const model = buildEggs(def, s.n0, s.k, normal);
     model.root.position.set(s.x, s.y, s.z);
     this.group.add(model.root);
     const c: Clutch = { ...s, model, def, pos: model.root.position };

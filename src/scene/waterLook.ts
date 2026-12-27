@@ -1,9 +1,10 @@
 // How the water looks each frame: its color and fog (clean, green or brown murk), and the darkness
 // round the tank, also as seen through the water from inside it.
-import { Color, MathUtils, type MeshStandardMaterial } from "three";
+import { Color, MathUtils, type Material } from "three";
 import { TANK } from "#config";
 import { causticStrength } from "./materials";
 import { darkness } from "./surround";
+import { surfaceLook } from "./waterSurface";
 import { MURK_BROWN, MURK_GREEN, WATER_BROWN, WATER_CLEAN, WATER_DIRTY, type Stage } from "./stage";
 
 /** the dark round the tank and the faint glow in it: nearly black in the showcase look, a deep teal in the plain one */
@@ -64,7 +65,8 @@ export class WaterLook {
     const inWater = !w.noclip && Math.abs(cp.x) < TANK.w / 2 && Math.abs(cp.z) < TANK.d / 2 && cp.y > 0 && cp.y < TANK.h;
     // looking down into the tank, the sunlit surface would lie over everything like milk: it clears as the view rises
     this.fromAbove = MathUtils.smoothstep((cp.y - TANK.h) / Math.max(1, Math.hypot(cp.x, cp.y - TANK.h, cp.z)), 0.25, 0.85);
-    (stage.surface.material as MeshStandardMaterial).opacity = w.showcase ? MathUtils.lerp(0.45, 0.12, this.fromAbove) : 0.45;
+    (stage.surface.material as Material).opacity = w.showcase ? MathUtils.lerp(0.45, 0.12, this.fromAbove) : 0.45;
+    surfaceLook.inside.value = inWater ? 1 : 0;
     stage.haze.visible = inWater;
     stage.hazeMin.value = 0.03 + dirt * 0.5;
     stage.murk.material.opacity = dirt * 0.45;

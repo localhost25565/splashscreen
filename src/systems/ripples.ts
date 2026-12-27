@@ -1,9 +1,10 @@
 // Ripples that spread over the water surface: food landing, bubbles popping, a fish gulping at the top.
 // Each splash is one soft wave packet drawn in a shader: a bright crest with a faint shadow just inside it, then a few
 // fading wavelets trailing behind. The packet rides the same rolling surface as the water mesh (surfaceWave in
-// scene/stage.ts), stops at the glass, and bounces back off it as a fainter mirrored ring.
+// scene/waterSurface.ts), stops at the glass, and bounces back off it as a fainter mirrored ring.
 import { DynamicDrawUsage, InstancedBufferAttribute, InstancedMesh, Matrix4, PlaneGeometry, Quaternion, ShaderMaterial, DoubleSide, Vector3 } from "three";
 import { TANK, bowlRadius } from "#config";
+import { SURFACE_WAVE } from "#scene/waterSurface";
 
 const _m = new Matrix4();
 const _q = new Quaternion();
@@ -19,10 +20,11 @@ const vertexShader = /* glsl */ `
   varying vec2 vLocal;
   varying vec3 vWorld;
   varying vec4 vRip;
+  ${SURFACE_WAVE}
   void main() {
     vec4 wp = modelMatrix * instanceMatrix * vec4(position, 1.0);
-    // ride the water surface: the same rolling wave the surface mesh uses (scene/stage.ts surfaceWave)
-    wp.y += sin(wp.x * 1.6 + uTime * 1.4) * 0.035 + cos(wp.z * 2.1 + uTime * 1.1) * 0.03 + 0.008;
+    // ride the water surface: the same rolling wave the surface mesh uses (scene/waterSurface.ts)
+    wp.y += surfaceWave(wp.xz, uTime).x + 0.008;
     vLocal = position.xz;
     vWorld = wp.xyz;
     vRip = aRip;

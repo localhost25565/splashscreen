@@ -65,7 +65,8 @@ fry; turtle: snails, small shrimp and fry; puffer: snails and any shrimp; lionfi
 
 - **Curious:** when you swim as a fish, nearby fish may circle yours for 4–9 seconds, then lose interest for a while.
   Guppies and goldfish are curious more often than bettas.
-- **Nibbling algae:** a fish swims to the glass and eats an algae spot, which cleans the tank a little.
+- **Nibbling algae:** a fish swims to the glass, or to a tuft of hair algae on the wood or stones, and eats it, which cleans
+  the tank a little.
 - **Feeding crowd:** when you drop food, fish within about 6 units may swim over to the spot and hover under it for
   a few seconds, even when they aren't hungry (guppies and goldfish more often than bettas). Sleeping and sick fish ignore it.
 - **Surface ripples:** food landing, a fish snapping food or gulping air at the top, and bubbles popping all leave
@@ -73,8 +74,9 @@ fry; turtle: snails, small shrimp and fry; puffer: snails and any shrimp; lionfi
   crest with a faint shadow just inside it, then a few wavelets ringing down behind, spreading fast at first and then
   slowing as it fades. The ripples ride the same rolling waves as the surface, stop at the glass and bounce back off it
   as fainter mirrored rings, and show from below too in the fish cam.
-- **Food variety:** every flake and pellet gets its own size and shade (flakes vary more than pellets), picked from its
-  random seed, so a pinch of food never looks like identical copies (`systems/particles.ts`).
+- **Food variety:** flakes are thin, crinkled scraps with torn edges, pellets are rough and speckled, and baby brine shrimp
+  are tiny swimming nauplii. Every piece gets its own outline, size and shade (flakes vary more than pellets), picked from
+  its random seed, so a pinch of food never looks like identical copies (`models/food.ts`, `scene/crumbSkin.ts`).
 - **Bubbler play:** fish dart around the stream when the air bubbler is running.
 - **Night rest:** between 9 PM and 7 AM on the [in-game clock](tank-simulation.md#day-and-night) pets settle down (the blue tint fades
   in from 4 PM and is full by 6 PM).
@@ -113,8 +115,12 @@ and a parent rests afterwards. Config: `breeds` (or `noBreed`) on each species, 
 
 - **Sex:** guppies and bettas carry it in the look; every other species that pairs gets it from its seed (`seedSex`),
   shown on the pet card.
-- **Spawning:** the pair circles the spot for a few seconds, then the eggs are there: small instanced eggs that darken
-  as they develop (`models/eggs.ts`, `systems/eggs.ts`), saved in `env.eggs`.
+- **Spawning:** the pair circles the spot for a few seconds, then the eggs are there, saved in `env.eggs`
+  (`models/eggs.ts`, `systems/eggs.ts`).
+- **Watching them develop:** fish eggs are see-through, with a yolk that shrinks while a dark embryo grows round it: first a
+  streak, then eyes and a curled tail, twitching now and then before it hatches. Axolotl and frog eggs are balls of clear jelly round a
+  dark larva. A mystery snail's chalky pink clutch and a turtle's leathery eggs hide theirs, and the snail's shells show
+  through dark at the end. Shrimp and crayfish mothers' eggs get eye spots too (`scene/eggSkin.ts`).
 - **Raiders:** grown tank mates swim over now and then to eat eggs (not their own). Eggs among plants are hidden by
   cover (as for guppy fry). Guarding parents hover by the clutch and chase off anything that comes close.
 - **Clean tool:** scrubbing over a clutch removes it (for nerite eggs, or a clutch you don't want).

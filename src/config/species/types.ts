@@ -59,12 +59,28 @@ export type EggSite = "plants" | "floaters" | "surface" | "flat" | "cave" | "ane
 /** How a clutch of eggs looks: loose scattered eggs, a snail's packed clutch, single capsules, a bubble nest, a neat
  *  patch of eggs in rows, or a few big leathery turtle eggs. */
 export type EggLook = "scatter" | "clutch" | "single" | "nest" | "patch" | "turtle";
+/**
+ * What an egg is like (scene/eggSkin.ts).
+ *   fish     a clear ball: yolk, and a fish curled round it
+ *   larva    clear jelly round a dark ball that grows into a larva (axolotls, frogs)
+ *   snail    a clear capsule with a little snail in it
+ *   chalk    a pink, chalky shell that thins before hatching (mystery snails)
+ *   hard     a hard white dot, shut for good (nerites)
+ *   leather  a turtle's white shell
+ */
+export type EggInside = "fish" | "larva" | "snail" | "chalk" | "hard" | "leather";
 
 /** An egg-laying species' eggs. */
 export interface EggDef {
   site: EggSite;
   look: EggLook;
-  /** egg color (they darken a little as the young inside develop) */
+  /** what an egg is like close up (default: a clear fish egg, or what the look says: see eggInside in models/eggs.ts) */
+  inside?: EggInside;
+  /** an egg's radius, in tank units (default: by look) */
+  r?: number;
+  /** how long an egg is, of its width, for eggs glued on by one end (clownfish: 2.1; default 1, round) */
+  tall?: number;
+  /** egg color: the yolk's, or the shell's of eggs you can't see into */
   color: number;
   /** eggs laid at once [min, max] */
   count: [number, number];

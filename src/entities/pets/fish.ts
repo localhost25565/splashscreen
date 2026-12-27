@@ -4,7 +4,7 @@
 // Species with habits of their own (territory, darting, digging…) extend this class in species/ and override the
 // protected hooks: speciesLife, cool, interrupt, stroke, sleepsAtNight, pickWander, pose and finAmp.
 import { MathUtils, Vector3 } from "three";
-import { TANK, stressFrom, type SpeciesId, keepInTank, randomInTank } from "#config";
+import { TANK, bowlRadius, stressFrom, type SpeciesId, keepInTank, randomInTank } from "#config";
 import type { Doing } from "./doing";
 import { Pet } from "./pet";
 import { inRoom, type Obstacle, type PetWorld } from "./world";
@@ -424,10 +424,12 @@ export class Fish extends Pet {
       } else if (w.nearestAlgae(this.pos, this.idleSpot)) {
         this.idleKind = "nibble";
         this.idleT = 9;
-        // swim to the glass beside the spot
+        // swim to the glass beside the spot (hair algae grows out in the tank: to just above it)
         const hw = TANK.w / 2, hd = TANK.d / 2, m = this.wallMargin + 0.05;
+        const away = TANK.round ? Math.hypot(this.idleSpot.x, this.idleSpot.z) < bowlRadius(this.idleSpot.y) - 0.05 : Math.abs(this.idleSpot.z) < hd - 0.05 && Math.abs(this.idleSpot.x) < hw - 0.05;
         this.target.copy(this.idleSpot);
-        if (TANK.round) keepInTank(this.target, this.target.y, m); // straight in from the curved glass
+        if (away) this.target.y += Math.min(m, 0.3);
+        else if (TANK.round) keepInTank(this.target, this.target.y, m); // straight in from the curved glass
         else if (Math.abs(this.idleSpot.z) > hd - 0.1) this.target.z = Math.sign(this.idleSpot.z) * (hd - m);
         else this.target.x = Math.sign(this.idleSpot.x) * (hw - m);
         this.keepTargetInside(w);

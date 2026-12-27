@@ -78,8 +78,11 @@ src/
   net/multiplayer.ts     player name, check-ins, tank uploads, gifts and trades applied once each (mpDone / mpOut in the save), admin gifts (`applyGifts` / `receiveGift`)
   net/cloud.ts           cloud save: the whole save synced between devices of one player (revisions, asking which game to keep)
   save.ts                localStorage state: save version 2 keeps a list of tanks (TankSave); the active one is unpacked flat into GameState
-  scene/stage.ts         renderer, camera fit, soft lights, the Tank Light spotlight (BEAM, movable from Lv 2), tank frame or rimless
-                         glass edges, glass sheen, lid, back panel, gravel, water surface, fog
+  scene/stage.ts         renderer, camera fit, soft lights, the Tank Light spotlight (BEAM, movable from Lv 2), lid, back panel, gravel, fog;
+                         puts the tank together and rebuilds it for another size
+  scene/tankCase.ts      the tank itself: glass panes with thickness, silicone seams, molded trim, and the Bowl's blown glass
+  scene/waterSurface.ts  the top of the water (its waves, the curve up at the glass) and the water line's marks on the glass
+  scene/studio.ts        the soft lights that glass, water and trim reflect (shader code only)
   scene/fishDoodle.ts    the hand-drawn fish (its pen strokes), drawn on the picture frame's card and on the app icon
   scene/surround.ts      what is round the tank: the faint pool of light under it (escaped snails crawl there), its soft shadow and the
                          smoky darkness behind everything, all drawn in code
@@ -93,6 +96,10 @@ src/
   scene/reefSkin.ts       live rock's pores and crusts, coral cups, tentacle marks and disc ridges, drawn per pixel; it also sways the anemone
   scene/stoneSkin.ts      granite speckle, bands, quartz and calcite veins, sandstone beds and the clay pot's lime, drawn per pixel
   scene/craftSkin.ts      the ornaments' planks, chipped paint, rusty iron, coins, sailcloth, mossy blocks and pineapple rind, drawn per pixel
+  scene/gearSkin.ts       the gear's molded plastic, rubber, brushed metal, sponge, foam, turf, displays and prints, and its clear parts, drawn per pixel
+  scene/crumbSkin.ts      torn flakes, speckled pellets, brine shrimp and the fibers of droppings and mulm, drawn per pixel
+  scene/eggSkin.ts        see-through eggs, traced per pixel: yolk, growing embryo, eyes, jelly; chalky, hard and leathery shells; a nest's bubbles
+  scene/algaeSkin.ts      green film, round spots and brown dust on the glass (bent to the Bowl's curve), and the threads of hair algae
   scene/lens.ts          the showcase look's camera lens: depth of field, vignette, film grade and the sun's shafts
   scene/scape.ts         the scenery: where the plants, wood, stones and corals of a tank go, making way for placed items
   scene/waterLook.ts     the water's color and fog each frame (clean, green or brown murk), and the darkness round the tank,
@@ -103,6 +110,9 @@ src/
   models/touch.ts        is a tap on this pet? (it must land on the pet itself; the tank and the Pet Store both ask)
   models/wet.ts          how wet, living surfaces take the light: shader code shared by the fish and critter materials
   models/eggs.ts         egg clutches as each kind lays them: scattered eggs, clutches, a betta's bubble nest
+  models/food.ts         a flake, a pellet and a few baby brine shrimp
+  models/waste.ts        droppings (four shapes) and mulm, the heap that rotted food leaves
+  models/algae.ts        a patch of film for the glass and a tuft of hair algae
   models/fish/           index.ts (assembly, registries) · the lifelike fish: anatomy.ts (LifeDesign: outline, gill cover, mouth, eyes, fins held up by rays; `buildLife`) and
                          lifeMaterial.ts (scales, silver, fin rays, crisp marks and eyes per pixel, glow, shimmer) ·
                          swimMaterial.ts (the swim wave, bending and `fishFx` they share) · kit.ts (FishDesign: the earlier kind of model, with no fish left)
@@ -119,11 +129,11 @@ src/
   models/plants/         vallisneria.ts · javaFern.ts · swordPlant.ts · javaMoss.ts · anubias.ts · duckweed.ts · caulerpa.ts · luckyBamboo.ts (+ blade.ts, the leaf builder)
   models/decor/          pebbleRocks.ts · stoneArch.ts · castle.ts · driftwood.ts · treasureChest.ts ·
                          shipwreck.ts · clayPot.ts · sunkenStatue.ts · baskingPlatform.ts · pirateShip.ts · pineappleHouse.ts · blackSeiryu.ts · breederBox.ts (+ kit.ts, masonry.ts: the castle's stonework, stone by stone; stone.ts: the stones; craft.ts: beams, boards, spars, sails and coins; hull.ts: the lines of both ships)
-  models/gear/           bubbler.ts · heater.ts · chiller.ts · filter.ts · light.ts (Lv 1–3 looks) · bowlLamp.ts (the Bowl's desk lamp, Lv 1–3) · feeder.ts · lid.ts · saltMeter.ts · skimmer.ts · ato.ts (+ kit.ts, tankKit.ts: the box tank pictures, fishbowl.ts: the Bowl's picture, saltBucket.ts: the Reef Salt Mix tub's picture)
+  models/gear/           bubbler.ts · heater.ts · chiller.ts · filter.ts · light.ts (Lv 1–3 looks) · bowlLamp.ts (the Bowl's desk lamp, Lv 1–3) · feeder.ts · lid.ts · saltMeter.ts · skimmer.ts · ato.ts (+ kit.ts: `GearMesher`, with molded boxes, turned parts, suction cups, coils, cords and clear acrylic; cords.ts: the way cords and hoses take out of the tank; tankKit.ts: the box tank pictures, fishbowl.ts: the Bowl's picture, saltBucket.ts: the Reef Salt Mix tub's picture)
   models/reef/           saltwater decor: kit.ts (`ReefMesher`, and `carve`: stone cut from a formula) · liveRock.ts · anemone.ts · mushroomCoral.ts · staghornCoral.ts (the corals also have a lighter model for the scenery: `…Far`)
   models/items.ts        registry: catalog id → plant / decor / gear model
   models/grips.ts        where a seahorse can wind its tail round a coral's branches or a plant's blades
-  models/particles.ts    tiny shared shapes for bubbles, food, algae, waste
+  models/particles.ts    the shared shape of a bubble
   entities/pets/         the pet classes (see "Pet classes" below)
     index.ts             createPet(): the one place pets are made (picks the class for the species, then places it)
     world.ts             PetWorld (what a pet can see and do in the tank: the floor's shape and look, stems to hold on to, stirring up sand …) · Obstacle + hollow-decor collision
@@ -139,7 +149,8 @@ src/
   systems/environment.ts water simulation
   systems/daynight.ts    6-minute day / 6-minute night cycle, night tint, in-game clock, parents' visit schedule
   systems/particles.ts   food + bubble instanced pools (food is saved)
-  systems/cleaning.ts    algae + waste, scrubbing, nibbling
+  systems/cleaning.ts    algae (glass film and hair algae) + waste, scrubbing, nibbling
+  systems/hardGround.ts  finds places on wood and stone for hair algae, and keeps a tuft on its piece as it moves
   systems/fishGlow.ts    night glow for glow tetras, GFP axolotls and Glow Pebbles: their own shapes drawn again, blurred, above the night tint (`soft` keeps a stone's outline; `ItemSystem.glowers()` lists the pebbles)
   systems/ripples.ts     surface ripples: food landing, gulps, bubble pops (instanced shader wave packets that ride the surface and bounce off the glass)
   systems/eggs.ts        egg clutches in the tank: where they were laid, how far along they are, how many are left
@@ -153,11 +164,11 @@ src/
   ui/toolbar.ts          the Feed / Clean / Move toggles and the food chooser
   ui/tankInput.ts        taps, drags, holds, pinches and the wheel on the tank for each tool; keyboard shortcuts
   ui/watch.ts            Watch mode: the top and bottom bars, the follow card, the actions menu (tools, 3D mode, tour, camera angles), field journal panel, its keys
+  ui/tabbing.ts          Tab goes into the open menu, panel or popup, and focus back to its button when it closes
+  ui/tips.ts             Watch mode's hover tips: a button's name, key and what else it does (data-tip, data-key, data-note)
   ui/wallpaper.ts        wallpaper mode: full screen, the clock, alerts, swiping between tanks, keeping the screen awake, 30 fps when idle
   ui/settingsButton.ts   the Settings buttons (the HUD's and Watch mode's), and the hidden debug mode behind them (hold 4 s, then double tap or press Ctrl)
   ui/icons.ts            SVG icon set, soft duotone (all UI icons; no emoji)
-  ui/tabbing.ts          Tab goes into the open menu, panel or popup, and focus back to its button when it closes
-  ui/tips.ts             Watch mode's hover tips: a button's name, key and what else it does (data-tip, data-key, data-note)
   ui/panels.ts           Supplies, Tank (Pets cards, Water gauges, Equipment), My Aquariums (a page of the Tank sheet, from the tank's name in its header: every tank, go, rename, remove) + Settings (graphics, sound, updates, start over); Storage's Pearl Collection
                          + the hidden Debug panel (money, time, water, game speed, pet spawner with look pickers)
   ui/popups.ts           in-game popup cards, used instead of the browser's confirm and prompt boxes

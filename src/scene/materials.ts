@@ -1,8 +1,9 @@
 // Shared materials + small shader patches (sway for plants, caustics for the floor).
-import { type BufferGeometry, DoubleSide, MeshStandardMaterial, type WebGLProgramParametersWithUniforms } from "three";
+import { type BufferGeometry, CustomBlending, DoubleSide, MeshStandardMaterial, OneFactor, OneMinusSrcAlphaFactor, type WebGLProgramParametersWithUniforms } from "three";
 import { gfxUniforms } from "#graphics";
 import { fishFx } from "#models/fish/swimMaterial";
 import { addCraft } from "./craftSkin";
+import { addClear, addGear } from "./gearSkin";
 import { addVeins } from "./leafVeins";
 import { addReef } from "./reefSkin";
 import { addStone } from "./stoneSkin";
@@ -44,8 +45,26 @@ export const decorSkin = (g: BufferGeometry) => (g.getAttribute("aReef") ? reefM
 /** The gravel bed's cut edge, behind the glass: the same grain as the bed's top. Double-sided, for the edges seen
  *  through the end panes. */
 export const bedMat = withDetail(new MeshStandardMaterial({ vertexColors: true, flatShading: false, roughness: 0.95, side: DoubleSide }), "floor", timeUniform);
-/** The same without the surface detail: gear is clean plastic, metal and glass. */
+/** The gear, the basking platform and the breeder box: the same light, with their plastic, metal, turf, froth and print
+ *  drawn per pixel (gearSkin.ts) ... */
 export const gearMat = new MeshStandardMaterial({ vertexColors: true, flatShading: false, roughness: 0.6 });
+gearMat.onBeforeCompile = (shader) => {
+  addDetail(shader, "gear", timeUniform);
+  addGear(shader);
+};
+gearMat.customProgramCacheKey = () => "gearSkin";
+/** ... and their clear parts */
+export const gearClearMat = new MeshStandardMaterial({
+  vertexColors: true, roughness: 0.15, transparent: true, depthWrite: false,
+  blending: CustomBlending, blendSrc: OneFactor, blendDst: OneMinusSrcAlphaFactor,
+});
+gearClearMat.onBeforeCompile = (shader) => {
+  addDetail(shader, "gear", timeUniform);
+  addClear(shader);
+};
+gearClearMat.customProgramCacheKey = () => "gearClear";
+/** both, for a model of `GearMesher` with clear parts (its two groups) */
+export const GEAR_SKIN = [gearMat, gearClearMat];
 
 /** Glow-in-the-dark decor: the vertex colors also shine on their own, more the darker the tank (`glowAmount`, set from
  *  the Tank Light's strength in stage.ts: 1 with the lamp off, a faint sheen with it on). */

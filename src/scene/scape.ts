@@ -9,6 +9,7 @@
 import { BufferGeometry, Color, Euler, Group, InstancedMesh, MathUtils, Matrix4, Mesh, Quaternion, Vector3, type BufferAttribute, type Scene } from "three";
 import { TANK, bowlRadius, type WaterKind } from "#config";
 import type { Obstacle } from "#entities/pets";
+import type { HardPiece } from "#systems/hardGround";
 import { graphics } from "#graphics";
 import { valueNoise } from "#models/critters/kit";
 import { rng } from "#models/geo";
@@ -269,6 +270,18 @@ export class Scape {
     ];
   }
 
+  /** the wood and boulders on show, for hair algae to grow on */
+  hardPieces(): HardPiece[] {
+    const out: HardPiece[] = [];
+    for (const w of this.woods) {
+      if (w.hidden) continue;
+      w.mesh.updateMatrixWorld();
+      out.push({ key: `wood${w.mesh.position.x.toFixed(2)},${w.mesh.position.z.toFixed(2)}`, geo: w.mesh.geometry, matrix: w.mesh.matrixWorld });
+    }
+    for (const p of this.placed) if (p.solid && !p.hidden) out.push({ key: `stone${p.id}${p.x.toFixed(2)},${p.z.toFixed(2)}`, geo: model(p.id).geo, matrix: p.mat });
+    return out;
+  }
+
   // ------------------------------------------------------------------ placing
 
   /** fewer copies on Low */
@@ -482,7 +495,7 @@ export class Scape {
     }
 
     // ---- vines trailing into the water from the back rim, thickest over the corners
-    const rim = H + TANK.head + 0.02;
+    const rim = H + TANK.head + 0.25; // (over the top edge of the glass, just under the trim: scene/tankCase.ts)
     for (let x = -W / 2 + 0.25; x < W / 2 - 0.2; x += 0.3 + r() * 0.35) {
       const side = Math.abs(x) / (W / 2);
       if (r() > 0.25 + side * 0.8) continue;

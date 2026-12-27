@@ -85,6 +85,7 @@ import { FieldNotes } from "./game/fieldNotes";
 import { Tank } from "./game/tank";
 import { TankLife } from "./game/tankLife";
 import { ESCAPE_URGENT, Escapees } from "./game/escapees";
+import { filterOutflow } from "#models/gear/filter";
 import { AutoFeeder } from "./game/feeder";
 import { ParentsCheckin } from "./game/checkin";
 import { catchUpOffline } from "./game/offline";
@@ -261,6 +262,7 @@ function buildScape() {
 items.onLayout = () => {
   scape.refresh(keepClear());
   items.scenery = scape.obstacles;
+  tank.cleaning.setGround([...items.hardPieces(), ...scape.hardPieces()]); // (what hair algae can grow on)
 };
 graphics.onShowcase(() => buildScape());
 graphics.onChange(() => buildScape());
@@ -1577,6 +1579,7 @@ graphics.onChange(() => (pausedDirty = true));
 
 // ------------------------------------------------------------------ main loop
 let last = performance.now();
+const _outflow = new Vector3();
 let bubblerAcc = 0, filterAcc = 0, simAcc = 0, surfTick = false;
 let lastLid = true, storeWasOpen = false;
 /** while the Pet Store is open the home tank is off screen: silence its sounds and buzzes and skip its "+$" pop-ups */
@@ -1806,7 +1809,8 @@ function frame() {
   if (fp) filterAcc += dt * (2 + env.filterLevel * 2);
   while (fp && filterAcc > 1) {
     filterAcc--;
-    tank.bubbles.emit(fp.x - 0.1, TANK.h - 0.9 * (0.9 + env.filterLevel * 0.2), fp.z + 0.3, 0.03, 0.2, 0.8);
+    const out = filterOutflow(_outflow).add(fp); // (from the spout, just under the surface)
+    tank.bubbles.emit(out.x + (Math.random() - 0.5) * 0.15, out.y - 0.04, out.z, 0.022, 0.2, 0.8);
   }
   if (live) escapees.update(dt);
   feeder.update(dt, live, world.night);

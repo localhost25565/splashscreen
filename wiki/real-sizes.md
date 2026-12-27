@@ -3,15 +3,15 @@
 [← Wiki index](README.md) · [Freshwater pets](pets-freshwater.md) · [Saltwater pets](pets-saltwater.md)
 
 One world unit is 10 cm, and the tanks are close to their real sizes (Bowl 35 cm across, Small 61 × 31 × 30 cm,
-Medium 91 × 36 × 46 cm, Large 183 × 56 × 46 cm). Every pet is at its real size; plants, decor and gear are being remade to match.
+Medium 91 × 36 × 46 cm, Large 183 × 56 × 46 cm). Every pet, plant, piece of decor and piece of gear is at its real size.
 
 **All sizes are in centimeters.** "Was" is measured from the models as they were before. **Bold** sizes marked "done" are in
-the game; the others are the plan. An item keeps its old model and size until it is remade.
+the game.
 
 Done so far: every pet, freshwater and saltwater, the seven freshwater plants, the castle, the
 driftwood, the five reef pieces (Caulerpa, live rock, the anemone and both corals), the stones (all three kinds of
 pebbles, the arch, the Seiryu stone and the clay pot) and the ornaments (the treasure chest, the shipwreck, the sunken
-statue, the pirate ship and the pineapple house).
+statue, the pirate ship and the pineapple house), the Basking Platform, the Breeder Box and all the gear.
 
 - A fish is measured from nose to tail tip, a shrimp or crayfish without its feelers, a snail, mussel or oyster by its
   shell, a hermit crab from the point of its snail shell to its claws, a sea star or octopus from arm tip to arm tip.
@@ -139,16 +139,34 @@ Width × height. Ornaments are sold in many sizes, so "real" is the usual range 
 | Bubble-tip Anemone | 10–30 across | 11 × 5 | **11 × 6** | done |
 | Mushroom Coral | discs 3–8 across | 8 × 3 | **10 × 4, discs 2–5** | done |
 | Staghorn Coral | colonies 15–30 wide | 12 × 15 | **13 × 14**, a young colony | done |
-| Basking Platform | 25–35 long | 29 × 7 | 29 × 7 |  |
-| Breeder Box | 12–20 wide | 10 × 9 | 13 × 10 |  |
-| Filter (hang-on) | 10–20 wide | 9 × 16 | 12 × 16 |  |
-| Heater, Chiller | 20–30 long, 2–3 thick | 5 × 23 | 3 × 23 |  |
-| Protein Skimmer | 8–15 wide, 25–40 tall | 11 × 22 | 11 × 28 |  |
-| Auto Feeder | 8–12 wide | 6 × 10 | 8 × 9 |  |
-| Auto Top-Off | sensor 2–4 wide | 5 × 9 | 4 × 9 |  |
-| Air Bubbler (stone) | 2–5 wide | 5 | 4 |  |
+| Basking Platform | 25–35 long | 29 × 7 | **30 × 7** | done |
+| Breeder Box | 10–20 wide | 10 × 9 | **10 × 9**, 12 along the glass | done |
+| Filter Lv 1, 2, 3 (with its hook) | 7–20 wide | 9 × 16 | **8 × 18, 9 × 20, 10 × 21** | done |
+| Heater, Chiller | 20–30 long, 2–4 thick | 5 × 23 | **3 × 23, 4 × 22** (the Bowl's heater 14 long) | done |
+| Protein Skimmer | 6–15 wide, 25–40 tall | 11 × 22 | **7 × 25** | done |
+| Auto Feeder (with its clamp) | 8–12 wide | 6 × 10 | **8 × 10** | done |
+| Auto Top-Off | sensor 2–4 wide | 5 × 9 | **3 × 6** | done |
+| Air Bubbler (stone) | 2–5 wide | 5 | **4** | done |
+| Hydrometer, Refractometer (shop pictures) | 10–12 tall; 16–20 long |  | **10 × 12; 18 long** | done |
 
 Vallisneria grows no taller than the water is deep: in the Small Tank it is about 25 cm tall, and its long leaves trail along
 under the surface. A raft of Duckweed grows and shrinks by the number of its leaves, never by their size.
 
 The Tank Light and the Lid follow the tank's own size.
+
+## Food, eggs, waste and algae
+
+In millimeters. Every piece has a size of its own.
+
+| Thing | Real | In the game |
+|---|---|---|
+| Flake | 3–15 across, thin as paper | 6–15 |
+| Pellet | 1–6 | 5–7 |
+| Baby brine shrimp | 0.5–1 | about 1, a few together |
+| Fish eggs | 1–2 | 2.5, about twice life size so the embryo can be seen |
+| Axolotl egg with its jelly | 7–10 | 8 |
+| Dwarf frog egg with its jelly | 2–3 | 3.4 |
+| Mystery snail egg | 2–4 | 3.5 |
+| Nerite egg | 1–2 | 2 |
+| Dropping | goes by the pet | a tetra's a few, an arowana's about 20 |
+| Hair algae | threads 5–50 long | tufts 10–30 tall |

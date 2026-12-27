@@ -3,11 +3,10 @@ import { Box3, BoxGeometry, CircleGeometry, Color, CylinderGeometry, Directional
 import { catalogById, fryShade, SPECIES, lookAtAge, TANK, type SpeciesId } from "#config";
 import { buildFish, releaseFish, type FishModel } from "#models/fish";
 import { isMussel } from "#models/critters/mussel";
-import { meshFor } from "#systems/items";
+import { gearMesh, meshFor } from "#systems/items";
 import { bubbler } from "#models/gear/bubbler";
 import { saltBucket } from "#models/gear/saltBucket";
 import { bowlLamp } from "#models/gear/bowlLamp";
-import { decorMat } from "#scene/materials";
 
 import { cachedThumb, storeThumb, type Thumb } from "./thumbStore";
 
@@ -185,7 +184,7 @@ export function itemThumb(renderer: WebGLRenderer, id: string): Thumb {
     } else if (c.care?.type === "salt") {
       // reef salt comes in a tub
       const geo = saltBucket();
-      obj = new Mesh(geo, decorMat);
+      obj = gearMesh(geo);
       free = () => geo.dispose();
     } else if (c.kind === "care") {
       // a little medicine bottle (green with a cross), or a blue water-conditioner bottle (with a drop)
@@ -212,11 +211,11 @@ export function itemThumb(renderer: WebGLRenderer, id: string): Thumb {
     } else if (id === "bubbler") {
       // the bubbler's air line runs the full tank height, which shrinks the stone to a speck: show a short one
       const geo = bubbler(0.75);
-      obj = new Mesh(geo, decorMat);
+      obj = gearMesh(geo);
       free = () => geo.dispose();
     } else if (bowlLight) {
       const geo = bowlLamp(id === "light3" ? 3 : id === "light2" ? 2 : 1);
-      obj = new Mesh(geo, decorMat);
+      obj = gearMesh(geo);
       free = () => geo.dispose();
     } else obj = meshFor(id); // (shared geometry and material: nothing to free)
     url = snap(key, renderer, obj, c.kind === "gear", 1, id.startsWith("tank") ? WATER_BG : KIND_BG[c.kind]);

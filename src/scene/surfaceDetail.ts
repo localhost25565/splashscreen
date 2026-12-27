@@ -12,7 +12,7 @@ export const netStrength = { value: 0 };
 /** the water line: the light net and wet sheen only show below it */
 export const waterLine = { value: 3 };
 
-export type DetailKind = "hard" | "leaf" | "floor" | "moss" | "reef" | "stone" | "craft";
+export type DetailKind = "hard" | "leaf" | "floor" | "moss" | "reef" | "stone" | "craft" | "gear";
 
 /** the light net on its own, for shaders without the rest (the lifelike fish) */
 export const LIGHT_NET = /* glsl */ `
@@ -23,7 +23,8 @@ float sdNet(vec2 p, float t) {
   return pow(clamp(1.0 - abs(a + b) * 0.5, 0.0, 1.0), 6.0) + 0.45 * pow(clamp(1.0 - abs(c + d) * 0.5, 0.0, 1.0), 7.0);
 }`;
 
-const NOISE = /* glsl */ `
+/** value noise with its slope, for any shader that draws its surface per pixel (addDetail brings it along) */
+export const NOISE = /* glsl */ `
 float sdHash(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 // value noise and its slope: x = the noise (0..1), yzw = how it changes along each axis
 vec4 sdNoise(vec3 x) {
@@ -83,6 +84,8 @@ const SURFACE: Record<DetailKind, string> = {
   // the ornaments (they draw their own skin: see craftSkin.ts): a little uneven, no more
   craft: /* glsl */ `
     diffuseColor.rgb *= mix(1.0, 0.88 + 0.24 * sdFbm(vSdP, 5.5).x, detail);`,
+  // the gear (it draws its own skin: see gearSkin.ts): made in a factory, so nothing is added to it
+  gear: "",
   // moss: a deep, matte pile
   moss: /* glsl */ `
     vec4 n = sdFbm(vSdP, 9.0);

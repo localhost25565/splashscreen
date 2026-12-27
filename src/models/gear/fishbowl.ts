@@ -1,11 +1,11 @@
 // A round fishbowl, for pictures (the Extra Tank in the shop, and the Bowl in My Aquariums and on friends' lists): a glass
-// ball cut flat at the foot and open at the top, filled with water over a sand bed, on a thick glass foot with a rolled
-// lip. Opaque like the other tank pictures (tankKit): the water is drawn as the ball's color, with a window
+// ball cut flat at the foot and open at the top, filled with water over a sand bed, on a heavy glass foot with a rolled
+// lip, like the real bowl (scene/tankCase.ts). Opaque like the other tank pictures (tankKit): the water is drawn as the ball's color, with a window
 // reflection curving across the front glass. Origin = the middle of the foot's underside.
-import { BufferGeometry, CircleGeometry, Color, CylinderGeometry, LatheGeometry, TorusGeometry, Vector2 } from "three";
+import { BufferGeometry, CircleGeometry, Color, LatheGeometry, TorusGeometry, Vector2 } from "three";
 import { lerpHex, merge, paint } from "#models/geo";
 
-const _white = new Color(0xffffff);
+const _white = new Color(0xffffff), _foot = new Color(0xb4e2d6);
 // Most of the ball shows, so its outline reads round in a small picture: the foot is about half the bowl's width and the
 // opening well under half (cut any higher or wider and it reads as a jar or a barrel)
 const R = 1.1, CY = 1.2; // the ball the glass is part of: radius and the height of its middle
@@ -28,7 +28,7 @@ function wall(y0: number, y1: number, rows: number, off = 0) {
 }
 
 export function fishbowl(): BufferGeometry {
-  const rimR = radius(RIM);
+  const rimR = radius(RIM), footR = radius(FOOT);
   return merge([
     // the water (and the sand bed seen through the glass low down), with the window's reflection on the front glass
     paint(wall(FOOT, WATER, 28), (x, y, z, o) => {
@@ -49,8 +49,19 @@ export function fishbowl(): BufferGeometry {
     // the glass neck above the water, and its rolled lip
     // (close to the water's color: a pale band here reads as a lid and squares the ball off)
     paint(wall(WATER, RIM, 4, 0.01), (_x, y, _z, o) => lerpHex(0x9fdcea, 0xc8eef2, (y - WATER) / (RIM - WATER), o), true),
-    paint(new TorusGeometry(rimR + 0.02, 0.04, 10, 56).rotateX(Math.PI / 2), (_x, _y, _z, o) => o.setHex(0xc8f2ea), true).translate(0, RIM, 0),
-    // the thick glass foot it stands on
-    paint(new CylinderGeometry(radius(FOOT) + 0.02, radius(FOOT) + 0.08, FOOT, 48), (_x, y, _z, o) => lerpHex(0x7fd0bc, 0xaee6d8, y / FOOT + 0.5, o), true).translate(0, FOOT / 2, 0),
+    paint(new TorusGeometry(rimR + 0.02, 0.045, 14, 56).rotateX(Math.PI / 2), (x, y, z, o) => {
+      // dark and bright lines running round it, as in any solid rod of glass
+      const a = Math.atan2(y, Math.hypot(x, z) - rimR - 0.02);
+      lerpHex(0x6fb0a8, 0xecfffb, (0.5 + 0.5 * Math.sin(a * 3 + 0.6)) ** 1.5, o);
+    }, true).translate(0, RIM, 0),
+    // the solid foot, spreading a little to a rounded heel, showing the sand squeezed into its middle
+    paint(new LatheGeometry([[0, 0.02], [footR - 0.02, 0], [footR + 0.055, 0.012], [footR + 0.085, 0.045], [footR + 0.075, 0.11], [radius(0.22) + 0.012, 0.22]].flatMap(([r, y], i, all) => {
+      const next = all[i + 1];
+      return next ? [0, 0.34, 0.67].map((k) => new Vector2(r + (next[0] - r) * k, y + (next[1] - y) * k)) : [new Vector2(r, y)];
+    }), 56), (_x, y, _z, o) => {
+      const h = y / 0.22;
+      lerpHex(0x3f5c50, 0x9a8f66, sstep(h, 0.2, 0.75), o);
+      o.lerp(_foot, 0.75 * Math.exp(-(((h - 0.42) / 0.1) ** 2)) + 0.85 * sstep(h, 0.86, 1) + 0.6 * (1 - sstep(h, 0, 0.12)));
+    }, true),
   ]);
 }

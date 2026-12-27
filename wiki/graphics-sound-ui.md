@@ -17,8 +17,8 @@ Switching is live (shader uniforms change, no reload). Adaptive resolution runs 
 **Showcase look** (Settings → Showcase look, `graphics.showcase`, on by default, kept per device as
 `vivaria.showcase.v1`) works with Low and High. Off is the plain, evenly lit tank, with light, water and materials as they were
 before it existed, in a deep teal dark. What has been remade in the [realistic style](../README.md#art-style) (every pet, the
-freshwater plants, the reef pieces, the stones and clay pot, the ornaments, the castle and the driftwood) has only the one model, on or off: a pet's scales, skin and shell
-belong to the model (`models/fish/lifeMaterial.ts`, `models/critters/skin.ts`), and so do the veins of a leaf (`scene/leafVeins.ts`), the pores, crusts, coral cups and tentacle marks of the reef pieces (`scene/reefSkin.ts`) and the speckles, bands, veins and beds of the stones and the lime on the clay pot (`scene/stoneSkin.ts`) and the ornaments' planks, chipped paint, rust, coins, sailcloth, mossy blocks and pineapple rind (`scene/craftSkin.ts`); only the light on it differs. On, it adds:
+freshwater plants, the reef pieces, the stones and clay pot, the ornaments, the castle, the driftwood, the basking platform, the breeder box and the gear) has only the one model, on or off: a pet's scales, skin and shell
+belong to the model (`models/fish/lifeMaterial.ts`, `models/critters/skin.ts`), and so do the veins of a leaf (`scene/leafVeins.ts`), the pores, crusts, coral cups and tentacle marks of the reef pieces (`scene/reefSkin.ts`) and the speckles, bands, veins and beds of the stones and the lime on the clay pot (`scene/stoneSkin.ts`) and the ornaments' planks, chipped paint, rust, coins, sailcloth, mossy blocks and pineapple rind (`scene/craftSkin.ts`) and the gear's plastic, metal, sponge, foam, displays and clear parts (`scene/gearSkin.ts`), the flakes, pellets and droppings (`scene/crumbSkin.ts`), the eggs (`scene/eggSkin.ts`) and the algae (`scene/algaeSkin.ts`); only the light on it differs. On, it adds:
 
 - **Light** (`scene/stage.ts`): one strong sun from the front left with real shadows, a cool moon at night, and nearly
   black darkness round the tank. Enough fill light reaches the shade to see plants and pets in it, and nights
@@ -34,23 +34,34 @@ belong to the model (`models/fish/lifeMaterial.ts`, `models/critters/skin.ts`), 
   not of the game: no oxygen, no item slots, nothing to eat. Pets do steer round its wood and stones. Turn it off for
   one tank with **Tank → Equipment → Landscape → Open** (`look.scape` in the save).
 
-**The Bowl** (`buildBowl` in `scene/stage.ts`) is a lathe of the ball its glass is part of (`bowlRadius()` in
-`config/tank.ts`): its own glass shader is nearly clear face-on and brighter toward the outline, with a fixed window
-reflection; a thick tinted glass foot and a rolled lip; and a round gravel bed and water surface. It has no backdrop: the dark shows
-through its far side. Everything that keeps things inside the tank (`keepInTank`, `pastGlass`, `randomInTank`,
-`glassZ`) handles both shapes. The bowl has no frame, so Tank → Equipment shows a note in place of the Tank style
-switch (the tank keeps its setting), and its glass foot and lip show whatever the style.
+**The tank itself** (`scene/tankCase.ts`, `scene/waterSurface.ts`, `scene/studio.ts`) is built like a real aquarium, with no
+textures, and looks the same with the showcase look on or off:
+
+- **Glass:** panes of real thickness (6 mm for the Small Tank, 9 mm Medium, 12 mm Large) standing round a glass floor, the
+  ends glued in between the front and back. Face-on they are nearly clear, at a glancing angle they mirror. What they
+  reflect is a few soft panels of light standing in the dark (`studio()`), dimmer at night. The ground edges are pale green
+  with streaks that slide as you move. The front pane is never clouded; the others cloud up with dirty water.
+- **Silicone** seals the corners: black in a framed tank, clear in a rimless one.
+- **Framed** (Tank → Equipment → Tank style): a molded black plastic band round the top and the bottom, with a lip where it
+  meets the glass, rounded edges and an inner ledge. The Medium Tank has one bar across the top, the Large two. There are no
+  corner posts. **Glass** hides the trim and shows the bare polished edges.
+- **Water surface:** gentle waves of a millimeter or two, worked out in the shaders (`SURFACE_WAVE`; `surfaceWave()` is the
+  same formula for floating plants, and the ripples ride it too). It climbs the glass by 3 mm all the way round. From above it is clear and
+  mirrors more toward the far side; from below it is a rippling silver mirror, with a round window of light overhead when
+  you are in the water. Above the line are faint, broken mineral marks. The line stays at the same height: evaporation
+  shows on the Water tab, not in the tank.
+
+**The Bowl** (`buildBowl` in `scene/stage.ts`, `createBowlGlass()` in `scene/tankCase.ts`) is a lathe of the ball its glass is part of
+(`bowlRadius()` in `config/tank.ts`). Its shader works out how much glass each line of sight runs through, which gives blown glass its double
+outline. The lip is a rolled round of solid glass and the foot a heavy lens that picks up the gravel's color. It has no
+backdrop: the dark shows through its far side. Everything that keeps things inside the tank (`keepInTank`, `pastGlass`,
+`randomInTank`, `glassZ`) handles both shapes. The bowl has no frame, so Tank → Equipment shows a note in place of the
+Tank style switch (the tank keeps its setting).
 
 **Round the tank** (`scene/surround.ts`) there is no room: the tank floats over a faint pool of light with its own soft shadow in it,
 and a shader fills the rest of the view with soft, smoky darkness (a fine grain keeps it from banding).
 `scene/waterLook.ts` sets its color each frame: nearly black in the showcase look, deep teal in the plain one, and the
 water's own color from inside the tank.
-
-**Glass** (`scene/stage.ts`): the front and both side panes carry a soft **sheen**, a faint diagonal reflection that
-drifts with the viewing angle (capped so it stays on the pane), brightens a little at glancing angles and fades out well
-before the edges of the pane, so it never shows as a shape. It's only drawn from outside the tank, not in the fish cam.
-With the rimless **Glass** tank style (Tank → Equipment) the frame is hidden and the panes' edges show as thin
-teal-green lines, deeper along the bottom, like thick aquarium glass seen edge-on.
 
 **Dirty water** shows from every view. From outside the tank, a green algae film lies inside the front and side panes
 and under the water line, and each side pane carries a sheet of the water's color; they stay while the camera swoops
@@ -184,7 +195,8 @@ button shows its name and key (`ui/tips.ts`).
 
 - Resolution is capped by the [graphics mode](#graphics-sound-and-haptics) and MSAA is always on. It steps down 0.25 at a
   time (never below 1) when frames average slower than 50 fps, steps back up after about 7 s of steady 57+ fps, and stops retrying a level that failed soon after a raise.
-- `InstancedMesh` for bubbles, flakes, pellets, algae and waste. Preallocated typed arrays, swap-remove pools and
+- `InstancedMesh` for bubbles, flakes, pellets, eggs, algae and waste. What is inside an egg is worked out per pixel, so a
+  clutch is still one draw call; hair algae's threads turn to face the camera in the vertex shader. Preallocated typed arrays, swap-remove pools and
   reused vectors/quaternions/matrices, so the frame loop doesn't allocate.
 - Merged per-model geometries: one mesh per fish, shrimp and crab, and the frog, axolotl and turtle are each one skin over bones
   (`models/fish/rigs/hide.ts`), so a whole animal is one draw call (and one shadow draw). Plant sway and floor caustics run
