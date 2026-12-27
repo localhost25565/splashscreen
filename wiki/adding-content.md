@@ -17,14 +17,15 @@ Pet                     stats, saving, model, swimming physics, death        (en
 │   ├─ Tetra            startles when a fast fish swoops past (also used by glow tetras)
 │   ├─ SilverDollar     nibbles plants, startles
 │   ├─ Goldfish         pecks the gravel, eats duckweed
-│   ├─ DwarfFrog        kick-and-glide, nocturnal, sniffs the gravel, gulps air
-│   ├─ Axolotl          tail, gills and legs sway with its swimming
-│   ├─ MuskTurtle       bottom plodder, long rests, rare surface rest
-│   └─ saltwater        Clownfish · RoyalGramma · Blenny · BlueTang and Butterflyfish (grazer.ts) ·
-│                       PorcupinePuffer · Seahorse · CleanerWrasse · Flounder
-│                       (Yellow Tang uses BlueTang, Moorish Idol and Japanese Angelfish Butterflyfish, Mandarinfish Blenny)
-│   (Kuhli Loach, Tiger Barb, Bala Shark, Angelfish, Silver, Black and Asian Arowana, Red Piranha, Flowerhorn, Damselfish and Lionfish use plain Fish)
-└─ Critter              crawling on gravel and glass, hop-swims
+│   ├─ DwarfFrog        kick-and-glide, rests on the gravel, nocturnal, sniffs the gravel, gulps air
+│   ├─ Walker           swimmers that would rather walk: they stand on their feet, step along the gravel, rest (walker.ts)
+│   │   ├─ Axolotl      strolls and lies about, glides, swims up for a gulp of air
+│   │   └─ MuskTurtle   bottom plodder, long rests, rare surface rest, basks on a platform (one at a time)
+│   └─ saltwater        Clownfish · RoyalGramma · Blenny · Mandarin (a Blenny) · BlueTang and Butterflyfish (grazer.ts) ·
+│                       PorcupinePuffer · Lionfish · Seahorse · CleanerWrasse · Flounder
+│                       (Yellow Tang uses BlueTang, Moorish Idol and Japanese Angelfish Butterflyfish)
+│   (Kuhli Loach, Tiger Barb, Bala Shark, Angelfish, Silver, Black and Asian Arowana, Red Piranha, Flowerhorn and Damselfish use plain Fish)
+└─ Critter              crawling on gravel and glass (crabs sideways), hop-swims
     ├─ Shrimp           kind "shrimp": dissolves when it dies (crabs and crayfish too)
     │   └─ PygmyOctopus nocturnal, dens under live rock, jets and inks when startled, skin moods
     └─ Snail            kind "snail": leaves a shell, no dash, withdraws to sleep (SeaStar extends it)
@@ -35,28 +36,46 @@ Where the game used to ask "is this a snail?" it now asks the pet: `swims`, `can
 (`"corpse"` / `"shell"` / `"dissolve"`), `breathesBubbles`, `surface` (pets only bump into others on the same one) and
 `rideable`. A `Fish` subclass customizes the shared AI through protected hooks: `speciesLife` (its own habits),
 `cool` (its cooldowns), `interrupt` (what a fright cancels), `stroke` (speed rhythm), `sleepsAtNight`, `pickWander`,
-`pose` (extra animation) and `finAmp`. Helpers for those hooks live on `Fish`: `startChase`, `nearestOther`,
-`nearestRival`, `startledBy`, `nibbleRoutine` and `keepTargetInside`.
+`pose` (extra animation), `grounded` (it wants to stand on the gravel), `habit` (what to call its own habit: see
+`doing.ts`) and `finAmp`. Helpers for those hooks live on `Fish`: `startChase`, `nearestOther`,
+`nearestRival`, `startledBy`, `nibbleRoutine` and `keepTargetInside`. For a swimmer that walks, extend `Walker` instead: it
+adds `walkPace`, long rests (`restPending`, `resting`) and leaning along the slope of the gravel (`tip`).
 
 Always make pets with `createPet(save)`, never `new`: it picks the species' class (or its kind's), then calls
 `init()`, which places it once every subclass field exists.
 
 ### Adding a new pet
 
-1. **Data:** a file in `src/config/species/<kind>/` exporting a `SpeciesDef`: stats, `lore`, `needs`, `variants`,
+1. **Data:** a file in `src/config/species/<kind>/` exporting a `SpeciesDef`: stats, `size` (only how much it counts in the rules: who can eat whom, waste; how long it is comes in step 3), `lore`, `needs`, `variants`,
    `stock` (store range), `section` (its Pet Store shelf, if not the default for its kind), `minTank` and `happyTank` (the smallest tank it is sold for and the smallest it is happy in, from real keeping advice; both default to the Bowl), and optionally `habitat()` (what makes it happy: gets plant count, species counts,
-   crowding and cleanliness), `finBeat`, `messy`, `curiosity`, `crawl` / `breeds` / `rideable` / `hunts` / `predator` (who it eats), `nips` (fin nipping: rate, damage, mood), `facts` (short card lines), `rare` (store delivery chance), `diet` (`"pellet"` for the axolotl), `water` (`"salt"` for a saltwater pet: put its file in `marine/`; it goes on the Saltwater shelf by itself), `cleaner` (a cleaner shrimp or wrasse). Looks built
+   crowding and cleanliness), `finBeat`, `messy`, `curiosity`, `walks` (a swimmer that would rather walk along the bottom, like the axolotl and the musk turtle: the store shows it on the floor of its tank; its class extends `Walker`), `crawl` (with `sideways` for a crab) / `breeds` / `rideable` / `hunts` / `predator` (who it eats), `nips` (fin nipping: rate, damage, mood), `facts` (short card lines), `rare` (store delivery chance), `diet` (`"pellet"` for the axolotl), `water` (`"salt"` for a saltwater pet: put its file in `marine/`; it goes on the Saltwater shelf by itself), `cleaner` (a cleaner shrimp or wrasse). Looks built
    from parts (like bettas) supply a `look` codec instead of relying on the variant list.
    If it bullies, hunts or unsettles other species (or is bothered by one), add a rule to `RULES` in
    `config/species/interactions.ts`, and keep its `needs` / `lore` text in step with it.
 2. **Register:** add the id to `SpeciesId` (`species/types.ts`) and list it in `SPECIES` (`species/index.ts`).
    TypeScript then flags anything still missing.
-3. **Model:** a `FishDesign` in `src/models/fish/designs/` registered in `FISH_DESIGNS`, a hand-built rig in
-   `src/models/fish/rigs/` registered in `CUSTOM_MODELS`, or a shrimp / snail / crab look in `src/models/critters/`.
-4. **Behavior (optional):** if it acts differently from the rest of its kind, a class in
-   `src/entities/pets/species/` extending `Fish` (or `Shrimp` / `Snail`), listed in `SPECIES_CLASSES`
+3. **Size:** its real adult length in centimeters in `ADULT_CM` (`species/lengths.ts`; TypeScript asks for it too), and in
+   `FEMALE_X` if the females are clearly bigger or smaller (their design passes it on as `long`: see `designs/guppy.ts`). The model is scaled to it: 10 cm is one world unit. Measure a
+   fish from nose to tail tip, a shrimp or crayfish without its feelers, and a snail, mussel, turtle or crab by its shell.
+4. **Model:** realistic, from photos of the real animal (see the [art style](../README.md#art-style)):
+   - **A fish:** a `LifeDesign` (`src/models/fish/anatomy.ts`) in `src/models/fish/designs/`, registered in `LIFE_DESIGNS`
+     (`src/models/fish/index.ts`). It describes the animal and `buildLife()` builds it: the outline of the body in body lengths
+     (`shape`), its `scales`, `gill` cover, `mouth` and `eye`, the color of the `skin` point by point, and the `fins` with
+     their rays. Optional: `jaw`, `teeth`, `beard`, `nostril`, an `adipose` fin, `threads`, a `streamer`, `spurs` (a tang's tail spine),
+     `marks` (bold bands and patches with crisp edges, traced as outlines: see `designs/moorishIdol.ts`), how solid the fins are (`web`), the
+     swim `wave`, `glow`, `shine` and `sheen`, long `spines` and the ball it can `swell` into (`designs/porcupinePuffer.ts`), fins of
+     free rays (`plumes`: `designs/lionfish.ts`), both eyes on one side (`flat`: `designs/flounder.ts`), and `long` for a look shorter or longer than the species. `designs/neonTetra.ts` is a short example.
+   - **Any other swimmer:** a hand-built rig in `src/models/fish/rigs/`, registered in `CUSTOM_MODELS`: one skin over bones
+     (`rigs/hide.ts`), with `real` in its `RigSize` saying how long the animal's real length is in the rig's own units.
+   - **A shrimp, crab or snail:** a builder in `src/models/critters/`, picked in `cached()` (`critters/index.ts`), made of
+     `loft.ts` shapes. Tag every part with what it is made of (`made()`, `critters/skin.ts`): that is also what makes it real size.
+     Set `span` in its `CritterParts` if its length isn't nose to tail (a crab's shell is measured side to side), and
+     `varied` if its markings differ from one to the next (the bat star's patches).
+
+5. **Behavior (optional):** if it acts differently from the rest of its kind, a class in
+   `src/entities/pets/species/` extending `Fish` (or `Walker` / `Shrimp` / `Snail`), listed in `SPECIES_CLASSES`
    (`entities/pets/index.ts`).
-5. **Docs:** the species tables in [Freshwater pets](pets-freshwater.md) or [Saltwater pets](pets-saltwater.md), the mixed-tank rules and store rarities ([Pet Store](pet-store.md)) if it has them, the needs list, and the species list in the root `README.md`.
+6. **Docs:** a row in [Real sizes](real-sizes.md), the species tables in [Freshwater pets](pets-freshwater.md) or [Saltwater pets](pets-saltwater.md), the mixed-tank rules and store rarities ([Pet Store](pet-store.md)) if it has them, the needs list, and the species list in the root `README.md`.
 
 Store, saves, counts, prices, titles and info cards all read the registry, so no other lists need editing.
 
@@ -66,6 +85,8 @@ above so the game handles its death, dash and collisions correctly.
 
 ### Other content
 
-- **A new shop item:** add an entry to `CATALOG` in `src/config/catalog.ts` and a model in `src/models/`.
+- **A new shop item:** add an entry to `CATALOG` in `src/config/catalog.ts` and a model in `src/models/`. A coral or a plant with
+  branches or blades a seahorse could hold on to lists them as `Stem`s (`models/grips.ts`; see `models/reef/staghornCoral.ts`) and goes in `GRIPS`
+  in `src/systems/items.ts`.
 - **A new betta tail or color:** `bettaTails.ts` / `BETTA_COLORS` in `config/species/fish/betta.ts`.
 - **A new guppy tail, pattern or color:** `guppyTails.ts` / `guppyPatterns.ts` / `GUPPY_*` lists in `config/species/fish/guppy.ts`.

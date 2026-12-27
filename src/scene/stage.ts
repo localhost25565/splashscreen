@@ -2,7 +2,8 @@
 import { AdditiveBlending, type Box3, BackSide, PCFShadowMap, ShaderMaterial, SpotLight, BoxGeometry, BufferAttribute, BufferGeometry, Color, CylinderGeometry, Float32BufferAttribute, LatheGeometry, TorusGeometry, Vector2, DirectionalLight, DoubleSide, Fog, Group, HemisphereLight, MathUtils, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PerspectiveCamera, PlaneGeometry, SRGBColorSpace, Scene, Vector3, WebGLRenderer } from "three";
 import { BOWL_FOOT, TANK, bowlRadius, bowlRim } from "#config";
 import { lerpHex, paint, merge } from "#models/geo";
-import { floorMat, decorMat, glowMat, glowAmount, plantMat } from "./materials";
+import { bedMat, craftMat, floorMat, decorMat, gearMat, glowMat, glowAmount, leafMat, plantMat, reefMat, stoneMat } from "./materials";
+import { detail, netStrength, waterLine } from "./surfaceDetail";
 import { backgroundTexture, skirtColor, substrateById, substrateColor } from "./look";
 import { createRoom, roomLitMat, roomTint, type Room } from "./room";
 import { graphics } from "#graphics";
@@ -70,6 +71,11 @@ export interface Stage {
   setRoomTint(c: Color): void;
   /** the room follows the clock: the view out of the window, and its lamp and screens (see Room.setTime) */
   setRoomTime(hour: number, night: number, lights: number, time: number): void;
+  /** the showcase look: low, even light gives way to one strong sun with real shadows, and surfaces get fine detail */
+  setShowcase(on: boolean): void;
+  readonly showcase: boolean;
+  /** the way the showcase sun shines (a unit vector, pointing down into the tank): the light shafts follow it */
+  readonly sunDir: Vector3;
   /** move the lamp's vertex (Lv 2 Position, -1..1 each way) and set the cone's width (0..1); the spotlight and the light shafts both follow */
   setBeamSpot(sx: number, sz: number, width: number): void;
   /** real shadows from the Tank Light, only while it shines (Low graphics: a smaller map, refreshed a third as often; High: every frame, up to ~60 a second) */
@@ -186,9 +192,51 @@ export function createStage(container: HTMLElement): Stage {
   beam.shadow.normalBias = 0.03;
   beam.shadow.radius = 5;
   beam.shadow.intensity = 0.7;
+  // the showcase look's sun: one strong, warm light from up front and to the left, throwing real shadows across the
+  // tank, with a cool light from behind that rims leaves and fins. Off (0) in the plain look.
+  /** 0 day .. 1 night: the showcase sun turns into a cool moon, strong enough to read through the night tint */
+  let night = 0;
+  const SUNLIT = new Color(0xffedcf), MOONLIT = new Color(0xa4c4ff);
+  let showcase = false, lampAt = 0, lampHex = 0xeaf6ff, sunShadowTick = 0;
+  const key = new DirectionalLight(0xffedcf, 0);
+  const rimLight = new DirectionalLight(0x9fd0e8, 0);
+  const sunDir = new Vector3();
+  scene.add(key, key.target, rimLight, rimLight.target);
+  key.shadow.autoUpdate = false;
+  key.shadow.bias = -0.0004;
+  key.shadow.normalBias = 0.025;
+  key.shadow.radius = 3;
+  /** aim the sun at the tank and fit its shadow map round it (again when the tank size changes) */
+  function placeSun() {
+    const { w, h, d } = TANK;
+    key.target.position.set(0, h * 0.35, 0);
+    key.position.set(-w * 0.28 - 1.2, h * 1.6 + 5, d * 0.55 + 3.2);
+    rimLight.target.position.set(0, h * 0.4, 0);
+    rimLight.position.set(w * 0.5 + 2, h + 3, -d - 3);
+    sunDir.subVectors(key.target.position, key.position).normalize();
+    const c = key.shadow.camera, r = Math.hypot(w, h, d) / 2 + 0.6, far = key.position.distanceTo(key.target.position);
+    c.left = c.bottom = -r;
+    c.right = c.top = r;
+    c.near = Math.max(0.5, far - r - 1.5);
+    c.far = far + r + 1;
+    c.updateProjectionMatrix();
+    key.updateMatrixWorld();
+    key.target.updateMatrixWorld();
+    rimLight.updateMatrixWorld();
+    rimLight.target.updateMatrixWorld();
+    key.shadow.needsUpdate = true;
+    waterLine.value = h;
+  }
   // Low graphics keep the shadows too, just cheaper: a smaller, harder map that refreshes a third as often
   graphics.onChange((q) => {
     lowShadows = q !== "high";
+    const sunSize = lowShadows ? 1024 : 2048;
+    if (key.shadow.mapSize.x !== sunSize) {
+      key.shadow.mapSize.set(sunSize, sunSize);
+      key.shadow.map?.dispose();
+      key.shadow.map = null;
+      key.shadow.needsUpdate = true;
+    }
     const size = lowShadows ? 512 : 1024;
     if (beam.shadow.mapSize.x !== size) {
       beam.shadow.mapSize.set(size, size);
@@ -257,7 +305,7 @@ void main() {
   // edge-on reflects more), with a soft window reflection that stays put as the camera moves round. It clouds with the
   // tank's glass (uBase follows glassMat's opacity, which a dirty tank raises).
   const bowlGlassMat = new ShaderMaterial({
-    uniforms: { uBase: { value: 0.06 } },
+    uniforms: { uBase: { value: 0.06 }, uWin: { value: 0.35 } },
     vertexShader: `varying vec3 vN; varying vec3 vW;
 void main() {
   vec4 w = modelMatrix * vec4(position, 1.0);
@@ -265,7 +313,7 @@ void main() {
   gl_Position = projectionMatrix * viewMatrix * w;
 }`,
     fragmentShader: `varying vec3 vN; varying vec3 vW;
-uniform float uBase;
+uniform float uBase, uWin;
 void main() {
   vec3 v = normalize(cameraPosition - vW);
   vec3 n = normalize(vN);
@@ -273,7 +321,7 @@ void main() {
   // the window behind the camera, up and to the left, reflected in the near side of the glass only
   vec3 r = reflect(-v, n);
   float win = gl_FrontFacing ? smoothstep(0.86, 0.97, dot(r, normalize(vec3(-0.45, 0.55, 0.7)))) : 0.0;
-  float a = uBase * 0.5 + f * 0.42 + win * 0.35;
+  float a = uBase * 0.5 + f * 0.42 + win * uWin;
   gl_FragColor = vec4(mix(vec3(0.72, 0.92, 0.95), vec3(1.0), win), a);
 }`,
     transparent: true,
@@ -281,7 +329,11 @@ void main() {
     side: DoubleSide,
     fog: false,
   });
-  bowlGlassMat.onBeforeRender = () => (bowlGlassMat.uniforms.uBase.value = glassMat.opacity);
+  bowlGlassMat.onBeforeRender = () => {
+    bowlGlassMat.uniforms.uBase.value = glassMat.opacity;
+    // (in the showcase look the room is dark, and the window's reflection with it)
+    bowlGlassMat.uniforms.uWin.value = showcase ? 0.35 * roomTint.g : 0.35;
+  };
   const topFlags = new WeakMap<BufferGeometry, Uint8Array>();
   const _col = new Color();
   function recolor(geo: BufferGeometry, fn: (x: number, y: number, z: number, o: Color) => void) {
@@ -427,17 +479,15 @@ void main() {
       pos.needsUpdate = true;
     }
     shapeTop(skirt, (x) => floorHeight(x, D / 2));
-    const skirtMesh = new Mesh(skirt, decorMat);
+    const skirtMesh = new Mesh(skirt, bedMat);
     skirtMesh.position.set(0, (TANK.sand + 0.25) / 2 - 0.15, D / 2 + 0.01);
     root.add(skirtMesh);
     // side skirts too, so the gravel bed is a solid layer when you look in from the side (lid off)
     // double-sided: seen from inside the tank they would otherwise be culled, leaving a gap beside the gravel when the frame is hidden
-    const sideSkirtMat = decorMat.clone();
-    sideSkirtMat.side = DoubleSide;
     const sideSkirts = [-1, 1].map((sx) => {
       const g = paint(new PlaneGeometry(D, TANK.sand + 0.25, 40, 2), (_x, _y, _z, o) => o.setHex(0xffffff), true);
       shapeTop(g, (x) => floorHeight(sx * W / 2, sx > 0 ? -x : x));
-      const m = new Mesh(g, sideSkirtMat);
+      const m = new Mesh(g, bedMat);
       m.rotation.y = sx * Math.PI / 2;
       m.position.set(sx * (W / 2 + 0.01), (TANK.sand + 0.25) / 2 - 0.15, 0);
       root.add(m);
@@ -486,7 +536,7 @@ void main() {
     haze.visible = false;
     root.add(haze);
 
-    return { root, W, T, D, room, hood, lidStrip, lidHit, frame, glassEdges, sidePanels, floor, skirt, sideSkirts, surface, sg, sPos, sBase, murk, haze, sideSkirtMat };
+    return { root, W, T, D, room, hood, lidStrip, lidHit, frame, glassEdges, sidePanels, floor, skirt, sideSkirts, surface, sg, sPos, sBase, murk, haze };
   }
 
   // ---- the round fishbowl (the Bowl size): a glass ball with a flat foot and an open top. TANK.w / d are its widest
@@ -589,9 +639,7 @@ void main() {
     const top = new Uint8Array(skPos.count);
     for (let i = 0; i < skPos.count; i++) top[i] = skPos.getY(i) > FOOT + 0.01 ? 1 : 0;
     topFlags.set(skirt, top);
-    const sideSkirtMat = decorMat.clone();
-    sideSkirtMat.side = DoubleSide;
-    root.add(new Mesh(skirt, sideSkirtMat));
+    root.add(new Mesh(skirt, bedMat));
 
     // ---- water surface: a round sheet filling the bowl at the water line
     const rW = bowlRadius(H) - 0.01;
@@ -622,10 +670,11 @@ void main() {
     haze.visible = false;
     root.add(haze);
 
-    return { root, W, T, D, room, hood, lidStrip, lidHit, frame, glassEdges, sidePanels, floor, skirt, sideSkirts: [] as BufferGeometry[], surface, sg, sPos, sBase, murk, haze, sideSkirtMat };
+    return { root, W, T, D, room, hood, lidStrip, lidHit, frame, glassEdges, sidePanels, floor, skirt, sideSkirts: [] as BufferGeometry[], surface, sg, sPos, sBase, murk, haze };
   }
   let t = buildTank();
   scene.add(t.root);
+  placeSun();
 
   const front = { pos: new Vector3(), target: new Vector3(), fov: 20 };
 
@@ -643,7 +692,22 @@ void main() {
       photoUrl = url;
       t.room.setPhoto(url);
     },
+    get showcase() {
+      return showcase;
+    },
+    sunDir,
+    setShowcase(on) {
+      showcase = on;
+      t.room.photoLight.visible = on;
+      key.castShadow = on;
+      key.shadow.needsUpdate = on;
+      detail.value = on ? 1 : 0;
+      netStrength.value = on ? 0.9 : 0;
+      stage.setLightRig(lampHex, lampAt);
+    },
     setLightRig(color, strength) {
+      lampHex = color;
+      lampAt = strength;
       const k = Math.min(1, strength);
       // with the lamp on, the flat ambient steps back and the lamp does the lighting
       glowAmount.value = 0.12 + 0.6 * (1 - k); // glow-in-the-dark decor shines most in the dark
@@ -656,14 +720,29 @@ void main() {
       // the back panel: lit by the beam; a faint glow of its own so the unlit corners aren't pure black
       backdropMat.color.setScalar(k);
       backdropMat.emissive.setHex(0xffffff).multiplyScalar(1 - k).add(backTint.setHex(color).multiplyScalar(0.07 * k));
+      key.intensity = rimLight.intensity = 0;
+      if (showcase) {
+        // the sun does the lighting and the fill drops right back, so what it doesn't reach falls into deep shade. The
+        // Tank Light, when it shines, takes over most of the sun's part.
+        hemi.intensity = 0.95 - 0.3 * k + 1.1 * night * (1 - k);
+        hemi.color.setHex(0xd4ecf4).lerp(backTint.setHex(color), 0.3 * k);
+        hemi.groundColor.setHex(0x33463c);
+        sun.intensity = 0.12;
+        key.color.copy(SUNLIT).lerp(MOONLIT, night);
+        key.intensity = (3 + 2.6 * night) * (1 - 0.6 * k);
+        rimLight.intensity = 1.5 * (1 - 0.5 * k);
+        backdropMat.color.setScalar(0.55 + 0.45 * k);
+        backdropMat.emissive.setHex(0xffffff).multiplyScalar((0.26 + 0.24 * night) * (1 - k)).add(backTint.setHex(color).multiplyScalar(0.05 * k));
+      }
       // the light is for the tank: cancel its tint and brightness on the room's furniture, books and pictures
       const bc = beam.color, hs = hemi.color, hi = hemi.intensity, bi = beam.intensity * ROOM_SPILL;
-      const ch = (a: number, b: number) => MathUtils.clamp(2.4 / Math.max(0.3, hi * a + bi * b + sun.intensity * 0.3), 0.55, 1.5);
+      const ch = (a: number, b: number) => MathUtils.clamp(2.4 / Math.max(0.3, hi * a + bi * b + (sun.intensity + key.intensity) * 0.3), 0.55, 1.5);
       roomCancel.setRGB(ch(hs.r, bc.r), ch(hs.g, bc.g), ch(hs.b, bc.b));
       roomLitMat.color.copy(roomCancel).multiply(roomTint);
     },
-    setRoomTime(hour, night, lights, time) {
-      t.room.setTime(hour, night, lights, time);
+    setRoomTime(hour, dark, lights, time) {
+      night = dark;
+      t.room.setTime(hour, dark, lights, time);
     },
     setRoomTint(c) {
       if (c.equals(roomTint)) return;
@@ -683,6 +762,8 @@ void main() {
       beam.shadow.needsUpdate = true;
     },
     setShadows(on) {
+      // the showcase sun shines whether or not the Tank Light does: pets' shadows move with them, every other frame
+      if (showcase && ++sunShadowTick % (lowShadows ? 3 : 2) === 0) key.shadow.needsUpdate = true;
       beam.shadow.autoUpdate = false;
       if (!on) return;
       if (lowShadows) {
@@ -772,7 +853,7 @@ void main() {
   };
   let photoUrl: string | undefined;
   // materials made fresh by each build (shared ones such as the gravel's are reused, so they're left alone)
-  const keep = new Set<unknown>([glassMat, bowlGlassMat, sideWaterMat, hazeMat, backdropMat, sheenMat, floorMat, decorMat, glowMat, plantMat, roomLitMat]);
+  const keep = new Set<unknown>([glassMat, bowlGlassMat, sideWaterMat, hazeMat, backdropMat, sheenMat, bedMat, floorMat, decorMat, gearMat, glowMat, plantMat, leafMat, reefMat, stoneMat, roomLitMat, craftMat]);
   stage.rebuild = () => {
     const old = t;
     scene.remove(old.root);
@@ -791,12 +872,14 @@ void main() {
     beam.shadow.needsUpdate = true;
     t = buildTank();
     scene.add(t.root);
+    placeSun();
     stage.surface = t.surface;
     stage.lidStrip = t.lidStrip;
     stage.lidHit = t.lidHit;
     stage.photoHit = t.room.photoHit;
     stage.standHit = t.room.standHit;
     t.room.setPhoto(photoUrl);
+    t.room.photoLight.visible = showcase;
     stage.murk = t.murk;
     stage.haze = t.haze;
     stage.povOnly = [t.room.povOnly];

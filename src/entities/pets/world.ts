@@ -2,6 +2,7 @@ import type { FoodType } from "#config";
 // What a pet can see and do in the tank (implemented by game/tankLife.ts), and decor collision shapes.
 import type { Box3, Vector3 } from "three";
 import { TANK, type SpeciesId } from "#config";
+import type { SubstrateDef } from "#scene/look";
 import type { Pet } from "./pet";
 
 export interface Obstacle {
@@ -11,8 +12,14 @@ export interface Obstacle {
   h: number;
   /** low enough for snails and shrimp to climb onto (they walk over it instead of round it) */
   walk?: boolean;
+  /** part of the scenery (scene/scape.ts), not something the player placed: pets swim round it, but nothing is laid on it */
+  scenery?: boolean;
+  /** part of a live rock: a pet that sits on the rock goes by its real shape instead (`standAt`) */
+  rock?: boolean;
   /** hollow decor: the room inside (world center, radius, height) and its doorway (direction, half-width, height) */
   hollow?: { x: number; z: number; r: number; h: number; dx: number; dz: number; w: number; dh: number };
+  /** the upper part of this hollow decor (the pineapple's leaves): it stands on the roof, so a pet inside passes under it */
+  over?: Obstacle;
 }
 
 /** In the doorway channel of a hollow obstacle: the strip running from the room's center out through its door. */
@@ -31,18 +38,37 @@ export function inRoom(o: Obstacle, x: number, z: number, y: number) {
   return !!h && (x - h.x) ** 2 + (z - h.z) ** 2 < h.r * h.r && y < TANK.sand + h.h;
 }
 
+/** Under the upper part of a hollow obstacle: in the room below it, or in the doorway. */
+export function isUnder(o: Obstacle, p: Vector3, pr: number) {
+  return !!o.over && (inRoom(o.over, p.x, p.z, p.y) || inDoorway(o.over, p.x, p.z, p.y, pr));
+}
+
 /**
- * Collision with a hollow obstacle. In the doorway: free to pass. In the room: kept inside its wall and under its roof.
- * Returns false when p is outside, so the caller treats the obstacle as solid.
+ * Collision with a hollow obstacle. In the doorway: free to pass between its sides and under its top. In the room: kept
+ * inside its wall and under its roof. Returns false when p is outside, so the caller treats the obstacle as solid.
+ * `from`: where p was before this move, so a fast one can't pass through the wall between two frames.
  */
-export function hollowCollide(o: Obstacle, p: Vector3, pr: number): boolean {
+export function hollowCollide(o: Obstacle, p: Vector3, pr: number, from = p): boolean {
   const h = o.hollow;
   if (!h) return false;
   if (inDoorway(o, p.x, p.z, p.y, pr)) return true;
-  if (!inRoom(o, p.x, p.z, p.y)) return false;
+  const room = inRoom(o, p.x, p.z, p.y) || inRoom(o, from.x, from.z, from.y);
   const rx = p.x - h.x, rz = p.z - h.z;
   const d = Math.hypot(rx, rz);
   const lim = Math.max(0.02, h.r - pr * 0.6);
+  // brushing a side or the top of the doorway: held there (when that is the nearest way), not thrown through the wall
+  const across = rx * h.dz - rz * h.dx;
+  if (rx * h.dx + rz * h.dz > 0 && Math.abs(across) < h.w && h.w > pr * 0.6 && p.y < TANK.sand + h.dh) {
+    const side = Math.max(0, Math.abs(across) - h.w + pr * 0.6), over = Math.max(0, p.y - (TANK.sand + h.dh - pr * 0.4));
+    if (o.r - Math.hypot(p.x - o.x, p.z - o.z) < side + over) return true; // (at the front of the wall it is out already)
+    if (!room || side + over < d - lim) {
+      p.x -= Math.sign(across) * side * h.dz;
+      p.z += Math.sign(across) * side * h.dx;
+      p.y -= over;
+      return true;
+    }
+  }
+  if (!room) return false;
   if (d > lim) {
     p.x = h.x + (rx / d) * lim;
     p.z = h.z + (rz / d) * lim;
@@ -62,6 +88,17 @@ export interface BaskDeck {
   hw: number;
 }
 
+/** Something a seahorse can hold on to with its tail (models/grips.ts), in the tank: `uid` and `n` say which. */
+export interface Hold {
+  uid: number;
+  n: number;
+  at: Vector3;
+  up: Vector3;
+  r: number;
+  /** the side its body stands on */
+  out: Vector3;
+}
+
 /** The tank as a pet sees it, rebuilt by the game each frame. */
 export interface PetWorld {
   temp: number;
@@ -70,6 +107,10 @@ export interface PetWorld {
   time: number;
   obstacles: Obstacle[];
   floorAt(x: number, z: number): number;
+  /** like floorAt, with the live rock's real shape: what a pet that sits on it stands on */
+  standAt(x: number, z: number): number;
+  /** a fairly level spot on top of the nearest live rock (picked at random), or false when there is none */
+  perch(p: Vector3, out: Vector3): boolean;
   /** nearest food position within range, or null */
   /** nearest food this pet eats (`young`: baby brine shrimp too, first) */
   nearestFood(p: Vector3, out: Vector3, diet?: FoodType, young?: boolean): boolean;
@@ -92,12 +133,21 @@ export interface PetWorld {
   baskingDeck(p: Vector3, out: BaskDeck): boolean;
   /** nearest reef piece of a kind: the top of an anemone or coral, or the foot of a live rock's ledge */
   nearestReef(p: Vector3, out: Vector3, what: "anemone" | "coral" | "rock"): boolean;
+  /**
+   * A stem to hold on to with its tail: one of the free ones on a coral or plant, `near` p or anywhere in the tank, or false
+   * when there is none. `again`: the one already in `out`, where it is now (false once it is gone).
+   */
+  holdOn(p: Vector3, out: Hold, how: "any" | "near" | "again"): boolean;
   /** nearest floating plant: writes a spot just under it */
   nearestFloater(p: Vector3, out: Vector3): boolean;
   /** every pet in the tank (for flocking, chasing, territory) */
   fish: readonly Pet[];
   /** a little burst of bubbles */
   puff(x: number, y: number, z: number): void;
+  /** a pet stirs up the sand as it settles in or leaves (flounder): a soft cloud, `r` how far it spreads */
+  stirSand(x: number, z: number, r: number, amount: number): void;
+  /** what the bottom looks like (scene/look.ts), for a pet that matches it */
+  floorLook(): SubstrateDef;
   /** a pet pecks the gravel (goldfish): kicks up sand, leaves waste, may dig up a plant */
   digGravel(f: Pet): void;
   /** a pet takes a bite of a plant (silver dollar, goldfish): leaf bits, a little waste, may uproot it */

@@ -11,5 +11,5 @@ export const amano: SpeciesDef = {
   variants: [{ id: "amano", name: "Amano" }],
   stock: [2, 4],
   noBreed: "Its larvae need brackish water to grow up: it doesn't breed in a freshwater tank.",
-  crawl: { speed: 0.26, turn: 5, climb: 0.3, hop: 0.07, tidy: 0.003, graze: 0.07 },
+  crawl: { speed: 0.2, turn: 5, climb: 0.3, hop: 0.07, tidy: 0.003, graze: 0.07 },
 };

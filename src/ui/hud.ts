@@ -89,6 +89,8 @@ export class Hud {
   /** where notify() keeps its messages, and the tank on screen to file them under (set by main) */
   inbox: Inbox | null = null;
   where: () => InboxWhere | null = () => null;
+  /** hears the tank's news as it is kept: the field journal writes it down (set by main) */
+  onNews: ((msg: string, pet?: number) => void) | null = null;
 
   constructor() {
     const g = $("gauges");
@@ -139,7 +141,7 @@ export class Hud {
       const now = performance.now();
       if (lvl !== "ok" && now - g.lastWarn > 90000) {
         g.lastWarn = now;
-        this.notify(g.warning, lvl === "bad" ? "warning" : "worried");
+        this.notify(g.warning, lvl === "bad" ? "warning" : "worried", { chore: true });
       }
     }
   }
@@ -159,9 +161,12 @@ export class Hud {
   }
 
   /** An important message: the toast, plus a copy in the inbox to read again later (deaths, sickness, escapes, babies,
-   *  sales and gifts). `anyTank` for news that isn't about the tank on screen (friends, money); `go` puts a button on it. */
-  notify(msg: string, ic: IconName = "fish", opts: { anyTank?: boolean; go?: InboxGo } = {}) {
-    if (this.toast(msg, ic)) this.keep(msg, ic, opts);
+   *  sales and gifts). `anyTank` for news that isn't about the tank on screen (friends, money); `go` puts a button on it;
+   *  `chore` is a reminder to do something, which the field journal leaves out. */
+  notify(msg: string, ic: IconName = "fish", opts: { anyTank?: boolean; go?: InboxGo; chore?: boolean } = {}) {
+    if (!this.toast(msg, ic)) return;
+    this.keep(msg, ic, opts);
+    if (!opts.anyTank && !opts.chore && typeof opts.go !== "string") this.onNews?.(msg, opts.go?.pet);
   }
   /** into the inbox without a toast (something else on screen already says it, like the wallpaper alerts) */
   keep(msg: string, ic: IconName = "fish", opts: { anyTank?: boolean; go?: InboxGo } = {}) {

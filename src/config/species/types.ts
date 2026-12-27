@@ -44,6 +44,8 @@ export interface CrawlDef {
   graze: number;
   /** climbs the end glass onto a Basking Platform's deck now and then to rest there (crabs, crayfish, mystery and nerite snails) */
   bask?: boolean;
+  /** walks sideways (crabs) */
+  sideways?: boolean;
 }
 
 /**
@@ -178,7 +180,10 @@ export interface SpeciesDef {
   blurb: string;
   speed: number; // cruising speed (units / s)
   turn: number; // steering responsiveness
-  size: number; // model scale
+  /**
+   * How big it counts as in the rules (who can eat whom, waste). It is not how long it is: that is ADULT_CM (lengths.ts).
+   */
+  size: number;
   bioload: number; // how much "population" this fish counts as
   hungerRate: number; // hunger points lost per second
   tempMin: number;
@@ -211,6 +216,8 @@ export interface SpeciesDef {
   cleaner?: boolean;
   /** shrimp & snails only */
   crawl?: CrawlDef;
+  /** a swimmer that would rather walk along the bottom (the axolotl, the musk turtle) */
+  walks?: boolean;
   breeds?: BreedDef;
   /** a species that doesn't breed in a home tank: why (shown in the Collection) */
   noBreed?: string;

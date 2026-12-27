@@ -65,6 +65,7 @@
               <button id="btnPause" class="round" aria-label="Pause"></button>
               <button id="btnInbox" class="round" aria-label="Inbox"><span id="inboxBadge" class="badge hidden"></span></button>
               <button id="btnSettings" class="round" aria-label="Settings"></button>
+              <button id="btnWatch" class="round" aria-label="Watch" title="Watch (V)"></button>
             </div>
           </div>
         </header>
@@ -93,6 +94,58 @@
           <button id="btnTank" class="tool"><i data-icon="tank"></i><span>Tank</span></button>
         </nav>
         <div id="brush" class="hidden"></div>
+      </div>
+
+      <!-- ===== Watch mode: a follow camera, what the pet is doing, views, the auto tour and the field journal (src/ui/watch.ts) ===== -->
+      <div id="watchHud" class="layer passthrough hidden">
+        <header id="watchTop">
+          <div id="watchTitle"><h1 id="watchName"></h1><p><span id="watchWater"></span><i></i><span id="watchSize"></span></p></div>
+          <div id="watchStats">
+            <span id="wsTime" title="Time of day"><i></i><b data-widest="10:00 AM"></b></span>
+            <span id="wsTemp" title="Water temperature"><i data-icon="temp"></i><b data-widest="20.0 °C"></b></span>
+            <span id="wsClean" title="How clean the water is"><i data-icon="drop"></i><b data-widest="100%"></b></span>
+          </div>
+          <button id="watchPause" class="hoop" aria-label="Pause" title="Pause (K)"></button>
+          <button id="watchSettings" class="hoop" aria-label="Settings" title="Settings (S)" aria-expanded="false" aria-controls="settingsPanel"><i data-icon="gear"></i></button>
+          <button id="watchExit" class="hoop" aria-label="Back to the game" title="Back to the game (Esc)"><i data-icon="close"></i></button>
+        </header>
+        <section id="watchCard" class="glass" hidden>
+          <header>
+            <small>Following <b id="wcCount"></b></small>
+            <button id="wcPrev" aria-label="Previous pet" data-icon="caret"></button>
+            <button id="wcNext" aria-label="Next pet" data-icon="caret"></button>
+            <button id="wcClose" aria-label="Stop following" data-icon="close"></button>
+          </header>
+          <h2 id="wcName"></h2>
+          <p class="wc-kind"><span id="wcKind"></span> <i id="wcSci"></i></p>
+          <div aria-live="polite">
+            <h3 id="wcDoing"></h3>
+            <p id="wcText"></p>
+          </div>
+        </section>
+        <section id="watchNotes" class="glass" aria-label="Field journal" hidden>
+          <header><div><h2>Field journal</h2><small id="wnTank"></small></div><button id="wnClose" aria-label="Close the journal" data-icon="close"></button></header>
+          <div id="wnList"></div>
+        </section>
+        <div id="watchDock">
+          <div id="watchViews" class="glass" role="group" aria-label="Views" hidden>
+            <button id="watchFollow" aria-pressed="false"><i data-icon="fish"></i><span>Follow a pet</span></button>
+            <button id="watchTour" aria-pressed="false" title="Auto tour (T)"><i data-icon="route"></i><span>Auto tour</span></button>
+            <hr />
+          </div>
+          <div id="watchPlace"></div>
+          <nav id="watchBar" class="glass" aria-label="Watch">
+            <button id="watchViewsBtn" aria-expanded="false" aria-controls="watchViews"><i data-icon="frame"></i><span>Views</span><i class="caret" data-icon="caret"></i><em id="watchTouring" class="dot" aria-label="Auto tour is on" hidden></em></button>
+            <button id="watchTank" aria-expanded="false" aria-controls="tankPanel" title="Tank: pets, water and equipment (E)"><i data-icon="aquarium"></i><span>Tank</span></button>
+            <button id="watchNotesBtn" aria-expanded="false" aria-controls="watchNotes" title="Field journal (J)"><i data-icon="book"></i><span>Journal</span><em id="watchNew" class="dot" aria-label="New notes" hidden></em></button>
+          </nav>
+        </div>
+        <p id="watchHint"><i data-icon="mouse"></i><span></span></p>
+        <button id="watchFront" title="Back to the front view" hidden><i data-icon="up"></i><span>Front view</span></button>
+        <div id="watchCorner">
+          <button id="watchHide" class="bare" aria-label="Hide the controls" title="Hide the controls (H)"><i data-icon="look"></i></button>
+          <button id="watchFull" class="hoop" aria-label="Full screen. Hold for wallpaper mode" title="Full screen (F). Hold for wallpaper mode"><i data-icon="expand"></i></button>
+        </div>
       </div>
 
       <!-- ===== 3D POV HUD ===== -->

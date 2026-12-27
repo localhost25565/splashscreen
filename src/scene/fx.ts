@@ -235,7 +235,7 @@ export class TankFx {
       if (h > 2.6) continue;
       const fade = 1 - Math.max(0, h - 0.1) / 2.6;
       const len = f.model.length;
-      const r = Math.max(0.1, len * 0.55) * (0.55 + 0.45 * fade);
+      const r = Math.max(0.05, len * 0.55) * (0.55 + 0.45 * fade);
       _f.set(0, 0, 1).applyQuaternion(f.model.root.quaternion);
       const yaw = Math.atan2(_f.x, _f.z);
       _q.setFromEuler(_e.set(0, yaw, 0));

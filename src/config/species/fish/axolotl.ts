@@ -78,6 +78,7 @@ export const axolotl: SpeciesDef = {
   speed: 0.45,
   turn: 2,
   size: 1.6,
+  walks: true,
   bioload: 1.4,
   hungerRate: 0.2,
   tempMin: 14,

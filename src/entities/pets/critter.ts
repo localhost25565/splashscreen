@@ -8,14 +8,15 @@
 import { Euler, MathUtils, Matrix4, Quaternion, Vector3 } from "three";
 import { TANK, bowlRadius, glassZ, keepInTank, randomInTank } from "#config";
 import { floorHeight } from "#scene/stage";
+import type { Doing } from "./doing";
 import { Pet } from "./pet";
-import { type BaskDeck, hollowCollide, type PetWorld } from "./world";
+import { type BaskDeck, hollowCollide, inRoom, isUnder, type PetWorld } from "./world";
 
 export type CrawlMode = "floor" | "front" | "back" | "swim" | "wall" | "deck";
 type Task = "wander" | "food" | "graze" | "climb" | "descend" | "tuck" | "bask";
 
 /** feet rest this far off the glass */
-const SKIN = 0.02;
+const SKIN = 0.012;
 // the glass the crawlers climb, at (x, y): flat panes on a tank, the curve of the bowl (read live: the tank size can
 // change without a reload)
 const frontZ = (x = 0, y = TANK.sand) => glassZ(1, x, y, SKIN);
@@ -31,6 +32,8 @@ const _n = new Vector3();
 const _x = new Vector3();
 const _t = new Vector3();
 const _d = new Vector3();
+const _was = new Vector3();
+const _way = new Vector3();
 const _m = new Matrix4();
 const _q = new Quaternion();
 const _e = new Euler(0, 0, 0, "YXZ");
@@ -80,6 +83,18 @@ export abstract class Critter extends Pet {
     this.orient(1, null);
   }
 
+  override get doing(): Doing {
+    if (this.playerControlled || this.sick) return super.doing;
+    if (this.alarmT > 0) return "alarm";
+    if (this.task === "food") return "feed";
+    if (this.sleeping) return "sleep";
+    if (this.task === "tuck") return "tuck";
+    if (this.mode === "deck" || this.mode === "wall") return "deck";
+    if (this.mode === "swim") return "hop";
+    if (this.mode === "front" || this.mode === "back") return this.task === "graze" ? "algae" : "climb";
+    return this.rest > 0 ? "graze" : "wander";
+  }
+
   /** crawlers only bump into others on the same surface (gravel, front glass, back glass, open water) */
   override get surface(): string {
     return this.mode;
@@ -97,6 +112,17 @@ export abstract class Critter extends Pet {
     const u = this.model.uniforms;
     return this.withdraws ? Math.max(this.sleep, 0.55 * u.uClamp.value, 0.8 * u.uFlare.value) : 0;
   }
+  /** walks sideways (crabs): the way it faces is a quarter turn from the way it goes */
+  private get sideways() {
+    return !!this.def.crawl!.sideways;
+  }
+  /** a crab's body: which way it faces, kept as it changes course, and which side leads (1 its left, +X; -1 its right) */
+  private faces = new Vector3();
+  private leads = 1;
+  /** where it was when it stepped from one surface to another, less where it is now: the body crosses over smoothly */
+  private step = new Vector3();
+  /** off in a dart: it finishes that even at its hour of rest */
+  private darting = false;
   /** speed multiplier while swimming (an octopus' jet) */
   protected get swimPace() {
     return 1;
@@ -107,6 +133,7 @@ export abstract class Critter extends Pet {
   }
   /** off in a short swim to `to`, starting now (from the gravel or the glass) */
   protected dart(to: Vector3, secs: number) {
+    this.darting = true;
     this.mode = "swim";
     this.swimLeft = secs;
     this.goal.copy(to);
@@ -143,11 +170,12 @@ export abstract class Critter extends Pet {
     this.swimAmt += ((this.mode === "swim" ? 1 : 0) - this.swimAmt) * Math.min(1, dt * 4);
     // asleep: feelers and legs barely stir (snails withdraw into their shell: tuckPose)
     this.alarmT = Math.max(0, this.alarmT - dt);
-    this.model.animate?.(dt * (1 - 0.75 * this.sleep), this.moveAmt, this.swimAmt, this.tuckPose);
+    this.model.animate?.(dt * (1 - 0.75 * this.sleep), this.sideways ? this.moveAmt * this.leads : this.moveAmt, this.swimAmt, this.tuckPose);
   }
 
   override get wallMargin() {
-    return Math.max(0.2, this.model.length * 0.5);
+    // (a crab's legs reach well past its shell)
+    return Math.max(0.1, this.sideways ? this.model.radius : this.model.length * 0.55);
   }
 
   // ------------------------------------------------------------ placement
@@ -199,13 +227,13 @@ export abstract class Critter extends Pet {
   /** hard push out of decor and plants standing on the gravel */
   private collide(w: PetWorld) {
     if (this.mode === "front" || this.mode === "back" || this.mode === "wall" || this.mode === "deck") return;
-    const p = this.pos;
+    const p = this.pos, pr = this.model.length * 0.3;
     for (const o of w.obstacles) {
       if (this.mode === "swim" && p.y > TANK.sand + o.h + 0.1) continue;
       if (o.walk && this.mode === "floor") continue; // crawls up over it (the floor rises under it)
-      if (o.hollow && hollowCollide(o, p, this.model.length * 0.3)) continue;
+      if (isUnder(o, p, pr) || (o.hollow && hollowCollide(o, p, pr))) continue;
       const dx = p.x - o.x, dz = p.z - o.z;
-      const rr = o.r + this.model.length * 0.3;
+      const rr = o.r + pr;
       const d2 = dx * dx + dz * dz;
       if (d2 < rr * rr) {
         const dd = Math.sqrt(d2) || 0.001;
@@ -241,10 +269,31 @@ export abstract class Critter extends Pet {
     }
     _f.addScaledVector(_n, -_f.dot(_n)).normalize();
     _x.crossVectors(_n, _f);
+    if (this.sideways) this.sidle(dt);
     _m.makeBasis(_x, _n, _f);
     _q.setFromRotationMatrix(_m);
-    if (dt >= 1) this.model.root.quaternion.copy(_q);
-    else this.model.root.quaternion.slerp(_q, Math.min(1, dt * 7));
+    const root = this.model.root;
+    if (dt >= 1) root.quaternion.copy(_q);
+    else root.quaternion.slerp(_q, Math.min(1, (dt * 7) / Math.max(1, Math.sqrt(this.model.length / 0.5))));
+  }
+
+  /**
+   * Turn a crab's body so that one side leads: whichever is nearer the way it is off to, so it changes course without
+   * turning round. (_f the way it goes, _n up, _x its left; they come out as the body's own.)
+   */
+  private sidle(dt: number) {
+    const b = this.faces;
+    b.addScaledVector(_n, -b.dot(_n));
+    if (b.lengthSq() < 1e-4) b.copy(_x);
+    b.normalize();
+    let off = Math.atan2(b.dot(_x), b.dot(_f));
+    // (facing right along its way or straight back, it keeps to the side it was leading with)
+    if (Math.abs(Math.sin(off)) > 0.25) this.leads = off > 0 ? -1 : 1;
+    const want = (-this.leads * PI) / 2, turn = this.moveAmt * this.def.crawl!.turn * dt;
+    off = dt >= 1 ? want : off + MathUtils.clamp(wrap(want - off), -turn, turn);
+    b.copy(_f).multiplyScalar(Math.cos(off)).addScaledVector(_x, Math.sin(off));
+    _f.copy(b);
+    _x.crossVectors(_n, _f);
   }
 
   // ------------------------------------------------------------ goals
@@ -328,6 +377,7 @@ export abstract class Critter extends Pet {
   }
 
   private land() {
+    this.darting = false;
     this.mode = "floor";
     this.task = "wander";
     this.pickGoal(false); // just landed: no hopping right away
@@ -336,6 +386,23 @@ export abstract class Critter extends Pet {
 
   // ------------------------------------------------------------ autonomous behavior
   override think(w: PetWorld) {
+    const was = this.mode;
+    _was.copy(this.pos);
+    this.live(w);
+    this.carry(w.dt, was);
+  }
+
+  /** stepped from the gravel onto the glass, or back: the body follows over a moment instead of jumping there */
+  private carry(dt: number, was: CrawlMode) {
+    const s = this.step, { root, body } = this.model;
+    if (this.mode !== was && this.mode !== "swim" && was !== "swim") s.add(_was).sub(this.pos);
+    if (s.lengthSq() === 0) return;
+    s.multiplyScalar(Math.max(0, 1 - dt * 3.5));
+    if (s.lengthSq() < 1e-6) s.set(0, 0, 0);
+    body.position.copy(s).applyQuaternion(_q.copy(root.quaternion).invert()).divideScalar(root.scale.x);
+  }
+
+  private live(w: PetWorld) {
     const dt = w.dt;
     this.pw = w;
     const c = this.def.crawl!;
@@ -349,7 +416,7 @@ export abstract class Critter extends Pet {
     const hungry = night ? 40 : 75;
 
     if (this.mode === "swim") {
-      if (night && this.task !== "food") this.swimLeft = Math.min(this.swimLeft, 0); // drift back down
+      if (night && this.task !== "food" && !this.darting) this.swimLeft = Math.min(this.swimLeft, 0); // drift back down
       this.thinkSwim(w, vig);
       return;
     }
@@ -381,6 +448,8 @@ export abstract class Critter extends Pet {
       if (this.hunger < hungry && w.nearestSettled(this.pos, _t)) {
         if (this.mode === "floor") {
           this.goal.set(_t.x, 0, _t.z);
+          // (a crab comes up beside its food: it is the mouth that has to get there)
+          if (this.sideways) this.goal.addScaledVector(this.faces, -this.model.noseZ * 0.92).setY(0);
           this.task = "food";
         } else if (this.mode === "wall" || this.mode === "deck") this.baskLeft = 0; // off the platform
         else this.stay = 0; // glass: go down
@@ -409,11 +478,31 @@ export abstract class Critter extends Pet {
     this.orient(dt, w);
   }
 
+  /** Where to walk to now: its goal, or first the doorway when it is in a hollow hideout and the goal is outside. */
+  private way(w: PetWorld): Vector3 {
+    const p = this.pos, pr = this.model.length * 0.3;
+    for (const o of w.obstacles) {
+      const h = o.hollow;
+      if (!h || inRoom(o, this.goal.x, this.goal.z, p.y)) continue;
+      const rx = p.x - h.x, rz = p.z - h.z;
+      const along = rx * h.dx + rz * h.dz, across = Math.abs(rx * h.dz - rz * h.dx);
+      // (clear of the front of its wall, or as far as the glass allows)
+      _way.set(h.dx, 0, h.dz).multiplyScalar(o.r + (o.x - h.x) * h.dx + (o.z - h.z) * h.dz + pr + 0.06).add(_t.set(h.x, 0, h.z));
+      keepInTank(_way, TANK.sand, this.wallMargin);
+      const clear = Math.max(h.r, (_way.x - h.x) * h.dx + (_way.z - h.z) * h.dz);
+      if (along > clear - 0.05 || !(inRoom(o, p.x, p.z, p.y) || (along > 0 && across < h.w))) continue;
+      // over to the doorway, then straight out
+      const ahead = across > Math.max(0.02, h.w - pr * 0.6) * 0.6 ? Math.max(h.r * 0.5, along) : clear;
+      return _way.set(h.x + h.dx * ahead, 0, h.z + h.dz * ahead);
+    }
+    return this.goal;
+  }
+
   private walkFloor(w: PetWorld, speed: number, turn: number) {
-    const dt = w.dt, p = this.pos;
-    const dx = this.goal.x - p.x, dz = this.goal.z - p.z;
+    const dt = w.dt, p = this.pos, way = this.way(w), there = way === this.goal;
+    const dx = way.x - p.x, dz = way.z - p.z;
     const dist = Math.hypot(dx, dz);
-    const arrived = this.task === "climb" ? dist < 0.12 : dist < 0.1;
+    const arrived = there && (this.task === "climb" ? dist < 0.12 : dist < 0.1);
     if (arrived) {
       if (this.task === "climb") {
         // up the glass
@@ -603,6 +692,13 @@ export abstract class Critter extends Pet {
   // ------------------------------------------------------------ player control (big shrimp & snails)
   /** `boost` is the speed multiplier (1 normally, more while boosting) */
   override povCrawl(moveY: number, yaw: number, pitch: number, boost: number, w: PetWorld) {
+    const was = this.mode;
+    _was.copy(this.pos);
+    this.steer(moveY, yaw, pitch, boost, w);
+    this.carry(w.dt, was);
+  }
+
+  private steer(moveY: number, yaw: number, pitch: number, boost: number, w: PetWorld) {
     const dt = w.dt, c = this.def.crawl!, p = this.pos;
     const vig = this.computeVigor(w.temp, w.oxygen);
     this.rest = 0;

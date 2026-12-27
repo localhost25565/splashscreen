@@ -4,7 +4,7 @@
 // Ivory white walls and a light oak floor. Faces the camera can never see in play are dropped. All vertex-colored geometry built in code (the
 // furniture itself is in furniture.ts), merged into a few meshes.
 import type { MeshBasicMaterialParameters } from "three";
-import { AdditiveBlending, Box3, BoxGeometry, BufferAttribute, BufferGeometry, CircleGeometry, Color, CylinderGeometry, DoubleSide, ExtrudeGeometry, FrontSide, Group, MathUtils, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, Path, PlaneGeometry, Ray, Shape, SphereGeometry, SRGBColorSpace, Texture, TextureLoader, Vector3 } from "three";
+import { AdditiveBlending, Box3, BoxGeometry, BufferAttribute, BufferGeometry, CircleGeometry, Color, CustomBlending, CylinderGeometry, DoubleSide, DstColorFactor, ExtrudeGeometry, FrontSide, Group, MathUtils, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, OneFactor, Path, PlaneGeometry, Ray, Shape, SphereGeometry, SRGBColorSpace, Texture, TextureLoader, Vector3, ZeroFactor } from "three";
 import { TANK } from "#config";
 import { paint, merge } from "#models/geo";
 import { decorMat as tankDecorMat } from "./materials";
@@ -25,6 +25,8 @@ export interface Room {
   bounds: { xMin: number; xMax: number; yMin: number; yMax: number; zMin: number; zMax: number };
   /** the picture frame's window, for holding it (never drawn) */
   photoHit: Mesh;
+  /** the picture frame's own little light, for the showcase look: the room round the tank is dark then */
+  photoLight: Group;
   /** the stand under the tank, for tapping it open (never drawn) */
   standHit: Mesh;
   /** show the player's own picture (a data URL) in the frame, or the fish drawing again */
@@ -107,7 +109,19 @@ function photoWindow() {
   picture.visible = false;
   const hit = new Mesh(new PlaneGeometry(W, H), new MeshBasicMaterial({ visible: false, side: DoubleSide }));
   hit.position.set(0, H / 2, 0.01);
-  lean.add(picture, hit);
+  // the picture light lays nothing over the picture, it only multiplies what is there: color × (1 + light). One sheet
+  // can at most double it, so there are two (the second a little warm)
+  const light = new Group();
+  for (const [i, c] of [new Color(1, 1, 1), new Color(0.62, 0.5, 0.34)].entries()) {
+    const sheet = new Mesh(new PlaneGeometry(W - 0.06, H - 0.06), new MeshBasicMaterial({
+      color: c, fog: false, toneMapped: false, transparent: true, depthWrite: false,
+      blending: CustomBlending, blendSrc: DstColorFactor, blendDst: OneFactor, blendSrcAlpha: ZeroFactor, blendDstAlpha: OneFactor,
+    }));
+    sheet.position.set(0, H / 2, 0.012 + i * 0.002);
+    light.add(sheet);
+  }
+  light.visible = false;
+  lean.add(picture, hit, light);
   const setPhoto = (url: string | undefined) => {
     material.map?.dispose();
     material.map = null;
@@ -121,7 +135,7 @@ function photoWindow() {
     texture.anisotropy = 4;
     material.map = texture;
   };
-  return { stand, hit, setPhoto };
+  return { stand, hit, light, setPhoto };
 }
 
 /**
@@ -600,6 +614,7 @@ export function createRoom(): Room {
     group, povOnly, overhead, frontZ: southZ,
     bounds: { xMin: wX, xMax: eX, yMin: floorY, yMax: ceilY, zMin: wallZ, zMax: southZ },
     photoHit: photo.hit,
+    photoLight: photo.light,
     standHit,
     setPhoto: photo.setPhoto,
     cutaway,

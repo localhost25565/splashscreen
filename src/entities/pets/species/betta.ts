@@ -1,5 +1,6 @@
 // Betta: a territorial loner. Chases other bettas (and tank mates that swim too close), and gulps air at the
 // surface, over a plant when there is one (a bubble nest).
+import type { Doing } from "../doing";
 import { MathUtils, Quaternion, Vector3 } from "three";
 import { TANK } from "#config";
 import { Fish } from "#entities/pets/fish";
@@ -21,6 +22,10 @@ export class Betta extends Fish {
   private displayT = 0;
   private charge = false;
   private rival: Pet | null = null;
+
+  protected override get habit(): Doing | null {
+    return this.displayT > 0 ? "flare" : this.surfaceT > 0 ? "nest" : null;
+  }
 
   protected override cool(dt: number) {
     this.surfaceCool -= dt;

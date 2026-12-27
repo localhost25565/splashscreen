@@ -1,5 +1,6 @@
 // Royal gramma: keeps to the rocks. It hangs at the mouth of a ledge, turning so its belly faces the nearest rock,
 // which under an overhang means hanging upside down.
+import type { Doing } from "../doing";
 import { MathUtils, Vector3 } from "three";
 import { Fish } from "#entities/pets/fish";
 import type { PetWorld } from "#entities/pets/world";
@@ -13,6 +14,10 @@ export class RoyalGramma extends Fish {
   private flipped = false;
   /** the roll this pose added last frame (the shared bank easing carries part of it over) */
   private rolled = 0;
+
+  protected override get habit(): Doing | null {
+    return this.ledgeT > 0 ? "ledge" : null;
+  }
 
   protected override cool(dt: number) {
     this.ledgeCool -= dt;

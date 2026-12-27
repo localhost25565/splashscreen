@@ -57,7 +57,8 @@ export class CleaningSystem {
   private wz = new Float32Array(this.maxWaste);
   private wvy = new Float32Array(this.maxWaste);
   private wset = new Uint8Array(this.maxWaste);
-  private wk = new Float32Array(this.maxWaste); // size factor: big fish leave big poop (1 = average)
+  private wk = new Float32Array(this.maxWaste); // how much it fouls the water: big fish leave big poop (1 = average)
+  private ws = new Float32Array(this.maxWaste); // how big it is drawn (1 = a 7 cm fish's)
   private dirty = true;
   private spawnCooldown = 0;
 
@@ -218,20 +219,21 @@ export class CleaningSystem {
     while (this.algae < t) this.spawnAlgae(true, brownShare);
   }
 
-  addWaste(x: number, y: number, z: number, k = 1) {
+  addWaste(x: number, y: number, z: number, k = 1, look = k * 0.7) {
     if (this.waste >= this.maxWaste) return;
     const i = this.waste++;
     this.wx[i] = x; this.wy[i] = y; this.wz[i] = z;
     this.wvy[i] = 0;
     this.wset[i] = 0;
     this.wk[i] = k;
+    this.ws[i] = look;
     this.dirty = true;
   }
 
   private removeWaste(i: number) {
     const j = --this.waste;
     this.wx[i] = this.wx[j]; this.wy[i] = this.wy[j]; this.wz[i] = this.wz[j];
-    this.wvy[i] = this.wvy[j]; this.wset[i] = this.wset[j]; this.wk[i] = this.wk[j];
+    this.wvy[i] = this.wvy[j]; this.wset[i] = this.wset[j]; this.wk[i] = this.wk[j]; this.ws[i] = this.ws[j];
     this.dirty = true;
   }
 
@@ -300,7 +302,7 @@ export class CleaningSystem {
     _q.identity();
     for (let i = 0; i < this.waste; i++) {
       _p.set(this.wx[i], this.wy[i], this.wz[i]);
-      _s.set(0.06, 0.03, 0.045).multiplyScalar(this.wk[i]);
+      _s.set(0.06, 0.03, 0.045).multiplyScalar(this.ws[i]);
       this.wasteMesh.setMatrixAt(i, _m.compose(_p, _q, _s));
     }
     this.wasteMesh.count = this.waste;

@@ -49,10 +49,10 @@ function foodPool(geo: BufferGeometry, color: number, max: number, scale: number
 const PIECES: Record<FoodType, number> = { flake: 4, pellet: 1, brine: 10 };
 
 export class FoodSystem {
-  readonly flakes = foodPool(SHARED.flake, 0xe8873a, 90, 0.07);
-  readonly pellets = foodPool(SHARED.pellet, 0x9b4d2c, 40, 0.06);
+  readonly flakes = foodPool(SHARED.flake, 0xe8873a, 90, 0.05);
+  readonly pellets = foodPool(SHARED.pellet, 0x9b4d2c, 40, 0.04);
   /** baby brine shrimp: a pinch is a little cloud of tiny pink-orange specks that drift down slowly */
-  readonly brine = foodPool(SHARED.brine, 0xf08a5c, 120, 0.018);
+  readonly brine = foodPool(SHARED.brine, 0xf08a5c, 120, 0.014);
   readonly group = new Group();
   /** called when food rots on the floor -> becomes waste */
   onRot: (x: number, z: number) => void = () => {};

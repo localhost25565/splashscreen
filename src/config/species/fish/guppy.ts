@@ -38,7 +38,7 @@ export interface GuppyColorDef {
   swatch?: number[];
 }
 export const GUPPY_COLORS: GuppyColorDef[] = [
-  { id: "red", name: "Red", hex: 0xe0301f, edge: 0xff8a4a },
+  { id: "red", name: "Red", hex: 0xd8241a, edge: 0xee4a30 },
   { id: "blue", name: "Blue", hex: 0x2a5fd8, edge: 0x7ab8ff },
   { id: "yellow", name: "Yellow / Gold", short: "Gold", hex: 0xf2b822, edge: 0xfff0a0 },
   { id: "green", name: "Green", hex: 0x2fa860, edge: 0x9be8a0 },
@@ -140,8 +140,8 @@ export const guppy: SpeciesDef = {
   name: "Fancy Guppy",
   price: 600,
   blurb: "Tiny & zippy with a big painted tail.",
-  speed: 1.05,
-  turn: 3.2,
+  speed: 0.7,
+  turn: 4,
   size: 0.75,
   bioload: 0.6,
   hungerRate: 0.33,

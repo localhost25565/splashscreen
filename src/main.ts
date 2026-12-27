@@ -7,6 +7,7 @@ import {
   MAX_TANKS,
   PAY,
   SPECIES,
+  adultLength,
   TANK,
   TANK_SIZES,
   TANK_UPGRADES,
@@ -71,11 +72,16 @@ import { PlayersUi } from "./ui/players";
 import { Inbox, InboxPanel } from "./ui/inbox";
 import { TankOutliner } from "./scene/tankOutline";
 import { WaterLook } from "./scene/waterLook";
+import { Lens, type LensSettings } from "./scene/lens";
+import { Scape } from "./scene/scape";
 import { AdaptiveResolution } from "./scene/adaptiveResolution";
 import { SettingsButton } from "./ui/settingsButton";
 import { Toolbar, type Tool } from "./ui/toolbar";
 import { TankInput } from "./ui/tankInput";
 import { WALL_IDLE_FPS, Wallpaper, type WallAlerts } from "./ui/wallpaper";
+import { Watch } from "./ui/watch";
+import { WatchCam } from "./controls/watch";
+import { FieldNotes } from "./game/fieldNotes";
 import { Tank } from "./game/tank";
 import { TankLife } from "./game/tankLife";
 import { ESCAPE_URGENT, Escapees } from "./game/escapees";
@@ -129,7 +135,7 @@ function setPaused(p: boolean) {
   if (p === paused) return;
   paused = p;
   if (p) {
-    panels.close();
+    if (!watch.active) panels.close(); // (paused from the Watch screen, its panels and camera still work)
     state.pausedAt = Date.now();
   } else {
     // pausing freezes every tank, not only the one on screen: the shelf tanks skip the paused time as well
@@ -151,6 +157,23 @@ showPause();
 const stage = createStage(view);
 const { scene, camera, renderer } = stage;
 const screenRipple = new ScreenRipple(renderer);
+/** the showcase look (graphics.showcase): one strong sun, a darkened room, and a lens that blurs what is out of focus */
+const lens = new Lens(renderer);
+const shot: LensSettings = { focus: 10, range: 3, blur: 0, vignette: 0.62, grade: 1, sun: { power: 0, color: new Color(0.75, 0.95, 0.9), dir: stage.sunDir } };
+graphics.onShowcase((on) => {
+  stage.setShowcase(on);
+  if (!on) lens.drop();
+  pausedDirty = true;
+});
+graphics.onChange((q) => {
+  lens.taps = q === "high" ? 56 : 28;
+  lens.steps = q === "high" ? 16 : 8;
+});
+/** draw the tank, through the showcase lens when that look is on */
+function drawTank() {
+  if (graphics.showcase) lens.render(scene, camera, shot, state.time);
+  else renderer.render(scene, camera);
+}
 /** the tank's background, substrate and frame, from the state */
 function applyLook() {
   stage.setBackground(state.look.background);
@@ -182,7 +205,16 @@ const hud = new Hud();
 const inbox = new Inbox();
 hud.inbox = inbox;
 hud.where = () => (visit ? null : { tank: state.active, name: state.tanks[state.active]?.name ?? "Tank" });
+// the field journal: what the pets were seen doing, and the tank's news (on this device)
+const notes = new FieldNotes(() => ({ tank: state.active, name: state.tanks[state.active]?.name ?? "Tank" }));
+hud.onNews = (msg, pet) => { if (!visit) notes.news(msg, [...fish, ...corpses], pet); };
 const rig = new CameraRig(stage);
+/** Watch mode's camera: follows a pet from outside the glass (it takes over from the rig's front view) */
+const watchCam = new WatchCam(stage, rig, function* () {
+  yield* scape.cover;
+  for (const o of items.footprints()) yield { x: o.x, z: o.z, r: o.r * 0.8, y0: o.hangs ? TANK.h - o.h : 0, y1: o.hangs ? TANK.h : TANK.sand + o.h };
+  for (const f of fish) if (f.def.pearls && f !== watchCam.pet) yield { x: f.pos.x, z: f.pos.z, r: f.model.total * 0.5, y0: 0, y1: f.pos.y + f.model.up };
+});
 const pov = new PovControls(view);
 // debug: a free-fly camera (switched on from the debug panel) to look around the room and tank
 const noclip = new Noclip(stage, view);
@@ -216,11 +248,33 @@ function loadWorld() {
 }
 loadWorld();
 
+/** the scenery round the player's own things (part of the showcase look; the tank's Landscape choice) */
+const scape = new Scape(scene);
+/** what the scenery leaves room for: placed items, and pearl oysters and mussels, which sit in the bed to be tapped */
+const keepClear = () => [...items.footprints(), ...fish.filter((f) => f.def.pearls).map((f) => ({ x: f.pos.x, z: f.pos.z, r: Math.max(0.35, f.model.length * 0.42), h: Math.max(0.8, f.model.up) }))];
+let scapeKey = "";
+function buildScape() {
+  const style = graphics.showcase ? state.look.scape ?? "lush" : "open";
+  // (the same tank again only needs to make room for what is in it now)
+  const key = [style, env.water, state.active, state.tank, graphics.quality].join();
+  if (key !== scapeKey) scape.build(style, env.water, state.active, keepClear());
+  scapeKey = key;
+  items.refreshObstacles();
+  pausedDirty = true;
+}
+items.onLayout = () => {
+  scape.refresh(keepClear());
+  items.scenery = scape.obstacles;
+};
+graphics.onShowcase(() => buildScape());
+graphics.onChange(() => buildScape());
+
 /** a toast about the water's new kind (salt mix went in, or water changes took it out) */
 function syncWater() {
   const changed = tank.syncWater();
   if (!changed) return;
   const { water: w, wilt } = changed;
+  buildScape(); // planted in fresh water, a reef in salt
   if (w === "salt") hud.notify(`The water is salty now (SG ${sgText(env.salinity)}): it's a saltwater tank.${wilt ? " Freshwater plants wilt in it." : ""}`, "star");
   else if (w === "fresh") hud.notify(`${state.tanks[state.active]?.name ?? "The tank"} is fresh water again.${wilt ? " Saltwater plants and corals wilt in it." : ""}`, "star");
   else hud.notify("The water is brackish: too salty for freshwater pets, not salty enough for saltwater ones.", "worried");
@@ -258,7 +312,10 @@ const debugHost: DebugHost = {
     save();
   },
   noclip: () => noclip.enabled,
-  setNoclip(on) { noclip.setEnabled(on); },
+  setNoclip(on) {
+    watch.exit(true);
+    noclip.setEnabled(on);
+  },
   checkinNow() { state.checkinAt = state.time; },
   setWater(k, v) { state.env[k] = v; save(); },
   spawn(species, variant, seed, name, count) {
@@ -564,7 +621,7 @@ const panels: Panels = new Panels({
       f.boxed = true;
       _breeder.getCenter(f.pos);
       f.target.copy(f.pos);
-      hud.toast(f.brood ? `${f.name} is in the Breeder Box: her young will be born safe. Let her out once they're here, or she may eat them.` : `${f.name} is in the Breeder Box, safe from the tank mates.${f.young ? " It lets itself out once it's grown." : ""}`, "heart");
+      hud.toast(f.brood ? `${f.name} is in the Breeder Box: her young will be born safe. Let her out once they're here, or she may eat them.` : `${f.name} is in the Breeder Box, safe from the tank mates.${f.young ? ` It lets itself out once it's ${breederKind(f) ? "grown" : "too big for it"}.` : ""}`, "heart");
     }
     save();
     return null;
@@ -593,6 +650,7 @@ const panels: Panels = new Panels({
     const drop = () => {
       // (the tank on screen was already switched away from: i is never the active one here)
       state.tanks.splice(i, 1);
+      notes.tankRemoved(i);
       if (state.active > i) state.active--;
       save();
       void mp.upload().catch(() => {}); // friends stop seeing it right away
@@ -741,6 +799,11 @@ const panels: Panels = new Panels({
     stage.setFrame(style);
     save();
   },
+  setScape(style) {
+    state.look.scape = style;
+    buildScape();
+    save();
+  },
   onChange: () => save(),
 });
 
@@ -753,6 +816,7 @@ function reloadGame() {
 function restartGame() {
   resetting = true;
   clearState();
+  notes.forget();
   writeState(defaultState());
   location.reload();
 }
@@ -794,14 +858,17 @@ const feeder = new AutoFeeder(tank, { toast: (msg, ic) => hud.notify(msg, ic, { 
 const toolbar = new Toolbar((t) => {
   input.select(null);
   if (t !== "look") rig.orbitReset(); // the other tools work from the front
+  scape.setDucked((t === "clean" || t === "move") && !wallpaper.active); // cleaning and moving need to reach the gravel
 });
 const setTool = (t: Tool) => toolbar.set(t);
 $("money").addEventListener("click", () => openStore()); // the allowance pill is the Shop button
 $("btnTank").addEventListener("click", () => (panels.isShown("tankPanel") ? panels.close("tankPanel") : panels.openTank()));
-/** the Breeder Box: a small fish or any fry fits (shrimp, snails, crawlers and big fish don't); a few grown ones at once */
+/** the Breeder Box: a small fish or its fry fits (shrimp, snails, crawlers and big fish don't); a few grown ones at once */
 const _breeder = new Box3();
 const BREEDER_GROWN = 3;
-const breederFits = (f: Pet) => f.swims && f.def.kind === "fish" && f.def.id !== "musk" && (f.young || f.def.size <= 1.1);
+/** kinds small enough to live in it when grown: up to 8 cm in real life (config/species/lengths.ts) */
+const breederKind = (f: Pet) => adultLength(f.def.id) <= 0.8;
+const breederFits = (f: Pet) => f.swims && f.def.kind === "fish" && f.def.id !== "musk" && (f.young ? f.fitsBox : breederKind(f));
 function updateFoodChips() {
   $("flakeCount").textContent = String(state.food.flake);
   $("pelletCount").textContent = String(state.food.pellet);
@@ -814,7 +881,7 @@ updateFoodChips();
 // ------------------------------------------------------------------ wallpaper mode (ui/wallpaper.ts)
 const wallpaper: Wallpaper = new Wallpaper(view, screenRipple, {
   state,
-  canEnter: () => !rig.inPov && !paused && !store.isOpen && !panels.isOpen() && !visit,
+  canEnter: () => !rig.inPov && !paused && !store.isOpen && !panels.isOpen() && !visit && !watch.active,
   tool: () => toolbar.tool,
   setTool,
   resetView() {
@@ -826,6 +893,31 @@ const wallpaper: Wallpaper = new Wallpaper(view, screenRipple, {
   storeOpen: () => store.isOpen,
   openTank: () => panels.openTank(),
   alerts: wallAlerts,
+});
+// ------------------------------------------------------------------ Watch mode (ui/watch.ts)
+const watch: Watch = new Watch(watchCam, notes, {
+  canEnter: () => !rig.inPov && !paused && !store.isOpen && !visit && !upgrading && !resetting && !wallpaper.active && !noclip.enabled && !tankPip.isOpen && !popupOpen(),
+  clear() {
+    panels.close();
+    setTool("look");
+    rig.orbitReset();
+    rig.zoomReset();
+  },
+  pets: () => fish,
+  tank: () => ({ index: state.active, name: state.tanks[state.active]?.name ?? "Tank" }),
+  lidOn: () => env.lidActive(),
+  readout: () => ({ clock: clockInfo(state.time), temp: state.env.temp, clean: state.env.cleanliness, water: waterKind(env.salinity), size: TANK_SIZES[state.tank ?? "tiny"].name }),
+  paused: () => paused,
+  setPaused,
+  sheet: () => panels.shown(),
+  openSheet: (id) => (id === "tankPanel" ? panels.openTank() : panels.openSettings()),
+  closeSheet: (now) => panels.close(undefined, now),
+  wallpaper(from, x, y) {
+    if (paused) setPaused(false); // a wallpaper moves
+    wallpaper.enter(x, y, from);
+    // (the button held down for it is gone by the time the finger lifts, which is when full screen may be asked for)
+    window.addEventListener("pointerup", () => wallpaper.fingerUp(), { once: true, capture: true });
+  },
 });
 /** what needs the player while the HUD is hidden in wallpaper mode */
 function wallAlerts(): WallAlerts {
@@ -898,6 +990,8 @@ const input: TankInput = new TankInput({
   toolbar,
   wallpaper,
   pip: tankPip,
+  watch,
+  watchCam,
   paused: () => paused,
   setPaused,
   visiting: () => !!visit,
@@ -916,6 +1010,7 @@ setTool("look");
 function openPip() {
   if (!pipSupported() || rig.inPov || paused || store.isOpen || noclip.enabled || upgrading || resetting) return;
   wallpaper.exit();
+  watch.exit(true);
   panels.close();
   setTool("look");
   rig.orbitReset();
@@ -925,12 +1020,14 @@ function openPip() {
 
 // ------------------------------------------------------------------ POV mode
 function enterPov(f: Pet) {
+  if (paused && watch.active) setPaused(false); // (picked from the tank's panel in a paused Watch mode)
   if (rig.inPov || paused) return;
   if (!f.rideable) {
     hud.toast(`${f.name} is too tiny to control. Try a bamboo or vampire shrimp, or a mystery snail! 🦐🐌`);
     return;
   }
   panels.close();
+  watch.exit(true);
   pov.reset();
   pov.enabled = true;
   rig.enter(f);
@@ -969,6 +1066,7 @@ function otherTanksAlive() {
 /** switch to another tank: save, swap and rebuild the scene behind the bubbles (or, in wallpaper mode, a ripple) */
 function goToTank(i: number, via: "bubbles" | "ripple" = "bubbles", at?: { x: number; y: number }) {
   if (i === state.active || !state.tanks[i] || upgrading || resetting || store.isOpen || rig.inPov || visit) return;
+  if (paused) setPaused(false); // (picked in a paused Watch mode: the paused time ends here for every tank)
   save();
   panels.close();
   sound.click();
@@ -998,6 +1096,8 @@ function rebuildActiveTank() {
   // ---- clear the old tank
   if (items.dragging) items.endDrag();
   input.select(null);
+  watch.exit(true);
+  notes.reset();
   tank.clear();
   escapees.clear();
   life.reset();
@@ -1013,6 +1113,7 @@ function rebuildActiveTank() {
   items.rebuild();
   // ---- the new tank's world, as a page load would build it
   loadWorld();
+  buildScape();
   updateFoodChips();
   lampK = env.lightK(state.time);
   lastLid = env.lidActive();
@@ -1460,6 +1561,38 @@ function glowers() {
 }
 /** how much the glow tetras' glow shows above the night tint (0..1), set each tick for the frame's drawing */
 let glowStrength = 0;
+/** the night, as the last tick left it: how dark the room is, and how far the Tank Light keeps the tank lit */
+const dusk = { room: 1, tank: 0 };
+/** lay the night over the picture (the tank's outline on screen follows the camera, so also while paused in Watch mode) */
+function drawNight() {
+  // (up close with Watch mode's camera your eyes get used to the dark: the night is a good deal less deep)
+  const used = 1 - 0.42 * watchCam.blend, tintLit = 1 - (1 - dusk.tank) * used;
+  return nightTint.update(state.time, dusk.room * used, tintLit, tintLit > 0.004 ? outliner.outline() : null, roomLights);
+}
+/** place the camera, set the lens, and give the water its look from there. `dt` is 0 while the tank stands still */
+function aimCamera(dt: number, frameDt: number) {
+  rig.update(dt || frameDt);
+  // Watch mode's camera takes over from the front view. The lens keeps the tank sharp and softens the room behind it
+  watch.update(frameDt);
+  const seen = noclip.enabled || rig.inPov ? null : watchCam.update(frameDt);
+  const swung = Math.abs(Math.sin(rig.orbitYaw));
+  shot.focus = seen?.focus ?? rig.frontDist;
+  shot.range = seen?.range ?? 0.4 + (TANK.d / 2) * (1 - swung) + (TANK.w / 2) * swung + (TANK.h / 2) * Math.min(1, rig.orbitPitch);
+  shot.blur = seen?.blur ?? (noclip.enabled ? 0 : 0.2 * (1 - rig.blend));
+  noclip.update(dt);
+  waterLook.update(dt, {
+    cleanliness: state.env.cleanliness,
+    brownShare: tank.brownShare(),
+    night: nightAmount(state.time),
+    roomLights,
+    roomShade: nightTint.roomShade,
+    blend: rig.blend,
+    frontDist: seen ? watchCam.frontDist : rig.frontDist,
+    orbited: rig.orbited || !!seen,
+    noclip: noclip.enabled,
+    showcase: graphics.showcase,
+  });
+}
 /** the window whose frames drive the game: this one, or the picture-in-picture window while the tank is in it */
 let loopWin: Window = window;
 let loopId = 0;
@@ -1489,6 +1622,17 @@ function frame() {
   // (not while capped: 30 fps on purpose must not look like a slow device and cost resolution or quality)
   if (tankShown() && !capped) resolution.update(Math.min(rawDt, 0.1), state.time);
 
+  if (paused && watchCam.active) {
+    // paused in Watch mode: the tank stands still, but you can still look round it, follow a pet or change the view
+    simAcc = 0;
+    sound.setAmbience(false, false);
+    drawNight();
+    aimCamera(0, frameDt);
+    fishGlow.draw(renderer, scene, camera, glowers(), glowStrength);
+    drawTank();
+    pausedDirty = true;
+    return;
+  }
   if (paused) {
     applyUpdate(); // nobody is playing: a downloaded new version can switch on now
     simAcc = 0;
@@ -1499,7 +1643,7 @@ function frame() {
     if (pausedDirty || pausedDrawT <= 0) {
       pausedDirty = false;
       pausedDrawT = 0.5;
-      renderer.render(scene, camera);
+      drawTank();
     }
     return;
   }
@@ -1581,22 +1725,27 @@ function frame() {
   // keep the room dark at night (only the water glows), but while its lamp is on in the evening it is half as dark and lamp-warm
   // (the Tank Light alone keeps a little of the room in view; the lamp lights it properly)
   const tankDim = 1 - Math.min(0.2, lampK * 0.2 * lampPower);
-  const nightDim = MathUtils.lerp(tankDim, LAMP_DIM, roomLights);
+  dusk.room = MathUtils.lerp(tankDim, LAMP_DIM, roomLights);
   // a tank light is steady: while it shines, the tank keeps its daytime look and only the room goes dark
-  const tankLit = Math.min(1, lampK);
-  const dn = nightTint.update(state.time, nightDim, tankLit, tankLit > 0.004 ? outliner.outline() : null, roomLights);
+  const tankLit = (dusk.tank = Math.min(1, lampK));
+  const dn = drawNight();
   const ck = clockInfo(state.time);
   // fluorescent fish glow in the dark: a glow above the night tint (a white Tank Light, when it shines, already lights
   // them; under blue light the fish themselves fluoresce, so the glow is fainter)
-  glowStrength = nightAmount(state.time) * MathUtils.lerp(1 - tankLit, 0.45, fluo);
+  glowStrength = nightAmount(state.time) * MathUtils.lerp(1 - tankLit, 0.45, fluo) * (1 - 0.55 * watchCam.blend); // (close up it is a halo, so the fish itself still shows)
   if (ck.text !== lastClock) {
     lastClock = ck.text;
     $("money").classList.toggle("shop-open", isShopOpen(state.time)); // the allowance pill grows its Shop cart while the store is open
     $("clockText").textContent = ck.text;
     $("clockIcon").innerHTML = ck.night ? MOON : SUN;
   }
-  if (dn === "dusk" && live) hud.toast("Night falls over the tank. Sweet dreams, fish!", "star");
-  else if (dn === "dawn" && live) hud.toast("Good morning! The sun is up.", "star");
+  if (dn === "dusk" && live) {
+    hud.toast("Night falls over the tank. Sweet dreams, fish!", "star");
+    notes.add("Night fell over the tank.");
+  } else if (dn === "dawn" && live) {
+    hud.toast("Good morning! The sun is up.", "star");
+    notes.add("The sun came up.");
+  }
   tank.food.update(dt, state.time);
   tank.cleaning.update(dt, state.env.cleanliness, tank.brownShare());
   tank.shells.update(dt);
@@ -1636,22 +1785,15 @@ function frame() {
   // game over: nothing alive, the dead cleared out, and too little money for even the cheapest fish
   if (live && !fish.length && !corpses.length && !escapees.count && state.cents < CHEAPEST_PET && !otherTanksAlive()) {
     wallpaper.exit();
+    watch.exit();
     $("gameOver").classList.remove("hidden");
   }
 
-  rig.update(dt);
-  noclip.update(dt);
-  waterLook.update(dt, {
-    cleanliness: state.env.cleanliness,
-    brownShare: tank.brownShare(),
-    night: nightAmount(state.time),
-    roomLights,
-    roomShade: nightTint.roomShade,
-    blend: rig.blend,
-    frontDist: rig.frontDist,
-    orbited: rig.orbited,
-    noclip: noclip.enabled,
-  });
+  aimCamera(dt, frameDt);
+  if (live) notes.update(dt, fish);
+  scape.update(dt);
+  // the sun's shafts: gone at night, lost in murky water, and faint while the Tank Light's own beam shines
+  shot.sun.power = 0.3 * (1 - 0.92 * nightAmount(state.time)) * (1 - 0.6 * Math.min(1, lampK)) * Math.pow(state.env.cleanliness / 100, 0.8) * (1 - 0.8 * waterLook.fromAbove);
   fx.update(dt, state.time, fish, { lamp: Math.min(1.3, lampK * lampShown), color: lampColor, night: nightAmount(state.time) * (1 - tankLit), dirt: Math.pow(1 - state.env.cleanliness / 100, 1.3) });
 
   hudTimer -= dt;
@@ -1677,7 +1819,7 @@ function frame() {
     escapees.placeMarks();
     if (live) wallpaper.updateAlerts(frameDt);
     fishGlow.draw(renderer, scene, camera, glowers(), glowStrength);
-    screenRipple.render(scene, camera, frameDt);
+    screenRipple.render(drawTank, frameDt);
   }
   if (store.isOpen) escapees.hideMarks();
 }
@@ -1710,6 +1852,20 @@ if (process.env.NODE_ENV !== "production") {
     enterWallpaper: (x?: number, y?: number) => wallpaper.enter(x, y),
     exitWallpaper: (x?: number, y?: number) => wallpaper.exit(x, y),
     goToTank,
+    watch,
+    watchCam,
+    notes,
+    /** ms per frame for the drawing alone, `n` frames back to back (for checks: the frame rate depends on the window) */
+    drawTime(n = 40) {
+      const gl = renderer.getContext(), px = new Uint8Array(4);
+      const done = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); // (waits for the graphics card)
+      for (let i = 0; i < 10; i++) drawTank();
+      done();
+      const t = performance.now();
+      for (let i = 0; i < n; i++) drawTank();
+      done();
+      return +((performance.now() - t) / n).toFixed(2);
+    },
     wallStepTank: (dir: 1 | -1, x?: number, y?: number) => wallpaper.stepTank(dir, x, y),
     newTank,
     TANK,

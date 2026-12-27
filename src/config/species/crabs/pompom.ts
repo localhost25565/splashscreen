@@ -11,6 +11,6 @@ export const pompom: SpeciesDef = {
   variants: [{ id: "pompom", name: "Pom Pom" }],
   stock: [2, 4],
   noBreed: "Its larvae need the sea to grow up: it doesn't breed in a freshwater tank.",
-  crawl: { speed: 0.14, turn: 4, climb: 0.12, hop: 0, tidy: 0.0012, graze: 0.06, bask: true },
+  crawl: { speed: 0.1, turn: 5, climb: 0.12, hop: 0, tidy: 0.0012, graze: 0.06, bask: true, sideways: true },
   predator: { chance: 0.25, shrimp: "small", fish: "fry" },
 };

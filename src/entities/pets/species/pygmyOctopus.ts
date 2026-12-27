@@ -5,6 +5,7 @@
 //     leaves a cloud of ink behind.
 //   - Its skin shows its mood (the model's shader reads these): camouflaged while still, flushed when alarmed, dark
 //     clouds passing over it when worked up, pale when stressed or ill.
+import type { Doing } from "../doing";
 import { MathUtils, Vector3 } from "three";
 import { TANK, keepInTank } from "#config";
 import { Shrimp } from "#entities/pets/shrimp";
@@ -20,6 +21,10 @@ export class PygmyOctopus extends Shrimp {
   private camo = 0;
   private flush = 0;
   private pale = 0;
+
+  override get doing(): Doing {
+    return this.jetT > 0 && !this.playerControlled ? "jet" : super.doing;
+  }
 
   protected override get nocturnal() {
     return true;

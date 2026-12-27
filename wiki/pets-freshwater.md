@@ -25,17 +25,21 @@
 | Flowerhorn | Cichlid hybrid | $30 (+) | 25–30 °C | 1.8 |
 | Bala Shark | *Balantiocheilos melanopterus* | $11 | 22–28 °C | 1.1 |
 
-**Sizes** are sensible rather than true to life (real goldfish and silver dollars would crowd these tanks), but they are
-calibrated together: a pet's on-screen length follows its real adult length on a compressed curve (gentler below the betta so the
-small fish stay small, stronger above it so the big ones fit a tank), anchored on the betta (`size` 0.9, about 6.5 cm). From the top: silver arowana 3.3 (the biggest pet, about 2.4× a goldfish's length), black arowana 3.1, Asian arowana 3, axolotl 1.6, kuhli loach 1.53, bala shark 1.45, flowerhorn 1.45, piranha 1.4, angelfish 1.4 (no longer than a goldfish, but its
-fins make it the tallest), silver dollar 1.35, musk turtle 1.3, goldfish 1.25, tiger barb and glow tetra 1.14, betta 0.9,
-dwarf frog 0.9, neon tetra 0.76 and guppy 0.75. (Sizes are per-model scale, so a fish with a long tail, like the goldfish or guppy, looks bigger than its number.) Among the freshwater pets, shrimp run from 0.27 (crystal) to 0.72 (vampire),
-crabs and crayfish from 0.2 (pom pom) to 0.42 (panther), and snails from 0.2 (pond) to 0.4 (mystery). Each pet also varies 0.85–1.15× from its seed. The sizes are the `size` values in `SPECIES`.
+**Sizes** are the real ones, in the same scale as the tank (10 cm is one world unit). Typical grown lengths, nose to tail
+tip: silver arowana 60 cm, black arowana 55 cm and Asian arowana 50 cm (young ones: a grown arowana couldn't turn round in
+these tanks); red piranha, bala shark and flowerhorn 30 cm; axolotl 23 cm; fancy goldfish, silver dollar and angelfish 15 cm;
+musk turtle 11 cm (its shell); kuhli loach 9 cm; betta 6.5 cm; tiger barb and dwarf frog 6 cm (the frog from snout to rump);
+glow tetra 5.5 cm; fancy guppy and neon tetra 3.5 cm. Shrimp run from 3 cm (cherry, crystal) to 13 cm (vampire), the dwarf
+crayfish is 4 cm, and the pom pom and panther crabs 2 and 5 cm across the shell. The swan mussel is 12 cm long and the
+triangle sail mussel 15 cm. Each pet is drawn 15% smaller to 15%
+bigger than its kind's typical length, and the pet's profile shows its size in centimeters. The
+[Real sizes](real-sizes.md) page has the full table. The lengths live in `config/species/lengths.ts`; the `size` value in a
+species' own file is only its weight in the rules (who can eat whom, waste).
 
-Each species is one fixed, hand-authored stylized 3D model: smooth-shaded, with soft vertex-color gradients (see
-[Art style](../README.md#art-style)). Bettas and guppies are the
-exception: every store betta and guppy has its own random look (see [Looks](#looks-glow-and-shimmer)). Glow tetras glow in the dark, and
-silver dollars and neon tetras shimmer under the Tank Light (see [Glow and shimmer](#glow-and-shimmer)).
+**Models** are realistic and built in code from the real animal: its outline and anatomy, scales, fin rays, skin and shell
+(see [Art style](../README.md#art-style)). Most species come in a few fixed looks. In bettas and guppies the tail, pattern
+and color mix freely, and many of them are one of a kind (see [Looks](#looks-glow-and-shimmer)). Glow tetras glow in the dark, and most fish glint
+under the Tank Light, silver dollars, bala sharks and silver arowanas most (see [Glow and shimmer](#glow-and-shimmer)).
 
 ## Tank size
 
@@ -63,17 +67,17 @@ behaves differently when nothing urgent is going on.
 | **Neon Tetra** | Swims in a tight school: matches headings, stays together, keeps a little space. Scatters when a betta flares nearby or a fast fish swoops past. | A school of 3 or more tetras. |
 | **Glow Tetra** | Schools like the neon tetra and is startled the same way. Comes in six colors: red, blue, green, orange, purple and pink; any mix schools together. | A school of 3 or more glow tetras. Tiger barbs and bettas make it nervous. |
 | **Tiger Barb** | Fast, striped shoaler. Unhappy kept in a small group. | A school of 5 or more tiger barbs. A betta in the tank makes it edgy. |
-| **Axolotl** | Rare in the store (about 1 delivery in 4 brings one) and sold on the Rare & Unique shelf. Slow, gentle, loves cool water. **Only eats pellets**: it ignores flakes. Seven color morphs: Wild Type, Leucistic, Albino, Golden Albino, Melanoid, Copper and GFP (the last five cost extra; see [Axolotl looks](#axolotl-looks)). | Cool water (14–21 °C, so a chiller helps), pellets, some plants. Tiger barbs stress it badly (they nip its gills); a betta stresses it too. |
+| **Axolotl** | Rare in the store (about 1 delivery in 4 brings one) and sold on the Rare & Unique shelf. Slow, gentle, loves cool water. It would rather walk than swim: most of the time it strolls along the bottom on its little legs and then lies still for a while, sometimes it glides through the middle of the tank, and every minute or two it swims up on a slant for a gulp of air. **Only eats pellets**: it ignores flakes. Seven color morphs: Wild Type, Leucistic, Albino, Golden Albino, Melanoid, Copper and GFP (the last five cost extra; see [Axolotl looks](#axolotl-looks)). | Cool water (14–21 °C, so a chiller helps), pellets, some plants. Tiger barbs stress it badly (they nip its gills); a betta stresses it too. |
 | **Silver Dollar** | Peaceful shoaler: swims in a school like the tetras, cruising the middle of the tank. Every 25–50 s it swims to a plant and nibbles it for about 6 seconds (leaf bits drift off, now and then it leaves a little waste, and about 1 bite in 25 chews the plant loose; tap it to replant, like a goldfish dig). | A school of 3 or more silver dollars, and an uncrowded tank. |
 | **Freshwater Angelfish** | Rare in the store (about 1 delivery in 2 brings one), sold on the Rare & Unique shelf. A tall, kite-shaped silver cichlid with black bars and long trailing fins. Six colors: Silver, Zebra (+$2), Gold (+$3), Blue (+$5), Marble (+$4) and the rare Koi (+$8). It glides slowly through the middle of the tank, never darting. | Warm water (24–29 °C), at least 2 plants to glide between and an uncrowded tank. Tiny fish (tetras, guppies, dwarf frogs) and small shrimp make poor tank mates: it stresses them. |
 | **Silver Arowana** | Rare in the store (about 3 deliveries in 10), sold on the Rare & Unique shelf. A long, tapering surface cruiser from South America with big metallic silver scales (darker olive-gray along the back, pale below), an upturned mouth, two chin barbels and very long dorsal and anal fins running back into a small tail. Its gray fins warm to red-orange toward the tail, and under the Tank Light the scales and long fins shimmer pink, green and pale blue. It patrols the top of the tank. Looks: Silver, Albino (+$20, cream with pink-red eyes), Snow White (+$30, leucistic: nearly white with dark eyes) and the rare Platinum (+$65, bright metallic white with the strongest shimmer). | Plenty of room: it is unhappy once the tank passes 70% full. Fish smaller than a goldfish and small shrimp are stressed by it. |
 | **Black Arowana** | Rarer in the store (about 1 delivery in 5), sold on the Rare & Unique shelf. The silver arowana's close cousin from the Rio Negro, in the same genus and with the same long, tapering body and fins, a little smaller: deep charcoal with dark fins and a more even color than the silver, its scales catching metallic highlights. Each fish is a little darker or lighter than the next. Looks: Dark Charcoal (silver highlights), Blue Iridescent (+$10), Purple Iridescent (+$15) and the lighter, more metallic Silver-Grey. It patrols the top of the tank. | As the silver arowana: plenty of room (unhappy past 70% full); fish smaller than a goldfish and small shrimp are stressed by it. |
 | **Asian Arowana** | Rarer in the store (about 1 delivery in 5), sold on the Rare & Unique shelf. A different species and genus from the silver arowana: the Southeast Asian "dragon fish", deeper-bodied, with five rows of huge colored-rimmed scales, shorter fins set far back and a big rounded tail. Comes in Green (greenish silver, scales rimmed in dark olive), Red Tail Golden (+$10: gold below the top rows, red-orange fins and tail), Highback Golden (+$15: gold up to the top row, the ridge and lowest rows darker), Crossback Golden (+$25: bright gold right across the back) and the rare Super Red (+$30: deep red scales, fins, tail and gill covers). It patrols the top of the tank. | As the silver arowana: plenty of room (unhappy past 70% full); fish smaller than a goldfish and small shrimp are stressed by it. |
-| **Red Piranha** | Rare in the store (about 1 delivery in 3), sold on the Rare & Unique shelf. A deep, silver shoaler glittering with fine speckles, with a red belly, red eyes, a golden cheek and a heavy, jutting underbite lined with small, sharp teeth. Cruises the middle of the tank in a pack, faster than most. **A fin nipper**: now and then it picks a tank mate it stresses and chases it, biting once (4 health, 10 happiness). | A school of 4 or more piranhas, warm water (24–28 °C) and an uncrowded tank (unhappy past 80% full). Stresses every other fish except the arowanas (small, slow and long-finned ones most), and shrimp and snails a little. |
+| **Red Piranha** | Rare in the store (about 1 delivery in 3), sold on the Rare & Unique shelf. A deep, heavy-headed silver shoaler glittering with fine scales, with a red throat and belly, red-tinged eyes, a brassy cheek and a strong lower jaw that juts out, the tips of its teeth showing. Cruises the middle of the tank in a pack, faster than most. **A fin nipper**: now and then it picks a tank mate it stresses and chases it, biting once (4 health, 10 happiness). | A school of 4 or more piranhas, warm water (24–28 °C) and an uncrowded tank (unhappy past 80% full). Stresses every other fish except the arowanas (small, slow and long-finned ones most), and shrimp and snails a little. |
 | **Flowerhorn** | Rare in the store (about 3 deliveries in 10), sold on the Rare & Unique shelf. A bold, hump-headed cichlid hybrid with black flower-like blotches and blue-green spangles. Looks: Red Dragon, Golden (+$5) and the rare Pearl (+$12). **Territorial**: it chases and nips tank mates (4 health, 10 happiness a bite). | A roomy tank (unhappy past 65% full), warm water (25–30 °C) and no other flowerhorns. Stresses every other fish except the arowanas and piranha, and shrimp and snails a little. |
 | **Bala Shark** | Fast, flashy shoaler that streaks through the middle and upper tank in a school, a silver torpedo with big eyes and black-edged fins. Not a real shark. | A school of 3 or more, and an uncrowded tank (unhappy past 80% full). Tiny fish (size 0.8 or less) are nervous around it. |
-| **Musk Turtle** | Small, bottom-walking turtle (Sternotherus species) that plods along the gravel, rests for long spells and only rarely floats up to rest near the surface. **Land requirement:** it rarely leaves the water. A small haul-out spot or a submerged branch near the surface is recommended for resting and UV exposure, but many individuals go months without fully exiting the water, so the game never makes it leave the tank. **Basking Platform:** with one in the tank, the turtle often (about 4 in 10 wanders) swims to the foot of the ramp, walks up it and rests on the deck for 25 to 60 seconds, mostly out of the water. | Plants and cover to hide in; tiger barbs nip at it. |
-| **African Dwarf Frog** | Gentle, fully aquatic frog that kick-glides around the bottom. Nocturnal: it dozes by day (resting on the gravel or floating at the surface) and is busier at night. Every minute or so it swims up to gulp air, and now and then it noses slowly along the gravel sniffing for food. | Plants to rest on, and 2 or more dwarf frogs. |
+| **Common Musk Turtle** | Small, bottom-walking turtle (Sternotherus species) that plods along the gravel on its feet, pushes off now and then to paddle through open water, rests for long spells and only rarely floats up to rest near the surface. **Land requirement:** it rarely leaves the water. A small haul-out spot or a submerged branch near the surface is recommended for resting and UV exposure, but many individuals go months without fully exiting the water, so the game never makes it leave the tank. **Basking Platform:** with one in the tank, the turtle often (about 4 in 10 wanders) swims to the foot of the ramp, walks up it and rests on the deck for 25 to 60 seconds, mostly out of the water, before it walks back down. There is room for one at a time, so several turtles take turns, and a turtle that has just basked waits a minute or two before it climbs up again. | Plants and cover to hide in; tiger barbs nip at it. |
+| **African Dwarf Frog** | Gentle, fully aquatic frog that kick-glides around the bottom. Nocturnal: it dozes by day (lying right on the gravel, floating at the surface or sheltering under a Basking Platform) and is busier at night. It swims in kicks, with a glide after each. Every minute or so it swims up to gulp air, and now and then it noses slowly along the gravel sniffing for food. | Plants to rest on, and 2 or more dwarf frogs. |
 | **Kuhli Loach** | Shy, slinky bottom dweller that wriggles along the gravel and between plants. | Plants to hide in, and 3 or more kuhli loaches. |
 | **Fancy Goldfish** | Messy bottom-feeder: pecks the gravel (kicks up sand), leaves extra waste, eats more, and sometimes digs up a plant. | An uncrowded tank, and cool water. |
 
@@ -89,7 +93,7 @@ hunters come from the [mixed-tank rules](pets.md#mixed-tank-rules), and a tank s
 - **Goldfish:** falls as the tank gets crowded past 85% of capacity, and −0.2 if any betta is in the tank.
 - **Silver dollar:** drops to 0.35 if alone, 0.7 with only two, and falls as the tank gets crowded past 85% of capacity.
 - **Kuhli loach:** −0.4 with fewer than 3 kuhli loaches, −0.25 with no plants.
-- **Musk turtle:** −0.2 with no plants, about −0.3 with tiger barbs (more if there are fewer than 5).
+- **Common musk turtle:** −0.2 with no plants, about −0.3 with tiger barbs (more if there are fewer than 5).
 - **African dwarf frog:** −0.35 without another dwarf frog, −0.25 with no plants.
 - **Glow tetra:** drops to 0.3 if alone, 0.65 with only two glow tetras, −0.2 if any betta is in the tank, −0.15 if any tiger barb is.
 - **Tiger barb:** drops to 0.35 with fewer than 3 barbs, 0.7 with 3 or 4 (it wants 5 or more), and −0.2 if any betta is in the tank.
@@ -106,31 +110,41 @@ hunters come from the [mixed-tank rules](pets.md#mixed-tank-rules), and a tank s
 #### Shrimp & snails
 
 Shrimp, snails, crabs and crayfish are pets too. They share the fish stats (hunger, happiness, health, sickness) and the Pet Store, but
-crawl on the gravel and the glass instead of swimming. Models are built in code (`src/models/critters/`; `crab.ts` builds the crabs and the crayfish) and their
+crawl on the gravel and the glass instead of swimming. Models are built in code (`src/models/critters/`: `freshwaterShrimp.ts` all six shrimp,
+`crab.ts` the two crabs, `crayfish.ts`, `nerite.ts` the nerite, `freshwaterSnail.ts` the other snails on the coiled shells of `coil.ts`, and `snail.ts` the empty shells) and their
 behavior lives in `src/entities/pets/critter.ts` (with `shrimp.ts` and `snail.ts` for what differs; crabs and crayfish use the shrimp class).
 
-**Models and animation.** Each critter is one merged, vertex-colored mesh. Moving parts are tagged with a joint kind (`joint()` in
+**Models and animation.** A shrimp, crab or crayfish is one merged mesh (a berried female's eggs are a second); a snail is a few, so its soft body can
+pull into the shell. Shells, legs and claws are skins stretched over rings (`models/critters/loft.ts`), and each part is tagged with what it
+is made of (`made()` in `models/critters/skin.ts`: shell, clear shell, crust, hair, fluff and so on), which the shader finishes pixel by pixel, markings too.
+Moving parts are tagged with a joint kind (`joint()` in
 `models/critters/kit.ts`) and animated in the vertex shader (`jointShader` in `models/critters/index.ts`): 1 walking legs, 2 swimmerets,
 3 feelers, 4 a claw lifting and waving from the shoulder, 5 the movable pincer finger (snaps open now and then, then rides the claw),
-6 the crayfish tail (lifts and flicks from its base). A builder sets the claw pivot, lift and speed with `claw` in its `CritterParts`:
-the pom pom crab waves its pom-poms high and often, the panther crab and the crayfish just shift their claws.
+6 the crayfish tail (lifts and flicks from its base), 9 a small shrimp's feeding claws (dabbing at the ground in turn), 10 a filter feeder's hand
+(holds its fan of hairs open in the current, then folds it and wipes it at the mouth), 12 a crab's legs (stepping sideways). 7 and 8 are the
+[mantis shrimp's](pets-saltwater.md) eyes and clubs. A builder sets the claw pivot, lift and speed with `claw` in its `CritterParts`:
+the pom pom crab waves its tufts high and often, the panther crab and the crayfish just shift their claws.
 
-- **Crabs** (`buildCrab`): a wide, flat carapace with a squared front, small teeth on the front corners, a groove on top and a pale rim;
-  eyes in sockets on the front edge; three-segment legs (knee up, out, then the foot down) with dark joint bands, front legs reaching
-  forward and back legs sweeping back. The panther crab is dark brown with small round yellow spots and a slightly bigger right claw;
-  the pom pom crab holds a fluffy pom-pom (a cluster of soft balls) in each claw.
-- **Dwarf crayfish** (`buildCrayfish`): built to read clearly apart from the shrimp: a low, broad carapace with a neck groove, a flat
-  rostrum, a straight flat tail with side plates and a wide fan, big bumpy claws held forward, sturdy legs splayed out to the sides
-  (the front two pairs with tiny pincers) and thick antennae sweeping out to the sides. Striped ones carry two dark stripes down the back.
-- Finger tips, feet, rostrums and shell teeth end in rounded caps (`rod` / `bend` in `crab.ts`) so nothing looks needle-sharp.
+- **Shrimp** (`buildFreshwaterShrimp`): one builder, shaped by each kind's own measurements: a smooth carapace with a toothed beak,
+  a humped tail of six overlapping plates with a fan of five blades, stalked eyes, two pairs of claws, three pairs of walking legs,
+  a row of swimming paddles and feelers. The ghost shrimp is glass-clear with its insides showing; the bamboo and vampire shrimp hold
+  fans of hair into the current instead of claws.
+- **Crabs** (`buildCrab`): a wide, flat carapace with a squared front, small teeth on the front corners and furrows on top; eyes on short
+  stalks in sockets on the front edge; long jointed legs that rise to a high knee and come down to a point. The panther crab is a sandy
+  cream with dark brown leopard spots, long legs and a bigger right claw; the pom pom crab is small, mottled olive-brown, with a tuft of fluff on each claw.
+- **Dwarf crayfish** (`buildCrayfish`): a long shell with a neck furrow and a flat, spined beak, a broad tail of six pointed plates with a
+  wide fan, slim claws held out in front, four pairs of walking legs (the first two with tiny pincers) and feelers that sweep out and
+  back. Striped ones carry two dark lines down each side; marbled ones are mottled all over.
+- **Nerite snail** (`buildNerite`): a glazed half-dome of a shell with its worn spire low at the back and stripes that fan out from it
+  to the lip, on a broad gray foot with two hair-thin feelers.
 
 | Pet | Scientific name | Price | Likes | Bioload | Looks |
 | --- | --- | --- | --- | --- | --- |
 | Cherry Shrimp | *Neocaridina davidi* | $2.50 (+) | 20–27 °C | 0.25 | Red, Orange Sunkist (+$0.50), Yellow (+$0.50), Blue Dream (+$1.50, rare) |
-| Amano Shrimp | *Caridina multidentata* | $4 | 22–27 °C | 0.4 | Clear, speckled, dashed back stripe |
-| Bamboo Shrimp | *Atyopsis moluccensis* | $11 | 22–27 °C | 0.8 | Big, tan, fan hands. **Controllable** |
-| Vampire Shrimp | *Atya gabonensis* | $14 | 22–27 °C | 0.9 | Big, dark, speckled, fan hands. **Controllable** |
-| Ghost Shrimp | *Palaemonetes paludosus* | $1.50 | 20–28 °C | 0.3 | Glass-clear |
+| Amano Shrimp | *Caridina multidentata* | $4 | 22–27 °C | 0.4 | Half-clear, with rows of red-brown dots along its sides and a pale line down the back |
+| Bamboo Shrimp | *Atyopsis moluccensis* | $11 | 22–27 °C | 0.8 | Big, brown with darker stripes and a pale line down the back, fan hands. **Controllable** |
+| Vampire Shrimp | *Atya gabonensis* | $14 | 22–27 °C | 0.9 | The biggest shrimp: gray with pale marbling, a ridged, pitted shell and thick legs, fan hands. **Controllable** |
+| Ghost Shrimp | *Palaemonetes paludosus* | $1.50 | 20–28 °C | 0.3 | Glass-clear, its insides showing, with an orange spot on the tail fan |
 | Crystal Shrimp | *Caridina cantonensis* | $6 (+) | 21–25 °C | 0.3 | Crystal Red (red and white bands) or the rarer Crystal Black (+$2, black and white bands). Fussy: its happiness drops when cleanliness is below 75%, and it only breeds above 75% |
 | Nerite Snail | *Neritina spp.* | $3.50 (+) | 21–28 °C | 0.35 | Zebra or Tiger (+$0.50) |
 | Mystery Snail | *Pomacea spp.* | $6 (+) | 20–27 °C | 0.7 | Gold, Ivory, Blue, Purple. Big. **Controllable** |
@@ -138,14 +152,16 @@ the pom pom crab waves its pom-poms high and often, the panther crab and the cra
 | Malaysian Trumpet Snail | *Melanoides tuberculata* | $1 | 20–28 °C | 0.25 | Tall cone shell |
 | Assassin Snail | *Anentome helena* | $4.50 | 22–28 °C | 0.3 | Yellow and brown spiral bands |
 | Bladder & Pond Snail | *Physa & Lymnaea spp.* | $0.80 | 18–26 °C | 0.25 | Thin honey shell |
-| Freshwater Pom Pom Crab | *Ptychognathus barbatus* | $7 | 22–28 °C | 0.25 | Fluffy pom-pom claws it waves about. Peaceful with fast fish; may grab slow fry or very small shrimp |
-| Panther Crab | *Parathelphusa pantherina* | $14 | 22–28 °C | 0.6 | Big, dark brown with yellow spots, semi-aggressive. Eats snails, shrimp and slow or bottom-dwelling fish. **Controllable** |
+| Freshwater Pom Pom Crab | *Ptychognathus barbatus* | $7 | 22–28 °C | 0.25 | Small, mottled olive-brown, with a tuft of fluff on each claw that it waves about. Peaceful with fast fish; may grab slow fry or very small shrimp |
+| Panther Crab | *Parathelphusa pantherina* | $14 | 22–28 °C | 0.6 | Big, cream with dark leopard spots, semi-aggressive. Eats snails, shrimp and slow or bottom-dwelling fish. **Controllable** |
 | Dwarf Crayfish | *Cambarellus species* | $9 (+) | 18–26 °C | 0.35 | Orange (+$0.50), Brown / Tan, Chocolate (+$0.50), Blue (+$1.50, rare); striped or marbled. May nip slow long-finned fish or baby shrimp. Breeds in a clean tank |
 | Swan Mussel | *Anodonta cygnea* | $14 (+) | 14–24 °C | 0.6 | Olive or Amber (+$1.50). A big pond mussel standing front end down in the gravel, siphons showing; now and then ploughs slowly about on its pale foot (reach, anchor, pull). Grows small baroque pearls ([pearls](pearls.md)) |
 | Triangle Sail Mussel | *Hyriopsis cumingii* | $22 (+) | 18–28 °C | 0.8 | Brown or Jade (+$2), a tall sail along its back. Medium tank. Rare. Grows big pink, peach and lavender pearls ([pearls](pearls.md)) |
 
 - **Moving about:** they graze the gravel, climb the front and back glass (you see their feet from outside), and
   shrimp take short swims, or swim up to floating food. New pets plop in from the top and sink to the gravel.
+- **Crabs walk sideways:** the pom pom and panther crabs lead with whichever side is nearer to where they are going, change
+  course without turning round and come up beside their food (`sideways` in their `crawl` data). The crayfish walks forward.
 - **Basking Platform:** pom pom and panther crabs, dwarf crayfish and mystery and nerite snails sometimes climb the end glass beside a platform, step onto its deck and wander there for 25 to 50 seconds before climbing back down. They only go by day and when not hungry.
 - **Clean-up crew:** they scrape algae off the glass (cleanliness goes up), eat leftover food on the gravel, and give a
   little free cleaning by grazing (it counts for less the bigger the tank's capacity). Grazing also keeps their hunger from running out in a healthy tank.
@@ -177,11 +193,12 @@ the pom pom crab waves its pom-poms high and often, the panther crab and the cra
 - **Controlling them (3D cam):** only the big ones: bamboo shrimp, vampire shrimp, mystery snail and panther crab. Tapping a tiny pet
   shows a message instead. Walk with the joystick and turn with the view. Shrimp swim when you push forward while
   looking up, or boost with a tail flick; snails can't dash (the dash button is hidden). Controlling a pet on the glass drops it to the gravel.
-- **Store:** each has its own tank. They are shown a touch bigger than at home so you can see them.
+- **Store:** each has its own tank. The small ones are shown bigger than at home so you can see them.
 
 ## Duckweed growth
 
-Duckweed is the one plant that grows. Each raft swells from a small patch to full size in about 6 minutes in clean
+Duckweed is the one plant that grows, leaf by leaf: a raft gains or loses little plants at its edge, and every leaf keeps its
+real size (`raft()` in `models/plants/duckweed.ts`). Each raft swells from a small patch to full size in about 6 minutes in clean
 water (up to about 2.5× slower in dirty water, and 25% faster under the Tank Light). At full size it **buds** a small
 new raft nearby (up to 6 rafts, and only while there is a free item slot) and shrinks back a little. With no room to
 bud it keeps swelling, up to 1.6× size. Bigger rafts make more oxygen, but when the rafts cover more than about 2
@@ -221,8 +238,7 @@ A betta is described by a tail type, a color pattern and a color. Variant ids lo
 - **Butterfly:** a body / inner-fin color plus an outer fin band
   - Classic bodies: bright red, royal blue, steel blue, black · Fancy: turquoise, orange, purple, pink, and two-tone
     Mustard Gas (blue body, mustard fins)
-  - Band: white, pale yellow, or clear (truly see-through: per-vertex opacity; only fish with a clear band use a
-    transparent material)
+  - Band: white, pale yellow, or clear (truly see-through)
 - **Marble combinations:** blue and white (pale halos around deep blue), red, white and black, black and white
   (panda), iridescent mix (turquoise with green and copper, metallic sheen)
 
@@ -278,21 +294,21 @@ A guppy is described by a tail shape, a color pattern and a color. Variant ids l
 
 ### African dwarf frog looks
 
-Each store frog is an individual: a **body color** (Olive, Brown, Gray, Light Tan, Olive-Gray, Dark Brown) × a **pattern** (Dark Spotted, Mottled, Light Mottled, Pale Ventral), plus a rare **Albino** (+$3). Color follows the body region: back (olive / dark brown / gray-brown), tan-brown-gray sides, head, cream / beige / pale-yellow belly, arms and legs, pale tan translucent webbed feet, and dark brown to black spots, with fine pale granules for the bumpy skin. Defined in `DWARF_COLORS` / `DWARF_PATTERNS` (`config/species/fish/dwarfFrog.ts`) and painted in `models/fish/rigs/dwarfFrog.ts`.
+Each store frog is an individual: a **body color** (Olive, Brown, Gray, Light Tan, Olive-Gray, Dark Brown) × a **pattern** (Dark Spotted, Mottled, Light Mottled, Pale Ventral), plus a rare **Albino** (+$3). Color follows the body region: the back, paler sides, limbs, webbed feet and a pale belly. The spots and blotches and the grainy skin are drawn per pixel. The frog itself has a flat, pear-shaped body with a pointed snout, small gold-ringed eyes on the upper corners of its head, thin arms with four webbed fingers, plump thighs, and long webbed feet with small black claws on the three inner toes. Defined in `DWARF_COLORS` / `DWARF_PATTERNS` (`config/species/fish/dwarfFrog.ts`) and built in `models/fish/rigs/dwarfFrog.ts`.
 
 ### Axolotl looks
 
-A color morph and a pattern, each picked at random when the store restocks (variant id `wild-speckled`). Morphs: Wild Type, Leucistic, Albino (+$5), Golden Albino (+$5), Melanoid (+$5), Copper (+$15) and GFP (+$10, glows green under blue light or moonlight, and in the night glow like a glow tetra). Patterns: Solid, Speckled, Mottled, Freckled, Marbled, Piebald (+$8), Reticulated (+$3) and Banded (+$3). A solid one is named by its morph alone ("Melanoid Axolotl"); babies take each part from one parent, now and then a new one. Looks saved before patterns existed keep their old look (Wild Type and Copper speckled, the rest solid). Defined in `AXOLOTL_COLORS` and `AXOLOTL_PATTERNS` (`config/species/fish/axolotl.ts`) and built as a hand rig in `models/fish/rigs/axolotl.ts`, whose tail, gills and little legs sway with how fast it swims.
+A color morph and a pattern, each picked at random when the store restocks (variant id `wild-speckled`). Morphs: Wild Type, Leucistic, Albino (+$5), Golden Albino (+$5), Melanoid (+$5), Copper (+$15) and GFP (+$10, glows green under blue light or moonlight, and in the night glow like a glow tetra). Patterns: Solid, Speckled, Mottled, Freckled, Marbled, Piebald (+$8), Reticulated (+$3) and Banded (+$3). A solid one is named by its morph alone ("Melanoid Axolotl"); babies take each part from one parent, now and then a new one. Looks saved before patterns existed keep their old look (Wild Type and Copper speckled, the rest solid). Defined in `AXOLOTL_COLORS` and `AXOLOTL_PATTERNS` (`config/species/fish/axolotl.ts`) and built in `models/fish/rigs/axolotl.ts`: a broad, flat head with a wide mouth, three feathery gills on each side, long fingers (four in front, five behind) and a fin that runs from behind the head round the tail, under one skin over bones, with the pattern drawn per pixel. It wriggles from the neck to the tail tip as it swims, steps with diagonal pairs of legs on the bottom, and folds its legs and gills back when it swims fast.
 
 ### Glow tetra colors
 
-Six colors (`GLOW_COLORS` in `config/species/fish/glowTetra.ts`): red, blue, green, orange, purple and pink. The design (`models/fish/designs/glowTetra.ts`) paints a saturated body with a light-hot belly and a glowing flank line.
+Six colors (`GLOW_COLORS` in `config/species/fish/glowTetra.ts`): red, blue, green, orange, purple and pink. The design (`models/fish/designs/glowTetra.ts`) paints saturated flesh that is brightest where the body is thin and light comes through, over a pale belly.
 
 ### Glow and shimmer
 
-Two optional effects on a `FishDesign` (`models/fish/kit.ts`), done in the fish fragment shader (`models/fish/swimMaterial.ts`). Both read `fishFx`, a pair of shared uniforms that `main.ts` updates every frame: how brightly the Tank Light shines (0 to 1, after duckweed shade), how strongly it shines blue and the clock.
+Two optional effects on a fish's design, done in the fish fragment shader (`models/fish/lifeMaterial.ts` for the remade fish, `models/fish/swimMaterial.ts` for the rest). Both read `fishFx`, a pair of shared uniforms that `main.ts` updates every frame: how brightly the Tank Light shines (0 to 1, after duckweed shade), how strongly it shines blue and the clock.
 
 - **`glow`** (glow tetras, 1): the body color lights itself. A little shows all the time and much more under the Tank Light, with a slow pulse along the body. **Under blue light they fluoresce:** with Lv 3 Moonlight, or a blue or violet Lv 2 color, the body gives off its own pure color whatever the lamp's color (a red fish burns red under blue). `blueLight()` in `systems/environment.ts` says how blue a color is: teal counts a little, white and warm colors not at all.
-- **`shine`** (silver dollar 1, silver arowana 0.8 (Platinum 1, Albino 0.6, Snow White 0.55), black arowana 0.6 (Blue and Purple Iridescent 0.7, Silver-Grey 0.75), Asian arowana 0.5 to 0.65 (Green least, Crossback Golden most), neon tetra 0.55, silver and zebra angelfish 0.5, other angelfish 0.2): drifting, mirror-like glints and brighter edges that sweep along the flank. They show **only under the Tank Light** (no light, no shimmer).
+- **`shine`** (silver dollar 1, bala shark 0.9, silver arowana 0.8 (Platinum 1, Albino 0.6, Snow White 0.55), black arowana 0.6 (Blue and Purple Iridescent 0.7, Silver-Grey 0.75), Asian arowana 0.5 to 0.65 (Green least, Crossback Golden most), neon tetra 0.55, silver and zebra angelfish 0.5, red piranha 0.45, tiger barb and flowerhorn 0.35, goldfish 0.3, guppy, glow tetra and the other angelfish 0.25, kuhli loach 0.1): glints that sweep along the flank as the fish moves. They show **only under the Tank Light** (no light, no shimmer).
 
-**Glow tetras and Glow Pebbles glow in the dark.** The night tint is a multiply layer over the whole 3D view, so a fish can't get brighter than it allows from inside the scene. Instead `systems/fishGlow.ts` (`FishGlow`) draws the living glow tetras (and the Glow Pebbles decor, with a softer, tighter glow that keeps the stones' shading) a second time on their own (flat colors on black, camera layer 1) and lays that picture, blurred a little, above the tint with `mix-blend-mode: screen` (`.fish-glow` in `styles.css`), so each glow has the shape of its fish. Its strength is the night amount times how little the Tank Light is shining, so it fades away when a white light comes on (the shader glow takes over) and by day; under a blue light a fainter glow stays at night. It is hidden in the Pet Store.
+**Glow tetras, GFP axolotls and Glow Pebbles glow in the dark.** The night tint is a multiply layer over the whole 3D view, so a fish can't get brighter than it allows from inside the scene. Instead `systems/fishGlow.ts` (`FishGlow`) draws the living glow tetras and GFP axolotls (and the Glow Pebbles decor, with a softer, tighter glow that keeps the stones' shading) a second time on their own (flat colors on black, camera layer 1) and lays that picture, blurred a little, above the tint with `mix-blend-mode: screen` (`.fish-glow` in `styles.css`), so each glow has the shape of its fish. Its strength is the night amount times how little the Tank Light is shining, so it fades away when a white light comes on (the shader glow takes over) and by day; under a blue light a fainter glow stays at night. It is hidden in the Pet Store.

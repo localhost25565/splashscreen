@@ -1,5 +1,6 @@
 // Bluestreak cleaner wrasse: bobs up to one fish after another and picks it over: it hovers by the fish's side for a
 // few seconds while the other holds still (see cleanStations in game/tankLife.ts, which makes the client healthier).
+import type { Doing } from "../doing";
 import { Vector3 } from "three";
 import { Fish } from "#entities/pets/fish";
 import type { Pet } from "#entities/pets/pet";
@@ -11,7 +12,13 @@ export class CleanerWrasse extends Fish {
   /** the fish it is cleaning, and for how much longer */
   client: Pet | null = null;
   private cleanT = 0;
+  /** which flank it works on (1: the client's left) */
+  private flank = 1;
   private cleanCool = 3 + Math.random() * 5;
+
+  protected override get habit(): Doing | null {
+    return this.cleanT > 0 && this.client ? "clean" : null;
+  }
 
   protected override cool(dt: number) {
     this.cleanCool -= dt;
@@ -26,10 +33,14 @@ export class CleanerWrasse extends Fish {
       const c = this.client;
       if (c.dead || !w.fish.includes(c)) { this.cleanT = 0; this.client = null; return false; }
       this.cleanT -= dt;
-      // along the client's flank, working from head to tail
+      // along the client's flank, close to its skin, working from head to tail
       _side.set(0, 0, 1).applyQuaternion(c.model.root.quaternion);
       const along = Math.sin(this.cleanT * 1.3) * c.radius * 0.6;
-      this.target.set(c.pos.x + _side.z * (c.radius * 0.7 + 0.12) + _side.x * along, c.pos.y + Math.sin(this.cleanT * 3) * 0.05, c.pos.z - _side.x * (c.radius * 0.7 + 0.12) + _side.z * along);
+      const g = c.model.girth, flat = g !== undefined && g > c.model.up * 1.4;
+      // (a flatfish lies on its side: it works over its back)
+      const gap = this.flank * (g === undefined ? c.radius * 0.7 + 0.12 : flat ? g * 0.4 : g + (this.model.girth ?? 0) + 0.07);
+      const y = flat ? c.model.up + this.model.down + 0.03 : 0;
+      this.target.set(c.pos.x + _side.z * gap + _side.x * along, c.pos.y + y + Math.sin(this.cleanT * 3) * Math.max(0.05, c.model.up * 0.2), c.pos.z - _side.x * gap + _side.z * along);
       this.keepTargetInside(w);
       this.paceMul = 1.3;
       if (this.cleanT <= 0) { this.client = null; this.cleanCool = 4 + Math.random() * 6; }
@@ -46,6 +57,9 @@ export class CleanerWrasse extends Fish {
     this.cleanCool = 3;
     if (!best) return false;
     this.client = best;
+    // the flank on its own side, so it needn't swim through or round the other fish
+    _side.set(0, 0, 1).applyQuaternion(best.model.root.quaternion);
+    this.flank = (this.pos.x - best.pos.x) * _side.z - (this.pos.z - best.pos.z) * _side.x < 0 ? -1 : 1;
     this.cleanT = 4 + Math.random() * 3;
     return true;
   }

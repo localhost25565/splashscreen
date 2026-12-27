@@ -1,18 +1,59 @@
 // Shared materials + small shader patches (sway for plants, caustics for the floor).
-import { DoubleSide, MeshStandardMaterial } from "three";
+import { type BufferGeometry, DoubleSide, MeshStandardMaterial, type WebGLProgramParametersWithUniforms } from "three";
 import { gfxUniforms } from "#graphics";
 import { fishFx } from "#models/fish/swimMaterial";
+import { addCraft } from "./craftSkin";
+import { addVeins } from "./leafVeins";
+import { addReef } from "./reefSkin";
+import { addStone } from "./stoneSkin";
+import { addDetail, withDetail } from "./surfaceDetail";
 
 export const timeUniform = { value: 0 };
+/** how tall the scenery's plants stand (scene/scape.ts): 1 = grown, near 0 = ducked down out of the way of a tool */
+export const scapeStand = { value: 1 };
 
-/** Vertex-colored material used by rocks, decor, gear (hard or smooth edges come from each geometry's normals). */
-export const decorMat = new MeshStandardMaterial({ vertexColors: true, flatShading: false, roughness: 0.8 });
+/** Vertex-colored material used by rocks and decor (hard or smooth edges come from each geometry's normals), with a
+ *  pitted, worn surface in the showcase look (see surfaceDetail.ts). */
+export const decorMat = withDetail(new MeshStandardMaterial({ vertexColors: true, flatShading: false, roughness: 0.8 }), "hard", timeUniform);
+/** The lifelike reef pieces: the same light, with their pores, crusts, streaks and ridges drawn per pixel (reefSkin.ts).
+ *  An anemone's tentacles wave in the water. */
+export const reefMat = new MeshStandardMaterial({ vertexColors: true, flatShading: false, roughness: 0.8 });
+reefMat.onBeforeCompile = (shader) => {
+  addDetail(shader, "reef", timeUniform);
+  addReef(shader, timeUniform);
+};
+reefMat.customProgramCacheKey = () => "reefSkin";
+/** The lifelike stones and the clay pot: the same light, with their crystals, veins, layers and grain drawn per pixel
+ *  (stoneSkin.ts). */
+export const stoneMat = new MeshStandardMaterial({ vertexColors: true, flatShading: false, roughness: 0.8 });
+stoneMat.onBeforeCompile = (shader) => {
+  addDetail(shader, "stone", timeUniform);
+  addStone(shader);
+};
+stoneMat.customProgramCacheKey = () => "stoneSkin";
+/** The ornaments people made: the same light, with their planks, iron, gold, cloth, carved stone and pineapple rind drawn
+ *  per pixel (craftSkin.ts). */
+export const craftMat = new MeshStandardMaterial({ vertexColors: true, flatShading: false, roughness: 0.8 });
+craftMat.onBeforeCompile = (shader) => {
+  addDetail(shader, "craft", timeUniform);
+  addCraft(shader);
+};
+craftMat.customProgramCacheKey = () => "craftSkin";
+/** the material a decor model is made for */
+export const decorSkin = (g: BufferGeometry) => (g.getAttribute("aReef") ? reefMat : g.getAttribute("aStone") ? stoneMat : g.getAttribute("aCraft") ? craftMat : decorMat);
+/** The gravel bed's cut edge, behind the glass: the same grain as the bed's top. Double-sided, for the edges seen
+ *  through the end panes. */
+export const bedMat = withDetail(new MeshStandardMaterial({ vertexColors: true, flatShading: false, roughness: 0.95, side: DoubleSide }), "floor", timeUniform);
+/** The same without the surface detail: gear is clean plastic, metal and glass. */
+export const gearMat = new MeshStandardMaterial({ vertexColors: true, flatShading: false, roughness: 0.6 });
 
 /** Glow-in-the-dark decor: the vertex colors also shine on their own, more the darker the tank (`glowAmount`, set from
  *  the Tank Light's strength in stage.ts: 1 with the lamp off, a faint sheen with it on). */
 export const glowAmount = { value: 1 };
-export const glowMat = decorMat.clone();
+export const glowMat = new MeshStandardMaterial({ vertexColors: true, flatShading: false, roughness: 0.8 });
 glowMat.onBeforeCompile = (shader) => {
+  addDetail(shader, "stone", timeUniform);
+  addStone(shader);
   shader.uniforms.uGlow = glowAmount;
   shader.uniforms.uGlowPass = fishFx.glowPass;
   shader.fragmentShader = shader.fragmentShader
@@ -30,10 +71,12 @@ export const plantMat = new MeshStandardMaterial({
   roughness: 0.7,
   side: DoubleSide,
 });
-plantMat.onBeforeCompile = (shader) => {
+/** the sway, shared by both plant materials */
+function addSway(shader: WebGLProgramParametersWithUniforms) {
   shader.uniforms.uTime = timeUniform;
+  shader.uniforms.uStand = scapeStand;
   shader.vertexShader = shader.vertexShader
-    .replace("#include <common>", "#include <common>\nuniform float uTime;\nattribute float aRoot;")
+    .replace("#include <common>", "#include <common>\nuniform float uTime;\nuniform float uStand;\nattribute float aRoot;")
     .replace(
       "#include <begin_vertex>",
       `#include <begin_vertex>
@@ -47,10 +90,28 @@ plantMat.onBeforeCompile = (shader) => {
       float ph = ip.x * 1.7 + ip.z * 2.3;
       float k = h * h * 0.06;
       transformed.x += sin(uTime * 1.3 + ph + h * 0.9) * k;
-      transformed.z += cos(uTime * 1.1 + ph * 1.3 + h * 0.7) * k * 0.6;`,
+      transformed.z += cos(uTime * 1.1 + ph * 1.3 + h * 0.7) * k * 0.6;
+      #ifdef USE_INSTANCING
+        transformed *= vec3(0.5 + 0.5 * uStand, uStand, 0.5 + 0.5 * uStand);
+      #endif`,
     );
+}
+plantMat.onBeforeCompile = (shader) => {
+  addSway(shader);
+  addDetail(shader, "leaf", timeUniform);
 };
 plantMat.customProgramCacheKey = () => "plantSway";
+
+/** The lifelike plants: the same sway and light, with the veins of each leaf drawn per pixel (leafVeins.ts). */
+export const leafMat = new MeshStandardMaterial({ vertexColors: true, flatShading: false, roughness: 0.7, side: DoubleSide });
+leafMat.onBeforeCompile = (shader) => {
+  addSway(shader);
+  addDetail(shader, "leaf", timeUniform);
+  addVeins(shader);
+};
+leafMat.customProgramCacheKey = () => "leafVeins";
+/** the material a plant model is made for */
+export const plantSkin = (g: BufferGeometry) => (g.getAttribute("aVein") ? leafMat : plantMat);
 
 /** Gravel floor with animated caustic light ripples. */
 export const floorMat = new MeshStandardMaterial({ vertexColors: true, flatShading: false, roughness: 0.95 });
@@ -76,5 +137,6 @@ floorMat.onBeforeCompile = (shader) => {
        gl_FragColor.rgb += c * uCaustic * vec3(0.75, 0.95, 1.0);
        #include <dithering_fragment>`,
     );
+  addDetail(shader, "floor", timeUniform);
 };
 floorMat.customProgramCacheKey = () => "floorCaustic";

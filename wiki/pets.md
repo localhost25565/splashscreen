@@ -28,7 +28,7 @@ Pets show how they feel without any UI.
 | --- | --- | --- |
 | **Stressed** | Happiness below 50, full at 15 | Colors wash out to gray (every pet), and recover as it cheers up. |
 | **Clamped / withdrawn** | Sick (partly when health is under 60, slightly when very stressed) | Fish fold their fins; the axolotl curls its gills forward; the dwarf frog hunches; the musk turtle draws into its shell; snails pull partly in. |
-| **Excited** | A fight or game of tag; feeding time; a tap on the glass nearby | Bettas flare for about 3 s: face on with gill covers out and the dark beard showing, then side on beating the tail (another betta flares back), then a sprint charge and a bite while the victim darts away. Guppies spread their fins in tag. The musk turtle walks on the bottom and paddles with its webbed feet in open water. The axolotl flicks its gills, the frog's fingers work faster, the turtle stretches its neck, crabs and crayfish raise their claws and snails duck into their shells. |
+| **Excited** | A fight or game of tag; feeding time; a tap on the glass nearby | Bettas flare for about 3 s: face on with gill covers out and the dark beard showing, then side on beating the tail (another betta flares back), then a sprint charge and a bite while the victim darts away. Guppies spread their fins in tag. The axolotl flicks its gills, the frog's fingers work faster, the turtle stretches its neck, crabs and crayfish raise their claws and snails duck into their shells. |
 
 Shrimp show stress by fading. The kuhli loach has very small fins, so its color is the main clue.
 
@@ -125,9 +125,12 @@ and a parent rests afterwards. Config: `breeds` (or `noBreed`) on each species, 
 - **Fry food:** Baby Brine Shrimp (Food & Care) is eaten only by young pets; each bite adds 20 seconds (up to 90) of
   growing at double speed (`Pet.fedFry`). Grown pets don't go for it.
 - **Breeder Box:** a decor item (`models/decor/breederBox.ts`) that hangs on an end glass. A swimming fish small enough
-  (any fry, or a small grown fish) goes in or out from its pet card (`boxed`, saved as `box`). Pets inside
-  stay inside and pets outside can't get in (`Pet.keepToBox`); hunters, egg raiders and chases ignore anything on the
-  other side of its walls. Young born to a boxed parent are born boxed and none are eaten at birth; grown fry swim out
-  on their own, and a grown fish left in with fry of its kind eats one now and then (`TankLife.tendBreederBox`).
+  goes in or out from its pet card (`boxed`, saved as `box`): up to 3 grown fish and any number of fry. Grown
+  pets fit if their kind is up to 8 cm long in real life: the betta, guppy, neon and glow tetras, tiger barb and dwarf
+  frog, and in salt water the clownfish, damselfish, royal gramma and mandarinfish. The bigger ones only go in while
+  they are young and up to about 11 cm long, and the musk turtle never does. The card has no button for a pet that
+  doesn't fit. Pets inside stay inside and pets outside can't get in (`Pet.keepToBox`); hunters, egg raiders and chases ignore anything on the
+  other side of its walls. Young born to a boxed parent are born boxed and none are eaten at birth; young swim out on their own once
+  they are grown or too big for the box (a young axolotl outgrows it long before it is grown), and a grown fish left in with fry of its kind eats one now and then (`TankLife.tendBreederBox`).
 - **Time away:** eggs keep developing, pregnancies carry on and young keep growing; anything that came due happens as
   soon as the tank runs again.

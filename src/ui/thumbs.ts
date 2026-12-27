@@ -1,7 +1,8 @@
 // Shop/fish-list thumbnails rendered from the real procedural models (no image files).
-import { Box3, BoxGeometry, CircleGeometry, Color, CylinderGeometry, DirectionalLight, DoubleSide, Group, HemisphereLight, IcosahedronGeometry, MathUtils, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PerspectiveCamera, Scene, Sphere, SphereGeometry, SRGBColorSpace, WebGLRenderer, WebGLRenderTarget } from "three";
+import { Box3, BoxGeometry, CircleGeometry, Color, CylinderGeometry, DirectionalLight, DoubleSide, Group, HemisphereLight, IcosahedronGeometry, MathUtils, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PerspectiveCamera, Scene, SkinnedMesh, Sphere, SphereGeometry, SRGBColorSpace, WebGLRenderer, WebGLRenderTarget, Vector3 } from "three";
 import { catalogById, fryShade, SPECIES, lookAtAge, TANK, type SpeciesId } from "#config";
-import { buildFish, releaseFish } from "#models/fish";
+import { buildFish, releaseFish, type FishModel } from "#models/fish";
+import { isMussel } from "#models/critters/mussel";
 import { meshFor } from "#systems/items";
 import { bubbler } from "#models/gear/bubbler";
 import { saltBucket } from "#models/gear/saltBucket";
@@ -34,8 +35,26 @@ function setup() {
 const KIND_BG: Partial<Record<string, number>> = { food: 0xffe0bd, care: 0xc8f0de, plant: 0xd3efc0, decor: 0xe0d6f7, gear: 0xd2e1ec };
 const WATER_BG = 0xa8dceb;
 
-/** `ink`: draw the picture's pixels over before it is taken (a silhouette) */
-function snap(key: string, renderer: WebGLRenderer, obj: Object3D, side: boolean, scale = 1, bg = WATER_BG, ink?: (img: ImageData) => void): Promise<string> {
+/** how a pet stands in its picture: oysters face the viewer with their gape (+Z), mussels show a flank and their siphons, and crabs face on; the rest are seen from the side */
+const facing = (species: SpeciesId) => (isMussel(species) ? -0.15 : SPECIES[species].pearls || SPECIES[species].crawl?.sideways ? 0.35 : Math.PI / 2);
+/** (a flatfish and a star tip their backs toward you) */
+const stand = (m: FishModel, species: SpeciesId) => m.root.rotation.set((m.girth ?? 0) > m.up * 1.4 || m.frame?.flat ? 0.95 : 0, facing(species), 0);
+
+/** The room a model takes up as it is posed now (the box a skinned animal carries leaves room for its every pose). */
+function posedBox(obj: Object3D): Box3 {
+  const reach: [SkinnedMesh, Box3][] = [];
+  obj.traverse((o) => {
+    if (!(o instanceof SkinnedMesh) || !o.boundingBox) return;
+    reach.push([o, o.boundingBox]);
+    (o as { boundingBox: Box3 | null }).boundingBox = null; // (measured afresh)
+  });
+  const box = new Box3().setFromObject(obj);
+  for (const [m, b] of reach) m.boundingBox = b;
+  return box;
+}
+
+/** `ink`: draw the picture's pixels over before it is taken (a silhouette); `frame`: what to frame it on, if not all of it */
+function snap(key: string, renderer: WebGLRenderer, obj: Object3D, side: boolean, scale = 1, bg = WATER_BG, ink?: (img: ImageData) => void, frame?: FishModel["frame"]): Promise<string> {
   if (!scene) setup();
   (scene!.background as Color).setHex(bg);
   W = 160 * scale;
@@ -45,8 +64,8 @@ function snap(key: string, renderer: WebGLRenderer, obj: Object3D, side: boolean
   scene!.add(obj);
   // children set their own matrix (matrixAutoUpdate off): bring every world matrix up to date before measuring
   obj.updateMatrixWorld(true);
-  const box = new Box3().setFromObject(obj);
-  const sphere = box.getBoundingSphere(new Sphere());
+  const box = posedBox(obj);
+  const sphere = frame ? new Sphere(new Vector3(0, frame.y, frame.z).applyMatrix4(obj.matrixWorld), frame.r * obj.scale.x) : box.getBoundingSphere(new Sphere());
   const dist = sphere.radius / Math.sin(MathUtils.degToRad(15)) * 0.95;
   if (side) cam.position.set(sphere.center.x + dist * 0.25, sphere.center.y + dist * 0.12, sphere.center.z + dist);
   else cam.position.set(sphere.center.x + dist * 0.35, sphere.center.y + dist * 0.35, sphere.center.z + dist * 0.9);
@@ -84,11 +103,10 @@ export function fishThumb(renderer: WebGLRenderer, species: SpeciesId, variant?:
   if (!url) {
     const m = buildFish(species, look, seed);
     if (m.uniforms.uFry) m.uniforms.uFry.value = fry;
-    // shellfish face the viewer with their gape (+Z); everything else is shown side on
-    m.root.rotation.y = SPECIES[species].pearls ? 0.35 : Math.PI / 2;
+    stand(m, species);
     m.uniforms.uPhase.value = 1.2;
     m.uniforms.uAmp.value = 0.04;
-    url = snap(key, renderer, m.root, true, big ? 2 : 1);
+    url = snap(key, renderer, m.root, true, big ? 2 : 1, WATER_BG, undefined, m.frame);
     releaseFish(m);
   }
   return url;
@@ -109,7 +127,7 @@ export function silhouetteThumb(renderer: WebGLRenderer, species: SpeciesId, var
   if (!url) {
     if (!scene) setup();
     const m = buildFish(species, variant);
-    m.root.rotation.y = Math.PI / 2;
+    stand(m, species);
     flat ??= new MeshBasicMaterial({ color: 0x000000, side: DoubleSide });
     scene!.overrideMaterial = flat;
     url = snap(key, renderer, m.root, true, big ? 2 : 1, 0xffffff, (img) => {
@@ -121,7 +139,7 @@ export function silhouetteThumb(renderer: WebGLRenderer, species: SpeciesId, var
         d[i + 2] = SIL[2];
         d[i + 3] = a < 12 ? 0 : a;
       }
-    });
+    }, m.frame);
     scene!.overrideMaterial = null;
     releaseFish(m);
   }

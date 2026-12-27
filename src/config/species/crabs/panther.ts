@@ -14,6 +14,6 @@ export const panther: SpeciesDef = {
   noBreed: "Its larvae need brackish water to grow up: it doesn't breed in a freshwater tank.",
   rare: 0.7,
   rideable: true,
-  crawl: { speed: 0.16, turn: 3.5, climb: 0.08, hop: 0, tidy: 0.001, graze: 0.06, bask: true },
+  crawl: { speed: 0.22, turn: 4, climb: 0.08, hop: 0, tidy: 0.001, graze: 0.06, bask: true, sideways: true },
   predator: { chance: 0.5, snails: true, shrimp: "any", fish: "slow" },
 };

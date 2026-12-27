@@ -14,6 +14,25 @@
 
 Switching is live (shader uniforms change, no reload). Adaptive resolution runs on either mode: see [Technical notes](#technical-notes).
 
+**Showcase look** (Settings → Showcase look, `graphics.showcase`, on by default, kept per device as
+`splashscreen.showcase.v1`) works with Low and High. Off is the plain, evenly lit tank, with light, water, room and materials as they were
+before it existed. What has been remade in the [realistic style](../README.md#art-style) (every pet, the
+freshwater plants, the reef pieces, the stones and clay pot, the ornaments, the castle and the driftwood) has only the one model, on or off: a pet's scales, skin and shell
+belong to the model (`models/fish/lifeMaterial.ts`, `models/critters/skin.ts`), and so do the veins of a leaf (`scene/leafVeins.ts`), the pores, crusts, coral cups and tentacle marks of the reef pieces (`scene/reefSkin.ts`) and the speckles, bands, veins and beds of the stones and the lime on the clay pot (`scene/stoneSkin.ts`) and the ornaments' planks, chipped paint, rust, coins, sailcloth, mossy blocks and pineapple rind (`scene/craftSkin.ts`); only the light on it differs. On, it adds:
+
+- **Light** (`scene/stage.ts`): one strong sun from the front left with real shadows, a cool moon at night, and a room
+  that steps back into the dark round the tank. The picture frame has its own small light, so your picture still shows.
+- **Surface detail** (`scene/surfaceDetail.ts`): grain, pits and bumps per pixel from 3D noise on rock, wood, leaves and
+  gravel, light through the leaves and the surface's moving light net on everything. No texture files.
+- **Lens** (`scene/lens.ts`): the scene is drawn into a buffer with its depth, then through a lens that blurs what is out
+  of focus, darkens the corners and lets the sun's shafts pass behind and in front of things. The front view only
+  softens the room behind the tank; the close-ups of [Watch mode](#watch-mode) use it fully.
+- **Scenery** (`scene/scape.ts`, `models/scape/`): dense planting, driftwood and boulders in fresh water, rockwork and
+  corals in salt water. It grows from a seed per tank, so a tank always looks the same, keeps an open lane through the
+  middle, steps aside for what you place, and ducks down while the Move or Clean tool is out. It is part of the view,
+  not of the game: no oxygen, no item slots, nothing to eat. Pets do steer round its wood and stones. Turn it off for
+  one tank with **Tank → Equipment → Landscape → Open** (`look.scape` in the save).
+
 **The Bowl** (`buildBowl` in `scene/stage.ts`) is a lathe of the ball its glass is part of (`bowlRadius()` in
 `config/tank.ts`): its own glass shader is nearly clear face-on and brighter toward the outline, with a fixed window
 reflection; a thick tinted glass foot and a rolled lip; and a round gravel bed and water surface. It has no backdrop: the room shows
@@ -85,6 +104,43 @@ room's brown (`html.booted`) only comes in after. With Settings → Reduce motio
   - In code: `hud.toast(msg, icon)` is a toast only; `hud.notify(msg, icon, { go, anyTank })` is a toast plus an Inbox
     copy, filed under the tank on screen unless `anyTank`; `hud.keep()` files it without a toast.
 
+### Watch mode
+
+The eye button beside Settings (or `V`) hides the buttons and hands the tank to a watching camera (`controls/watch.ts`,
+`ui/watch.ts`). Nothing in the tank changes: needs, the clock and important messages carry on. It starts with the pet most
+worth watching. It can't be started on a visit, in the fish's view, in the store, in wallpaper mode or while paused.
+
+**On screen:** the tank's name, water and size at the top left; the time, temperature and cleanliness (red when it's low) at
+the top right, with **Pause**, **Settings** and the way back to the game; **Views**, **Tank** and **Journal** in the bar at
+the bottom, with the followed pet's card to its left; and two buttons at the bottom right, to hide the controls and to go
+full screen.
+
+- **Follow:** a long lens outside the front glass keeps one pet in focus and picks an angle that sees past plants, wood and
+  stones. Tap another pet, or use the arrows on the card, to change; drag to swing, scroll or pinch to zoom. If the pet leaves the
+  tank or dies, the camera moves on to another. The card's × stops following and shows the whole tank.
+- **The card** names the pet, counts it ("Following 2 / 9") and says what it is doing. The words come from the pet's own behavior: each class reports a
+  `doing` (`entities/pets/doing.ts`), and `game/activity.ts` turns it into a title and a sentence.
+- **Views:** a menu with **Follow a pet**, the **Auto tour** and seven views: the whole tank, left bank, right bank, open
+  water, the floor, the surface and from above (with the lid on, "from above" shows the surface instead).
+- **Front view:** with no pet followed, a line in the card's place says how to look round (left out on small screens). Once you have dragged, zoomed or
+  picked another view, a **Front view** button takes its place and brings the camera back.
+- **Auto tour:** moves on every 11 seconds, stays longer for special moments (courting, a hunt, guarding eggs) and stops at
+  a view now and then. A dot on Views says it is running.
+- **Tank and Settings** open the game's usual sheets (pets, water, equipment; graphics, sound and so on) as dark glass at the side, so the tank stays in
+  view. One of them, or the journal, is open at a time.
+- **Pause** makes the tank stand still, but you can still look round, follow a pet, change the view and open the sheets.
+  Pausing from the normal view still covers the screen until you resume.
+- **Hide the controls** leaves only the tank; a tap, `H` or `Esc` brings them back.
+- **Full screen:** tap the button to go full screen, or **hold** it for [wallpaper mode](getting-started.md#wallpaper-mode).
+  Leaving wallpaper mode brings you back to Watch mode and the same pet (unless you left by tapping a marker). Where a page can't go full screen (iPhone Safari), a tap
+  starts wallpaper mode.
+- **Field journal** (`game/fieldNotes.ts`): what pets were seen doing and the tank's news, newest first, per tank. Kept on
+  this device only (`splashscreen.fieldNotes.v1`, the newest 160), like the Inbox. A dot on Journal means there are new notes;
+  tap a note about a pet that is in the tank to follow it.
+- At night the darkness and the glow of fluorescent fish are lighter up close, so pets can still be made out.
+- Keys: `←` `→` (or `A` `D`) previous / next pet, `T` tour, `E` tank, `J` journal, `K` pause, `S` settings, `H` hide the controls,
+  `F` full screen, `V` back to the game. `Esc` closes what is open first (a sheet, the journal, Views), then goes back.
+
 ---
 
 ## Technical notes
@@ -93,8 +149,8 @@ room's brown (`html.booted`) only comes in after. With Settings → Reduce motio
   time (never below 1) when frames average slower than 50 fps, steps back up after about 7 s of steady 57+ fps, and stops retrying a level that failed soon after a raise.
 - `InstancedMesh` for bubbles, flakes, pellets, algae and waste. Preallocated typed arrays, swap-remove pools and
   reused vectors/quaternions/matrices, so the frame loop doesn't allocate.
-- Merged per-model geometries: one mesh per fish, and the hand-built rigs (frog, axolotl, turtle) merge every piece
-  that moves on the same pivot, so each pivot is one draw call (and one shadow draw). Plant sway and floor caustics run
+- Merged per-model geometries: one mesh per fish, shrimp and crab, and the frog, axolotl and turtle are each one skin over bones
+  (`models/fish/rigs/hide.ts`), so a whole animal is one draw call (and one shadow draw). Plant sway and floor caustics run
   in shaders via `onBeforeCompile`.
 - Pointer Events with `touch-action: none` for unified touch and mouse input.
 - Pets are frustum-culled like the rest of the scene, by the camera and by the Tank Light's shadow camera. Models whose

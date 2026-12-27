@@ -2,11 +2,25 @@
 
 ## Art style
 
-**Stylized 3D with vertex colors**, built in code with Three.js (no image or texture files). Follow it for anything new:
+**Realistic 3D, built in code** with Three.js (no image, texture or model files). Follow it for anything new:
 
-- Pets are **smooth-shaded**: soft rounded bodies, spline-curved fins and gradients painted onto the vertices.
-- Decor and gear mix hard-edged low-poly facets with smooth rounded parts.
-- Don't call it plain "low poly"; for references search "stylized smooth-shaded fish" or "vertex color stylized aquarium".
+- Pets look like the real animal: its anatomy, its true proportions, and scales, fin rays, skin or shell worked out per
+  pixel in the shader (`models/fish/lifeMaterial.ts`, `models/critters/skin.ts`).
+- Everything is as big as in life: 1 unit = 10 cm. A pet's length is in `config/species/lengths.ts`; its `size` is only how
+  much it counts in the rules. `wiki/real-sizes.md` lists the sizes and what is remade so far.
+- Plants, wood and stone look natural, and ornaments look like the real thing you would buy.
+- Every pet, plant, reef piece, stone and ornament is remade this way. The basking platform, the breeder box and the gear are
+  still the earlier, simpler models. Don't copy those: they are remade in turn. Leaves are made with `models/plants/blade.ts`, their veins
+  drawn per pixel by `scene/leafVeins.ts`; reef pieces with `models/reef/kit.ts`, their surface by `scene/reefSkin.ts`;
+  stones with `models/decor/stone.ts`, their surface by `scene/stoneSkin.ts`; ornaments with `models/decor/craft.ts`, their
+  surface by `scene/craftSkin.ts`.
+- The **showcase look** (on by default, `graphics.showcase`) adds one strong sun with real shadows, a dark room, a
+  camera lens and fine per-pixel detail on plants, decor and gravel (`scene/surfaceDetail.ts`), still with no texture files.
+  With it off, light and materials must look exactly as they did before it existed. Remade pets and items have only the
+  one model, on or off: check both when touching light or materials.
+- The scenery (`scene/scape.ts`) is dense on purpose: natural plants, wood and stone, copied as instances. It is only
+  part of the view: never let it count as an item, give oxygen, block a tool or hide something the player must reach.
+- Don't call it "stylized" or "low poly"; for references use photos of the real animal, plant or stone.
 - Movement and poses should look like the real animal: check how it behaves in life before animating it, and keep
   bodies soft and flowing (the head leads, the tail and fins follow).
 
@@ -42,7 +56,8 @@ Follow this when adding or reshaping a pet. Each rule comes from a fault the own
   rings with the third `bodyRes` value. Blotches and freckles: `valueNoise()`, never `hash3(Math.floor(…))`, which
   paints square cells.
 - Keep small details small: thin stripes, faint freckles, tiny barbels. Large pale bits read as fangs or breaks.
-- Don't push triangle counts up without need: phones render a whole tank of these.
+- Spend triangles where they show (silhouettes, close-ups in Watch mode), not where they don't: phones render a whole
+  tank of these.
 
 **Movement and mood**
 - Turning fish curve into a C, head first and tail following (`uHead` / `uBend`); sprints are fast and flat out.

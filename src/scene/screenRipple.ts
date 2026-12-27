@@ -15,7 +15,6 @@ import {
   Scene,
   ShaderMaterial,
   Vector2,
-  type Camera,
   type WebGLRenderer,
 } from "three";
 
@@ -140,12 +139,9 @@ export class ScreenRipple {
     this.t = -1;
   }
 
-  /** Draw the frame: straight to the screen when idle, through the ripple pass while one is playing. */
-  render(scene: Scene, camera: Camera, dt: number) {
-    if (this.t < 0) {
-      this.renderer.render(scene, camera);
-      return;
-    }
+  /** Draw the frame with `draw`: straight to the screen when idle, through the ripple pass while one is playing. */
+  render(draw: () => void, dt: number) {
+    if (this.t < 0) return draw();
     this.t += dt;
     const p = Math.min(1, this.t / DURATION);
     this.renderer.getDrawingBufferSize(this.size);
@@ -159,7 +155,7 @@ export class ScreenRipple {
     u.uAspect.value = this.size.x / Math.max(1, this.size.y);
 
     // the normal frame, its pixels copied, then drawn back over it bent by the ripple
-    this.renderer.render(scene, camera);
+    draw();
     this.renderer.copyFramebufferToTexture(this.copy);
     this.renderer.render(this.quadScene, this.quadCam);
 

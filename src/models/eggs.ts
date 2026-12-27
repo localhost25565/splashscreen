@@ -85,10 +85,10 @@ export function eggLayout(look: EggLook, n: number, seed: number): EggLayout {
       }
     }
   } else {
-    // turtle eggs: big, white and oblong, lying in a little group
+    // turtle eggs: big (2.6 cm long), white and oblong, lying in a little group
     for (let i = 0; i < n; i++) {
-      const a = (i / Math.max(1, n)) * Math.PI * 2 + r(), d = n > 1 ? 0.06 : 0;
-      eggs.push([Math.cos(a) * d, 0.035, Math.sin(a) * d, 0.035, 1.7]);
+      const a = (i / Math.max(1, n)) * Math.PI * 2 + r(), d = n > 1 ? 0.14 : 0;
+      eggs.push([Math.cos(a) * d, 0.076, Math.sin(a) * d, 0.076, 1.7]);
     }
   }
   return { eggs, bubbles };

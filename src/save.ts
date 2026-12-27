@@ -66,7 +66,7 @@ export interface TankSave {
   gearV?: number;
   env: GameState["env"];
   escaped?: GameState["escaped"];
-  look: { background: string; substrate: string; frame?: "framed" | "glass" };
+  look: { background: string; substrate: string; frame?: "framed" | "glass"; scape?: "lush" | "open" };
   /** epoch ms this tank was last running: time away is counted per tank */
   savedAt: number;
   /** kept off the server: friends can't see or visit it */
@@ -161,7 +161,7 @@ export interface GameState {
   /** snails that climbed out of an open tank: waiting on the sideboard to be tapped back in, or they dry out */
   escaped?: { s: FishSave; /** seconds before it dries out */ left: number; x: number; z: number; face: number }[];
   /** tank look: back-panel background + substrate color ids (see scene/look.ts) */
-  look: { background: string; substrate: string; /** "glass" = rimless, no frame (older saves: framed) */ frame?: "framed" | "glass"; /** owned look ids, "bg:ocean" / "sub:black" */ owned: string[] };
+  look: { background: string; substrate: string; /** "glass" = rimless, no frame (older saves: framed) */ frame?: "framed" | "glass"; /** how it is landscaped (scene/scape.ts): "open" = no scenery, only what the player placed; unset = lush */ scape?: "lush" | "open"; /** owned look ids, "bg:ocean" / "sub:black" */ owned: string[] };
   /** legacy (before random check-ins): seconds until the next one */
   checkinTimer?: number;
   /** play time (state.time) of the next parents' check-in, and of the last one (for the ring) */
@@ -287,7 +287,7 @@ function packTank(s: GameState): TankSave {
     gearV: s.gearV,
     env: s.env,
     escaped: s.escaped,
-    look: { background: s.look.background, substrate: s.look.substrate, frame: s.look.frame },
+    look: { background: s.look.background, substrate: s.look.substrate, frame: s.look.frame, scape: s.look.scape },
     savedAt: s.savedAt,
     hidden: s.tanks[s.active]?.hidden,
   };
@@ -518,7 +518,7 @@ function cleanTank(t: unknown, i: number): TankSave | null {
     gearV: typeof t.gearV === "number" ? int(t.gearV, 2, 0, 10) : undefined,
     env: cleanEnv(t.env) as GameState["env"],
     escaped: Array.isArray(t.escaped) ? cleanEscaped(t.escaped) : undefined,
-    look: { background: str(isObj(t.look) ? t.look.background : "", "classic", 32), substrate: str(isObj(t.look) ? t.look.substrate : "", "sand", 32), frame: isObj(t.look) && t.look.frame === "glass" ? "glass" : isObj(t.look) && t.look.frame === "framed" ? "framed" : undefined },
+    look: { background: str(isObj(t.look) ? t.look.background : "", "classic", 32), substrate: str(isObj(t.look) ? t.look.substrate : "", "sand", 32), frame: isObj(t.look) && t.look.frame === "glass" ? "glass" : isObj(t.look) && t.look.frame === "framed" ? "framed" : undefined, scape: isObj(t.look) && t.look.scape === "open" ? "open" : undefined },
     savedAt: num(t.savedAt, Date.now(), 0, Date.now()),
     hidden: t.hidden === true ? true : undefined,
   };

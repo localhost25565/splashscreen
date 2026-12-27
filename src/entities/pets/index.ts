@@ -2,7 +2,7 @@
 //
 //   Pet (pet.ts)               stats, saving, model, swimming physics, death        - every pet
 //   ├─ Fish (fish.ts)          free-swimming AI: food, begging, schooling, sleep…   - kind "fish"
-//   │   └─ species/*.ts        Betta, Guppy, Tetra, SilverDollar, Goldfish, DwarfFrog, and the saltwater fish
+//   │   └─ species/*.ts        Betta, Guppy, Tetra, SilverDollar, Goldfish, DwarfFrog, Walker (Axolotl, MuskTurtle), and the saltwater fish
 //   └─ Critter (critter.ts)    crawling on gravel and glass, short swims
 //       ├─ Shrimp (shrimp.ts)  - kind "shrimp" (PygmyOctopus in species/)
 //       └─ Snail (snail.ts)    - kind "snail" (SeaStar and Bivalve, the pearl oyster and mussels, in species/ too)
@@ -26,8 +26,10 @@ import { MuskTurtle } from "./species/muskTurtle";
 import { Clownfish } from "./species/clownfish";
 import { RoyalGramma } from "./species/royalGramma";
 import { Blenny } from "./species/blenny";
+import { Mandarin } from "./species/mandarin";
 import { BlueTang, Butterflyfish } from "./species/grazer";
 import { PorcupinePuffer } from "./species/porcupinePuffer";
+import { Lionfish } from "./species/lionfish";
 import { Seahorse } from "./species/seahorse";
 import { CleanerWrasse } from "./species/cleanerWrasse";
 import { SeaStar } from "./species/seaStar";
@@ -61,6 +63,7 @@ const SPECIES_CLASSES: Partial<Record<SpeciesId, PetClass>> = {
   tang: BlueTang,
   butterfly: Butterflyfish,
   puffer: PorcupinePuffer,
+  lionfish: Lionfish,
   seahorse: Seahorse,
   wrasse: CleanerWrasse,
   nardoa: SeaStar,
@@ -69,7 +72,7 @@ const SPECIES_CLASSES: Partial<Record<SpeciesId, PetClass>> = {
   yellowTang: BlueTang,
   idol: Butterflyfish,
   japaneseAngel: Butterflyfish,
-  mandarin: Blenny,
+  mandarin: Mandarin,
   octopus: PygmyOctopus,
   akoya: Bivalve,
   swanMussel: Bivalve,
@@ -85,6 +88,7 @@ export function createPet(s: FishSave): Pet {
 }
 
 export { Pet, type Remains } from "./pet";
+export type { Doing } from "./doing";
 export { Fish } from "./fish";
 export { Critter, type CrawlMode } from "./critter";
 export { Shrimp } from "./shrimp";

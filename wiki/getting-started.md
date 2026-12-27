@@ -5,8 +5,9 @@
 ## What the game is
 
 A mobile-friendly pet fish care game built with **Bun + Three.js only**. Every visual (fish, plants, rocks,
-castle, bubbles, food, algae, gravel, water, even the app icon) is generated in code from geometry and vertex
-colors. There are **no image or texture files** in the project.
+castle, bubbles, food, algae, gravel, water, even the app icon) is generated in code: shapes built from geometry, with
+their colors and fine detail worked out on the points and in the shaders. There are **no image, texture or model files** in
+the project. The pets are realistic and as big as the real animals (see [Real sizes](real-sizes.md)).
 
 You're a kid looking after a fish tank. Feed your fish, scrub the glass and keep the water healthy. Your parents
 drop by at random times during the day (8 AM to 8 PM in-game) and pay allowance for good care. Spend it at the Pet Store: browse its tanks for new fish, shrimp and snails, or pick up
@@ -25,13 +26,13 @@ Feed, Clean and Move are **toggles**: tap one to switch it on, tap it again (or 
 | **Feed** | `1` | Tap the water to drop one pinch of flakes or a pellet. **Drag** to sprinkle a trail (one pinch about every 34 px). Every pinch costs food (when the water already holds all the food it can, a tap drops nothing and costs nothing), and what isn't eaten rots into poop, so don't overfeed. Hold on a fish to swim as it. |
 | **Clean** | `2` | Drag to scrub algae off the glass and vacuum poop and empty snail shells off the gravel. |
 | **Move** | `3` | Drag plants and decor left/right. Drag up/down to push them back or bring them forward. Items stop at the glass. Tap a plant or decoration to select it: a bar shows its name, with a **Remove** button on the right: a decoration goes into [storage](supplies.md#storage), a plant is taken out for good (it asks first, and there is no refund); a tap on the tank turns the selected item a step, as do the `R` key and the mouse wheel. Gear moves too: the **air bubbler** goes anywhere on the gravel (its airline and bubble stream come along), the **heater** and **chiller** slide left/right along the back glass, and the **filter** slides along the back rim (its outflow bubbles follow), as do the **protein skimmer** and **auto top-off**, and the **auto feeder** slides along the rim. The **tank light** hangs under the lid and doesn't move. Gear spots are saved. |
-| **Tank** | `Tab` | The Tank panel, in three tabs you tap or swipe between like Supplies: **Pets** (your fish list), **Water** (the gauges, the filter, water conditioner and [salt water](saltwater.md) care) and **Equipment**, in cards: **Heat & air** (target temperature, heater, chiller, bubbler), **Feeding** (the auto feeder and its settings), **Light** (the tank light and its settings) and **Look** (the **Tank style**: **Framed** with dark trim, or rimless **Glass** with teal-tinted glass edges). The feeder's and the light's settings fold away while that switch is off. The header names the tank you're looking at. |
+| **Tank** | `Tab` | The Tank panel, in three tabs you tap or swipe between like Supplies: **Pets** (your fish list), **Water** (the gauges, the filter, water conditioner and [salt water](saltwater.md) care) and **Equipment**, in cards: **Heat & air** (target temperature, heater, chiller, bubbler), **Feeding** (the auto feeder and its settings), **Light** (the tank light and its settings) and **Look** (the **Tank style**: **Framed** with dark trim, or rimless **Glass** with teal-tinted glass edges; and the **Landscape**: **Planted** (**Reef** in salt water) for scenery around your own things, or **Open** for only what you placed; it shows with the [Showcase look](graphics-sound-ui.md#graphics-sound-and-haptics)). The feeder's and the light's settings fold away while that switch is off. The header names the tank you're looking at. |
 | **Shop** (tap the allowance pill, top-right; it shows a cart while the store is open) | `S` | Opens the Pet Store (fish tanks on shelves) with a button to Supplies. |
 
 `Esc` closes any open panel.
 
-The top-left shows the [in-game clock](tank-simulation.md#day-and-night), with the **pause** and **gear** (Settings)
-buttons side by side below it. The top-right shows your allowance, which is also the **Shop** button (a cart appears
+The top-left shows the [in-game clock](tank-simulation.md#day-and-night), with the **pause**, **bell** (Inbox), **gear** (Settings)
+and **eye** ([Watch mode](#watch-mode)) buttons side by side below it. The top-right shows your allowance, which is also the **Shop** button (a cart appears
 in it while the store is open), with the **Friends** button below it when you're online. Your other tanks and the
 Collection are in the **Tank** panel.
 
@@ -44,6 +45,12 @@ small WebP (JPEG on Safari): 150 × 250, usually about 5 KB or less. Nothing is 
 shows beside every tank, and is cleared by Start over. On a narrow phone screen only part of the frame shows; pinch out
 to see all of it.
 
+### Watch mode
+
+The **eye** button (or `V`) clears the buttons away and lets a camera follow one pet close up, with a card that says what it is
+doing right now. It also has seven views of the tank, an auto tour and a field journal of what your pets have been up to. Press `Esc` to come
+back. Everything on its screen is described in [Watch mode](graphics-sound-ui.md#watch-mode).
+
 ### Wallpaper mode
 
 In look mode, **hold the tank** (somewhere with no fish under your finger, about 0.65 s) to turn the game into a live
@@ -51,7 +58,8 @@ wallpaper. A ripple rolls out from your finger, like NameDrop on an iPhone, the 
 camera eases back to the front view and the page asks to go full screen when you lift your finger. Orbiting and zooming are
 off, but the scrub brush works: drag to clean as usual (the brush ring only shows while you touch), and a **tap knocks on
 the glass** so nearby fish dart off or come to look. **Hold still for 0.8 s** anywhere, press `Esc` or leave full
-screen to go back to the tool you had before.
+screen to go back to the tool you had before. From [Watch mode](#watch-mode), hold the full screen button instead; leaving then
+brings you back to Watch mode.
 
 - **Clock:** the device's time, with the date under it. Settings → **Wallpaper clock** turns it off, and **Clock
   position** puts it in one of nine spots (top center to start with).
@@ -106,7 +114,7 @@ shows "Your tank is in its own window" in its place. The camera goes back to the
 
 The pause button freezes the whole game: fish, hunger, water, food and the check-in timer. The HUD is hidden and a
 dim "Paused" message shows; **tap anywhere** (or press `Esc`) to resume. Panels close when you pause, and the shop,
-3D mode and tank taps are blocked until you resume. Pause is saved: a game closed while paused reopens paused, and the
+3D mode and tank taps are blocked until you resume. (Paused from [Watch mode](#watch-mode), the tank stands still but you can go on looking round it.) Pause is saved: a game closed while paused reopens paused, and the
 time it was closed doesn't count against the tank (no [time-away](saving.md#saving-and-time-away) catch-up). The
 pause covers every tank: your other tanks don't count paused time as time away either.
 
@@ -117,6 +125,8 @@ The gear opens Settings, a side panel on desktop and a full-screen page on phone
 - **Music:** on/off switch and a volume slider.
 - **Sound effects:** on/off switch and a volume slider.
 - **Graphics:** **Auto**, **Low** or **High**, applied live (see [Graphics, sound and haptics](graphics-sound-ui.md#graphics-sound-and-haptics)).
+- **Showcase look:** on/off switch, on to start with: a dark room, sunlight with real shadows, scenery and a camera lens. Off is
+  the plain, evenly lit tank.
 - **Haptics:** on/off switch for a short vibration on feeding, buying and earning. Android browsers vibrate; on iPhone
   (iOS 18 or later) it's a light system tick instead. On browsers that can do neither the switch is grayed out and says so.
 - **Reduce motion:** on/off switch that cuts the animations: panels and banners appear at once, the floating +$ fades
@@ -179,7 +189,7 @@ had show their picture, the rest are silhouettes (see [Saving](saving.md)). Its 
   the AI fish get), even when it's nearly full. Food lying on the gravel counts: swim just over it.
 
 **Look and feel.** The 3D HUD fades in while the camera swoops toward the fish (no white boxes popping in). Thin fins fade
-softly when seen edge-on and have soft rims, so they never show as hard slivers. Lighting is soft and even. Looking out of
+softly when seen edge-on and have soft rims, so they never show as hard slivers. With the Showcase look one strong sun lights the tank; with it off the light is soft and even. Looking out of
 the tank shows the bedroom it stands in, laid out from a floor plan (5 × 3 m), with ivory white walls: the tank stands under the
 window, the desk (monitor, keyboard, mouse and laptop) and its chair are against the wall to its right with the messy red
 bed beyond (pillows propped against the headboard, a penguin plush sitting at its foot), and a bookshelf, a wardrobe and the closed door are on the left. The wall on the room's open side (with the

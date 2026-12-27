@@ -33,6 +33,8 @@ body { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none
 :where(#app *) { touch-action: manipulation; }
 #view { position: absolute; inset: 0; touch-action: none; isolation: isolate; }
 #view canvas { display: block; touch-action: none; filter: saturate(1.35) contrast(1.12); }
+/* the showcase look is lit and graded in the scene itself (scene/lens.ts): only a touch more on top */
+html.showcase #view canvas { filter: saturate(1.2) contrast(1.08); }
 .layer { position: absolute; inset: 0; pointer-events: none; }
 /* keep the HUD's own z-indexes (snail warnings, clock, front-view button) inside it, so sheets always paint above */
 #hud2d, #hud3d { isolation: isolate; }
@@ -167,14 +169,14 @@ html.reduce-motion #money .money-shop { transform: none; }
 .round:active { transform: scale(0.92); }
 /* the clock on top, pause + settings below: the button row is exactly as wide as the clock */
 #leftCol { display: grid; grid-template-columns: max-content; gap: 8px; justify-items: stretch; }
-#btnRow { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+#btnRow { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
 #btnRow .round { width: auto; min-width: 44px; border-radius: 22px; box-shadow: 0 4px 14px rgba(0, 20, 30, 0.25); }
 #btnPause { width: 44px; height: 44px; flex: none; }
 #btnPause.on { background: #d8f5e6; }
 #pauseOverlay { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: auto; cursor: pointer; background: rgba(10, 30, 40, 0.28); }
 #hud2d.paused > :not(#pauseOverlay) { display: none !important; }
 #pauseOverlay .pill { padding: 14px 24px; font-weight: 700; font-size: 16px; }
-#btnSettings, #btnInbox { width: 44px; height: 44px; flex: none; }
+#btnSettings, #btnInbox, #btnWatch { width: 44px; height: 44px; flex: none; }
 #btnInbox .badge { top: -4px; right: -4px; min-width: 18px; height: 18px; font-size: 11px; }
 #clock { display: flex; justify-content: center; align-items: center; gap: 8px; height: 44px; padding: 0 16px; font-size: 18px; font-weight: 800; font-variant-numeric: tabular-nums; pointer-events: none; z-index: 1; }
 #clock svg { width: 24px; height: 24px; }
@@ -463,7 +465,7 @@ html.reduce-motion #money .money-shop { transform: none; }
 .gauge .ic { width: 17px; height: 17px; }
 .mini .ic { width: 15px; height: 15px; vertical-align: middle; }
 .round .ic { width: 22px; height: 22px; }
-#btnPause .ic, #btnSettings .ic, #btnInbox .ic { width: 22px; height: 22px; }
+#btnPause .ic, #btnSettings .ic, #btnInbox .ic, #btnWatch .ic { width: 22px; height: 22px; }
 #btnBoost .ic { width: 36px; height: 36px; }
 .close .ic { width: 16px; height: 16px; }
 .btn .ic { width: 18px; height: 18px; }
@@ -1029,7 +1031,7 @@ html[data-clock="bottom left"] #wallClock, html[data-clock="bottom right"] #wall
 html[data-clock="top center"]:not(.no-wall-clock) #wallAlerts { top: calc(56px + var(--safe-t) + clamp(34px, 8vmin, 68px) + clamp(13px, 2.4vmin, 19px)); }
 html[data-clock="bottom center"]:not(.no-wall-clock) #wallHint { bottom: calc(56px + var(--safe-b) + clamp(34px, 8vmin, 68px) + clamp(13px, 2.4vmin, 19px)); }
 /* Settings → Clock position: a little 3×3 map of the screen */
-.spot-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 4px; width: min(220px, 100%); background: #e6eef0; border-radius: 14px; }
+.spot-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 4px; width: 100%; background: #e6eef0; border-radius: 14px; }
 .spot-grid button { height: 40px; border-radius: 10px; display: grid; place-items: center; }
 .spot-grid button::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #9fb4ba; }
 .spot-grid button.on { background: #fff; box-shadow: 0 2px 8px rgba(0, 30, 40, 0.18); }
@@ -1121,6 +1123,183 @@ html[data-clock="bottom center"]:not(.no-wall-clock) #wallHint { bottom: calc(56
 .visit-bar .btn:not(.primary) { background: var(--panel); }
 .visit-bar .btn:disabled { opacity: 0.5; }
 
+/* ---------- Watch mode ----------
+   The HUD makes way for dark glass panels: the follow card, the views, the field journal and one bar along the bottom.
+   Important messages keep dropping in at the top. */
+html.watching #hud2d, html.watching #floaters { display: none !important; }
+@media (min-width: 700px) { html.watching #toasts { top: calc(92px + var(--safe-t)); } } /* clear of the top line */
+html.watching { --gold: #e2b866; --edge: 36px; --line: rgba(242, 237, 225, 0.2); --cream: #f2ede1; --dim: rgba(242, 237, 225, 0.66); --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif; }
+#watchHud { z-index: 3; color: var(--cream); }
+#watchHud button { color: inherit; }
+#watchHud .ic { color: inherit; width: 19px; height: 19px; }
+#watchHud button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.glass {
+  background: rgba(13, 24, 25, 0.66); -webkit-backdrop-filter: blur(16px) saturate(1.3); backdrop-filter: blur(16px) saturate(1.3);
+  border-radius: 20px; box-shadow: 0 10px 34px rgba(0, 8, 10, 0.42), inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+  animation: glassIn 0.4s var(--spring-smooth);
+}
+#watchHud .glass { pointer-events: auto; } /* (a layer lets taps through to the tank: .layer.passthrough > * would win over .glass alone) */
+@keyframes glassIn { from { transform: translateY(10px); opacity: 0; } }
+html.reduce-motion .glass { animation: none; }
+/* the picture darkens a little toward the top and bottom, so the words there can be read over anything */
+#watchHud::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(rgba(0, 7, 9, 0.6), transparent 130px), linear-gradient(transparent calc(100% - 130px), rgba(0, 7, 9, 0.55));
+}
+#watchTop { position: absolute; left: calc(var(--edge) + var(--safe-l)); right: calc(var(--edge) + var(--safe-r)); top: calc(22px + var(--safe-t)); display: flex; align-items: center; gap: 14px; }
+#watchTop > *, #watchCorner > * { pointer-events: auto; }
+#watchTitle { flex: 1; min-width: 0; }
+#watchTitle h1 { margin: 0; font: 500 clamp(24px, 2.8vw, 42px)/1.1 var(--serif); letter-spacing: -0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#watchTitle p { display: flex; align-items: center; gap: 12px; margin: 5px 0 0 2px; font-size: 12px; font-weight: 600; letter-spacing: 0.17em; text-transform: uppercase; color: var(--gold); white-space: nowrap; }
+#watchTitle p i { width: 28px; height: 1px; background: currentColor; opacity: 0.7; }
+#watchStats { display: flex; align-items: center; font-size: 16px; font-variant-numeric: tabular-nums; }
+#watchStats > span { display: flex; align-items: center; gap: 10px; padding: 0 22px; white-space: nowrap; }
+#watchStats > span + span { border-left: 1px solid var(--line); }
+/* each reading keeps the room its widest text needs, so nothing shifts as the numbers change */
+#watchStats b { display: inline-grid; font-weight: 500; }
+#watchStats b::after { content: attr(data-widest); height: 0; overflow: hidden; visibility: hidden; }
+#watchStats i { display: grid; color: var(--gold); }
+#watchStats .low, #watchStats .low i { color: #ff8f7a; }
+#watchHud .hoop { flex: none; width: 48px; height: 48px; display: grid; place-items: center; border-radius: 50%; border: 1px solid var(--line); background: rgba(10, 18, 19, 0.45); transition: background 0.2s, border-color 0.2s; }
+#watchHud .hoop:hover { background: rgba(255, 255, 255, 0.12); }
+#watchHud .hoop.on { border-color: var(--gold); color: var(--gold); }
+#watchHud #watchFull { transition: transform 0.2s, background 0.2s, border-color 0.2s; }
+#watchHud #watchFull.holding { transform: scale(1.18); border-color: var(--gold); transition: transform 0.65s ease-out, border-color 0.65s; }
+#watchHint { position: absolute; left: calc(var(--edge) + var(--safe-l)); bottom: calc(40px + var(--safe-b)); display: flex; align-items: center; gap: 10px; margin: 0; font-size: 14.5px; color: var(--dim); }
+#watchHint i { display: grid; }
+#watchHint[hidden], #watchFront[hidden] { display: none; }
+#watchFront { position: absolute; left: calc(var(--edge) - 14px + var(--safe-l)); bottom: calc(26px + var(--safe-b)); display: flex; align-items: center; gap: 11px; height: 48px; padding: 0 18px 0 14px; border-radius: 999px; font-size: 15px; font-weight: 500; white-space: nowrap; pointer-events: auto; transition: background 0.2s; animation: glassIn 0.4s var(--spring-smooth); }
+#watchFront i { display: grid; color: var(--gold); transform: rotate(-90deg); }
+#watchFront:hover { background: rgba(255, 255, 255, 0.1); }
+html.reduce-motion #watchFront { animation: none; }
+/* (no room beside the bar: above it, like the card) */
+@media (max-width: 1060px) { #watchFront { left: calc(var(--edge) + var(--safe-l)); bottom: calc(86px + var(--safe-b)); border: 1px solid var(--line); background: rgba(10, 18, 19, 0.45); } }
+@media (max-width: 699px) { #watchFront { bottom: calc(110px + var(--safe-b)); } #watchHud:has(:is(#watchNotes, #watchViews):not([hidden])) #watchFront { display: none; } } /* (clear of the view's name) */
+@media (orientation: landscape) and (max-height: 500px) { #watchFront { bottom: calc(8px + var(--safe-b)); height: 40px; } }
+#watchCorner { position: absolute; right: calc(var(--edge) + var(--safe-r)); bottom: calc(26px + var(--safe-b)); display: flex; align-items: center; gap: 14px; }
+#watchCorner .bare { width: 48px; height: 48px; display: grid; place-items: center; border-radius: 50%; transition: background 0.2s; }
+#watchCorner .bare:hover { background: rgba(255, 255, 255, 0.1); }
+@media (max-width: 1060px) { #watchHint { display: none; } }
+#watchHud h2, #watchHud h3 { margin: 0; font-family: var(--serif); font-weight: 600; }
+/* bottom left, level with the bar where the window is wide enough for both, else above it */
+#watchCard { position: absolute; left: calc(var(--edge) + var(--safe-l)); bottom: calc(100px + var(--safe-b)); width: min(360px, calc(100% - 36px)); padding: 18px 24px 24px; }
+@media (min-width: 1240px) { #watchCard { bottom: calc(22px + var(--safe-b)); } }
+#watchHud:has(#watchCard:not([hidden])) #watchHint { display: none; }
+#watchCard header { display: flex; align-items: center; gap: 7px; margin: 0 -4px 14px 0; }
+#watchCard header small { flex: 1; display: flex; align-items: center; gap: 11px; color: var(--gold); font-size: 12px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; font-variant-numeric: tabular-nums; white-space: nowrap; }
+#watchCard header small::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+#watchCard header small b { color: var(--cream); font-weight: 600; letter-spacing: 0.06em; }
+#watchCard header button { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; border: 1px solid var(--line); transition: background 0.2s; }
+#watchCard header .ic { width: 16px; height: 16px; }
+#wcPrev .ic { transform: rotate(-90deg); }
+#wcNext .ic { transform: rotate(90deg); }
+#wcClose { margin-left: 5px; }
+#watchNotes header button { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font-size: 24px; line-height: 1; transition: background 0.2s; }
+#watchCard header button:hover, #watchNotes header button:hover, .wn-row:is(button):hover { background: rgba(255, 255, 255, 0.1); }
+#watchHud #wcName { font-size: 33px; font-weight: 500; line-height: 1.1; overflow-wrap: anywhere; }
+.wc-kind { margin: 5px 0 17px; padding-bottom: 17px; border-bottom: 1px solid var(--line); font-size: 14px; line-height: 1.45; color: var(--dim); }
+.wc-kind i { display: block; font: italic 17px/1.35 var(--serif); }
+#watchHud #wcDoing { font-family: inherit; font-size: 16.5px; font-weight: 500; line-height: 1.35; color: var(--gold); }
+#wcText { margin: 4px 0 0; font-size: 14.5px; line-height: 1.5; min-height: 3em; }
+#watchDock { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(22px + var(--safe-b)); display: grid; justify-items: center; gap: 10px; max-width: calc(100vw - 16px); }
+#watchPlace { font: 600 17px/1.2 var(--serif); text-shadow: 0 1px 8px rgba(0, 10, 12, 0.8); }
+#watchPlace:empty { display: none; }
+#watchBar { display: flex; align-items: center; padding: 6px 8px; border-radius: 999px; }
+#watchBar button { position: relative; display: flex; align-items: center; gap: 11px; height: 46px; padding: 0 19px; margin: 0 6px; border-radius: 999px; font-size: 15.5px; font-weight: 500; white-space: nowrap; transition: background 0.2s, color 0.2s; }
+#watchBar button + button::before { content: ""; position: absolute; left: -7px; top: 14px; bottom: 14px; width: 1px; background: var(--line); }
+#watchBar button:hover { background: rgba(255, 255, 255, 0.1); }
+#watchBar button.on { background: rgba(226, 184, 102, 0.2); color: var(--gold); }
+#watchBar i { display: grid; color: var(--gold); }
+#watchBar .caret { margin-left: -4px; transition: transform 0.25s; }
+#watchBar .caret .ic { width: 15px; height: 15px; }
+#watchBar .on .caret { transform: rotate(180deg); }
+/* (in the corner, so the buttons keep their size when it comes and goes) */
+#watchBar .dot { position: absolute; top: 9px; left: 32px; width: 7px; height: 7px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 0 3px rgba(226, 184, 102, 0.25); }
+#watchViews { display: grid; grid-template-columns: repeat(2, auto); gap: 2px; padding: 8px; }
+#watchViews button { display: flex; align-items: center; gap: 10px; padding: 11px 18px; border-radius: 13px; text-align: left; font-size: 14px; font-weight: 600; white-space: nowrap; transition: background 0.2s; }
+#watchViews i { display: grid; color: var(--gold); }
+#watchViews hr { grid-column: 1 / -1; width: calc(100% - 20px); height: 1px; margin: 4px auto; border: 0; background: var(--line); }
+#watchViews button:hover { background: rgba(255, 255, 255, 0.1); }
+#watchViews button.on { color: var(--gold); }
+#watchNotes { position: absolute; right: calc(var(--edge) + var(--safe-r)); top: calc(104px + var(--safe-t)); bottom: calc(104px + var(--safe-b)); width: min(340px, calc(100% - 36px)); display: flex; flex-direction: column; overflow: hidden; }
+#watchNotes[hidden] { display: none; }
+#watchNotes header { display: flex; align-items: flex-start; padding: 16px 10px 12px 20px; }
+#watchNotes header > div { flex: 1; min-width: 0; }
+#watchNotes h2 { font-size: 23px; line-height: 1.15; }
+#watchNotes small { font-size: 12.5px; color: var(--dim); }
+#wnList { flex: 1; overflow-y: auto; padding: 0 8px 12px; overscroll-behavior: contain; }
+.wn-row { display: block; width: 100%; padding: 10px 12px; border-radius: 13px; text-align: left; }
+.wn-row time { display: block; font-size: 12px; font-weight: 600; color: var(--gold); font-variant-numeric: tabular-nums; }
+.wn-row span { font-size: 14.5px; line-height: 1.45; }
+.wn-none { margin: 0; padding: 4px 12px; font-size: 14.5px; line-height: 1.5; color: var(--dim); }
+@media (min-width: 700px) and (max-width: 900px) and (min-height: 501px) {
+  /* a tablet: the readings go under the name, as on a phone, and what hangs below them starts lower */
+  #watchTop { display: grid; grid-template-columns: 1fr repeat(3, auto); gap: 8px 14px; }
+  #watchStats { grid-column: 1 / -1; grid-row: 2; justify-self: start; }
+  #watchStats > span:first-child { padding-left: 0; }
+  #watchNotes { top: calc(136px + var(--safe-t)); }
+}
+@media (max-width: 479px) { #watchTitle p i, #watchSize { display: none; } } /* no room beside the buttons */
+@media (max-width: 350px) { #watchBar .caret { display: none; } }
+/* controls hidden: only the tank (a tap, H or Esc brings them back) */
+html.watch-bare #watchHud > *, html.watch-bare #watchHud::before { display: none; }
+html.watch-bare #view { cursor: none; }
+@media (max-width: 699px) {
+  /* a phone: the readings go under the name, and hide and full screen under the way back. The card sits above the bar,
+     out of the way of the pet; the journal covers the lower part of the screen */
+  html.watching { --edge: 14px; }
+  #watchTop { top: calc(12px + var(--safe-t)); display: grid; grid-template-columns: 1fr repeat(3, auto); gap: 8px 8px; }
+  #watchTitle h1 { font-size: 23px; }
+  #watchTitle p { font-size: 9.5px; gap: 8px; margin-top: 3px; }
+  #watchTitle p i { width: 16px; }
+  #watchStats { grid-column: 1 / -1; grid-row: 2; justify-self: start; font-size: 13.5px; }
+  #watchStats > span { gap: 6px; padding: 0 11px; }
+  #watchStats > span:first-child { padding-left: 0; }
+  #watchStats .ic { width: 16px; height: 16px; }
+  #watchHud .hoop, #watchCorner .bare { width: 44px; height: 44px; }
+  #watchCorner { bottom: auto; top: calc(64px + var(--safe-t)); flex-direction: column; gap: 8px; }
+  #watchCard { left: 8px; right: 8px; width: auto; bottom: calc(82px + var(--safe-b)); padding: 12px 16px 16px; }
+  #watchCard header { margin-bottom: 6px; }
+  #watchCard header button { width: 40px; height: 40px; }
+  #watchHud #wcName { font-size: 25px; }
+  .wc-kind { margin: 3px 0 10px; padding-bottom: 10px; font-size: 13px; }
+  .wc-kind i { display: inline; font-size: 14.5px; margin-left: 4px; }
+  #wcText { font-size: 14px; min-height: 0; }
+  #watchNotes { left: 8px; right: 8px; width: auto; top: 38%; bottom: calc(80px + var(--safe-b)); }
+  #watchBar button { gap: 8px; height: 48px; padding: 0 13px; margin: 0 3px; font-size: 15px; }
+  #watchBar button + button::before { left: -4px; }
+  #watchBar .dot { left: 26px; }
+  #watchHud:has(#watchNotes:not([hidden])) #watchCard, #watchHud:has(#watchViews:not([hidden])) #watchCard { display: none; }
+  #watchDock { bottom: calc(10px + var(--safe-b)); }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  html.watching { --edge: 14px; }
+  #watchTop { top: calc(8px + var(--safe-t)); display: flex; }
+  #watchTitle h1 { font-size: 20px; }
+  #watchTitle p { font-size: 9px; margin-top: 2px; }
+  #watchStats { font-size: 13.5px; }
+  #watchStats > span { gap: 6px; padding: 0 12px; }
+  #watchHud .hoop, #watchCorner .bare { width: 40px; height: 40px; }
+  #watchCorner { top: auto; bottom: calc(8px + var(--safe-b)); flex-direction: row; gap: 6px; }
+  #watchCard { left: calc(var(--edge) + var(--safe-l)); right: auto; bottom: calc(62px + var(--safe-b)); width: 290px; padding: 8px 14px 12px; }
+  #watchCard header { margin-bottom: 2px; }
+  #watchCard header small { gap: 7px; font-size: 11px; letter-spacing: 0.06em; }
+  #watchCard header small::before { flex: none; }
+  #watchCard header button { width: 32px; height: 32px; }
+  #watchHud #wcName { font-size: 20px; }
+  .wc-kind { margin: 0 0 7px; padding-bottom: 7px; font-size: 12px; }
+  .wc-kind i { display: inline; font-size: 13px; margin-left: 4px; }
+  #watchHud #wcDoing { font-size: 14.5px; }
+  #wcText { font-size: 13px; }
+  #watchDock { bottom: calc(6px + var(--safe-b)); }
+  #watchBar button { flex-direction: row; gap: 9px; height: 38px; padding: 0 16px; margin: 0 4px; font-size: 14px; }
+  #watchBar button + button::before { left: -5px; top: 11px; bottom: 11px; }
+  #watchBar .dot { top: 6px; left: 29px; }
+  #watchViews { grid-template-columns: repeat(3, auto); }
+  #watchViews button { padding: 8px 14px; }
+  #watchNotes { top: calc(56px + var(--safe-t)); right: calc(var(--edge) + var(--safe-r)); bottom: calc(60px + var(--safe-b)); left: auto; width: 290px; }
+}
+
 /* ---------- landscape phones: a short screen, so a compact HUD that leaves the tank in view ---------- */
 @media (orientation: landscape) and (max-height: 500px) {
   #topbar { padding: calc(6px + var(--safe-t)) calc(8px + var(--safe-r)) 0 calc(8px + var(--safe-l)); gap: 6px; }
@@ -1135,7 +1314,7 @@ html[data-clock="bottom center"]:not(.no-wall-clock) #wallHint { bottom: calc(56
   #money .coin .ic { width: 17px; height: 17px; }
   #money { top: calc(6px + var(--safe-t)); right: calc(8px + var(--safe-r)); min-width: 80px; }
   #btnRow .round { height: 34px; min-width: 34px; border-radius: 17px; }
-  #btnPause .ic, #btnSettings .ic, #btnInbox .ic { width: 18px; height: 18px; }
+  #btnPause .ic, #btnSettings .ic, #btnInbox .ic, #btnWatch .ic { width: 18px; height: 18px; }
   #btnInbox .badge { top: -4px; right: -5px; min-width: 16px; height: 16px; font-size: 10px; padding: 0 4px; }
   #clock { height: 34px; padding: 0 12px; gap: 6px; font-size: 15px; }
   #clock svg { width: 19px; height: 19px; }
@@ -1270,3 +1449,106 @@ html[data-clock="bottom center"]:not(.no-wall-clock) #wallHint { bottom: calc(56
 .ib-empty .ic { width: 44px; height: 44px; opacity: 0.6; }
 .ib-empty b { color: var(--ink); font-size: 16px; }
 .ib-empty p { margin: 0; font-size: 14px; line-height: 1.4; max-width: 300px; }
+
+/* ---------- the game's sheets and popups while watching ----------
+   Tank and Settings open from the Watch screen as dark glass, like its own panels: beside the picture on a computer or a
+   phone on its side, over the lower part of the screen on a phone. Everything else about them stays the same. */
+html.watching :is(.sheet, #confirmPopup) {
+  --ink: var(--cream); --muted: var(--dim); --panel: rgba(255, 255, 255, 0.08); --accent: var(--gold);
+  --good: #79cf9d; --warn: #efb95a; --bad: #ff8f7a; --soft: rgba(242, 237, 225, 0.1); --card: rgba(242, 237, 225, 0.055);
+  color: var(--cream);
+}
+html.watching .sheet {
+  inset: calc(104px + var(--safe-t)) calc(var(--edge) + var(--safe-r)) calc(104px + var(--safe-b)) auto; z-index: 4;
+  width: min(430px, calc(100% - 36px)); padding: 6px 0 0; overflow: hidden;
+  background: rgba(13, 24, 25, 0.8); -webkit-backdrop-filter: blur(18px) saturate(1.3); backdrop-filter: blur(18px) saturate(1.3);
+  border-radius: 20px; box-shadow: 0 10px 34px rgba(0, 8, 10, 0.42), inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+html.watching .sheet-grip { display: none; }
+html.watching .sheet-head { cursor: default; padding-left: 20px; }
+html.watching .sheet-head h2, html.watching #confirmPopup h2 { font: 500 24px/1.2 var(--serif); }
+html.watching .sheet-head h2 small { font: 600 13.5px/1.2 system-ui, sans-serif; }
+html.watching .sheet :is(h3, h4, label, b), html.watching #confirmPopup b { font-weight: 600; }
+/* the words' own icons are gold; the ones in buttons and tabs take the button's color */
+html.watching .sheet .ic { color: var(--gold); }
+html.watching .sheet :is(.tab, .btn, .buy, .close, .head-back, .head-switch, .head-rename, .head-clear, .pstatus, .pchip, .healing, .pet-note, .pp-note, .ribbon, .tc-here) .ic { color: inherit; }
+/* round buttons */
+html.watching .sheet :is(.close, .head-back, .head-clear) { background: none; border: 1px solid var(--line); color: var(--cream); }
+html.watching .sheet :is(.close, .head-back, .head-clear, .head-switch):hover { background: rgba(255, 255, 255, 0.1); }
+html.watching .sheet .head-switch { background: var(--soft); color: var(--dim); }
+html.watching .sheet .sheet-fab { background: #17282a; color: var(--gold); box-shadow: 0 6px 18px rgba(0, 8, 10, 0.5), inset 0 0 0 1px var(--gold); }
+/* tabs and switches: the chosen one is gold */
+html.watching .sheet :is(.tabs, .seg, .spot-grid) { background: var(--soft); }
+html.watching .sheet .tab { color: var(--dim); font-weight: 600; }
+html.watching .sheet .tab.active { color: var(--gold); }
+html.watching .sheet .tab-ink { background: rgba(226, 184, 102, 0.2); }
+html.watching .sheet .seg button { font-weight: 600; }
+html.watching .sheet :is(.seg, .spot-grid) button.on { background: rgba(226, 184, 102, 0.2); color: var(--gold); box-shadow: none; }
+html.watching .sheet .spot-grid button::before { background: var(--dim); }
+html.watching .sheet .spot-grid button.on::before { background: var(--gold); }
+html.watching .sheet .toggle { background: rgba(242, 237, 225, 0.24); }
+html.watching .sheet .toggle.on { background: var(--gold); }
+html.watching .sheet input[type="range"]::-webkit-slider-runnable-track { height: 5px; background: linear-gradient(to right, var(--gold) var(--fill, 50%), rgba(242, 237, 225, 0.2) var(--fill, 50%)); }
+html.watching .sheet input[type="range"]::-moz-range-track { height: 5px; background: rgba(242, 237, 225, 0.2); }
+html.watching .sheet input[type="range"]::-moz-range-progress { height: 5px; background: var(--gold); }
+html.watching .sheet input[type="range"]::-webkit-slider-thumb { width: 20px; height: 20px; margin-top: -7.5px; border: 0; background: var(--cream); }
+html.watching .sheet input[type="range"]::-moz-range-thumb { border: 0; background: var(--cream); }
+/* cards */
+html.watching .sheet :is(.tgroup, .petcard, .pp-hero, .pp-fact, .pp-tile, .shop-card, .shop-room, .tank-card, .tank-card.mine, .tank-card.mine.here, .jr-summary, .jr-tile, .jr-look, .ib-row, .dbg-preview) { background: var(--card); box-shadow: inset 0 0 0 1px rgba(242, 237, 225, 0.09); }
+html.watching .sheet :is(.jr-tile, .jr-look, .pp-pic).missing { background: rgba(0, 0, 0, 0.18); }
+html.watching .sheet .jr-look.on { border-color: var(--gold); }
+html.watching .sheet .tank-card.mine.here::after { box-shadow: inset 0 0 0 1.5px var(--gold); }
+html.watching .sheet .petcard.alert { border-color: rgba(255, 143, 122, 0.55); }
+html.watching .sheet .tgroup > h4 { color: var(--gold); font-size: 11.5px; letter-spacing: 0.12em; }
+html.watching .sheet :is(.row, .fishrow) { border-color: rgba(242, 237, 225, 0.12); }
+html.watching #tankBody #gauges { padding-inline: 0; }
+html.watching #tankPanel .gauge { background: var(--card); box-shadow: inset 0 0 0 1px rgba(242, 237, 225, 0.09); }
+html.watching #tankPanel .gauge.warn { box-shadow: inset 0 0 0 1.5px var(--warn); }
+html.watching #tankPanel .gauge.bad { box-shadow: inset 0 0 0 1.5px var(--bad); }
+html.watching .sheet :is(.bar, .jr-bar, .tank-card.mine .tc-meter i) { background: rgba(242, 237, 225, 0.16); }
+/* buttons */
+html.watching :is(.sheet, #confirmPopup) :is(.btn, .btn.ghost, .buy.use, .buy.owned) { background: var(--soft); color: var(--cream); font-weight: 600; }
+html.watching :is(.sheet, #confirmPopup) :is(.btn, .btn.ghost):hover { background: rgba(242, 237, 225, 0.17); }
+html.watching :is(.sheet, #confirmPopup) :is(.btn.primary, .buy) { background: var(--gold); color: #1c1608; font-weight: 700; }
+html.watching :is(.sheet, #confirmPopup) :is(.btn.primary, .buy):hover { background: #edc97f; }
+html.watching .sheet .buy:disabled { background: var(--soft); color: var(--dim); }
+html.watching :is(.sheet, #confirmPopup) .btn.danger { background: rgba(255, 143, 122, 0.17); color: #ffab9b; }
+html.watching :is(.sheet, #confirmPopup) .btn.danger:hover { background: rgba(255, 143, 122, 0.27); }
+html.watching .sheet .danger-zone { background: rgba(255, 143, 122, 0.07); border-color: rgba(255, 143, 122, 0.3); }
+html.watching .sheet :is(.danger-zone h3, .danger-zone h3 .ic) { color: #ffab9b; }
+/* tags and notes */
+html.watching .sheet :is(.pchip, .pstatus, .pp-tags span, .shop-section small) { background: var(--soft); color: var(--cream); }
+html.watching .sheet :is(.pchip, .pstatus).good, html.watching .sheet :is(.pp-note, .meta, .ribbon, .have, .tc-here, .jr-chip.on) { background: rgba(121, 207, 157, 0.16); color: #a5e2bf; }
+html.watching .sheet :is(.pchip.warn, .pstatus.warn, .pp-note.warn, .pet-note, .care-btn.buy-med) { background: rgba(239, 185, 90, 0.16); color: #f4cf8d; }
+html.watching .sheet :is(.pstatus.bad, .have.none) { background: rgba(255, 143, 122, 0.17); color: #ffab9b; }
+html.watching .sheet :is(.pstatus.info, .healing) { background: rgba(130, 190, 235, 0.16); color: #b4d9f3; }
+html.watching .sheet .healing small { color: inherit; opacity: 0.8; }
+html.watching .sheet .pp-tags span { background: rgba(13, 24, 25, 0.72); }
+html.watching .sheet :is(.pbar.bad .pbar-v, .tgroup .row.bad small, .temp-need.bad) { color: var(--bad); }
+html.watching .sheet .tank-card.mine .tc-meter.full { color: var(--warn); }
+html.watching .sheet .pp-lore { border-left-color: var(--gold); font-family: var(--serif); font-size: 15.5px; }
+/* fields */
+html.watching :is(.sheet .dbg-select, .sheet .data-btns input, #confirmPopup input[type="text"]) { background: rgba(0, 0, 0, 0.22); border: 1px solid var(--line); color: var(--cream); }
+html.watching .sheet .dbg-select option { background: #17282a; }
+html.watching .sheet .swatches :is(.sw, .sw-pick) { border-color: rgba(13, 24, 25, 0.9); box-shadow: 0 0 0 1px var(--line); }
+html.watching .sheet .swatches :is(.sw, .sw-pick).on { box-shadow: 0 0 0 2px var(--gold); }
+html.watching .sheet .lamp-pad { background: linear-gradient(#22393c, #1a2c2e); box-shadow: inset 0 0 0 1px var(--line); }
+html.watching .sheet .lamp-pad-bar { background: #0b1415; }
+html.watching .sheet * { scrollbar-color: rgba(242, 237, 225, 0.25) transparent; }
+html.watching .sheet ::-webkit-scrollbar-thumb { background: rgba(242, 237, 225, 0.25); background-clip: content-box; }
+html.watching .toast { background: rgba(13, 24, 25, 0.82); color: var(--cream); box-shadow: 0 8px 28px rgba(0, 8, 10, 0.42), inset 0 0 0 1px rgba(255, 255, 255, 0.1); }
+html.watching .toast :is(b, p) { color: inherit; }
+html.watching #confirmPopup { background: rgba(0, 8, 10, 0.55); }
+html.watching #confirmPopup .pill { background: rgba(17, 31, 33, 0.94); box-shadow: 0 14px 40px rgba(0, 8, 10, 0.55), inset 0 0 0 1px rgba(255, 255, 255, 0.1); }
+html.watching #confirmPopup .choice { background: var(--soft); color: var(--cream); }
+@media (max-width: 880px) { html.watching #app:has(.sheet:not(.hidden)) #watchCard { display: none; } }
+@media (min-width: 700px) and (max-width: 900px) and (min-height: 501px) { html.watching .sheet { top: calc(136px + var(--safe-t)); } }
+@media (max-width: 699px) {
+  html.watching .sheet { inset: 34% 8px calc(80px + var(--safe-b)) 8px; width: auto; }
+  /* (the sheet doesn't reach the top here, so messages stay there) */
+  html.watching #app:has(.sheet:not(.hidden)) #toasts { top: calc(108px + var(--safe-t)); bottom: auto; }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  html.watching .sheet { inset: calc(56px + var(--safe-t)) calc(var(--edge) + var(--safe-r)) calc(8px + var(--safe-b)) auto; width: 350px; }
+  html.watching #app:has(.sheet:not(.hidden)) :is(#watchDock, #watchCorner, #watchFront) { opacity: 0; pointer-events: none; }
+}

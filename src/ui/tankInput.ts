@@ -11,16 +11,19 @@ import type { Tank } from "#game/tank";
 import type { TankLife } from "#game/tankLife";
 import { haptics } from "#haptics";
 import type { ItemSave } from "#save";
+import { touched } from "#models/touch";
 import { substrateById } from "#scene/look";
 import { hangsOnGlass } from "#systems/items";
 import type { Stage } from "#scene/stage";
 import type { PetStore } from "#store/petStore";
 import { $, appSize, type Hud } from "./hud";
 import type { Panels } from "./panels";
-import { confirmPopup } from "./popups";
+import { confirmPopup, popupOpen } from "./popups";
 import { cropPopup, isPhoto, loadPhoto, photoPopup } from "./photo";
 import type { TankPip } from "./pip";
 import type { Tool, Toolbar } from "./toolbar";
+import type { Watch } from "./watch";
+import type { WatchCam } from "#controls/watch";
 import { WALL_EXIT_MS, WALL_HOLD_MS, WALL_SWIPE_ZONE, type Wallpaper } from "./wallpaper";
 
 export interface TankInputHost {
@@ -36,6 +39,9 @@ export interface TankInputHost {
   toolbar: Toolbar;
   wallpaper: Wallpaper;
   pip: TankPip;
+  /** Watch mode, and the camera it steers */
+  watch: Watch;
+  watchCam: WatchCam;
   paused(): boolean;
   setPaused(p: boolean): void;
   /** another player's tank is on screen: look, tap the glass and swim as a pet, nothing more */
@@ -75,7 +81,6 @@ export class TankInput {
   /** the front glass: taps on it knock, and holding it starts wallpaper mode */
   private readonly glassPlane = new Plane(new Vector3(0, 0, 1), -TANK.d / 2);
   private readonly hit = new Vector3();
-  private readonly pv = new Vector3();
   /** the finger (or mouse button) the current gesture follows */
   private readonly press = { swipe: false, rotated: false, id: -1, x: 0, y: 0, t: 0, moved: false, dragAcc: 0, lx: 0, ly: 0, timer: 0 as unknown as ReturnType<typeof setTimeout>, consumed: false };
   private readonly pointers = new Map<number, { x: number; y: number }>();
@@ -176,19 +181,14 @@ export class TankInput {
     this.host.save();
   }
 
-  /** the pet (living or not) under screen point (x, y), if any */
+  /** the pet (living or not) under screen point (x, y), if any: the tap has to land on it */
   private pickFish(x: number, y: number): Pet | null {
-    const { pv } = this;
     const { stage, tank } = this.host;
-    const camera = stage.camera;
-    let best: Pet | null = null, bestD = 1e9;
-    const pxPerUnit = appSize.h / (2 * Math.tan(MathUtils.degToRad(camera.fov / 2)) * camera.position.distanceTo(stage.front.target));
+    this.ray.setFromCamera(this.toNdc(x, y), stage.camera);
+    let best: Pet | null = null, bestD = Infinity;
     for (const f of [...tank.fish, ...tank.corpses]) {
-      pv.copy(f.pos).project(camera);
-      const sx = (pv.x * 0.5 + 0.5) * appSize.w, sy = (-pv.y * 0.5 + 0.5) * appSize.h;
-      const d = Math.hypot(sx - x, sy - y);
-      const r = Math.max(30, f.model.length * pxPerUnit * 0.75);
-      if (d < r && d < bestD) {
+      const d = touched(f.model, this.ray, !f.swims);
+      if (d !== null && d < bestD) {
         bestD = d;
         best = f;
       }
@@ -332,7 +332,7 @@ export class TankInput {
     const { rig, panels, wallpaper, tank, escapees } = host;
     const { items } = tank;
     const camera = host.stage.camera;
-    if (host.paused()) return;
+    if (host.paused() && !host.watch.active) return;
     if (rig.inPov || panels.isOpen()) {
       if (panels.isOpen() && !rig.inPov) panels.close();
       return;
@@ -349,6 +349,11 @@ export class TankInput {
     }
     if (press.id !== -1) return;
     view.setPointerCapture(e.pointerId);
+    if (host.watch.active) {
+      // watching: a drag swings the camera, a tap picks a pet to follow, and the tools stay out of it
+      Object.assign(press, { swipe: false, rotated: false, id: e.pointerId, x: e.clientX, y: e.clientY, moved: false, consumed: false, lx: e.clientX, ly: e.clientY });
+      return;
+    }
     Object.assign(press, { swipe: false, rotated: false, id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), moved: false, consumed: false, dragAcc: 0, lx: e.clientX, ly: e.clientY });
     const tool = host.toolbar.tool;
     // a snail that climbed out of the tank: tap it to put it back (Look tool only)
@@ -422,8 +427,16 @@ export class TankInput {
     if (pointers.size >= 2) {
       // pinch: fingers apart zoom in, together zoom out
       const d = this.pinchGap();
-      if (this.pinchDist > 8 && d > 8 && !wallpaper.active) rig.zoomBy(this.pinchDist / d); // wallpaper mode stays on the front view
+      if (this.pinchDist > 8 && d > 8 && !wallpaper.active) (host.watch.active ? host.watchCam : rig).zoomBy(this.pinchDist / d); // wallpaper mode stays on the front view
       this.pinchDist = d;
+      return;
+    }
+    if (host.watch.active) {
+      if (e.pointerId !== press.id || press.consumed) return;
+      if (Math.hypot(e.clientX - press.x, e.clientY - press.y) > 10) press.moved = true;
+      if (press.moved) host.watchCam.dragBy(e.clientX - press.lx, e.clientY - press.ly);
+      press.lx = e.clientX;
+      press.ly = e.clientY;
       return;
     }
     if (e.pointerId === press.id && press.swipe) {
@@ -471,6 +484,10 @@ export class TankInput {
     if (e.pointerId !== press.id) return;
     clearTimeout(press.timer);
     press.id = -1;
+    if (host.watch.active) {
+      if (e.type === "pointerup" && !press.moved && !press.consumed) host.watch.tapped(this.pickFish(e.clientX, e.clientY));
+      return;
+    }
     const tool = host.toolbar.tool;
     if (wallpaper.active) {
       wallpaper.poke(); // (the fish may still be reacting to the touch)
@@ -537,6 +554,11 @@ export class TankInput {
     const { rig, panels, tank } = host;
     const { items } = tank;
     if (host.wallpaper.active) return void e.preventDefault(); // no zooming in wallpaper mode
+    if (host.watch.active) {
+      e.preventDefault();
+      host.watchCam.zoomBy(Math.exp((e.deltaMode === 0 ? e.deltaY : e.deltaY * 40) * (e.ctrlKey ? 0.01 : 0.0015)));
+      return;
+    }
     if (host.paused() || rig.inPov || panels.isOpen() || items.dragging) return;
     const moving = host.toolbar.tool === "move" && !e.ctrlKey;
     const hit = moving ? items.pick(this.toNdc(e.clientX, e.clientY), host.stage.camera) : null;
@@ -569,6 +591,11 @@ export class TankInput {
       return; // the page only says where the tank went
     }
     if (e.code === "KeyP" && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && !typing(e)) return host.openPip();
+    // (also while paused: you can still look round. An open popup, a slider or a text field keeps its own keys)
+    if (host.watch.active) {
+      if (!popupOpen() && !e.defaultPrevented && (e.code === "Escape" || !typing(e))) host.watch.key(e);
+      return;
+    }
     if (host.paused()) {
       if (e.code === "Escape") host.setPaused(false);
       return;
@@ -590,6 +617,7 @@ export class TankInput {
       }
       return;
     }
+    if (e.code === "KeyV" && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && !typing(e)) return host.watch.enter();
     const map: Record<string, Tool> = { Digit1: "feed", Digit2: "clean", Digit3: "move" };
     if (map[e.code]) toolbar.toggle(map[e.code]);
     else if (e.code === "Escape" && toolbar.tool !== "look") toolbar.set("look");

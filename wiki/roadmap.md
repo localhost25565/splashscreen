@@ -13,6 +13,18 @@ Every pet now breeds the way it does in life or says why it can't (see [Breeding
 shrimp and crayfish carry their eggs under the tail, and pest snails just multiply. Baby Brine Shrimp makes the young
 grow faster, and a Breeder Box keeps them safe from tank mates.
 
+### Vivariums (planned)
+
+Tanks that hold a habitat, not only water. The showcase look's **Landscape** setting is stored per tank (`look.scape`), so
+it can grow from Planted / Open into kinds of habitat:
+
+- **Aquascape:** all water, with chosen layouts (riverbed, forest, rock garden) instead of one.
+- **Paludarium:** part land, part water, with a shoreline for turtles, frogs and crabs.
+- **Terrarium:** dry, with humidity and heat in place of water care, and land pets.
+
+What it needs beyond scenery: a water level per tank (many systems assume a full one), land movement for pets, and care
+rules for humidity.
+
 ### Other ideas
 
 - **Fish that jump out of an open tank** (built once, then removed for now). With the lid off, a stressed or startled fish
@@ -24,7 +36,8 @@ grow faster, and a Breeder Box keeps them safe from tank mates.
 - **Goals and achievements:** for example "tank clean for 10 minutes", "5 happy fish", "first baby fish", with
   allowance bonuses or decor as rewards.
 - **Random events:** a power cut makes the heater drop.
-- **Screenshot mode:** a clean, UI-free camera with a photo button.
+- **Screenshot mode:** a clean, UI-free camera with a photo button. Partly built: [Watch mode](graphics-sound-ui.md#watch-mode)
+  can hide its controls; the photo button is missing.
 - **A fish journal:** each fish gets stats, a birthday and a favorite food, plus a memorial list for fish that have died.
   Partly built: a pet's profile shows its size and age ("Joined 3 days ago", "Born 4 min ago"), and the Collection lists
   every species and look you've had. Still missing: a favorite food, and a memorial for pets that died.

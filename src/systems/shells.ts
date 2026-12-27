@@ -1,8 +1,8 @@
 // Empty shells left behind when a snail dies. They sink to the gravel, foul the water like waste,
 // and the player scrubs them up with the cleaning tool for a little pocket money.
 import { Camera, Group, Mesh, MeshStandardMaterial, Vector3 } from "three";
-import { SPECIES, type SpeciesId } from "#config";
-import { buildEmptyShell } from "#models/critters/snail";
+import { adultLength, type SpeciesId } from "#config";
+import { buildEmptyShell, emptyShellMaterial } from "#models/critters/snail";
 import { floorHeight } from "#scene/stage";
 
 export interface ShellSave {
@@ -24,8 +24,8 @@ interface Shell extends ShellSave {
 }
 
 const _v = new Vector3();
-/** cones lie on their side; a ramshorn's flat coil rests on its edge, leaning a little */
-const rollFor = (s: SpeciesId) => (s === "ramshorn" ? 0.3 : SPECIES[s].pearls ? 0 : 1.35); // (a bivalve's valves lie open, as built)
+/** a nerite's half-dome tips onto its side; the others are built lying the way they come to rest */
+const rollFor = (s: SpeciesId) => (s === "nerite" ? 1.35 : 0);
 
 export class ShellSystem {
   readonly group = new Group();
@@ -39,7 +39,9 @@ export class ShellSystem {
   /** drop a shell at (x, y, z); k is the snail's model scale, r its heading */
   add(s: SpeciesId, v: string, x: number, y: number, z: number, k: number, r = Math.random() * Math.PI * 2) {
     const g = buildEmptyShell(s, v);
-    const mesh = new Mesh(g, this.mat);
+    const own = emptyShellMaterial(s, v);
+    if (own) k = Math.min(k, adultLength(s) * 1.15); // (a lifelike shell is 1 long, and this is the biggest they grow; shells saved before it was remade carry the old, bigger model's scale)
+    const mesh = new Mesh(g, own ?? this.mat);
     mesh.scale.setScalar(k);
     const roll = rollFor(s);
     mesh.rotation.set(0, r, roll, "YXZ");

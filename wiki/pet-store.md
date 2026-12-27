@@ -19,8 +19,8 @@ from `section` in its data file (default: fish for fish, invertebrates for shrim
 
 - **Going in and out:** the bubble loading screen plays when you enter and leave the store, covering the switch.
 - **Browse:** swipe left/right to move along a shelf and up/down to change shelf (or use the arrow keys). Pinch, scroll or `-` / `+` to switch between one tank and a block of four.
-- **Pick:** tap a fish. It swims up to the front glass and turns side-on, a soft glow ring marks the selected fish, and a card shows its look, scientific name,
-  price and what it needs, with **Buy** or **Back**. What you see is exactly what you buy.
+- **Pick:** tap a pet (the tap must land on the pet itself). It comes up to the front glass and turns side-on (a crab faces you), a soft glow ring marks the selected fish, and a card shows its look, scientific name,
+  price and what it needs, with **Buy** or **Back**. What you see is exactly what you buy, except for its size: a shrimp's tank is seen from close up and an arowana's from further back, so the small pets are shown bigger and the big ones smaller than at home (see [Real sizes](real-sizes.md)).
 - **Limited, random stock:** each tank holds a few fish. Rare species (`rare` in the data, the chance a delivery brings any: axolotl 1 in 4, silver arowana and flowerhorn 3 in 10, black and Asian arowanas 1 in 5, red piranha about 1 in 3, musk turtle 4 in 10, angelfish 1 in 2, panther crab, seahorse, cleaner wrasse and Nardoa sea star 7 in 10, blue bat star 6 in 10, butterflyfish and blue tang 8 in 10, yellow tang 9 in 10, mandarinfish 7 in 10, Moorish idol 4 in 10, Japanese angelfish about 1 in 3, porcupine puffer 6 in 10, lionfish, peacock flounder, peacock mantis shrimp and red reef lobster 1 in 2, Atlantic pygmy octopus 4 in 10) often skip a delivery. Bettas arrive with a random tail, pattern, color and band, guppies with a random tail, pattern and color.
   Rarer looks cost more (betta: Koi, Marble, Crowntail, clear band, Mustard Gas; guppy: Cobra, Mosaic, Double Sword, Lyre, Multicolored).
 - **Deliveries:** every 8 minutes each unsold pet has a 40% chance of having "sold" while the truck was away; the

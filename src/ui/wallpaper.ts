@@ -59,6 +59,9 @@ export interface WallpaperHost {
   alerts(): WallAlerts;
 }
 
+/** started from another screen (Watch mode), which the player gets back when they leave: `full` if it was in full screen */
+export interface WallpaperFrom { full: boolean; back(): void }
+
 type FsDoc = Document & { webkitFullscreenElement?: Element | null; webkitExitFullscreen?: () => void };
 type FsEl = HTMLElement & { webkitRequestFullscreen?: (o?: FullscreenOptions) => void };
 const fsElement = () => document.fullscreenElement ?? (document as FsDoc).webkitFullscreenElement ?? null;
@@ -70,6 +73,8 @@ export class Wallpaper {
   private fsPending = false;
   /** full screen was turned on by wallpaper mode, so leaving one leaves the other */
   private ownsFs = false;
+  /** where it was started from, when that isn't the plain tank */
+  private from: WallpaperFrom | null = null;
   private activeUntil = 0;
   private switchAt = 0;
   private hintTimer = 0;
@@ -96,6 +101,7 @@ export class Wallpaper {
         ev.preventDefault();
         if (!this.on) return;
         const r = b.getBoundingClientRect();
+        this.from = null; // to where the problem can be fixed, not back to Watch mode
         this.exit(r.left + r.width / 2, r.top + r.height / 2);
         d.act(host);
       });
@@ -161,9 +167,11 @@ export class Wallpaper {
     this.screenRipple.play(x ?? appSize.w / 2, y ?? appSize.h / 2, appSize.w, appSize.h, entering);
   }
 
-  enter(x?: number, y?: number) {
+  enter(x?: number, y?: number, from?: WallpaperFrom) {
     if (this.on || !this.host.canEnter()) return;
     this.on = true;
+    this.from = from ?? null;
+    this.ownsFs = !!from?.full;
     this.prevTool = this.host.tool();
     this.host.setTool("clean");
     this.host.resetView();
@@ -184,6 +192,8 @@ export class Wallpaper {
     if (!this.on) return;
     this.on = false;
     this.fsPending = false;
+    const { from } = this;
+    this.from = null;
     clearInterval(this.clockTimer);
     this.dropWake();
     this.view.classList.remove("wall-touch");
@@ -194,7 +204,7 @@ export class Wallpaper {
     this.ripple(x, y, false);
     sound.wallExit();
     haptics.buzz("tap");
-    if (this.ownsFs && fsElement()) {
+    if (this.ownsFs && fsElement() && !from?.full) {
       const d = document as FsDoc;
       try {
         if (d.exitFullscreen) void d.exitFullscreen().catch(() => {});
@@ -202,6 +212,7 @@ export class Wallpaper {
       } catch { /* already out */ }
     }
     this.ownsFs = false;
+    from?.back();
   }
 
   /** the alert markers, checked four times a second (`dt`: this frame's seconds) */

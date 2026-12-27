@@ -1,7 +1,7 @@
 # Splashscreen: Pet Fish Tank
 
 A mobile-friendly pet fish care game built with **Bun + Three.js only**. Every visual (fish, plants, decor,
-bubbles, water, even the app icon) is generated in code. There are **no image or texture files**.
+bubbles, water, even the app icon) is generated in code. There are **no image, texture or model files**.
 
 You're a kid looking after a fish tank: feed your fish, scrub the glass and keep the water healthy. Your parents
 drop by at random times between 8 AM and 8 PM (in-game) and pay allowance for good care, and you spend it at the Pet Store on new fish, shrimp and snails, and in Supplies on plants,
@@ -16,10 +16,17 @@ the shop, the code layout and the roadmap.
 
 ## Art style
 
-**Stylized 3D with vertex colors**, modeled in code with Three.js (procedural modeling). Pets are **smooth-shaded**:
-soft rounded bodies, spline-curved fins and gradients painted onto the vertices. Decor and gear mix hard-edged low-poly
-facets with smooth rounded parts. So when looking for references, try "stylized smooth-shaded fish" or "vertex color
-stylized aquarium" rather than plain "low poly", which mostly means the faceted, cut-gem look.
+**Realistic 3D, built in code** with Three.js (procedural modeling). Pets are modeled on the real animal: its anatomy,
+its proportions and its [real size](wiki/real-sizes.md), with scales, fin rays, skin and shell worked out pixel by pixel
+in the shaders. Plants, driftwood and stone are made to look like the natural thing. So for references, use photos of the
+real animal, plant or stone.
+
+Everything is being remade this way in turn. Done so far: every pet, freshwater and saltwater, all the freshwater
+plants, the reef pieces, the stones and clay pot, the ornaments, the castle, the driftwood and the scenery. The basking platform, the breeder box and
+the gear are still the earlier, simpler models.
+
+The default **showcase look** adds a dark room, sunlight with real shadows, dense scenery, fine surface detail on plants
+and decor, and a camera lens; it can be switched off for the plain, evenly lit look. The pets are the same models either way.
 
 ## Quick start
 
@@ -43,6 +50,7 @@ bun run server       # multiplayer server (needs DATABASE_URL; see wiki/multipla
 - Banners (toasts) are quick news; the important ones (a pet sick or lost, babies, sales and gifts) also land in the
   **Inbox**, the bell at the top left, to read again later ([wiki](wiki/graphics-sound-ui.md#mobile-and-desktop-ui)).
 - Keyboard: `1`–`3` tools (press again to switch off), `S` shop, `Tab` the Tank panel, `Esc` closes panels or resumes a paused game.
+- **Watch mode** (the eye button, or `V`): the buttons make way for a camera that follows one pet close up, with a card that says what it is doing right now. Tap another pet to follow it, drag to swing round, scroll or pinch to zoom. The bar at the bottom has **Views** (follow a pet, an auto tour that looks for whatever is worth seeing, and seven views of the tank), the **Tank** panel and a field **Journal** of what your pets have been up to. Pause and Settings are at the top right: paused, the tank stands still while you keep looking round. The buttons at the bottom right hide the controls and go full screen (hold that one for wallpaper mode). Keys: `←` `→` next pet, `T` tour, `E` tank, `J` journal, `K` pause, `S` settings, `H` hide, `F` full screen, `Esc` back ([wiki](wiki/graphics-sound-ui.md#watch-mode)).
 - Wallpaper mode: with the Look tool, hold the tank away from any fish. A ripple rolls across the screen, the HUD hides, the camera locks to the front view and the page goes full screen; you can still scrub. Hold again (or `Esc`) to leave. Swipe the bottom of the screen or press `A`/`D` for your other tanks, tap to knock on the glass, and the screen stays awake. Pets that need you (escaped, sick, hungry, dead) or bad water pulse as markers at the top center: tap one to go fix it. iPhone Safari can't go full screen, so there it only hides the HUD (the installed app is full screen already).
 - Picture-in-picture (desktop Chrome and Edge): press `P` and the tank floats in a small window above your other apps, still running. Click it to knock on the glass; `P`, `Esc` or the window's close button bring it back.
 - 3D fish cam: joystick on mobile (on the right with the left-handed option), `WASD` / arrows on desktop, `Space` to dash (hungry fish can't), `Esc` to exit. The HUD fades in during the swoop, thin fins fade softly edge-on, and the open-front tank looks out into the bedroom.
@@ -55,6 +63,9 @@ Betta (males and females: a male builds a bubble nest and guards the eggs), Fanc
 [species table](wiki/pets-freshwater.md#species-behavior-and-needs)). The kuhli loach is a shy, eel-like bottom dweller that wants
 friends and plants to hide in. Water surface ripples and food (every flake and pellet has its own size and shade) are
 generated in code like everything else.
+
+They are as long as the real animals, from a 3.5 cm Neon Tetra to a 60 cm Silver Arowana (a young one: a grown one
+couldn't turn round in the tank). The [Real sizes](wiki/real-sizes.md) page lists every pet and item.
 
 Pets breed the way they do in life: guppies bear live fry, seahorse fathers carry the young in a pouch, tetras and barbs
 scatter eggs that tank mates eat unless plants hide them, angelfish and clownfish guard their clutch, mystery snails lay
@@ -158,22 +169,22 @@ admin/            the admin page at /admin, served by that server (can be delete
 scripts/          production build (PWA manifest, icons, service worker) and the icon generator
 src/
   main.ts         bootstrap: builds the scene, tank and UI, wires them together, runs the main loop
-  game/           the rules: the tank on screen, pet life (needs, babies, hunts), check-ins, the feeder, escaped snails
-  config/         tank sizes, one data file per species (stats, looks, needs), store, shop catalog, payouts
+  game/           the rules: the tank on screen, pet life (needs, babies, hunts), check-ins, the feeder, escaped snails, the field journal
+  config/         tank sizes, one data file per species (stats, looks, needs), real pet lengths, store, shop catalog, payouts
   save.ts         localStorage saves
   audio.ts        music and sound effects, generated in code
-  graphics.ts     Auto / Low / High quality
+  graphics.ts     Auto / Low / High quality and the showcase look
   haptics.ts      vibration feedback on supported phones
   prefs.ts        reduce motion and left-handed 3D layout settings
   styles.css      HUD and panel styles
-  scene/          renderer and tank, bedroom and its furniture, backdrops and substrates, water look, light shafts and other effects, adaptive resolution
-  controls/       2D / 3D camera rig and player swim controller
+  scene/          renderer and tank, the showcase look (sun, surface detail, lens, scenery), bedroom and its furniture, backdrops and substrates, water look, light shafts and other effects, adaptive resolution
+  controls/       2D / 3D camera rig, the Watch mode camera and player swim controller
   entities/pets/  the pet classes: Pet → Fish / Critter (Shrimp, Snail) → species with their own habits
   systems/        water simulation, day/night, food and bubbles, surface ripples, cleaning, snail shells, placed items
-  models/         procedural fish (designs and rigs), shrimp and snails, plants, decor and gear
+  models/         procedural fish (designs and rigs), shrimp and snails, plants, decor and gear, scenery
   store/          the Pet Store and its random stock
   net/            multiplayer: server calls, check-ins, gifts and trades, cloud save sync
-  ui/             HUD, panels, toolbar, tank input, wallpaper mode, SVG icons, 3D controls, thumbnails, loader, Friends sheet
+  ui/             HUD, panels, toolbar, tank input, wallpaper mode, Watch mode, SVG icons, 3D controls, thumbnails, loader, Friends sheet
 ```
 
 The full file-by-file layout and how to add a species or shop item are in the [wiki](wiki/code-layout.md).
@@ -186,6 +197,10 @@ The full file-by-file layout and how to add a species or shop item are in the [w
 - **High**: everything in Low plus slow light shafts from the lid when the Tank Light is bought and on (dimmer at night and in dirty water), drifting motes, a finer second caustic layer on the gravel, rim-lit fish, a warm top glow and up to full device resolution.
 
 The adaptive resolution still lowers the pixel ratio if the frame rate dips, on either setting. All effects are generated in code (`src/graphics.ts`, `src/scene/fx.ts`, `src/scene/adaptiveResolution.ts`).
+
+**Showcase look** (Settings, on by default) works on both: a dark room, sunlight with real shadows, scenery and a camera
+lens. Off brings back the plain, evenly lit tank, with the same pets in it. The scenery can also be turned off for one tank (Tank → Equipment →
+Landscape → Open).
 
 ### Auto graphics & haptics
 

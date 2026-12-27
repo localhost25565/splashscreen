@@ -167,14 +167,14 @@ export class CameraRig {
   private povPose(pos: Vector3, look: Vector3) {
     const f = this.fish!;
     _fwd.set(Math.sin(this.yaw) * Math.cos(this.pitch), Math.sin(this.pitch), Math.cos(this.yaw) * Math.cos(this.pitch));
-    const back = 0.8 + f.model.total * 1.3;
+    const near = f.room, back = 0.15 + 0.65 * near + f.model.total * 1.3;
     pos.copy(f.pos).addScaledVector(_fwd, -back);
-    pos.y += 0.32 + f.model.length * 0.3;
+    pos.y += 0.32 * near + f.model.length * 0.3;
     // keep the camera inside the water
     const m = 0.08;
-    pos.y = MathUtils.clamp(pos.y, TANK.sand + 0.25, TANK.h - 0.08);
+    pos.y = MathUtils.clamp(pos.y, TANK.sand + 0.1 + 0.15 * near, TANK.h - 0.08);
     keepInTank(pos, pos.y, m);
-    look.copy(f.pos).addScaledVector(_fwd, 2.2);
+    look.copy(f.pos).addScaledVector(_fwd, 0.7 + 1.5 * near);
   }
 
   /** set when a dash was refused because the fish is too hungry (main shows a hint, then clears it) */
@@ -226,7 +226,7 @@ export class CameraRig {
     // orient to the player's heading, even when idle
     _e.set(-this.pitch * 0.8, this.yaw, 0);
     _q.setFromEuler(_e);
-    f.model.root.quaternion.slerp(_q, Math.min(1, dt * 8));
+    f.model.root.quaternion.slerp(_q, Math.min(1, (dt * 8) / Math.max(1, Math.sqrt(f.model.length / 1.3)))); // (a big fish comes round more slowly)
 
     if (boosting) {
       // trail from the tail, pushed slightly below the camera's line of sight

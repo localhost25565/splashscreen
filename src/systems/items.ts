@@ -5,30 +5,48 @@ import { decorGeometry, gearGeometry, plantGeometry } from "#models/items";
 import { baskingLayout } from "#models/decor/baskingPlatform";
 import { breederLayout } from "#models/decor/breederBox";
 import type { BaskDeck, Obstacle } from "#entities/pets";
-import { decorMat, glowMat, plantMat } from "#scene/materials";
+import type { Hold } from "#entities/pets/world";
+import type { Grip } from "#models/grips";
+import { caulerpaGrips } from "#models/plants/caulerpa";
+import { raft } from "#models/plants/duckweed";
+import { vallisneria } from "#models/plants/vallisneria";
+import { staghornGrips } from "#models/reef/staghornCoral";
+import { decorSkin, gearMat, glowMat, plantSkin } from "#scene/materials";
 import { castShadows, floorHeight, lightBarLength, surfaceWave } from "#scene/stage";
 import { light, lightFace } from "#models/gear/light";
 import { bowlLamp, bowlLampFace } from "#models/gear/bowlLamp";
 import { bubbler } from "#models/gear/bubbler";
 import type { GameState, ItemSave } from "#save";
+import { HeightField } from "./heightField";
 
 const geoCache = new Map<string, BufferGeometry>();
 function geometryFor(id: string) {
-  const key = id === "basking" ? `${id}@${TANK.h}:${TANK.w}` : id; // the platform's height follows the tank
+  // the platform's height follows the tank, and Vallisneria grows no taller than the water is deep
+  const room = id === "grass" ? Math.min(3.2, TANK.h - TANK.sand - 0.15) : 0; // (0.15: the gravel lies higher at the back)
+  const key = id === "basking" ? `${id}@${TANK.h}:${TANK.w}` : room ? `${id}@${room.toFixed(2)}` : id;
   let g = geoCache.get(key);
   if (!g) {
     const c = catalogById(id);
-    g = c.kind === "plant" ? plantGeometry(id) : c.kind === "decor" ? decorGeometry(id) : gearGeometry(id);
+    g = room ? vallisneria(room) : c.kind === "plant" ? plantGeometry(id) : c.kind === "decor" ? decorGeometry(id) : gearGeometry(id);
     g.computeBoundingSphere();
     geoCache.set(key, g);
   }
   return g;
 }
 
+/** what a seahorse can hold on to, worked out when the first one looks for it */
+const GRIPS: Record<string, () => Grip[]> = { staghorn: staghornGrips, caulerpa: caulerpaGrips };
+const gripCache = new Map<string, Grip[]>();
+function gripsOf(id: string): Grip[] {
+  let g = gripCache.get(id);
+  if (!g) gripCache.set(id, (g = GRIPS[id]?.() ?? []));
+  return g;
+}
+
 /** Fresh mesh for a catalog item (used by the tank and by shop thumbnails). */
 export function meshFor(id: string) {
-  const c = catalogById(id);
-  return new Mesh(geometryFor(id), c.kind === "plant" ? plantMat : id === "glowrocks" ? glowMat : decorMat);
+  const c = catalogById(id), g = geometryFor(id);
+  return new Mesh(g, c.kind === "plant" ? plantSkin(g) : id === "glowrocks" ? glowMat : c.kind === "gear" ? gearMat : decorSkin(g));
 }
 
 export const GEAR_SPOTS: Record<string, Vector3> = {
@@ -94,6 +112,7 @@ interface DragTarget {
 
 const _up = new Vector3(0, 1, 0);
 const _n = new Vector3();
+const _spot = new Vector3();
 const _tilt = new Quaternion();
 
 /** the Basking Platform hangs on the left (-1) or right (+1) end glass; this is where its origin sits */
@@ -133,9 +152,15 @@ function bubblerInBowl(p: { x: number; z: number }) {
 export class ItemSystem {
   readonly group = new Group();
   readonly obstacles: Obstacle[] = [];
+  /** the scenery's wood and boulders (scene/scape.ts), after `onLayout` had it step aside for the items */
+  scenery: Obstacle[] = [];
+  /** runs whenever items were placed, moved, turned or taken out */
+  onLayout: (() => void) | null = null;
   private meshes = new Map<number, Mesh>();
   private gearMeshes = new Map<string, Mesh>();
   private ray = new Raycaster();
+  /** the live rocks' top surfaces, worked out when a pet first wants to sit on one */
+  private tops = new WeakMap<BufferGeometry, HeightField>();
 
   constructor(private s: GameState) {
     this.rebuild();
@@ -235,7 +260,7 @@ export class ItemSystem {
     const filterId = has("filter3") ? "filter3" : has("filter2") ? "filter2" : has("filter1") ? "filter1" : null;
     // (`geo`: a model built to this tank's size; else the gear's usual model. dropGear frees either)
     const add = (key: string, geoId: string, spot: Vector3, geo?: BufferGeometry) => {
-      const m = new Mesh(geo ?? gearGeometry(geoId), decorMat);
+      const m = new Mesh(geo ?? gearGeometry(geoId), gearMat);
       m.position.copy(spot);
       const moved = this.s.gearPos?.[key];
       if (moved && MOVABLE_GEAR[key]) {
@@ -290,7 +315,29 @@ export class ItemSystem {
   }
 
   /** the rounded tops crawling pets can walk up onto (see surfaceAt) */
-  private surface: { x: number; z: number; r: number; h: number; base: number }[] = [];
+  private surface: { x: number; z: number; r: number; h: number; base: number; rock?: boolean }[] = [];
+
+  /** the ground (and, for what hangs on the glass, the surface) each placed item takes up: the scenery stays clear of it */
+  footprints(): { x: number; z: number; r: number; h: number; hangs?: boolean }[] {
+    const out: { x: number; z: number; r: number; h: number; hangs?: boolean }[] = [];
+    for (const it of this.s.items) {
+      const c = catalogById(it.id);
+      if (c.floating) continue;
+      if (hangsOnGlass(it.id)) {
+        // the platform and the box reach out from the glass, and the platform's ramp runs down into the water
+        for (const d of [0.4, 1.1, 1.8]) out.push({ x: it.x - glassSide(it.x) * d, z: it.z, r: 0.7, h: it.id === "basking" ? TANK.h * 0.7 : 1.4, hangs: true });
+        continue;
+      }
+      const h = c.height ?? 1, cs = Math.cos(it.rot), sn = Math.sin(it.rot);
+      out.push({ x: it.x, z: it.z, r: c.radius ?? 0.4, h });
+      for (const p of c.parts ?? []) out.push({ x: it.x + p.x * cs + p.z * sn, z: it.z - p.x * sn + p.z * cs, r: p.r, h: p.h });
+      // the way in and out of a hide stays open
+      if (c.hollow) out.push({ x: it.x + Math.sin(c.hollow.door + it.rot) * 0.7, z: it.z + Math.cos(c.hollow.door + it.rot) * 0.7, r: 0.4, h: c.hollow.h });
+    }
+    const b = this.gearMeshes.get("bubbler");
+    if (b) out.push({ x: b.position.x, z: b.position.z, r: 0.3, h: TANK.h });
+    return out;
+  }
 
   refreshObstacles() {
     this.obstacles.length = 0;
@@ -301,12 +348,14 @@ export class ItemSystem {
       if (!parts.length || (it.up && c.kind === "plant")) continue;
       const cs = Math.cos(it.rot), sn = Math.sin(it.rot);
       const base = floorHeight(it.x, it.z) - 0.05;
+      let hide: Obstacle | undefined;
       parts.forEach((pt, i) => {
         // turn each part with the item (same convention as mesh.rotation.y)
         const x = it.x + pt.x * cs + pt.z * sn, z = it.z - pt.x * sn + pt.z * cs;
-        if (pt.walk) this.surface.push({ x, z, r: pt.r, h: pt.h, base });
+        if (pt.walk) this.surface.push({ x, z, r: pt.r, h: pt.h, base, rock: it.id === "liverock" });
         if (c.soft) return;
         const o: Obstacle = { x, z, r: pt.r, h: pt.h, walk: pt.walk };
+        if (it.id === "liverock") o.rock = true;
         const hw = c.hollow;
         if (hw && i === 0 && !it.up) {
           const dlx = Math.sin(hw.door), dlz = Math.cos(hw.door);
@@ -320,16 +369,51 @@ export class ItemSystem {
             w: hw.doorW,
             dh: hw.doorH,
           };
-        }
+          hide = o;
+        } else if (hide) o.over = hide;
         this.obstacles.push(o);
       });
     }
+    this.onLayout?.();
+    this.obstacles.push(...this.scenery);
   }
 
-  /** Height of the ground at (x, z): the gravel, or the top of a rock, log, chest... a snail can climb onto. */
-  surfaceAt(x: number, z: number): number {
+  /** the top of a live rock's model at (x, z), or `under` where it isn't */
+  private rockTop(it: ItemSave, x: number, z: number, under: number): number {
+    const m = this.meshes.get(it.uid);
+    if (!m) return under;
+    const dx = x - m.position.x, dz = z - m.position.z;
+    if (dx * dx + dz * dz > 2.25) return under;
+    let f = this.tops.get(m.geometry);
+    if (!f) this.tops.set(m.geometry, (f = new HeightField(m.geometry)));
+    const cs = Math.cos(m.rotation.y), sn = Math.sin(m.rotation.y);
+    return m.position.y + f.at(dx * cs - dz * sn, dx * sn + dz * cs, under - m.position.y);
+  }
+
+  /** A fairly level spot on top of the nearest live rock, picked at random; writes it to `out`. */
+  perch(p: Vector3, out: Vector3): boolean {
+    if (!this.nearestReef(p, _spot, "rock")) return false;
+    const r = catalogById("liverock").radius ?? 0.7, zc = _spot.z - r;
+    for (let i = 0; i < 24; i++) {
+      const x = _spot.x + (Math.random() - 0.5) * 2.2 * r, z = zc + (Math.random() - 0.5) * 1.6 * r, y = this.surfaceAt(x, z, true);
+      if (y < floorHeight(x, z) + 0.15) continue;
+      const e = 0.12, sx = this.surfaceAt(x + e, z, true) - this.surfaceAt(x - e, z, true), sz = this.surfaceAt(x, z + e, true) - this.surfaceAt(x, z - e, true);
+      if (Math.hypot(sx, sz) > e * (i < 16 ? 0.6 : 1.1)) continue; // (a steeper one only when there is nothing better)
+      out.set(x, y, z);
+      return true;
+    }
+    return false;
+  }
+
+  /**
+   * Height of the ground at (x, z): the gravel, or the top of a rock, log, chest... a snail can climb onto. `exact`:
+   * live rock by its real shape instead of the rough domes the crawlers climb.
+   */
+  surfaceAt(x: number, z: number, exact = false): number {
     let y = floorHeight(x, z);
+    if (exact) for (const it of this.s.items) if (it.id === "liverock" && !it.up) y = Math.max(y, this.rockTop(it, x, z, y));
     for (const s of this.surface) {
+      if (exact && s.rock) continue;
       const dx = x - s.x, dz = z - s.z;
       const d2 = dx * dx + dz * dz;
       if (d2 >= s.r * s.r) continue;
@@ -370,6 +454,31 @@ export class ItemSystem {
     const h = c.height ?? 0.6;
     out.set(best.x, floorHeight(best.x, best.z) + (what === "rock" ? 0.25 : h * 0.85), best.z);
     if (what === "rock") out.z += c.radius ?? 0.5; // in front of the ledge, low down
+    return true;
+  }
+
+  /** A stem for a seahorse's tail (see PetWorld.holdOn): writes where it is in the tank to `out`. */
+  holdOn(p: Vector3, out: Hold, how: "any" | "near" | "again"): boolean {
+    let it: ItemSave | undefined;
+    if (how === "again") it = this.s.items.find((o) => o.uid === out.uid);
+    else {
+      const all = this.s.items.filter((o) => !o.up && gripsOf(o.id).length);
+      if (how === "any") it = all[Math.floor(Math.random() * all.length)];
+      else for (const o of all) if (!it || (o.x - p.x) ** 2 + (o.z - p.z) ** 2 < (it.x - p.x) ** 2 + (it.z - p.z) ** 2) it = o;
+    }
+    const m = it && this.meshes.get(it.uid);
+    if (!it || !m || it.up) return false;
+    const grips = gripsOf(it.id);
+    if (how !== "again") {
+      out.uid = it.uid;
+      out.n = Math.floor(Math.random() * grips.length);
+    }
+    const g = grips[out.n];
+    if (!g) return false;
+    out.at.copy(g.at).multiply(m.scale).applyQuaternion(m.quaternion).add(m.position);
+    out.up.copy(g.up).applyQuaternion(m.quaternion);
+    out.out.copy(g.out).applyQuaternion(m.quaternion);
+    out.r = g.r * m.scale.x;
     return true;
   }
 
@@ -432,8 +541,7 @@ export class ItemSystem {
 
   private applySize(it: ItemSave, m: Mesh) {
     if (!catalogById(it.id).floating) return;
-    const k = it.size ?? 1;
-    m.scale.set(k, 1, k);
+    m.geometry = raft(it.size ?? 1); // more or fewer leaves, each still its real size
   }
 
   private floaters() {

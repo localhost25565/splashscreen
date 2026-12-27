@@ -1,6 +1,6 @@
 // How the water looks each frame: its color and fog (clean, green or brown murk), the room seen through it from
 // inside the tank, the time of day's tone on the room, and what shows in the 2D, 3D and free-fly views.
-import { Color, MathUtils } from "three";
+import { Color, MathUtils, type MeshStandardMaterial } from "three";
 import { TANK } from "#config";
 import { causticStrength } from "./materials";
 import { MURK_BROWN, MURK_GREEN, WATER_BROWN, WATER_CLEAN, WATER_DIRTY, type Stage } from "./stage";
@@ -9,6 +9,10 @@ const WHITE = new Color(1, 1, 1);
 /** the room's light in the 3D views: through the window at sunset / sunrise, and from its own lamp after dark */
 const TONE_DUSK = new Color(1, 0.66, 0.46);
 const TONE_LAMP = new Color(1, 0.8, 0.56);
+/** the showcase look: how far the room steps back round the lit tank (by day; the night dims it by itself), its cool
+ *  cast, and what shows past the room's edges */
+const SHOW_ROOM = new Color(0.045, 0.058, 0.066);
+const SHOW_CLEAR = 0x070c0e;
 
 /** what the water's look is worked out from, each frame */
 export interface WaterLookInputs {
@@ -28,15 +32,20 @@ export interface WaterLookInputs {
   orbited: boolean;
   /** the debug free-fly camera is on */
   noclip: boolean;
+  /** the showcase look is on: the room goes dark round the tank */
+  showcase: boolean;
 }
 
 export class WaterLook {
   /** how brown the murk is (0 green, 1 brown), drifting toward what is fouling the tank: overfeeding browns it, too much light greens it */
   private murkBrown = 0.5;
+  /** 0 seen from the side .. 1 from straight above */
+  fromAbove = 0;
   private readonly water = new Color();
   private readonly dirtyWater = new Color();
   private readonly roomTint = new Color();
   private readonly timeTone = new Color();
+  private readonly showTone = new Color();
 
   constructor(private readonly stage: Stage) {}
 
@@ -67,19 +76,23 @@ export class WaterLook {
     // from inside a lit tank the night overlay only darkens the tank, so the room takes its own night here
     const [sr, sg, sb] = w.roomShade;
     roomTint.r *= sr; roomTint.g *= sg; roomTint.b *= sb;
+    if (w.showcase) roomTint.multiply(this.showTone.copy(SHOW_ROOM).lerp(WHITE, 0.2 * w.night));
     stage.setRoomTint(roomTint);
-    causticStrength.value = 0.2 * (1 - dirt * 0.8);
+    causticStrength.value = (w.showcase ? 0.09 : 0.2) * (1 - dirt * 0.8);
     // the camera in the water (the fish's view, once the swoop has passed through the front glass): from there the
     // glass is hazed from inside; from anywhere outside, by the algae films and the side panes' water sheets
     const cp = camera.position;
     const inWater = !w.noclip && Math.abs(cp.x) < TANK.w / 2 && Math.abs(cp.z) < TANK.d / 2 && cp.y > 0 && cp.y < TANK.h;
+    // looking down into the tank, the sunlit surface would lie over everything like milk: it clears as the view rises
+    this.fromAbove = MathUtils.smoothstep((cp.y - TANK.h) / Math.max(1, Math.hypot(cp.x, cp.y - TANK.h, cp.z)), 0.25, 0.85);
+    (stage.surface.material as MeshStandardMaterial).opacity = w.showcase ? MathUtils.lerp(0.45, 0.12, this.fromAbove) : 0.45;
     stage.haze.visible = inWater;
     stage.hazeMin.value = 0.03 + dirt * 0.5;
     stage.murk.material.opacity = dirt * 0.45;
     stage.murk.visible = !inWater && dirt > 0.02;
     stage.glassMat.opacity = 0.06 + dirt * 0.12;
-    stage.sideWaterMat.opacity = 0.5 + dirt * 0.35;
-    renderer.setClearColor(b > 0.5 ? water : 0x1d3b42);
+    stage.sideWaterMat.opacity = (w.showcase ? 0.3 : 0.5) + dirt * 0.35;
+    renderer.setClearColor(b > 0.5 ? water : w.showcase ? SHOW_CLEAR : 0x1d3b42);
     const inPov = b > 0.02;
     // the 3D room only shows once the camera is inside it: on a portrait phone the 2D camera starts beyond its far
     // wall, and seeing the room from outside flashed the screen pale for a few frames at the start / end of the swoop

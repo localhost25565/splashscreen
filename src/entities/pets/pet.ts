@@ -4,11 +4,12 @@
 // Kinds of pet extend this: Fish (free swimmers, fish.ts) and Critter (crawlers on gravel and glass, critter.ts),
 // and species with their own habits extend those (species/). Always make pets with createPet() (index.ts), never
 // with `new`: it picks the right class and places the pet once every subclass field exists.
+import type { Doing } from "./doing";
 import { Box3, Color, Group, MathUtils, Matrix4, Object3D, Quaternion, Vector3 } from "three";
 import { SPECIES, TANK, type Sex, type SpeciesDef, fryShade, lookAtAge, normalizeVariant, keepInTank, pastGlass, sexOf } from "#config";
 import { buildFish, releaseFish, type FishModel, type FishUniforms } from "#models/fish";
 import type { FishSave } from "#save";
-import { hollowCollide, inDoorway, inRoom, type Obstacle, type PetWorld } from "./world";
+import { hollowCollide, inDoorway, inRoom, isUnder, type Obstacle, type PetWorld } from "./world";
 
 /** seconds a change of look (a young guppy growing up) takes to fade from the old model to the new one */
 const FADE_SECS = 2.5;
@@ -28,6 +29,7 @@ const _up = new Vector3(0, 1, 0);
 const _origin = new Vector3();
 const _look = new Vector3();
 const _door = new Vector3();
+const _from = new Vector3();
 const _deadTint = new Color(0.55, 0.57, 0.62);
 
 export abstract class Pet {
@@ -65,7 +67,7 @@ export abstract class Pet {
   /** the old look fading out while the new one fades in (a young male getting his colors and tail) */
   private fading: { old: FishModel; parts: Object3D[]; t: number } | null = null;
   /** the model's full-grown size, which `grow` scales down for babies */
-  private base: { scale: number; length: number; total: number; noseZ: number; radius: number; up: number; down: number };
+  private base: { scale: number } & Pick<FishModel, "length" | "total" | "noseZ" | "radius" | "up" | "down" | "girth" | "mouthY" | "trail">;
   name: string;
   model: FishModel;
   hunger: number;
@@ -84,6 +86,9 @@ export abstract class Pet {
   /** the head turns first (headBend); the tail follows on a loose spring and swings a little past */
   private headBend = 0;
   private bendVel = 0;
+  /** a long fish's fold: which way it is turning (-1 .. 1) and where it faced last */
+  private foldSide = 1;
+  private facing = 0;
   protected beatT = 0;
   protected beatSeed = Math.random();
   /** pending digestion timers (seconds until waste drops) */
@@ -136,7 +141,7 @@ export abstract class Pet {
     this.pos = this.model.root.position;
     this.pos.set(s.x, s.y, s.z);
     const m = this.model;
-    this.base = { scale: m.root.scale.x, length: m.length, total: m.total, noseZ: m.noseZ, radius: m.radius, up: m.up, down: m.down };
+    this.base = { scale: m.root.scale.x, length: m.length, total: m.total, noseZ: m.noseZ, radius: m.radius, up: m.up, down: m.down, girth: m.girth, mouthY: m.mouthY, trail: m.trail };
   }
 
   /** Called once by createPet() after construction, when every subclass field exists. */
@@ -153,6 +158,10 @@ export abstract class Pet {
   abstract think(w: PetWorld): void;
 
   // ------------------------------------------------------------ traits the game asks about
+  /** what it is up to right now (see doing.ts) */
+  get doing(): Doing {
+    return this.playerControlled ? "ridden" : this.sick ? "ill" : this.sleeping ? "sleep" : this.begging ? "beg" : "wander";
+  }
   /** swims freely in open water (fish) rather than crawling on surfaces */
   get swims() {
     return false;
@@ -183,14 +192,48 @@ export abstract class Pet {
     return this.def.bioload * (0.35 + 0.65 * this.grow);
   }
 
-  /** body radius used for decor collisions */
+  /** body radius used for decor collisions: half its length, but a long fish is slim, so it needs less room than that */
   get radius() {
-    return this.model.length * 0.5;
+    const l = this.model.length;
+    return Math.min(l * 0.5, 0.35 + l * 0.22);
+  }
+
+  /**
+   * How its steering distances (gaps to the glass and decor, how close is close) compare with those of a fish 8 cm long:
+   * 1 for that size and up, less for smaller pets. A neon tetra slips past a stone a tetra's width away.
+   */
+  get room() {
+    return MathUtils.clamp(this.model.length / 0.8, 0.3, 1);
   }
 
   /** how far the center must stay from the side glass so fins never poke through */
   get wallMargin() {
-    return Math.min(Math.max(TANK.margin, this.model.radius * 0.95), TANK.d / 2 - 0.25);
+    return Math.min(Math.max(TANK.margin * this.room, this.model.radius * 0.95), TANK.d / 2 - 0.25);
+  }
+  /**
+   * A big fish for this tank: too long to swim about in it any way it likes. It cruises along the glass, slants over
+   * instead of crossing straight from front to back, and folds itself up to turn round.
+   */
+  get long() {
+    return this.swims && !TANK.round && this.model.radius > TANK.d * 0.28;
+  }
+  /** sprinting (an escape or an attack): even a big fish whips round fast */
+  protected get fleeing() {
+    return false;
+  }
+  /** how far a long fish's middle stays from the end glass, and from the front and back glass while it lies along them */
+  private get endMargin() {
+    return Math.min(this.model.radius * 0.95 + 0.1, TANK.w / 2 - 0.4);
+  }
+  protected get laneMargin() {
+    return Math.min(0.25 + this.model.length * 0.11, TANK.d / 2 - 0.25);
+  }
+  /** keep a spot this pet's middle is to go to clear of the glass (`gap` more than it has to be) */
+  protected clearOfGlass(p: { x: number; z: number }, y: number, gap = 0) {
+    if (!this.long) return void keepInTank(p, y, this.wallMargin + gap);
+    const x = Math.max(0, TANK.w / 2 - this.endMargin - gap), z = Math.max(0, TANK.d / 2 - this.laneMargin - gap);
+    p.x = MathUtils.clamp(p.x, -x, x);
+    p.z = MathUtils.clamp(p.z, -z, z);
   }
 
   // ------------------------------------------------------------ size
@@ -204,6 +247,9 @@ export abstract class Pet {
     m.radius = b.radius * g;
     m.up = b.up * g;
     m.down = b.down * g;
+    m.girth = b.girth && b.girth * g;
+    m.mouthY = b.mouthY && b.mouthY * g;
+    m.trail = b.trail && b.trail * g;
   }
 
   /** the look it shows at its age: young guppies all look plain, like little females, until they color up */
@@ -233,11 +279,11 @@ export abstract class Pet {
     const m = buildFish(this.def.id, variant, this.seed);
     const parts = [...old.root.children];
     // the old look draws after the new one and doesn't hide it
-    for (const k of parts) k.traverse((o) => (o.renderOrder = 1));
+    for (const k of parts) k.traverse((o) => (o.renderOrder = 1.6));
     old.material.depthWrite = false;
     for (const k of [...m.root.children]) old.root.add(k);
     this.model = { ...m, root: old.root };
-    this.base = { ...this.base, length: m.length, total: m.total, noseZ: m.noseZ, radius: m.radius, up: m.up, down: m.down };
+    this.base = { ...this.base, length: m.length, total: m.total, noseZ: m.noseZ, radius: m.radius, up: m.up, down: m.down, girth: m.girth, mouthY: m.mouthY, trail: m.trail };
     this.fading = { old, parts, t: 0 };
   }
 
@@ -289,6 +335,11 @@ export abstract class Pet {
   tapGlass(_at: Vector3, _radius: number) {}
   /** frightened: bolts away from `from` for a few seconds */
   scare(_from: Vector3, _secs: number) {}
+
+  /** short enough to turn round in the Breeder Box (about 10 cm by 7.5 inside) */
+  get fitsBox() {
+    return this.model.total <= 1.15;
+  }
 
   /** ease the sleep pose toward `sleeping`: falls asleep over a few seconds, wakes a bit quicker */
   updateSleep(dt: number) {
@@ -343,7 +394,7 @@ export abstract class Pet {
   // ------------------------------------------------------------ swimming physics
   /** extra gap kept from the glass while steering (a fish nibbling algae hugs it) */
   protected get glassGap() {
-    return 0.4;
+    return 0.4 * this.room;
   }
   /** how far above the water line the pet may rise (a turtle hauled out onto a Basking Platform's deck) */
   protected get surfaceReach() {
@@ -353,30 +404,91 @@ export abstract class Pet {
   protected get finAmp() {
     return 1;
   }
+  /** it wants to stand on the gravel (walkers, a resting frog); otherwise it keeps a little way off it */
+  protected get grounded() {
+    return false;
+  }
+  /** where it bites when it eats something it swam up to (a plant): by default anywhere about it will do */
+  get bite(): Vector3 {
+    return this.pos;
+  }
+  /** how firmly it stands there now: 0 swimming .. 1 on its feet, and the slope under them (nose down is above 0) */
+  stand = 0;
+  protected slope = 0;
+  /** the height of what is under it at (x, z) */
+  protected ground(w: PetWorld, x: number, z: number) {
+    return w.floorAt(x, z);
+  }
+  /** it needn't keep clear of this obstacle's column (it goes by the real shape of it) */
+  protected ignores(_o: Obstacle) {
+    return false;
+  }
+  /** Come down onto its feet, or push off from the gravel. */
+  private footing(w: PetWorld) {
+    const want = this.grounded && !this.boxed;
+    if (!want && this.stand <= 0) return;
+    const p = this.pos, m = this.model, r = m.length * 0.3, dt = w.dt;
+    _look.set(0, 0, 1).applyQuaternion(m.root.quaternion);
+    const front = this.ground(w, p.x + _look.x * r, p.z + _look.z * r), back = this.ground(w, p.x - _look.x * r, p.z - _look.z * r);
+    const feet = (front + back) / 2 + m.down, down = want && p.y - feet < 0.45 * this.room;
+    this.stand = MathUtils.clamp(this.stand + (down ? 1.6 : -2.5) * dt, 0, 1);
+    this.slope = MathUtils.clamp(Math.atan2(back - front, 2 * r), -0.5, 0.5);
+    if (!down) return;
+    p.y += (feet - p.y) * Math.min(1, dt * 8 * this.stand);
+    if (!this.playerControlled) this.vel.y *= 1 - this.stand;
+  }
+
   /** species-specific pose after each move (the frog's kick and nose tilt) */
   protected pose(_dt: number, _speed: number) {}
 
+  /** on its way out of a hollow hideout (set by avoid) */
+  protected leaving = false;
+
+  /** going right up to the scenery just now (a fish after food): it stops only at the solid part, it doesn't keep its distance */
+  protected get closeIn() {
+    return false;
+  }
+
   /** Steer `desired` away from the glass, the floor, the surface and decor. */
   avoid(w: PetWorld, desired: Vector3, speed: number) {
+    this.leaving = false;
     const m = this.wallMargin + this.glassGap;
-    const p = this.pos;
-    // the glass: the box's four panes, or the bowl's curve (pushed straight back toward the middle)
-    pastGlass(p.x, p.y, p.z, m, _past);
-    desired.x += (_past.x / m) * speed * 2;
-    desired.z += (_past.z / m) * speed * 2;
-    const floor = w.floorAt(p.x, p.z) + this.model.down;
+    const p = this.pos, near = this.room;
+    if (this.long) {
+      const x = Math.abs(p.x) - (TANK.w / 2 - this.endMargin - 0.4), z = Math.abs(p.z) - (TANK.d / 2 - this.laneMargin - 0.15);
+      if (x > 0) desired.x -= Math.sign(p.x) * Math.min(1.5, x * 2) * speed;
+      if (z > 0) desired.z -= Math.sign(p.z) * Math.min(1.5, z * 3) * speed;
+    } else {
+      // the glass: the box's four panes, or the bowl's curve (pushed straight back toward the middle)
+      pastGlass(p.x, p.y, p.z, m, _past);
+      desired.x += (_past.x / m) * speed * 2;
+      desired.z += (_past.z / m) * speed * 2;
+    }
+    const floor = this.ground(w, p.x, p.z) + this.model.down;
     // ease off the floor and surface: cancel the dive, then push back harder the deeper in we are,
     // so seeking and avoiding never cancel out into a stuck, shaking fish
-    const lo = floor + 0.3, hi = TANK.h + this.surfaceReach - this.model.up - 0.15;
-    if (p.y < lo) desired.y = Math.max(desired.y, 0) + speed * Math.min(1.5, (lo - p.y) / 0.3);
-    if (p.y > hi) desired.y = Math.min(desired.y, 0) - speed * Math.min(1.5, (p.y - hi) / 0.3);
+    const lo = floor + 0.3 * near * (1 - this.stand), hi = TANK.h + this.surfaceReach - this.model.up - 0.15 * near;
+    if (p.y < lo) desired.y = Math.max(desired.y, 0) + speed * Math.min(1.5, (lo - p.y) / (0.3 * near));
+    if (p.y > hi) desired.y = Math.min(desired.y, 0) - speed * Math.min(1.5, (p.y - hi) / (0.3 * near));
     for (const o of w.obstacles) {
+      if (this.ignores(o) || isUnder(o, p, this.radius) || (o.scenery && this.closeIn)) continue;
       if (o.hollow) {
         const h = o.hollow;
-        if (inDoorway(o, p.x, p.z, p.y, this.radius) || inRoom(o, p.x, p.z, p.y)) continue;
+        if (inDoorway(o, p.x, p.z, p.y, this.radius) || inRoom(o, p.x, p.z, p.y)) {
+          if (inRoom(o, this.target.x, this.target.z, this.target.y)) continue;
+          if (!this.hidesIn(o)) this.wayOut(o, desired, speed);
+          else if (inRoom(o, p.x, p.z, p.y)) {
+            // stays in there: not out through the door
+            const along = (p.x - h.x) * h.dx + (p.z - h.z) * h.dz, deep = h.r * 0.4;
+            const back = Math.max(0, desired.x * h.dx + desired.z * h.dz) * MathUtils.clamp(along / deep, 0, 1) + Math.max(0, along - deep) * speed * 3;
+            desired.x -= h.dx * back;
+            desired.z -= h.dz * back;
+          }
+          continue;
+        }
         // heading for a spot inside: go round to the doorway first, low enough to fit under its top
         if (this.fitsIn(o) && inRoom(o, this.target.x, this.target.z, this.target.y)) {
-          const reach = o.r + this.radius + 0.35;
+          const reach = o.r + this.radius + 0.35 * near;
           _door.set(h.x + h.dx * reach, Math.min(p.y, TANK.sand + h.dh * 0.45), h.z + h.dz * reach);
           if ((p.x - _door.x) ** 2 + (p.z - _door.z) ** 2 > 0.04) {
             desired.subVectors(_door, p).setLength(speed);
@@ -388,9 +500,9 @@ export abstract class Pet {
         }
       }
       const dx = p.x - o.x, dz = p.z - o.z;
-      const rr = o.r + this.radius + 0.15;
+      const rr = o.r + this.radius + 0.15 * near;
       const d2 = dx * dx + dz * dz;
-      if (d2 < rr * rr && p.y < TANK.sand + o.h + 0.2) {
+      if (d2 < rr * rr && p.y < TANK.sand + o.h + 0.2 * near) {
         const dd = Math.sqrt(d2) || 0.001;
         const push = (1 - dd / rr) * speed * 3;
         desired.x += (dx / dd) * push;
@@ -400,13 +512,91 @@ export abstract class Pet {
     }
   }
 
+  /** too frightened to leave this hideout just now */
+  protected hidesIn(_o: Obstacle) {
+    return false;
+  }
+
+  /**
+   * In a hollow hideout or at its door, bound for somewhere outside: over to the doorway, low enough to fit under its top,
+   * and out head first. Outside the door it goes round the hideout, not back in.
+   */
+  private wayOut(o: Obstacle, desired: Vector3, speed: number) {
+    const h = o.hollow!, p = this.pos, near = this.room;
+    const rx = p.x - h.x, rz = p.z - h.z;
+    const along = rx * h.dx + rz * h.dz, across = rx * h.dz - rz * h.dx;
+    // where the front of its wall is, and where it is clear of that (or up to the glass, if that is closer)
+    const wall = o.r + (o.x - h.x) * h.dx + (o.z - h.z) * h.dz, free = wall + this.radius + 0.15 * near;
+    _past.x = h.x + h.dx * free;
+    _past.z = h.z + h.dz * free;
+    keepInTank(_past, p.y, this.wallMargin);
+    const clear = Math.max(h.r + 0.03, Math.min(free, (_past.x - h.x) * h.dx + (_past.z - h.z) * h.dz - 0.01)), front = Math.min(wall, clear - 0.03);
+    // what it wants is behind the hideout: turn off to that side of the door
+    const back = -(desired.x * h.dx + desired.z * h.dz);
+    if (back > 0) {
+      const turn = back * MathUtils.clamp((clear - along) / (0.2 * near) + 1, 0, 1);
+      const side = (this.target.x - h.x) * h.dz - (this.target.z - h.z) * h.dx + across < 0 ? -turn : turn;
+      desired.x += h.dx * turn + h.dz * side;
+      desired.z += h.dz * turn - h.dx * side;
+    }
+    if (along >= clear) return;
+    // not in line with the doorway yet, or too high for it: first to a spot just inside it
+    const y = TANK.sand + h.dh * 0.45, gap = Math.max(0.02, h.w - this.radius * 0.6);
+    const off = MathUtils.clamp(Math.max((Math.abs(across) / gap) * 1.5, (p.y - y) / (h.dh * 0.25)) - 0.5, 0, 1);
+    this.leaving = along < front;
+    const ahead = MathUtils.lerp(clear + 0.2 * near, Math.max(h.r * 0.5, along), off) - along; // (never back from the door)
+    _door.set(h.dx * ahead - h.dz * across, y - p.y, h.dz * ahead + h.dx * across).setLength(speed);
+    desired.lerp(_door, Math.min(1, (clear - along) / (clear - front)));
+  }
+
+  /** a long fish slants over toward the front or back glass as it swims along, instead of heading straight for it */
+  protected slant(desired: Vector3) {
+    const h = Math.hypot(desired.x, desired.z), steep = 0.42;
+    if (h < 1e-4 || Math.abs(desired.z) <= steep * h) return;
+    _look.set(0, 0, 1).applyQuaternion(this.model.root.quaternion);
+    const way = Math.abs(desired.x) > 0.3 * h ? desired.x : _look.x;
+    desired.z = Math.sign(desired.z) * steep * h;
+    desired.x = (way < 0 ? -1 : 1) * Math.sqrt(1 - steep * steep) * h;
+  }
+
+  /** the bend (in the shader's units) that folds a long fish enough to fit between the front and back glass as it lies now */
+  private fold(step: number): number {
+    _look.set(0, 0, 1).applyQuaternion(this.model.root.quaternion);
+    const face = Math.atan2(_look.x, _look.z);
+    let d = face - this.facing;
+    if (d > Math.PI) d -= Math.PI * 2;
+    else if (d < -Math.PI) d += Math.PI * 2;
+    this.facing = face;
+    if (Math.abs(d) > step * 0.12) this.foldSide += (Math.sign(d) - this.foldSide) * Math.min(1, step * 7);
+    // (the body takes a moment to follow, so it starts to fold for where it will be facing by then)
+    const soon = step > 0 ? face + (d / step) * 0.3 : face, across = Math.max(Math.abs(Math.cos(face)), Math.abs(Math.cos(soon)));
+    // half its length now has to reach only `r` of the way: the arc whose chord is that much shorter, sin(a) / a = r
+    const r = Math.max(0.4, (TANK.d / 2 - 0.25) / Math.max(1e-3, across * this.model.radius));
+    if (r >= 1) return 0;
+    const a = Math.sqrt(10 - Math.sqrt(Math.max(0, 100 - 120 * (1 - r))));
+    return (this.foldSide * a) / this.arcPerBend;
+  }
+  /** how far round (radians) the tail end of the body turns for each unit of bend */
+  private get arcPerBend() {
+    const u = this.model.uniforms;
+    return 2.85 / Math.max(0.05, u.uZ0.value - u.uZ1.value);
+  }
+
   /** Move, collide, orient, animate. Shared by AI and player control. */
   integrate(w: PetWorld) {
     const dt = w.dt;
-    this.pos.addScaledVector(this.vel, dt);
+    _from.copy(this.pos);
+    if (this.model.length > 1.6 && this.swims) {
+      // a big fish goes where it points: it drives forward along its body and slips only a little sideways, so it comes
+      // round in a curve (or folds round on the spot) instead of gliding off tail first
+      _look.set(0, 0, 1).applyQuaternion(this.model.root.quaternion);
+      const ahead = this.vel.dot(_look);
+      this.pos.addScaledVector(_look, Math.max(0, ahead) * dt).addScaledVector(_tmp.copy(this.vel).addScaledVector(_look, -ahead), 0.35 * dt);
+    } else this.pos.addScaledVector(this.vel, dt);
     // hard collision with decor columns
     for (const o of w.obstacles) {
-      if (o.hollow && hollowCollide(o, this.pos, this.radius)) continue;
+      if (this.ignores(o) || isUnder(o, this.pos, this.radius)) continue;
+      if (o.hollow && hollowCollide(o, this.pos, this.radius, _from)) continue;
       const dx = this.pos.x - o.x, dz = this.pos.z - o.z;
       const rr = o.r + this.radius * 0.5;
       const d2 = dx * dx + dz * dz;
@@ -417,15 +607,18 @@ export abstract class Pet {
       }
     }
     this.clampToTank(w);
+    this.footing(w);
 
     // orient toward velocity (keep mostly level, like real fish)
     const sp = this.vel.length();
+    // a big fish comes round more slowly and tips up and down less
+    const big = Math.max(1, Math.sqrt(this.model.length / 1.3));
     if (sp > 0.03) {
       _look.copy(this.vel);
-      _look.y = MathUtils.clamp(_look.y, -sp * 0.55, sp * 0.55);
+      _look.y = MathUtils.clamp(_look.y, (-sp * 0.55) / big, (sp * 0.55) / big);
       _m.lookAt(_look, _origin, _up); // object lookAt convention: +Z faces the direction
       _q.setFromRotationMatrix(_m);
-      this.model.root.quaternion.slerp(_q, Math.min(1, dt * 5));
+      this.model.root.quaternion.slerp(_q, Math.min(1, (dt * 5) / big, big > 1.1 ? ((this.fleeing ? 7 : 3.6) * dt) / big / Math.max(1e-3, this.model.root.quaternion.angleTo(_q)) : 1));
     }
 
     // bank into turns (roll toward the inside of the curve), like real fish
@@ -437,8 +630,12 @@ export abstract class Pet {
     const turn = sp > 0.05 && dt > 0 ? dyaw / dt : 0;
     this.bank += (MathUtils.clamp(-turn * 0.12, -0.4, 0.4) - this.bank) * Math.min(1, dt * 3);
     // the body curves into the turn (head leads, tail trails), and a hard turn costs a little speed
-    const bendTarget = this.sick ? 0 : MathUtils.clamp(turn * 0.15, -0.28, 0.28);
     const step = Math.min(dt, 0.05);
+    let bendTarget = this.sick ? 0 : MathUtils.clamp(turn * 0.15, -0.28, 0.28);
+    if (this.long) {
+      const fold = this.fold(step);
+      if (Math.abs(fold) > Math.abs(bendTarget)) bendTarget = fold;
+    }
     this.headBend += (bendTarget - this.headBend) * Math.min(1, step * 9);
     this.bendVel += ((this.headBend - this.bend) * 55 - this.bendVel * 8) * step;
     this.bend += this.bendVel * step;
@@ -450,18 +647,18 @@ export abstract class Pet {
     // Beat rate drifts slowly so fish alternate between cruising and gliding instead of ticking like metronomes.
     this.beatT += dt;
     const glide = 0.8 + 0.35 * Math.sin(this.beatT * 0.6 + this.beatSeed * 7) + 0.1 * Math.sin(this.beatT * 1.7 + this.beatSeed * 3);
-    const sl = this.sleep;
-    const freq = ((this.def.finBeat ?? 4.5) + sp * 6) * glide * (1 - 0.6 * sl);
+    const sl = this.sleep, own = sp / this.room; // speed for its size: a small fish beats faster to go as fast
+    const freq = ((this.def.finBeat ?? 4.5) + own * 6) * glide * (1 - 0.6 * sl);
     this.phase += dt * freq;
     const u = this.model.uniforms;
     u.uPhase.value = this.phase;
     // asleep: fins held almost still, just a slow breathing ripple
-    const target = ((0.06 + Math.min(sp, 2.2) * 0.06) * (0.75 + 0.25 * glide) + Math.abs(this.bank) * 0.08 + Math.abs(this.bend) * 0.2) * (1 - 0.8 * sl);
+    const target = ((0.06 + Math.min(own, 2.2) * 0.06) * (0.75 + 0.25 * glide) + Math.abs(this.bank) * 0.08 + Math.abs(this.bend) * 0.2) * (1 - 0.8 * sl);
     u.uAmp.value += (target * this.finAmp - u.uAmp.value) * Math.min(1, dt * 4);
-    u.uPec.value = (1 - Math.min(1, sp * 0.5)) * (1 - 0.75 * sl);
+    u.uPec.value = (1 - Math.min(1, own * 0.5)) * (1 - 0.75 * sl);
     // sick fish list to one side
     const m = this.model;
-    m.body.rotation.z = MathUtils.lerp(m.body.rotation.z, this.sick ? 0.7 : this.bank, Math.min(1, dt * 4));
+    m.body.rotation.z = MathUtils.lerp(m.body.rotation.z, (this.sick ? 0.7 : this.bank) * (1 - this.stand), Math.min(1, dt * 4));
     this.pose(dt, sp);
   }
 
@@ -469,14 +666,32 @@ export abstract class Pet {
   clampToTank(w?: PetWorld) {
     const m = this.wallMargin;
     const p = this.pos;
-    keepInTank(p, p.y, m);
+    _tmp.set(0, 0, 1).applyQuaternion(this.model.root.quaternion);
+    if (this.long) {
+      // a long fish: as far in as it reaches toward each pane, the way it lies and folds now
+      const a = Math.abs(this.bend) * this.arcPerBend, reach = this.model.radius * 0.95 * (a < 0.05 ? 1 : a < Math.PI / 2 ? Math.sin(a) / a : 1 / a);
+      const x = Math.max(0, TANK.w / 2 - Math.max(this.laneMargin, Math.abs(_tmp.x) * reach + 0.05)), z = Math.max(0, TANK.d / 2 - Math.max(this.laneMargin, Math.abs(_tmp.z) * reach + 0.05));
+      p.x = MathUtils.clamp(p.x, -x, x);
+      p.z = MathUtils.clamp(p.z, -z, z);
+    } else {
+      keepInTank(p, p.y, m);
+      const trail = this.model.trail;
+      if (trail) {
+        // the streamer behind it needs room too: with its tail to the glass it stays farther out
+        const back = this.model.radius + trail, end = { x: p.x - _tmp.x * back, z: p.z - _tmp.z * back }, ex = end.x, ez = end.z;
+        keepInTank(end, p.y, 0.05);
+        p.x += end.x - ex;
+        p.z += end.z - ez;
+        keepInTank(p, p.y, m);
+      }
+    }
     this.keepToBox(w);
     // keep fins out of the gravel and below the water surface (tilting raises the nose/tail)
-    _tmp.set(0, 0, 1).applyQuaternion(this.model.root.quaternion);
     // banking rolls the fins sideways-up, and the fin ripple lifts tips a little
     const tilt = Math.abs(_tmp.y) * this.model.radius + Math.abs(this.bank) * this.model.radius * 0.45;
-    const floor = (w ? w.floorAt(p.x, p.z) : TANK.sand) + Math.max(0.2, this.model.down * 0.85 + tilt * 0.5, tilt * 0.9);
-    const top = TANK.h + this.surfaceReach - Math.max(0.15, this.model.up * 1.05 + tilt * 0.7 + 0.05, tilt + 0.05);
+    const lift = Math.max(0.2 * this.room, this.model.down * 0.85 + tilt * 0.5, tilt * 0.9);
+    const floor = (w ? this.ground(w, p.x, p.z) : TANK.sand) + (this.stand > 0 ? MathUtils.lerp(lift, this.model.down * 0.6, this.stand) : lift);
+    const top = TANK.h + this.surfaceReach - Math.max(0.15 * this.room, this.model.up * 1.05 + tilt * 0.7 + 0.05 * this.room, tilt + 0.05 * this.room);
     p.y = MathUtils.clamp(p.y, Math.min(floor, top), top);
   }
 
@@ -546,6 +761,7 @@ export abstract class Pet {
   /** Pass away: stop moving and drift up belly-up. `instant` snaps the pose (used when loading a save). */
   die(instant = false) {
     this.dead = true;
+    this.stand = 0;
     this.brood = null;
     if (this.model.uniforms.uGravid) this.model.uniforms.uGravid.value = 0;
     this.sick = false;

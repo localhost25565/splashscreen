@@ -27,28 +27,28 @@ sizes say Upgrade from the start, since they grow the tank you already have. The
 
 | Tab | Item | Price | Effect |
 | --- | --- | --- | --- |
-| Decor | Vallisneria (*Vallisneria spiralis*) | $3 | Tall swaying ribbons, +O₂ |
-| | Java Fern (*Leptochilus pteropus*) | $4 | Long wavy leaves from a creeping stem, +O₂ |
+| Decor | Vallisneria (*Vallisneria spiralis*) | $3 | Tall swaying ribbons: a mother plant with three young ones on runners, and a flower stalk coiled like a spring, +O₂. In a low tank the long leaves trail along under the surface |
+| | Java Fern (*Leptochilus pteropus*) | $4 | Long wavy leaves, quilted between their veins, from a creeping stem held by dark, hairy roots, +O₂. A tiny new plant grows on the tip of its oldest leaf |
 | | Sword Plant (*Echinodorus bleheri*) | $5 | Big broad leaves, ++O₂ (fish can't swim through it) |
-| | Java Moss Carpet (*Taxiphyllum barbieri*) | $3.50 | A soft green mat for the floor, +O₂ |
-| | Anubias (*Anubias barteri*) | $4.50 | Thick, dark, rounded leaves, +O₂ |
+| | Java Moss Carpet (*Taxiphyllum barbieri*) | $3.50 | A soft green mat of fine, feathery strands for the floor, +O₂. Crawlers walk over it |
+| | Anubias (*Anubias barteri*) | $4.50 | Thick, dark, heart-shaped leaves on a creeping stem, the new ones bright green, +O₂. Crawlers climb about on its low leaves |
 | | Lucky Bamboo (*Dracaena sanderiana*) | $4.50 | Three stiff, jointed canes cut to stepped heights, with leafy side shoots and red-orange water roots, +O₂. The canes stand still in the current; only the leaves stir. Pets swim around the canes, not through them |
-| | Duckweed (*Lemna minor*) | $2.50 | A raft of tiny leaves floating on the surface, +O₂. It floats at the water line (drag it sideways with the Move tool), so fish can't dig it up. It **grows and spreads** (see below). Silver dollars love to nibble it (it never gets chewed loose), and with no standing plant in the tank fish sleep under it at night and bettas blow their bubble nest beneath it |
+| | Duckweed (*Lemna minor*) | $2.50 | A raft of tiny leaves, each with a hair-thin root, floating on the surface, +O₂. It floats at the water line (drag it sideways with the Move tool), so fish can't dig it up. It **grows and spreads** (see below). Silver dollars love to nibble it (it never gets chewed loose), and with no standing plant in the tank fish sleep under it at night and bettas blow their bubble nest beneath it |
 | | Pebble Rocks | $2 | A cozy rock pile |
 | | White Pebbles | $2.50 | Smooth white stones |
 | | Glow Pebbles | $6 | Pale green stones that glow in the dark (brightest with the Tank Light off; drawn above the night tint like glow tetras) |
 | | Stone Arch | $7 | Fish swim through it |
-| | Castle | $10 | A tiny castle with towers |
-| | Driftwood | $5 | Twisty old branch |
-| | Treasure Chest | $8 | Gold coins and a gem inside |
-| | Shipwreck | $12 | A sunken ship with a ragged sail |
+| | Castle | $10 | A little stone castle with a slate spire, battlements and an oak door |
+| | Driftwood | $5 | A gnarled root of bogwood, worn into furrows |
+| | Treasure Chest | $8 | A small oak sea chest bound in iron, its barrel lid open on a heap of gold coins, a ruby and an emerald |
+| | Shipwreck | $12 | A small wooden ship long on the bottom: heeled over, a side stove in so her ribs show, a snapped mast, a ragged sail and a rusty gun beside her |
 | | Clay Pot | $4 | A cozy hideout on its side. It is hollow: small pets swim in through the mouth, and rest inside at night |
-| | Sunken Statue | $9 | An ancient stone head, mossy at the base |
-| | Basking Platform | $7 | A turtle ramp of turf over a pale acrylic plate that hangs on the **left or right end glass** from suction cups (the cups face the glass). A long flat deck juts out just under the water line (a turtle on it is mostly out of the water) and a short, gentle ramp (about 22°) slopes down from its end into the water. Drag it to slide it along the glass, or to the other half of the tank to move it to the other glass; it can't be turned. **Needs a Medium or Large Tank** (too big for the small ones). Musk turtles swim to the foot of the ramp, walk up it and rest on the deck; African dwarf frogs live entirely in water, so they rest in the shelter just under the deck; pom pom and panther crabs, dwarf crayfish and mystery and nerite snails climb the end glass beside it and wander on the deck for a while (by day, when fed). See [Pets](pets.md) |
-| | Pirate Ship | $15 | Chibi toy-style pirate ship: sheep-head figurehead with spiral horns, a pale-green sail with a skull and crossbones, striped back sail, crow's nests, anchor |
-| | Pineapple House | $11 | A quilted pineapple hut: leafy crown, arched doorway and porthole windows with navy studded frames, a blue pipe. It is hollow: small pets swim in through the doorway, and rest inside at night |
+| | Sunken Statue | $9 | An ancient stone head in courses of sandstone, eyes lowered under a lotus crown, mossy at the base |
+| | Basking Platform | $7 | A turtle ramp of turf over a pale acrylic plate that hangs on the **left or right end glass** from suction cups (the cups face the glass). A long flat deck juts out just under the water line (a turtle on it is mostly out of the water) and a short, gentle ramp (about 22°) slopes down from its end into the water. Drag it to slide it along the glass, or to the other half of the tank to move it to the other glass; it can't be turned. **Needs a Medium or Large Tank** (too big for the small ones). Musk turtles swim to the foot of the ramp, walk up it and rest on the deck, one at a time; African dwarf frogs live entirely in water, so they rest in the shelter just under the deck; pom pom and panther crabs, dwarf crayfish and mystery and nerite snails climb the end glass beside it and wander on the deck for a while (by day, when fed). See [Pets](pets.md) |
+| | Pirate Ship | $15 | A painted wooden ship model: planked hull with gun ports, a carved sheep's head with ridged horns for a figurehead, a pale-green sail with a skull and crossbones, striped back sail, crow's nests, rigging and an anchor at each bow |
+| | Pineapple House | $11 | A hut made of a whole pineapple: ripe rind with its eyes in spirals, a crown of stiff leaves, an arched doorway and round windows in navy studded frames, a blue pipe. It is hollow: small pets swim in through the doorway, and rest inside at night |
 | | Black Seiryu Stone | $6 | A craggy cluster of charcoal stones with thin white calcite veins |
-| | Breeder Box | $6 | A clear slatted box that hangs inside the tank on the **left or right end glass**, just under the rim (it slides along the glass like the Basking Platform). Water flows through, but nothing gets in or out: move a pregnant fish (or fry) in from its pet card, and young born inside are safe from tank mates. It holds 3 grown fish and any number of fry; grown fry let themselves out. A parent left in with its fry eats one now and then, so take it out after the birth. **Needs a Small Tank or bigger**. See [Breeding](pets.md#breeding) |
+| | Breeder Box | $6 | A clear slatted box that hangs inside the tank on the **left or right end glass**, just under the rim (it slides along the glass like the Basking Platform). Water flows through, but nothing gets in or out: move a pregnant fish (or fry) in from its pet card, and young born inside are safe from tank mates. It holds 3 grown fish and any number of fry; the young let themselves out once they are grown or too big for it. Of the grown pets only the small ones fit, up to 8 cm (betta, guppy, neon and glow tetras, tiger barb, dwarf frog, clownfish, damselfish, royal gramma, mandarinfish). A parent left in with its fry eats one now and then, so take it out after the birth. **Needs a Small Tank or bigger**. See [Breeding](pets.md#breeding) |
 | Gear | Air Bubbler | $8 | Big O₂ boost, fish play in its bubbles. Its air line runs up to the rim (in the Bowl, out through the opening, so the stone stays under it) |
 | | Heater | $10 | Warms water toward your target |
 | | Chiller | $12 | Cools water toward your target |

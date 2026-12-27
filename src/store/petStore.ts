@@ -4,12 +4,14 @@
 // shuffled every rotation; a section with more species shows them in turns (see shelfLineup in stock.ts).
 // Swipe (or use the arrow keys) to move between tanks and shelves, tap a fish to look closer,
 // then Buy it or go Back. Stock is limited, random, and sometimes sold out (see stock.ts).
-import { BoxGeometry, CanvasTexture, Color, DirectionalLight, Group, HemisphereLight, MathUtils, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PerspectiveCamera, PlaneGeometry, Quaternion, SRGBColorSpace, Scene, Vector2, Vector3, WebGLRenderer } from "three";
+import { BoxGeometry, CanvasTexture, Color, DirectionalLight, Group, HemisphereLight, MathUtils, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PerspectiveCamera, PlaneGeometry, Quaternion, Raycaster, SRGBColorSpace, Scene, Vector2, Vector3, WebGLRenderer } from "three";
 import { bubbleWipe } from "#ui/bubbleWipe";
 import { SPECIES, maxPets, TANK_SIZES, lookFacts, petHappyTank, petMinTank, petTitle, petWater, stockPrice, tankAtLeast, tankLabel, tankWater, SG_RANGE, sgText, type SpeciesId, type TankSize } from "#config";
 import { buildFish, releaseFish, type FishModel } from "#models/fish";
+import { isMussel } from "#models/critters/mussel";
 import { decorGeometry, plantGeometry } from "#models/items";
-import { decorMat, plantMat } from "#scene/materials";
+import { touched } from "#models/touch";
+import { craftMat, decorMat, decorSkin, leafMat, plantMat, plantSkin, reefMat, stoneMat } from "#scene/materials";
 import type { GameState, StockFish } from "#save";
 import { $, fmtMoney } from "#ui/hud";
 import { sound } from "#audio";
@@ -29,8 +31,12 @@ const ROWS = LAYOUT.rows;
 const MAX_COLS = LAYOUT.cols;
 const slotX = (col: number) => col * SPACING;
 const slotY = (row: number) => -row * ROW_H;
-/** store fish are shown a little smaller than at home so they fit the shop tanks */
-const FISH_SCALE = 0.8;
+/**
+ * Each shop tank holds one kind, and is seen as close up as that kind needs: a big fish's tank stands further back, a
+ * shrimp's right up to your nose. So pets are drawn between these lengths, bigger ones a little bigger.
+ */
+const SHOP_LENGTH = { min: 0.5, max: 1.75 };
+const shopLength = (l: number) => MathUtils.clamp(0.42 + l * 0.5, SHOP_LENGTH.min, SHOP_LENGTH.max);
 
 export interface StoreHost {
   state: GameState;
@@ -44,11 +50,16 @@ export interface StoreHost {
 }
 
 const _v = new Vector3();
+const _ray = new Raycaster();
 const _m = new Matrix4();
 const _q = new Quaternion();
 const _up = new Vector3(0, 1, 0);
 const _o = new Vector3();
+const FRONT_Q = new Quaternion().setFromAxisAngle(_up, 0.25); // facing the viewer, a little turned
 const SIDE_Q = new Quaternion().setFromAxisAngle(_up, Math.PI / 2); // profile view, nose → +x
+/** a flatfish side-on, its back tipped toward you */
+const FLAT_Q = new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), 0.95).multiply(SIDE_Q);
+const MUSSEL_Q = new Quaternion().setFromAxisAngle(_up, -0.5); // its flank, with the siphons turned to the viewer
 
 class StoreFish {
   readonly model: FishModel;
@@ -62,23 +73,26 @@ class StoreFish {
   mx: number; mz: number; lo: number; hi: number;
   /** shrimp & snails crawl on the gravel */
   readonly crawler: boolean;
+  /** a flatfish: it keeps low over the gravel */
+  readonly flat: boolean;
   /** how much bigger / smaller than at home this pet is shown */
   readonly k: number;
 
   constructor(readonly species: SpeciesId, readonly stock: StockFish, parent: Object3D) {
     this.model = buildFish(species, stock.variant, stock.seed);
     const sp = SPECIES[species];
-    this.crawler = sp.kind !== "fish";
-    // shrimp & snails are sized like the fish (a touch bigger in the shop so you can see them)
-    this.k = this.crawler ? FISH_SCALE * 1.25 : FISH_SCALE;
+    this.crawler = sp.kind !== "fish" || !!sp.walks;
+    this.k = shopLength(this.model.length) / this.model.length;
     this.model.root.scale.multiplyScalar(this.k);
     const k = this.k;
-    this.mx = Math.min(W / 2 - 0.3, this.model.radius * k + 0.05);
-    this.mz = Math.min(D / 2 - 0.15, this.model.radius * k * 0.75);
-    this.lo = this.crawler ? GRAVEL : GRAVEL + this.model.down * k + 0.08;
-    this.hi = this.crawler ? GRAVEL : Math.max(this.lo + 0.2, H - this.model.up * k - 0.12);
-    this.speed = this.crawler ? 0.12 + SPECIES[species].crawl!.speed * 1.6 : SPECIES[species].speed * 0.55;
-    this.pos.set(MathUtils.randFloatSpread(W - 2 * this.mx), MathUtils.randFloat(this.lo, this.hi), MathUtils.randFloatSpread(D - 2 * this.mz));
+    const reach = (this.model.radius + (this.model.trail ?? 0)) * k; // (with a streamer that trails behind it)
+    this.mx = Math.min(W / 2 - 0.3, reach + 0.05);
+    this.mz = Math.min(D / 2 - 0.15, reach * 0.75);
+    this.lo = GRAVEL + (sp.walks ? this.model.down * k : this.crawler ? 0 : this.model.down * k + 0.08);
+    this.hi = this.crawler ? this.lo : Math.max(this.lo + 0.2, H - this.model.up * k - 0.12);
+    this.flat = !this.crawler && (this.model.girth ?? 0) > this.model.up * 1.4;
+    this.speed = sp.crawl ? 0.12 + sp.crawl.speed * 1.6 : sp.speed * 0.55;
+    this.pos.set(MathUtils.randFloatSpread(W - 2 * this.mx), MathUtils.randFloat(this.lo, this.flat ? this.lo + 0.15 : this.hi), MathUtils.randFloatSpread(D - 2 * this.mz));
     this.target.copy(this.pos);
     this.model.root.position.copy(this.pos);
     this.model.root.rotation.y = Math.random() * Math.PI * 2;
@@ -88,16 +102,19 @@ class StoreFish {
   private wander(back: boolean) {
     const zr = D / 2 - this.mz;
     // mostly level swimming: small depth changes, like real fish cruising a tank
-    const y = MathUtils.clamp(this.pos.y + MathUtils.randFloatSpread(0.9), this.lo, this.hi);
+    const y = this.flat ? this.lo + Math.random() * 0.15 : MathUtils.clamp(this.pos.y + MathUtils.randFloatSpread(0.9), this.lo, this.hi);
     this.target.set(MathUtils.randFloatSpread(W - 2 * this.mx), y, back ? MathUtils.randFloat(-zr, -zr * 0.2) : MathUtils.randFloat(-zr, zr));
     this.timer = 2 + Math.random() * 4;
   }
 
-  /** shrimp & snails: walk about on the gravel, come to the front glass and turn side-on when picked */
+  /**
+   * shrimp & snails: walk about on the gravel, come to the front glass and turn side-on when picked. Pearl oysters and mussels
+   * lie where they are, and only make room or come to the front.
+   */
   private crawl(dt: number, selected: boolean, back: boolean) {
-    const zr = D / 2 - this.mz;
+    const zr = D / 2 - this.mz, lies = !!SPECIES[this.species].pearls;
     if (selected) this.target.set(0, this.lo, zr);
-    else if ((this.timer -= dt) <= 0 || this.pos.distanceToSquared(this.target) < 0.02 || (back && this.target.z > 0)) {
+    else if ((back && this.target.z > 0) || (!lies && ((this.timer -= dt) <= 0 || this.pos.distanceToSquared(this.target) < 0.02))) {
       this.target.set(MathUtils.randFloatSpread(W - 2 * this.mx), this.lo, back ? MathUtils.randFloat(-zr, -zr * 0.2) : MathUtils.randFloat(-zr, zr));
       this.timer = 2 + Math.random() * 4;
     }
@@ -113,12 +130,23 @@ class StoreFish {
     const r = this.model.root;
     r.position.copy(this.pos);
     const sp = this.vel.length();
-    if (selected && dist < 0.25) r.quaternion.slerp(SIDE_Q, Math.min(1, dt * 3));
-    else if (sp > 0.01) {
-      _q.setFromAxisAngle(_up, Math.atan2(this.vel.x, this.vel.z));
+    const sp1 = SPECIES[this.species], crab = sp1.crawl?.sideways;
+    let side = 1;
+    if (selected && dist < 0.25) r.quaternion.slerp(isMussel(this.species) ? MUSSEL_Q : crab || lies ? FRONT_Q : SIDE_Q, Math.min(1, dt * 3)); // (a crab or an oyster faces you)
+    else if (sp > 0.01 && !lies) {
+      let yaw = Math.atan2(this.vel.x, this.vel.z);
+      if (crab) {
+        // whichever side is nearer the way it goes leads
+        _v.set(1, 0, 0).applyQuaternion(r.quaternion);
+        side = _v.dot(this.vel) < 0 ? -1 : 1;
+        yaw -= (side * Math.PI) / 2;
+      }
+      _q.setFromAxisAngle(_up, yaw);
       r.quaternion.slerp(_q, Math.min(1, dt * 4));
     }
-    this.model.animate?.(dt, Math.min(1, sp / Math.max(0.05, this.speed)), 0);
+    // (the walkers' legs go by body lengths a second: see their rigs)
+    const busy = sp1.walks ? (sp / (this.model.total * this.k)) * 3 : sp / Math.max(0.05, this.speed);
+    this.model.animate?.(dt, lies ? 0 : side * Math.min(1, busy), 0);
   }
 
   /** `back`: another fish is being looked at, so keep out of its way */
@@ -141,7 +169,7 @@ class StoreFish {
     r.position.copy(this.pos);
     const sp = this.vel.length();
     if (selected && dist < 0.25) {
-      r.quaternion.slerp(SIDE_Q, Math.min(1, dt * 3));
+      r.quaternion.slerp(this.flat ? FLAT_Q : SIDE_Q, Math.min(1, dt * 3));
     } else if (sp > 0.02) {
       _v.copy(this.vel);
       _v.y = MathUtils.clamp(_v.y, -sp * 0.25, sp * 0.25);
@@ -238,7 +266,7 @@ function disposeTank(o: Object3D) {
     m.geometry.dispose();
     const mats = Array.isArray(m.material) ? m.material : [m.material];
     for (const mat of mats) {
-      if (mat === plantMat || mat === decorMat) continue;
+      if (mat === plantMat || mat === leafMat || mat === decorMat || mat === reefMat || mat === stoneMat || mat === craftMat) continue;
       (mat as MeshBasicMaterial).map?.dispose();
       mat.dispose();
     }
@@ -356,11 +384,14 @@ export class PetStore {
     g.add(gravel);
     // a plant and a few pebbles, from the same models as the home tank
     // (the reef tanks get a coral and live rock instead of a plant and pebbles)
-    const plant = salt ? new Mesh(decorGeometry(i % 2 ? "staghorn" : "mushroom"), decorMat) : new Mesh(plantGeometry(i % 2 ? "fern" : "grass"), plantMat);
+    const leaves = salt ? null : plantGeometry(i % 2 ? "fern" : "grass");
+    const greenery = leaves ?? decorGeometry(i % 2 ? "staghorn" : "mushroom");
+    const plant = new Mesh(greenery, leaves ? plantSkin(greenery) : decorSkin(greenery));
     plant.scale.setScalar(salt ? 0.5 : 0.55);
-    plant.position.set(i % 2 ? W / 2 - 0.5 : -W / 2 + 0.5, GRAVEL, -D / 2 + 0.4);
+    const inset = salt ? 0.5 : 0.66; // (the plants spread wider than the corals)
+    plant.position.set(i % 2 ? W / 2 - inset : -W / 2 + inset, GRAVEL, -D / 2 + (salt ? 0.4 : 0.5));
     g.add(plant);
-    const rocks = new Mesh(decorGeometry(salt ? "liverock" : "rocks"), decorMat);
+    const stones = decorGeometry(salt ? "liverock" : "rocks"), rocks = new Mesh(stones, decorSkin(stones));
     rocks.scale.setScalar(0.5);
     rocks.position.set(i % 2 ? -W / 2 + 0.6 : W / 2 - 0.6, GRAVEL, -D / 2 + 0.45);
     g.add(rocks);
@@ -824,7 +855,7 @@ export class PetStore {
     });
   }
 
-  /** pick the fish nearest the tap (generous radius: fish are small on phones) */
+  /** pick the fish under the tap */
   private tap(cx: number, cy: number) {
     const size = this.renderer.getSize(new Vector2());
     if (this.zoomTarget === 1) {
@@ -845,14 +876,11 @@ export class PetStore {
       return;
     }
     const tank = this.tanks[this.index];
-    let best: StoreFish | null = null, bestD = 70 * 70;
+    let best: StoreFish | null = null, bestD = Infinity;
+    _ray.setFromCamera(new Vector2((cx / size.x) * 2 - 1, 1 - (cy / size.y) * 2), this.camera);
     for (const f of tank?.fish ?? []) {
-      _v.copy(f.pos).add(tank.group.position);
-      if (f.crawler) _v.y += f.model.up * f.k * 0.5; // their origin is on the gravel
-      _v.project(this.camera);
-      const sx = (_v.x * 0.5 + 0.5) * size.x, sy = (-_v.y * 0.5 + 0.5) * size.y;
-      const d = (sx - cx) ** 2 + (sy - cy) ** 2;
-      if (d < bestD) { bestD = d; best = f; }
+      const d = touched(f.model, _ray, !!f.crawler, f.k);
+      if (d !== null && d < bestD) { bestD = d; best = f; }
     }
     this.select(best);
   }

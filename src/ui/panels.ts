@@ -151,6 +151,8 @@ export interface PanelHost {
   setLook(kind: "background" | "substrate", id: string): void;
   buyLook(kind: "background" | "substrate", id: string): string | null;
   setFrame(style: "framed" | "glass"): void;
+  /** fill the tank with scenery around the player's things, or leave it open */
+  setScape(style: "lush" | "open"): void;
   onChange(): void;
 }
 
@@ -332,6 +334,7 @@ export class Panels {
     let pid = -1, wide = false, x0 = 0, y0 = 0, d = 0, t0 = 0, w0 = 0, panelW = 0, pageW = 0, onGrip = false, moved = false;
     sheet.addEventListener("pointerdown", (e) => {
       if (pid !== -1 || e.button !== 0) return;
+      if (side.matches && document.documentElement.classList.contains("watching")) return; // there it has one size and place
       const t = e.target as HTMLElement;
       onGrip = t === grip;
       if (!onGrip && (!t.closest(".sheet-head") || t.closest("button"))) return;
@@ -414,6 +417,11 @@ export class Panels {
 
   isOpen() {
     return SHEETS.some((id) => this.isShown(id));
+  }
+
+  /** the sheet that is showing, if any */
+  shown() {
+    return SHEETS.find((id) => this.isShown(id)) ?? null;
   }
 
   /** this sheet is showing (not hidden, not sliding out) */
@@ -957,6 +965,10 @@ export class Panels {
       });
       body.appendChild(h);
     };
+    switchRow("look", "Showcase look", "A dark room, sunlight with real shadows, scenery and a camera lens. Off: the plain, evenly lit tank", graphics.showcase, (on) => {
+      graphics.setShowcase(on);
+      sound.click();
+    });
     switchRow(
       "vibrate",
       "Haptics",
@@ -1916,6 +1928,18 @@ export class Panels {
   private styleRows(r: TankRows) {
     const s = this.host.state;
     r.group();
+    const salt = waterKind(sgOf(s.env.salt ?? 0, s.env.evap ?? 0)) === "salt";
+    const scapes = ["lush", "open"] as const;
+    r.choice(
+      "plant",
+      "Landscape",
+      graphics.showcase
+        ? `Scenery that fills in around your own ${salt ? "corals and decor" : "plants and decor"}, or only what you placed. It's just for looks.`
+        : "Scenery around your own things. It shows with the Showcase look (Settings).",
+      [salt ? "Reef" : "Planted", "Open"],
+      s.look.scape === "open" ? 1 : 0,
+      (i) => this.host.setScape(scapes[i]),
+    );
     if (TANK.round) {
       // a bowl is one piece of glass: no trim to show or hide (the tank keeps its setting for when it's swapped)
       const br = r.row(`<div><label></label><small>A round bowl is one piece of glass, with no frame to choose. Framed or rimless comes with the Small Tank and up.</small></div>`);

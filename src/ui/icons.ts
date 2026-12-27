@@ -112,6 +112,15 @@ const ICONS: Record<string, [Tone, string]> = {
   play: ["green", `<path d="M8 5.2v13.6a1 1 0 0 0 1.5.9l10.6-6.8a1 1 0 0 0 0-1.7L9.5 4.3a1 1 0 0 0-1.5.9z" ${T2}/>`],
   boost: ["blue", `<path d="M3 8.5h9.5a2.6 2.6 0 1 0-2.6-2.6M3 12.5h14.5a2.6 2.6 0 1 1-2.6 2.6M3 16.5h6.5"/>`],
   trash: ["red", `<path d="M4 7h16M9.5 7V4.8h5V7M6.5 7l.9 12.2a1.8 1.8 0 0 0 1.8 1.6h5.6a1.8 1.8 0 0 0 1.8-1.6L17.5 7M10.2 10.8v6M13.8 10.8v6"/>`],
+  // four corners pulling apart (full screen)
+  expand: ["slate", `<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" stroke-width="2.1"/>`],
+  // a small mark in a viewfinder (the Watch screen's views)
+  frame: ["slate", `<path d="M4 8.5V6a2 2 0 0 1 2-2h2.5M20 8.5V6a2 2 0 0 0-2-2h-2.5M4 15.5V18a2 2 0 0 0 2 2h2.5M20 15.5V18a2 2 0 0 1-2 2h-2.5"/><circle cx="12" cy="12" r="3.4" ${T}/>`],
+  caret: ["slate", `<path d="M7 14.5l5-5 5 5"/>`],
+  mouse: ["slate", `<rect x="6.5" y="3" width="11" height="18" rx="5.5"/><path d="M12 7v3.5"/>`],
+  drop: ["blue", `<path d="M12 3c3.2 4 6.2 7.4 6.2 11.4a6.2 6.2 0 0 1-12.4 0C5.8 10.4 8.8 7 12 3z" ${T}/><path d="M9 14.8a3 3 0 0 0 2.4 2.8"/>`],
+  // a route from one stop to the next (the auto tour)
+  route: ["slate", `<circle cx="6" cy="18" r="2.4" ${T}/><circle cx="18" cy="6" r="2.4" ${T}/><path d="M8.4 18H15a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h6.6"/>`],
   close: ["slate", `<path d="M6.5 6.5l11 11M17.5 6.5l-11 11" stroke-width="2.4"/>`],
   check: ["green", `<path d="M5 12.5l4.5 4.5L19 7.5" stroke-width="2.4"/>`],
   up: ["green", `<path d="M12 19.5V5.5M6 11.5l6-6 6 6" stroke-width="2.4"/>`],
@@ -156,7 +165,7 @@ const ICONS: Record<string, [Tone, string]> = {
 };
 
 export type IconName =
-  | "look" | "eyeOff" | "feed" | "clean" | "move" | "wave" | "tank" | "aquarium" | "tankStyle" | "swap" | "vibrate" | "joystick" | "calm" | "music" | "cloudSync" | "database" | "alert" | "shop" | "soundOn" | "soundOff" | "flake" | "pellet" | "brine"
+ | "frame" | "caret" | "mouse" | "drop" | "look" | "expand" | "route" | "eyeOff" | "feed" | "clean" | "move" | "wave" | "tank" | "aquarium" | "tankStyle" | "swap" | "vibrate" | "joystick" | "calm" | "music" | "cloudSync" | "database" | "alert" | "shop" | "soundOn" | "soundOff" | "flake" | "pellet" | "brine"
   | "heart" | "heartBroken" | "sparkle" | "bubbles" | "temp" | "fish" | "boost" | "close" | "trash" | "check" | "plant"
   | "sprout" | "decor" | "wrench" | "pill" | "flame" | "bulb" | "sun" | "moon" | "clock" | "ruler" | "snowflake" | "swirl" | "pencil" | "info" | "happy"
   | "worried" | "sick" | "warning" | "star" | "money" | "flower" | "pause" | "play" | "gear" | "rotateCw" | "rotateCcw" | "up" | "players" | "gift" | "salt" | "book" | "storage" | "pearl" | "bell";

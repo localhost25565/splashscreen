@@ -1,5 +1,6 @@
 // Goldfish: a messy bottom-feeder. Pecks the gravel (kicking up sand and waste, sometimes digging up a plant)
 // and keeps duckweed in check.
+import type { Doing } from "../doing";
 import { Fish } from "#entities/pets/fish";
 import type { PetWorld } from "#entities/pets/world";
 
@@ -7,6 +8,10 @@ export class Goldfish extends Fish {
   private peckT = 0;
   private peckCool = 6 + Math.random() * 10;
   private peckTick = 0;
+
+  protected override get habit(): Doing | null {
+    return this.peckT > 0 ? "peck" : null;
+  }
 
   protected override cool(dt: number) {
     this.peckCool -= dt;

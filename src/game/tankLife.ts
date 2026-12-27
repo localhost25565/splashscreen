@@ -9,6 +9,7 @@ import type { Clutch } from "#systems/eggs";
 import { sound } from "#audio";
 import type { CameraRig } from "#controls/player";
 import type { FishSave } from "#save";
+import { substrateById } from "#scene/look";
 import { isRestTime } from "#systems/daynight";
 import { fmtMoney, type Hud } from "#ui/hud";
 import type { IconName } from "#ui/icons";
@@ -52,6 +53,9 @@ const MOTHER_REST = 150;
 /** seconds an egg-laying pair rests after spawning before they can spawn again */
 const SPAWN_REST = 240;
 const _n = new Vector3();
+const _sep = new Vector3();
+const _alongA = new Vector3();
+const _alongB = new Vector3();
 /** cleanliness below which the water itself wears pets down */
 const FILTHY = 25;
 
@@ -88,6 +92,8 @@ export class TankLife {
       time: 0,
       obstacles: items.obstacles,
       floorAt: (x, z) => items.surfaceAt(x, z),
+      standAt: (x, z) => items.surfaceAt(x, z, true),
+      perch: (p, out) => items.perch(p, out),
       breederBox: (out) => items.breederBox(out),
       nearestFood: (p, out, diet, young) => food.nearest(p, out, 7, false, diet, young),
       schoolCenter(species, out) {
@@ -123,6 +129,7 @@ export class TankLife {
       nearestPlant: (p, out) => items.nearestPlant(p, out),
       baskingSpot: (p, out, path) => items.baskingSpot(p, out, path),
       baskingDeck: (p, out) => items.baskingDeck(p, out),
+      holdOn: (p, out, how) => items.holdOn(p, out, how),
       nearestFloater: (p, out) => items.nearestFloater(p, out),
       nearestReef: (p, out, what) => items.nearestReef(p, out, what),
       nearestEggs: (p, out, maxD, parent) => {
@@ -140,17 +147,18 @@ export class TankLife {
       nibblePlant: (f, floating) => {
         if (host.visiting()) return; // a visit only looks: nobody's plants get eaten or uprooted
         // a bite: a few leaf bits drift off, now and then it fouls the water, and a well-chewed plant can come up by the roots
-        for (let i = 0; i < 3; i++) bubbles.emit(f.pos.x, f.pos.y, f.pos.z, 0.04, 0.06, 0.3);
-        if (Math.random() < 0.15) cleaning.addWaste(f.pos.x, f.pos.y - 0.2, f.pos.z);
+        const at = f.bite;
+        for (let i = 0; i < 3; i++) bubbles.emit(at.x, at.y, at.z, 0.04, 0.06, 0.3);
+        if (Math.random() < 0.15) cleaning.addWaste(at.x, at.y - 0.2, at.z);
         if (floating) {
           // the raft shrinks a little with every bite, and is gone when it's eaten up
-          if (items.nibbleFloater(f.pos, 1.2)) {
+          if (items.nibbleFloater(at, 1.2)) {
             tank.refreshPlants();
             hud.toast(`${f.name} ate a whole raft of duckweed.`, "sprout");
             host.save();
           } else tank.refreshPlants();
         } else if (Math.random() < 0.04) {
-          const it = items.uprootNear(f.pos, 0.8);
+          const it = items.uprootNear(at, 0.8);
           if (it) {
             tank.refreshPlants();
             sound.nope();
@@ -159,6 +167,11 @@ export class TankLife {
           }
         }
       },
+      stirSand: (x, z, r, amount) => {
+        tank.silt.setColor(substrateById(state.look.substrate).a);
+        tank.silt.emit(x, items.surfaceAt(x, z), z, amount, 0.26, r, 0.5);
+      },
+      floorLook: () => substrateById(state.look.substrate),
       digGravel: (f) => {
         if (host.visiting()) return;
         // kicks up sand, leaves extra waste, and now and then digs up a plant
@@ -270,11 +283,11 @@ export class TankLife {
       if (f.hunger < (controlled ? 100 : 97)) {
         fwd.set(0, 0, 1).applyQuaternion(f.model.root.quaternion);
         mouth.copy(f.pos).addScaledVector(fwd, f.model.noseZ * 0.92);
-        const r = Math.max(0.2, f.model.length * 0.35);
+        const r = Math.max(0.12, Math.min(f.model.length * 0.35, 0.3 + f.model.length * 0.08));
         let ate = food.eatAt(mouth, controlled ? r * 1.6 : r, f.model.down + 0.3, f.def.diet, f.young);
         if (!ate && controlled) {
           mouth.copy(f.pos).addScaledVector(fwd, f.model.noseZ * 0.45); // the head
-          ate = food.eatAt(mouth, Math.max(0.25, f.model.radius * 1.2), f.model.down + 0.3, f.def.diet, f.young);
+          ate = food.eatAt(mouth, Math.max(0.15, Math.min(f.model.radius * 1.2, 0.5 + f.model.radius * 0.35)), f.model.down + 0.3, f.def.diet, f.young);
         }
         // filter feeders (the pearl shellfish) can't go after food: they draw in whatever drifts or settles near their shell
         if (!ate && f.def.pearls && !f.sick) ate = food.eatAt(_filterAt.copy(f.pos).setY(f.pos.y + 0.3), FILTER_REACH, 0.5, f.def.diet, f.young);
@@ -349,7 +362,7 @@ export class TankLife {
           const poopAt = this.poopAt.set(0, -f.model.down * 0.3, f.model.noseZ - f.model.length * 0.95);
           f.model.root.updateWorldMatrix(true, false);
           f.model.root.localToWorld(poopAt);
-          tank.cleaning.addWaste(poopAt.x, poopAt.y, poopAt.z, MathUtils.clamp((f.def.size * sizeFromSeed(f.seed)) / 0.8, 0.55, 1.7));
+          tank.cleaning.addWaste(poopAt.x, poopAt.y, poopAt.z, MathUtils.clamp((f.def.size * sizeFromSeed(f.seed)) / 0.8, 0.55, 1.7), MathUtils.clamp(f.model.length / 0.7, 0.25, 1.9));
         }
       }
       // idle bubbles
@@ -439,7 +452,11 @@ export class TankLife {
         const b = fish[j];
         // swimmers and crawlers share the tank without shoving each other; crawlers only mind their own surface
         if (a.surface !== b.surface) continue;
-        const min = (a.model.radius + b.model.radius) * 0.5;
+        if (a.swims && b.swims && (a.model.length > 1.6 || b.model.length > 1.6)) {
+          this.partLong(a, b);
+          continue;
+        }
+        const min = Math.min(a.model.radius, a.radius) * 0.5 + Math.min(b.model.radius, b.radius) * 0.5;
         const dx = b.pos.x - a.pos.x, dy = b.pos.y - a.pos.y, dz = b.pos.z - a.pos.z;
         const d2 = dx * dx + dy * dy * 2 + dz * dz;
         if (d2 >= min * min || d2 < 1e-8) continue;
@@ -453,6 +470,32 @@ export class TankLife {
       }
     }
     for (const f of fish) f.clampToTank(this.world);
+  }
+
+  /** big fish keep apart along the whole of their bodies: each is a line from nose to tail root, as thick as the fish */
+  private partLong(a: Pet, b: Pet) {
+    const la = a.model.length * 0.42, lb = b.model.length * 0.42, min = 0.05 + (a.model.length + b.model.length) * 0.095;
+    _sep.subVectors(a.pos, b.pos);
+    if (_sep.lengthSq() > (la + lb + min) ** 2) return;
+    _alongA.set(0, 0, 1).applyQuaternion(a.model.root.quaternion);
+    _alongB.set(0, 0, 1).applyQuaternion(b.model.root.quaternion);
+    // where the two lines come closest
+    const ab = _alongA.dot(_alongB), pa = _alongA.dot(_sep), pb = _alongB.dot(_sep), den = 1 - ab * ab;
+    let s = den > 1e-4 ? MathUtils.clamp((ab * pb - pa) / den, -la, la) : 0;
+    const t = MathUtils.clamp(ab * s + pb, -lb, lb);
+    s = MathUtils.clamp(ab * t - pa, -la, la);
+    _sep.addScaledVector(_alongA, s).addScaledVector(_alongB, -t);
+    const d = _sep.length();
+    if (d >= min) return;
+    if (d < 1e-3) _sep.set(0, a.id < b.id ? 1 : -1, 0);
+    else _sep.divideScalar(d);
+    // (up or down more than sideways: that is where there is room; and gently, so neither jumps aside)
+    const push = (min - d) * 0.12, whole = a.model.length + b.model.length;
+    const wa = a.playerControlled ? 0 : b.playerControlled ? 1 : b.model.length / whole, wb = b.playerControlled ? 0 : a.playerControlled ? 1 : a.model.length / whole;
+    a.pos.addScaledVector(_sep, push * wa);
+    b.pos.addScaledVector(_sep, -push * wb);
+    a.pos.y += Math.sign(_sep.y || 1) * push * 0.4 * wa;
+    b.pos.y -= Math.sign(_sep.y || 1) * push * 0.4 * wb;
   }
 
   private onEat(f: Pet, type: FoodType) {
@@ -670,29 +713,28 @@ export class TankLife {
   private boxTimer = 20;
 
   /**
-   * The Breeder Box: grown fry let themselves out (the slots open at the bottom, as the real boxes have a release), and
-   * now and then a grown fish left in with fry of its own kind eats one, as parents do.
+   * The Breeder Box: fry let themselves out once they are grown or too big for it (the slots open at the bottom, as the
+   * real boxes have a release), and now and then a grown fish left in with fry of its own kind eats one, as parents do.
    */
   private tendBreederBox(dt: number) {
     const { fish } = this.tank;
-    const out: string[] = [];
+    const grown: string[] = [], big: string[] = [];
     for (const f of fish) {
       if (!f.boxed || f.dead) continue;
-      if (f.young) this.boxYoung.add(f.id);
-      else if (this.boxYoung.delete(f.id)) {
+      if (f.young && f.fitsBox) this.boxYoung.add(f.id); // (a young axolotl outgrows the box long before it is grown)
+      else if (this.boxYoung.delete(f.id) || f.young) {
         f.boxed = false;
         f.pos.y -= 0.6;
-        out.push(f.name);
+        (f.young ? big : grown).push(f.name);
       }
     }
     // (forget fry that were eaten, sold or taken out of the box by hand)
     if (this.boxYoung.size) for (const id of this.boxYoung) if (!fish.some((f) => f.id === id && f.boxed)) this.boxYoung.delete(id);
-    if (out.length) {
-      // a brood grows up together: one message for all of them
-      const who = out.length === 1 ? `${out[0]} is` : out.length === 2 ? `${out[0]} and ${out[1]} are` : `${out.length} young fish are`;
-      this.host.hud.notify(`🛟 ${who} grown and swam out of the Breeder Box.`);
-      this.host.save();
-    }
+    // a brood grows up together: one message for all of them
+    const who = (l: string[]) => (l.length === 1 ? l[0] : l.length === 2 ? `${l[0]} and ${l[1]}` : `${l.length} young fish`);
+    if (grown.length) this.host.hud.notify(`🛟 ${who(grown)} ${grown.length === 1 ? "is" : "are"} grown and swam out of the Breeder Box.`);
+    if (big.length) this.host.hud.notify(`🛟 ${who(big)} ${big.length === 1 ? "has" : "have"} outgrown the Breeder Box and swam out.`);
+    if (grown.length || big.length) this.host.save();
     this.boxTimer -= dt;
     if (this.boxTimer > 0) return;
     this.boxTimer = 25 + Math.random() * 15;
@@ -816,7 +858,7 @@ export class TankLife {
       let best: (typeof w.obstacles)[number] | null = null, bd = 1e9;
       for (const o of w.obstacles) {
         const d2 = (o.x - p.x) ** 2 + (o.z - p.z) ** 2;
-        if (d2 < bd && o.h > 0.25) { bd = d2; best = o; }
+        if (d2 < bd && o.h > 0.25 && !o.scenery) { bd = d2; best = o; }
       }
       if (!best) return false;
       const hw = best.hollow;
@@ -883,10 +925,10 @@ export class TankLife {
         return decorSide(true) || floorSpot();
       case "anemone":
         if (w.nearestReef(p, at, "anemone") || w.nearestReef(p, at, "rock")) {
-          // on the rock beside it, a short way toward where the pair swims
+          // at its foot, under the edge of the tentacles on the side where the pair swims
           const dx = p.x - at.x, dz = p.z - at.z, d = Math.hypot(dx, dz) || 1;
-          at.x += (dx / d) * 0.25;
-          at.z += (dz / d) * 0.25;
+          at.x += (dx / d) * 0.42;
+          at.z += (dz / d) * 0.42;
           at.y = w.floorAt(at.x, at.z) + 0.03;
           n.set(0, 1, 0);
           return true;
@@ -911,7 +953,7 @@ export class TankLife {
   /** a fish snaps at eggs near it: among dense plants it may not find them; a nest's eggs are tucked in the bubbles */
   private eatEgg(f: Pet): boolean {
     if (this.host.visiting()) return false;
-    const c = this.tank.eggs.nearest(f.pos, f.radius * 0.5 + 0.75, f.id);
+    const c = this.tank.eggs.nearest(f.pos, f.radius * 0.5 + 0.75 * f.room, f.id);
     if (!c) return false;
     const hidden = c.def.site === "plants" || c.def.site === "floaters" ? this.cover() : c.def.site === "surface" ? 0.4 : 0;
     if (Math.random() < hidden) return false;
@@ -994,7 +1036,7 @@ export class TankLife {
     if (!cleaners.length) return;
     for (const f of fish) {
       if (f.dead || f.def.kind !== "fish" || f.def.cleaner) continue;
-      const by = cleaners.some((c) => c.pos.distanceToSquared(f.pos) < (c.radius + f.radius + 0.35) ** 2);
+      const by = cleaners.some((c) => c.pos.distanceToSquared(f.pos) < (c.radius + f.radius + 0.35 * f.room) ** 2);
       if (!by) continue;
       f.health = Math.min(100, f.health + dt * 0.8);
       f.happiness = Math.min(100, f.happiness + dt * 0.4);

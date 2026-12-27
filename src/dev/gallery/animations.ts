@@ -100,7 +100,11 @@ export function fishActions(pet: any): Action[] {
     c.drive.turn = turn;
     c.drive.climb = climb;
   };
-  const low = (c: Ctx) => { c.drive.place = "floor"; };
+  // down on the gravel (the walkers and a resting frog stand on their feet there)
+  const low = (c: Ctx) => {
+    c.drive.place = "floor";
+    if (turtle || frog || axolotl) c.pet.stand = 1;
+  };
 
   // ---- swimming (every fish: Pet.integrate)
   const M = "Movement";
@@ -109,12 +113,12 @@ export function fishActions(pet: any): Action[] {
     if (turtle) low(c);
     go(c, 0);
   });
-  const swimLabel = frog ? "Kick and glide" : turtle ? "Walk on the bottom" : axolotl ? "Potter (legs paddle)" : id === "seahorse" ? "Drift upright (dorsal flutters)" : "Swim (cruise)";
+  const swimLabel = frog ? "Kick and glide" : turtle ? "Walk on the bottom" : axolotl ? "Walk on the bottom" : id === "seahorse" ? "Drift upright (dorsal flutters)" : "Swim (cruise)";
   add(M, "swim", swimLabel, 6, (c) => {
-    if (turtle) low(c);
-    go(c, axolotl ? Math.min(0.2, sp) : sp);
+    if (turtle || axolotl) low(c);
+    go(c, axolotl ? sp * 0.55 : sp);
   });
-  if (turtle) add(M, "paddle", "Paddle swim (off the bottom)", 6, (c) => go(c, sp));
+  if (turtle || axolotl) add(M, "paddle", turtle ? "Paddle swim (off the bottom)" : "Swim (legs folded back, tail wave)", 6, (c) => go(c, sp));
   add(M, "fast", axolotl ? "Swim hard (legs and gills fold back)" : "Swim to food (1.5×)", 5, (c) => {
     if (turtle) low(c);
     go(c, axolotl ? Math.max(1.1, sp * 1.5) : sp * 1.5);
@@ -221,7 +225,7 @@ export function fishActions(pet: any): Action[] {
       go(c, sp * 0.4, Math.sin(c.t * 0.9) * 0.8);
     });
   }
-  if (turtle) add(S, "rest", "Rest (legs idle)", 6, (c) => { c.pet.restT = 1; low(c); });
+  if (turtle || axolotl) add(S, "rest", "Rest (legs idle)", 6, (c) => { c.pet.restT = 1; low(c); });
   if (frog || axolotl || turtle) {
     add(S, "beg", "Perk up at feeding time", 5, (c) => {
       c.pet.begging = true;
@@ -247,7 +251,8 @@ export function critterActions(pet: any, joints: Set<number>): Action[] {
   const out: Action[] = [];
   const add = (group: string, id: string, label: string, duration: number, update: (c: Ctx) => void, more?: Partial<Action>) =>
     out.push({ id, group, label, duration, update, ...more });
-  const still = [joints.has(3) && "feelers", joints.has(2) && "swimmerets"].filter(Boolean).join(" and ");
+  const feelers = joints.has(3) || joints.has(15);
+  const still = [feelers && "feelers", joints.has(2) && "swimmerets"].filter(Boolean).join(" and ");
   if (d.id === "octopus") return octopusActions(pet);
 
   const M = "Movement";
@@ -260,7 +265,7 @@ export function critterActions(pet: any, joints: Set<number>): Action[] {
   if (c0.hop > 0) add(M, "swim", "Swim (legs tuck, swimmerets beat)", 5, (c) => { c.drive.place = "open"; c.drive.speed = d.speed; });
 
   const P = "Parts";
-  if (joints.has(3)) add(P, "feelers", "Feeler sway", 4, () => {});
+  if (feelers) add(P, "feelers", "Feeler sway", 4, () => {});
   if (joints.has(2)) add(P, "swimmerets", "Swimmeret beat (fast, as when swimming)", 4, (c) => { c.drive.place = "open"; });
   if (joints.has(4)) {
     const w: number = jointUniforms(pet)?.uClaw.value.w || 1;
@@ -270,7 +275,7 @@ export function critterActions(pet: any, joints: Set<number>): Action[] {
   if (joints.has(5)) add(P, "pinch", "Pincers pinch", (Math.PI * 2) / 1.1, () => {}, { restart: true, start: (c) => seek(c.pet, 1.1, 0, 0) });
   // the tail flick: pow(max(0, sin(uT * 0.45 + 1)), 10)
   if (joints.has(6)) add(P, "flick", "Tail lift and flick", 5, () => {}, { restart: true, start: (c) => seek(c.pet, 0.45, 1, Math.PI / 2 - 1.1) });
-  if (joints.has(7)) add(P, "eyes", "Eyes swivel", 5, () => {});
+  if (joints.has(7) || joints.has(14)) add(P, "eyes", "Eyes swivel", 5, () => {});
   // the punch fires when the strike clock (uClaw.x) wraps round; calm, it advances 0.1 a second
   if (joints.has(8)) add(P, "punch", "Club punch", 2.5, () => {}, { restart: true, start: (c) => {
     const x = jointUniforms(c.pet)?.uClaw.value.x ?? 0;
@@ -392,6 +397,7 @@ export function calm(pet: any) {
   pet.spawnT = 0;
   for (const k of ["chaseT", "displayT", "restT", "restPending", "sniffT", "perchT", "perchPending", "ledgeT", "puffT", "holdT", "holdPending", "alarmT"])
     if (k in pet) pet[k] = 0;
+  if ("stand" in pet) pet.stand = 0;
   if ("flipped" in pet) pet.flipped = false;
   if ("basking" in pet) pet.basking = false;
   if ("jetT" in pet) pet.jetT = 0;

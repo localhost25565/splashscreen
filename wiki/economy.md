@@ -18,8 +18,8 @@ Money is shown in the pill in the top-right, which also opens the Shop. Ways to 
 | Selling a **pearl** from the Pearl Collection in Storage ([pearls](pearls.md)) | about $1–$5 for a small mussel pearl, $25–$40 for a fine round oyster pearl; big, rare-colored ones more |
 | **Parent check-in** at random times between 8 AM and 8 PM in-game | up to $1.80, plus $0.05–$0.30 for each healthy pet you bought (bigger pets count more), $8.00 at most |
 
-Poop size follows the fish's size (species size times its own 0.85–1.15× variation), so a big goldfish leaves a
-big poop and a tetra a tiny one. Uneaten rotted food leaves small poop. Bigger poop and bigger algae spots also give
+Poop follows the pet: how much it dirties the water goes by the species' `size` times its own 0.85–1.15× variation, and
+how big it looks by the pet's real length, so an arowana leaves a big one and a tetra a tiny one. Uneaten rotted food leaves small poop. Bigger poop and bigger algae spots also give
 back more cleanliness when scrubbed.
 
 Algae your pets eat pays far less than scrubbing it yourself, and it can't be farmed: new algae only grows as the
