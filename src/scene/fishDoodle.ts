@@ -1,5 +1,5 @@
 // The hand-drawn fish: one looping line for the body and tail, a dot eye and a little smile. It's on the card in the
-// sideboard's picture frame (scene/room.ts) and in the app icon (scripts/icon.ts), both drawn from these points.
+// picture frame (models/decor/photoFrame.ts) and in the app icon (scripts/icon.ts), both drawn from these points.
 // (No imports beyond three's curve: the build script loads this too.)
 import { CatmullRomCurve3, Vector3 } from "three";
 

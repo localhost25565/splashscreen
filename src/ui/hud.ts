@@ -106,6 +106,7 @@ export class Hud {
     for (const [key, ic, title, warning] of defs) {
       const el = document.createElement("div");
       el.className = "gauge";
+      el.dataset.key = key; // (Watch mode shows some on Pets and some on Water: CSS)
       el.dataset.label = title; // shown above the bar in the Tank panel (CSS)
       el.setAttribute("aria-label", title);
       el.innerHTML = `<i>${icon(ic)}</i><div class="bar"><u></u></div><span></span>`;
@@ -130,7 +131,9 @@ export class Hud {
     const g = this.gauges.get(key)!;
     if (g.last !== text) {
       g.val.textContent = text;
-      g.bar.style.width = Math.round(Math.max(0, Math.min(1, frac)) * 100) + "%";
+      const pct = Math.round(Math.max(0, Math.min(1, frac)) * 100);
+      g.bar.style.width = pct + "%";
+      g.el.style.setProperty("--p", String(pct)); // (for the dials on Water in Watch mode)
       g.last = text;
     }
     if (g.lastLvl !== lvl) {

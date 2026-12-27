@@ -1,5 +1,7 @@
-// Watch mode: the HUD makes way for a camera that follows one pet, a card that says what it is doing, a menu of views
-// (follow a pet, parts of the tank, and an auto tour that looks for whatever is worth seeing), and the field journal.
+// Watch mode, the screen the game opens on: the HUD makes way for a camera that follows one pet, a card that says what it is doing, a menu of
+// actions (Feed, Clean and Move; 3D mode, following a pet and an auto tour that looks for whatever is worth seeing; and a
+// page of camera angles), and the field journal. A tool works from the front view: it is put away as soon as the camera
+// goes somewhere else.
 // Nothing in the tank changes: the pets, the clock and the needs carry on as always (or stand still, paused from here: you
 // can still look round), and important messages still drop in at the top. Holding the full screen button goes on to
 // wallpaper mode, and leaving that comes back here.
@@ -8,7 +10,7 @@
 // the middle at the bottom, with the pet being followed (or how to look round, then the way back to the front) to its left, and hiding everything or full
 // screen to its right. The settings and the tank's own panel (pets, water, equipment) are the game's usual sheets, dressed
 // as dark glass (styles.css) and kept to the side, so the tank stays in view.
-import { petTitle, type WaterKind } from "#config";
+import { petTitle } from "#config";
 import { sound } from "#audio";
 import type { Doing, Pet } from "#entities/pets";
 import { VIEWS, type ViewId, type WatchCam } from "#controls/watch";
@@ -17,6 +19,7 @@ import type { FieldNotes } from "#game/fieldNotes";
 import { $ } from "./hud";
 import { icon } from "./icons";
 import { when } from "./inbox";
+import type { Tool } from "./toolbar";
 import { WALL_HOLD_MS, type WallpaperFrom } from "./wallpaper";
 
 export interface WatchHost {
@@ -28,21 +31,30 @@ export interface WatchHost {
   tank(): { index: number; name: string };
   lidOn(): boolean;
   /** what the top of the screen says about the tank */
-  readout(): { clock: { text: string; night: boolean }; temp: number; clean: number; water: WaterKind; size: string };
+  readout(): { clock: { text: string; night: boolean }; temp: number; clean: number; size: string };
   paused(): boolean;
   setPaused(on: boolean): void;
   /** the game's sheet that is open now, if any, and opening one or putting it away */
   sheet(): string | null;
-  openSheet(id: WatchSheet): void;
+  openSettings(): void;
+  openTankPage(page: TankPage): void;
   closeSheet(now?: boolean): void;
+  /** the tool in hand ("look": none); `setTool` comes back through `toolSet` */
+  tool(): Tool;
+  setTool(t: Tool): void;
+  /** 3D mode: swim as this pet, and come back here afterward */
+  swim(p: Pet): void;
   /** start wallpaper mode, with its ripple rolling out from a point of the screen */
   wallpaper(from: WallpaperFrom, x?: number, y?: number): void;
 }
-/** the sheets with a button of their own here */
-type WatchSheet = "tankPanel" | "settingsPanel";
-const SHEET_BTNS: Record<WatchSheet, string> = { tankPanel: "watchTank", settingsPanel: "watchSettings" };
+/** the pages in the Tank menu (its buttons' data-page in index.html), and the sheets they open */
+export type TankPage = "pets" | "water" | "equipment" | "storage" | "collection" | "tanks";
+const TANK_SHEETS = ["tankPanel", "storagePanel", "journalPanel"];
 
-const WATER: Record<WaterKind, string> = { fresh: "Freshwater", brackish: "Brackish", salt: "Saltwater" };
+/** what the line over the bar says about the tool in hand (Feed shows its foods there instead) */
+const TOOL_HINT: Record<Tool, string> = { look: "", feed: "", clean: "Drag to scrub and vacuum", move: "Drag to move, tap to turn" };
+/** the tools' own controls, borrowed from the game's HUD while watching: where each goes, and what it goes in front of */
+const BORROWED = [["feedChooser", "watchTool", "watchToolDone"], ["rotateBar", "watchTool", "watchToolDone"], ["brush", "watchHud", null]] as const;
 
 /** how long the auto tour stays with a subject (s), and with one that is doing something special */
 const STAY = 11, STAY_LONG = 17;
@@ -74,7 +86,10 @@ export class Watch {
   private readAt = Date.now();
 
   private readonly card = $("watchCard");
-  private readonly views = $("watchViews");
+  private readonly actions = $("watchActions");
+  private readonly tankMenu = $("watchTankMenu");
+  /** puts what was borrowed from the HUD back where it was */
+  private giveBack: (() => void)[] = [];
   private readonly notesPanel = $("watchNotes");
 
   constructor(private readonly cam: WatchCam, private readonly notes: FieldNotes, private readonly host: WatchHost) {
@@ -94,14 +109,25 @@ export class Watch {
       this.cam.front();
       this.drawCard();
     });
-    const shut = () => this.toggle(this.views, "watchViewsBtn", false);
+    const shut = () => this.shut();
     tap("watchFollow", () => {
       if (!this.cam.pet) this.step(1);
       shut();
     });
-    tap("watchViewsBtn", () => {
+    tap("watchActionsBtn", () => {
       this.host.closeSheet();
-      this.toggle(this.views, "watchViewsBtn");
+      this.angles(false);
+      this.toggleTank(false);
+      this.toggle(this.actions, "watchActionsBtn");
+    });
+    tap("waAnglesBtn", () => this.angles(true));
+    tap("waBack", () => this.angles(false));
+    tap("watchToolDone", () => this.host.setTool("look"));
+    tap("watchSwim", () => {
+      // the pet on the card, else the best one that can be swum as
+      const all = this.living(), p = this.cam.pet ?? this.pick(all.filter((x) => x.rideable)) ?? all[0];
+      shut();
+      if (p) this.host.swim(p);
     });
     tap("watchTour", () => {
       this.setTour(!this.tour);
@@ -109,8 +135,14 @@ export class Watch {
     });
     tap("watchNotesBtn", () => this.toggleNotes());
     tap("wnClose", () => this.toggleNotes(false));
-    tap("watchTank", () => this.toggleSheet("tankPanel"));
-    tap("watchSettings", () => this.toggleSheet("settingsPanel"));
+    tap("watchTank", () => this.toggleTank());
+    for (const b of this.tankMenu.querySelectorAll<HTMLElement>("[data-page]")) b.addEventListener("click", () => {
+      sound.click();
+      this.toggleNotes(false); // (closes this menu too)
+      this.host.openTankPage(b.dataset.page as TankPage);
+      this.drawTop();
+    });
+    // (the settings button is ui/settingsButton.ts, with the debug panel behind it)
     tap("watchHide", () => this.setHidden(true));
     this.holdFull($("watchFull"));
     $("watchPause").addEventListener("click", () => this.pause()); // (pausing clicks by itself)
@@ -129,7 +161,7 @@ export class Watch {
         this.show(v.id);
         shut();
       });
-      this.views.appendChild(b);
+      $("waAngles").appendChild(b);
     }
     notes.onChange(() => {
       if (!this.on) return;
@@ -141,6 +173,10 @@ export class Watch {
     document.addEventListener("webkitfullscreenchange", fs);
   }
 
+  /** nothing is in the way of it */
+  canEnter() {
+    return !this.on && this.host.canEnter();
+  }
   /** in Watch mode now */
   get active() {
     return this.on;
@@ -150,6 +186,7 @@ export class Watch {
     if (this.on || !this.host.canEnter()) return;
     this.host.clear();
     this.on = true;
+    this.borrow();
     this.setHidden(false);
     this.setTour(false);
     this.recent = [];
@@ -158,8 +195,7 @@ export class Watch {
     this.topKey = "";
     this.drawTop();
     this.drawNew();
-    if (p) this.follow(p);
-    else this.follow(this.pick() ?? null);
+    this.follow(p ?? null); // (it opens on the front view: a pet is followed only once the player picks one)
   }
 
   /** leave: the camera eases back to the front, or jumps there when the tank is about to change */
@@ -169,13 +205,77 @@ export class Watch {
     this.on = false;
     this.tour = false;
     this.cam.stop(now);
-    this.toggle(this.views, "watchViewsBtn", false);
+    this.shut();
+    this.host.setTool("look");
+    this.cam.steady = false;
+    $("watchTool").hidden = true;
+    for (const back of this.giveBack.splice(0)) back();
     this.toggleNotes(false);
     this.host.closeSheet(true); // (at once: it would turn back into a light sheet on its way out)
     $("watchHud").classList.add("hidden");
-    document.documentElement.classList.remove("watching", "watch-bare", "watch-paused");
+    document.documentElement.classList.remove("watching", "watch-bare", "watch-paused", "watch-tool");
     if (this.ownsFs && inFullscreen()) void (fsDoc.exitFullscreen?.() ?? fsDoc.webkitExitFullscreen?.());
     this.ownsFs = false;
+  }
+
+  // ------------------------------------------------------------ the tools
+  /** the food chips, Place / Remove and the brush belong to the HUD, which is hidden here: have them on this screen instead */
+  private borrow() {
+    this.giveBack = BORROWED.map(([id, to, before]) => {
+      const el = $(id), home = el.parentElement!, next = el.nextSibling;
+      $(to).insertBefore(el, before && $(before));
+      return () => home.insertBefore(el, next);
+    }).reverse(); // (last out first back, so each finds its neighbor in place)
+  }
+  /** a tool was picked up or put away */
+  toolSet(t: Tool) {
+    if (!this.on) return;
+    const using = t !== "look";
+    this.cam.steady = using;
+    $("watchTool").hidden = !using;
+    $("watchToolHint").textContent = TOOL_HINT[t];
+    document.documentElement.classList.toggle("watch-tool", using);
+    if (using) {
+      if (this.host.paused()) this.host.setPaused(false); // (nothing sinks or scrubs off in a tank that stands still)
+      this.setHidden(false);
+      this.setTour(false);
+      this.toggleNotes(false);
+      this.host.closeSheet();
+      this.cam.front();
+    }
+    this.shut();
+    this.drawCard();
+  }
+  private putAway() {
+    if (this.host.tool() !== "look") this.host.setTool("look");
+  }
+  /** close the menus over the bar */
+  shut() {
+    this.toggle(this.actions, "watchActionsBtn", false);
+    this.toggleTank(false);
+  }
+  /** the Tank menu; an open sheet makes way for it */
+  private toggleTank(open = !!this.tankMenu.hidden) {
+    if (open) {
+      this.shut();
+      this.host.closeSheet();
+    }
+    this.toggle(this.tankMenu, "watchTank", open);
+    this.markSheets();
+  }
+  /** the buttons of what is open: the Tank button stays lit while one of its pages shows */
+  private markSheets() {
+    const sheet = this.host.sheet();
+    $("watchTank").classList.toggle("on", !this.tankMenu.hidden || (!!sheet && TANK_SHEETS.includes(sheet)));
+    $("watchSettings").classList.toggle("on", sheet === "settingsPanel");
+    $("watchSettings").setAttribute("aria-expanded", String(sheet === "settingsPanel"));
+  }
+  /** the menu's page of camera angles, or back to its first page */
+  private angles(on: boolean) {
+    const had = this.actions.contains(document.activeElement);
+    $("waMain").hidden = on;
+    $("waAngles").hidden = !on;
+    if (had) $(on ? "waBack" : "waAnglesBtn").focus({ preventScroll: true });
   }
 
   // ------------------------------------------------------------ what to look at
@@ -185,12 +285,14 @@ export class Watch {
   /** follow this pet (null: nobody there, so the whole tank) */
   private follow(p: Pet | null) {
     if (!p) return this.show("whole");
+    this.putAway();
     this.cam.follow(p);
     this.recent = [p.id, ...this.recent.filter((x) => x !== p.id)].slice(0, 4);
     this.shown = this.next = null;
     this.drawCard();
   }
   private show(v: ViewId) {
+    this.putAway();
     // (the lid is a hood: there is no looking down through it)
     this.cam.show(v === "above" && this.host.lidOn() ? "surface" : v);
     this.drawCard();
@@ -198,7 +300,7 @@ export class Watch {
   /** the player chose a pet by tapping it */
   tapped(p: Pet | null) {
     if (this.hidden) return this.setHidden(false);
-    this.toggle(this.views, "watchViewsBtn", false);
+    this.shut();
     if (!p || p.dead) return;
     sound.click();
     this.setTour(false);
@@ -212,9 +314,9 @@ export class Watch {
     this.follow(list[(at + dir + list.length) % list.length]);
   }
   /** the pet most worth a visit right now: something special going on counts most, then one not seen lately */
-  private pick(): Pet | null {
+  private pick(from = this.living()): Pet | null {
     let best: Pet | null = null, bestScore = -1e9;
-    for (const p of this.living()) {
+    for (const p of from) {
       const seen = this.recent.indexOf(p.id);
       const score = worthWatching(p.doing) * 1.2 + Math.random() * 2.5 - (seen >= 0 ? 7 - seen : 0);
       if (score > bestScore) { bestScore = score; best = p; }
@@ -248,8 +350,8 @@ export class Watch {
     this.drawTop();
     this.drawAway();
     const p = this.cam.pet;
-    // the pet is gone (sold, moved out, passed away): on to the next one
-    if (p && (p.dead || !this.host.pets().includes(p))) return this.follow(this.pick());
+    // the pet is gone (sold, moved out, passed away): back to the whole tank (a tour goes on to the next one)
+    if (p && (p.dead || !this.host.pets().includes(p))) return this.follow(this.tour ? this.pick() : null);
     if (this.tour && (this.tourLeft -= dt) <= 0) this.nextStop();
     this.tick -= dt;
     if (!p || this.tick > 0) return;
@@ -270,17 +372,13 @@ export class Watch {
   private drawTop() {
     const r = this.host.readout(), paused = this.host.paused(), { name } = this.host.tank();
     const temp = r.temp.toFixed(1), clean = Math.round(r.clean), sheet = this.host.sheet();
-    const key = [name, r.clock.text, r.clock.night, temp, clean, r.water, r.size, paused, sheet].join();
+    const key = [name, r.clock.text, r.clock.night, temp, clean, r.size, paused, sheet].join();
+    this.markSheets();
     if (key === this.topKey) return;
     this.topKey = key;
-    for (const [id, btn] of Object.entries(SHEET_BTNS)) {
-      $(btn).classList.toggle("on", id === sheet);
-      $(btn).setAttribute("aria-expanded", String(id === sheet));
-    }
     this.frame();
     const put = (id: string, text: string) => ($(id).querySelector("b")!.textContent = text);
     $("watchName").textContent = name;
-    $("watchWater").textContent = WATER[r.water];
     $("watchSize").textContent = r.size;
     put("wsTime", r.clock.text);
     $("wsTime").querySelector("i")!.innerHTML = icon(r.clock.night ? "moon" : "sun");
@@ -298,10 +396,10 @@ export class Watch {
   /** once the camera has left the front view, how to look round makes way for the button back to it (the card of a pet
    *  being followed has a button of its own) */
   private drawAway() {
-    const away = this.cam.away && !this.cam.pet;
-    if ($("watchFront").hidden === !away) return;
+    const away = this.cam.away && !this.cam.pet, hint = !away && this.host.tool() === "look";
+    if ($("watchFront").hidden === !away && $("watchHint").hidden === !hint) return;
     $("watchFront").hidden = !away;
-    $("watchHint").hidden = away;
+    $("watchHint").hidden = !hint;
   }
   /** the dot on the Journal button */
   private drawNew() {
@@ -309,6 +407,7 @@ export class Watch {
     $("watchNew").hidden = !this.notes.of(this.host.tank().index).some((n) => n.at > this.readAt);
   }
   private pause() {
+    if (!this.host.paused()) this.putAway();
     this.host.setPaused(!this.host.paused());
     this.drawTop();
   }
@@ -318,10 +417,12 @@ export class Watch {
     this.card.hidden = !p;
     this.drawAway();
     this.frame();
+    ($("watchSwim") as HTMLButtonElement).disabled = ($("watchFollow") as HTMLButtonElement).disabled = !this.living().length;
     $("watchFollow").classList.toggle("on", !!p);
     $("watchFollow").setAttribute("aria-pressed", String(!!p));
-    for (const b of this.views.querySelectorAll<HTMLElement>("[data-view]")) b.classList.toggle("on", !p && b.dataset.view === this.cam.view);
-    $("watchPlace").textContent = p ? "" : VIEWS.find((v) => v.id === this.cam.view)!.name;
+    for (const b of this.actions.querySelectorAll<HTMLElement>("[data-view]")) b.classList.toggle("on", !p && b.dataset.view === this.cam.view);
+    // (the whole tank is plain to see: only the closer angles are named)
+    $("watchPlace").textContent = p || this.cam.view === "whole" ? "" : VIEWS.find((v) => v.id === this.cam.view)!.name;
     if (!p) return void (this.cardKey = "");
     const list = this.living();
     this.shown ??= p.doing;
@@ -362,17 +463,21 @@ export class Watch {
   private toggleNotes(open = !!this.notesPanel.hidden) {
     if (open) this.host.closeSheet();
     this.toggle(this.notesPanel, "watchNotesBtn", open);
-    this.toggle(this.views, "watchViewsBtn", false);
+    this.shut();
     if (open) this.drawNotes();
     this.drawNew();
     this.frame();
   }
-  /** the settings and the tank's panel take the journal's place: one of them at a time */
-  private toggleSheet(id: WatchSheet) {
-    if (this.host.sheet() === id) this.host.closeSheet();
+  /** a sheet is opening: the journal and the actions make way */
+  makeRoom() {
+    if (this.on) this.toggleNotes(false);
+  }
+  /** the settings take the journal's place: one of them at a time */
+  private toggleSettings() {
+    if (this.host.sheet() === "settingsPanel") this.host.closeSheet();
     else {
       this.toggleNotes(false);
-      this.host.openSheet(id);
+      this.host.openSettings();
     }
     this.drawTop();
   }
@@ -414,7 +519,8 @@ export class Watch {
     this.hidden = on;
     document.documentElement.classList.toggle("watch-bare", on);
     if (on) {
-      this.toggle(this.views, "watchViewsBtn", false);
+      this.putAway(); // (a tap brings the controls back)
+      this.shut();
       this.toggleNotes(false);
       this.host.closeSheet();
     }
@@ -475,15 +581,20 @@ export class Watch {
         if (this.hidden) return this.setHidden(false);
         if (this.host.sheet()) return this.host.closeSheet();
         if (!this.notesPanel.hidden) return this.toggleNotes(false);
-        if (!this.views.hidden) return this.toggle(this.views, "watchViewsBtn", false);
+        if (!this.tankMenu.hidden) return this.shut();
+        if (!this.actions.hidden) return $("waAngles").hidden ? this.shut() : this.angles(false);
+        if (this.host.tool() !== "look") return this.putAway();
         return this.exit();
+      case "Digit1": return this.host.setTool(this.host.tool() === "feed" ? "look" : "feed");
+      case "Digit2": return this.host.setTool(this.host.tool() === "clean" ? "look" : "clean");
+      case "Digit3": return this.host.setTool(this.host.tool() === "move" ? "look" : "move");
       case "KeyV": return this.exit();
       case "ArrowLeft": case "KeyA": return this.step(-1);
       case "ArrowRight": case "KeyD": return this.step(1);
       case "KeyT": return this.setTour(!this.tour);
       case "KeyJ": return this.toggleNotes();
-      case "KeyE": return this.toggleSheet("tankPanel");
-      case "KeyS": return this.toggleSheet("settingsPanel");
+      case "KeyE": return this.toggleTank();
+      case "KeyS": return this.toggleSettings();
       case "KeyK": return this.pause();
       case "KeyH": return this.setHidden(!this.hidden);
       case "KeyF": return this.fullscreen();

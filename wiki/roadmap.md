@@ -31,7 +31,7 @@ rules for humidity.
   (happiness under 35%, or fleeing) was checked about every 14 seconds with a 35% chance to leap. Most of the time it splashed
   back in with a toast, bubbles and a ring on the surface. About 30% of leaps, only when there was more than one fish,
   lost the fish for good. The last fish always landed back in. It only had toasts and effects, no jump animation, so
-  bring it back with a proper arc over the rim, and perhaps make the fish land on the sideboard to be tapped back in like
+  bring it back with a proper arc over the rim, and perhaps make the fish land beside the tank to be tapped back in like
   the escaping snails.
 - **Goals and achievements:** for example "tank clean for 10 minutes", "5 happy fish", "first baby fish", with
   allowance bonuses or decor as rewards.

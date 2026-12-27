@@ -1,5 +1,5 @@
 // Camera rig (2D front view <-> 3D fish POV) and the player swim controller.
-import { Box3, Euler, MathUtils, Quaternion, Ray, Vector3 } from "three";
+import { Euler, MathUtils, Quaternion, Vector3 } from "three";
 import { TANK, keepInTank } from "#config";
 import type { Pet, PetWorld } from "#entities/pets";
 import type { Stage } from "#scene/stage";
@@ -26,14 +26,11 @@ const _e = new Euler(0, 0, 0, "YXZ");
 const _q = new Quaternion();
 const _desired = new Vector3();
 const _front = new Vector3();
-const _ray = new Ray(), _box = new Box3(), _hit = new Vector3();
 
 /** how far the look-mode orbit may go, and how far a drag has to go before the view stays there (otherwise it springs back) */
 /** front-view zoom limits (multiples of the fitted camera distance) */
 const ZOOM = { min: 0.3, max: 1.5 };
-/** the widest the front view opens up while the room holds the camera in closer than the framing wants */
-const FRONT_FOV_MAX = 90;
-const ORBIT = { maxYaw: 1.25, maxPitch: 1.35, stayYaw: 0.6 * 1.25, stayPitch: 0.6 * 1.35 }; // it stays once dragged past 60% of the way
+const ORBIT = { maxPitch: 1.35, stayYaw: 0.75, stayPitch: 0.6 * 1.35 };
 
 export class CameraRig {
   mode: "front" | "toPov" | "pov" | "toFront" = "front";
@@ -44,8 +41,10 @@ export class CameraRig {
   boostTime = 0;
   boostCooldown = 0;
   /** Look-mode orbit (lid off): yaw swings round the tank, pitch lifts the camera toward the top view. */
-  /** the front view's field of view: the stage's, widened while the room holds the camera in closer */
-  frontFov = 20;
+  /** the front view's field of view */
+  get frontFov() {
+    return this.stage.front.fov;
+  }
   /** the front camera's distance from the tank's middle */
   frontDist = 0;
   orbitYaw = 0;
@@ -66,6 +65,12 @@ export class CameraRig {
     return this.mode !== "front";
   }
 
+  /** start from this far round the tank, and swing to the front from there */
+  orbitFrom(yaw: number) {
+    this.orbitYaw = yaw;
+    this.orbitYawT = 0;
+  }
+
   /** the camera is (or is staying) away from the front view */
   get orbited() {
     return Math.abs(this.orbitYawT) > 0.02 || this.orbitPitchT > 0.02 || Math.abs(this.orbitYaw) > 0.05 || this.orbitPitch > 0.05;
@@ -74,7 +79,11 @@ export class CameraRig {
   /** a finger drag while looking round the tank: dx / dy are pixels */
   orbitBy(dx: number, dy: number, maxPitch = ORBIT.maxPitch) {
     this.orbitHeld = true;
-    this.orbitYawT = MathUtils.clamp(this.orbitYawT - dx * 0.006, -ORBIT.maxYaw, ORBIT.maxYaw);
+    this.orbitYawT -= dx * 0.006; // all the way round
+    // past the back, count from the other side: the way home to the front is always the short one
+    const turn = Math.PI * 2 * Math.round(this.orbitYawT / (Math.PI * 2));
+    this.orbitYawT -= turn;
+    this.orbitYaw -= turn;
     this.orbitPitchT = MathUtils.clamp(this.orbitPitchT + dy * 0.006, 0, maxPitch);
   }
 
@@ -104,44 +113,15 @@ export class CameraRig {
   }
 
   /** the front camera, swung round the tank by the current orbit */
-  /** the front camera's distance, eased while it steps in front of furniture (0: not set yet) */
-  private camDist = 0;
-
-  private frontPos(out: Vector3, dt: number) {
+  private frontPos(out: Vector3) {
     const fr = this.stage.front;
     _a.subVectors(fr.pos, fr.target);
     const r = _a.length() * this.zoom;
     const p0 = Math.atan2(_a.y, Math.hypot(_a.x, _a.z));
     const p = Math.min(p0 + this.orbitPitch, 1.5);
     const dx = Math.sin(this.orbitYaw) * Math.cos(p), dy = Math.sin(p), dz = Math.cos(this.orbitYaw) * Math.cos(p);
-    // The camera never leaves the room. On a phone the framing wants it far back, beyond the room's open south side,
-    // where it would see past the room's edges (above the ceiling, under the floor, the backs of furniture): instead it
-    // is drawn in along its line of sight until it is clear of the walls, floor and ceiling, and the view is widened to
-    // keep the same framing. (No minimum distance: one would push it through the ceiling in the top view.)
-    const b = this.stage.roomBounds, m = 1.5;
-    const reach = (d: number, from: number, lo: number, hi: number) => (d > 1e-4 ? (hi - m - from) / d : d < -1e-4 ? (lo + m - from) / d : Infinity);
-    const rr = Math.min(r, reach(dx, fr.target.x, b.xMin, b.xMax), reach(dy, fr.target.y, b.yMin, b.yMax), reach(dz, fr.target.z, b.zMin, b.zMax));
-    // The widening is worked out for the straight-on view and kept as the view swings round (widening for each angle
-    // would open the top view right up, since the ceiling holds the camera so close there)
-    const fz = Math.cos(p0), fy = Math.sin(p0), rest = Math.min(r, reach(fy, fr.target.y, b.yMin, b.yMax), reach(fz, fr.target.z, b.zMin, b.zMax));
-    this.frontFov = Math.min(FRONT_FOV_MAX, 2 * MathUtils.radToDeg(Math.atan((Math.tan(MathUtils.degToRad(fr.fov / 2)) * r) / rest)));
-    // Swung round, it also stops short of the furniture (the wardrobe and shelf along the walls, the desk, the bed), so it
-    // never passes into or right up against a piece, which would then step out of view and back as it went by. Pieces
-    // close round the tank (the photo frame, the plant on the stand) don't count: the cutaway hides them if they're in
-    // the way. The distance eases, so the camera glides in front of a piece instead of jumping
-    let clear = rr;
-    const near = Math.hypot(TANK.w / 2, TANK.d / 2) + 3;
-    _ray.origin.copy(fr.target);
-    _ray.direction.set(dx, dy, dz);
-    for (const box of this.stage.propBoxes) {
-      if (!_ray.intersectBox(_box.copy(box).expandByScalar(1.5), _hit)) continue;
-      const t = _hit.distanceTo(fr.target);
-      if (t > near && t < clear) clear = t;
-    }
-    const want = MathUtils.lerp(rr, clear, MathUtils.smoothstep(Math.hypot(this.orbitYaw, this.orbitPitch), 0.03, 0.3));
-    this.camDist = Math.min(rr, this.camDist ? this.camDist + (want - this.camDist) * Math.min(1, dt * 8) : want);
-    this.frontDist = this.camDist;
-    return out.set(fr.target.x + dx * this.camDist, fr.target.y + dy * this.camDist, fr.target.z + dz * this.camDist);
+    this.frontDist = r;
+    return out.set(fr.target.x + dx * r, fr.target.y + dy * r, fr.target.z + dz * r);
   }
 
   enter(f: Pet) {
@@ -262,7 +242,7 @@ export class CameraRig {
     const ok = Math.min(1, dt * (this.orbitHeld ? 22 : 7));
     this.orbitYaw += (this.orbitYawT - this.orbitYaw) * ok;
     this.orbitPitch += (this.orbitPitchT - this.orbitPitch) * ok;
-    this.frontPos(_front, dt);
+    this.frontPos(_front);
 
     if (this.mode === "front" || !this.fish) {
       cam.position.copy(_front);

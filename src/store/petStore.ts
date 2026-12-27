@@ -277,6 +277,8 @@ export class PetStore {
   readonly scene = new Scene();
   readonly camera = new PerspectiveCamera(32, 1, 0.1, 100);
   isOpen = false;
+  /** the bubbles are closing over the tank: the store is about to be open */
+  opening = false;
   private tanks: StoreTank[] = [];
   /** the shelves as they stand this rotation, and where each shown species' tank is */
   private shelves: Shelf[] = [];
@@ -507,14 +509,18 @@ export class PetStore {
   /** a bubble wipe is running: ignore doors until it is done */
   private wiping = false;
 
-  open() {
+  open(then?: () => void) {
     if (this.isOpen || this.wiping) return;
-    this.wiping = true;
-    void bubbleWipe(() => this.openNow()).finally(() => (this.wiping = false));
+    this.wiping = this.opening = true;
+    void bubbleWipe(() => {
+      this.openNow();
+      then?.();
+    }).finally(() => (this.wiping = false));
   }
 
   private openNow() {
     this.isOpen = true;
+    this.opening = false;
     this.zoomTarget = 1; // setZoom(0) below resets everything the zoom touches
     this.setZoom(0);
     this.zoomK = 0;

@@ -25,9 +25,9 @@
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { touch-action: manipulation; -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; margin: 0; height: 100%; overflow: hidden; background: #1d3b42; color: var(--ink); overscroll-behavior: none; }
-/* the room's brown shows round the edges only once the game has drawn: until then (a reload for a tank switch or upgrade,
+/* the dark round the tank shows round the edges only once the game has drawn: until then (a reload for a tank switch or upgrade,
    before the bubble screen is up) the page stays the loading screen's deep teal */
-html.booted, html.booted body { background: #5a3a24; }
+html.booted, html.booted body { background: #0a0f0f; }
 body { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 #app { position: fixed; left: 0; top: 0; width: 100%; height: var(--app-h, 100%); touch-action: manipulation; }
 :where(#app *) { touch-action: manipulation; }
@@ -1124,18 +1124,20 @@ html[data-clock="bottom center"]:not(.no-wall-clock) #wallHint { bottom: calc(56
 .visit-bar .btn:disabled { opacity: 0.5; }
 
 /* ---------- Watch mode ----------
-   The HUD makes way for dark glass panels: the follow card, the views, the field journal and one bar along the bottom.
+   The HUD makes way for dark glass panels: the follow card, the actions, the field journal and one bar along the bottom.
    Important messages keep dropping in at the top. */
-html.watching #hud2d, html.watching #floaters { display: none !important; }
+html:is(.watching, .watch-after) #hud2d, html.watching:not(.watch-tool) #floaters { display: none !important; }
 @media (min-width: 700px) { html.watching #toasts { top: calc(92px + var(--safe-t)); } } /* clear of the top line */
-html.watching { --gold: #e2b866; --edge: 36px; --line: rgba(242, 237, 225, 0.2); --cream: #f2ede1; --dim: rgba(242, 237, 225, 0.66); --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif; }
+/* its own palette, on this screen only: night glass, lagoon for the quiet buttons and tracks on it, moss for switched on,
+   honey for whatever is picked, and the icons (dark text on honey, never white). Other shades are tints of these. */
+html.watching { --night: #0e1819; --lagoon: #274a4c; --moss: #4e6133; --honey: #db9942; --gold: var(--honey); --edge: 36px; --line: rgba(242, 237, 225, 0.2); --cream: #f2ede1; --dim: rgba(242, 237, 225, 0.66); --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif; }
 #watchHud { z-index: 3; color: var(--cream); }
 #watchHud button { color: inherit; }
 #watchHud .ic { color: inherit; width: 19px; height: 19px; }
 #watchHud button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 .glass {
-  background: rgba(13, 24, 25, 0.66); -webkit-backdrop-filter: blur(16px) saturate(1.3); backdrop-filter: blur(16px) saturate(1.3);
-  border-radius: 20px; box-shadow: 0 10px 34px rgba(0, 8, 10, 0.42), inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+  background: rgba(14, 24, 25, 0.66); -webkit-backdrop-filter: blur(16px) saturate(1.3); backdrop-filter: blur(16px) saturate(1.3);
+  border-radius: 20px; box-shadow: 0 10px 34px rgba(14, 24, 25, 0.42), inset 0 0 0 1px rgba(255, 255, 255, 0.08);
   animation: glassIn 0.4s var(--spring-smooth);
 }
 #watchHud .glass { pointer-events: auto; } /* (a layer lets taps through to the tank: .layer.passthrough > * would win over .glass alone) */
@@ -1144,14 +1146,13 @@ html.reduce-motion .glass { animation: none; }
 /* the picture darkens a little toward the top and bottom, so the words there can be read over anything */
 #watchHud::before {
   content: ""; position: absolute; inset: 0; pointer-events: none;
-  background: linear-gradient(rgba(0, 7, 9, 0.6), transparent 130px), linear-gradient(transparent calc(100% - 130px), rgba(0, 7, 9, 0.55));
+  background: linear-gradient(rgba(14, 24, 25, 0.6), transparent 130px), linear-gradient(transparent calc(100% - 130px), rgba(14, 24, 25, 0.55));
 }
 #watchTop { position: absolute; left: calc(var(--edge) + var(--safe-l)); right: calc(var(--edge) + var(--safe-r)); top: calc(22px + var(--safe-t)); display: flex; align-items: center; gap: 14px; }
 #watchTop > *, #watchCorner > * { pointer-events: auto; }
 #watchTitle { flex: 1; min-width: 0; }
 #watchTitle h1 { margin: 0; font: 500 clamp(24px, 2.8vw, 42px)/1.1 var(--serif); letter-spacing: -0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#watchTitle p { display: flex; align-items: center; gap: 12px; margin: 5px 0 0 2px; font-size: 12px; font-weight: 600; letter-spacing: 0.17em; text-transform: uppercase; color: var(--gold); white-space: nowrap; }
-#watchTitle p i { width: 28px; height: 1px; background: currentColor; opacity: 0.7; }
+#watchTitle p { margin: 5px 0 0 2px; font-size: 12px; font-weight: 600; letter-spacing: 0.17em; text-transform: uppercase; color: var(--gold); white-space: nowrap; }
 #watchStats { display: flex; align-items: center; font-size: 16px; font-variant-numeric: tabular-nums; }
 #watchStats > span { display: flex; align-items: center; gap: 10px; padding: 0 22px; white-space: nowrap; }
 #watchStats > span + span { border-left: 1px solid var(--line); }
@@ -1159,10 +1160,12 @@ html.reduce-motion .glass { animation: none; }
 #watchStats b { display: inline-grid; font-weight: 500; }
 #watchStats b::after { content: attr(data-widest); height: 0; overflow: hidden; visibility: hidden; }
 #watchStats i { display: grid; color: var(--gold); }
-#watchStats .low, #watchStats .low i { color: #ff8f7a; }
-#watchHud .hoop { flex: none; width: 48px; height: 48px; display: grid; place-items: center; border-radius: 50%; border: 1px solid var(--line); background: rgba(10, 18, 19, 0.45); transition: background 0.2s, border-color 0.2s; }
+#watchStats .low, #watchStats .low i { color: #e6a093; }
+#watchHud .hoop { flex: none; width: 48px; height: 48px; display: grid; place-items: center; border-radius: 50%; border: 1px solid var(--line); background: rgba(14, 24, 25, 0.45); transition: background 0.2s, border-color 0.2s; }
 #watchHud .hoop:hover { background: rgba(255, 255, 255, 0.12); }
 #watchHud .hoop.on { border-color: var(--gold); color: var(--gold); }
+/* hidden debug mode is on, as on the game's own Settings button */
+#watchHud #watchSettings.debug { background: #a83a28; border-color: #c8604c; color: var(--cream); }
 #watchHud #watchFull { transition: transform 0.2s, background 0.2s, border-color 0.2s; }
 #watchHud #watchFull.holding { transform: scale(1.18); border-color: var(--gold); transition: transform 0.65s ease-out, border-color 0.65s; }
 #watchHint { position: absolute; left: calc(var(--edge) + var(--safe-l)); bottom: calc(40px + var(--safe-b)); display: flex; align-items: center; gap: 10px; margin: 0; font-size: 14.5px; color: var(--dim); }
@@ -1173,8 +1176,8 @@ html.reduce-motion .glass { animation: none; }
 #watchFront:hover { background: rgba(255, 255, 255, 0.1); }
 html.reduce-motion #watchFront { animation: none; }
 /* (no room beside the bar: above it, like the card) */
-@media (max-width: 1060px) { #watchFront { left: calc(var(--edge) + var(--safe-l)); bottom: calc(86px + var(--safe-b)); border: 1px solid var(--line); background: rgba(10, 18, 19, 0.45); } }
-@media (max-width: 699px) { #watchFront { bottom: calc(110px + var(--safe-b)); } #watchHud:has(:is(#watchNotes, #watchViews):not([hidden])) #watchFront { display: none; } } /* (clear of the view's name) */
+@media (max-width: 1060px) { #watchFront { left: calc(var(--edge) + var(--safe-l)); bottom: calc(86px + var(--safe-b)); border: 1px solid var(--line); background: rgba(14, 24, 25, 0.45); } }
+@media (max-width: 699px) { #watchFront { bottom: calc(110px + var(--safe-b)); } #watchHud:has(:is(#watchNotes, #watchActions, #watchTankMenu):not([hidden])) #watchFront { display: none; } } /* (clear of the view's name) */
 @media (orientation: landscape) and (max-height: 500px) { #watchFront { bottom: calc(8px + var(--safe-b)); height: 40px; } }
 #watchCorner { position: absolute; right: calc(var(--edge) + var(--safe-r)); bottom: calc(26px + var(--safe-b)); display: flex; align-items: center; gap: 14px; }
 #watchCorner .bare { width: 48px; height: 48px; display: grid; place-items: center; border-radius: 50%; transition: background 0.2s; }
@@ -1202,25 +1205,51 @@ html.reduce-motion #watchFront { animation: none; }
 #watchHud #wcDoing { font-family: inherit; font-size: 16.5px; font-weight: 500; line-height: 1.35; color: var(--gold); }
 #wcText { margin: 4px 0 0; font-size: 14.5px; line-height: 1.5; min-height: 3em; }
 #watchDock { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(22px + var(--safe-b)); display: grid; justify-items: center; gap: 10px; max-width: calc(100vw - 16px); }
-#watchPlace { font: 600 17px/1.2 var(--serif); text-shadow: 0 1px 8px rgba(0, 10, 12, 0.8); }
+#watchPlace { font: 600 17px/1.2 var(--serif); text-shadow: 0 1px 8px rgba(14, 24, 25, 0.8); }
 #watchPlace:empty { display: none; }
 #watchBar { display: flex; align-items: center; padding: 6px 8px; border-radius: 999px; }
 #watchBar button { position: relative; display: flex; align-items: center; gap: 11px; height: 46px; padding: 0 19px; margin: 0 6px; border-radius: 999px; font-size: 15.5px; font-weight: 500; white-space: nowrap; transition: background 0.2s, color 0.2s; }
 #watchBar button + button::before { content: ""; position: absolute; left: -7px; top: 14px; bottom: 14px; width: 1px; background: var(--line); }
 #watchBar button:hover { background: rgba(255, 255, 255, 0.1); }
-#watchBar button.on { background: rgba(226, 184, 102, 0.2); color: var(--gold); }
+#watchBar button.on { background: rgba(219, 153, 66, 0.2); color: var(--gold); }
 #watchBar i { display: grid; color: var(--gold); }
 #watchBar .caret { margin-left: -4px; transition: transform 0.25s; }
 #watchBar .caret .ic { width: 15px; height: 15px; }
 #watchBar .on .caret { transform: rotate(180deg); }
 /* (in the corner, so the buttons keep their size when it comes and goes) */
-#watchBar .dot { position: absolute; top: 9px; left: 32px; width: 7px; height: 7px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 0 3px rgba(226, 184, 102, 0.25); }
-#watchViews { display: grid; grid-template-columns: repeat(2, auto); gap: 2px; padding: 8px; }
-#watchViews button { display: flex; align-items: center; gap: 10px; padding: 11px 18px; border-radius: 13px; text-align: left; font-size: 14px; font-weight: 600; white-space: nowrap; transition: background 0.2s; }
-#watchViews i { display: grid; color: var(--gold); }
-#watchViews hr { grid-column: 1 / -1; width: calc(100% - 20px); height: 1px; margin: 4px auto; border: 0; background: var(--line); }
-#watchViews button:hover { background: rgba(255, 255, 255, 0.1); }
-#watchViews button.on { color: var(--gold); }
+#watchBar .dot { position: absolute; top: 9px; left: 32px; width: 7px; height: 7px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 0 3px rgba(219, 153, 66, 0.25); }
+/* the actions: tiles three to a row (the tools, then ways to watch), and a page of camera angles behind the last row */
+:is(#watchActions, #watchTankMenu) { padding: 8px; width: min(366px, calc(100vw - 16px)); }
+:is(#waMain, #wtMain) { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+#waAngles { display: grid; grid-template-columns: repeat(2, 1fr); gap: 2px; }
+:is(#watchActions, #watchTankMenu) button { display: flex; align-items: center; gap: 11px; padding: 11px 16px; border-radius: 13px; text-align: left; font-size: 14px; font-weight: 600; white-space: nowrap; transition: background 0.2s; }
+:is(#waMain, #wtMain) button:not(.wa-row) { flex-direction: column; justify-content: center; gap: 7px; padding: 12px 4px 10px; font-size: 13.5px; }
+:is(#waMain, #wtMain) button:not(.wa-row) .ic { width: 23px; height: 23px; }
+:is(#watchActions, #watchTankMenu) i { display: grid; color: var(--gold); }
+:is(#watchActions, #watchTankMenu) hr { grid-column: 1 / -1; width: calc(100% - 20px); height: 1px; margin: 4px auto; border: 0; background: var(--line); }
+#watchActions .wa-row { grid-column: 1 / -1; }
+#waAnglesBtn .caret { margin-left: auto; transform: rotate(90deg); }
+#waBack .caret { transform: rotate(-90deg); }
+:is(#watchActions, #watchTankMenu) button:hover { background: rgba(255, 255, 255, 0.1); }
+:is(#watchActions, #watchTankMenu) button:is(.on, .active) { background: rgba(219, 153, 66, 0.2); color: var(--gold); }
+:is(#watchActions, #watchTankMenu) button:disabled { opacity: 0.4; pointer-events: none; }
+/* the tool in hand, over the bar: its foods, or Place and Remove, and Done */
+#watchTool { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 4px; padding: 5px; border-radius: 25px; font-size: 14px; font-weight: 600; }
+#watchTool .chooser { position: static; transform: none; gap: 4px; }
+#watchTool :is(.chip, #watchToolDone) { height: 40px; padding: 0 14px; border-radius: 999px; background: none; color: var(--cream); box-shadow: none; font-size: 14px; font-weight: 600; transition: background 0.2s; }
+#watchTool .chip .ic { color: var(--gold); }
+#watchTool .chip.active { background: rgba(219, 153, 66, 0.2); color: var(--gold); }
+#watchTool .chip.danger, #watchTool .chip.danger .ic { color: #ecb7ae; }
+#watchTool #watchToolDone { background: var(--lagoon); }
+#watchTool :is(.chip:not(.active), #watchToolDone):hover { background: #335d5f; }
+#watchToolHint { padding: 0 10px 0 14px; color: var(--dim); white-space: nowrap; }
+/* (no room for the card beside the open menu) */
+@media (max-width: 1180px) { #watchHud:has(:is(#watchActions, #watchTankMenu):not([hidden])) #watchCard { display: none; } }
+/* (the menu takes its place while open; the way back to the front stays clear of it) */
+#watchHud:has(:is(#watchActions, #watchTankMenu):not([hidden])) #watchTool { display: none; }
+@media (max-width: 1060px) and (min-height: 501px) { #watchHud:has(#watchTool:not([hidden])) #watchFront { bottom: calc(142px + var(--safe-b)); } }
+@media (max-width: 479px) { #watchTool #feedChooser .ic { display: none; } #watchTool #feedChooser .chip { padding: 0 9px; font-size: 13px; } }
+#watchToolHint:empty, #watchTool:has(#rotateBar:not(.hidden)) #watchToolHint { display: none; }
 #watchNotes { position: absolute; right: calc(var(--edge) + var(--safe-r)); top: calc(104px + var(--safe-t)); bottom: calc(104px + var(--safe-b)); width: min(340px, calc(100% - 36px)); display: flex; flex-direction: column; overflow: hidden; }
 #watchNotes[hidden] { display: none; }
 #watchNotes header { display: flex; align-items: flex-start; padding: 16px 10px 12px 20px; }
@@ -1239,7 +1268,6 @@ html.reduce-motion #watchFront { animation: none; }
   #watchStats > span:first-child { padding-left: 0; }
   #watchNotes { top: calc(136px + var(--safe-t)); }
 }
-@media (max-width: 479px) { #watchTitle p i, #watchSize { display: none; } } /* no room beside the buttons */
 @media (max-width: 350px) { #watchBar .caret { display: none; } }
 /* controls hidden: only the tank (a tap, H or Esc brings them back) */
 html.watch-bare #watchHud > *, html.watch-bare #watchHud::before { display: none; }
@@ -1250,8 +1278,7 @@ html.watch-bare #view { cursor: none; }
   html.watching { --edge: 14px; }
   #watchTop { top: calc(12px + var(--safe-t)); display: grid; grid-template-columns: 1fr repeat(3, auto); gap: 8px 8px; }
   #watchTitle h1 { font-size: 23px; }
-  #watchTitle p { font-size: 9.5px; gap: 8px; margin-top: 3px; }
-  #watchTitle p i { width: 16px; }
+  #watchTitle p { font-size: 9.5px; margin-top: 3px; }
   #watchStats { grid-column: 1 / -1; grid-row: 2; justify-self: start; font-size: 13.5px; }
   #watchStats > span { gap: 6px; padding: 0 11px; }
   #watchStats > span:first-child { padding-left: 0; }
@@ -1269,9 +1296,10 @@ html.watch-bare #view { cursor: none; }
   #watchBar button { gap: 8px; height: 48px; padding: 0 13px; margin: 0 3px; font-size: 15px; }
   #watchBar button + button::before { left: -4px; }
   #watchBar .dot { left: 26px; }
-  #watchHud:has(#watchNotes:not([hidden])) #watchCard, #watchHud:has(#watchViews:not([hidden])) #watchCard { display: none; }
+  #watchHud:has(#watchNotes:not([hidden])) #watchCard { display: none; }
   #watchDock { bottom: calc(10px + var(--safe-b)); }
 }
+@media (max-width: 400px) { #watchBar { padding-inline: 6px; } #watchBar button { gap: 7px; padding: 0 9px; } #watchBar .dot { left: 22px; } } /* small phones: three buttons and two arrows in a row */
 @media (orientation: landscape) and (max-height: 500px) {
   html.watching { --edge: 14px; }
   #watchTop { top: calc(8px + var(--safe-t)); display: flex; }
@@ -1295,8 +1323,10 @@ html.watch-bare #view { cursor: none; }
   #watchBar button { flex-direction: row; gap: 9px; height: 38px; padding: 0 16px; margin: 0 4px; font-size: 14px; }
   #watchBar button + button::before { left: -5px; top: 11px; bottom: 11px; }
   #watchBar .dot { top: 6px; left: 29px; }
-  #watchViews { grid-template-columns: repeat(3, auto); }
-  #watchViews button { padding: 8px 14px; }
+  #waAngles { grid-template-columns: repeat(3, 1fr); }
+  :is(#watchActions, #watchTankMenu) button { padding: 8px 12px; }
+  :is(#waMain, #wtMain) button:not(.wa-row) { padding: 7px 4px 6px; gap: 4px; }
+  #watchTool :is(.chip, #watchToolDone) { height: 34px; }
   #watchNotes { top: calc(56px + var(--safe-t)); right: calc(var(--edge) + var(--safe-r)); bottom: calc(60px + var(--safe-b)); left: auto; width: 290px; }
 }
 
@@ -1455,14 +1485,14 @@ html.watch-bare #view { cursor: none; }
    phone on its side, over the lower part of the screen on a phone. Everything else about them stays the same. */
 html.watching :is(.sheet, #confirmPopup) {
   --ink: var(--cream); --muted: var(--dim); --panel: rgba(255, 255, 255, 0.08); --accent: var(--gold);
-  --good: #79cf9d; --warn: #efb95a; --bad: #ff8f7a; --soft: rgba(242, 237, 225, 0.1); --card: rgba(242, 237, 225, 0.055);
+  --good: #a9c77a; --warn: #e8ac5c; --bad: #e6a093; --soft: rgba(39, 74, 76, 0.8); --card: rgba(242, 237, 225, 0.055);
   color: var(--cream);
 }
 html.watching .sheet {
   inset: calc(104px + var(--safe-t)) calc(var(--edge) + var(--safe-r)) calc(104px + var(--safe-b)) auto; z-index: 4;
   width: min(430px, calc(100% - 36px)); padding: 6px 0 0; overflow: hidden;
-  background: rgba(13, 24, 25, 0.8); -webkit-backdrop-filter: blur(18px) saturate(1.3); backdrop-filter: blur(18px) saturate(1.3);
-  border-radius: 20px; box-shadow: 0 10px 34px rgba(0, 8, 10, 0.42), inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+  background: rgba(14, 24, 25, 0.8); -webkit-backdrop-filter: blur(18px) saturate(1.3); backdrop-filter: blur(18px) saturate(1.3);
+  border-radius: 20px; box-shadow: 0 10px 34px rgba(14, 24, 25, 0.42), inset 0 0 0 1px rgba(255, 255, 255, 0.08);
 }
 html.watching .sheet-grip { display: none; }
 html.watching .sheet-head { cursor: default; padding-left: 20px; }
@@ -1476,18 +1506,19 @@ html.watching .sheet :is(.tab, .btn, .buy, .close, .head-back, .head-switch, .he
 html.watching .sheet :is(.close, .head-back, .head-clear) { background: none; border: 1px solid var(--line); color: var(--cream); }
 html.watching .sheet :is(.close, .head-back, .head-clear, .head-switch):hover { background: rgba(255, 255, 255, 0.1); }
 html.watching .sheet .head-switch { background: var(--soft); color: var(--dim); }
-html.watching .sheet .sheet-fab { background: #17282a; color: var(--gold); box-shadow: 0 6px 18px rgba(0, 8, 10, 0.5), inset 0 0 0 1px var(--gold); }
+html.watching .sheet .sheet-fab { background: #16272a; color: var(--gold); box-shadow: 0 6px 18px rgba(14, 24, 25, 0.5), inset 0 0 0 1px var(--gold); }
 /* tabs and switches: the chosen one is gold */
 html.watching .sheet :is(.tabs, .seg, .spot-grid) { background: var(--soft); }
 html.watching .sheet .tab { color: var(--dim); font-weight: 600; }
 html.watching .sheet .tab.active { color: var(--gold); }
-html.watching .sheet .tab-ink { background: rgba(226, 184, 102, 0.2); }
+html.watching .sheet .tab-ink { background: rgba(219, 153, 66, 0.2); }
 html.watching .sheet .seg button { font-weight: 600; }
-html.watching .sheet :is(.seg, .spot-grid) button.on { background: rgba(226, 184, 102, 0.2); color: var(--gold); box-shadow: none; }
+html.watching .sheet :is(.seg, .spot-grid) button.on { background: rgba(219, 153, 66, 0.2); color: var(--gold); box-shadow: none; }
 html.watching .sheet .spot-grid button::before { background: var(--dim); }
 html.watching .sheet .spot-grid button.on::before { background: var(--gold); }
 html.watching .sheet .toggle { background: rgba(242, 237, 225, 0.24); }
-html.watching .sheet .toggle.on { background: var(--gold); }
+html.watching .sheet .toggle.on { background: var(--moss); }
+html.watching .sheet .toggle::after { background: var(--cream); }
 html.watching .sheet input[type="range"]::-webkit-slider-runnable-track { height: 5px; background: linear-gradient(to right, var(--gold) var(--fill, 50%), rgba(242, 237, 225, 0.2) var(--fill, 50%)); }
 html.watching .sheet input[type="range"]::-moz-range-track { height: 5px; background: rgba(242, 237, 225, 0.2); }
 html.watching .sheet input[type="range"]::-moz-range-progress { height: 5px; background: var(--gold); }
@@ -1498,48 +1529,86 @@ html.watching .sheet :is(.tgroup, .petcard, .pp-hero, .pp-fact, .pp-tile, .shop-
 html.watching .sheet :is(.jr-tile, .jr-look, .pp-pic).missing { background: rgba(0, 0, 0, 0.18); }
 html.watching .sheet .jr-look.on { border-color: var(--gold); }
 html.watching .sheet .tank-card.mine.here::after { box-shadow: inset 0 0 0 1.5px var(--gold); }
-html.watching .sheet .petcard.alert { border-color: rgba(255, 143, 122, 0.55); }
+html.watching .sheet .petcard.alert { border-color: rgba(230, 160, 147, 0.55); }
 html.watching .sheet .tgroup > h4 { color: var(--gold); font-size: 11.5px; letter-spacing: 0.12em; }
 html.watching .sheet :is(.row, .fishrow) { border-color: rgba(242, 237, 225, 0.12); }
 html.watching #tankBody #gauges { padding-inline: 0; }
 html.watching #tankPanel .gauge { background: var(--card); box-shadow: inset 0 0 0 1px rgba(242, 237, 225, 0.09); }
 html.watching #tankPanel .gauge.warn { box-shadow: inset 0 0 0 1.5px var(--warn); }
 html.watching #tankPanel .gauge.bad { box-shadow: inset 0 0 0 1.5px var(--bad); }
+/* Pets: how they are doing together, three in a row over their cards */
+#tankPanel[data-solo="Pets"] #gauges { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+#tankPanel[data-solo="Pets"] .gauge:not([data-key="pop"], [data-key="food"], [data-key="mood"]) { display: none; }
+#tankPanel[data-solo="Pets"] .gauge { padding: 10px 12px 12px; }
+#tankPanel[data-solo="Pets"] .gauge .bar { order: 3; flex: 1 0 100%; height: 5px; margin-top: 4px; }
+/* Water: its readings as dials (--p: how full, set in ui/hud.ts) */
+#tankPanel[data-solo="Water"] #gauges { grid-template-columns: repeat(auto-fit, minmax(88px, 1fr)); padding-bottom: 14px; }
+#tankPanel[data-solo="Water"] .gauge:is([data-key="pop"], [data-key="food"], [data-key="mood"]) { display: none; }
+#tankPanel[data-solo="Water"] .gauge { --tone: #a9c583; display: grid; justify-items: center; align-items: center; row-gap: 8px; padding: 14px 6px 12px; }
+#tankPanel[data-solo="Water"] .gauge.warn { --tone: var(--warn); }
+#tankPanel[data-solo="Water"] .gauge.bad { --tone: var(--bad); }
+#tankPanel[data-solo="Water"] .gauge::before { grid-area: 2 / 1; order: 0; font-size: 12px; }
+#tankPanel[data-solo="Water"] .gauge .bar { grid-area: 1 / 1; width: 84px; height: 84px; border-radius: 50%; background: conic-gradient(var(--tone) calc(var(--p, 0) * 1%), rgba(242, 237, 225, 0.14) 0); mask: radial-gradient(closest-side, transparent calc(100% - 7px), #000 calc(100% - 6px)); -webkit-mask: radial-gradient(closest-side, transparent calc(100% - 7px), #000 calc(100% - 6px)); }
+#tankPanel[data-solo="Water"] .gauge .bar u { display: none; }
+#tankPanel[data-solo="Water"] .gauge i { grid-area: 1 / 1; margin-bottom: 30px; }
+#tankPanel[data-solo="Water"] .gauge span { grid-area: 1 / 1; margin: 20px 0 0; font: 500 19px/1 var(--serif); }
+/* Equipment: a board of the gear, lit while it runs, then the settings of what is on */
+.devices { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin-bottom: 14px; }
+.device { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 3px 11px; min-height: 66px; padding: 11px 13px; border-radius: 16px; text-align: left; background: var(--card); color: var(--cream); box-shadow: inset 0 0 0 1px rgba(242, 237, 225, 0.09); transition: background 0.2s, box-shadow 0.2s; }
+.device .ic { grid-row: 1 / 3; width: 24px; height: 24px; opacity: 0.6; }
+.device b { align-self: end; font-size: 14px; }
+.device small { align-self: start; font-size: 12px; color: var(--dim); }
+button.device:hover { background: rgba(255, 255, 255, 0.1); }
+.device.on { background: rgba(219, 153, 66, 0.18); box-shadow: inset 0 0 0 1.5px var(--gold); }
+.device.on .ic { opacity: 1; }
+.device.on small { color: var(--gold); }
+.device.none { background: none; box-shadow: none; outline: 1px dashed var(--line); outline-offset: -1px; }
+.device.none b { color: var(--dim); }
+#tankPanel[data-solo="Equipment"] .tgroup:is(:has(> .tsub[hidden]), :not(:has(> .row, > .tsub))) { display: none; } /* (nothing to set) */
+html.watching #journalPanel.list #journalBack { display: none; } /* (the Collection is opened from the Tank menu, not from Pets) */
 html.watching .sheet :is(.bar, .jr-bar, .tank-card.mine .tc-meter i) { background: rgba(242, 237, 225, 0.16); }
 /* buttons */
 html.watching :is(.sheet, #confirmPopup) :is(.btn, .btn.ghost, .buy.use, .buy.owned) { background: var(--soft); color: var(--cream); font-weight: 600; }
-html.watching :is(.sheet, #confirmPopup) :is(.btn, .btn.ghost):hover { background: rgba(242, 237, 225, 0.17); }
-html.watching :is(.sheet, #confirmPopup) :is(.btn.primary, .buy) { background: var(--gold); color: #1c1608; font-weight: 700; }
-html.watching :is(.sheet, #confirmPopup) :is(.btn.primary, .buy):hover { background: #edc97f; }
+html.watching :is(.sheet, #confirmPopup) :is(.btn, .btn.ghost):hover { background: #335d5f; }
+html.watching :is(.sheet, #confirmPopup) :is(.btn.primary, .buy) { background: var(--gold); color: var(--night); font-weight: 700; }
+html.watching :is(.sheet, #confirmPopup) :is(.btn.primary, .buy):hover { background: #e6ad62; }
 html.watching .sheet .buy:disabled { background: var(--soft); color: var(--dim); }
-html.watching :is(.sheet, #confirmPopup) .btn.danger { background: rgba(255, 143, 122, 0.17); color: #ffab9b; }
-html.watching :is(.sheet, #confirmPopup) .btn.danger:hover { background: rgba(255, 143, 122, 0.27); }
-html.watching .sheet .danger-zone { background: rgba(255, 143, 122, 0.07); border-color: rgba(255, 143, 122, 0.3); }
-html.watching .sheet :is(.danger-zone h3, .danger-zone h3 .ic) { color: #ffab9b; }
+html.watching :is(.sheet, #confirmPopup) .btn.danger { background: rgba(230, 160, 147, 0.17); color: #ecb7ae; }
+html.watching :is(.sheet, #confirmPopup) .btn.danger:hover { background: rgba(230, 160, 147, 0.27); }
+html.watching .sheet .danger-zone { background: rgba(230, 160, 147, 0.07); border-color: rgba(230, 160, 147, 0.3); }
+html.watching .sheet :is(.danger-zone h3, .danger-zone h3 .ic) { color: #ecb7ae; }
 /* tags and notes */
 html.watching .sheet :is(.pchip, .pstatus, .pp-tags span, .shop-section small) { background: var(--soft); color: var(--cream); }
-html.watching .sheet :is(.pchip, .pstatus).good, html.watching .sheet :is(.pp-note, .meta, .ribbon, .have, .tc-here, .jr-chip.on) { background: rgba(121, 207, 157, 0.16); color: #a5e2bf; }
-html.watching .sheet :is(.pchip.warn, .pstatus.warn, .pp-note.warn, .pet-note, .care-btn.buy-med) { background: rgba(239, 185, 90, 0.16); color: #f4cf8d; }
-html.watching .sheet :is(.pstatus.bad, .have.none) { background: rgba(255, 143, 122, 0.17); color: #ffab9b; }
-html.watching .sheet :is(.pstatus.info, .healing) { background: rgba(130, 190, 235, 0.16); color: #b4d9f3; }
+html.watching .sheet :is(.pchip, .pstatus).good, html.watching .sheet :is(.pp-note, .meta, .ribbon, .have, .tc-here, .jr-chip.on) { background: rgba(169, 197, 131, 0.16); color: #c3d9a0; }
+html.watching .sheet :is(.pchip.warn, .pstatus.warn, .pp-note.warn, .pet-note, .care-btn.buy-med) { background: rgba(228, 173, 101, 0.16); color: #efc48a; }
+html.watching .sheet :is(.pstatus.bad, .have.none) { background: rgba(230, 160, 147, 0.17); color: #ecb7ae; }
+html.watching .sheet :is(.pstatus.info, .healing) { background: rgba(159, 204, 206, 0.16); color: #c5e0e2; }
 html.watching .sheet .healing small { color: inherit; opacity: 0.8; }
-html.watching .sheet .pp-tags span { background: rgba(13, 24, 25, 0.72); }
+html.watching .sheet .pp-tags span { background: rgba(14, 24, 25, 0.72); }
 html.watching .sheet :is(.pbar.bad .pbar-v, .tgroup .row.bad small, .temp-need.bad) { color: var(--bad); }
 html.watching .sheet .tank-card.mine .tc-meter.full { color: var(--warn); }
 html.watching .sheet .pp-lore { border-left-color: var(--gold); font-family: var(--serif); font-size: 15.5px; }
 /* fields */
 html.watching :is(.sheet .dbg-select, .sheet .data-btns input, #confirmPopup input[type="text"]) { background: rgba(0, 0, 0, 0.22); border: 1px solid var(--line); color: var(--cream); }
-html.watching .sheet .dbg-select option { background: #17282a; }
-html.watching .sheet .swatches :is(.sw, .sw-pick) { border-color: rgba(13, 24, 25, 0.9); box-shadow: 0 0 0 1px var(--line); }
+html.watching .sheet .dbg-select option { background: #16272a; }
+html.watching .sheet .swatches :is(.sw, .sw-pick) { border-color: rgba(14, 24, 25, 0.9); box-shadow: 0 0 0 1px var(--line); }
 html.watching .sheet .swatches :is(.sw, .sw-pick).on { box-shadow: 0 0 0 2px var(--gold); }
-html.watching .sheet .lamp-pad { background: linear-gradient(#22393c, #1a2c2e); box-shadow: inset 0 0 0 1px var(--line); }
+html.watching .sheet .lamp-pad { background: linear-gradient(#223b3c, #1a2d2e); box-shadow: inset 0 0 0 1px var(--line); }
 html.watching .sheet .lamp-pad-bar { background: #0b1415; }
-html.watching .sheet * { scrollbar-color: rgba(242, 237, 225, 0.25) transparent; }
-html.watching .sheet ::-webkit-scrollbar-thumb { background: rgba(242, 237, 225, 0.25); background-clip: content-box; }
-html.watching .toast { background: rgba(13, 24, 25, 0.82); color: var(--cream); box-shadow: 0 8px 28px rgba(0, 8, 10, 0.42), inset 0 0 0 1px rgba(255, 255, 255, 0.1); }
+/* scrollbars: a slim honey pill on a faint lagoon groove (Firefox and touch screens only take the color, and keep their own thin bar) */
+html.watching * { scrollbar-color: rgba(219, 153, 66, 0.55) transparent; }
+@media (pointer: fine) { @supports selector(::-webkit-scrollbar) {
+  html.watching * { scrollbar-width: auto; scrollbar-color: auto; } /* (these would win over the pill) */
+  html.watching ::-webkit-scrollbar { width: 18px; height: 18px; } /* (mostly clear: room on both sides, also when the pill widens under the mouse) */
+  html.watching ::-webkit-scrollbar-track { margin: 10px; border: 7px solid transparent; border-radius: 999px; background: rgba(39, 74, 76, 0.75); background-clip: padding-box; }
+  html.watching ::-webkit-scrollbar-thumb { min-height: 44px; border: 7px solid transparent; border-radius: 999px; background: rgba(219, 153, 66, 0.6); background-clip: padding-box; }
+  html.watching ::-webkit-scrollbar-thumb:hover { border-width: 6px; background: var(--honey); background-clip: padding-box; }
+  html.watching ::-webkit-scrollbar-thumb:active { border-width: 6px; background: #e6ad62; background-clip: padding-box; }
+} }
+html.watching .toast { background: rgba(14, 24, 25, 0.82); color: var(--cream); box-shadow: 0 8px 28px rgba(14, 24, 25, 0.42), inset 0 0 0 1px rgba(255, 255, 255, 0.1); }
 html.watching .toast :is(b, p) { color: inherit; }
-html.watching #confirmPopup { background: rgba(0, 8, 10, 0.55); }
-html.watching #confirmPopup .pill { background: rgba(17, 31, 33, 0.94); box-shadow: 0 14px 40px rgba(0, 8, 10, 0.55), inset 0 0 0 1px rgba(255, 255, 255, 0.1); }
+html.watching #confirmPopup { background: rgba(14, 24, 25, 0.55); }
+html.watching #confirmPopup .pill { background: rgba(14, 24, 25, 0.94); box-shadow: 0 14px 40px rgba(14, 24, 25, 0.55), inset 0 0 0 1px rgba(255, 255, 255, 0.1); }
 html.watching #confirmPopup .choice { background: var(--soft); color: var(--cream); }
 @media (max-width: 880px) { html.watching #app:has(.sheet:not(.hidden)) #watchCard { display: none; } }
 @media (min-width: 700px) and (max-width: 900px) and (min-height: 501px) { html.watching .sheet { top: calc(136px + var(--safe-t)); } }

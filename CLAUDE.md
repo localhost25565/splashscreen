@@ -14,10 +14,13 @@
   drawn per pixel by `scene/leafVeins.ts`; reef pieces with `models/reef/kit.ts`, their surface by `scene/reefSkin.ts`;
   stones with `models/decor/stone.ts`, their surface by `scene/stoneSkin.ts`; ornaments with `models/decor/craft.ts`, their
   surface by `scene/craftSkin.ts`.
-- The **showcase look** (on by default, `graphics.showcase`) adds one strong sun with real shadows, a dark room, a
+- The **showcase look** (on by default, `graphics.showcase`) adds one strong sun with real shadows, darkness round the tank, a
   camera lens and fine per-pixel detail on plants, decor and gravel (`scene/surfaceDetail.ts`), still with no texture files.
   With it off, light and materials must look exactly as they did before it existed. Remade pets and items have only the
   one model, on or off: check both when touching light or materials.
+- The tank floats in the dark (`scene/surround.ts`): no room, furniture, stand or plinth. The camera goes all the way round
+  it, so models need a finished back. The old picture
+  frame (`models/decor/photoFrame.ts`, `ui/photo.ts`) is unused on purpose: the owner may make it a piece of decor.
 - The scenery (`scene/scape.ts`) is dense on purpose: natural plants, wood and stone, copied as instances. It is only
   part of the view: never let it count as an item, give oxygen, block a tool or hide something the player must reach.
 - Don't call it "stylized" or "low poly"; for references use photos of the real animal, plant or stone.

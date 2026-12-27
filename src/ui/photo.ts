@@ -1,4 +1,5 @@
-// The player's own picture in the sideboard frame: hold its window, pick a photo, crop it, and it is shrunk here on the device
+// The player's own picture for the picture frame (models/decor/photoFrame.ts; not in the game right now, so nothing calls
+// `editPhoto`: it is kept for when the frame comes back as decor): pick a photo, crop it, and it is shrunk here on the device
 // to a small WebP (or JPEG) data URL that lives in the save file (so it goes along with backups too). With a player name,
 // it is uploaded along with the tanks so friends who visit see it in the frame (net/multiplayer.ts).
 import { popupFrame, popupOpen } from "./popups";
@@ -146,4 +147,24 @@ export function photoPopup(hasPhoto: boolean, onPick: (file: File) => void, onRe
   });
   wrap.querySelector(".cancel")!.addEventListener("click", close);
   p.show();
+}
+
+/** Everything behind a tap on the frame: pick and crop a picture, or bring the fish drawing back. `set` keeps it and shows it. */
+export function editPhoto(current: string | undefined, set: (url: string | undefined) => void, toast: (msg: string, icon: "warning" | "star") => void) {
+  photoPopup(
+    !!current,
+    (file) => {
+      const failed = () => toast("That picture couldn't be used. Try another one.", "warning");
+      loadPhoto(file).then(
+        (img) =>
+          cropPopup(img, (url) => {
+            if (!isPhoto(url)) return failed();
+            set(url);
+            toast("Your picture is in the frame!", "star");
+          }),
+        failed,
+      );
+    },
+    () => set(undefined),
+  );
 }

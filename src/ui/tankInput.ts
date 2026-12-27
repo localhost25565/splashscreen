@@ -1,6 +1,6 @@
 // Input on the tank in the 2D views: what a tap, drag, hold, pinch or wheel does with each tool (Look, Feed, Clean,
 // Move), in wallpaper mode and on a visit, and the keyboard shortcuts.
-import { Box3, MathUtils, Plane, Raycaster, Vector2, Vector3 } from "three";
+import { MathUtils, Plane, Raycaster, Vector2, Vector3 } from "three";
 import { PAY, TANK, catalogById } from "#config";
 import { sound } from "#audio";
 import type { CameraRig } from "#controls/player";
@@ -19,7 +19,6 @@ import type { PetStore } from "#store/petStore";
 import { $, appSize, type Hud } from "./hud";
 import type { Panels } from "./panels";
 import { confirmPopup, popupOpen } from "./popups";
-import { cropPopup, isPhoto, loadPhoto, photoPopup } from "./photo";
 import type { TankPip } from "./pip";
 import type { Tool, Toolbar } from "./toolbar";
 import type { Watch } from "./watch";
@@ -50,7 +49,7 @@ export interface TankInputHost {
   save(): void;
   /** the food stock changed (the counts on the food chips) */
   foodChanged(): void;
-  /** put a piece of decor away in the storage under the tank */
+  /** put a piece of decor away in the storage */
   storeDecor(uid: number): void;
   enterPov(f: Pet): void;
   /** a tap on a pearl oyster or mussel: harvest its pearl if it's ready and the shell is open (else it clamps shut) */
@@ -130,6 +129,11 @@ export class TankInput {
   /** a finger is on the tank */
   get touching() {
     return this.press.id !== -1;
+  }
+
+  /** Watch mode with no tool in hand: gestures steer its camera, and a tap picks a pet to follow */
+  private get watching() {
+    return this.host.watch.active && this.host.toolbar.tool === "look";
   }
 
   /** the tank was rebuilt at another size: the glass moved */
@@ -276,55 +280,12 @@ export class TankInput {
     return Math.hypot(a.x - b.x, a.y - b.y);
   }
 
-  /** the sideboard's picture frame is under screen point (x, y) */
-  private onPhoto(x: number, y: number) {
-    this.ray.setFromCamera(this.toNdc(x, y), this.host.stage.camera);
-    return this.ray.intersectObject(this.host.stage.photoHit).length > 0;
-  }
-
   /** the tank (its glass, from the gravel up to the rim) is under screen point (x, y) */
   private onTank(x: number, y: number) {
     const { ray, hit } = this;
     ray.setFromCamera(this.toNdc(x, y), this.host.stage.camera);
     if (!ray.ray.intersectPlane(this.glassPlane, hit)) return false;
     return Math.abs(hit.x) <= TANK.w / 2 + 0.2 && hit.y >= -0.3 && hit.y <= TANK.h + TANK.head;
-  }
-
-  /** the stand under the tank is under screen point (x, y), with neither the tank nor the photo frame in front of it */
-  private onStand(x: number, y: number) {
-    if (this.onPhoto(x, y)) return false; // (onPhoto leaves the ray set to this point)
-    const stand = this.ray.intersectObject(this.host.stage.standHit)[0];
-    if (!stand) return false;
-    const tankBox = new Box3(new Vector3(-TANK.w / 2, -0.3, -TANK.d / 2), new Vector3(TANK.w / 2, TANK.h + TANK.head, TANK.d / 2));
-    const inTank = this.ray.ray.intersectBox(tankBox, this.hit);
-    return !inTank || inTank.distanceTo(this.ray.ray.origin) > stand.distance;
-  }
-
-  /** hold the sideboard frame: put your own picture in it, or bring the fish drawing back */
-  private openPhotoPopup() {
-    const { tank, stage, hud } = this.host;
-    const state = tank.state;
-    const set = (url: string | undefined) => {
-      state.photo = url;
-      stage.setPhoto(url);
-      this.host.save();
-    };
-    photoPopup(
-      !!state.photo,
-      (file) => {
-        const failed = () => hud.toast("That picture couldn't be used. Try another one.", "warning");
-        loadPhoto(file).then(
-          (img) =>
-            cropPopup(img, (url) => {
-              if (!isPhoto(url)) return failed();
-              set(url);
-              hud.toast("Your picture is in the frame!", "star");
-            }),
-          failed,
-        );
-      },
-      () => set(undefined),
-    );
   }
 
   private down(e: PointerEvent) {
@@ -349,8 +310,8 @@ export class TankInput {
     }
     if (press.id !== -1) return;
     view.setPointerCapture(e.pointerId);
-    if (host.watch.active) {
-      // watching: a drag swings the camera, a tap picks a pet to follow, and the tools stay out of it
+    if (host.watch.active) host.watch.shut();
+    if (this.watching) {
       Object.assign(press, { swipe: false, rotated: false, id: e.pointerId, x: e.clientX, y: e.clientY, moved: false, consumed: false, lx: e.clientX, ly: e.clientY });
       return;
     }
@@ -401,11 +362,7 @@ export class TankInput {
           else if (f.def.pearls) host.tapShellfish(f, press.x, press.y);
           else host.enterPov(f);
         } else if (host.visiting()) {
-          // a visit: no photo frame or wallpaper mode
-        } else if (tool === "look" && this.onPhoto(press.x, press.y)) {
-          press.consumed = true;
-          haptics.buzz("tap");
-          this.openPhotoPopup();
+          // a visit: no wallpaper mode
         } else if (tool === "look" && this.onTank(press.x, press.y)) {
           press.timer = setTimeout(() => {
             if (press.id === -1 || press.moved || pointers.size > 1) return;
@@ -431,10 +388,10 @@ export class TankInput {
       this.pinchDist = d;
       return;
     }
-    if (host.watch.active) {
+    if (this.watching) {
       if (e.pointerId !== press.id || press.consumed) return;
       if (Math.hypot(e.clientX - press.x, e.clientY - press.y) > 10) press.moved = true;
-      if (press.moved) host.watchCam.dragBy(e.clientX - press.lx, e.clientY - press.ly);
+      if (press.moved) host.watchCam.dragBy(e.clientX - press.lx, e.clientY - press.ly, tank.env.lidActive() ? 0.45 : undefined);
       press.lx = e.clientX;
       press.ly = e.clientY;
       return;
@@ -484,7 +441,7 @@ export class TankInput {
     if (e.pointerId !== press.id) return;
     clearTimeout(press.timer);
     press.id = -1;
-    if (host.watch.active) {
+    if (this.watching) {
       if (e.type === "pointerup" && !press.moved && !press.consumed) host.watch.tapped(this.pickFish(e.clientX, e.clientY));
       return;
     }
@@ -537,10 +494,6 @@ export class TankInput {
           haptics.buzz("buy");
           hud.toast("Replanted!", "sprout");
           host.save();
-        } else if (this.onStand(e.clientX, e.clientY)) {
-          sound.click();
-          haptics.buzz("tap");
-          host.panels.openStorage();
         } else this.tapGlass(e.clientX, e.clientY);
       }
     } else if (tool === "feed" && e.type === "pointerup") {
@@ -554,7 +507,7 @@ export class TankInput {
     const { rig, panels, tank } = host;
     const { items } = tank;
     if (host.wallpaper.active) return void e.preventDefault(); // no zooming in wallpaper mode
-    if (host.watch.active) {
+    if (this.watching) {
       e.preventDefault();
       host.watchCam.zoomBy(Math.exp((e.deltaMode === 0 ? e.deltaY : e.deltaY * 40) * (e.ctrlKey ? 0.01 : 0.0015)));
       return;
@@ -567,7 +520,7 @@ export class TankInput {
       // otherwise the wheel (or a trackpad pinch, which arrives as ctrl + wheel) zooms the tank
       e.preventDefault();
       const dy = e.deltaMode === 0 ? e.deltaY : e.deltaY * 40;
-      rig.zoomBy(Math.exp(dy * (e.ctrlKey ? 0.01 : 0.0015)));
+      (host.watch.active ? host.watchCam : rig).zoomBy(Math.exp(dy * (e.ctrlKey ? 0.01 : 0.0015)));
       return;
     }
     e.preventDefault();

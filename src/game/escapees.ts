@@ -1,4 +1,4 @@
-// Snails (and octopuses) that climbed out of an open tank: they crawl slowly along the sideboard with a "!" marker above them. Tap one
+// Snails (and octopuses) that climbed out of an open tank: they crawl slowly on the ground beside the tank with a "!" marker above them. Tap one
 // (Look tool) to put it back, or it dries out. A lid keeps them in.
 import { MathUtils, Vector3, type PerspectiveCamera } from "three";
 import { TANK, type SpeciesId } from "#config";
@@ -7,6 +7,7 @@ import type { CameraRig } from "#controls/player";
 import { Critter, createPet } from "#entities/pets";
 import { haptics } from "#haptics";
 import type { GameState } from "#save";
+import { GROUND_Y } from "#scene/surround";
 import { castShadows } from "#scene/stage";
 import { $, appSize, type Hud } from "#ui/hud";
 import type { Tank } from "./tank";
@@ -34,13 +35,11 @@ export interface EscapeesHost {
 
 /** the pets that really do climb out of open tanks, and how much likelier than a snail (an octopus is famous for it) */
 const ESCAPERS = new Map<SpeciesId, number>([["nerite", 1], ["mystery", 1], ["octopus", 2]]);
-/** top of the sideboard the tank stands on */
-const SIDEBOARD_Y = -0.33;
 /** seconds out of the water before the marker turns urgent */
 export const ESCAPE_URGENT = 45;
 
 export class Escapees {
-  /** the snails out on the sideboard right now */
+  /** the snails out of the tank right now */
   readonly list: Escapee[] = [];
   private cool = 25;
   private readonly pv = new Vector3();
@@ -80,7 +79,7 @@ export class Escapees {
     mark.textContent = "!";
     $("hud2d").appendChild(mark);
     f.model.root.quaternion.identity();
-    const e: Escapee = { f, left, spot: new Vector3(x, SIDEBOARD_Y + 0.01, z), face, mark };
+    const e: Escapee = { f, left, spot: new Vector3(x, GROUND_Y + 0.01, z), face, mark };
     // the marker is a button too: when the snail is off-screen (the other tools sit in the front view) it stays on the edge of the screen
     mark.addEventListener("pointerdown", (ev) => {
       ev.stopPropagation();
@@ -97,7 +96,7 @@ export class Escapees {
     fish.splice(fish.indexOf(f), 1);
     f.sleeping = false;
     const side = Math.random() < 0.5 ? -1 : 1;
-    const x = side * (TANK.w / 2 + (side > 0 ? 1.95 : 0.9) + Math.random() * 0.7); // the picture frame stands on the right
+    const x = side * (TANK.w / 2 + 1.1 + Math.random() * 0.7);
     const z = 0.1 + Math.random() * (TANK.d / 2 - 0.3);
     this.add(f, x, z, Math.random() * 6.28, 150);
     // in wallpaper mode the pulsing marker at the top center says it (and plays the sound): no toast to pop up later
@@ -154,7 +153,7 @@ export class Escapees {
         if (f) this.letEscape(f as Critter);
       }
     }
-    // out of the water: crawl slowly along the sideboard, and dry out if nobody puts them back
+    // out of the water: crawl slowly beside the tank, and dry out if nobody puts them back
     for (let i = list.length - 1; i >= 0; i--) {
       const e = list[i];
       e.left -= dt;
@@ -162,7 +161,7 @@ export class Escapees {
         e.mark.remove();
         list.splice(i, 1);
         e.f.dispose();
-        this.host.hud.notify(`${e.f.name} dried out on the sideboard. An open tank is risky: a lid keeps them in.`, "sick");
+        this.host.hud.notify(`${e.f.name} dried out beside the tank. An open tank is risky: a lid keeps them in.`, "sick");
         this.host.save();
         continue;
       }
@@ -170,7 +169,7 @@ export class Escapees {
       const side = Math.sign(e.spot.x) || 1;
       e.spot.x += Math.sin(e.face) * 0.05 * dt;
       e.spot.z += Math.cos(e.face) * 0.05 * dt;
-      e.spot.x = side * MathUtils.clamp(Math.abs(e.spot.x), TANK.w / 2 + 0.6, TANK.w / 2 + 2.4);
+      e.spot.x = side * MathUtils.clamp(Math.abs(e.spot.x), TANK.w / 2 + 0.9, TANK.w / 2 + 2.4);
       e.spot.z = MathUtils.clamp(e.spot.z, 0, TANK.d / 2 - 0.1);
       e.f.model.root.position.copy(e.spot);
       e.f.model.root.rotation.set(0, e.face, 0);
@@ -187,7 +186,7 @@ export class Escapees {
       e.mark.style.display = off ? "none" : "";
       let sx = (pv.x * 0.5 + 0.5) * appSize.w, sy = (-pv.y * 0.5 + 0.5) * appSize.h;
       if (pv.z > 1) { sx = appSize.w - sx; sy = appSize.h - sy; } // behind the camera: mirror it so it still points the right way
-      // off-screen (a phone's front view is narrower than the sideboard): park the marker on the nearest screen edge
+      // off-screen (a phone's front view is narrow): park the marker on the nearest screen edge
       sx = MathUtils.clamp(sx, 24, appSize.w - 24);
       sy = MathUtils.clamp(sy, 100, appSize.h - 130);
       e.mark.style.transform = `translate(${sx}px, ${sy}px) translate(-50%, -100%)`;

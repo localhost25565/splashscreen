@@ -1,5 +1,4 @@
-// Debug free-fly camera: switched on from the hidden debug panel. Fly through the walls and look around the
-// room and the tank. Not part of normal play.
+// Debug free-fly camera: switched on from the hidden debug panel. Fly round the tank and through the glass. Not part of normal play.
 //   WASD / arrows  fly         Space or E  up         Shift or Q  down
 //   drag           look        mouse wheel  speed     R           back to the normal view
 //   touch: drag to look, hold a second finger to fly forward

@@ -38,7 +38,7 @@ src/
                          loading it from the save and packing it back
     tankLife.ts          TankLife: each tick of pet life: what a pet sees of the tank (PetWorld), needs, eating, health,
                          sickness and dying of neglect; babies, assassin snails, predators (crabs), cleaners; duckweed spreading
-    escapees.ts          snails (and the octopus) that climb out of an open tank onto the sideboard (and their "!" markers)
+    escapees.ts          snails (and the octopus) that climb out of an open tank onto the ground beside it (and their "!" markers)
     feeder.ts            the auto feeder (timer, amount, hunger sensor)
     checkin.ts           the parents' check-in: allowance for a well-kept tank, or a little help
     offline.ts           catching a tank up on the time it was away
@@ -80,19 +80,10 @@ src/
   save.ts                localStorage state: save version 2 keeps a list of tanks (TankSave); the active one is unpacked flat into GameState
   scene/stage.ts         renderer, camera fit, soft lights, the Tank Light spotlight (BEAM, movable from Lv 2), tank frame or rimless
                          glass edges, glass sheen, lid, back panel, gravel, water surface, fog
-  scene/fishDoodle.ts    the hand-drawn fish (its pen strokes), drawn on the photo stand's card and on the app icon
-  scene/room.ts          the bedroom, laid out from the owner's floor plan, widened to 5 × 3 m (1 unit = 10 cm): ivory white walls,
-                         light oak floor, a 2.5 m ceiling, the drawer-and-door stand the tank sits on under the window
-                         (photo stand and plant, sized to the tank) with a trash can beside it, a wall clock over the bed, the flush round
-                         ceiling light, the cutaway that hides furniture standing between the camera and the tank, and
-                         setTime: the sky, sun, moon and clouds outside the window and the lamp and screens (off 11 PM to
-                         6:30 AM) following the clock, their light faked with soft additive pools
-  scene/sky.ts           the view out of the window as a shader: sky gradient, sun, moon, stars and a cloud layer drawn from
-                         the view direction, so they sit infinitely far away and the window frame slides over them
-  scene/furniture.ts     the bedroom's furniture: messy bed (pillows propped on the headboard, penguin plush at the foot), desk with
-                         monitor, keyboard, mouse, laptop and phone, office chair, bookshelf, wardrobe, closed door and casement window
-  scene/penguinToy.ts    the penguin plush: a sculpted shell (penguinToyData.ts, ~7k triangles packed as base64) painted with vertex
-                         colors in code, with eyes and cheeks set on its surface
+  scene/fishDoodle.ts    the hand-drawn fish (its pen strokes), drawn on the picture frame's card and on the app icon
+  scene/surround.ts      what is round the tank: the faint pool of light under it (escaped snails crawl there), its soft shadow and the
+                         smoky darkness behind everything, all drawn in code
+  models/decor/photoFrame.ts  the picture frame that stood beside the tank. Not used right now: kept to become a piece of decor
   scene/look.ts          tank backgrounds and substrate colors (the Backdrops and Substrates sections of the shop's Decor tab)
   scene/fx.ts            light shafts (tinted by the Tank Light's color), motes and other High-quality effects
   scene/materials.ts     shared materials, plant sway + caustic shader patches
@@ -104,8 +95,8 @@ src/
   scene/craftSkin.ts      the ornaments' planks, chipped paint, rusty iron, coins, sailcloth, mossy blocks and pineapple rind, drawn per pixel
   scene/lens.ts          the showcase look's camera lens: depth of field, vignette, film grade and the sun's shafts
   scene/scape.ts         the scenery: where the plants, wood, stones and corals of a tank go, making way for placed items
-  scene/waterLook.ts     the water's color and fog each frame (clean, green or brown murk), the room seen through it, and
-                         what shows in the 2D, 3D and free-fly views
+  scene/waterLook.ts     the water's color and fog each frame (clean, green or brown murk), and the darkness round the tank,
+                         also as seen from inside the water
   scene/tankOutline.ts   the tank's outline on screen, for the night tint
   scene/adaptiveResolution.ts  render resolution that steps down while frames are slow and back up while they're steady
   models/geo.ts          vertex-color painting & merge helpers, roundBar (smooth rounded bars: the Tank Light)
@@ -147,7 +138,6 @@ src/
   controls/noclip.ts     debug free-fly camera, switched on from the hidden Debug panel
   systems/environment.ts water simulation
   systems/daynight.ts    6-minute day / 6-minute night cycle, night tint, in-game clock, parents' visit schedule
-                         (the night tint turns lamp-warm and lighter while the room's ceiling light is on)
   systems/particles.ts   food + bubble instanced pools (food is saved)
   systems/cleaning.ts    algae + waste, scrubbing, nibbling
   systems/fishGlow.ts    night glow for glow tetras, GFP axolotls and Glow Pebbles: their own shapes drawn again, blurred, above the night tint (`soft` keeps a stone's outline; `ItemSystem.glowers()` lists the pebbles)
@@ -160,10 +150,10 @@ src/
   ui/bubbleBoot.ts       inlined boot script that puts the bubble screen up before the game loads
   ui/hud.ts              gauges (shown in the Tank panel), gauge warnings, money, notification banners (tap or flick up to dismiss; notify() also keeps a copy in the Inbox), floating +$
   ui/toolbar.ts          the Feed / Clean / Move toggles and the food chooser
-  ui/tankInput.ts        taps, drags, holds, pinches and the wheel on the tank for each tool; keyboard shortcuts; the photo frame
-  ui/watch.ts            Watch mode: the top and bottom bars, the follow card, views, auto tour, field journal panel, its keys
+  ui/tankInput.ts        taps, drags, holds, pinches and the wheel on the tank for each tool; keyboard shortcuts
+  ui/watch.ts            Watch mode: the top and bottom bars, the follow card, the actions menu (tools, 3D mode, tour, camera angles), field journal panel, its keys
   ui/wallpaper.ts        wallpaper mode: full screen, the clock, alerts, swiping between tanks, keeping the screen awake, 30 fps when idle
-  ui/settingsButton.ts   the Settings button, and the hidden debug mode behind it (hold 4 s)
+  ui/settingsButton.ts   the Settings buttons (the HUD's and Watch mode's), and the hidden debug mode behind them (hold 4 s, then double tap)
   ui/icons.ts            SVG icon set, soft duotone (all UI icons; no emoji)
   ui/panels.ts           Supplies, Tank (Pets cards, Water gauges, Equipment), My Aquariums (a page of the Tank sheet, from the tank's name in its header: every tank, go, rename, remove) + Settings (graphics, sound, updates, start over); Storage's Pearl Collection
                          + the hidden Debug panel (money, time, water, game speed, pet spawner with look pickers)
@@ -176,7 +166,7 @@ src/
                          per species (about it; every look found, or how many of each look part for bettas, guppies, crayfish)
   ui/inbox.ts            the Inbox: important messages kept on the device to read again (bell + unread count, the sheet, See pet / Open Supplies / Open Friends)
   ui/players.ts          multiplayer UI: first-start name prompt, Friends sheet (add friend, friends, offers, their tanks), visit bar, pet pickers
-  ui/photo.ts            your own picture for the sideboard frame: shrinks it to a small JPEG, and its popup
+  ui/photo.ts            your own picture for the picture frame: picks, crops and shrinks it. Not used right now, like the frame
   ui/pip.ts              picture-in-picture (desktop Chrome / Edge): moves the tank's canvas into a floating window and back
   ui/noZoom.ts           blocks double-tap / pinch zoom on phones
   store/petStore.ts      Pet Store: 3D shop tanks on shelves, swipe between them, tap a fish, Buy / Back

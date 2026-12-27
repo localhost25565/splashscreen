@@ -25,7 +25,7 @@ Everything is being remade this way in turn. Done so far: every pet, freshwater 
 plants, the reef pieces, the stones and clay pot, the ornaments, the castle, the driftwood and the scenery. The basking platform, the breeder box and
 the gear are still the earlier, simpler models.
 
-The default **showcase look** adds a dark room, sunlight with real shadows, dense scenery, fine surface detail on plants
+The default **showcase look** adds darkness round the tank, sunlight with real shadows, dense scenery, fine surface detail on plants
 and decor, and a camera lens; it can be switched off for the plain, evenly lit look. The pets are the same models either way.
 
 ## Quick start
@@ -42,7 +42,7 @@ bun run server       # multiplayer server (needs DATABASE_URL; see wiki/multipla
 ## Play
 
 - With no tool on, tap a fish to swim as it. **Feed** tap or drag over the water · **Clean** drag to scrub ·
-  **Move** drag decor and gear · **Storage** (tap the stand under the tank) put decor away, shared by all tanks · **Tank** your pets (Pets), the water (Water) and the gear (Equipment) · **Shop** (tap your allowance) the Pet Store (tanks on shelves) and Supplies.
+  **Move** drag decor and gear · **Storage** (Tank → Equipment) put decor away, shared by all tanks · **Tank** your pets (Pets), the water (Water) and the gear (Equipment) · **Shop** (tap your allowance) the Pet Store (tanks on shelves) and Supplies.
 - Tanks come in real sizes, grown in order from Supplies → Gear: the round **5 gal Bowl** you start with, then a 15, 40
   and 125 gal tank. Each pet, plant and decor piece has a smallest tank it's sold for and a size it's happy in (smaller
   and it's cramped). Own up to four tanks (Extra Tank), switch between them in **My Aquariums** (tap the tank's name at the top of the Tank panel), and remove an empty one
@@ -50,12 +50,11 @@ bun run server       # multiplayer server (needs DATABASE_URL; see wiki/multipla
 - Banners (toasts) are quick news; the important ones (a pet sick or lost, babies, sales and gifts) also land in the
   **Inbox**, the bell at the top left, to read again later ([wiki](wiki/graphics-sound-ui.md#mobile-and-desktop-ui)).
 - Keyboard: `1`–`3` tools (press again to switch off), `S` shop, `Tab` the Tank panel, `Esc` closes panels or resumes a paused game.
-- **Watch mode** (the eye button, or `V`): the buttons make way for a camera that follows one pet close up, with a card that says what it is doing right now. Tap another pet to follow it, drag to swing round, scroll or pinch to zoom. The bar at the bottom has **Views** (follow a pet, an auto tour that looks for whatever is worth seeing, and seven views of the tank), the **Tank** panel and a field **Journal** of what your pets have been up to. Pause and Settings are at the top right: paused, the tank stands still while you keep looking round. The buttons at the bottom right hide the controls and go full screen (hold that one for wallpaper mode). Keys: `←` `→` next pet, `T` tour, `E` tank, `J` journal, `K` pause, `S` settings, `H` hide, `F` full screen, `Esc` back ([wiki](wiki/graphics-sound-ui.md#watch-mode)).
+- **Watch mode**, the screen the game opens on (its close button or `Esc` goes to the normal screen, the eye button or `V` comes back): the buttons make way for the whole tank. Tap a pet to follow it close up, with a card that says what it is doing right now; drag to go all the way round the tank, scroll or pinch to zoom. The bar at the bottom has **Actions** (Feed, Clean and Move; 3D mode, follow a pet and an auto tour that looks for whatever is worth seeing; and seven camera angles), a **Tank** menu (Pets, Water, Equipment, Storage, Collection, My tanks) and a field **Journal** of what your pets have been up to. Pause and Settings are at the top right: paused, the tank stands still while you keep looking round. The buttons at the bottom right hide the controls and go full screen (hold that one for wallpaper mode). Keys: `1`–`3` tools, `←` `→` next pet, `T` tour, `E` tank menu, `J` journal, `K` pause, `S` settings, `H` hide, `F` full screen, `Esc` back ([wiki](wiki/graphics-sound-ui.md#watch-mode)).
 - Wallpaper mode: with the Look tool, hold the tank away from any fish. A ripple rolls across the screen, the HUD hides, the camera locks to the front view and the page goes full screen; you can still scrub. Hold again (or `Esc`) to leave. Swipe the bottom of the screen or press `A`/`D` for your other tanks, tap to knock on the glass, and the screen stays awake. Pets that need you (escaped, sick, hungry, dead) or bad water pulse as markers at the top center: tap one to go fix it. iPhone Safari can't go full screen, so there it only hides the HUD (the installed app is full screen already).
 - Picture-in-picture (desktop Chrome and Edge): press `P` and the tank floats in a small window above your other apps, still running. Click it to knock on the glass; `P`, `Esc` or the window's close button bring it back.
-- 3D fish cam: joystick on mobile (on the right with the left-handed option), `WASD` / arrows on desktop, `Space` to dash (hungry fish can't), `Esc` to exit. The HUD fades in during the swoop, thin fins fade softly edge-on, and the open-front tank looks out into the bedroom.
-- Hold the picture frame beside the tank to put your own picture in it (shrunk on your device and kept in your save; friends who visit your tank see it too).
-- The tank stands on its stand under the window of a small bedroom, with a desk (monitor, keyboard, mouse and laptop) and chair to one side, a messy red bed, a bookshelf, a wardrobe and the door.
+- 3D fish cam: joystick on mobile (on the right with the left-handed option), `WASD` / arrows on desktop, `Space` to dash (hungry fish can't), `Esc` to exit. The HUD fades in during the swoop, thin fins fade softly edge-on, and through the glass there is only the dark round the tank.
+- The tank floats in the dark over a faint pool of light. Drag to go all the way round it.
 
 ## Fish
 
@@ -177,7 +176,7 @@ src/
   haptics.ts      vibration feedback on supported phones
   prefs.ts        reduce motion and left-handed 3D layout settings
   styles.css      HUD and panel styles
-  scene/          renderer and tank, the showcase look (sun, surface detail, lens, scenery), bedroom and its furniture, backdrops and substrates, water look, light shafts and other effects, adaptive resolution
+  scene/          renderer and tank, the showcase look (sun, surface detail, lens, scenery), the dark and the pool of light round the tank, backdrops and substrates, water look, light shafts and other effects, adaptive resolution
   controls/       2D / 3D camera rig, the Watch mode camera and player swim controller
   entities/pets/  the pet classes: Pet → Fish / Critter (Shrimp, Snail) → species with their own habits
   systems/        water simulation, day/night, food and bubbles, surface ripples, cleaning, snail shells, placed items
@@ -198,7 +197,7 @@ The full file-by-file layout and how to add a species or shop item are in the [w
 
 The adaptive resolution still lowers the pixel ratio if the frame rate dips, on either setting. All effects are generated in code (`src/graphics.ts`, `src/scene/fx.ts`, `src/scene/adaptiveResolution.ts`).
 
-**Showcase look** (Settings, on by default) works on both: a dark room, sunlight with real shadows, scenery and a camera
+**Showcase look** (Settings, on by default) works on both: darkness round the tank, sunlight with real shadows, scenery and a camera
 lens. Off brings back the plain, evenly lit tank, with the same pets in it. The scenery can also be turned off for one tank (Tank → Equipment →
 Landscape → Open).
 

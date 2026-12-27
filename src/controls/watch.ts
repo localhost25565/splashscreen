@@ -1,5 +1,6 @@
-// The watching camera: a long lens outside the front glass that follows one pet, or rests on a part of the tank (Watch
+// The watching camera: a long lens outside the glass that follows one pet, or rests on a part of the tank (Watch
 // mode, ui/watch.ts). It runs after the camera rig and takes over from the front view, easing over and back again.
+// A drag swings it all the way round the tank.
 import { MathUtils, Vector3 } from "three";
 import { TANK } from "#config";
 import type { Pet } from "#entities/pets";
@@ -8,7 +9,7 @@ import type { Stage } from "#scene/stage";
 import { prefs } from "#prefs";
 import type { CameraRig } from "./player";
 
-/** the places to look at, in the order the Views menu lists them */
+/** the places to look at, in the order Camera angles lists them */
 export const VIEWS = [
   { id: "whole", name: "The whole tank" },
   { id: "left", name: "Left bank" },
@@ -28,8 +29,8 @@ export interface Focus {
   blur: number;
 }
 
-const DRAG = { yaw: 0.55, down: -0.16, up: 0.55, zoomIn: 0.45, zoomOut: 2.6 };
-/** clearance between the front glass and the camera */
+const DRAG = { down: -0.16, up: 1.1, zoomIn: 0.45, zoomOut: 2.6 };
+/** clearance between the glass and the camera */
 const CLEAR = 0.85;
 
 const _p = new Vector3();
@@ -38,10 +39,19 @@ const _pos = new Vector3();
 const _rigLook = new Vector3();
 const _dir = new Vector3();
 
+/** how far from `p` (in the tank) along `dir` the camera is clear of the glass, whichever side it leaves by */
+function clearOf(p: Vector3, dir: Vector3) {
+  const out = (d: number, from: number, half: number) => (Math.abs(d) < 1e-4 ? Infinity : (half - from * Math.sign(d)) / Math.abs(d));
+  const top = dir.y > 1e-4 ? (TANK.h + TANK.head + CLEAR - p.y) / dir.y : Infinity;
+  return Math.max(0, Math.min(out(dir.x, p.x, TANK.w / 2 + CLEAR), out(dir.z, p.z, TANK.d / 2 + CLEAR), top));
+}
+
 export class WatchCam {
   /** the pet being followed, or null for a view */
   pet: Pet | null = null;
   view: ViewId = "whole";
+  /** hold the whole-tank view still (a tool is in hand, and works on what is under the finger) */
+  steady = false;
   private on = false;
   /** 0 the ordinary front view .. 1 the watching camera */
   private k = 0;
@@ -58,6 +68,8 @@ export class WatchCam {
   private dragYaw = 0;
   private dragPitch = 0;
   private zoom = 1;
+  /** 1 while a drag swings the camera, fading after it: it keeps up with the finger, then glides to rest */
+  private hand = 0;
   /** a swing to the side, and a lift, that see past whatever stands in front of the pet */
   private aside = 0;
   private lift = 0;
@@ -83,14 +95,13 @@ export class WatchCam {
     this.start();
   }
   show(v: ViewId) {
-    if (this.pet || v !== this.view) this.reframe();
+    this.reframe(); // (picking a view gives that view, whatever a drag made of it)
     this.pet = null;
     this.view = v;
     this.start();
   }
   /** the front view: the whole tank, straight on, from wherever a drag, a zoom or a view has taken the camera */
   front() {
-    this.reframe();
     this.show("whole");
   }
   /** the player's drag or zoom, or another view, has taken it away from there */
@@ -98,7 +109,10 @@ export class WatchCam {
     return !!this.pet || this.view !== "whole" || Math.abs(this.dragYaw) > 0.03 || Math.abs(this.dragPitch) > 0.03 || Math.abs(this.zoom - 1) > 0.03;
   }
   private start() {
-    if (!this.active) this.fresh = true;
+    if (!this.active) {
+      this.fresh = true;
+      this.reframe();
+    }
     this.on = true;
   }
   private reframe() {
@@ -116,10 +130,19 @@ export class WatchCam {
     }
   }
 
-  /** a finger drag, in pixels */
-  dragBy(dx: number, dy: number) {
-    this.dragYaw = MathUtils.clamp(this.dragYaw - dx * 0.004, -DRAG.yaw, DRAG.yaw);
-    this.dragPitch = MathUtils.clamp(this.dragPitch + dy * 0.003, DRAG.down, DRAG.up);
+  /** a finger drag, in pixels: all the way round, and up to `up` (less with a lid on: the hood would be in the way) */
+  dragBy(dx: number, dy: number, up = DRAG.up) {
+    this.dragYaw -= dx * 0.006;
+    // past the back, count from the other side: the way home to the front is always the short one
+    const turn = Math.PI * 2 * Math.round(this.dragYaw / (Math.PI * 2));
+    this.dragYaw -= turn;
+    this.yaw -= turn;
+    this.dragPitch = MathUtils.clamp(this.dragPitch + dy * 0.004, DRAG.down, up);
+    this.hand = 1;
+  }
+  /** how far round it stands (0 = the front), for whatever takes over from it */
+  get turned() {
+    return this.yaw * this.blend;
   }
   zoomBy(f: number) {
     this.zoom = MathUtils.clamp(this.zoom * f, DRAG.zoomIn, DRAG.zoomOut);
@@ -143,9 +166,12 @@ export class WatchCam {
       // by the end glass, let the pet move off center rather than fill half the picture with what is beyond the tank
       const half = (span * aspect) / 2, edge = Math.max(0, W / 2 - half * 0.75);
       // (hardly at all toward the card, which would cover it)
-      _look.x = MathUtils.clamp(MathUtils.clamp(_look.x, -edge, edge), p.pos.x - half * 0.45, p.pos.x + half * (this.inset.x > 0.02 ? 0.08 : 0.45));
+      const kept = MathUtils.clamp(MathUtils.clamp(_look.x, -edge, edge), p.pos.x - half * 0.45, p.pos.x + half * (this.inset.x > 0.02 ? 0.08 : 0.45));
+      _look.x = MathUtils.lerp(p.pos.x, kept, Math.max(0, Math.cos(this.yaw))); // (only as seen from the front)
       // (the camera moves the other way to put the pet to the right of the card, or above it on a phone)
-      _look.x -= this.inset.x * span * aspect * this.zoom * Math.cos(this.aside);
+      const over = this.inset.x * span * aspect * this.zoom;
+      _look.x -= over * Math.cos(this.yaw);
+      _look.z += over * Math.sin(this.yaw);
       _look.y -= this.inset.y * span * this.zoom;
       return { yaw: this.aside, pitch: MathUtils.lerp(0.17, 0.015, high) + this.lift, span, dist: Math.max(2.6, span * 1.5), range: Math.min(0.08, size * 0.12) + size * 0.42, blur: MathUtils.lerp(0.75, 0.4, MathUtils.smoothstep(size, 0.8, 2.2)) };
     }
@@ -175,9 +201,10 @@ export class WatchCam {
 
   /** leaves, stones and wood between the camera and the pet: swing to a side, or rise, to wherever sees it best */
   private clearView(p: Pet) {
-    // (only what stands nearer the glass than the pet, and reaches up to it, can be in the way)
+    // (only what stands on the camera's side of the pet, and reaches up to it, can be in the way)
+    const fx = Math.sin(this.dragYaw), fz = Math.cos(this.dragYaw);
     const near: Cover[] = [];
-    for (const o of this.cover()) if (o.y1 > p.pos.y && o.z + o.r > p.pos.z) near.push(o);
+    for (const o of this.cover()) if (o.y1 > p.pos.y && (o.x - p.pos.x) * fx + (o.z - p.pos.z) * fz + o.r > 0) near.push(o);
     const base = Math.tan(0.1), body = p.model.total * 0.25;
     let best = 0, lift = 0, bestCost = 1e9;
     for (const up of [0, 0.16, 0.34]) {
@@ -185,7 +212,7 @@ export class WatchCam {
       for (const yaw of [0, 0.28, -0.28, 0.5, -0.5]) {
         // (staying put is worth something, so the camera doesn't fidget)
         let cost = Math.abs(yaw) * 0.5 + up * 0.8 + Math.abs(yaw - this.aside) * 0.5 + Math.abs(up - this.lift) * 0.5;
-        const sx = Math.sin(yaw), sz = Math.cos(yaw);
+        const sx = Math.sin(yaw + this.dragYaw), sz = Math.cos(yaw + this.dragYaw);
         for (const o of near) {
           const ox = o.x - p.pos.x, oz = o.z - p.pos.z, along = ox * sx + oz * sz;
           if (along < o.r * 0.3) continue; // beside or behind it
@@ -217,27 +244,23 @@ export class WatchCam {
 
     // the whole tank is the front view itself, just breathing a little
     if (whole) {
-      const fr = this.stage.front, sway = calm ? 0 : Math.sin(this.time * 0.13) * 0.05;
+      const fr = this.stage.front, sway = calm || this.steady ? 0 : Math.sin(this.time * 0.13) * 0.05;
       _look.copy(fr.target);
       _dir.subVectors(cam.position, fr.target);
       const d = _dir.length();
-      this.ease(dt, { yaw: sway, pitch: Math.asin(MathUtils.clamp(_dir.y / d, -1, 1)), span: 2 * d * Math.tan(MathUtils.degToRad(this.rig.frontFov / 2)), dist: d, range: TANK.d / 2 + 0.4, blur: 0.2 }, true);
+      this.ease(dt, { yaw: sway, pitch: Math.asin(MathUtils.clamp(_dir.y / d, -1, 1)), span: 2 * d * Math.tan(MathUtils.degToRad(this.rig.frontFov / 2)), dist: d, range: 0.4 + (TANK.d / 2) * Math.abs(Math.cos(this.yaw)) + (TANK.w / 2) * Math.abs(Math.sin(this.yaw)), blur: 0.2 }, true);
     } else this.ease(dt, this.want(), false);
 
-    const yaw = this.yaw, pitch = this.pitch;
+    // (easing over from the front view, or back to it, it goes round the tank rather than through it)
+    const s = this.blend, yaw = this.yaw * s, pitch = this.pitch;
     _dir.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
-    // stay outside the glass, inside the room and above the sideboard
-    const b = this.stage.roomBounds;
-    let d = this.dist;
-    if (_dir.y < 0.8) d = Math.max(d, (TANK.d / 2 + CLEAR - this.look.z) / Math.max(0.3, _dir.z));
-    else d = Math.max(d, (TANK.h + TANK.head + CLEAR - this.look.y) / _dir.y);
-    d = Math.min(d, (b.zMax - 1.5 - this.look.z) / Math.max(0.05, _dir.z), _dir.y > 0.05 ? (b.yMax - 1.5 - this.look.y) / _dir.y : Infinity);
+    // stay outside the glass and above the ground
+    const d = Math.max(this.dist, clearOf(this.look, _dir));
     _pos.copy(this.look).addScaledVector(_dir, d);
     _pos.y = Math.max(_pos.y, 0.3);
     const fov = 2 * MathUtils.radToDeg(Math.atan(this.span / 2 / d));
 
     // ease over from the front view (and back to it)
-    const s = this.blend;
     cam.getWorldDirection(_dir);
     _rigLook.copy(cam.position).addScaledVector(_dir, cam.position.distanceTo(this.stage.front.target));
     cam.position.lerp(_pos, s);
@@ -267,8 +290,10 @@ export class WatchCam {
     const on = this.pet ? 3.2 : 1.8;
     this.look.lerp(_look, 1 - Math.exp(-on * dt));
     const k = 1 - Math.exp(-2.4 * dt), q = 1 - Math.exp(-6 * dt);
-    this.yaw += (yaw - this.yaw) * k;
-    this.pitch += (pitch - this.pitch) * k;
+    this.hand = Math.max(0, this.hand - dt * 0.8);
+    const turn = 1 - Math.exp(-(2.4 + 7 * this.hand) * dt);
+    this.yaw += (yaw - this.yaw) * turn;
+    this.pitch += (pitch - this.pitch) * turn;
     this.span += (span - this.span) * (this.zoom !== 1 ? q : k);
     this.dist += (dist - this.dist) * k;
     this.range += (w.range - this.range) * k;

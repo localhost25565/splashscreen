@@ -42,7 +42,7 @@ clear up like a snail's (it opens out, nacre up).
 
 ## The Pearl Collection
 
-Storage (under the tank) has a **Pearl Collection** section, shared by all your tanks. Each pearl shows its color,
+Storage (Tank → Equipment) has a **Pearl Collection** section, shared by all your tanks. Each pearl shows its color,
 shape, size, luster, which pet grew it and what it's worth. **Sell** one, or **Sell all** at once (it asks first). The
 collection holds up to 200 pearls; past that, the oldest is sold for you.
 

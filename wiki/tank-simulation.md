@@ -43,14 +43,7 @@ buttons and gauges stay bright; glow tetras [glow through it](pets-freshwater.md
 day from 6 AM to 6 PM and night from 6 PM to 6 AM. The cycle runs off the saved play time, so it continues where you
 left off, a new game starts in daytime, and it stops while paused.
 
-The bedroom follows the clock too. The window shows only sky: blue by day with the sun crossing it, a peach and lilac
-sunset at dusk and dawn, and navy at night with the moon and faint stars, while clouds drift past (pink at dusk,
-gray-blue at night). The sky is far away: walk round the room and the window frame slides over it. In the 3D views the
-room itself takes the time of day too, a golden glow at sunset and sunrise and a warm lamp-lit cast in the evening. A
-little of that light falls on the floor in front of the stand: warm by day, faintly blue by moonlight. From **6:30 AM to
-11 PM** the ceiling light and the monitor and laptop screens are on: in the evening the room is lamp-lit, warm and only
-partly dark, and the screens light the desk. **From 11 PM to 6:30 AM they switch off**: the screens go black, the lamp
-grays and the room falls into the full blue night, lit only by the moon and the tank.
+What is round the tank is always dark, by day and by night: only the light on the tank follows the clock.
 
 The **Pet Store is open from 8 AM to 8 PM** in-game. While it is open, the allowance pill grows a Shop cart; outside those hours the cart slides away, and tapping the pill shows a "closed" message instead of opening the store.
 

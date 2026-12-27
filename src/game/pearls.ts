@@ -1,4 +1,4 @@
-// The Pearl Collection: pearls harvested from the oysters and mussels wait in the storage under the tank (shared by
+// The Pearl Collection: pearls harvested from the oysters and mussels wait in the storage (shared by
 // all tanks) until the player sells them. Selling pays what config/pearls.ts says each one is worth.
 import { PEARLS_MAX, SPECIES, pearlValue, type PearlSave } from "#config";
 import type { GameState } from "#save";

@@ -148,6 +148,7 @@ export class Journal {
     const have = found(this.host.state);
     const page = document.createElement("div");
     page.className = "jr-page";
+    document.getElementById("journalPanel")!.classList.toggle("list", this.species === null);
     document.getElementById("journalBack")!.setAttribute("aria-label", this.species === null ? "Back to pets" : "Back to all species");
     document.getElementById("journalCount")!.textContent = `${have.size} / ${SPECIES_IDS.length}`;
     if (this.species) this.speciesPage(page, this.species, have.get(this.species) ?? [], gen);

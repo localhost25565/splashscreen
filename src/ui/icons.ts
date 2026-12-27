@@ -114,8 +114,10 @@ const ICONS: Record<string, [Tone, string]> = {
   trash: ["red", `<path d="M4 7h16M9.5 7V4.8h5V7M6.5 7l.9 12.2a1.8 1.8 0 0 0 1.8 1.6h5.6a1.8 1.8 0 0 0 1.8-1.6L17.5 7M10.2 10.8v6M13.8 10.8v6"/>`],
   // four corners pulling apart (full screen)
   expand: ["slate", `<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" stroke-width="2.1"/>`],
-  // a small mark in a viewfinder (the Watch screen's views)
+  // a small mark in a viewfinder (the Watch screen's camera angles)
   frame: ["slate", `<path d="M4 8.5V6a2 2 0 0 1 2-2h2.5M20 8.5V6a2 2 0 0 0-2-2h-2.5M4 15.5V18a2 2 0 0 0 2 2h2.5M20 15.5V18a2 2 0 0 1-2 2h-2.5"/><circle cx="12" cy="12" r="3.4" ${T}/>`],
+  // four tiles (the Watch screen's actions)
+  actions: ["slate", `<rect x="4" y="4" width="6.6" height="6.6" rx="2" ${T}/><rect x="13.4" y="4" width="6.6" height="6.6" rx="2" ${T}/><rect x="4" y="13.4" width="6.6" height="6.6" rx="2" ${T}/><rect x="13.4" y="13.4" width="6.6" height="6.6" rx="2" ${T}/>`],
   caret: ["slate", `<path d="M7 14.5l5-5 5 5"/>`],
   mouse: ["slate", `<rect x="6.5" y="3" width="11" height="18" rx="5.5"/><path d="M12 7v3.5"/>`],
   drop: ["blue", `<path d="M12 3c3.2 4 6.2 7.4 6.2 11.4a6.2 6.2 0 0 1-12.4 0C5.8 10.4 8.8 7 12 3z" ${T}/><path d="M9 14.8a3 3 0 0 0 2.4 2.8"/>`],
@@ -165,7 +167,7 @@ const ICONS: Record<string, [Tone, string]> = {
 };
 
 export type IconName =
- | "frame" | "caret" | "mouse" | "drop" | "look" | "expand" | "route" | "eyeOff" | "feed" | "clean" | "move" | "wave" | "tank" | "aquarium" | "tankStyle" | "swap" | "vibrate" | "joystick" | "calm" | "music" | "cloudSync" | "database" | "alert" | "shop" | "soundOn" | "soundOff" | "flake" | "pellet" | "brine"
+ | "actions" | "frame" | "caret" | "mouse" | "drop" | "look" | "expand" | "route" | "eyeOff" | "feed" | "clean" | "move" | "wave" | "tank" | "aquarium" | "tankStyle" | "swap" | "vibrate" | "joystick" | "calm" | "music" | "cloudSync" | "database" | "alert" | "shop" | "soundOn" | "soundOff" | "flake" | "pellet" | "brine"
   | "heart" | "heartBroken" | "sparkle" | "bubbles" | "temp" | "fish" | "boost" | "close" | "trash" | "check" | "plant"
   | "sprout" | "decor" | "wrench" | "pill" | "flame" | "bulb" | "sun" | "moon" | "clock" | "ruler" | "snowflake" | "swirl" | "pencil" | "info" | "happy"
   | "worried" | "sick" | "warning" | "star" | "money" | "flower" | "pause" | "play" | "gear" | "rotateCw" | "rotateCcw" | "up" | "players" | "gift" | "salt" | "book" | "storage" | "pearl" | "bell";

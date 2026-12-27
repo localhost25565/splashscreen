@@ -6,7 +6,7 @@ export type TankSize = "tiny" | "small" | "medium" | "large";
  * The four sizes, upgraded in order (Bowl → Small → Medium → Large). New games and every Extra Tank start as the Bowl.
  * The ids are what saves store: "tiny" is the Bowl (it was called the Tiny Tank before the sizes got real gallons).
  *
- * Sizes are real: one world unit is 10 cm (the room is built to the same scale), so for the tanks w × h × d is the
+ * Sizes are real: one world unit is 10 cm (everything is built to the same scale), so for the tanks w × h × d is the
  * water in liters (the h runs from the floor of the tank to the water line). Each matches a common real tank:
  * - Bowl, 5 gal (19 L): a round fishbowl, a glass ball 35 cm across with its bottom flattened and its top cut open.
  *   w and d are its widest diameter; see `round` and bowlRadius()

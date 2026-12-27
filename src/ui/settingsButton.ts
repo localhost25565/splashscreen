@@ -1,6 +1,6 @@
-// The Settings button, and the hidden debug mode behind it.
+// The Settings buttons (the game's and the Watch screen's, which work alike), and the hidden debug mode behind them.
 //
-// Holding the button for 4 s toggles debug mode (the click after the hold is swallowed). While it's on, the button is
+// Holding either button for 4 s toggles debug mode (the click after the hold is swallowed). While it's on, the buttons are
 // red: a single tap still opens Settings, a double tap opens the debug panel. It survives reloads in this browser tab
 // (handy while the dev server reloads on every edit) and is gone once the tab is closed.
 import { sound } from "#audio";
@@ -21,6 +21,8 @@ export interface SettingsButtonHost {
   /** what the debug panel can do */
   debug: DebugHost;
   toast(msg: string): void;
+  /** a sheet is about to open: whatever is in its place goes away (Watch mode's journal and actions) */
+  makeRoom(): void;
 }
 
 export class SettingsButton {
@@ -28,22 +30,23 @@ export class SettingsButton {
   private holdTimer = 0;
   private heldOpen = false;
   private tapTimer = 0;
-  private readonly btn = $("btnSettings");
+  private readonly btns = [$("btnSettings"), $("watchSettings")];
 
   constructor(private readonly panels: Panels, private readonly host: SettingsButtonHost) {
-    const btn = this.btn;
-    btn.innerHTML = icon("gear");
+    $("btnSettings").innerHTML = icon("gear");
     try { this.setDebugMode(sessionStorage.getItem(DEBUG_KEY) === "1"); } catch { /* private mode */ }
-    btn.addEventListener("pointerdown", () => this.startHold());
     const cancelHold = () => clearTimeout(this.holdTimer);
-    for (const ev of ["pointerup", "pointerleave", "pointercancel"]) btn.addEventListener(ev, cancelHold);
-    btn.addEventListener("contextmenu", (e) => e.preventDefault());
-    btn.addEventListener("click", () => this.tap());
+    for (const btn of this.btns) {
+      btn.addEventListener("pointerdown", () => this.startHold());
+      for (const ev of ["pointerup", "pointerleave", "pointercancel"]) btn.addEventListener(ev, cancelHold);
+      btn.addEventListener("contextmenu", (e) => e.preventDefault());
+      btn.addEventListener("click", () => this.tap());
+    }
   }
 
   private setDebugMode(on: boolean) {
     this.debugMode = on;
-    this.btn.classList.toggle("debug", on);
+    for (const b of this.btns) b.classList.toggle("debug", on);
     try { if (on) sessionStorage.setItem(DEBUG_KEY, "1"); else sessionStorage.removeItem(DEBUG_KEY); } catch { /* private mode */ }
   }
 
@@ -59,9 +62,18 @@ export class SettingsButton {
       sound.unlock();
       haptics.buzz("tap");
       this.setDebugMode(!this.debugMode);
-      if (this.debugMode) panels.openDebug(host.debug);
+      if (this.debugMode) this.openDebug();
       else { panels.close(); host.toast("Debug mode off"); }
     }, HOLD_MS);
+  }
+
+  private openSettings() {
+    this.host.makeRoom();
+    this.panels.openSettings();
+  }
+  private openDebug() {
+    this.host.makeRoom();
+    this.panels.openDebug(this.host.debug);
   }
 
   private tap() {
@@ -71,12 +83,12 @@ export class SettingsButton {
     sound.unlock();
     // a second tap on the button closes the sheet it opened
     if (panels.isShown("settingsPanel")) return panels.close("settingsPanel");
-    if (!this.debugMode) return panels.openSettings();
+    if (!this.debugMode) return this.openSettings();
     if (this.tapTimer) {
       // second tap in time: the debug panel
       clearTimeout(this.tapTimer);
       this.tapTimer = 0;
-      panels.openDebug(host.debug);
-    } else this.tapTimer = window.setTimeout(() => { this.tapTimer = 0; panels.openSettings(); }, DOUBLE_TAP_MS);
+      this.openDebug();
+    } else this.tapTimer = window.setTimeout(() => { this.tapTimer = 0; this.openSettings(); }, DOUBLE_TAP_MS);
   }
 }

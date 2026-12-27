@@ -4,7 +4,7 @@
 // it coats the irritant in layer after layer of nacre). The pearl's color and shape are settled when it starts (so the
 // one glinting in the open shell is the one you get), it takes the species' `grows` seconds in a well-kept tank, and
 // how well the tank was kept the whole time sets its luster. Left in after it's ready it keeps growing a little bigger.
-// Harvested pearls go into the Pearl Collection (in the storage under the tank, shared by all tanks) to keep or sell.
+// Harvested pearls go into the Pearl Collection (in the storage, shared by all tanks) to keep or sell.
 import { MathUtils } from "three";
 import type { SpeciesId } from "./species/types";
 

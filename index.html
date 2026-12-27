@@ -96,10 +96,10 @@
         <div id="brush" class="hidden"></div>
       </div>
 
-      <!-- ===== Watch mode: a follow camera, what the pet is doing, views, the auto tour and the field journal (src/ui/watch.ts) ===== -->
+      <!-- ===== Watch mode: a follow camera, what the pet is doing, the actions (tools, 3D mode, tour, camera angles) and the field journal (src/ui/watch.ts) ===== -->
       <div id="watchHud" class="layer passthrough hidden">
         <header id="watchTop">
-          <div id="watchTitle"><h1 id="watchName"></h1><p><span id="watchWater"></span><i></i><span id="watchSize"></span></p></div>
+          <div id="watchTitle"><h1 id="watchName"></h1><p id="watchSize"></p></div>
           <div id="watchStats">
             <span id="wsTime" title="Time of day"><i></i><b data-widest="10:00 AM"></b></span>
             <span id="wsTemp" title="Water temperature"><i data-icon="temp"></i><b data-widest="20.0 °C"></b></span>
@@ -107,7 +107,7 @@
           </div>
           <button id="watchPause" class="hoop" aria-label="Pause" title="Pause (K)"></button>
           <button id="watchSettings" class="hoop" aria-label="Settings" title="Settings (S)" aria-expanded="false" aria-controls="settingsPanel"><i data-icon="gear"></i></button>
-          <button id="watchExit" class="hoop" aria-label="Back to the game" title="Back to the game (Esc)"><i data-icon="close"></i></button>
+          <button id="watchExit" class="hoop" aria-label="Normal screen" title="Normal screen: shop, inbox and friends (Esc)"><i data-icon="close"></i></button>
         </header>
         <section id="watchCard" class="glass" hidden>
           <header>
@@ -128,15 +128,42 @@
           <div id="wnList"></div>
         </section>
         <div id="watchDock">
-          <div id="watchViews" class="glass" role="group" aria-label="Views" hidden>
-            <button id="watchFollow" aria-pressed="false"><i data-icon="fish"></i><span>Follow a pet</span></button>
-            <button id="watchTour" aria-pressed="false" title="Auto tour (T)"><i data-icon="route"></i><span>Auto tour</span></button>
-            <hr />
+          <div id="watchActions" class="glass" role="group" aria-label="Actions" hidden>
+            <div id="waMain">
+              <button data-tool="feed" title="Feed (1)"><i data-icon="feed"></i><span>Feed</span></button>
+              <button data-tool="clean" title="Clean (2)"><i data-icon="clean"></i><span>Clean</span></button>
+              <button data-tool="move" title="Move (3)"><i data-icon="move"></i><span>Move</span></button>
+              <hr />
+              <button id="watchSwim"><i data-icon="joystick"></i><span>3D mode</span></button>
+              <button id="watchFollow" aria-pressed="false"><i data-icon="fish"></i><span>Follow a pet</span></button>
+              <button id="watchTour" aria-pressed="false" title="Auto tour (T)"><i data-icon="route"></i><span>Auto tour</span></button>
+              <hr />
+              <button id="waAnglesBtn" class="wa-row" aria-controls="waAngles"><i data-icon="frame"></i><span>Camera angles</span><i class="caret" data-icon="caret"></i></button>
+            </div>
+            <!-- the page behind Camera angles: its buttons come from VIEWS (src/controls/watch.ts) -->
+            <div id="waAngles" role="group" aria-label="Camera angles" hidden>
+              <button id="waBack" class="wa-row" aria-label="Back to the actions"><i class="caret" data-icon="caret"></i><span>Camera angles</span></button>
+              <hr />
+            </div>
           </div>
+          <!-- the tank's pages: each opens its sheet at the side -->
+          <div id="watchTankMenu" class="glass" role="group" aria-label="Tank" hidden>
+            <div id="wtMain">
+              <button data-page="pets"><i data-icon="fish"></i><span>Pets</span></button>
+              <button data-page="water"><i data-icon="bubbles"></i><span>Water</span></button>
+              <button data-page="equipment"><i data-icon="wrench"></i><span>Equipment</span></button>
+              <hr />
+              <button data-page="storage"><i data-icon="storage"></i><span>Storage</span></button>
+              <button data-page="collection"><i data-icon="book"></i><span>Collection</span></button>
+              <button data-page="tanks"><i data-icon="aquarium"></i><span>My tanks</span></button>
+            </div>
+          </div>
+          <!-- the tool in hand: its food chips or Place / Remove (#feedChooser, #rotateBar) move in here while watching -->
+          <div id="watchTool" class="glass" hidden><span id="watchToolHint"></span><button id="watchToolDone">Done</button></div>
           <div id="watchPlace"></div>
           <nav id="watchBar" class="glass" aria-label="Watch">
-            <button id="watchViewsBtn" aria-expanded="false" aria-controls="watchViews"><i data-icon="frame"></i><span>Views</span><i class="caret" data-icon="caret"></i><em id="watchTouring" class="dot" aria-label="Auto tour is on" hidden></em></button>
-            <button id="watchTank" aria-expanded="false" aria-controls="tankPanel" title="Tank: pets, water and equipment (E)"><i data-icon="aquarium"></i><span>Tank</span></button>
+            <button id="watchActionsBtn" aria-expanded="false" aria-controls="watchActions"><i data-icon="actions"></i><span>Actions</span><i class="caret" data-icon="caret"></i><em id="watchTouring" class="dot" aria-label="Auto tour is on" hidden></em></button>
+            <button id="watchTank" aria-expanded="false" aria-controls="watchTankMenu" title="Tank (E)"><i data-icon="aquarium"></i><span>Tank</span><i class="caret" data-icon="caret"></i></button>
             <button id="watchNotesBtn" aria-expanded="false" aria-controls="watchNotes" title="Field journal (J)"><i data-icon="book"></i><span>Journal</span><em id="watchNew" class="dot" aria-label="New notes" hidden></em></button>
           </nav>
         </div>

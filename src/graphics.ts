@@ -107,7 +107,7 @@ export const graphics = {
     resolve("low");
     return true;
   },
-  /** the showcase look: a darkened room, one strong sun with real shadows, fine surface detail and a camera lens
+  /** the showcase look: darkness round the tank, one strong sun with real shadows, fine surface detail and a camera lens
    *  (scene/lens.ts). On either quality; off, the tank is evenly lit as it always was. */
   get showcase() {
     return showcase;

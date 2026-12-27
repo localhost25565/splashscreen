@@ -77,7 +77,7 @@ export interface GameState {
   version: number;
   /** all tanks; the active one's entry is stale between saves (its live data is the flat fields below) */
   tanks: TankSave[];
-  /** which tank is on the sideboard */
+  /** which tank is on screen */
   active: number;
   cents: number;
   fish: FishSave[];
@@ -156,9 +156,9 @@ export interface GameState {
   };
   /** the Pearl Collection: pearls harvested from oysters and mussels, kept in the storage (shared by all tanks) to sell */
   pearls?: PearlSave[];
-  /** decor put away in the stand under the tank, shared by all tanks: catalog id -> how many */
+  /** decor put away in the storage, shared by all tanks: catalog id -> how many */
   storage?: Record<string, number>;
-  /** snails that climbed out of an open tank: waiting on the sideboard to be tapped back in, or they dry out */
+  /** snails that climbed out of an open tank: waiting beside the tank to be tapped back in, or they dry out */
   escaped?: { s: FishSave; /** seconds before it dries out */ left: number; x: number; z: number; face: number }[];
   /** tank look: back-panel background + substrate color ids (see scene/look.ts) */
   look: { background: string; substrate: string; /** "glass" = rimless, no frame (older saves: framed) */ frame?: "framed" | "glass"; /** how it is landscaped (scene/scape.ts): "open" = no scenery, only what the player placed; unset = lush */ scape?: "lush" | "open"; /** owned look ids, "bg:ocean" / "sub:black" */ owned: string[] };
@@ -170,7 +170,7 @@ export interface GameState {
   nextId: number;
   time: number; // play seconds
   savedAt: number; // epoch ms
-  /** the player's own picture in the sideboard frame: a small WebP or JPEG data URL (none = the fish drawing) */
+  /** the player's own picture for the picture frame: a small WebP or JPEG data URL (none = the fish drawing). The frame is not in the game right now (models/decor/photoFrame.ts); the picture is kept for when it is */
   photo?: string;
   /** the game was paused when last saved: reopening it stays paused and counts no time away */
   paused?: boolean;
@@ -649,7 +649,7 @@ export function journalEntry(key: string): { species: SpeciesId; variant: string
 }
 
 /**
- * Write every pet the player has now (in every tank, escaped onto the sideboard, or waiting at the post office) into
+ * Write every pet the player has now (in every tank, escaped from the tank, or waiting at the post office) into
  * the Collection. Returns the species seen for the first time, so the game can say so; a save from before the
  * journal is filled in without any (those pets aren't news).
  */

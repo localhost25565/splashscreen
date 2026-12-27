@@ -42,6 +42,7 @@ uniform sampler2D tScene;
 uniform sampler2D tDepth;
 uniform vec2 uPixel;     // one pixel, in uv
 uniform float uNear, uFar;
+uniform float uBack;     // how far the dark behind everything counts as being: just behind the tank, so the glass in front of it stays crisp
 uniform float uFocus;    // distance in sharp focus (world units)
 uniform float uRange;    // how far to either side of it stays sharp, so a big pet is in focus from nose to tail
 uniform float uBlur;     // blur size: pixels at twice the focus distance
@@ -53,7 +54,10 @@ uniform vec3 uCam, uAhead, uSun, uShaftColor, uBoxMin, uBoxMax, uBall; // uBall:
 uniform float uShafts, uSteps;
 varying vec2 vUv;
 
-float distAt(vec2 uv) { return -perspectiveDepthToViewZ(texture2D(tDepth, uv).x, uNear, uFar); }
+float distAt(vec2 uv) {
+  float z = texture2D(tDepth, uv).x;
+  return z >= 0.999999 ? uBack : -perspectiveDepthToViewZ(z, uNear, uFar);
+}
 // how wide a point at distance d is smeared, in pixels: nothing at the focus, growing to either side as in a real lens
 float discAt(float d) {
   float soft = max(0.0, abs(d - uFocus) - uRange) / d * 2.0 * uBlur;
@@ -94,6 +98,7 @@ float shafts() {
   float t0 = max(max(max(lo.x, lo.y), lo.z), 0.0);
   float t1 = min(min(min(hi.x, hi.y), hi.z), distAt(vUv) / max(0.05, dot(rd, uAhead)));
   if (t1 <= t0) return 0.0;
+  t1 = min(t1, t0 + 7.0); // (looking down the length of a long tank: steps farther apart than the rays are wide would show as stripes)
   float dt = (t1 - t0) / uSteps, jit = hash(gl_FragCoord.xy), acc = 0.0;
   for (int i = 0; i < 18; i++) {
     if (float(i) >= uSteps) break;
@@ -165,6 +170,7 @@ export class Lens {
         uPixel: { value: new Vector2() },
         uNear: { value: 1 },
         uFar: { value: 200 },
+        uBack: { value: 30 },
         uFocus: { value: 10 },
         uRange: { value: 0 },
         uBlur: { value: 0 },
@@ -237,6 +243,7 @@ export class Lens {
     u.uPixel.value.set(1 / w, 1 / h);
     u.uNear.value = camera.near;
     u.uFar.value = camera.far;
+    u.uBack.value = Math.hypot(camera.position.x, camera.position.y - TANK.h / 2, camera.position.z) + Math.hypot(TANK.w, TANK.d) / 2 + 1;
     u.uFocus.value = Math.max(0.05, s.focus);
     u.uRange.value = s.range;
     u.uBlur.value = s.blur * h * 0.06;

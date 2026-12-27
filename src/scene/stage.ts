@@ -1,15 +1,15 @@
-// Renderer, camera, lights, room, tank frame, gravel floor, water surface and fog.
-import { AdditiveBlending, type Box3, BackSide, PCFShadowMap, ShaderMaterial, SpotLight, BoxGeometry, BufferAttribute, BufferGeometry, Color, CylinderGeometry, Float32BufferAttribute, LatheGeometry, TorusGeometry, Vector2, DirectionalLight, DoubleSide, Fog, Group, HemisphereLight, MathUtils, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PerspectiveCamera, PlaneGeometry, SRGBColorSpace, Scene, Vector3, WebGLRenderer } from "three";
+// Renderer, camera, lights, tank frame, gravel floor, water surface and fog.
+import { AdditiveBlending, BackSide, PCFShadowMap, ShaderMaterial, SpotLight, BoxGeometry, BufferAttribute, BufferGeometry, Color, CylinderGeometry, Float32BufferAttribute, LatheGeometry, TorusGeometry, Vector2, DirectionalLight, DoubleSide, Fog, Group, HemisphereLight, MathUtils, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PerspectiveCamera, PlaneGeometry, SRGBColorSpace, Scene, Vector3, WebGLRenderer } from "three";
 import { BOWL_FOOT, TANK, bowlRadius, bowlRim } from "#config";
 import { lerpHex, paint, merge } from "#models/geo";
 import { bedMat, craftMat, floorMat, decorMat, gearMat, glowMat, glowAmount, leafMat, plantMat, reefMat, stoneMat } from "./materials";
 import { detail, netStrength, waterLine } from "./surfaceDetail";
 import { backgroundTexture, skirtColor, substrateById, substrateColor } from "./look";
-import { createRoom, roomLitMat, roomTint, type Room } from "./room";
+import { createDarkness, createGround } from "./surround";
 import { graphics } from "#graphics";
 
 /** let a pet or an item throw and catch real shadows from the Tank Light (High graphics) */
-/** the spotlight's strength per unit of lamp brightness, and how much of it reaches the room's furniture (to cancel it there) */
+/** the spotlight's strength per unit of lamp brightness */
 const BEAM_POWER = 30;
 /** where the lamp hangs and where it points, shared with the volumetric beam so both match */
 export const BEAM = { pos: new Vector3(0, TANK.h + 0.6, 0.2), target: new Vector3(0, 0, -0.4), angle: 1.05, penumbra: 0.8 };
@@ -40,7 +40,6 @@ export function lampSpot(sx: number, sz: number, out = new Vector3()) {
   const z = sz < 0 ? sz * BEAM_RANGE.zBack : sz * BEAM_RANGE.zFront;
   return out.set(x, TANK.h + 0.6, MathUtils.clamp(z, -BEAM_RANGE.zBack, BEAM_RANGE.zFront) + 0.2);
 }
-const ROOM_SPILL = 0.045;
 const _spot = new Vector3();
 
 export function castShadows(o: Object3D) {
@@ -59,18 +58,10 @@ export interface Stage {
   lidStrip: Mesh;
   /** invisible box around the lid: tapping it shows or hides the lid */
   lidHit: Mesh;
-  /** the sideboard picture frame, for holding it */
-  photoHit: Mesh;
-  /** the stand under the tank, for tapping it */
-  standHit: Mesh;
-  /** the player's own picture in that frame (undefined = the fish drawing); kept across a rebuild */
-  setPhoto(url: string | undefined): void;
   /** the Tank Light as a real spotlight: it lights (and is blocked by) what is in the tank, so plants, decor and pets catch the beam and throw shadows. (At night the tank is kept out of the night tint while it shines, so it needs no extra push.) */
   setLightRig(color: number, strength: number): void;
-  /** the even tint over the whole room (white in the 2D views; water-tinted and dimmer from inside the tank) */
-  setRoomTint(c: Color): void;
-  /** the room follows the clock: the view out of the window, and its lamp and screens (see Room.setTime) */
-  setRoomTime(hour: number, night: number, lights: number, time: number): void;
+  /** 0 day .. 1 deep night: the showcase sun turns into a moon */
+  setNight(night: number): void;
   /** the showcase look: low, even light gives way to one strong sun with real shadows, and surfaces get fine detail */
   setShowcase(on: boolean): void;
   readonly showcase: boolean;
@@ -98,24 +89,13 @@ export interface Stage {
   setFrame(style: "framed" | "glass"): void;
   /** green murk overlay just inside the front glass (2D view only) */
   murk: Mesh<BufferGeometry, MeshBasicMaterial>;
-  /** the water between a camera inside the tank and the glass: hazes the room seen out through it (show it only then) */
+  /** the water between a camera inside the tank and the glass: hazes the dark seen out through it (show it only then) */
   haze: Mesh;
   /** the haze's least strength (0..1) however near the glass: set it from how dirty the water is */
   hazeMin: { value: number };
-  /** things that should only exist while the fish POV camera is (blending) active */
-  povOnly: Object3D[];
-  /** the room's ceiling and light: shown in the 3D views (fish's eye, swung round), from inside or outside the room */
-  overhead: Object3D[];
-  /** z of the 3D room's far wall (the phone's 2D camera sits beyond it, outside the room) */
-  roomFrontZ: number;
-  roomBounds: Room["bounds"];
-  /** hide the furniture standing between the camera and the tank (free flight: only a piece the camera is inside) */
-  roomCutaway(cam: Vector3, freeFly: boolean, wide?: boolean, orbit?: boolean): void;
-  /** the room's furniture boxes */
-  propBoxes: Box3[];
-  /** opaque side panels of the tank, hidden in POV so the room shows through the glass */
+  /** opaque side panels of the tank, hidden in POV so the view out through the glass is clear */
   sidePanels: Object3D[];
-  /** the tank size changed (setTankSize): rebuild the room and tank around it, in place, and refit the camera.
+  /** the tank size changed (setTankSize): rebuild the tank, in place, and refit the camera.
    *  The look (background, substrate, frame) has to be set again after. */
   rebuild(): void;
 }
@@ -249,15 +229,13 @@ export function createStage(container: HTMLElement): Stage {
 
   // ---- materials kept across tank rebuilds (their state, such as the chosen background, carries over) ----
   const glassMat = new MeshBasicMaterial({ color: 0xbfeaff, transparent: true, opacity: 0.06, depthWrite: false, side: DoubleSide });
-  // Looking into the tank from outside and out through a side pane, the room behind would show with no water in the way
-  // (it reads as a white panel). Each side gets a sheet of water color just inside the glass, facing in: from outside
-  // only the far one faces the camera, so it tints the room behind it but nothing in the tank in front of it
+  // Looking into the tank from outside and out through a side pane, what is behind would show with no water in the way. Each side gets a sheet of water color just inside the glass, facing in: from outside
+  // only the far one faces the camera, so it tints what is behind it but nothing in the tank in front of it
   const sideWaterMat = new MeshBasicMaterial({ transparent: true, opacity: 0.55, depthWrite: false, fog: false });
   sideWaterMat.color = fog.color; // the water's color, kept in step as the water gets dirty
-  // From inside the tank the room is out of the water fog (fogged piece by piece, the furniture washed out while the
-  // walls stayed clear), so it would look as sharp through dirty water as through clean. This lines the glass on the
-  // inside instead, seen only from in there, in the water's color and as opaque as the fog is at that distance: the
-  // whole room behind a pane is hazed evenly by the water up to it, a little when clean and nearly hidden when filthy.
+  // What is outside the glass is out of the water fog, so from inside the tank it would look as sharp through dirty water
+  // as through clean. This lines the glass on the inside, seen only from in there, in the water's color and as opaque as
+  // the fog is at that distance: the view out is hazed evenly by the water up to the pane.
   // Dirty water clouds even the nearest pane, though: hazeMin sets a least strength (the fog only builds with distance).
   const hazeMat = new MeshBasicMaterial({ side: BackSide, transparent: true, opacity: 0.94, depthWrite: false });
   hazeMat.color = fog.color;
@@ -271,7 +249,6 @@ export function createStage(container: HTMLElement): Stage {
   const backdropTex = backgroundTexture("classic");
   const backdropMat = new MeshStandardMaterial({ map: backdropTex, emissiveMap: backdropTex, emissive: 0xffffff, color: 0x000000, roughness: 1, metalness: 0 });
   const backTint = new Color();
-  const roomCancel = new Color(1, 1, 1); // the Tank Light canceled out on the room (before the room tint)
   const sheenMat = new ShaderMaterial({
     uniforms: { uCam: { value: new Vector3() }, uSize: { value: new Vector3() } },
     vertexShader: `varying vec2 vUv;
@@ -331,8 +308,8 @@ void main() {
   });
   bowlGlassMat.onBeforeRender = () => {
     bowlGlassMat.uniforms.uBase.value = glassMat.opacity;
-    // (in the showcase look the room is dark, and the window's reflection with it)
-    bowlGlassMat.uniforms.uWin.value = showcase ? 0.35 * roomTint.g : 0.35;
+    // (in the showcase look it is dark all round, and the reflection with it)
+    bowlGlassMat.uniforms.uWin.value = showcase ? 0.02 : 0.35;
   };
   const topFlags = new WeakMap<BufferGeometry, Uint8Array>();
   const _col = new Color();
@@ -348,17 +325,15 @@ void main() {
   }
 
 
-  // ---- everything sized to the tank: the room around it and the tank itself. Built into one group so a new tank
+  // ---- everything sized to the tank: the ground under it and the tank itself. Built into one group so a new tank
   // size can replace it in place (see rebuild).
   function buildTank() {
     const root = new Group();
-    // ---- room: the bedroom from the floor plan, the stand the tank sits on, furniture (see room.ts) ----
     const W = TANK.w, H = TANK.h, D = TANK.d;
     // the frame, glass and lid reach HEAD above the water line: an air gap for the Tank Light, like a real tank
     const HEAD = TANK.head, T = H + HEAD;
-    const room = createRoom();
-    root.add(room.group, room.povOnly, room.overhead);
-    if (TANK.round) return buildBowl(root, room);
+    root.add(createGround()); // (see surround.ts)
+    if (TANK.round) return buildBowl(root);
 
     // ---- tank frame (rounded black-ish trim) ----
     const trim = 0.14;
@@ -396,7 +371,7 @@ void main() {
     const backdropMesh = new Mesh(new PlaneGeometry(W, T + 0.4), backdropMat);
     backdropMesh.position.set(0, T / 2, -D / 2 - 0.02);
     root.add(backdropMesh);
-    // side panes: clear glass like the front, so you see the room through them (shares the glass material, so
+    // side panes: clear glass like the front, so you see out through them (shares the glass material, so
     // they also fog up with a dirty tank)
     const sideGeo = new PlaneGeometry(D, T + 0.4);
     const sidePanels: Object3D[] = [];
@@ -413,6 +388,12 @@ void main() {
       root.add(water);
       sidePanels.push(water);
     }
+    // ... and one inside the front pane, facing in: the water as seen from behind the tank (from there the backdrop is not drawn)
+    const frontWater = new Mesh(new PlaneGeometry(W, H + 0.375), sideWaterMat);
+    frontWater.rotation.y = Math.PI;
+    frontWater.position.set(0, (H - 0.375) / 2, D / 2 - 0.01);
+    root.add(frontWater);
+    sidePanels.push(frontWater);
     // rimless (Glass style) edges: with no frame, the panes' polished edges show as thin teal-green lines, the way thick
     // aquarium glass looks edge-on. The bottom edges, where you look through the base pane's whole width, are deeper.
     const gyB = -0.375, gyT = T + 0.15, gx = W / 2 + 0.02, gz = D / 2 + 0.03, gt = 0.05;
@@ -450,6 +431,7 @@ void main() {
       };
       root.add(m);
     };
+    addSheen(W, 0, -D / 2 - 0.05, Math.PI);
     addSheen(W, 0, D / 2 + 0.04, 0); // front: clear of the gravel skirt (z-fighting made it flicker)
     for (const sx of [-1, 1]) addSheen(D, sx * (W / 2 + 0.05), 0, sx * Math.PI / 2);
 
@@ -493,6 +475,14 @@ void main() {
       root.add(m);
       return g;
     });
+    // and along the back, for the view from behind
+    const backSkirt = paint(new PlaneGeometry(W + 0.04, TANK.sand + 0.25, 80, 2), (_x, _y, _z, o) => o.setHex(0xffffff), true);
+    shapeTop(backSkirt, (x) => floorHeight(-x, -D / 2));
+    const backSkirtMesh = new Mesh(backSkirt, bedMat);
+    backSkirtMesh.rotation.y = Math.PI;
+    backSkirtMesh.position.set(0, (TANK.sand + 0.25) / 2 - 0.15, -D / 2 - 0.01);
+    root.add(backSkirtMesh);
+    sideSkirts.push(backSkirt);
     // ---- water surface ----
     const sg = new PlaneGeometry(W, D, 16, 8);
     sg.rotateX(-Math.PI / 2);
@@ -522,21 +512,25 @@ void main() {
       side.renderOrder = 6;
       murk.add(side);
     }
+    const behind = new Mesh(new PlaneGeometry(W - 0.06, H - TANK.sand + 0.1), murk.material);
+    behind.rotation.y = Math.PI;
+    behind.position.set(0, 0, -(D - 0.06));
+    behind.renderOrder = 6;
+    murk.add(behind);
     // ... and the dirty water clouds the view from above: a film just under the water line, facing up
     const top = new Mesh(new PlaneGeometry(W - 0.06, D - 0.06), murk.material);
     top.rotation.x = -Math.PI / 2;
     top.position.set(0, H - 0.04 - murk.position.y, -(D / 2 - 0.03));
     top.renderOrder = 6;
     murk.add(top);
-    // the water haze, just inside the glass and under the water line (drawn after the room's see-through bits, and
-    // before what floats in the water in front of it)
+    // the water haze, just inside the glass and under the water line (drawn before what floats in the water in front of it)
     const haze = new Mesh(new BoxGeometry(W - 0.08, H - 0.06, D - 0.08), hazeMat);
     haze.position.y = (H - 0.06) / 2;
     haze.renderOrder = 1;
     haze.visible = false;
     root.add(haze);
 
-    return { root, W, T, D, room, hood, lidStrip, lidHit, frame, glassEdges, sidePanels, floor, skirt, sideSkirts, surface, sg, sPos, sBase, murk, haze };
+    return { root, W, T, D, hood, lidStrip, lidHit, frame, glassEdges, sidePanels, floor, skirt, sideSkirts, surface, sg, sPos, sBase, murk, haze };
   }
 
   // ---- the round fishbowl (the Bowl size): a glass ball with a flat foot and an open top. TANK.w / d are its widest
@@ -573,9 +567,9 @@ void main() {
     g.computeVertexNormals();
     return g;
   }
-  function buildBowl(root: Group, room: Room) {
+  function buildBowl(root: Group) {
     const W = TANK.w, H = TANK.h, D = TANK.d, T = H + TANK.head;
-    const FOOT = BOWL_FOOT, BASE = -0.375; // the inside of the glass foot, and the stand's top it rests on
+    const FOOT = BOWL_FOOT, BASE = -0.375; // the inside of the glass foot, and its underside
     const rim = bowlRadius(T), rFoot = bowlRadius(FOOT);
     const col = (hex: number) => (_x: number, _y: number, _z: number, o: Color) => o.setHex(hex);
 
@@ -600,7 +594,7 @@ void main() {
     lidHit.position.set(0, T + 0.55, 0);
     root.add(frame, hood, lidStrip, lidHit);
 
-    // (no backdrop: a bowl is clear all round, with the room seen through its far side. The tank keeps its background
+    // (no backdrop: a bowl is clear all round, with the dark seen through its far side. The tank keeps its background
     // setting for when it is swapped for a box tank.)
 
     // the water seen through the far side of the bowl: the inside of the wall up to the water line, facing in (so from
@@ -611,7 +605,7 @@ void main() {
     const water = new Mesh(bowlWall(FOOT, H, -0.01, 24, 56), bowlWaterMat);
     water.onBeforeRender = () => (bowlWaterMat.opacity = sideWaterMat.opacity * 0.6);
     root.add(water);
-    const sidePanels: Object3D[] = [glass, water]; // hidden from inside the water (fish cam), so the room shows clean
+    const sidePanels: Object3D[] = [glass, water]; // hidden from inside the water (fish cam), so the view out is clean
 
     // ---- gravel: a round bed out to the glass, bending with the same procedural floor as the tanks
     const bedR = (a: number) => {
@@ -670,10 +664,10 @@ void main() {
     haze.visible = false;
     root.add(haze);
 
-    return { root, W, T, D, room, hood, lidStrip, lidHit, frame, glassEdges, sidePanels, floor, skirt, sideSkirts: [] as BufferGeometry[], surface, sg, sPos, sBase, murk, haze };
+    return { root, W, T, D, hood, lidStrip, lidHit, frame, glassEdges, sidePanels, floor, skirt, sideSkirts: [] as BufferGeometry[], surface, sg, sPos, sBase, murk, haze };
   }
   let t = buildTank();
-  scene.add(t.root);
+  scene.add(t.root, createDarkness());
   placeSun();
 
   const front = { pos: new Vector3(), target: new Vector3(), fov: 20 };
@@ -686,19 +680,12 @@ void main() {
     surface: t.surface,
     lidStrip: t.lidStrip,
     lidHit: t.lidHit,
-    photoHit: t.room.photoHit,
-    standHit: t.room.standHit,
-    setPhoto(url) {
-      photoUrl = url;
-      t.room.setPhoto(url);
-    },
     get showcase() {
       return showcase;
     },
     sunDir,
     setShowcase(on) {
       showcase = on;
-      t.room.photoLight.visible = on;
       key.castShadow = on;
       key.shadow.needsUpdate = on;
       detail.value = on ? 1 : 0;
@@ -722,32 +709,21 @@ void main() {
       backdropMat.emissive.setHex(0xffffff).multiplyScalar(1 - k).add(backTint.setHex(color).multiplyScalar(0.07 * k));
       key.intensity = rimLight.intensity = 0;
       if (showcase) {
-        // the sun does the lighting and the fill drops right back, so what it doesn't reach falls into deep shade. The
+        // the sun does the lighting and the fill steps back, so there is shade, but never so deep that plants and pets get lost in it. The
         // Tank Light, when it shines, takes over most of the sun's part.
-        hemi.intensity = 0.95 - 0.3 * k + 1.1 * night * (1 - k);
+        hemi.intensity = 2 - 0.8 * k + 0.9 * night * (1 - k);
         hemi.color.setHex(0xd4ecf4).lerp(backTint.setHex(color), 0.3 * k);
-        hemi.groundColor.setHex(0x33463c);
-        sun.intensity = 0.12;
+        hemi.groundColor.setHex(0x6a8074);
+        sun.intensity = 0.75 - 0.35 * k; // (from the front: it reaches in under the leaves)
         key.color.copy(SUNLIT).lerp(MOONLIT, night);
         key.intensity = (3 + 2.6 * night) * (1 - 0.6 * k);
         rimLight.intensity = 1.5 * (1 - 0.5 * k);
-        backdropMat.color.setScalar(0.55 + 0.45 * k);
+        backdropMat.color.setScalar(0.5 + 0.5 * k);
         backdropMat.emissive.setHex(0xffffff).multiplyScalar((0.26 + 0.24 * night) * (1 - k)).add(backTint.setHex(color).multiplyScalar(0.05 * k));
       }
-      // the light is for the tank: cancel its tint and brightness on the room's furniture, books and pictures
-      const bc = beam.color, hs = hemi.color, hi = hemi.intensity, bi = beam.intensity * ROOM_SPILL;
-      const ch = (a: number, b: number) => MathUtils.clamp(2.4 / Math.max(0.3, hi * a + bi * b + (sun.intensity + key.intensity) * 0.3), 0.55, 1.5);
-      roomCancel.setRGB(ch(hs.r, bc.r), ch(hs.g, bc.g), ch(hs.b, bc.b));
-      roomLitMat.color.copy(roomCancel).multiply(roomTint);
     },
-    setRoomTime(hour, dark, lights, time) {
+    setNight(dark) {
       night = dark;
-      t.room.setTime(hour, dark, lights, time);
-    },
-    setRoomTint(c) {
-      if (c.equals(roomTint)) return;
-      roomTint.copy(c);
-      roomLitMat.color.copy(roomCancel).multiply(roomTint);
     },
     setBeamSpot(sx, sz, width) {
       lampSpot(sx, sz, _spot);
@@ -789,12 +765,6 @@ void main() {
     murk: t.murk,
     haze: t.haze,
     hazeMin,
-    povOnly: [t.room.povOnly],
-    overhead: [t.room.overhead],
-    roomFrontZ: t.room.frontZ,
-    roomBounds: t.room.bounds,
-    roomCutaway: (cam, freeFly, wide, orbit) => t.room.cutaway(cam, freeFly, wide, orbit),
-    propBoxes: t.room.propBoxes,
     sidePanels: t.sidePanels,
     floorHeight,
     setBackground(id) {
@@ -831,10 +801,10 @@ void main() {
       const fov = front.fov;
       const tan = Math.tan(MathUtils.degToRad(fov / 2));
       const portrait = aspect < 1;
-      const fitW = portrait ? W / 2 / 0.97 : (W + 0.9) / 2; // phones: the tank fills the width (the camera stays in the room and widens its view: see player.ts)
-      const fitH = (T + 1.2) / 2 / (portrait ? 0.62 : 0.78); // reserve room for HUD
+      const fitW = portrait ? W / 2 / 0.97 : (W + 1.9) / 2; // phones: the tank fills the width
+      const fitH = (T + 1.4) / 2 / (portrait ? 0.62 : 0.78); // reserve room for HUD
       const dist = Math.max(fitH / tan, fitW / (tan * aspect));
-      const cy = T / 2 + (portrait ? 0.15 : 0.05);
+      const cy = T / 2 - 0.1; // (a little low, to take in the light under it)
       front.target.set(0, cy, 0);
       front.pos.set(0, cy + dist * 0.05, D / 2 + dist);
       camera.updateProjectionMatrix();
@@ -851,13 +821,11 @@ void main() {
       sg.computeVertexNormals();
     },
   };
-  let photoUrl: string | undefined;
   // materials made fresh by each build (shared ones such as the gravel's are reused, so they're left alone)
-  const keep = new Set<unknown>([glassMat, bowlGlassMat, sideWaterMat, hazeMat, backdropMat, sheenMat, bedMat, floorMat, decorMat, gearMat, glowMat, plantMat, leafMat, reefMat, stoneMat, roomLitMat, craftMat]);
+  const keep = new Set<unknown>([glassMat, bowlGlassMat, sideWaterMat, hazeMat, backdropMat, sheenMat, bedMat, floorMat, decorMat, gearMat, glowMat, plantMat, leafMat, reefMat, stoneMat, craftMat]);
   stage.rebuild = () => {
     const old = t;
     scene.remove(old.root);
-    old.room.setPhoto(undefined); // frees its texture
     old.root.traverse((o) => {
       const m = o as Mesh;
       m.geometry?.dispose();
@@ -876,17 +844,8 @@ void main() {
     stage.surface = t.surface;
     stage.lidStrip = t.lidStrip;
     stage.lidHit = t.lidHit;
-    stage.photoHit = t.room.photoHit;
-    stage.standHit = t.room.standHit;
-    t.room.setPhoto(photoUrl);
-    t.room.photoLight.visible = showcase;
     stage.murk = t.murk;
     stage.haze = t.haze;
-    stage.povOnly = [t.room.povOnly];
-    stage.overhead = [t.room.overhead];
-    stage.roomFrontZ = t.room.frontZ;
-    stage.roomBounds = t.room.bounds;
-    stage.propBoxes = t.room.propBoxes;
     stage.sidePanels = t.sidePanels;
     stage.resize();
   };

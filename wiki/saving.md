@@ -10,7 +10,7 @@ Multiplayer adds two lists to the save: the gift and trade steps already applied
 waiting at the pet post office (`mpOut`), and each tank can be marked hidden from friends (`hidden`); see [Multiplayer](multiplayer.md). Your player name and its sign-in token are
 a separate key (`splashscreen.player`), so Start over and Load backup keep them.
 The **Collection** (the button floating at the bottom of Tank → Pets) is the save's `journal` list: every look you have ever had, as
-`"species:variant"`. Each save adds whatever pets you have in any tank, on the sideboard or at the post office, so bought,
+`"species:variant"`. Each save adds whatever pets you have in any tank, escaped beside the tank or at the post office, so bought,
 bred and gifted pets all count, and a species new to the journal gets a toast. A save from before the journal fills it
 in from the pets you have, without toasts.
 You can move your game between devices with **Settings → Backup → Save backup / Load backup** (all tanks at once; older
@@ -26,7 +26,7 @@ the time it was last running, plus which one is active. In memory the active tan
 (money, food, stats, …), so the rest of the game works on "the tank" as before; `writeState` packs it back into the
 list, and `switchTank` swaps another one in. The page doesn't reload: `swapTank` in `main.ts` clears the old tank's
 pets, food, waste, algae and shells (`Tank.clear` in `game/tank.ts`), `setTankSize` changes `TANK` in place (code reads it live), `stage.rebuild()` builds
-the room and tank for the new size, and the new tank's world is loaded as a page load would (time away included). A version 1 save (one tank) becomes Tank 1 when it
+the tank for the new size, and the new tank's world is loaded as a page load would (time away included). A version 1 save (one tank) becomes Tank 1 when it
 loads. See [More tanks](supplies.md#more-tanks).
 Saves from before v2.1, when every tank came with a Lv 1 filter, keep it: it's added to their gear on load.
 

@@ -64,14 +64,8 @@ export function isShopOpen(time: number): boolean {
   return h >= SHOP_OPEN_HOUR && h < SHOP_CLOSE_HOUR;
 }
 
-/** how much of the night's darkness is left in the room while its ceiling lamp is on (the evening, until 11 PM) */
-export const LAMP_DIM = 0.68;
-
-/** multiply by white = unchanged; by a deep blue = night (`warm` 0..1 turns it toward a lamp-lit amber instead): 0..255 each */
-const tintRGB = (n: number, warm = 0): [number, number, number] => {
-  const r = 34 + (128 - 34) * warm, g = 48 + (96 - 48) * warm, b = 104 + (66 - 104) * warm;
-  return [Math.round(255 - n * (255 - r)), Math.round(255 - n * (255 - g)), Math.round(255 - n * (255 - b))];
-};
+/** multiply by white = unchanged; by a deep blue = night: 0..255 each */
+const tintRGB = (n: number): [number, number, number] => [Math.round(255 - n * (255 - 34)), Math.round(255 - n * (255 - 48)), Math.round(255 - n * (255 - 104))];
 const css = ([r, g, b]: [number, number, number]) => `rgb(${r},${g},${b})`;
 
 /** Where the tank sits on screen, for the night tint: a convex outline in 0..1 view coordinates,
@@ -79,7 +73,7 @@ const css = ([r, g, b]: [number, number, number]) => `rgb(${r},${g},${b})`;
 export type TankOutline = [number, number][] | null;
 
 /** A moonlit-blue multiply tint laid over the 3D view. While the Tank Light shines the tank is cut out of it
- *  and gets its own, lighter tint, so a lit tank looks the same at night as by day while the room goes dark. */
+ *  and gets its own, lighter tint, so a lit tank looks the same at night as by day while everything round it goes dark. */
 export class NightTint {
   private room: HTMLDivElement;
   private tank: HTMLDivElement;
@@ -87,11 +81,6 @@ export class NightTint {
   private lastTank = "";
   private lastClip = "";
   private wasNight: boolean | null = null;
-  /** what the room's 3D materials still need on top of the overlay (r, g, b, 0..1 each; 1 = nothing). While the camera
-   *  is inside the tank the overlay can't cut the tank out (it fills the view), so it carries only the tank's lighter
-   *  tint, and the room seen through the glass takes the rest of its night here instead */
-  readonly roomShade: [number, number, number] = [1, 1, 1];
-
   constructor(parent: HTMLElement) {
     this.room = document.createElement("div");
     this.room.id = "nightTint";
@@ -101,20 +90,15 @@ export class NightTint {
   }
 
   /** returns "dusk" / "dawn" the moment the night crosses halfway, else null.
-   *  `dim` (0..1) scales how dark the room gets; `lit` (0..1) is how much the Tank Light holds the night off the tank;
-   *  `warm` (0..1) is how much the room's own lamp turns its darkness amber. */
-  update(time: number, dim = 1, lit = 0, outline: TankOutline = null, warm = 0): "dusk" | "dawn" | null {
+   *  `dim` (0..1) scales how dark it gets round the tank; `lit` (0..1) is how much the Tank Light holds the night off the tank. */
+  update(time: number, dim = 1, lit = 0, outline: TankOutline = null): "dusk" | "dawn" | null {
     const raw = nightAmount(time);
-    const roomRGB = tintRGB(raw * dim, warm);
-    // the room's lamp lights the tank too, where the Tank Light isn't already holding the night off it
-    const tankRGB = tintRGB(raw * (1 - lit) * (1 - (1 - LAMP_DIM) * warm), warm);
-    const roomCol = css(roomRGB), tankCol = css(tankRGB);
+    const roomCol = css(tintRGB(raw * dim)), tankCol = css(tintRGB(raw * (1 - lit)));
     const split = raw > 0.002 && roomCol !== tankCol;
-    for (let i = 0; i < 3; i++) this.roomShade[i] = split && !outline ? Math.min(1, roomRGB[i] / Math.max(1, tankRGB[i])) : 1;
     let clip = "";
     if (split) {
       const pts = (outline ?? []).map(([x, y]) => `${(x * 100).toFixed(2)}% ${(y * 100).toFixed(2)}%`);
-      // camera inside the tank: the tank fills the view; else the room keeps a tank-shaped hole (the bridge to it cancels out under evenodd)
+      // camera inside the tank: the tank fills the view; else the dark round it keeps a tank-shaped hole (the bridge to it cancels out under evenodd)
       clip = outline ? `polygon(evenodd, 0% 0%, 100% 0%, 100% 100%, 0% 100%, 0% 0%, ${pts.join(", ")}, ${pts[0]}, 0% 0%)|polygon(${pts.join(", ")})` : "none|none";
     }
     if (clip !== this.lastClip) {

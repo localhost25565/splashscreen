@@ -17,7 +17,7 @@ empty and you can't afford even the cheapest pet, it's [game over](economy.md#ga
 
 ## How to play
 
-### 2D front view (default)
+### 2D front view (the normal screen)
 
 Feed, Clean and Move are **toggles**: tap one to switch it on, tap it again (or press `Esc`) to switch it off. With none on, the game is in **look mode** (there is no Look button): tap a fish to swim as it (3D mode), tap a dead fish to say goodbye, tap an uprooted plant to replant it, and drag to look round the tank.
 
@@ -36,19 +36,10 @@ and **eye** ([Watch mode](#watch-mode)) buttons side by side below it. The top-r
 in it while the store is open), with the **Friends** button below it when you're online. Your other tanks and the
 Collection are in the **Tank** panel.
 
-### Your own picture
-
-A black picture frame stands on the sideboard just right of the tank, with a hand-drawn fish in it. In look mode,
-**hold its window** (about half a second) to open **Picture frame**: **Choose a picture** from your device, or **Bring
-back the fish drawing**. You then crop it in the window's tall shape (drag to move it; pinch, scroll or use the slider to zoom, up to 4×) and press **Use picture**. It is shrunk on your device to a
-small WebP (JPEG on Safari): 150 × 250, usually about 5 KB or less. Nothing is uploaded: it lives in your saved game, so it comes along in backups,
-shows beside every tank, and is cleared by Start over. On a narrow phone screen only part of the frame shows; pinch out
-to see all of it.
-
 ### Watch mode
 
-The **eye** button (or `V`) clears the buttons away and lets a camera follow one pet close up, with a card that says what it is
-doing right now. It also has seven views of the tank, an auto tour and a field journal of what your pets have been up to. Press `Esc` to come
+The game opens in Watch mode. Its close button (or `Esc`) goes to the normal screen, with the shop, the Inbox and your friends, and the **eye** button (or `V`) there comes back. Watch mode clears the buttons away and shows the whole tank; tap a pet and the camera follows it close up, with a card that says what it is
+doing right now. Its **Actions** menu has the Feed, Clean and Move tools, 3D mode, an auto tour and seven camera angles, and there is a field journal of what your pets have been up to. Press `Esc` to come
 back. Everything on its screen is described in [Watch mode](graphics-sound-ui.md#watch-mode).
 
 ### Wallpaper mode
@@ -125,7 +116,7 @@ The gear opens Settings, a side panel on desktop and a full-screen page on phone
 - **Music:** on/off switch and a volume slider.
 - **Sound effects:** on/off switch and a volume slider.
 - **Graphics:** **Auto**, **Low** or **High**, applied live (see [Graphics, sound and haptics](graphics-sound-ui.md#graphics-sound-and-haptics)).
-- **Showcase look:** on/off switch, on to start with: a dark room, sunlight with real shadows, scenery and a camera lens. Off is
+- **Showcase look:** on/off switch, on to start with: darkness round the tank, sunlight with real shadows, scenery and a camera lens. Off is
   the plain, evenly lit tank.
 - **Haptics:** on/off switch for a short vibration on feeding, buying and earning. Android browsers vibrate; on iPhone
   (iOS 18 or later) it's a light system tick instead. On browsers that can do neither the switch is grayed out and says so.
@@ -190,13 +181,7 @@ had show their picture, the rest are silhouettes (see [Saving](saving.md)). Its 
 
 **Look and feel.** The 3D HUD fades in while the camera swoops toward the fish (no white boxes popping in). Thin fins fade
 softly when seen edge-on and have soft rims, so they never show as hard slivers. With the Showcase look one strong sun lights the tank; with it off the light is soft and even. Looking out of
-the tank shows the bedroom it stands in, laid out from a floor plan (5 × 3 m), with ivory white walls: the tank stands under the
-window, the desk (monitor, keyboard, mouse and laptop) and its chair are against the wall to its right with the messy red
-bed beyond (pillows propped against the headboard, a penguin plush sitting at its foot), and a bookshelf, a wardrobe and the closed door are on the left. The wall on the room's open side (with the
-door) and the ceiling are drawn only once the camera is inside the room, and any piece of furniture standing between
-the camera and the tank steps out of view as the view swings round. A flush round light glows in the middle of the ceiling. The
-window shows the sky at the time of day (sun, clouds, sunset, moon), and from 11 PM to 6:30 AM the ceiling light and
-screens switch off and the room goes dark.
+the tank there is only the water's color fading into the dark: the tank floats in darkness, with no room round it.
 
 **Dashing costs energy.** Each dash uses 6 points of the fish's hunger meter, and a fish below 35 hunger (the
 point where fish start looking for food) is too weak to dash: the dash button grays out and is disabled until you feed

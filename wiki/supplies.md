@@ -79,7 +79,7 @@ Gear is one per kind **in each tank** (owned gear shows *Owned* with a tick); th
 
 ### Storage
 
-With no tool on, tap **the stand under the tank** to open **Storage**, one cupboard shared by all your tanks. It holds
+Open **Storage** from the **Tank** menu in Watch mode, or with **Open** under **Tank → Equipment → Storage**. It is one cupboard shared by all your tanks. It holds
 decor only for now (not plants or gear), with no limit on how much.
 
 - **Put away:** press **Store** under *In this tank*, or pick a piece with the Move tool and press **Remove**.
@@ -93,7 +93,7 @@ Storing is free and keeps the piece. On a plant, **Remove** still takes it out f
 You can own up to **four tanks**. Buy them with the **Extra Tank** item in Supplies → Gear ($10 each). Each new tank
 starts as a **Bowl, empty and with no gear**, and grows with the same size upgrades as any tank. It keeps its own:
 
-- pets (including dead ones and snails waiting on the sideboard), plants and decor
+- pets (including dead ones and snails waiting beside the tank), plants and decor
 - gear (filter, heater, light, feeder, lid, …), with their positions and settings, and its own Small / Medium / Large upgrades
 - water (cleanliness, oxygen, temperature, poop, algae, shells, food in the water)
 - background, substrate and frame (looks you have bought can be used in any tank)
@@ -108,7 +108,7 @@ rebuilt for that tank (no page reload; in wallpaper mode a ripple covers it inst
 the Pet Store or the fish cam.
 
 **Removing a tank.** With more than one tank, each card has a red trash can. A tank that still has pets (in the water, or a
-snail escaped onto the sideboard) can't be removed: move them to another tank or rehome them first. Otherwise a popup
+snail escaped from the tank) can't be removed: move them to another tank or rehome them first. Otherwise a popup
 asks you to **type the tank's name** (any capitals) before Remove works; the tank goes for good with its plants, decor
 and gear, and there is no refund (a free slot can be filled again with another Extra Tank, at the usual $10). Removing the tank you're looking at first moves you to the one beside it, behind the bubbles. Friends stop
 seeing a removed tank right away.
@@ -123,7 +123,7 @@ full (its size's pet limit) can't be picked. The pet turns up in the middle of t
 
 ### Tank sizes and the lid
 
-Each size is a real tank, built to the room's scale (one world unit is 10 cm), and holds its real gallons of water:
+Each size is a real tank, built to scale (one world unit is 10 cm), and holds its real gallons of water:
 
 | Size | Gallons | Like a real… | Inside (w × d, water depth) | Pets | Plants + decor | Capacity |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -176,7 +176,7 @@ around them.
   dark hood is on the tank and you can swing round the sides but not look down through it. With it off (or before you buy it) you get the full top view.
 - **Escaping snails:** with the lid off, nerite and mystery snails (the ones that really climb out of open tanks) may go over
   the top, about 6% per 20 seconds each, or 12% when the water is under 50% clean, and the octopus twice as often (babies, sick snails and the one you're
-  controlling stay put). The snail turns up on the sideboard beside the tank with a red "!" over it. **Tap it** in look mode
+  controlling stay put). The snail turns up on the ground beside the tank with a red "!" over it. **Tap it** in look mode
   (no tool switched on) to drop it back in; when it's off-screen the "!" waits at the edge of the screen and can be tapped instead. It crawls slowly meanwhile, and dries out
   after about 2½ minutes if nobody puts it back. It stays outside through a reload, and it still counts as your pet, so the
   game isn't over while one is waiting there.
