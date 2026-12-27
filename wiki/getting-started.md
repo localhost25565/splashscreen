@@ -39,7 +39,7 @@ Collection are in the **Tank** panel.
 ### Watch mode
 
 The game opens in Watch mode. Its close button (or `Esc`) goes to the normal screen, with the shop, the Inbox and your friends, and the **eye** button (or `V`) there comes back. Watch mode clears the buttons away and shows the whole tank; tap a pet and the camera follows it close up, with a card that says what it is
-doing right now. Its **Actions** menu has the Feed, Clean and Move tools, 3D mode, an auto tour and seven camera angles, and there is a field journal of what your pets have been up to. Press `Esc` to come
+doing right now. Its **Actions** menu has the Feed, Clean and Move tools, 3D mode, an auto tour and seven camera angles, and its Journal keeps your messages and what your pets have been up to. Press `Esc` to come
 back. Everything on its screen is described in [Watch mode](graphics-sound-ui.md#watch-mode).
 
 ### Wallpaper mode

@@ -153,7 +153,7 @@ src/
   ui/tankInput.ts        taps, drags, holds, pinches and the wheel on the tank for each tool; keyboard shortcuts
   ui/watch.ts            Watch mode: the top and bottom bars, the follow card, the actions menu (tools, 3D mode, tour, camera angles), field journal panel, its keys
   ui/wallpaper.ts        wallpaper mode: full screen, the clock, alerts, swiping between tanks, keeping the screen awake, 30 fps when idle
-  ui/settingsButton.ts   the Settings buttons (the HUD's and Watch mode's), and the hidden debug mode behind them (hold 4 s, then double tap)
+  ui/settingsButton.ts   the Settings buttons (the HUD's and Watch mode's), and the hidden debug mode behind them (hold 4 s, then double tap or press Ctrl)
   ui/icons.ts            SVG icon set, soft duotone (all UI icons; no emoji)
   ui/tabbing.ts          Tab goes into the open menu, panel or popup, and focus back to its button when it closes
   ui/tips.ts             Watch mode's hover tips: a button's name, key and what else it does (data-tip, data-key, data-note)

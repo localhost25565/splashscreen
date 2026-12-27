@@ -123,9 +123,13 @@
             <p id="wcText"></p>
           </div>
         </section>
-        <section id="watchNotes" class="glass" aria-label="Field journal" hidden>
-          <header><div><h2>Field journal</h2><small id="wnTank"></small></div><button id="wnClose" aria-label="Close the journal" data-icon="close"></button></header>
-          <div id="wnList"></div>
+        <section id="watchNotes" class="glass" aria-label="Journal" hidden>
+          <header><div><h2>Journal</h2><small id="wnTank"></small></div><button id="wnClear" aria-label="Delete all messages" data-tip="Delete all messages" data-icon="trash" hidden></button><button id="wnClose" aria-label="Close the journal" data-icon="close"></button></header>
+          <div id="wnTabs" role="tablist" aria-label="Journal">
+            <button id="wnMessagesTab" role="tab" aria-controls="wnList">Messages<em id="wnUnread" aria-label="Unread" hidden></em></button>
+            <button id="wnPetsTab" role="tab" aria-controls="wnList">Pet notes</button>
+          </div>
+          <div id="wnList" role="tabpanel"></div>
         </section>
         <div id="watchDock">
           <div id="watchActions" class="glass" role="group" aria-label="Actions" hidden>
@@ -164,7 +168,7 @@
           <nav id="watchBar" class="glass" aria-label="Watch">
             <button id="watchActionsBtn" data-tip="Actions" data-key="A" aria-expanded="false" aria-controls="watchActions"><i data-icon="actions"></i><span>Actions</span><i class="caret" data-icon="caret"></i><em id="watchTouring" class="dot" aria-label="Auto tour is on" hidden></em></button>
             <button id="watchTank" aria-expanded="false" aria-controls="watchTankMenu" data-tip="Tank" data-key="E"><i data-icon="aquarium"></i><span>Tank</span><i class="caret" data-icon="caret"></i></button>
-            <button id="watchNotesBtn" aria-expanded="false" aria-controls="watchNotes" data-tip="Field journal" data-key="J"><i data-icon="book"></i><span>Journal</span><em id="watchNew" class="dot" aria-label="New notes" hidden></em></button>
+            <button id="watchNotesBtn" aria-expanded="false" aria-controls="watchNotes" data-tip="Journal" data-key="J"><i data-icon="book"></i><span>Journal</span><em id="watchNew" class="dot" aria-label="Something new" hidden></em></button>
           </nav>
         </div>
         <p id="watchHint"><i data-icon="mouse"></i><span></span></p>

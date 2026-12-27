@@ -159,8 +159,10 @@ button shows its name and key (`ui/tips.ts`).
   Leaving wallpaper mode brings you back to Watch mode and the same pet (unless you left by tapping a marker). Where a page can't go full screen (iPhone Safari), a tap
   starts wallpaper mode.
 - **Field journal** (`game/fieldNotes.ts`): what pets were seen doing and the tank's news, newest first, per tank. Kept on
-  this device only (`splashscreen.fieldNotes.v1`, the newest 160), like the Inbox. A dot on Journal means there are new notes, and a ring goes out from it as each one comes in;
-  tap a note about a pet that is in the tank to follow it.
+  this device only (`splashscreen.fieldNotes.v1`, the newest 160), like the Inbox. A gold dot on Journal means there are unread messages or new notes: a soft halo pulses out of it every two seconds until you open the journal (it stays still with reduced motion);
+  tap a note about a pet that is in the tank to follow it. The journal has two pages: **Messages**, the same Inbox as the bell on the normal screen
+  (read or deleted in one, it is in the other too), and **Pet notes**. It opens on Messages while there are unread ones; one that comes in while you are on Pet notes puts a
+  dot on the Messages tab. **See pet** follows the pet; **Open Supplies** and **Open Friends** step out to the normal screen, and closing them comes back to Watch mode.
 - **Colors:** this screen has a palette of its own (`html.watching` in `styles.css`): night `#0E1819` (the glass), lagoon `#274A4C`
   (quiet buttons), moss `#4E6133` (switched on) and honey `#DB9942` (picked, and the icons). The rest of the game keeps its colors.
 - At night the darkness and the glow of fluorescent fish are lighter up close, so pets can still be made out.

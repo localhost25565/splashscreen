@@ -18,7 +18,7 @@ import { activity, worthWatching } from "#game/activity";
 import type { FieldNotes } from "#game/fieldNotes";
 import { $ } from "./hud";
 import { icon } from "./icons";
-import { when } from "./inbox";
+import { messageRows, when, type Inbox, type InboxHost } from "./inbox";
 import type { Tool } from "./toolbar";
 import { followOpen } from "./tabbing";
 import { hoverTips } from "./tips";
@@ -84,10 +84,12 @@ export class Watch {
   private tick = 0;
   private cardKey = "";
   private topKey = "";
-  /** when the journal was last read: a dot on its button says there are newer notes */
+  /** when the pet notes were last read: a dot that pulses on the Journal button says there are newer ones, or unread messages */
   private readAt = Date.now();
-  /** the newest note the dot has sent its ring out for */
-  private pinged = 0;
+  /** the journal's page: the inbox's messages, or what the pets were seen doing */
+  private page: "messages" | "pets" = "pets";
+  /** messages that were unread when the journal opened: they stay marked until it closes */
+  private fresh = new Set<number>();
 
   private readonly card = $("watchCard");
   private readonly actions = $("watchActions");
@@ -99,7 +101,7 @@ export class Watch {
   private pressFull = () => {};
   private dropFull = () => {};
 
-  constructor(private readonly cam: WatchCam, private readonly notes: FieldNotes, private readonly host: WatchHost) {
+  constructor(private readonly cam: WatchCam, private readonly notes: FieldNotes, private readonly inbox: Inbox, private readonly messages: InboxHost, private readonly host: WatchHost) {
     const tap = (id: string, f: () => void) =>
       $(id).addEventListener("click", () => {
         sound.click();
@@ -137,6 +139,9 @@ export class Watch {
     });
     tap("watchNotesBtn", () => this.toggleNotes());
     tap("wnClose", () => this.toggleNotes(false));
+    tap("wnMessagesTab", () => this.turnTo("messages"));
+    tap("wnPetsTab", () => this.turnTo("pets"));
+    tap("wnClear", () => this.inbox.clear());
     tap("watchTank", () => this.toggleTank());
     for (const b of this.tankMenu.querySelectorAll<HTMLElement>("[data-page]")) b.addEventListener("click", () => {
       sound.click();
@@ -168,11 +173,13 @@ export class Watch {
       });
       $("waAngles").appendChild(b);
     }
-    notes.onChange(() => {
+    const news = () => {
       if (!this.on) return;
       if (!this.notesPanel.hidden) this.drawNotes();
       this.drawNew();
-    });
+    };
+    notes.onChange(news);
+    inbox.onChange(news);
     const fs = () => $("watchFull").classList.toggle("on", inFullscreen());
     document.addEventListener("fullscreenchange", fs);
     document.addEventListener("webkitfullscreenchange", fs);
@@ -415,18 +422,13 @@ export class Watch {
     $("watchFront").hidden = !away;
     $("watchHint").hidden = !hint;
   }
-  /** the dot on the Journal button */
+  /** the dot on the Journal button, there (and pulsing) for as long as there is something to read: an unread message, or a
+   *  new note about this tank's pets. With the journal open, a message that comes in marks its tab instead */
   private drawNew() {
     if (!this.notesPanel.hidden) this.readAt = Date.now();
-    const dot = $("watchNew");
-    const fresh = this.notes.of(this.host.tank().index).find((n) => n.at > this.readAt);
-    dot.hidden = !fresh;
-    if (!fresh || fresh.id === this.pinged) return;
-    this.pinged = fresh.id;
-    // (reading the width in between starts the ring again if one is still going out)
-    dot.classList.remove("ping");
-    void dot.offsetWidth;
-    dot.classList.add("ping");
+    const open = !this.notesPanel.hidden, unread = this.inbox.unread > 0;
+    $("wnUnread").hidden = !unread;
+    $("watchNew").hidden = open || !(unread || this.notes.of(this.host.tank().index).some((n) => n.at > this.readAt));
   }
   private pause() {
     if (!this.host.paused()) this.putAway();
@@ -486,7 +488,9 @@ export class Watch {
     if (open) this.host.closeSheet();
     this.toggle(this.notesPanel, "watchNotesBtn", open);
     this.shut();
-    if (open) this.drawNotes();
+    this.fresh.clear();
+    // (it opens on the messages while there are unread ones)
+    if (open) this.turnTo(this.inbox.unread ? "messages" : "pets");
     this.drawNew();
     this.frame();
   }
@@ -504,10 +508,36 @@ export class Watch {
     this.drawTop();
   }
 
+  /** open the journal's other page */
+  private turnTo(page: "messages" | "pets") {
+    this.page = page;
+    for (const [id, p] of [["wnMessagesTab", "messages"], ["wnPetsTab", "pets"]]) {
+      $(id).classList.toggle("on", p === page);
+      $(id).setAttribute("aria-selected", String(p === page));
+    }
+    this.drawNotes();
+    this.drawNew();
+    $("wnList").scrollTop = 0;
+  }
   private drawNotes() {
     const { index, name } = this.host.tank();
     const pets = this.living();
     $("wnTank").textContent = `${name} · ${pets.length} ${pets.length === 1 ? "pet" : "pets"}`;
+    $("wnClear").hidden = this.page !== "messages" || !this.inbox.entries.length;
+    if (this.page === "messages") {
+      for (const e of this.inbox.entries) if (!e.read) this.fresh.add(e.id);
+      $("wnList").replaceChildren(messageRows(this.inbox, this.fresh, {
+        ...this.messages,
+        openPet: (id) => { // (followed here, instead of its card in the Tank sheet)
+          const p = pets.find((x) => x.id === id);
+          if (!p) return;
+          this.setTour(false);
+          this.follow(p);
+        },
+      }));
+      this.inbox.markAllRead(); // seen as they arrive
+      return;
+    }
     const list = this.notes.of(index);
     const now = Date.now();
     const rows: HTMLElement[] = [];

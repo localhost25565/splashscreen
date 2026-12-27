@@ -1,13 +1,14 @@
 // The Settings buttons (the game's and the Watch screen's, which work alike), and the hidden debug mode behind them.
 //
 // Holding either button for 4 s toggles debug mode (the click after the hold is swallowed). While it's on, the buttons are
-// red: a single tap still opens Settings, a double tap opens the debug panel. It survives reloads in this browser tab
+// red: a single tap still opens Settings, a double tap (or the Ctrl key by itself) opens the debug panel. It survives reloads in this browser tab
 // (handy while the dev server reloads on every edit) and is gone once the tab is closed.
 import { sound } from "#audio";
 import { haptics } from "#haptics";
 import { $ } from "./hud";
 import { icon } from "./icons";
 import type { DebugHost, Panels } from "./panels";
+import { popupOpen } from "./popups";
 
 const DEBUG_KEY = "splashscreen.debug";
 /** how long the button is held to switch debug mode on or off */
@@ -42,6 +43,30 @@ export class SettingsButton {
       btn.addEventListener("contextmenu", (e) => e.preventDefault());
       btn.addEventListener("click", () => this.tap());
     }
+    this.ctrlKey();
+  }
+
+  /** debug mode: Ctrl pressed and let go by itself opens the debug panel, or closes it. (Not as part of Ctrl+C, a Ctrl+click
+   *  or zooming with Ctrl and the wheel) */
+  private ctrlKey() {
+    let alone = false;
+    const other = () => (alone = false);
+    window.addEventListener("keydown", (e) => {
+      if (e.key !== "Control") other();
+      else if (!e.repeat) alone = !e.shiftKey && !e.altKey && !e.metaKey;
+    }, true);
+    window.addEventListener("keyup", (e) => {
+      if (e.key !== "Control" || !alone) return;
+      alone = false;
+      if (!this.debugMode || this.host.busy() || popupOpen()) return;
+      sound.click();
+      // (Settings and the debug panel share a sheet)
+      if (this.panels.isShown("settingsPanel") && $("settingsPanel").querySelector("h2")!.textContent === "Debug") this.panels.close("settingsPanel");
+      else this.openDebug();
+    }, true);
+    window.addEventListener("pointerdown", other, true);
+    window.addEventListener("wheel", other, { capture: true, passive: true });
+    window.addEventListener("blur", other);
   }
 
   private setDebugMode(on: boolean) {

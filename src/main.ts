@@ -69,7 +69,7 @@ import { ScreenRipple } from "./scene/screenRipple";
 import { Multiplayer, petLabel, type MpHost, type PetRef, type VisitedPlayer } from "./net/multiplayer";
 import { API_BASE, ApiError, api } from "./net/api";
 import { PlayersUi } from "./ui/players";
-import { Inbox, InboxPanel } from "./ui/inbox";
+import { Inbox, InboxPanel, type InboxHost } from "./ui/inbox";
 import { TankOutliner } from "./scene/tankOutline";
 import { WaterLook } from "./scene/waterLook";
 import { Lens, type LensSettings } from "./scene/lens";
@@ -896,7 +896,27 @@ const wallpaper: Wallpaper = new Wallpaper(view, screenRipple, {
   alerts: wallAlerts,
 });
 // ------------------------------------------------------------------ Watch mode (ui/watch.ts)
-const watch: Watch = new Watch(watchCam, notes, {
+/** where the buttons on the inbox's messages go (Watch mode's journal shows the same messages) */
+const inboxHost: InboxHost = {
+  canOpen: () => !store.isOpen && !rig.inPov && !upgrading && !wallpaper.active && !visit,
+  activeTank: () => state.active,
+  hasPet: (id) => fish.some((f) => f.id === id && !f.dead),
+  openSupplies: () => panels.openShop(0),
+  openFriends: () => playersUi.open(),
+  openPet: (id) => panels.openPet(id),
+};
+const watch: Watch = new Watch(watchCam, notes, inbox, {
+  ...inboxHost,
+  // (both are on the normal screen: Watch mode comes back once they are closed)
+  openSupplies() {
+    stepOutOfWatch();
+    inboxHost.openSupplies();
+  },
+  openFriends() {
+    stepOutOfWatch();
+    inboxHost.openFriends();
+  },
+}, {
   canEnter: () => !rig.inPov && !paused && !store.isOpen && !store.opening && !visit && !upgrading && !resetting && !wallpaper.active && !noclip.enabled && !tankPip.isOpen && !popupOpen(),
   clear() {
     panels.close();
@@ -1464,14 +1484,7 @@ mp.onChange = () => {
 };
 mp.start();
 
-new InboxPanel(inbox, panels, {
-  canOpen: () => !store.isOpen && !rig.inPov && !upgrading && !wallpaper.active && !visit,
-  activeTank: () => state.active,
-  hasPet: (id) => fish.some((f) => f.id === id && !f.dead),
-  openSupplies: () => panels.openShop(0),
-  openFriends: () => playersUi.open(),
-  openPet: (id) => panels.openPet(id),
-});
+new InboxPanel(inbox, panels, inboxHost);
 
 let saveTimer = 0;
 document.addEventListener("visibilitychange", () => {

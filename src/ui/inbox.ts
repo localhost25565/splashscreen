@@ -231,64 +231,66 @@ export class InboxPanel {
   }
 
   render() {
-    const list = this.inbox.entries;
-    $("inboxClear").classList.toggle("hidden", !list.length);
-    if (!list.length) {
-      this.body.innerHTML = `<div class="ib-empty">${icon("bell")}<b>No messages</b><p>Important news about your pets lands here, so you can read it again later.</p></div>`;
-      return;
-    }
-    // name the tank only once messages from more than one tank are in the list
-    const manyTanks = new Set(list.map((e) => e.tank).filter((t) => t !== undefined)).size > 1;
-    const now = Date.now();
-    const rows = document.createElement("div");
-    rows.className = "ib-rows";
-    for (const e of list) {
-      const row = document.createElement("div");
-      row.className = "ib-row" + (this.fresh.has(e.id) ? " new" : "");
-      const tone = /--tone:([^;"]+)/.exec(icon(e.ic))?.[1];
-      if (tone) row.style.setProperty("--tone", tone);
-      row.innerHTML = `<div class="ib-ic">${icon(e.ic)}</div><div class="ib-main"><p></p><small></small></div>`;
-      row.querySelector("p")!.textContent = e.msg;
-      const meta = [when(e.at, now), manyTanks && e.tankName ? e.tankName : "", e.n > 1 ? `×${e.n}` : ""].filter(Boolean).join(" · ");
-      row.querySelector("small")!.textContent = meta;
-      const go = this.goLabel(e);
-      if (go) {
-        const b = document.createElement("button");
-        b.className = "btn ib-go";
-        b.innerHTML = iconText(go[1], go[0]);
-        b.addEventListener("click", () => {
-          sound.click();
-          this.follow(e.go!);
-        });
-        row.querySelector(".ib-main")!.appendChild(b);
-      }
-      const del = document.createElement("button");
-      del.className = "ib-del";
-      del.setAttribute("aria-label", "Delete message");
-      del.innerHTML = icon("close");
-      del.addEventListener("click", () => {
+    $("inboxClear").classList.toggle("hidden", !this.inbox.entries.length);
+    this.body.replaceChildren(messageRows(this.inbox, this.fresh, this.host));
+  }
+}
+
+/** the messages as rows, newest first (here, and in Watch mode's journal); `fresh` are the ones marked as new */
+export function messageRows(inbox: Inbox, fresh: ReadonlySet<number>, host: InboxHost): HTMLElement {
+  const list = inbox.entries;
+  const rows = document.createElement("div");
+  if (!list.length) {
+    rows.className = "ib-empty";
+    rows.innerHTML = `${icon("bell")}<b>No messages</b><p>Important news about your pets lands here, so you can read it again later.</p>`;
+    return rows;
+  }
+  // name the tank only once messages from more than one tank are in the list
+  const manyTanks = new Set(list.map((e) => e.tank).filter((t) => t !== undefined)).size > 1;
+  const now = Date.now();
+  rows.className = "ib-rows";
+  for (const e of list) {
+    const row = document.createElement("div");
+    row.className = "ib-row" + (fresh.has(e.id) ? " new" : "");
+    const tone = /--tone:([^;"]+)/.exec(icon(e.ic))?.[1];
+    if (tone) row.style.setProperty("--tone", tone);
+    row.innerHTML = `<div class="ib-ic">${icon(e.ic)}</div><div class="ib-main"><p></p><small></small></div>`;
+    row.querySelector("p")!.textContent = e.msg;
+    const meta = [when(e.at, now), manyTanks && e.tankName ? e.tankName : "", e.n > 1 ? `×${e.n}` : ""].filter(Boolean).join(" · ");
+    row.querySelector("small")!.textContent = meta;
+    const go = goLabel(e, host);
+    if (go) {
+      const b = document.createElement("button");
+      b.className = "btn ib-go";
+      b.innerHTML = iconText(go[1], go[0]);
+      b.addEventListener("click", () => {
         sound.click();
-        this.inbox.remove(e.id);
+        if (e.go === "supplies") host.openSupplies();
+        else if (e.go === "friends") host.openFriends();
+        else host.openPet(e.go!.pet);
       });
-      row.appendChild(del);
-      rows.appendChild(row);
+      row.querySelector(".ib-main")!.appendChild(b);
     }
-    this.body.replaceChildren(rows);
+    const del = document.createElement("button");
+    del.className = "ib-del";
+    del.setAttribute("aria-label", "Delete message");
+    del.innerHTML = icon("close");
+    del.addEventListener("click", () => {
+      sound.click();
+      inbox.remove(e.id);
+    });
+    row.appendChild(del);
+    rows.appendChild(row);
   }
+  return rows;
+}
 
-  /** the button under a message, if it can still go somewhere */
-  private goLabel(e: InboxEntry): [string, IconName] | null {
-    if (!e.go) return null;
-    if (e.go === "supplies") return ["Open Supplies", "shop"];
-    if (e.go === "friends") return ["Open Friends", "players"];
-    // a pet: only while it's still alive in the tank on screen (pet ids are per tank)
-    if (e.tank !== this.host.activeTank() || !this.host.hasPet(e.go.pet)) return null;
-    return ["See pet", "fish"];
-  }
-
-  private follow(go: InboxGo) {
-    if (go === "supplies") this.host.openSupplies();
-    else if (go === "friends") this.host.openFriends();
-    else this.host.openPet(go.pet);
-  }
+/** the button under a message, if it can still go somewhere */
+function goLabel(e: InboxEntry, host: InboxHost): [string, IconName] | null {
+  if (!e.go) return null;
+  if (e.go === "supplies") return ["Open Supplies", "shop"];
+  if (e.go === "friends") return ["Open Friends", "players"];
+  // a pet: only while it's still alive in the tank on screen (pet ids are per tank)
+  if (e.tank !== host.activeTank() || !host.hasPet(e.go.pet)) return null;
+  return ["See pet", "fish"];
 }
