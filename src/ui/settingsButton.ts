@@ -10,7 +10,7 @@ import { icon } from "./icons";
 import type { DebugHost, Panels } from "./panels";
 import { popupOpen } from "./popups";
 
-const DEBUG_KEY = "splashscreen.debug";
+const DEBUG_KEY = "vivaria.debug";
 /** how long the button is held to switch debug mode on or off */
 const HOLD_MS = 4000;
 /** how long a single tap waits for a second one (only in debug mode; otherwise Settings opens at once) */

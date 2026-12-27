@@ -31,7 +31,7 @@ import type { CloudSync } from "./cloud";
 
 const money = (cents: number) => (cents / 100).toFixed(2);
 
-const PROFILE_KEY = "splashscreen.player";
+const PROFILE_KEY = "vivaria.player";
 /** how often the game checks for offers (also the "online" heartbeat) */
 const POLL_MS = 60_000;
 /** how often a changed copy of your tanks is uploaded */

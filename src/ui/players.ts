@@ -649,7 +649,7 @@ export class PlayersUi {
   askName(first: boolean) {
     const current = this.mp.name ?? "";
     popup({
-      title: first ? "Welcome to Splashscreen!" : current ? "Your player name" : "Pick a player name",
+      title: first ? "Welcome to Vivaria!" : current ? "Your player name" : "Pick a player name",
       text: first
         ? "What's your player name? Other players see it when they visit your tanks, and you can send each other pets."
         : "Other players see this name when they visit your tanks.",

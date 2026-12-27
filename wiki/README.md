@@ -1,4 +1,4 @@
-# Splashscreen Wiki
+# Vivaria Wiki
 
 Everything about the game: how to play, how the tank works, the pets, the shop, and how the code is laid out.
 For setup and hosting, see the [README](../README.md).

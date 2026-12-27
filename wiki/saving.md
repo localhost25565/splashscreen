@@ -5,10 +5,10 @@
 ## Saving and time away
 
 Everything saves to `localStorage`: money, fish (including dead ones), items, gear, food, medicine, water state and
-poop (with each poop's size), empty snail shells, the Pearl Collection and each shellfish's growing pearl (it keeps growing during time away), food in the water (floating, sinking or on the gravel; after a break of a minute or more it has all sunk, and anything that sat on the gravel over 30 seconds has rotted into poop), the pet store's stock, the tank size, the tank lid and feeder settings, the Tank Light's level, color and modes, snails waiting on the sideboard, your picture for the sideboard frame (a small WebP or JPEG as base64 text), and whether the game was paused. Music, sound, graphics, haptics, reduce-motion and left-handed choices are separate `localStorage` keys, so Start over and Import leave them alone. So is the [Inbox](graphics-sound-ui.md#mobile-and-desktop-ui) (`splashscreen.inbox.v1`): its messages stay on the device they were shown on. The [field journal](graphics-sound-ui.md#watch-mode) (`splashscreen.fieldNotes.v1`) and the showcase look (`splashscreen.showcase.v1`) work the same way. A save from before the Splashscreen rename (`fishtank.save.v1`) is still read.
+poop (with each poop's size), empty snail shells, the Pearl Collection and each shellfish's growing pearl (it keeps growing during time away), food in the water (floating, sinking or on the gravel; after a break of a minute or more it has all sunk, and anything that sat on the gravel over 30 seconds has rotted into poop), the pet store's stock, the tank size, the tank lid and feeder settings, the Tank Light's level, color and modes, snails waiting on the sideboard, your picture for the sideboard frame (a small WebP or JPEG as base64 text), and whether the game was paused. Music, sound, graphics, haptics, reduce-motion and left-handed choices are separate `localStorage` keys, so Start over and Import leave them alone. So is the [Inbox](graphics-sound-ui.md#mobile-and-desktop-ui) (`vivaria.inbox.v1`): its messages stay on the device they were shown on. The [field journal](graphics-sound-ui.md#watch-mode) (`vivaria.fieldNotes.v1`) and the showcase look (`vivaria.showcase.v1`) work the same way. The game was called Splashscreen before it was Vivaria: a small script at the top of `index.html` moves the old `splashscreen.*` keys to `vivaria.*` before anything reads them. The first save key of all (`fishtank.save.v1`) is still read.
 Multiplayer adds two lists to the save: the gift and trade steps already applied (`mpDone`) and copies of your pets
 waiting at the pet post office (`mpOut`), and each tank can be marked hidden from friends (`hidden`); see [Multiplayer](multiplayer.md). Your player name and its sign-in token are
-a separate key (`splashscreen.player`), so Start over and Load backup keep them.
+a separate key (`vivaria.player`), so Start over and Load backup keep them.
 The **Collection** (the button floating at the bottom of Tank → Pets) is the save's `journal` list: every look you have ever had, as
 `"species:variant"`. Each save adds whatever pets you have in any tank, escaped beside the tank or at the post office, so bought,
 bred and gifted pets all count, and a species new to the journal gets a toast. A save from before the journal fills it
@@ -18,7 +18,7 @@ exported files still import). With an online player name, **Same game on all you
 the save itself on the server and in step on every device signed in as you; see
 [Multiplayer → Cloud save](multiplayer.md#cloud-save-the-same-game-on-all-your-devices). Only the save key is synced:
 the device settings above, the server address and the player sign-in stay on each device, and the sync bookkeeping
-(which cloud revision this device has, its device id, the on/off choice) is its own key, `splashscreen.cloud`. Start
+(which cloud revision this device has, its device id, the on/off choice) is its own key, `vivaria.cloud`. Start
 over and Load backup replace the game on every synced device (they upload like any other change).
 
 **Several tanks (save version 2).** The save keeps a list of tanks, each with its own pets, items, gear, water, look and

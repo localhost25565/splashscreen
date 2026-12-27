@@ -61,7 +61,7 @@ export const TINY_GROWN = "tinyGrown";
  */
 function savedTankSize(): TankSize {
   try {
-    const raw = localStorage.getItem("splashscreen.save.v1") ?? localStorage.getItem("fishtank.save.v1");
+    const raw = localStorage.getItem("vivaria.save.v1") ?? localStorage.getItem("fishtank.save.v1");
     if (!raw) return "tiny"; // a brand-new game starts with the Bowl
     const s = JSON.parse(raw);
     // version 2 keeps every tank in a list; version 1 had one tank with its size at the top

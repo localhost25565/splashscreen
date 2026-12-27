@@ -7,9 +7,9 @@ import { icon, iconText, isIcon, type IconName } from "./icons";
 import { $ } from "./hud";
 import type { Panels } from "./panels";
 
-const KEY = "splashscreen.inbox.v1";
+const KEY = "vivaria.inbox.v1";
 /** things already announced once (a friend's offer), so they aren't announced again on the next visit */
-const SEEN_KEY = "splashscreen.inboxSeen.v1";
+const SEEN_KEY = "vivaria.inboxSeen.v1";
 /** the newest this many are kept */
 const MAX = 50;
 /** and none older than this */

@@ -1,4 +1,4 @@
-// Splashscreen multiplayer server: player names, tank snapshots, and pet gifts / trades between players.
+// Vivaria multiplayer server: player names, tank snapshots, and pet gifts / trades between players.
 // API only (the game itself is hosted elsewhere, e.g. Netlify, and calls it across origins). Runs on Bun with
 // Postgres (DATABASE_URL).
 //
@@ -602,7 +602,7 @@ const server = Bun.serve({
       return new Response("Bad request", { status: 400 });
     }
     if (admin && (path === "/admin" || path.startsWith("/admin/"))) return admin.handleAdmin(req, path, clientIp(req));
-    if (!path.startsWith("/api/")) return new Response("Splashscreen multiplayer server", { status: path === "/" ? 200 : 404 });
+    if (!path.startsWith("/api/")) return new Response("Vivaria multiplayer server", { status: path === "/" ? 200 : 404 });
     const head = cors(req);
     if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: head });
     for (const [method, re, h] of routes) {
@@ -620,4 +620,4 @@ const server = Bun.serve({
     return Response.json({ error: "Not found" }, { status: 404, headers: head });
   },
 });
-console.log(`Splashscreen server → http://localhost:${server.port}`);
+console.log(`Vivaria server → http://localhost:${server.port}`);

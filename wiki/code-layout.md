@@ -146,8 +146,9 @@ src/
   systems/shells.ts      empty shells left by snails that died: sink, save, scrub for coins
   systems/items.ts       placing plants/decor/gear, obstacles, drag-to-move (decor and gear), uprooting
   systems/heightField.ts the top surface of a model as a grid of heights, so a pet can sit on a live rock's real shape (`standAt` and `perch` in PetWorld)
-  ui/bubbleWipe.ts       bubble loading screen (start, Pet Store doors, switching tanks)
-  ui/bubbleBoot.ts       inlined boot script that puts the bubble screen up before the game loads
+  ui/veil.ts             loading screen (start, Pet Store doors, tank upgrades, switching tanks)
+  ui/veilLooks.ts        its three looks as shaders: misted glass, leaves parting, lights on
+  ui/veilBoot.ts         inlined boot script that puts the loading screen up before the game loads
   ui/hud.ts              gauges (shown in the Tank panel), gauge warnings, money, notification banners (tap or flick up to dismiss; notify() also keeps a copy in the Inbox), floating +$
   ui/toolbar.ts          the Feed / Clean / Move toggles and the food chooser
   ui/tankInput.ts        taps, drags, holds, pinches and the wheel on the tank for each tool; keyboard shortcuts

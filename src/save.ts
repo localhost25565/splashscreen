@@ -202,11 +202,11 @@ export interface StoreTankSave {
   restockAt: number;
 }
 
-export const SAVE_KEY = "splashscreen.save.v1";
+export const SAVE_KEY = "vivaria.save.v1";
 /** how many applied multiplayer steps a save remembers (`mpDone`). It must outlast the finished offers the server
  *  lists again for a cloud-sync catch-up (`/api/offers?all=1`: up to 200 offers, two steps each per side). */
 export const MP_DONE_MAX = 1000;
-/** save key from before the rename to Splashscreen: still read so nobody loses their tank */
+/** the first save key, from before the game was Splashscreen (later Vivaria): still read so nobody loses their tank */
 const OLD_KEY = "fishtank.save.v1";
 /** the saved game's text as stored (under the old key for a save from before the rename); throws when storage can't be read */
 const readStored = () => localStorage.getItem(SAVE_KEY) ?? localStorage.getItem(OLD_KEY);

@@ -6,10 +6,10 @@
 export type Quality = "low" | "high";
 export type GfxMode = Quality | "auto";
 
-const KEY = "splashscreen.gfx.v1";
-const SLOW_KEY = "splashscreen.gfx.slow";
+const KEY = "vivaria.gfx.v1";
+const SLOW_KEY = "vivaria.gfx.slow";
 /** "0" = the plain, evenly lit look; anything else = the showcase look */
-const SHOWCASE_KEY = "splashscreen.showcase.v1";
+const SHOWCASE_KEY = "vivaria.showcase.v1";
 
 function loadMode(): GfxMode {
   try {

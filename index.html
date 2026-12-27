@@ -3,25 +3,41 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
-    <meta name="theme-color" content="#1d3b42" />
+    <meta name="theme-color" content="#0e1819" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
-    <title>Splashscreen: Pet Fish Tank</title>
-    <meta name="application-name" content="Splashscreen" />
-    <meta name="apple-mobile-web-app-title" content="Splashscreen" />
-    <style>html, body { background: #1d3b42; }</style>
+    <title>Vivaria</title>
+    <meta name="application-name" content="Vivaria" />
+    <meta name="apple-mobile-web-app-title" content="Vivaria" />
+    <style>html, body { background: #0e1819; }</style>
     <link rel="stylesheet" href="./src/styles.css" />
     <script>
-      // Reloaded behind the bubble screen (tank switch / upgrade): show the last frame of bubbles on the very first paint,
-      // until the game's own bubble screen takes over (see bubbleHandoff / bubbleBoot in src/ui/bubbleWipe.ts).
+      // The game used to be called Splashscreen: move everything it kept on this device (saves, sign-in, settings) from the
+      // "splashscreen." keys to the "vivaria." ones, before anything reads them. A key that already has its new name wins.
       (function () {
         try {
-          var snap = sessionStorage.getItem("splashscreen.wipeSnap");
+          var OLD = "splashscreen.";
+          Object.keys(localStorage).forEach(function (k) {
+            if (k.indexOf(OLD) !== 0) return;
+            var to = "vivaria." + k.slice(OLD.length), v = localStorage.getItem(k);
+            if (localStorage.getItem(to) !== null) return;
+            localStorage.removeItem(k); // (first, so a big save never needs room for two copies)
+            try { localStorage.setItem(to, v); } catch (e) { localStorage.setItem(k, v); }
+          });
+        } catch (e) {}
+      })();
+    </script>
+    <script>
+      // Reloaded behind the loading screen (a new version): show its last frame on the very first paint,
+      // until the loading screen itself takes over (see veilHandoff / veilBoot in src/ui/veil.ts).
+      (function () {
+        try {
+          var snap = sessionStorage.getItem("vivaria.wipeSnap");
           // only ever the game's own JPEG data URL (or "color"): anything else is ignored, so it can't break out of the CSS url()
           if (!snap || (snap !== "color" && !/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(snap))) return;
           var st = document.createElement("style");
           st.id = "wipeSnap";
-          st.textContent = 'html.resume::after{content:"";position:fixed;inset:0;z-index:59;background:#1a6f88' + (snap !== "color" ? ' url(' + snap + ') 0 0/100% 100% no-repeat' : '') + '}';
+          st.textContent = 'html.resume::after{content:"";position:fixed;inset:0;z-index:59;background:#0e1819' + (snap !== "color" ? ' url(' + snap + ') 0 0/100% 100% no-repeat' : '') + '}';
           document.head.appendChild(st);
           document.documentElement.classList.add("resume");
         } catch (e) {}
@@ -31,10 +47,10 @@
       // Startup watchdog: if the game hasn't drawn its first frame after 15 s (or the script throws first), reload once.
       // The flag stops a reload loop: a second failure just stays on the loading screen and logs to the console.
       (function () {
-        var KEY = "splashscreen.reloaded";
+        var KEY = "vivaria.reloaded";
         function retry(why) {
           if (window.__booted) return;
-          console.error("Splashscreen failed to start: " + why);
+          console.error("Vivaria failed to start: " + why);
           try {
             if (sessionStorage.getItem(KEY)) return;
             sessionStorage.setItem(KEY, "1");
@@ -50,7 +66,7 @@
     </script>
   </head>
   <body>
-    <i id="bubbleBoot" hidden></i>
+    <i id="veilBoot" hidden></i>
     <div id="app">
       <div id="view"></div>
       <!-- "+$" pop-ups: just above the tank, under the HUD and every panel -->

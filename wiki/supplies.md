@@ -103,7 +103,7 @@ Money, food, medicine, conditioner, [stored decor](#storage), stats, the Pet Sto
 **My Aquariums** is a page of the Tank panel: tap the tank's name (the pill with a ▾) in the Tank panel's header. It
 lists a card for every tank: its size, pets and plants & decor against
 the size's limits, and when you last visited it. Tap a tank's card to go to it, or its pencil to **rename** it
-(up to 16 characters; new tanks are called Tank 2, Tank 3, …). The bubble screen covers the switch while the scene is
+(up to 16 characters; new tanks are called Tank 2, Tank 3, …). The loading screen covers the switch while the scene is
 rebuilt for that tank (no page reload; in wallpaper mode a ripple covers it instead). Switching doesn't work inside
 the Pet Store or the fish cam.
 

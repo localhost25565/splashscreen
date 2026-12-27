@@ -8,7 +8,7 @@
 // With neither, or when the server doesn't answer, multiplayer stays hidden and the game plays offline as before.
 
 declare const __MP_SERVER__: string | undefined;
-const SERVER_KEY = "splashscreen.server";
+const SERVER_KEY = "vivaria.server";
 const SERVER_URL = /^https?:\/\/[^\s"'<>]+$/;
 /** a test server on this computer: the only kind a production build lets `?server=` choose */
 const LOCAL_SERVER = /^https?:\/\/(localhost|127(\.\d{1,3}){3}|\[::1\])(:\d{1,5})?(\/[^\s"'<>]*)?$/i;

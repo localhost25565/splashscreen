@@ -92,7 +92,7 @@ Your whole saved game can live on the server too, so a phone and a laptop signed
   a new offer if the same pet already left in an accepted one (a device that hasn't caught up yet).
 - **What isn't synced.** Sound, music, graphics, haptics, reduce motion, left-handed controls and the server address
   are per device (separate `localStorage` keys), as are the player sign-in and the sync bookkeeping
-  (`splashscreen.cloud`: this device's revision, a fingerprint of the save at that revision, a random device id, the
+  (`vivaria.cloud`: this device's revision, a fingerprint of the save at that revision, a random device id, the
   on/off choice). Hidden tanks are in the cloud save (only you can read it) but still never in the copy friends see.
 - **Limits.** Saves up to 1 MB (the transfer code's limit); a bigger one isn't synced and Settings says so.
 
@@ -106,7 +106,7 @@ Your whole saved game can live on the server too, so a phone and a laptop signed
 | UI: name prompt, Friends sheet (friends and offers tabs), visit bar, pet pickers | `src/ui/players.ts` |
 | Visits (showing their tank, going home) and moving pets in and out of your tanks | `src/main.ts` (multiplayer section) |
 
-- **Identity.** Signing up returns an id and a secret token, kept in `localStorage` (`splashscreen.player`, separate
+- **Identity.** Signing up returns an id and a secret token, kept in `localStorage` (`vivaria.player`, separate
   from the save, so Start over and Load backup keep your name). The server stores only a hash of the token. If the
   server no longer knows you (its database was reset), the game signs up again under the same name.
 - **Check-ins.** Every minute while the game is open it asks the server for its offers (this is also the "online"

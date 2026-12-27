@@ -17,7 +17,7 @@ from `section` in its data file (default: fish for fish, invertebrates for shrim
   (`shelfLineup` in `store/stock.ts`), so it needs no saving and survives a reload; the shelves change when you next
   walk in, never under you while you browse. Species off the shelves keep their stock and deliveries.
 
-- **Going in and out:** the bubble loading screen plays when you enter and leave the store, covering the switch.
+- **Going in and out:** the loading screen plays when you enter and leave the store, covering the switch.
 - **Browse:** swipe left/right to move along a shelf and up/down to change shelf (or use the arrow keys). Pinch, scroll or `-` / `+` to switch between one tank and a block of four.
 - **Pick:** tap a pet (the tap must land on the pet itself). It comes up to the front glass and turns side-on (a crab faces you), a soft glow ring marks the selected fish, and a card shows its look, scientific name,
   price and what it needs, with **Buy** or **Back**. What you see is exactly what you buy, except for its size: a shrimp's tank is seen from close up and an arowana's from further back, so the small pets are shown bigger and the big ones smaller than at home (see [Real sizes](real-sizes.md)).

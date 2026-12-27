@@ -15,11 +15,11 @@
 // hasn't seen: a pet sold on one device can't come back on another, and one received there isn't lost.
 //
 // Only the save itself is synced. Sound, graphics, haptics, motion, left-handed controls and the server address are
-// separate keys on each device, and so is the player sign-in (splashscreen.player).
+// separate keys on each device, and so is the player sign-in (vivaria.player).
 import { api, ApiError, API_BASE } from "./api";
 import { saveSummary, sanitizeSave, storedSave } from "#save";
 
-const KEY = "splashscreen.cloud";
+const KEY = "vivaria.cloud";
 /** after something the player did, the save is uploaded this soon */
 const ACTION_DELAY = 10_000;
 /** a save written this soon after a tap or key press counts as the player's doing */

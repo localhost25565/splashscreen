@@ -24,10 +24,14 @@
   font-family: ui-rounded, "SF Pro Rounded", "Nunito", system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-html, body { touch-action: manipulation; -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; margin: 0; height: 100%; overflow: hidden; background: #1d3b42; color: var(--ink); overscroll-behavior: none; }
-/* the dark round the tank shows round the edges only once the game has drawn: until then (a reload for a tank switch or upgrade,
-   before the bubble screen is up) the page stays the loading screen's deep teal */
+html, body { touch-action: manipulation; -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; margin: 0; height: 100%; overflow: hidden; background: #0e1819; color: var(--ink); overscroll-behavior: none; }
+/* the dark round the tank shows round the edges only once the game has drawn: until then the page stays the
+   loading screen's own night green */
 html.booted, html.booted body { background: #0a0f0f; }
+/* the loading screen (ui/veil.ts): the game's name and a line that fills, only while the game opens */
+.veil-name { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 0.3em; color: #f2ede1; font: 500 clamp(46px, 7vw, 88px)/1 "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif; letter-spacing: 0.01em; text-shadow: 0 2px 22px rgba(4, 10, 10, 0.8); }
+.veil-name i { width: 2.6em; height: 2px; border-radius: 2px; background: rgba(242, 237, 225, 0.18); overflow: hidden; }
+.veil-name i::after { content: ""; display: block; height: 100%; background: #db9942; transform: scaleX(var(--p, 0)); transform-origin: left; }
 body { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 #app { position: fixed; left: 0; top: 0; width: 100%; height: var(--app-h, 100%); touch-action: manipulation; }
 :where(#app *) { touch-action: manipulation; }
@@ -1209,7 +1213,7 @@ html.reduce-motion #watchFront { animation: none; }
 #wcPrev .ic { transform: rotate(-90deg); }
 #wcNext .ic { transform: rotate(90deg); }
 #wcClose { margin-left: 5px; }
-#watchNotes header button { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font-size: 24px; line-height: 1; transition: background 0.2s; }
+#watchNotes header button { width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--line); display: grid; place-items: center; font-size: 24px; line-height: 1; transition: background 0.2s; }
 #watchCard header button:hover, #watchNotes header button:hover, .wn-row:is(button):hover { background: rgba(255, 255, 255, 0.1); }
 #watchHud #wcName { font-size: 33px; font-weight: 500; line-height: 1.1; overflow-wrap: anywhere; }
 .wc-kind { margin: 5px 0 17px; padding-bottom: 17px; border-bottom: 1px solid var(--line); font-size: 14px; line-height: 1.45; color: var(--dim); }
@@ -1263,7 +1267,7 @@ html.reduce-motion #watchFront { animation: none; }
 /* the tool in hand, over the bar: its foods, or Place and Remove, and Done */
 #watchTool { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 4px; padding: 5px; border-radius: 25px; font-size: 14px; font-weight: 600; }
 #watchTool .chooser { position: static; transform: none; gap: 4px; }
-#watchTool :is(.chip, #watchToolDone) { height: 40px; padding: 0 14px; border-radius: 999px; background: none; color: var(--cream); box-shadow: none; font-size: 14px; font-weight: 600; transition: background 0.2s; }
+#watchTool :is(.chip, :where(#watchToolDone)) { height: 40px; padding: 0 14px; border-radius: 999px; background: none; color: var(--cream); box-shadow: none; font-size: 14px; font-weight: 600; transition: background 0.2s; }
 #watchTool .chip .ic { color: var(--gold); }
 #watchTool .chip.active { background: rgba(219, 153, 66, 0.2); color: var(--gold); }
 #watchTool .chip.danger, #watchTool .chip.danger .ic { color: #ecb7ae; }
@@ -1277,11 +1281,11 @@ html.reduce-motion #watchFront { animation: none; }
 @media (max-width: 1060px) and (min-height: 501px) { #watchHud:has(#watchTool:not([hidden])) #watchFront { bottom: calc(142px + var(--safe-b)); } }
 @media (max-width: 479px) { #watchTool #feedChooser .ic { display: none; } #watchTool #feedChooser .chip { padding: 0 9px; font-size: 13px; } }
 #watchToolHint:empty, #watchTool:has(#rotateBar:not(.hidden)) #watchToolHint { display: none; }
-#watchNotes { position: absolute; right: calc(var(--edge) + var(--safe-r)); top: calc(104px + var(--safe-t)); bottom: calc(104px + var(--safe-b)); width: min(340px, calc(100% - 36px)); display: flex; flex-direction: column; overflow: hidden; }
+#watchNotes { background: rgba(14, 24, 25, 0.8); -webkit-backdrop-filter: blur(18px) saturate(1.3); backdrop-filter: blur(18px) saturate(1.3); position: absolute; right: calc(var(--edge) + var(--safe-r)); top: calc(104px + var(--safe-t)); bottom: calc(104px + var(--safe-b)); width: min(430px, calc(100% - 36px)); display: flex; flex-direction: column; overflow: hidden; }
 #watchNotes[hidden] { display: none; }
-#watchNotes header { display: flex; align-items: flex-start; padding: 16px 10px 12px 20px; }
+#watchNotes header { display: flex; align-items: flex-start; gap: 8px; padding: 16px 16px 12px 20px; }
 #watchNotes header > div { flex: 1; min-width: 0; }
-#watchNotes h2 { font-size: 23px; line-height: 1.15; }
+#watchHud #watchNotes h2 { font-size: 24px; font-weight: 500; line-height: 1.2; }
 #watchNotes small { font-size: 12.5px; color: var(--dim); }
 #wnTabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin: 0 14px 10px; padding: 4px; border-radius: 14px; background: rgba(39, 74, 76, 0.8); }
 #wnTabs button { height: 36px; border-radius: 11px; font-size: 14px; font-weight: 600; color: var(--dim); transition: background 0.2s, color 0.2s; }
@@ -1364,7 +1368,7 @@ html.watch-bare #view { cursor: none; }
   :is(#watchActions, #watchTankMenu) button { padding: 8px 12px; }
   :is(#waMain, #wtMain) button:not(.wa-row) { padding: 7px 4px 6px; gap: 4px; }
   #watchTool :is(.chip, #watchToolDone) { height: 34px; }
-  #watchNotes { top: calc(56px + var(--safe-t)); right: calc(var(--edge) + var(--safe-r)); bottom: calc(60px + var(--safe-b)); left: auto; width: 290px; }
+  #watchNotes { top: calc(56px + var(--safe-t)); right: calc(var(--edge) + var(--safe-r)); bottom: calc(60px + var(--safe-b)); left: auto; width: 350px; }
 }
 /* phones, either way up: the bar and Front view are icons alone (their words stay for screen readers), which leaves room
    for Front view beside the bar. The dots sit on the corner of their icon */
@@ -1624,6 +1628,8 @@ button.device:hover { background: rgba(255, 255, 255, 0.1); }
 #tankPanel[data-solo="Equipment"] .tgroup:is(:has(> .tsub[hidden]), :not(:has(> .row, > .tsub))) { display: none; } /* (nothing to set) */
 html.watching #journalPanel.list #journalBack { display: none; } /* (the Collection is opened from the Tank menu, not from Pets) */
 html.watching .sheet :is(.bar, .jr-bar, .tank-card.mine .tc-meter i) { background: rgba(242, 237, 225, 0.16); }
+html.watching .sheet :is(.jr-bar i, .tank-card.mine .tc-meter b) { background: var(--good); }
+html.watching .sheet .tank-card.mine .tc-meter.full b { background: var(--warn); }
 /* buttons */
 html.watching :is(.sheet, #confirmPopup) :is(.btn, .btn.ghost, .buy.use, .buy.owned) { background: var(--soft); color: var(--cream); font-weight: 600; }
 html.watching :is(.sheet, #confirmPopup) :is(.btn, .btn.ghost):hover { background: #335d5f; }
@@ -1664,6 +1670,8 @@ html.watching * { scrollbar-color: rgba(219, 153, 66, 0.55) transparent; }
 } }
 html.watching .toast { background: rgba(14, 24, 25, 0.82); color: var(--cream); box-shadow: 0 8px 28px rgba(14, 24, 25, 0.42), inset 0 0 0 1px rgba(255, 255, 255, 0.1); }
 html.watching .toast :is(b, p) { color: inherit; }
+html.watching .toast-ic { background: rgba(219, 153, 66, 0.15); color: var(--gold); }
+html.watching .toast-ic .ic { color: inherit; }
 html.watching #confirmPopup { background: rgba(14, 24, 25, 0.55); }
 html.watching #confirmPopup .pill { background: rgba(14, 24, 25, 0.94); box-shadow: 0 14px 40px rgba(14, 24, 25, 0.55), inset 0 0 0 1px rgba(255, 255, 255, 0.1); }
 html.watching #confirmPopup .choice { background: var(--soft); color: var(--cream); }

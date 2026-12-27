@@ -121,7 +121,7 @@ The gear opens Settings, a side panel on desktop and a full-screen page on phone
 - **Haptics:** on/off switch for a short vibration on feeding, buying and earning. Android browsers vibrate; on iPhone
   (iOS 18 or later) it's a light system tick instead. On browsers that can do neither the switch is grayed out and says so.
 - **Reduce motion:** on/off switch that cuts the animations: panels and banners appear at once, the floating +$ fades
-  in place instead of rising, and the bubble loading screen becomes a plain fade. Until you touch it, it follows the
+  in place instead of rising, and the loading screen becomes a plain fade. Until you touch it, it follows the
   device's own reduced-motion setting.
 - **Wallpaper clock:** on/off switch for the time and date in [wallpaper mode](#wallpaper-mode).
 - **Clock position** (while the clock is on): picks one of nine spots on the screen for it.

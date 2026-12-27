@@ -1,9 +1,9 @@
 // Comfort settings saved on the device: reduced motion, the left-handed 3D layout and the wallpaper clock.
 // Each one is a class or data attribute on <html>, so CSS can react to it without any extra wiring.
-const MOTION_KEY = "splashscreen.motion.v1"; // "1" reduce, "0" full motion, missing = follow the device setting
-const LEFTY_KEY = "splashscreen.lefty.v1"; // "1" = joystick on the right, dash and exit on the left
-const CLOCK_KEY = "splashscreen.wallClock.v1"; // "0" = no clock in wallpaper mode
-const CLOCK_SPOT_KEY = "splashscreen.wallClockSpot.v1";
+const MOTION_KEY = "vivaria.motion.v1"; // "1" reduce, "0" full motion, missing = follow the device setting
+const LEFTY_KEY = "vivaria.lefty.v1"; // "1" = joystick on the right, dash and exit on the left
+const CLOCK_KEY = "vivaria.wallClock.v1"; // "0" = no clock in wallpaper mode
+const CLOCK_SPOT_KEY = "vivaria.wallClockSpot.v1";
 
 /** where the wallpaper clock can sit, row by row */
 export const CLOCK_SPOTS = [

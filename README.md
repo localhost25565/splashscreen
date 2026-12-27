@@ -1,4 +1,4 @@
-# Splashscreen: Pet Fish Tank
+# Vivaria
 
 A mobile-friendly pet fish care game built with **Bun + Three.js only**. Every visual (fish, plants, decor,
 bubbles, water, even the app icon) is generated in code. There are **no image, texture or model files**.

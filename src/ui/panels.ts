@@ -93,7 +93,7 @@ export interface PanelHost {
   toggleBreeder(id: number): string | null;
   /** move a pet into another of the player's tanks; returns an error message, or null */
   moveToTank(id: number, tank: number): string | null;
-  /** go to another tank (saves, swaps and reloads behind the bubble screen) */
+  /** go to another tank (saves, swaps and reloads behind the loading screen) */
   goToTank(tank: number): void;
   renameTank(tank: number, name: string): void;
   /** open the Collection (every species, found or not; ui/journal.ts) from the Pets tab */
@@ -185,8 +185,8 @@ const TABS: [Tab, string, IconName][] = [
   ["decor", "Decor", "plant"],
   ["gear", "Gear", "wrench"],
 ];
-const SWIPE_HINT_KEY = "splashscreen.swipeHint";
-const SHOP_FOLD_KEY = "splashscreen.shopFolded";
+const SWIPE_HINT_KEY = "vivaria.swipeHint";
+const SHOP_FOLD_KEY = "vivaria.shopFolded";
 /**
  * Gear grouped into upgrade chains by `requires` (Lv 1 → Lv 2 → Lv 3, Small → Medium → Large Tank), in catalog order;
  * gear outside any chain is a chain of one.
@@ -215,7 +215,7 @@ function readList(key: string): string[] {
 /** every sheet (a full page on phones, a side panel that pulls out into one on desktop); only one is open at a time */
 const SHEETS = ["shop", "tankPanel", "settingsPanel", "playersPanel", "journalPanel", "storagePanel", "inboxPanel"] as const;
 /** which sheets were left as full pages (desktop), saved on the device so each opens at the size you left it */
-const PAGES_KEY = "splashscreen.pages.v1";
+const PAGES_KEY = "vivaria.pages.v1";
 const fullPages = new Set<string>(readList(PAGES_KEY));
 function rememberPage(id: string, on: boolean) {
   if (on) fullPages.add(id);
@@ -1113,7 +1113,7 @@ export class Panels {
       const url = URL.createObjectURL(new Blob([this.host.exportSave()], { type: "application/json" }));
       const a = document.createElement("a");
       a.href = url;
-      a.download = `splashscreen-save-${new Date().toISOString().slice(0, 10)}.json`;
+      a.download = `vivaria-save-${new Date().toISOString().slice(0, 10)}.json`;
       document.body.appendChild(a);
       a.click();
       a.remove();

@@ -1,4 +1,4 @@
-// Splashscreen: pet fish tank game. Bootstrap + main loop: builds the scene, the tank and the UI, wires them to each
+// Vivaria: pet vivarium game. Bootstrap + main loop: builds the scene, the tank and the UI, wires them to each
 // other, handles input, and runs the frame loop. The rules of the game live in game/ (see wiki/code-layout.md).
 import { Box3, Color, MathUtils, MeshBasicMaterial, Vector3 } from "three";
 import {
@@ -58,7 +58,7 @@ import { backgroundById, substrateById } from "./scene/look";
 import { Panels, type DebugHost } from "./ui/panels";
 import { Journal } from "./ui/journal";
 import { choicePopup, popupOpen } from "./ui/popups";
-import { bubbleBoot, bubbleOpen, bubbleWipe } from "./ui/bubbleWipe";
+import { veilBoot, veilOpen, veilWipe } from "./ui/veil";
 import { applyUpdate, holdUpdatesWhile, initUpdates } from "./update";
 import { Noclip } from "./controls/noclip";
 import { PovControls } from "./ui/joystick";
@@ -91,9 +91,9 @@ import { catchUpOffline } from "./game/offline";
 import { unusedName } from "./game/names";
 
 // ------------------------------------------------------------------ state & world
-// the bubble screen first, before the tank is built (a no-op in production builds, where the page's inlined boot
+// the loading screen first, before the tank is built (a no-op in production builds, where the page's inlined boot
 // script already put it up; the dev server has no inlined script, so this covers the page as early as it can)
-bubbleBoot();
+veilBoot();
 preventZoom();
 fitApp();
 hydrateIcons();
@@ -664,7 +664,7 @@ const panels: Panels = new Panels({
     // removing the tank you're looking at: move to the one beside it first (behind the bubbles), then remove it
     const to = i > 0 ? i - 1 : 1;
     panels.close();
-    behindBubbles(() => {
+    behindVeil(() => {
       swapTank(to);
       drop();
     });
@@ -820,10 +820,10 @@ function restartGame() {
 }
 $("btnRestart").addEventListener("click", () => restartGame());
 
-/** run `rebuild` behind the bubble screen; nothing else may start until the bubbles have cleared */
-function behindBubbles(rebuild: () => void) {
+/** run `rebuild` behind the loading screen; nothing else may start until it has cleared */
+function behindVeil(rebuild: () => void) {
   upgrading = true;
-  void bubbleWipe(rebuild).finally(() => (upgrading = false));
+  void veilWipe(rebuild).finally(() => (upgrading = false));
 }
 
 // ------------------------------------------------------------------ pet store
@@ -1130,7 +1130,7 @@ function goToTank(i: number, via: "bubbles" | "ripple" = "bubbles", at?: { x: nu
     wallpaper.ripple(at?.x, at?.y, true);
     return;
   }
-  behindBubbles(() => swapTank(i));
+  behindVeil(() => swapTank(i));
 }
 
 /** Make tank i the active one without reloading the page (time away in the new tank is caught up on load). */
@@ -1415,7 +1415,7 @@ function visitTank(player: VisitedPlayer, i: number) {
   wallpaper.exit();
   panels.close();
   if (!visit) setTool("look");
-  behindBubbles(() => {
+  behindVeil(() => {
     if (!visit) {
       save(); // your tank as it is now (it kept running under the bubbles)
       visit = { player, tank: i, home: JSON.parse(JSON.stringify(state)) as GameState };
@@ -1457,7 +1457,7 @@ function leaveVisit() {
   if (!visit || upgrading) return;
   if (rig.inPov) return exitPov();
   panels.close();
-  behindBubbles(restoreHome);
+  behindVeil(restoreHome);
 }
 
 const playersUi = new PlayersUi(mp, panels, {
@@ -1863,7 +1863,7 @@ function frame() {
   if (store.isOpen) escapees.hideMarks();
 }
 
-// debug hook for automated checks: dev server and SPLASH_DEV=1 builds only, compiled out of production
+// debug hook for automated checks: dev server and VIVARIA_DEV=1 builds only, compiled out of production
 if (process.env.NODE_ENV !== "production") {
   (window as unknown as { __game: unknown }).__game = {
     spawnFish: (s: FishSave) => tank.spawn(s),
@@ -1929,12 +1929,12 @@ requestAnimationFrame(() => {
   frame();
   (window as unknown as { __booted: boolean }).__booted = true;
   document.documentElement.classList.add("booted");
-  try { sessionStorage.removeItem("splashscreen.reloaded"); } catch { /* private mode */ }
+  try { sessionStorage.removeItem("vivaria.reloaded"); } catch { /* private mode */ }
   // lift the loading screen once a couple of frames have really been drawn (shaders compiled, tank visible):
-  // the page has been under a screen of bubbles since it first loaded: pop them to show the tank
+  // the page has been covered since it first loaded
   requestAnimationFrame(() =>
     requestAnimationFrame(() => {
-      void bubbleOpen();
+      void veilOpen();
       const from = cloud.takeLoaded();
       if (from) setTimeout(() => hud.toast(`Picked up your game from ${from}`, "cloudSync"), 700);
       // MIGRATION (remove after 2027-01-01, see README: Temporary code to remove):

@@ -15,7 +15,7 @@
 Switching is live (shader uniforms change, no reload). Adaptive resolution runs on either mode: see [Technical notes](#technical-notes).
 
 **Showcase look** (Settings → Showcase look, `graphics.showcase`, on by default, kept per device as
-`splashscreen.showcase.v1`) works with Low and High. Off is the plain, evenly lit tank, with light, water and materials as they were
+`vivaria.showcase.v1`) works with Low and High. Off is the plain, evenly lit tank, with light, water and materials as they were
 before it existed, in a deep teal dark. What has been remade in the [realistic style](../README.md#art-style) (every pet, the
 freshwater plants, the reef pieces, the stones and clay pot, the ornaments, the castle and the driftwood) has only the one model, on or off: a pet's scales, skin and shell
 belong to the model (`models/fish/lifeMaterial.ts`, `models/critters/skin.ts`), and so do the veins of a leaf (`scene/leafVeins.ts`), the pores, crusts, coral cups and tentacle marks of the reef pieces (`scene/reefSkin.ts`) and the speckles, bands, veins and beds of the stones and the lime on the clay pot (`scene/stoneSkin.ts`) and the ornaments' planks, chipped paint, rust, coins, sailcloth, mossy blocks and pineapple rind (`scene/craftSkin.ts`); only the light on it differs. On, it adds:
@@ -71,13 +71,21 @@ gesture, and it rebuilds itself if the phone suspends audio (calls, lock screen,
 **Haptics** (`src/haptics.ts`) buzz briefly for taps, coins, purchases and refusals, on browsers that support `navigator.vibrate`.
 On iPhone (iOS 18+) each buzz instead clicks a hidden switch-style checkbox, which gives a single light system tick.
 
-**Loading screen** (`src/ui/bubbleWipe.ts`): a screen of soap bubbles drawn on one canvas. They rise and swell until they fill the
-screen, the scene changes behind them, then they pop one by one to reveal it. It's the first thing you see (`bubbleBoot.ts` is built
-separately and inlined into the page, so it's up before the game has downloaded; on the dev server, which has no inlined
-script, `main.ts` puts it up first thing) and plays again for the Pet Store doors, tank upgrades and switching
-tanks (in wallpaper mode a tank switch uses the ripple instead). Upgrades and switches rebuild the scene in place, without
-reloading the page. Until the game has drawn its first frame the page background is the loading screen's deep teal; the
-dark round the tank (`html.booted`) only comes in after. With Settings → Reduce motion on it's a plain fade.
+**Loading screen** (`src/ui/veil.ts`): something closes over the screen, the scene changes behind it, then it clears. It has three
+looks, each a shader in `src/ui/veilLooks.ts`, picked at random and never the same twice in a row:
+
+- **Misted glass:** the glass fogs up; drops run down it and wipe it clear.
+- **Leaves parting:** dark leaves close over the screen, then open.
+- **Lights on:** the light goes out; a warm lamp comes on and lights the scene again.
+
+All three keep the same timing (0.95 s to cover, 1.75 s to clear). It's the first thing you see, with the game's name on it
+(`veilBoot.ts` is built separately and inlined into the page, so it's up before the game has downloaded; on the dev server, which
+has no inlined script, `main.ts` puts it up first thing), and stays at least 1.7 s so the name can be read. It plays again, without
+the name, for the Pet Store doors, tank upgrades and switching tanks (in wallpaper mode a tank switch uses the ripple instead).
+Upgrades and switches rebuild the scene in place, without reloading the page. Its clock waits while the game is busy loading, so the
+movement never jumps, and it draws at a lower resolution on a device that can't keep up. Until the game has drawn its first frame the
+page background is a plain night green; the dark round the tank (`html.booted`) only comes in after. With Settings → Reduce motion on
+(or without WebGL) it's a plain fade.
 
 ---
 
@@ -104,8 +112,8 @@ dark round the tank (`html.booted`) only comes in after. With Settings → Reduc
     messages new since the last look keep a tinted background until it closes. Delete one with its ×, or all with the bin.
   - Some messages have a button: **See pet** opens that pet's card (while it's alive in the tank on screen), **Open
     Supplies** (the feeder is out of food), **Open Friends** (an offer is waiting).
-  - Kept on this device only (`splashscreen.inbox.v1`): the newest 50, none older than 14 days. It isn't part of the
-    save, so backups and cloud sync leave it out, like the device settings. `splashscreen.inboxSeen.v1` remembers
+  - Kept on this device only (`vivaria.inbox.v1`): the newest 50, none older than 14 days. It isn't part of the
+    save, so backups and cloud sync leave it out, like the device settings. `vivaria.inboxSeen.v1` remembers
     which friends' offers were already announced.
   - In code: `hud.toast(msg, icon)` is a toast only; `hud.notify(msg, icon, { go, anyTank })` is a toast plus an Inbox
     copy, filed under the tank on screen unless `anyTank`; `hud.keep()` files it without a toast.
@@ -159,7 +167,7 @@ button shows its name and key (`ui/tips.ts`).
   Leaving wallpaper mode brings you back to Watch mode and the same pet (unless you left by tapping a marker). Where a page can't go full screen (iPhone Safari), a tap
   starts wallpaper mode.
 - **Field journal** (`game/fieldNotes.ts`): what pets were seen doing and the tank's news, newest first, per tank. Kept on
-  this device only (`splashscreen.fieldNotes.v1`, the newest 160), like the Inbox. A gold dot on Journal means there are unread messages or new notes: a soft halo pulses out of it every two seconds until you open the journal (it stays still with reduced motion);
+  this device only (`vivaria.fieldNotes.v1`, the newest 160), like the Inbox. A gold dot on Journal means there are unread messages or new notes: a soft halo pulses out of it every two seconds until you open the journal (it stays still with reduced motion);
   tap a note about a pet that is in the tank to follow it. The journal has two pages: **Messages**, the same Inbox as the bell on the normal screen
   (read or deleted in one, it is in the other too), and **Pet notes**. It opens on Messages while there are unread ones; one that comes in while you are on Pet notes puts a
   dot on the Messages tab. **See pet** follows the pet; **Open Supplies** and **Open Friends** step out to the normal screen, and closing them comes back to Watch mode.

@@ -1,4 +1,4 @@
-# Splashscreen admin
+# Vivaria admin
 
 A page at **/admin** for giving online players money, food and care supplies, plants, decor, gear (tank upgrades too)
 and pets.

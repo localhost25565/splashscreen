@@ -23,4 +23,4 @@ Bun.serve({
     return new Response(Bun.file(resolve(root, "index.html")));
   },
 });
-console.log(`Splashscreen preview → http://localhost:${port}`);
+console.log(`Vivaria preview → http://localhost:${port}`);

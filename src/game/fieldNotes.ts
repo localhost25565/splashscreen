@@ -4,7 +4,7 @@ import { petTitle } from "#config";
 import type { Doing, Pet } from "#entities/pets";
 import { journalLine } from "./activity";
 
-const KEY = "splashscreen.fieldNotes.v1";
+const KEY = "vivaria.fieldNotes.v1";
 /** the newest this many are kept, over all tanks */
 const MAX = 160;
 /** the same pet doing the same thing isn't noted again for this long, and small things come at most this often (ms) */

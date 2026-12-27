@@ -2,7 +2,7 @@
 // navigator.vibrate exists on Android browsers. iOS Safari has none, but since iOS 18 tapping a switch-style checkbox
 // gives a light system tick, so on iPhone each buzz clicks a hidden one (a single tick, no patterns, and only while the
 // buzz comes from a tap). Anywhere else the setting shows but explains it isn't available.
-const KEY = "splashscreen.haptics.v1";
+const KEY = "vivaria.haptics.v1";
 
 let on = true;
 try {

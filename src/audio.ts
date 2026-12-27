@@ -1,6 +1,6 @@
 // Sound: tiny synthesized effects + a calm generative "aquarium" music loop (Web Audio, no asset files).
 // Browsers only allow audio after a tap, so everything wakes up on the first user gesture.
-const KEY = "splashscreen.sound";
+const KEY = "vivaria.sound";
 
 type Pref = { music: boolean; sfx: boolean; musicVol: number; sfxVol: number };
 const DEFAULTS: Pref = { music: true, sfx: true, musicVol: 1, sfxVol: 1 };

@@ -1,11 +1,11 @@
 // Seamless updates. A new build installs in the background (scripts/build.ts: its service worker waits instead of
 // taking over). It is only switched on at a moment nobody is playing, then the page reloads onto it:
-//  - at start-up, still behind the loading bubbles: the player just sees the usual boot;
+//  - at start-up, still behind the loading screen: the player just sees the usual boot;
 //  - while the game is paused or the pet store is open (nothing is being played);
 //  - when the tab or app goes to the background: the game is saved, and the new version is there on return
 //    (not while the tank floats in its own picture-in-picture window: it is still being watched there).
 // A game being played is never reloaded under the player's hands.
-import { bubbleHandoff } from "./ui/bubbleWipe";
+import { veilHandoff } from "./ui/veil";
 
 const CHECK_EVERY = 30 * 60 * 1000; // ask the server for a new build every 30 minutes while the game is open
 
@@ -37,11 +37,11 @@ async function run(save: () => void) {
     }
   };
   applyNow = apply;
-  // the new worker took over: reload onto it (progress is saved first, and the next page shows its own boot bubbles)
+  // the new worker took over: reload onto it (progress is saved first, and the next page carries the loading screen on)
   navigator.serviceWorker.addEventListener("controllerchange", () => {
     if (!hadController || !applying) return;
     save();
-    bubbleHandoff();
+    veilHandoff();
     location.reload();
   });
 
