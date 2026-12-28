@@ -80,7 +80,7 @@ export class RippleSystem {
     this.mat = new ShaderMaterial({
       vertexShader,
       fragmentShader,
-      uniforms: { uTime: { value: 0 }, uHalf: { value: [TANK.w / 2 - 0.01, TANK.d / 2 - 0.01] }, uRound: { value: TANK.round ? bowlRadius(TANK.h) - 0.01 : 0 } },
+      uniforms: { uTime: { value: 0 }, uHalf: { value: [TANK.w / 2 - 0.01, TANK.d / 2 - 0.01] }, uRound: { value: TANK.round ? bowlRadius(TANK.level) - 0.01 : 0 } },
       transparent: true,
       depthWrite: false,
       side: DoubleSide, // seen from below too, in Play mode
@@ -95,7 +95,7 @@ export class RippleSystem {
   /** the tank size changed: rings stop at the new glass; any rings still spreading are dropped */
   resize() {
     this.mat.uniforms.uHalf.value = [TANK.w / 2 - 0.01, TANK.d / 2 - 0.01];
-    this.mat.uniforms.uRound.value = TANK.round ? bowlRadius(TANK.h) - 0.01 : 0;
+    this.mat.uniforms.uRound.value = TANK.round ? bowlRadius(TANK.level) - 0.01 : 0;
     this.n = 0;
     this.mesh.count = 0;
   }
@@ -108,7 +108,7 @@ export class RippleSystem {
     const p = power * BOUNCE;
     if (TANK.round) {
       // the bowl's round edge: the ring bounces back from the glass, mirrored across the water line's circle
-      const R = bowlRadius(TANK.h), d = Math.hypot(x, z);
+      const R = bowlRadius(TANK.level), d = Math.hypot(x, z);
       if (R - d < size && d > 1e-3) this.ring((x / d) * (2 * R - d), (z / d) * (2 * R - d), size, p);
       return;
     }
@@ -149,7 +149,7 @@ export class RippleSystem {
       const w = 0.022 + size * 0.03 + r * 0.05; // the packet broadens a little as it spreads
       const strength = this.power[i] * Math.pow(1 - k, 1.6) * Math.min(1, k * 12);
       const half = size + w * 2; // quad big enough for the crest at full size
-      _p.set(this.x[i], TANK.h, this.z[i]);
+      _p.set(this.x[i], TANK.level, this.z[i]);
       _s.set(half, 1, half);
       this.mesh.setMatrixAt(i, _m.compose(_p, _q.identity(), _s));
       a[i * 4] = r;

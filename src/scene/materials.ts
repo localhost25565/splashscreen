@@ -7,7 +7,7 @@ import { addClear, addGear } from "./gearSkin";
 import { addVeins } from "./leafVeins";
 import { addReef } from "./reefSkin";
 import { addStone } from "./stoneSkin";
-import { addDetail, withDetail } from "./surfaceDetail";
+import { addDetail, withDetail, waterLine } from "./surfaceDetail";
 
 export const timeUniform = { value: 0 };
 
@@ -133,11 +133,12 @@ floorMat.onBeforeCompile = (shader) => {
   shader.uniforms.uTime = timeUniform;
   shader.uniforms.uCaustic = causticStrength;
   shader.uniforms.uC2 = gfxUniforms.caustic2;
+  shader.uniforms.uLevel = waterLine;
   shader.vertexShader = shader.vertexShader
     .replace("#include <common>", "#include <common>\nvarying vec3 vWPos;")
     .replace("#include <worldpos_vertex>", "#include <worldpos_vertex>\nvWPos = (modelMatrix * vec4(transformed,1.0)).xyz;");
   shader.fragmentShader = shader.fragmentShader
-    .replace("#include <common>", "#include <common>\nvarying vec3 vWPos;\nuniform float uTime;\nuniform float uCaustic;\nuniform float uC2;")
+    .replace("#include <common>", "#include <common>\nvarying vec3 vWPos;\nuniform float uTime;\nuniform float uCaustic;\nuniform float uC2;\nuniform float uLevel;")
     .replace(
       "#include <dithering_fragment>",
       `float c1 = sin(vWPos.x * 3.1 + uTime * 0.9 + sin(vWPos.z * 2.3 + uTime * 0.6));
@@ -147,7 +148,8 @@ floorMat.onBeforeCompile = (shader) => {
        float d1 = sin(vWPos.x * 7.3 - uTime * 1.4 + sin(vWPos.z * 5.1 + uTime * 1.1));
        float d2 = sin(vWPos.z * 8.1 + uTime * 1.2 + sin(vWPos.x * 4.7 - uTime * 0.9));
        c += uC2 * 0.55 * pow(clamp(1.0 - abs(d1 + d2) * 0.5, 0.0, 1.0), 8.0);
-       gl_FragColor.rgb += c * uCaustic * vec3(0.75, 0.95, 1.0);
+       // (only under the water: dry ground has no light net)
+       gl_FragColor.rgb += c * uCaustic * step(vWPos.y, uLevel) * vec3(0.75, 0.95, 1.0);
        #include <dithering_fragment>`,
     );
   addDetail(shader, "floor", timeUniform);

@@ -168,6 +168,12 @@
                 <div id="matList"></div>
                 <button id="soilStock" class="chip"><i data-icon="shop"></i> Shop</button>
               </div>
+              <button id="waterButton" class="chip" aria-haspopup="true" aria-expanded="false" data-tip="Set the Water Level"><i data-icon="stream"></i> Water <b id="waterCount">Full</b></button>
+              <div id="waterMenu" class="hidden" aria-label="Water Level">
+                <p>Water Level <b id="waterShare">Full</b></p>
+                <input id="waterRange" type="range" min="0" max="100" step="1" aria-label="Water Level">
+                <div><button id="waterDrain" class="chip">Drain</button><button id="waterFill" class="chip">Fill</button></div>
+              </div>
             </div>
             <div id="rotateBar" class="chooser hidden">
               <button id="placeItem" class="chip" aria-label="Place"><i data-icon="check"></i> Place</button>

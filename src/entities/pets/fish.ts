@@ -143,7 +143,7 @@ export class Fish extends Pet {
     const [lo, hi] = this.def.depth;
     const near = this.room, m = this.wallMargin + 0.2 * near;
     const floor = floorHeight(this.pos.x, this.pos.z) + this.model.down + 0.2 * near;
-    const top = TANK.h - this.model.up - 0.15 * near;
+    const top = TANK.level - this.model.up - 0.15 * near;
     const band = (v: number) => floor + (top - floor) * v;
     this.target.y = MathUtils.randFloat(band(lo), band(hi));
     if (this.long) {
@@ -233,16 +233,16 @@ export class Fish extends Pet {
       this.feeding = true;
     } else if (w.oxygen < 30) {
       // gasp near the surface
-      if (this.wanderTimer <= 0 || this.target.y < TANK.h - 0.7) {
+      if (this.wanderTimer <= 0 || this.target.y < TANK.level - 0.7) {
         this.pickWander();
-        this.target.y = TANK.h - 0.35 - Math.random() * 0.2;
+        this.target.y = TANK.level - 0.35 - Math.random() * 0.2;
       }
       speed *= 0.7;
     } else if (this.hunger < 35 && !this.sick) {
       // beg at the top front of the tank
       this.begging = true;
-      if (this.wanderTimer <= 0 || this.target.y < TANK.h - 0.9) {
-        this.target.set((Math.random() - 0.5) * TANK.w * 0.6, TANK.h - 0.45, TANK.d / 2 - 0.6);
+      if (this.wanderTimer <= 0 || this.target.y < TANK.level - 0.9) {
+        this.target.set((Math.random() - 0.5) * TANK.w * 0.6, TANK.level - 0.45, TANK.d / 2 - 0.6);
         this.clearOfGlass(this.target, this.target.y, 0.1); // (the bowl narrows toward the top)
         this.wanderTimer = 2 + Math.random() * 2;
       }
@@ -440,7 +440,7 @@ export class Fish extends Pet {
     this.noticeT = 3 + Math.random() * 3;
     this.idleKind = "";
     this.curiousT = 0;
-    this.noticeSpot.set(x + (Math.random() - 0.5) * 0.9, TANK.h - 0.7 - Math.random() * 0.7, z + (Math.random() - 0.5) * 0.6);
+    this.noticeSpot.set(x + (Math.random() - 0.5) * 0.9, TANK.level - 0.7 - Math.random() * 0.7, z + (Math.random() - 0.5) * 0.6);
   }
 
   /** A finger tapped the front glass at `at`: a fish close to it flicks away or glances at it. */
@@ -740,7 +740,7 @@ export class Fish extends Pet {
   protected keepTargetInside(w: PetWorld) {
     const t = this.target;
     this.clearOfGlass(t, t.y);
-    t.y = MathUtils.clamp(t.y, this.ground(w, t.x, t.z) + this.model.down + 0.3 * this.room, TANK.h - this.model.up - 0.2 * this.room);
+    t.y = MathUtils.clamp(t.y, this.ground(w, t.x, t.z) + this.model.down + 0.3 * this.room, TANK.level - this.model.up - 0.2 * this.room);
     this.clearOfGlass(t, t.y);
     for (const o of w.obstacles)
       if (o.hollow && inRoom(o, t.x, t.z, o.base + 0.05) && this.fitsIn(o)) {

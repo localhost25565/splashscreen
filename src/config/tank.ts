@@ -93,6 +93,8 @@ export const TANK = {
   w: SIZE.w,
   h: SIZE.h,
   d: SIZE.d,
+  /** how high the water stands now, from 0 (dry) to h (full): set per tank by scene/water.ts */
+  level: SIZE.h,
   head: 0.45, // air gap between the water line and the tank rim: room for the Tank Light and a lid
   sand: 0.35, // substrate height at the middle
   margin: 0.35, // how close fish may get to the glass
@@ -187,6 +189,7 @@ export function setTankSize(size: TankSize) {
   TANK.w = s.w;
   TANK.h = s.h;
   TANK.d = s.d;
+  TANK.level = s.h;
   TANK.round = !!s.round;
   TANK.R = s.w / 2;
   TANK.cy = s.round?.cy ?? 0;

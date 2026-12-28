@@ -4,6 +4,7 @@
 // Kinds of pet extend this: Fish (free swimmers, fish.ts) and Critter (crawlers on gravel and glass, critter.ts),
 // and species with their own habits extend those (species/). Always make pets with createPet() (index.ts), never
 // with `new`: it picks the right class and places the pet once every subclass field exists.
+import { deepSpot, draft, keepWet, wet } from "#scene/water";
 import { floorHeight } from "#scene/ground";
 import type { Doing } from "./doing";
 import { Box3, Color, Group, MathUtils, Matrix4, Object3D, Quaternion, Vector3 } from "three";
@@ -476,10 +477,17 @@ export abstract class Pet {
       desired.x += (_past.x / m) * speed * 2;
       desired.z += (_past.z / m) * speed * 2;
     }
+    // the shore ahead (or under it): turn for the pool
+    const ahead = (0.4 * near) / (Math.hypot(desired.x, desired.z) || 1);
+    if (!this.boxed && !wet(p.x + desired.x * ahead, p.z + desired.z * ahead, draft(this.model))) {
+      const to = deepSpot(), x = to.x - p.x, z = to.z - p.z, d = Math.hypot(x, z) || 1;
+      desired.x = (x / d) * speed;
+      desired.z = (z / d) * speed;
+    }
     const floor = this.ground(w, p.x, p.z) + this.model.down;
     // ease off the floor and surface: cancel the dive, then push back harder the deeper in we are,
     // so seeking and avoiding never cancel out into a stuck, shaking fish
-    const lo = floor + 0.3 * near * (1 - this.stand), hi = TANK.h + this.surfaceReach - this.model.up - 0.15 * near;
+    const lo = floor + 0.3 * near * (1 - this.stand), hi = TANK.level + this.surfaceReach - this.model.up - 0.15 * near;
     if (p.y < lo) desired.y = Math.max(desired.y, 0) + speed * Math.min(1.5, (lo - p.y) / (0.3 * near));
     if (p.y > hi) desired.y = Math.min(desired.y, 0) - speed * Math.min(1.5, (p.y - hi) / (0.3 * near));
     for (const o of w.obstacles) {
@@ -698,12 +706,13 @@ export abstract class Pet {
       }
     }
     this.keepToBox(w);
+    if (!this.boxed) keepWet(p, draft(this.model));
     // keep fins out of the gravel and below the water surface (tilting raises the nose/tail)
     // banking rolls the fins sideways-up, and the fin ripple lifts tips a little
     const tilt = Math.abs(_tmp.y) * this.model.radius + Math.abs(this.bank) * this.model.radius * 0.45;
     const lift = Math.max(0.2 * this.room, this.model.down * 0.85 + tilt * 0.5, tilt * 0.9);
     const floor = (w ? this.ground(w, p.x, p.z) : floorHeight(p.x, p.z)) + (this.stand > 0 ? MathUtils.lerp(lift, this.model.down * 0.6, this.stand) : lift);
-    const top = TANK.h + this.surfaceReach - Math.max(0.15 * this.room, this.model.up * 1.05 + tilt * 0.7 + 0.05 * this.room, tilt + 0.05 * this.room);
+    const top = TANK.level + this.surfaceReach - Math.max(0.15 * this.room, this.model.up * 1.05 + tilt * 0.7 + 0.05 * this.room, tilt + 0.05 * this.room);
     p.y = MathUtils.clamp(p.y, Math.min(floor, top), top);
   }
 
@@ -786,7 +795,7 @@ export abstract class Pet {
     this.deadQ.setFromAxisAngle(_up, yaw).multiply(_q.setFromAxisAngle(_look.set(0, 0, 1), Math.PI));
     if (instant) {
       this.model.root.quaternion.copy(this.deadQ);
-      this.pos.y = TANK.h - this.model.up - 0.25;
+      this.pos.y = TANK.level - this.model.up - 0.25;
       this.model.material.color.setRGB(0.55, 0.57, 0.62);
       this.clampToTank();
     }

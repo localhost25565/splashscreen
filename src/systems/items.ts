@@ -28,6 +28,8 @@ import { skimmer } from "#models/gear/skimmer";
 import type { GameState, ItemSave } from "#save";
 import type { HardPiece } from "./hardGround";
 import { HeightField } from "./heightField";
+/** where what rides on the water sits at (x, z): on the surface, or on the ground where that is dry */
+const waterTop = (x: number, z: number) => Math.max(TANK.level, floorHeight(x, z));
 
 const geoCache = new Map<string, BufferGeometry>();
 function geometryFor(id: string, shape = 0) {
@@ -95,7 +97,7 @@ function placeGearSpots() {
     GEAR_SPOTS.feeder.set(-0.4, T + 0.1, -rim + 0.2);
     // (the skimmer and top-off need a 15 gal tank: never in the bowl, but keep their spots sane)
     GEAR_SPOTS.skimmer.set(-0.3, T - 0.1, -rim + 0.3);
-    GEAR_SPOTS.ato.set(0.6, TANK.h, -rim + 0.1);
+    GEAR_SPOTS.ato.set(0.6, TANK.level, -rim + 0.1);
     return;
   }
   // the filter hooks over the rim (rim top = TANK.h + TANK.head + 0.35) and hangs down into the water
@@ -108,7 +110,7 @@ function placeGearSpots() {
   GEAR_SPOTS.feeder.set(-TANK.w / 2 + 1.1, TANK.h + TANK.head + 0.3, -TANK.d / 2 + 0.45); // sits on the rim
   // salt water: the skimmer hooks over the back rim like the filter, the top-off sensor clips on at the water line
   GEAR_SPOTS.skimmer.set(TANK.w / 2 - 2.35, TANK.h + TANK.head + 0.2, -TANK.d / 2 + 0.28);
-  GEAR_SPOTS.ato.set(-TANK.w / 2 + 2.0, TANK.h, -TANK.d / 2 + 0.02);
+  GEAR_SPOTS.ato.set(-TANK.w / 2 + 2.0, TANK.level, -TANK.d / 2 + 0.02);
 }
 placeGearSpots();
 
@@ -231,7 +233,7 @@ export class ItemSystem {
 
   /** where an item's mesh origin sits: on the gravel, or at the water line for floating plants */
   private baseY(it: ItemSave) {
-    if (catalogById(it.id).floating || hangsOnGlass(it.id)) return TANK.h;
+    if (catalogById(it.id).floating || hangsOnGlass(it.id)) return waterTop(it.x, it.z);
     return this.standY(it) + (it.up ? 0.22 : 0);
   }
 
@@ -338,7 +340,7 @@ export class ItemSystem {
   settle() {
     for (const it of this.s.items) { // (in order: what holds a piece up is settled before it)
       const m = this.meshes.get(it.uid);
-      if (m && !m.userData.floating) m.position.y = this.baseY(it);
+      if (m) m.position.y = this.baseY(it);
     }
     for (const [key, m] of this.gearMeshes) if (key === "bubbler") m.position.y = floorHeight(m.position.x, m.position.z) - 0.04;
   }
@@ -408,7 +410,7 @@ export class ItemSystem {
       if (TANK.round) bubblerInBowl(spot);
       spot.y = floorHeight(spot.x, spot.z) - 0.04;
       // its air line rises to just over the water, then goes out over the rim
-      add("bubbler", spot, (way, at) => bubbler(TANK.h + (TANK.round ? 0.25 : 0.12) - at.y, way));
+      add("bubbler", spot, (way, at) => bubbler(Math.max(0.05, TANK.level + (TANK.round ? 0.25 : 0.12) - at.y), way));
     }
   }
 
@@ -433,7 +435,7 @@ export class ItemSystem {
       if (c.hollow) out.push({ x: it.x + Math.sin(c.hollow.door + it.rot) * 0.7, z: it.z + Math.cos(c.hollow.door + it.rot) * 0.7, r: 0.4, h: c.hollow.h });
     }
     const b = this.gearMeshes.get("bubbler");
-    if (b) out.push({ x: b.position.x, z: b.position.z, r: 0.3, h: TANK.h });
+    if (b) out.push({ x: b.position.x, z: b.position.z, r: 0.3, h: TANK.level });
     return out;
   }
 
@@ -593,7 +595,7 @@ export class ItemSystem {
     if (!best) return false;
     const L = baskingLayout();
     const cs = Math.cos(best.rot), sn = Math.sin(best.rot); // out from the glass: +x on the left glass, -x on the right
-    const at = (v: Vector3, lx: number, y: number) => v.set(best!.x + lx * cs, TANK.h + y, best!.z - lx * sn);
+    const at = (v: Vector3, lx: number, y: number) => v.set(best!.x + lx * cs, waterTop(best!.x, best!.z) + y, best!.z - lx * sn);
     at(out, L.deckL * 0.55, L.deckTop);
     if (path) {
       const pts: [number, number][] = [[L.footX, L.footY]];
@@ -612,8 +614,8 @@ export class ItemSystem {
     const B = breederLayout();
     const dir = Math.cos(it.rot) >= 0 ? 1 : -1; // out from the glass: +x on the left glass, -x on the right
     const xa = it.x + B.x0 * dir, xb = it.x + B.x1 * dir;
-    out.min.set(Math.min(xa, xb), TANK.h + B.y0, it.z - B.halfW);
-    out.max.set(Math.max(xa, xb), TANK.h + B.y1, it.z + B.halfW);
+    out.min.set(Math.min(xa, xb), waterTop(it.x, it.z) + B.y0, it.z - B.halfW);
+    out.max.set(Math.max(xa, xb), waterTop(it.x, it.z) + B.y1, it.z + B.halfW);
     return true;
   }
 
@@ -630,7 +632,7 @@ export class ItemSystem {
     out.x0 = best.x;
     out.z0 = best.z;
     out.dir = Math.cos(best.rot) >= 0 ? 1 : -1; // +1 on the left glass (out is +x), -1 on the right
-    out.y = TANK.h + L.deckTop;
+    out.y = waterTop(best.x, best.z) + L.deckTop;
     out.len = L.deckL;
     out.hw = L.deckW / 2;
     return true;
@@ -653,7 +655,7 @@ export class ItemSystem {
       const k = it.size ?? 1;
       const x = it.x + Math.sin(t * 0.6 + it.uid) * 0.05 * k, z = it.z + Math.cos(t * 0.5 + it.uid * 1.7) * 0.04 * k;
       const w = surfaceWave(x, z, t);
-      m.position.set(x - w.dx * 0.8, TANK.h + w.h, z - w.dz * 0.8); // slides down each swell
+      m.position.set(x - w.dx * 0.8, Math.max(floorHeight(x, z) + 0.02, TANK.level + w.h), z - w.dz * 0.8); // slides down each swell
       _tilt.setFromUnitVectors(_up, _n.set(-w.dx, 1, -w.dz).normalize());
       m.quaternion.setFromAxisAngle(_up, it.rot).premultiply(_tilt);
     }
@@ -680,7 +682,7 @@ export class ItemSystem {
       if (next >= 1 && size < 1 && !born && this.floaters().length < maxRafts && this.s.items.filter((i) => !catalogById(i.id).hard).length < maxItems) {
         // bud: parent shrinks back a bit, a small new raft appears beside it
         const a = Math.random() * Math.PI * 2;
-        const bud = keepInTank({ x: it.x + Math.cos(a) * 0.9, z: it.z + Math.sin(a) * 0.7 }, TANK.h, 0.55);
+        const bud = keepInTank({ x: it.x + Math.cos(a) * 0.9, z: it.z + Math.sin(a) * 0.7 }, TANK.level, 0.55);
         const nx = bud.x, nz = bud.z;
         born = { uid: this.s.nextId++, id: it.id, x: +nx.toFixed(2), z: +nz.toFixed(2), rot: +(Math.random() * 6.28).toFixed(2), size: 0.35 };
         this.s.items.push(born);
@@ -763,7 +765,7 @@ export class ItemSystem {
       if (d2 < bd) { bd = d2; best = it; }
     }
     if (!best) return false;
-    out.set(best.x, TANK.h - 0.35, best.z);
+    out.set(best.x, TANK.level - 0.35, best.z);
     return true;
   }
 
@@ -872,7 +874,7 @@ export class ItemSystem {
       (d.it as ItemSave).rot = rot;
       d.mesh.rotation.y = rot;
       d.it.z = MathUtils.clamp(d.startZ + (screenY - d.startY) * 0.012, -TANK.d / 2 + 0.6, TANK.d / 2 - 0.6);
-      d.mesh.position.set(d.it.x, TANK.h, d.it.z);
+      d.mesh.position.set(d.it.x, waterTop(d.it.x, d.it.z), d.it.z);
       return;
     }
     d.it.x = MathUtils.clamp(this.hit.x + d.offX, -TANK.w / 2 - e.x0 + pad, TANK.w / 2 - e.x1 - pad);
@@ -886,12 +888,12 @@ export class ItemSystem {
     }
     // dragging up pushes the item toward the back, down brings it forward
     d.it.z = MathUtils.clamp(d.startZ + (screenY - d.startY) * 0.012, -TANK.d / 2 - e.z0 + pad, TANK.d / 2 - e.z1 - pad);
-    if (TANK.round) fitInBowl(d.it, reach, d.mesh.userData.floating ? TANK.h : TANK.sand, d.mesh.userData.floating ? TANK.h : TANK.sand + (e.y1 - e.y0));
+    if (TANK.round) fitInBowl(d.it, reach, d.mesh.userData.floating ? TANK.level : TANK.sand, d.mesh.userData.floating ? TANK.level : TANK.sand + (e.y1 - e.y0));
     if (d.gear && TANK.round) bubblerInBowl(d.it);
     if (!d.gear && !d.mesh.userData.floating) this.raise(d.it as ItemSave);
     if (d.gear) d.mesh.position.set(d.it.x, floorHeight(d.it.x, d.it.z) - 0.04, d.it.z); // the bubbler stone
     else {
-      d.mesh.position.set(d.it.x, d.mesh.userData.floating ? TANK.h : this.baseY(d.it as ItemSave), d.it.z);
+      d.mesh.position.set(d.it.x, d.mesh.userData.floating ? waterTop(d.it.x, d.it.z) : this.baseY(d.it as ItemSave), d.it.z);
       this.settle();
     }
   }
@@ -985,8 +987,8 @@ export class ItemSystem {
     it.x = +fit(it.x, -TANK.w / 2 - x0 + pad, TANK.w / 2 - x1 - pad).toFixed(2);
     it.z = +fit(it.z, -TANK.d / 2 - z0 + pad, TANK.d / 2 - z1 - pad).toFixed(2);
     if (TANK.round) {
-      const floating = !!m.userData.floating, y0 = floating ? TANK.h : TANK.sand;
-      fitInBowl(it, Math.max(-x0, x1, -z0, z1) * 0.8 + pad, y0, floating ? TANK.h : y0 + (box.max.y - box.min.y));
+      const floating = !!m.userData.floating, y0 = floating ? TANK.level : TANK.sand;
+      fitInBowl(it, Math.max(-x0, x1, -z0, z1) * 0.8 + pad, y0, floating ? TANK.level : y0 + (box.max.y - box.min.y));
       it.x = +it.x.toFixed(2);
       it.z = +it.z.toFixed(2);
     }

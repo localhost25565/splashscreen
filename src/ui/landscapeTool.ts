@@ -2,6 +2,7 @@
 // another substrate from the player's stock and digging puts it back; reshaping what they own is free. Input arrives from tankInput.ts.
 import { BufferAttribute, BufferGeometry, LineBasicMaterial, LineLoop, MathUtils, Plane, Raycaster, Vector2, Vector3, type Scene } from "three";
 import { TANK, keepInTank } from "#config";
+import { waterNeed } from "#scene/water";
 import { sound } from "#audio";
 import type { Tank } from "#game/tank";
 import { setStock, stockOf, type GameState } from "#save";
@@ -19,6 +20,8 @@ export interface LandscapeHost {
   save(): void;
   /** a stroke is over: fit what was built round the old ground to the new */
   shaped(): void;
+  /** stand the water where the tank's level now says */
+  fitWater(): void;
   /** the Shop's page with the substrates */
   openShop(): void;
 }
@@ -48,6 +51,7 @@ export class LandscapeTool {
   private stroke = false;
   private changed = false;
   private warned = false;
+  private warnedWater = false;
   private last = 0;
   private dust = 0;
 
@@ -96,8 +100,19 @@ export class LandscapeTool {
     });
     // a tap anywhere else puts the pop-up away
     window.addEventListener("pointerdown", (e) => {
-      if (!(e.target as Element).closest?.("#matMenu, #matButton")) this.menu(false);
+      const at = e.target as Element;
+      if (!at.closest?.("#matMenu, #matButton")) this.menu(false);
+      if (!at.closest?.("#waterMenu, #waterButton")) this.waterMenu(false);
     });
+    $("waterButton").addEventListener("click", () => this.waterMenu($("waterMenu").classList.contains("hidden")));
+    const range = $<HTMLInputElement>("waterRange");
+    range.addEventListener("input", () => this.setWater(+range.value / 100));
+    range.addEventListener("change", () => host.save());
+    for (const [id, share] of [["waterDrain", 0], ["waterFill", 1]] as const)
+      $(id).addEventListener("click", () => {
+        this.setWater(share);
+        host.save();
+      });
   }
 
   private swatch(id: string) {
@@ -126,6 +141,38 @@ export class LandscapeTool {
     }
   }
 
+  /** set the water to `share` of a full tank, or as low as its pets can live in */
+  private setWater(share: number) {
+    const { state, tank, hud } = this.host;
+    const least = waterNeed(tank.fish) / TANK.h;
+    if (share < least - 0.005) {
+      if (!this.warnedWater) {
+        this.warnedWater = true;
+        sound.nope();
+        hud.toast("Your pets need this much water. Move them to another tank to drain it further.");
+      }
+      share = least;
+    } else this.warnedWater = false;
+    state.env.level = +share.toFixed(3);
+    this.host.fitWater();
+    this.showWater();
+  }
+
+  private showWater() {
+    const share = TANK.level / TANK.h, text = share >= 0.995 ? "Full" : share <= 0.005 ? "Dry" : `${Math.round(share * 100)}%`;
+    $("waterCount").textContent = $("waterShare").textContent = text;
+    const range = $<HTMLInputElement>("waterRange");
+    range.value = String(Math.round(share * 100));
+    range.style.setProperty("--fill", `${share * 100}%`);
+  }
+
+  private waterMenu(open: boolean) {
+    $("waterMenu").classList.toggle("hidden", !open);
+    $("waterButton").setAttribute("aria-expanded", String(open));
+    this.warnedWater = false;
+    if (open) this.showWater();
+  }
+
   private menu(open: boolean) {
     $("matMenu").classList.toggle("hidden", !open);
     $("matButton").setAttribute("aria-expanded", String(open));
@@ -135,8 +182,11 @@ export class LandscapeTool {
   setOn(on: boolean) {
     $("landChooser").classList.toggle("hidden", !on);
     this.menu(false);
-    if (on) this.refresh();
-    else this.cancel();
+    this.waterMenu(false);
+    if (on) {
+      this.refresh();
+      this.showWater();
+    } else this.cancel();
   }
 
   private get radius() {
@@ -172,6 +222,7 @@ export class LandscapeTool {
 
   start(x: number, y: number) {
     this.menu(false);
+    this.waterMenu(false);
     Object.assign(this.screen, { x, y });
     this.stroke = true;
     this.changed = this.warned = false;

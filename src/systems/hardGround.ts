@@ -26,7 +26,7 @@ const FACING = 0.1;
 
 /** is this spot (in the tank's space) lit, clear of the gravel, and inside the glass with room for a tuft? */
 function fits(p: Vector3, up: number) {
-  if (up < FACING || p.y > TANK.h - 0.12 || p.y < floorHeight(p.x, p.z) + 0.07) return false;
+  if (up < FACING || p.y > TANK.level - 0.12 || p.y < floorHeight(p.x, p.z) + 0.07) return false;
   return TANK.round ? Math.hypot(p.x, p.z) < bowlRadius(p.y) - 0.1 : Math.abs(p.x) < TANK.w / 2 - 0.08 && Math.abs(p.z) < TANK.d / 2 - 0.08;
 }
 

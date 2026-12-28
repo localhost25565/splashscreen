@@ -272,7 +272,7 @@ export class TankFx {
       a[i * 3] += Math.sin(t * 0.3 + ph) * 0.03 * dt;
       a[i * 3 + 1] += sp * dt;
       a[i * 3 + 2] += Math.cos(t * 0.25 + ph * 1.7) * 0.02 * dt;
-      if (a[i * 3 + 1] > TANK.h - 0.1) a[i * 3 + 1] = TANK.sand + 0.1;
+      if (a[i * 3 + 1] > TANK.level - 0.1) a[i * 3 + 1] = TANK.sand + 0.1;
     }
     pos.needsUpdate = true;
     (this.motes.material as PointsMaterial).opacity = 0.55 * (1 - mood.night * 0.6) * (1 - mood.dirt * 0.3);

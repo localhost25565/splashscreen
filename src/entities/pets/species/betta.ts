@@ -52,9 +52,9 @@ export class Betta extends Fish {
     }
     if (this.surfaceT > 0) {
       this.surfaceT -= dt;
-      this.target.set(this.gulpSpot.x, TANK.h - this.model.up - 0.2, this.gulpSpot.z);
+      this.target.set(this.gulpSpot.x, TANK.level - this.model.up - 0.2, this.gulpSpot.z);
       this.paceMul = 0.8;
-      if (!this.gulped && this.pos.y > TANK.h - this.model.up - 0.5) {
+      if (!this.gulped && this.pos.y > TANK.level - this.model.up - 0.5) {
         this.gulped = true;
         w.puff(this.pos.x, this.pos.y, this.pos.z); // a small bubble nest
       }

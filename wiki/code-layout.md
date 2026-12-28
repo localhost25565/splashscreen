@@ -95,6 +95,7 @@ src/
                          smoky darkness behind everything, all drawn in code
   models/decor/photoFrame.ts  the picture frame that stood beside the tank. Not used right now: kept to become a piece of decor
   scene/look.ts          tank backgrounds and substrate colors (the Backdrops and Substrates sections of the shop's Decor tab)
+  scene/water.ts         how high the water stands: the level the player set, the least the pets can live in, keeping them in it
   scene/ground.ts        the shape and layers of the ground: floorHeight(), the Landscape tool's brush, and how it is saved
   scene/fx.ts            light shafts (tinted by the Tank Light's color), motes and other High-quality effects
   scene/materials.ts     shared materials, plant sway + caustic shader patches
@@ -173,7 +174,7 @@ src/
   ui/rolling.ts          numbers that roll to their new value (roll(), and keepNumbers() for pages that are built again)
   ui/text.ts             Title Case for words that also turn up inside sentences
   ui/toolbar.ts          the Feed / Clean / Decorate / Landscape toggles and the food chooser
-  ui/landscapeTool.ts    the Landscape tool: the brush ring, raising, digging and smoothing, the Substrate pop-up
+  ui/landscapeTool.ts    the Landscape tool: the brush ring, raising, digging and smoothing, the Substrate and Water pop-ups
   ui/tankInput.ts        taps, drags, holds, pinches and the wheel on the tank for each tool; keyboard shortcuts
   ui/viewMode.ts            View mode: the top and bottom bars, the follow card, the actions menu (tools, Play mode, following a pet, the view's angles and motions), field journal panel, its keys
   ui/tabbing.ts          Tab goes into the open menu, panel or popup, and focus back to its button when it closes

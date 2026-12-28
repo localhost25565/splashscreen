@@ -26,7 +26,7 @@ Size is relative: S, M or L.
 |---|---|---|---|---|
 | 1 | Sculpt the Soil | Raise, dig and smooth the ground in any tank with the soil and sand you own. Pets, plants and food follow it. | L | Yes |
 | 2 | Hardscape | Soil, sand and gravel layers; stones and wood you buy and own, that turn, tilt, stack and sink into the ground. The untouchable scenery goes. | M | Yes |
-| 3 | Water Level | Set each tank's water from full to dry. A dug hollow stays dry until the water level reaches it. Fish stay in the water. | L | |
+| 3 | Water Level | Set each tank's water from full to dry. A dug hollow stays dry until the water level reaches it. Fish stay in the water. | L | Yes |
 | 4 | Flowing Water | Pump, waterfall and fountain: water runs down the land and back into the pool. | M | |
 | 5 | Living Plants | Plants grow and spread; trim grass, cut stems, move and replant. Land plants and moss. | L | |
 | 6 | Land and Shore | Humidity, walking on land, the vampire crab; the Thai micro crab in the water. | M | |

@@ -1,6 +1,6 @@
 // Renderer, camera, lights, tank frame, gravel floor, water surface and fog.
 import { floorHeight, floorSlope, groundTop, layerOrder, MATERIALS, strata } from "./ground";
-import { BackSide, PCFShadowMap, SpotLight, BoxGeometry, BufferAttribute, BufferGeometry, Color, Float32BufferAttribute, LatheGeometry, Vector2, DirectionalLight, DoubleSide, Fog, Group, HemisphereLight, MathUtils, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PerspectiveCamera, PlaneGeometry, SRGBColorSpace, Scene, Vector3, WebGLRenderer } from "three";
+import { BackSide, PCFShadowMap, SpotLight, BoxGeometry, BufferAttribute, BufferGeometry, Color, Float32BufferAttribute, LatheGeometry, Vector2, DirectionalLight, DoubleSide, Fog, Group, HemisphereLight, MathUtils, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PerspectiveCamera, PlaneGeometry, SRGBColorSpace, Scene, ShaderMaterial, Vector3, WebGLRenderer } from "three";
 import { BOWL_FOOT, TANK, bowlRadius, bowlRim } from "#config";
 import { lidOn } from "#models/gear/lid";
 import { paint } from "#models/geo";
@@ -84,6 +84,8 @@ export interface Stage {
   floorHeight(x: number, z: number): number;
   /** the ground changed shape (ground.ts): refit the bed to it */
   reshape(): void;
+  /** the water level changed (or the ground, at the glass): refit the water to TANK.level */
+  fill(): void;
   /** the gravel, for finding where on the ground a touch lands */
   readonly floorMesh: Mesh;
   glassMat: MeshBasicMaterial;
@@ -199,7 +201,6 @@ export function createStage(container: HTMLElement): Stage {
     rimLight.updateMatrixWorld();
     rimLight.target.updateMatrixWorld();
     key.shadow.needsUpdate = true;
-    waterLine.value = h;
   }
   // Low graphics keep the shadows too, just cheaper: a smaller, harder map that refreshes a third as often
   graphics.onChange((q) => {
@@ -304,6 +305,19 @@ export function createStage(container: HTMLElement): Stage {
     return out;
   }
 
+  /** the sheet of water and its edge on the glass, made again for the level and the ground as they are now */
+  function refit(surface: Mesh, line: Mesh) {
+    for (const [mesh, made] of [[surface, createSurface()], [line, createWaterline()]]) {
+      mesh.geometry.dispose();
+      mesh.geometry = made.geometry;
+      mesh.position.y = made.position.y;
+      (made.material as ShaderMaterial).dispose();
+    }
+    const u = (line.material as ShaderMaterial).uniforms;
+    u.uLine.value = TANK.level;
+    waterLine.value = TANK.level;
+  }
+
   // ---- everything sized to the tank: the ground under it and the tank itself. Built into one group so a new tank
   // size can replace it in place (see rebuild).
   function buildTank() {
@@ -323,7 +337,8 @@ export function createStage(container: HTMLElement): Stage {
     // ---- the case: the plastic trim (framed style) and the glass (tankCase.ts)
     const frame = createTrim();
     const { panes, edges: glassEdges } = createPanes();
-    root.add(frame, panes, glassEdges, createWaterline());
+    const line = createWaterline();
+    root.add(frame, panes, glassEdges, line);
     // back panel backdrop (swappable painted background, see look.ts)
     // lit by the Tank Light like everything else; with the light off its own emissive glow keeps it looking exactly as before
     const backdropMesh = new Mesh(new PlaneGeometry(W, T + 0.4), backdropMat);
@@ -332,16 +347,16 @@ export function createStage(container: HTMLElement): Stage {
     const sidePanels: Object3D[] = [panes];
     // a sheet of the water's color inside each end pane, from the gravel up to the water line
     for (const sx of [-1, 1]) {
-      const water = new Mesh(new PlaneGeometry(D, H + 0.375), sideWaterMat);
+      const water = new Mesh(new PlaneGeometry(D, 1), sideWaterMat);
       water.rotation.y = sx * -Math.PI / 2;
-      water.position.set(sx * (W / 2 - 0.01), (H - 0.375) / 2, 0);
+      water.position.set(sx * (W / 2 - 0.01), 0, 0);
       root.add(water);
       sidePanels.push(water);
     }
     // ... and one inside the front pane, facing in: the water as seen from behind the tank (from there the backdrop is not drawn)
-    const frontWater = new Mesh(new PlaneGeometry(W, H + 0.375), sideWaterMat);
+    const frontWater = new Mesh(new PlaneGeometry(W, 1), sideWaterMat);
     frontWater.rotation.y = Math.PI;
-    frontWater.position.set(0, (H - 0.375) / 2, D / 2 - 0.01);
+    frontWater.position.set(0, 0, D / 2 - 0.01);
     root.add(frontWater);
     sidePanels.push(frontWater);
     // ---- gravel floor (undulating plane with pebble-tinted vertices, shaped by the ground: ground.ts) ----
@@ -396,23 +411,21 @@ export function createStage(container: HTMLElement): Stage {
     const surface = createSurface();
     root.add(surface);
 
-    const murk = new Mesh(
-      new PlaneGeometry(W, H - TANK.sand + 0.1),
-      new MeshBasicMaterial({ color: 0x5f7f2a, transparent: true, opacity: 0, depthWrite: false, fog: false }),
-    );
-    murk.position.set(0, (H + TANK.sand) / 2, D / 2 - 0.03);
+    const murk = new Mesh(new BufferGeometry(), new MeshBasicMaterial({ color: 0x5f7f2a, transparent: true, opacity: 0, depthWrite: false, fog: false }));
+    murk.position.set(0, 0, D / 2 - 0.03);
     murk.renderOrder = 6;
     root.add(murk);
     // algae grows on the side panes too: the same film just inside each one, facing out (so from outside only the near
     // one shows, over whatever is behind it). Children of the front film: they show, hide and fade with it
-    for (const sx of [-1, 1]) {
-      const side = new Mesh(new PlaneGeometry(D - 0.06, H - TANK.sand + 0.1), murk.material);
+    const sideMurk = [-1, 1].map((sx) => {
+      const side = new Mesh(new BufferGeometry(), murk.material);
       side.rotation.y = sx * Math.PI / 2;
       side.position.set(sx * (W / 2 - 0.03), 0, -(D / 2 - 0.03));
       side.renderOrder = 6;
       murk.add(side);
-    }
-    const behind = new Mesh(new PlaneGeometry(W - 0.06, H - TANK.sand + 0.1), murk.material);
+      return side;
+    });
+    const behind = new Mesh(new BufferGeometry(), murk.material);
     behind.rotation.y = Math.PI;
     behind.position.set(0, 0, -(D - 0.06));
     behind.renderOrder = 6;
@@ -420,17 +433,37 @@ export function createStage(container: HTMLElement): Stage {
     // ... and the dirty water clouds the view from above: a film just under the water line, facing up
     const top = new Mesh(new PlaneGeometry(W - 0.06, D - 0.06), murk.material);
     top.rotation.x = -Math.PI / 2;
-    top.position.set(0, H - 0.04 - murk.position.y, -(D / 2 - 0.03));
+    top.position.set(0, 0, -(D / 2 - 0.03));
     top.renderOrder = 6;
     murk.add(top);
     // the water haze, just inside the glass and under the water line (drawn before what floats in the water in front of it)
-    const haze = new Mesh(new BoxGeometry(W - 0.08, H - 0.06, D - 0.08), hazeMat);
-    haze.position.y = (H - 0.06) / 2;
+    const haze = new Mesh(new BufferGeometry(), hazeMat);
     haze.renderOrder = 1;
     haze.visible = false;
     root.add(haze);
+    const set = (m: Mesh, g: BufferGeometry) => {
+      m.geometry.dispose();
+      m.geometry = g;
+    };
+    /** stand the water at TANK.level */
+    const fill = () => {
+      const L = TANK.level;
+      for (const water of [...sidePanels.slice(1)] as Mesh[]) {
+        water.scale.y = L + 0.375;
+        water.position.y = (L - 0.375) / 2;
+      }
+      const low = Math.min(TANK.sand - 0.1, L - 0.01), high = L - low;
+      set(murk, new PlaneGeometry(W, high));
+      murk.position.y = (L + low) / 2;
+      for (const side of sideMurk) set(side, new PlaneGeometry(D - 0.06, high));
+      set(behind, new PlaneGeometry(W - 0.06, high));
+      top.position.y = L - 0.04 - murk.position.y;
+      set(haze, new BoxGeometry(W - 0.08, Math.max(0.01, L - 0.06), D - 0.08));
+      haze.position.y = Math.max(0.01, L - 0.06) / 2;
+      refit(surface, line);
+    };
 
-    return { root, W, T, D, hood, lidStrip, frame, glassEdges, sidePanels, bedMeshes, bed, surface, murk, haze, under };
+    return { root, W, T, D, hood, lidStrip, frame, glassEdges, sidePanels, bedMeshes, bed, surface, murk, haze, under, fill };
   }
 
   // ---- the round fishbowl (the Bowl size): a glass ball with a flat foot and an open top. TANK.w / d are its widest
@@ -473,7 +506,8 @@ export function createStage(container: HTMLElement): Stage {
 
     // ---- glass: the wall, and its rolled lip and solid foot (tankCase.ts)
     const { ball: glass, solid: glassEdges } = createBowlGlass();
-    root.add(glass, glassEdges, createWaterline());
+    const line = createWaterline();
+    root.add(glass, glassEdges, line);
     // (a bowl has no frame and no lid: these stay empty, so the frame style switch has nothing to show or hide)
     const frame = new Mesh(new BufferGeometry(), new MeshBasicMaterial({ visible: false }));
     const hood = new Mesh(new BufferGeometry(), new MeshBasicMaterial({ visible: false }));
@@ -488,7 +522,7 @@ export function createStage(container: HTMLElement): Stage {
     // tank's side panes do, since a bowl is all glass
     const bowlWaterMat = new MeshBasicMaterial({ transparent: true, opacity: 0.3, depthWrite: false, fog: false, side: BackSide });
     bowlWaterMat.color = fog.color;
-    const water = new Mesh(bowlWall(FOOT, H, -0.01, 24, 56), bowlWaterMat);
+    const water = new Mesh(new BufferGeometry(), bowlWaterMat);
     water.onBeforeRender = () => (bowlWaterMat.opacity = sideWaterMat.opacity * 0.6);
     root.add(water);
     const sidePanels: Object3D[] = [glass, water]; // hidden from inside the water (Play mode), so the view out is clean
@@ -524,33 +558,47 @@ export function createStage(container: HTMLElement): Stage {
     root.add(underMesh);
 
     // ---- water surface (waterSurface.ts)
-    const rW = bowlRadius(H) - 0.01;
     const surface = createSurface();
     root.add(surface);
 
     // ---- algae film just inside the glass, facing out (from outside only the near half shows), and one under the
     // water line facing up for the view from above
-    const murk = new Mesh(bowlWall(TANK.sand - 0.1, H, -0.03, 16, 56), new MeshBasicMaterial({ color: 0x5f7f2a, transparent: true, opacity: 0, depthWrite: false, fog: false }));
+    const murk = new Mesh(new BufferGeometry(), new MeshBasicMaterial({ color: 0x5f7f2a, transparent: true, opacity: 0, depthWrite: false, fog: false }));
     murk.renderOrder = 6;
-    const murkTop = new Mesh(disc(() => rW - 0.03, 4, 40, () => 0), murk.material);
-    murkTop.position.y = H - 0.04;
+    const murkTop = new Mesh(new BufferGeometry(), murk.material);
     murkTop.renderOrder = 6;
     murk.add(murkTop);
     root.add(murk);
     // the water haze seen from inside (Play mode): the wall and the underside of the surface, facing in
-    const haze = new Mesh(bowlWall(FOOT, H - 0.06, -0.05, 16, 48), hazeMat);
-    const hazeTop = new Mesh(disc(() => bowlRadius(H - 0.06) - 0.05, 4, 40, () => 0), hazeMat);
-    hazeTop.position.y = H - 0.06;
+    const haze = new Mesh(new BufferGeometry(), hazeMat);
+    const hazeTop = new Mesh(new BufferGeometry(), hazeMat);
     hazeTop.renderOrder = 1;
     haze.add(hazeTop);
     haze.renderOrder = 1;
     haze.visible = false;
     root.add(haze);
+    const set = (m: Mesh, g: BufferGeometry) => {
+      m.geometry.dispose();
+      m.geometry = g;
+    };
+    /** stand the water at TANK.level */
+    const fill = () => {
+      const L = TANK.level, under = Math.max(FOOT + 0.01, L - 0.06), low = Math.max(FOOT, Math.min(TANK.sand - 0.1, L - 0.05));
+      set(water, bowlWall(FOOT, Math.max(FOOT + 0.01, L), -0.01, 24, 56));
+      set(murk, bowlWall(low, Math.max(low + 0.01, L), -0.03, 16, 56));
+      set(murkTop, disc(() => Math.max(0.05, bowlRadius(L) - 0.04), 4, 40, () => 0));
+      murkTop.position.y = L - 0.04;
+      set(haze, bowlWall(FOOT, under, -0.05, 16, 48));
+      set(hazeTop, disc(() => Math.max(0.05, bowlRadius(under) - 0.05), 4, 40, () => 0));
+      hazeTop.position.y = under;
+      refit(surface, line);
+    };
 
-    return { root, W, T, D, hood, lidStrip, frame, glassEdges, sidePanels, bedMeshes, bed, surface, murk, haze, under };
+    return { root, W, T, D, hood, lidStrip, frame, glassEdges, sidePanels, bedMeshes, bed, surface, murk, haze, under, fill };
   }
   let t = buildTank();
   let substrate = "sand";
+  t.fill();
   scene.add(t.root, createDarkness());
   placeSun();
 
@@ -698,7 +746,11 @@ export function createStage(container: HTMLElement): Stage {
         t.bedMeshes[i].geometry = g;
       });
       stage.setSubstrate(substrate);
+      t.fill();
       beam.shadow.needsUpdate = key.shadow.needsUpdate = true;
+    },
+    fill() {
+      t.fill();
     },
     get floorMesh() {
       return t.bedMeshes[0];
@@ -753,6 +805,7 @@ export function createStage(container: HTMLElement): Stage {
     beam.angle = BEAM.angle;
     beam.shadow.needsUpdate = true;
     t = buildTank();
+    t.fill();
     scene.add(t.root);
     placeSun();
     stage.surface = t.surface;

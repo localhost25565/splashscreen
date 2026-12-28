@@ -1142,7 +1142,19 @@ html.reduce-motion #viewFront { animation: none; }
 #viewTool { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 4px; padding: 5px; border-radius: 25px; font-size: 14px; font-weight: 600; }
 #viewTool .chooser { position: static; transform: none; gap: 4px; flex-wrap: wrap; justify-content: center; max-width: min(520px, calc(100vw - 24px)); }
 #viewTool { position: relative; }
-#matButton { display: flex; align-items: center; gap: 8px; }
+#matButton, #waterButton { display: flex; align-items: center; gap: 8px; }
+/* the water's pop-up: its level, a slider and the two ends */
+#waterMenu { position: absolute; left: 50%; bottom: calc(100% + 8px); transform: translateX(-50%); width: min(260px, calc(100vw - 24px)); display: flex; flex-direction: column; gap: 8px; padding: 10px; border-radius: 20px; background: rgba(14, 24, 25, 0.96); box-shadow: inset 0 0 0 1px rgba(242, 237, 225, 0.12), 0 10px 30px rgba(0, 10, 16, 0.5); }
+#waterMenu.hidden { display: none; }
+#waterMenu p { display: flex; justify-content: space-between; margin: 0; padding: 2px 6px 0; }
+#waterMenu input[type="range"] { width: 100%; margin: 0; }
+#waterMenu div { display: flex; gap: 6px; }
+#viewTool #waterMenu .chip { flex: 1; background: rgba(242, 237, 225, 0.07); }
+#waterMenu input[type="range"]::-webkit-slider-runnable-track { height: 5px; background: linear-gradient(to right, var(--gold) var(--fill, 50%), rgba(242, 237, 225, 0.2) var(--fill, 50%)); }
+#waterMenu input[type="range"]::-moz-range-track { height: 5px; background: rgba(242, 237, 225, 0.2); }
+#waterMenu input[type="range"]::-moz-range-progress { height: 5px; background: var(--gold); }
+#waterMenu input[type="range"]::-webkit-slider-thumb { width: 20px; height: 20px; margin-top: -7.5px; border: 0; background: var(--cream); }
+#waterMenu input[type="range"]::-moz-range-thumb { border: 0; background: var(--cream); }
 #matButton img { width: 24px; height: 24px; border-radius: 50%; object-fit: cover; }
 /* a tray of round swatches, three to a row, so every substrate shows at once */
 #matMenu { position: absolute; left: 50%; bottom: calc(100% + 8px); transform: translateX(-50%); width: min(280px, calc(100vw - 24px)); max-height: calc(100vh - 210px); overflow-y: auto; scrollbar-width: none; display: flex; flex-direction: column; gap: 6px; padding: 8px; border-radius: 20px; background: rgba(14, 24, 25, 0.96); box-shadow: inset 0 0 0 1px rgba(242, 237, 225, 0.12), 0 10px 30px rgba(0, 10, 16, 0.5); }

@@ -276,7 +276,7 @@ export class Lens {
     u.uShafts.value = s.sun.power;
     u.uSteps.value = this.steps;
     u.uBoxMin.value.set(-TANK.w / 2, TANK.sand - 0.2, -TANK.d / 2);
-    u.uBoxMax.value.set(TANK.w / 2, TANK.h, TANK.d / 2);
+    u.uBoxMax.value.set(TANK.w / 2, TANK.level, TANK.d / 2);
     u.uBall.value.set(TANK.round ? 1 : 0, TANK.cy, TANK.R - 0.03);
     renderer.render(this.quadScene, this.quadCam);
   }

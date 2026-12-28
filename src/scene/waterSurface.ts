@@ -3,6 +3,7 @@
 // The waves are worked out in the shaders, so nothing is moved on the CPU.
 import { BufferGeometry, Color, DoubleSide, Float32BufferAttribute, Mesh, ShaderMaterial, Vector3 } from "three";
 import { TANK, bowlRadius } from "#config";
+import { floorHeight } from "./ground";
 import { STUDIO, studioLight } from "./studio";
 
 /** the waves: [height, turns per unit along x, along z, speed]. Still water in a filtered tank rolls by a millimeter or two */
@@ -52,12 +53,15 @@ const sheetMat = () => new ShaderMaterial({
   uniforms: { uTime: surfaceLook.time, uWater: surfaceLook.water, uBed: surfaceLook.bed, uSun: surfaceLook.sunDir, uInside: surfaceLook.inside, uStudio: studioLight, uOpacity: { value: 0.45 }, uSand: { value: 0.35 } },
   vertexShader: /* glsl */ `
 attribute vec3 aRise; // how far the point climbs the glass, and the slope of that climb
+attribute float aGround; // how high the ground is under it
+varying float vDeep;
 uniform float uTime;
 varying vec3 vW; varying vec3 vSlope;
 ${SURFACE_WAVE}
 void main() {
   vec4 w = modelMatrix * vec4(position, 1.0);
   vec3 wave = surfaceWave(w.xz, uTime);
+  vDeep = position.y + modelMatrix[3].y - aGround;
   w.y += wave.x + aRise.x;
   vW = w.xyz;
   vSlope = vec3(wave.yz + aRise.yz, aRise.x);
@@ -66,9 +70,10 @@ void main() {
   fragmentShader: /* glsl */ `
 uniform float uTime, uInside, uStudio, uOpacity, uSand;
 uniform vec3 uWater, uBed, uSun;
-varying vec3 vW; varying vec3 vSlope;
+varying vec3 vW; varying vec3 vSlope; varying float vDeep;
 ${STUDIO}
 void main() {
+  if (vDeep < 0.0) discard;
   vec3 v = normalize(cameraPosition - vW);
   // small ripples too fine for the sheet itself, fading out where they would shimmer
   vec2 p = vW.xz;
@@ -114,7 +119,7 @@ export function createSurface(): Mesh<BufferGeometry, ShaderMaterial> {
   const pos: number[] = [], rise: number[] = [], idx: number[] = [];
   const climb = (d: number) => CLIMB * Math.exp(-d / REACH);
   if (TANK.round) {
-    const R = bowlRadius(TANK.h) + 0.004, SEG = 72;
+    const R = bowlRadius(TANK.level) + 0.004, SEG = 72;
     const rings = [...ROWS.map((d) => R - d), R * 0.85, R * 0.65, R * 0.45, R * 0.22, 0];
     for (const r of rings)
       for (let s = 0; s <= SEG; s++) {
@@ -151,6 +156,7 @@ export function createSurface(): Mesh<BufferGeometry, ShaderMaterial> {
   const g = new BufferGeometry();
   g.setAttribute("position", new Float32BufferAttribute(pos, 3));
   g.setAttribute("aRise", new Float32BufferAttribute(rise, 3));
+  g.setAttribute("aGround", new Float32BufferAttribute(pos.flatMap((_, i) => (i % 3 ? [] : [floorHeight(pos[i], pos[i + 2])])), 1));
   g.setIndex(idx);
   const mat = sheetMat();
   mat.uniforms.uSand.value = TANK.sand;
@@ -158,7 +164,7 @@ export function createSurface(): Mesh<BufferGeometry, ShaderMaterial> {
   mat.onBeforeRender = () => (mat.uniforms.uOpacity.value = mat.opacity);
   mat.opacity = 0.45;
   const m = new Mesh(g, mat);
-  m.position.y = TANK.h;
+  m.position.y = TANK.level;
   m.renderOrder = 2;
   return m;
 }
@@ -167,15 +173,15 @@ export function createSurface(): Mesh<BufferGeometry, ShaderMaterial> {
 export function createWaterline(): Mesh {
   const LOW = -0.075, HIGH = 0.19, pos: number[] = [], along: number[] = [], idx: number[] = [];
   const column = (x: number, z: number, s: number, y: number) => {
-    pos.push(x, TANK.h + y, z);
+    pos.push(x, TANK.level + y, z);
     along.push(s);
   };
   if (TANK.round) {
     const SEG = 72, UP = 4;
     for (let s = 0; s <= SEG; s++)
       for (let k = 0; k <= UP; k++) {
-        const a = (s / SEG) * Math.PI * 2, y = LOW + ((HIGH - LOW) * k) / UP, r = bowlRadius(TANK.h + y) + 0.004;
-        column(Math.sin(a) * r, Math.cos(a) * r, a * bowlRadius(TANK.h), y);
+        const a = (s / SEG) * Math.PI * 2, y = LOW + ((HIGH - LOW) * k) / UP, r = bowlRadius(TANK.level + y) + 0.004;
+        column(Math.sin(a) * r, Math.cos(a) * r, a * bowlRadius(TANK.level), y);
         if (s < SEG && k < UP) {
           const i = s * (UP + 1) + k;
           idx.push(i, i + UP + 1, i + 1, i + 1, i + UP + 1, i + UP + 2);
@@ -186,29 +192,32 @@ export function createWaterline(): Mesh {
     const corners = [[-hw, hd], [hw, hd], [hw, -hd], [-hw, -hd], [-hw, hd]];
     let s = 0;
     for (let c = 0; c < 4; c++) {
-      const [x0, z0] = corners[c], [x1, z1] = corners[c + 1], i = pos.length / 3, len = Math.hypot(x1 - x0, z1 - z0);
-      column(x0, z0, s, LOW);
-      column(x0, z0, s, HIGH);
+      const [x0, z0] = corners[c], [x1, z1] = corners[c + 1], len = Math.hypot(x1 - x0, z1 - z0), N = 48;
+      for (let k = 0; k <= N; k++) {
+        const i = pos.length / 3, x = x0 + ((x1 - x0) * k) / N, z = z0 + ((z1 - z0) * k) / N;
+        column(x, z, s + (len * k) / N, LOW);
+        column(x, z, s + (len * k) / N, HIGH);
+        if (k < N) idx.push(i, i + 2, i + 1, i + 1, i + 2, i + 3);
+      }
       s += len;
-      column(x1, z1, s, LOW);
-      column(x1, z1, s, HIGH);
-      idx.push(i, i + 2, i + 1, i + 1, i + 2, i + 3);
     }
   }
   const g = new BufferGeometry();
   g.setAttribute("position", new Float32BufferAttribute(pos, 3));
   g.setAttribute("aAlong", new Float32BufferAttribute(along, 1));
+  g.setAttribute("aGround", new Float32BufferAttribute(along.map((_, i) => floorHeight(pos[i * 3], pos[i * 3 + 2])), 1));
   g.setIndex(idx);
   const m = new Mesh(g, new ShaderMaterial({
-    uniforms: { uTime: surfaceLook.time, uWater: surfaceLook.water, uStudio: studioLight, uLine: { value: TANK.h } },
+    uniforms: { uTime: surfaceLook.time, uWater: surfaceLook.water, uStudio: studioLight, uLine: { value: TANK.level } },
     vertexShader: /* glsl */ `
-attribute float aAlong;
-varying vec3 vW; varying float vS;
-void main() { vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vS = aAlong; gl_Position = projectionMatrix * viewMatrix * w; }`,
+attribute float aAlong, aGround;
+uniform float uLine;
+varying vec3 vW; varying float vS; varying float vDeep;
+void main() { vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vS = aAlong; vDeep = uLine - aGround; gl_Position = projectionMatrix * viewMatrix * w; }`,
     fragmentShader: /* glsl */ `
 uniform float uTime, uLine, uStudio;
 uniform vec3 uWater;
-varying vec3 vW; varying float vS;
+varying vec3 vW; varying float vS; varying float vDeep;
 ${SURFACE_WAVE}
 float h2(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 9187.31); }
 float noise(vec2 p) {
@@ -217,6 +226,7 @@ float noise(vec2 p) {
   return mix(mix(h2(i), h2(i + vec2(1, 0)), f.x), mix(h2(i + vec2(0, 1)), h2(i + vec2(1, 1)), f.x), f.y);
 }
 void main() {
+  if (vDeep < 0.0) discard;
   float y = vW.y - uLine, up = y - surfaceWave(vW.xz, uTime).x; // above the water where it is level
   float soft = fwidth(up) * 0.8 + 0.0015, top = ${CLIMB.toFixed(3)};
   // the curl of water against the glass: a bright lip, a clear body and the dark line under it where it bends the view

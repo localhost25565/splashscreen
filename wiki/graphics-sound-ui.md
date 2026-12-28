@@ -213,7 +213,7 @@ button shows its name and key (`ui/tips.ts`).
 - **Actions:** a menu with the tools as tiles two by two (**Feed** and **Clean**, then **Decorate** and **Landscape**), and **Play** (Play
   mode), **Follow** and **View** in a plain row under a divider.
 - **[Tools](getting-started.md#the-tank)** work from the front: picking one brings the camera back there (tipped down on the ground for Landscape), stops its motion and resumes
-  a paused tank. A line over the bar has the foods, the Landscape brushes and Substrate button, or **Place**, the tilt and sink buttons and **Store**, and **Done** to put the tool away (so does
+  a paused tank. A line over the bar has the foods, the Landscape brushes and the Substrate and Water buttons, or **Place**, the tilt and sink buttons and **Store**, and **Done** to put the tool away (so does
   `Esc`). Following a pet, an angle, a motion, pausing or hiding the controls puts it away too. Scroll or pinch still zooms.
 - **Play** opens Play mode: you swim as the pet being followed, or with none followed, one the camera picks. Leaving it comes
   back to View mode (and to that pet, if it was being followed).

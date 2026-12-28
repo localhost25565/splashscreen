@@ -77,7 +77,7 @@ export class Tank {
 
   /** a random spot in the open water */
   somewhere(): { x: number; y: number; z: number } {
-    const y = TANK.sand + (TANK.h - TANK.sand) * (0.3 + Math.random() * 0.5);
+    const y = TANK.sand + (TANK.level - TANK.sand) * (0.3 + Math.random() * 0.5);
     const at = keepInTank({ x: (Math.random() - 0.5) * TANK.w, z: (Math.random() - 0.5) * TANK.d }, y, TANK.margin);
     return { x: at.x, y, z: at.z };
   }

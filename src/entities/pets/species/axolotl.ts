@@ -40,7 +40,7 @@ export class Axolotl extends Walker {
       this.wanderTimer = 30;
     } else {
       // off the bottom, gliding across the tank
-      this.target.y = MathUtils.lerp(floorHeight(this.target.x, this.target.z), TANK.h, MathUtils.randFloat(0.35, 0.65));
+      this.target.y = MathUtils.lerp(floorHeight(this.target.x, this.target.z), TANK.level, MathUtils.randFloat(0.35, 0.65));
       this.wanderTimer = 14;
     }
   }
@@ -54,7 +54,7 @@ export class Axolotl extends Walker {
       this.restT = this.restPending = 0;
     }
     this.airT -= dt;
-    const top = TANK.h - this.model.up - 0.2;
+    const top = TANK.level - this.model.up - 0.2;
     this.target.set(this.airSpot.x, top, this.airSpot.z);
     // it rises on a slant, on the way it was facing, as far as there is room
     if (!this.gulped) {

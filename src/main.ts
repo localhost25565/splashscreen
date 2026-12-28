@@ -45,6 +45,7 @@ import { CameraRig, BOOST } from "./controls/player";
 import { BEAM, createStage, floorHeight } from "./scene/stage";
 import { bedExtra, loadGround, regrowGround, MATERIALS, bedMaterial } from "./scene/ground";
 import { LandscapeTool } from "./ui/landscapeTool";
+import { fillWater } from "./scene/water";
 import { timeUniform } from "./scene/materials";
 import { matShade, blueLight, Environment } from "./systems/environment";
 import { NightTint, clockInfo, isShopOpen, nextCheckinTime, nightAmount, CYCLE } from "./systems/daynight";
@@ -144,6 +145,7 @@ const state = loadState();
 // a game saved while paused opens paused, and the time away doesn't count against the tank
 paused = !!state.paused;
 loadGround(state.env);
+fillWater(state.env, []); // (again once the pets are in: they need water enough)
 const stage = createStage(view);
 const { scene, camera, renderer } = stage;
 const screenRipple = new ScreenRipple(renderer);
@@ -197,7 +199,7 @@ const rig = new CameraRig(stage);
 /** View mode's camera: the whole tank, or a pet followed from outside the glass (it takes over from the rig's front view,
  *  which a visit uses) */
 const viewCam = new ViewCam(stage, rig, function* () {
-  for (const o of items.footprints()) yield { x: o.x, z: o.z, r: o.r * 0.8, y0: o.hangs ? TANK.h - o.h : 0, y1: o.hangs ? TANK.h : floorHeight(o.x, o.z) + o.h };
+  for (const o of items.footprints()) yield { x: o.x, z: o.z, r: o.r * 0.8, y0: o.hangs ? TANK.level - o.h : 0, y1: o.hangs ? TANK.level : floorHeight(o.x, o.z) + o.h };
   for (const f of fish) if (f.def.pearls && f !== viewCam.pet) yield { x: f.pos.x, z: f.pos.z, r: f.model.total * 0.5, y0: 0, y1: f.pos.y + f.model.up };
 });
 const playControls = new PlayControls(view);
@@ -390,7 +392,7 @@ function addFish(species: SpeciesId, variant: string, seed: number, price: numbe
     happiness: 70,
     health: 100,
     x: (Math.random() - 0.5) * 2,
-    y: TANK.h - 0.6,
+    y: TANK.level - 0.6,
     z: TANK.d / 2 - 0.8,
     ...(debug && debug.grow < 1 ? { grow: debug.grow } : {}),
   };
@@ -581,7 +583,7 @@ const panels: Panels = new Panels({
     const fresh = fish.filter((f) => !f.dead && petWater(f.def.id) === "fresh").length;
     state.saltMix!--;
     env.addSalt();
-    for (let i = 0; i < 14; i++) tank.bubbles.emit((Math.random() - 0.5) * TANK.w * 0.7, TANK.h - 0.3, (Math.random() - 0.5) * TANK.d * 0.6, 0.05, 0.06, 0.6);
+    for (let i = 0; i < 14; i++) tank.bubbles.emit((Math.random() - 0.5) * TANK.w * 0.7, TANK.level - 0.3, (Math.random() - 0.5) * TANK.d * 0.6, 0.05, 0.06, 0.6);
     buyFeedback();
     const meter = env.has("hydrometer");
     const now = meter ? ` SG ${sgText(before)} → ${sgText(env.salinity)}.` : "";
@@ -592,7 +594,7 @@ const panels: Panels = new Panels({
   },
   topOff() {
     env.topOff();
-    for (let i = 0; i < 10; i++) tank.bubbles.emit((Math.random() - 0.5) * TANK.w * 0.6, TANK.h - 0.2, (Math.random() - 0.5) * TANK.d * 0.5, 0.05, 0.05, 0.5);
+    for (let i = 0; i < 10; i++) tank.bubbles.emit((Math.random() - 0.5) * TANK.w * 0.6, TANK.level - 0.2, (Math.random() - 0.5) * TANK.d * 0.5, 0.05, 0.05, 0.5);
     tank.ripples.emit(0, 0, 0.8, 0.5);
     sound.click();
     hud.toast("Topped off with fresh water: the salt stays, so the salinity drops back.", "bubbles");
@@ -864,11 +866,24 @@ const landscape = new LandscapeTool({
   hud,
   save: () => save(),
   shaped() {
+    fitWater();
     items.rebuildGear();
     items.refreshObstacles();
   },
+  fitWater: () => fitWater(),
   openShop: () => panels.openShop("decor"),
 });
+/** stand the water where the tank's level says, but never below what its pets need (scene/water.ts) */
+function fitWater() {
+  if (!fillWater(state.env, fish)) return;
+  stage.fill();
+  tank.settle();
+  items.rebuildGear();
+  items.refreshObstacles();
+  tank.ripples.resize();
+}
+// (a new pet can need more water than the tank holds)
+setInterval(fitWater, 500);
 const toolbar = new Toolbar((t) => {
   input.select(null);
   if (t !== "look") rig.orbitReset(); // the other tools work from the front
@@ -1191,6 +1206,7 @@ function rebuildActiveTank() {
   setTankSize(state.tank ?? "tiny");
   tank.resetWater();
   loadGround(state.env);
+  fillWater(state.env, []);
   stage.rebuild();
   applyLook();
   tank.ripples.resize();
@@ -1201,6 +1217,7 @@ function rebuildActiveTank() {
   // ---- the new tank's world, as a page load would build it
   loadWorld();
   items.refreshObstacles();
+  fitWater();
   updateFoodChips();
   lampK = env.lightK(state.time);
   lastLid = env.lidActive();

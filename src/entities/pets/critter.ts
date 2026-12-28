@@ -5,6 +5,7 @@
 //   wall / deck - on a day out to a Basking Platform: up the end glass beside it, then wandering on its deck
 // They share the Pet stats (hunger, happiness, sickness) so the rest of the game needs no special cases.
 // Shrimp and Snail (species/) add what differs between the two.
+import { draft, keepWet, wet } from "#scene/water";
 import { Euler, MathUtils, Matrix4, Quaternion, Vector3 } from "three";
 import { TANK, bowlRadius, glassZ, keepInTank, randomInTank } from "#config";
 import { floorHeight } from "#scene/stage";
@@ -146,10 +147,10 @@ export abstract class Critter extends Pet {
   dropIn(x: number, z: number) {
     this.mode = "swim";
     this.swimLeft = 0;
-    this.pos.set(x, TANK.h - 0.2, z);
+    this.pos.set(x, TANK.level - 0.2, z);
     this.vel.set(0, 0, 0);
     this.clampToTank();
-    this.pos.y = TANK.h - 0.2;
+    this.pos.y = TANK.level - 0.2;
     this.pickGoal();
   }
 
@@ -196,6 +197,9 @@ export abstract class Critter extends Pet {
   override clampToTank(w?: PetWorld) {
     const p = this.pos;
     const m = this.wallMargin;
+    // the water keeps it in: off a pane over dry ground it drops to the floor, and walking it stops at the shore
+    if ((this.mode === "front" || this.mode === "back" || this.mode === "wall") && !wet(p.x, p.z, draft(this.model))) this.mode = "floor";
+    if ((this.mode === "floor" || this.mode === "swim") && keepWet(p, draft(this.model))) this.stuck += 0.05;
     if (this.mode !== "wall" && this.mode !== "deck" && this.mode !== "front" && this.mode !== "back") p.x = MathUtils.clamp(p.x, -TANK.w / 2 + m, TANK.w / 2 - m);
     const edge = TANK.d / 2 - m;
     const fl = this.floorAt(w ?? null, p.x, p.z);
@@ -208,7 +212,7 @@ export abstract class Critter extends Pet {
       case "front":
       case "back": {
         // on the glass: up to just under the water line, along it as far as the side panes or the bowl's curve
-        p.y = MathUtils.clamp(p.y, fl + 0.02, TANK.h - 0.6);
+        p.y = MathUtils.clamp(p.y, fl + 0.02, TANK.level - 0.6);
         const half = glassHalf(p.y, m);
         p.x = MathUtils.clamp(p.x, -half, half);
         p.z = this.mode === "front" ? frontZ(p.x, p.y) : backZ(p.x, p.y);
@@ -217,14 +221,14 @@ export abstract class Critter extends Pet {
       case "wall":
         p.x = this.glassX();
         p.z = MathUtils.clamp(p.z, -edge, edge);
-        p.y = MathUtils.clamp(p.y, fl + 0.02, Math.max(TANK.h - 0.3, this.deck.y + 0.03)); // high enough to step onto the deck
+        p.y = MathUtils.clamp(p.y, fl + 0.02, Math.max(TANK.level - 0.3, this.deck.y + 0.03)); // high enough to step onto the deck
         break;
       case "deck":
         p.y = this.deck.y + 0.01;
         break;
       default:
         p.z = MathUtils.clamp(p.z, -edge, edge);
-        p.y = MathUtils.clamp(p.y, this.floorAt(w ?? null, p.x, p.z) + 0.01, TANK.h - 0.35);
+        p.y = MathUtils.clamp(p.y, this.floorAt(w ?? null, p.x, p.z) + 0.01, TANK.level - 0.35);
         keepInTank(p, p.y, m);
     }
   }
@@ -329,7 +333,7 @@ export abstract class Critter extends Pet {
       // a short swim
       this.mode = "swim";
       this.swimLeft = rand(2, 5);
-      this.goal.set(rand(-TANK.w / 2 + 0.8, TANK.w / 2 - 0.8), rand(TANK.sand + 0.8, TANK.h * 0.7), rand(-edge, edge));
+      this.goal.set(rand(-TANK.w / 2 + 0.8, TANK.w / 2 - 0.8), rand(TANK.sand + 0.8, TANK.level * 0.7), rand(-edge, edge));
       this.goal.y = Math.max(this.goal.y, floorHeight(this.goal.x, this.goal.z) + 0.4);
       if (TANK.round) randomInTank(this.goal, this.goal.y, 0.8);
       this.task = "wander";
@@ -376,7 +380,7 @@ export abstract class Critter extends Pet {
       this.goal.set(_t.x, _t.y, z);
       this.task = "graze";
     } else {
-      const y = rand(TANK.sand + 0.6, TANK.h * 0.75);
+      const y = rand(TANK.sand + 0.6, TANK.level * 0.75);
       this.goal.set(rand(-1, 1) * glassHalf(y, 0.6), y, z);
       this.task = "wander";
     }
@@ -683,7 +687,7 @@ export abstract class Critter extends Pet {
       _d.subVectors(this.goal, p);
       const dist = _d.length();
       if (dist < 0.2 && this.task !== "food") {
-        this.goal.set(rand(-TANK.w / 2 + 0.8, TANK.w / 2 - 0.8), rand(TANK.sand + 0.8, TANK.h * 0.7), rand(-TANK.d / 2 + 0.5, TANK.d / 2 - 0.5));
+        this.goal.set(rand(-TANK.w / 2 + 0.8, TANK.w / 2 - 0.8), rand(TANK.sand + 0.8, TANK.level * 0.7), rand(-TANK.d / 2 + 0.5, TANK.d / 2 - 0.5));
         if (TANK.round) randomInTank(this.goal, this.goal.y, 0.6);
       }
       if (dist > 1e-4) _d.multiplyScalar(Math.min(speed, dist * 1.2 + 0.1) / dist);

@@ -194,12 +194,12 @@ export class CleaningSystem {
     const r = Math.random();
     const w = r < 0.5 ? 0 : r < 0.75 ? 1 : r < 0.875 ? 2 : 3;
     // diatoms film the lower glass (where the food settles); green algae spreads anywhere the light reaches
-    const y = TANK.sand + 0.25 + (brown ? Math.pow(Math.random(), 1.6) * 0.5 : Math.pow(Math.random(), 0.7)) * (TANK.h - TANK.sand - 0.4);
+    const y = TANK.sand + 0.25 + (brown ? Math.pow(Math.random(), 1.6) * 0.5 : Math.pow(Math.random(), 0.7)) * Math.max(0, TANK.level - TANK.sand - 0.4);
     const hw = TANK.w / 2, hd = TANK.d / 2;
     const e = 0.02;
     if (TANK.round) {
       // the bowl: somewhere on that quarter of the curved glass
-      const a = BOWL_QUARTER[w] + (Math.random() - 0.5) * (Math.PI / 2), r = bowlRadius(TANK.h - y + TANK.sand) - e;
+      const a = BOWL_QUARTER[w] + (Math.random() - 0.5) * (Math.PI / 2), r = bowlRadius(TANK.level - y + TANK.sand) - e;
       this.ax[i] = Math.sin(a) * r;
       this.az[i] = Math.cos(a) * r;
     } else if (w < 2) {
@@ -209,7 +209,7 @@ export class CleaningSystem {
       this.ax[i] = w === 2 ? -hw + e : hw - e;
       this.az[i] = (Math.random() - 0.5) * (TANK.d - 0.4);
     }
-    this.ay[i] = TANK.h - y + TANK.sand; // more algae near the bottom & sides
+    this.ay[i] = TANK.level - y + TANK.sand; // more algae near the bottom & sides
     this.aw[i] = w;
     this.as[i] = brown ? 0.09 + Math.random() * 0.14 : 0.07 + Math.random() * 0.16;
     this.ar[i] = Math.random() * Math.PI * 2;
@@ -299,7 +299,7 @@ export class CleaningSystem {
     const clamp = (v: number, lim: number) => Math.max(-lim, Math.min(lim, v));
     if (TANK.round) {
       // the bowl: pressed back onto the curve at its height (it keeps its angle round the bowl)
-      this.ay[i] = Math.max(TANK.sand + 0.15, Math.min(TANK.h - 0.2, this.ay[i]));
+      this.ay[i] = Math.min(TANK.level - 0.2, Math.max(TANK.sand + 0.15, this.ay[i]));
       const r = bowlRadius(this.ay[i]) - e, d = Math.hypot(this.ax[i], this.az[i]) || 1;
       this.ax[i] *= r / d;
       this.az[i] *= r / d;
@@ -312,7 +312,7 @@ export class CleaningSystem {
       this.ax[i] = w === 2 ? -hw + e : hw - e;
       this.az[i] = clamp(this.az[i], hd - 0.2);
     }
-    this.ay[i] = Math.max(TANK.sand + 0.15, Math.min(TANK.h - 0.2, this.ay[i]));
+    this.ay[i] = Math.min(TANK.level - 0.2, Math.max(TANK.sand + 0.15, this.ay[i]));
   }
 
   /** Put saved algae back exactly as it was (same spots, sizes and growth). */
@@ -406,9 +406,9 @@ export class CleaningSystem {
     for (let i = 0; i < this.waste; i++) if (this.wset[i]) this.wy[i] = floorHeight(this.wx[i], this.wz[i]) + 0.025;
     for (let i = 0; i < this.algae; i++) {
       if (this.at[i] === HAIRY) continue;
-      const above = Math.min(TANK.h - 0.2, floorHeight(this.ax[i], this.az[i]) + 0.12);
-      if (this.ay[i] >= above) continue;
-      this.ay[i] = above;
+      const above = floorHeight(this.ax[i], this.az[i]) + 0.12;
+      if (this.ay[i] >= above && this.ay[i] <= TANK.level - 0.1) continue;
+      this.ay[i] = Math.max(above, this.ay[i]);
       this.onGlass(i);
     }
     this.dirty = true;

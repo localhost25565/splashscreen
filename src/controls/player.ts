@@ -188,7 +188,7 @@ export class CameraRig {
     pos.y += 0.32 * near + f.model.length * 0.3;
     // keep the camera inside the water
     const m = 0.08;
-    pos.y = MathUtils.clamp(pos.y, floorHeight(pos.x, pos.z) + 0.1 + 0.15 * near, TANK.h - 0.08);
+    pos.y = MathUtils.clamp(pos.y, floorHeight(pos.x, pos.z) + 0.1 + 0.15 * near, TANK.level - 0.08);
     keepInTank(pos, pos.y, m);
     look.copy(f.pos).addScaledVector(_fwd, 0.7 + 1.5 * near);
   }

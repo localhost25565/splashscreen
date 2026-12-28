@@ -83,7 +83,7 @@ export class DwarfFrog extends Fish {
     }
     // frogs spend a lot of time doing nothing: resting on the gravel, or hanging at the surface ("zen")
     const floor = floorHeight(this.pos.x, this.pos.z) + this.model.down + 0.1 * this.room;
-    const top = TANK.h - this.model.up - 0.15;
+    const top = TANK.level - this.model.up - 0.15;
     const r = Math.random();
     // nocturnal: by day it mostly dozes (a rest 65% of the time), at night it is busy (15%)
     const rest = this.nightNow ? 0.15 : 0.65;
@@ -114,9 +114,9 @@ export class DwarfFrog extends Fish {
     if (this.surfaceT > 0) {
       this.surfaceT -= dt;
       this.restT = 0; this.restPending = 0; this.sniffT = 0;
-      this.target.set(this.gulpSpot.x, TANK.h - this.model.up - 0.2, this.gulpSpot.z);
+      this.target.set(this.gulpSpot.x, TANK.level - this.model.up - 0.2, this.gulpSpot.z);
       this.paceMul = 1.3;
-      if (!this.gulped && this.pos.y > TANK.h - this.model.up - 0.5) {
+      if (!this.gulped && this.pos.y > TANK.level - this.model.up - 0.5) {
         this.gulped = true;
         w.puff(this.pos.x, this.pos.y, this.pos.z);
         this.surfaceT = Math.min(this.surfaceT, 1.6); // a moment at the top, then back down

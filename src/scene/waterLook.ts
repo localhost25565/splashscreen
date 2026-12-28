@@ -63,9 +63,9 @@ export class WaterLook {
     // the camera in the water (the fish's view, once the swoop has passed through the front glass): from there the
     // glass is hazed from inside; from anywhere outside, by the algae films and the side panes' water sheets
     const cp = camera.position;
-    const inWater = !w.noclip && Math.abs(cp.x) < TANK.w / 2 && Math.abs(cp.z) < TANK.d / 2 && cp.y > 0 && cp.y < TANK.h;
+    const inWater = !w.noclip && Math.abs(cp.x) < TANK.w / 2 && Math.abs(cp.z) < TANK.d / 2 && cp.y > 0 && cp.y < TANK.level;
     // looking down into the tank, the sunlit surface would lie over everything like milk: it clears as the view rises
-    this.fromAbove = MathUtils.smoothstep((cp.y - TANK.h) / Math.max(1, Math.hypot(cp.x, cp.y - TANK.h, cp.z)), 0.25, 0.85);
+    this.fromAbove = MathUtils.smoothstep((cp.y - TANK.level) / Math.max(1, Math.hypot(cp.x, cp.y - TANK.level, cp.z)), 0.25, 0.85);
     (stage.surface.material as Material).opacity = w.showcase ? MathUtils.lerp(0.45, 0.12, this.fromAbove) : 0.45;
     surfaceLook.inside.value = inWater ? 1 : 0;
     stage.haze.visible = inWater;

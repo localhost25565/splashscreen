@@ -142,7 +142,7 @@ export class TankLife {
       fish,
       puff(x, y, z) {
         for (let i = 0; i < 3; i++) bubbles.emit(x, y, z, 0.12, 0.05, 0.5);
-        if (y > TANK.h - 0.8) ripples.emit(x, z, 0.45, 0.35); // a gulp at the surface
+        if (y > TANK.level - 0.8) ripples.emit(x, z, 0.45, 0.35); // a gulp at the surface
       },
       nibblePlant: (f, floating) => {
         if (host.visiting()) return; // a visit only looks: nobody's plants get eaten or uprooted
@@ -293,7 +293,7 @@ export class TankLife {
         if (!ate && f.def.pearls && !f.sick) ate = food.eatAt(_filterAt.copy(f.pos).setY(f.pos.y + 0.3), FILTER_REACH, 0.5, f.def.diet, f.young);
         if (ate) {
           this.onEat(f, ate);
-          if (mouth.y > TANK.h - 0.5) ripples.emit(mouth.x, mouth.z, 0.32, 0.4); // snapped it up at the surface
+          if (mouth.y > TANK.level - 0.5) ripples.emit(mouth.x, mouth.z, 0.32, 0.4); // snapped it up at the surface
         }
       }
 
@@ -909,13 +909,13 @@ export class TankLife {
       case "surface": {
         // a male betta builds under floating plants if he can, else among a plant's top leaves, else where he is
         if (!w.nearestFloater(p, at) && !w.nearestPlant(p, at)) at.copy(p);
-        at.y = TANK.h - 0.03;
+        at.y = TANK.level - 0.03;
         keepInTank(at, at.y, 0.35);
         n.set(0, -1, 0);
         return true;
       }
       case "flat":
-        return (Math.random() < 0.6 && plantSpot()) || decorSide(false) || glass(MathUtils.clamp(p.y, TANK.sand + 0.4, TANK.h - 0.4));
+        return (Math.random() < 0.6 && plantSpot()) || decorSide(false) || glass(MathUtils.clamp(p.y, TANK.sand + 0.4, TANK.level - 0.4));
       case "cave":
         if (w.nearestReef(p, at, "rock")) {
           at.y = w.floorAt(at.x, at.z) + 0.02;
@@ -935,9 +935,9 @@ export class TankLife {
         }
         return decorSide(false) || floorSpot();
       case "glass":
-        return glass(MathUtils.clamp(p.y, TANK.sand + 0.3, TANK.h - 0.3));
+        return glass(MathUtils.clamp(p.y, TANK.sand + 0.3, TANK.level - 0.3));
       case "aboveWater":
-        return glass(TANK.h + Math.min(0.18, TANK.head * 0.4));
+        return glass(TANK.level + Math.min(0.18, TANK.head * 0.4));
       case "gravel":
         return floorSpot();
       case "deck": {
@@ -994,7 +994,7 @@ export class TankLife {
     const n = Math.min(c.n, most);
     const at = c.pos.clone();
     // babies hatched above the water drop in; turtles hatch on the deck and slip into the water
-    if (c.def.site === "aboveWater" || c.def.site === "deck") at.y = TANK.h - 0.35;
+    if (c.def.site === "aboveWater" || c.def.site === "deck") at.y = TANK.level - 0.35;
     else at.addScaledVector(_n.set(c.nx, c.ny, c.nz), 0.1);
     keepInTank(at, at.y, 0.3);
     let born = 0;

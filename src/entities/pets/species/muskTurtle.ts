@@ -111,7 +111,7 @@ export class MuskTurtle extends Walker {
     this.restT = 0;
     this.restPending = 0;
     const floor = floorHeight(this.pos.x, this.pos.z) + this.model.down;
-    const top = TANK.h - this.model.up - 0.4;
+    const top = TANK.level - this.model.up - 0.4;
     this.basking = false;
     this.bPhase = 0;
     const r = Math.random();

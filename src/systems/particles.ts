@@ -113,10 +113,10 @@ export class FoodSystem {
     const spread = type === "brine" ? 0.9 : 0.5;
     for (let k = 0; k < pieces && pool.n < pool.max; k++) {
       const i = pool.n++;
-      const at = keepInTank({ x: x + (Math.random() - 0.5) * spread, z: z + (Math.random() - 0.5) * (spread + 0.1) }, TANK.h, 0.2);
+      const at = keepInTank({ x: x + (Math.random() - 0.5) * spread, z: z + (Math.random() - 0.5) * (spread + 0.1) }, TANK.level, 0.2);
       pool.x[i] = at.x;
       pool.z[i] = at.z;
-      pool.y[i] = TANK.h + 0.02 - (type === "brine" ? Math.random() * 0.25 : 0);
+      pool.y[i] = TANK.level + 0.02 - (type === "brine" ? Math.random() * 0.25 : 0);
       pool.vx[i] = (Math.random() - 0.5) * 0.15;
       pool.vz[i] = (Math.random() - 0.5) * 0.15;
       pool.age[i] = 0;
@@ -149,14 +149,14 @@ export class FoodSystem {
       if (pool.n >= pool.max) continue;
       const i = pool.n++;
       // a saved game can hold anything: keep every piece inside the water
-      const at = keepInTank({ x: data[k + 1], z: data[k + 3] }, Math.min(TANK.h, data[k + 2]), 0.2);
+      const at = keepInTank({ x: data[k + 1], z: data[k + 3] }, Math.min(TANK.level, data[k + 2]), 0.2);
       pool.x[i] = at.x;
       pool.z[i] = at.z;
       pool.vx[i] = pool.vz[i] = 0;
       pool.spin[i] = Math.random() * 6;
       const settled = data[k + 4] === 1 || away > 0;
       pool.settled[i] = settled ? 1 : 0;
-      pool.y[i] = settled ? floorHeight(pool.x[i], pool.z[i]) + 0.03 : MathUtils.clamp(data[k + 2], 0, TANK.h + 0.02);
+      pool.y[i] = settled ? floorHeight(pool.x[i], pool.z[i]) + 0.03 : MathUtils.clamp(data[k + 2], 0, Math.max(TANK.level, floorHeight(pool.x[i], pool.z[i])) + 0.04);
       // food that had to sink while you were away starts rotting from when it landed (about now - away)
       pool.age[i] = data[k + 4] === 1 ? data[k + 5] + away : away;
       pool.float[i] = settled ? 0 : data[k + 6];
@@ -193,7 +193,7 @@ export class FoodSystem {
       }
       if (pool.float[i] > 0) {
         pool.float[i] -= dt;
-        pool.y[i] = TANK.h + Math.sin(t * 2 + i) * 0.02;
+        pool.y[i] = Math.max(floorHeight(pool.x[i], pool.z[i]) + 0.03, TANK.level + Math.sin(t * 2 + i) * 0.02);
         pool.x[i] += pool.vx[i] * dt;
         pool.z[i] += pool.vz[i] * dt;
       } else {
@@ -360,7 +360,7 @@ export class BubbleSystem {
       this.vy[i] += (this.vmax[i] - this.vy[i]) * Math.min(1, dt * 1.6);
       this.x[i] += Math.sin(t * 5 + this.ph[i]) * 0.1 * dt;
       this.z[i] += Math.cos(t * 4.3 + this.ph[i] * 1.3) * 0.06 * dt;
-      if (this.y[i] > TANK.h) {
+      if (this.y[i] > TANK.level) {
         this.onSurface(this.x[i], this.z[i], this.r[i]);
         const j = --this.n;
         this.x[i] = this.x[j]; this.y[i] = this.y[j]; this.z[i] = this.z[j];
