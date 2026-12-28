@@ -61,7 +61,7 @@ import { $, fmtMoney } from "./hud";
 import { BEAM_RANGE, lightBarLength } from "#scene/stage";
 import { BACKGROUNDS, SUBSTRATES, backgroundTexture, substrateThumb } from "#scene/look";
 import { fishThumb, itemThumb, showThumb, type Thumb } from "./thumbs";
-import { icon, iconText, type IconName } from "./icons";
+import { icon, iconLine, iconText, type IconName } from "./icons";
 import { SwipeTabs, swipeBack } from "./swipeTabs";
 import { graphics, type GfxMode } from "#graphics";
 import { haptics } from "#haptics";
@@ -1035,7 +1035,7 @@ export class Panels {
     group("wave", "Controls");
     const speed = document.createElement("div");
     speed.className = "row stack";
-    speed.innerHTML = `<div><label></label><small>How fast the view turns when you drag it</small></div><div class="seg" role="radiogroup" aria-label="Camera speed"></div>`;
+    speed.innerHTML = `<div><label></label><small>How fast the view turns when you drag it, and how fast it moves by itself in Watch mode</small></div><div class="seg" role="radiogroup" aria-label="Camera speed"></div>`;
     speed.querySelector("label")!.innerHTML = iconText("camera", "Camera speed");
     const speeds = { slow: "Slow", normal: "Normal", fast: "Fast" };
     radios(speed.querySelector(".seg")!, CAMERA_SPEEDS.map((v) => speeds[v]), CAMERA_SPEEDS.indexOf(prefs.cameraSpeed), (i) => {
@@ -2208,7 +2208,7 @@ export class Panels {
     if (sp.kind === "fish" || sp.rideable) {
       const swim = document.createElement("button");
       swim.className = "btn primary pp-swim";
-      swim.innerHTML = iconText(sp.kind === "fish" ? "look" : "move", sp.kind === "fish" ? "Swim as " + f.name : "Control " + f.name);
+      swim.innerHTML = iconLine(sp.kind === "fish" ? "look" : "move", sp.kind === "fish" ? "Swim as " + f.name : "Control " + f.name);
       swim.addEventListener("click", () => {
         this.close();
         this.host.swimAs(f.id);
@@ -2336,7 +2336,7 @@ export class Panels {
         const water = waterKind(sgOf(t.env.salt ?? 0, t.env.evap ?? 0));
         return { i, label: t.name, sub: `${tankLabel(t.tank)} · ${pets}/${max} pets`, full: pets >= max, small: !small, wet: water !== petWater(f.species) };
       }).filter((o) => o.i !== s.active);
-      choicePopup(`Move ${f.name}?`, `${f.name} will swim in the other tank from now on.`, options.map((o) => ({ label: o.label, sub: o.full ? "Full" : o.small ? `Too small: needs ${TANK_SIZES[petMinTank(f.species)].gallons} gal+` : o.wet ? `Wrong water: needs ${WATER_NAMES[petWater(f.species)]}` : o.sub, disabled: o.full || o.small || o.wet })), (k) => {
+      choicePopup(`Move ${f.name}?`, `${f.name} will swim in the other tank from now on.`, options.map((o) => ({ label: o.label, name: true, sub: o.full ? "Full" : o.small ? `Too small: needs ${TANK_SIZES[petMinTank(f.species)].gallons} gal+` : o.wet ? `Wrong water: needs ${WATER_NAMES[petWater(f.species)]}` : o.sub, disabled: o.full || o.small || o.wet })), (k) => {
         const err = this.host.moveToTank(f.id, options[k].i);
         if (err) return this.host.toast(err);
         this.showPet(null);

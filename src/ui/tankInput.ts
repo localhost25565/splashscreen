@@ -393,7 +393,7 @@ export class TankInput {
     if (this.watching) {
       if (e.pointerId !== press.id || press.consumed) return;
       if (Math.hypot(e.clientX - press.x, e.clientY - press.y) > 10) press.moved = true;
-      if (press.moved) host.watchCam.dragBy(e.clientX - press.lx, e.clientY - press.ly, tank.env.lidActive() ? 0.45 : undefined);
+      if (press.moved) host.watchCam.dragBy(e.clientX - press.lx, e.clientY - press.ly);
       press.lx = e.clientX;
       press.ly = e.clientY;
       return;

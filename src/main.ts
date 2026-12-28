@@ -1664,6 +1664,7 @@ function aimCamera(dt: number, frameDt: number) {
     frontDist: seen ? watchCam.frontDist : rig.frontDist,
     noclip: noclip.enabled,
     showcase: graphics.showcase,
+    frameDt,
   });
 }
 /** the window whose frames drive the game: this one, or the picture-in-picture window while the tank is in it */

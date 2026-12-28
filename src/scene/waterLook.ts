@@ -2,14 +2,17 @@
 // round the tank, also as seen through the water from inside it.
 import { Color, MathUtils, type Material } from "three";
 import { TANK } from "#config";
+import { prefs } from "#prefs";
 import { causticStrength } from "./materials";
-import { darkness } from "./surround";
+import { BACKDROPS, darkness } from "./surround";
 import { surfaceLook } from "./waterSurface";
 import { MURK_BROWN, MURK_GREEN, WATER_BROWN, WATER_CLEAN, WATER_DIRTY, type Stage } from "./stage";
 
 /** the dark round the tank and the faint glow in it: nearly black in the showcase look, a deep teal in the plain one */
 const SHOW = { deep: new Color(0x0c1212), glow: new Color(0x2a3835) };
 const PLAIN = { deep: new Color(0x142b31), glow: new Color(0x2c525b) };
+/** the other backdrops' colors, the same in both looks */
+const PICKED = new Map(BACKDROPS.filter((b) => b.id !== "night").map((b) => [b.id as string, { deep: new Color(b.deep), glow: new Color(b.glow) }]));
 
 /** what the water's look is worked out from, each frame */
 export interface WaterLookInputs {
@@ -26,6 +29,8 @@ export interface WaterLookInputs {
   noclip: boolean;
   /** the showcase look is on: it is nearly black round the tank */
   showcase: boolean;
+  /** seconds since the last frame, also while the tank stands still */
+  frameDt: number;
 }
 
 export class WaterLook {
@@ -35,6 +40,8 @@ export class WaterLook {
   fromAbove = 0;
   private readonly water = new Color();
   private readonly dirtyWater = new Color();
+  /** the color round the tank now: it fades over to another backdrop */
+  private around: { deep: Color; glow: Color } | null = null;
 
   constructor(private readonly stage: Stage) {}
 
@@ -55,7 +62,11 @@ export class WaterLook {
     stage.fog.far = MathUtils.lerp(farF, farP, b);
     // the dark round the tank stays out of the water fog. From inside the tank it is seen through the water, so it
     // takes the water's color there (deeper at night)
-    const around = w.showcase ? SHOW : PLAIN, through = (w.showcase ? 0.22 : 0.6) * (1 - 0.75 * w.night);
+    const want = PICKED.get(prefs.backdrop) ?? (w.showcase ? SHOW : PLAIN), k = 1 - Math.exp(-4 * w.frameDt);
+    const around = (this.around ??= { deep: want.deep.clone(), glow: want.glow.clone() });
+    around.deep.lerp(want.deep, k);
+    around.glow.lerp(want.glow, k);
+    const through = (w.showcase ? 0.22 : 0.6) * (1 - 0.75 * w.night);
     darkness.deep.value.copy(water).multiplyScalar(through * 0.55).lerp(around.deep, 1 - b);
     darkness.glow.value.copy(water).multiplyScalar(through).lerp(around.glow, 1 - b);
     causticStrength.value = (w.showcase ? 0.09 : 0.2) * (1 - dirt * 0.8);

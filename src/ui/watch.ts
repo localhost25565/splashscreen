@@ -13,11 +13,14 @@
 import { petTitle } from "#config";
 import { sound } from "#audio";
 import type { Doing, Pet } from "#entities/pets";
+import { cameraPace } from "#controls/glide";
 import { ANGLES, MOTIONS, type AngleId, type MotionId, type WatchCam } from "#controls/watch";
 import { activity, worthWatching } from "#game/activity";
 import type { FieldNotes } from "#game/fieldNotes";
+import { prefs } from "#prefs";
+import { BACKDROPS } from "#scene/surround";
 import { $ } from "./hud";
-import { icon } from "./icons";
+import { icon, iconText, type IconName } from "./icons";
 import { messageRows, when, type Inbox, type InboxHost } from "./inbox";
 import type { Tool } from "./toolbar";
 import { followOpen } from "./tabbing";
@@ -119,7 +122,12 @@ export class Watch {
     });
     const shut = () => this.shut();
     tap("watchFollow", () => {
-      if (!this.cam.pet) this.step(1);
+      const p = this.cam.pet;
+      if (!p) this.step(1);
+      else if (this.touring) { // stay with the pet the tour is at
+        this.endTour();
+        this.follow(p);
+      }
       shut();
     });
     tap("watchActionsBtn", () => this.toggleActions());
@@ -157,19 +165,31 @@ export class Watch {
       $("watchFull").setAttribute("aria-label", "Wallpaper mode");
     }
     // the view's toggles. The menu stays open: an angle and a motion go together, and the tank shows what they do
-    const toggle = (box: string, name: string, f: () => void) => {
+    const toggle = (box: string, pic: IconName | undefined, name: string, f: () => void) => {
       const b = document.createElement("button");
-      b.textContent = name;
+      b.innerHTML = iconText(pic, name);
       b.addEventListener("click", () => {
         sound.click();
         f();
       });
       return $(box).appendChild(b);
     };
-    for (const a of ANGLES) toggle("waAngles", a.name, () => this.turn(a.id)).dataset.angle = a.id;
+    for (const a of ANGLES) toggle("waAngles", a.icon, a.name, () => this.turn(a.id)).dataset.angle = a.id;
     for (const m of MOTIONS) {
-      const b = toggle("waMotions", m.name, () => this.setMotion(this.cam.motion === m.id ? null : m.id));
-      Object.assign(b.dataset, { motion: m.id, tip: m.name, note: m.note }, m.id === "tour" && { key: "T" });
+      const b = toggle("waMotions", m.icon, m.name, () => this.setMotion(this.cam.motion === m.id ? null : m.id));
+      Object.assign(b.dataset, { motion: m.id, tip: m.name, note: m.note });
+    }
+    // (a backdrop shows its own color; its name is a hover tip, and beside the row's title once it is picked)
+    const hex = (c: number) => "#" + c.toString(16).padStart(6, "0");
+    for (const d of BACKDROPS) {
+      const b = toggle("waBackdrops", undefined, "", () => {
+        prefs.setBackdrop(d.id);
+        this.drawView();
+      });
+      Object.assign(b.dataset, { backdrop: d.id, tip: d.name });
+      b.setAttribute("aria-label", d.name);
+      b.style.setProperty("--deep", hex(d.deep));
+      b.style.setProperty("--glow", hex(d.glow));
     }
     const news = () => {
       if (!this.on) return;
@@ -353,10 +373,17 @@ export class Watch {
   /** have the camera move by itself (null: it rests) */
   private setMotion(m: MotionId | null) {
     if (m) this.putAway();
+    const left = this.touring && m !== "tour";
     this.cam.move(m);
     this.stops = 0;
     this.tourLeft = m === "tour" ? 0.2 : 0;
-    this.drawView();
+    if (!this.on) return this.drawView();
+    if (left) this.cam.tank(); // (the pet it was at was the tour's pick, not the player's: back to the tank)
+    this.drawCard();
+  }
+  /** the pet the player is following: what the card is about (the tour goes from pet to pet without it) */
+  private get followed(): Pet | null {
+    return this.touring ? null : this.cam.pet;
   }
   private get touring() {
     return this.cam.motion === "tour";
@@ -369,9 +396,9 @@ export class Watch {
     this.stops++;
     this.tourLeft = STAY;
     const p = this.pick();
-    // every fourth stop is the tank itself, from another angle
+    // every fourth stop is the tank itself, from another angle (not from above with the lid on: that is all hood)
     if (!p || this.stops % 4 === 0) {
-      const all = ANGLES.filter((a) => a.id !== this.cam.from);
+      const all = ANGLES.filter((a) => a.id !== this.cam.from && !(a.id === "top" && this.cam.lid));
       return this.showTank(all[Math.floor(Math.random() * all.length)].id);
     }
     if (worthWatching(p.doing) >= 4) this.tourLeft = STAY_LONG;
@@ -386,7 +413,8 @@ export class Watch {
     const p = this.cam.pet;
     // the pet is gone (sold, moved out, passed away): back to the whole tank (a tour goes on to the next one)
     if (p && (p.dead || !this.host.pets().includes(p))) return this.follow(this.touring ? this.pick() : null);
-    if (this.touring && (this.tourLeft -= dt) <= 0) this.nextStop();
+    // (a pet that is hiding is soon left in peace)
+    if (this.touring && (this.tourLeft -= dt * cameraPace() * (p && this.cam.covered ? 3 : 1)) <= 0) this.nextStop();
     this.tick -= dt;
     if (!p || this.tick > 0) return;
     this.tick = 0.15;
@@ -430,7 +458,7 @@ export class Watch {
   /** once the camera has left the front view, how to look round makes way for the button back to it (the card of a pet
    *  being followed has a button of its own) */
   private drawAway() {
-    const away = this.cam.away && !this.cam.pet, hint = !away && this.host.tool() === "look";
+    const away = this.cam.away && !this.followed, hint = !away && this.host.tool() === "look";
     if ($("watchFront").hidden === !away && $("watchHint").hidden === !hint) return;
     $("watchFront").hidden = !away;
     $("watchHint").hidden = !hint;
@@ -452,9 +480,10 @@ export class Watch {
   /** the View page's toggles, and what shows that one of them is on: its tile in the actions, and the dot on their button
    *  while the camera moves by itself */
   private drawView() {
-    const { angle, motion } = this.cam;
+    const { angle, motion } = this.cam, backdrop = BACKDROPS.find((d) => d.id === prefs.backdrop) ?? BACKDROPS[0];
+    $("waBackdropNow").textContent = backdrop.name;
     for (const b of $("waView").querySelectorAll<HTMLElement>(".wa-toggles button")) {
-      const on = b.dataset.angle === angle || (!!motion && b.dataset.motion === motion);
+      const on = b.dataset.angle === angle || (!!motion && b.dataset.motion === motion) || b.dataset.backdrop === backdrop.id;
       b.classList.toggle("on", on);
       b.setAttribute("aria-pressed", String(on));
     }
@@ -462,7 +491,7 @@ export class Watch {
     $("watchTouring").hidden = !motion;
   }
   private drawCard() {
-    const p = this.cam.pet;
+    const p = this.followed;
     this.card.hidden = !p;
     this.drawAway();
     this.frame();
@@ -545,7 +574,8 @@ export class Watch {
   private drawNotes() {
     const { index, name } = this.host.tank();
     const pets = this.living();
-    $("wnTank").textContent = `${name} · ${pets.length} ${pets.length === 1 ? "pet" : "pets"}`;
+    $("wnTankName").textContent = name;
+    $("wnCount").textContent = ` · ${pets.length} ${pets.length === 1 ? "Inhabitant" : "Inhabitants"}`;
     $("wnClear").hidden = this.page !== "messages" || !this.inbox.entries.length;
     if (this.page === "messages") {
       for (const e of this.inbox.entries) if (!e.read) this.fresh.add(e.id);
@@ -644,7 +674,7 @@ export class Watch {
   }
   /** make way for wallpaper mode, and come back to the same pet (and to full screen) when it is left */
   private toWallpaper(x?: number, y?: number) {
-    const p = this.cam.pet, owned = this.ownsFs, full = owned && inFullscreen();
+    const p = this.followed, owned = this.ownsFs, full = owned && inFullscreen();
     this.ownsFs = false; // (full screen stays on)
     this.exit();
     this.host.wallpaper({
@@ -683,7 +713,6 @@ export class Watch {
       case "ArrowLeft": return this.step(-1);
       case "ArrowRight": return this.step(1);
       case "KeyA": return this.toggleActions();
-      case "KeyT": return this.setMotion(this.touring ? null : "tour");
       case "KeyJ": return this.toggleNotes();
       case "KeyE": return this.toggleTank();
       case "KeyS": return this.toggleSettings();

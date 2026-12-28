@@ -7,7 +7,7 @@ import { ApiError } from "#net/api";
 import { nameProblem, petLabel, type Multiplayer, type FriendInfo, type Offer, type PetRef, type PlayerInfo, type VisitedPlayer } from "#net/multiplayer";
 import { $, fmtMoney } from "./hud";
 import { popupField, popupFrame } from "./popups";
-import { icon, iconText, type IconName } from "./icons";
+import { icon, iconLine, iconText, type IconName } from "./icons";
 import { fishThumb, itemThumb, showThumb } from "./thumbs";
 import type { Panels } from "./panels";
 import { SwipeTabs } from "./swipeTabs";
@@ -484,7 +484,7 @@ export class PlayersUi {
     if (!this.mp.profile) return;
     const isFriend = !!this.friends?.some((f) => f.id === p.id);
     const b = el("button", "btn big mp-friend " + (isFriend ? "ghost" : "primary"));
-    b.innerHTML = iconText(isFriend ? "close" : "players", isFriend ? `Remove ${p.name} from friends` : `Add ${p.name} as a friend`);
+    b.innerHTML = iconLine(isFriend ? "close" : "players", isFriend ? `Remove ${p.name} from friends` : `Add ${p.name} as a friend`);
     b.addEventListener("click", () => (isFriend ? this.removeFriend(p) : void this.addFriend(p.name)));
     body.appendChild(b);
   }

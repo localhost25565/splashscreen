@@ -174,7 +174,7 @@ around them.
   (speed, glide and direction are in [Settings](getting-started.md#settings) → Controls). There is no separate button. The other tools, and the 3D fish cam, always start from the front.
 - **Zoom:** scroll the mouse wheel (or pinch the trackpad) over the tank, or pinch with two fingers on a phone, to zoom in and out. It works with every tool except Move over an item, where the wheel turns the item (hold Ctrl to zoom there). The fish cam has its own fixed view.
 - **The Tank lid** is a $6 gear item. Once bought, **tap the top of the tank** (no tool selected) to put it on or take it off. With the lid on, the
-  dark hood is on the tank and you can swing round the sides but not look down through it. With it off (or before you buy it) you get the full top view.
+  dark hood is on the tank and you can swing round the sides but not look down through it. With it off (or before you buy it) you get the full top view. ([Watch mode](graphics-sound-ui.md#watch-mode) has no such limit: from above, you see the hood.)
 - **Escaping snails:** with the lid off, nerite and mystery snails (the ones that really climb out of open tanks) may go over
   the top, about 6% per 20 seconds each, or 12% when the water is under 50% clean, and the octopus twice as often (babies, sick snails and the one you're
   controlling stay put). The snail turns up on the ground beside the tank with a red "!" over it. **Tap it** in look mode

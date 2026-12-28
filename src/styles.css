@@ -303,6 +303,7 @@ html.reduce-motion #money .money-shop { transform: none; }
 .fishrow .grow { flex: 1; }
 .btn { background: #e6eef0; border-radius: 10px; padding: 8px 12px; font-weight: 700; font-size: 13px; }
 .btn.primary { background: #ff6a9a; color: #fff; }
+.cut { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } /* a line with a name in it (iconLine) */
 .btn.danger { background: #ffe0e4; color: #c2253c; }
 
 /* ---------- floaters & toasts ---------- */
@@ -453,7 +454,7 @@ html.pip #hud2d, html.pip #hud3d, html.pip #wallHint, html.pip #wallClock { visi
 #gameOver { position: absolute; inset: 0; z-index: 100; display: grid; place-items: center; pointer-events: auto; background: rgba(10, 30, 40, 0.6); }
 #gameOver.hidden { display: none; }
 
-#confirmPopup { position: absolute; inset: 0; z-index: 90; display: grid; place-items: center; background: rgba(10, 30, 40, 0.5); pointer-events: auto; }
+#confirmPopup { position: absolute; inset: 0; z-index: 90; display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; background: rgba(10, 30, 40, 0.5); pointer-events: auto; }
 #nightTint, #nightTintTank { position: absolute; inset: 0; z-index: 1; pointer-events: none; mix-blend-mode: multiply; background: #fff; }
 #nightTintTank { display: none; }
 
@@ -481,10 +482,12 @@ html.pip #hud2d, html.pip #hud3d, html.pip #wallHint, html.pip #wallClock { visi
 @keyframes fadeOut { to { opacity: 0; } }
 #gameOver h2, #confirmPopup h2 { margin: 0 0 6px; font-size: 22px; }
 #gameOver p, #confirmPopup p { margin: 0 0 18px; font-size: 14px; line-height: 1.4; color: var(--muted); }
+#confirmPopup :is(h2, p) { overflow: hidden; text-overflow: ellipsis; } /* (they wrap; only a name too wide for a line of its own is cut) */
 #confirmPopup .actions { display: flex; gap: 10px; }
 #confirmPopup .choices { display: flex; flex-direction: column; gap: 8px; margin: 0 0 14px; }
 #confirmPopup .choice { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 14px; font-size: 15px; background: #d8f5e6; }
 #confirmPopup .choice small { color: var(--muted); font-weight: 700; font-size: 12px; }
+#confirmPopup .choice > small { text-align: right; }
 #confirmPopup .choice:disabled { background: #eef4f5; opacity: 0.6; }
 #confirmPopup .crop { display: block; height: min(300px, 40vh); aspect-ratio: 3 / 5; margin: 0 auto 12px; border-radius: 14px; touch-action: none; cursor: grab; }
 #confirmPopup .crop:active { cursor: grabbing; }
@@ -672,7 +675,7 @@ input[type="range"]:disabled { opacity: 0.4; }
 .pp-id .pstatus { margin-top: 9px; font-size: 12.5px; padding: 5px 10px; }
 .pp-actions { display: grid; gap: 8px; margin: 0 0 12px; }
 .pp-actions .pet-care { margin: 0; }
-.pp-swim { width: 100%; height: 50px; border-radius: 14px; font-size: 15.5px; gap: 8px; }
+.pp-swim { width: 100%; min-width: 0; height: 50px; border-radius: 14px; font-size: 15.5px; gap: 8px; }
 .pp-swim .ic { width: 20px; height: 20px; color: inherit; }
 .pp-actions .pet-tiny { padding: 4px 2px; text-align: center; }
 /* (.tgroup sets its own padding further down: this is more specific so it wins) */
@@ -970,7 +973,8 @@ html.reduce-motion .wall-alert::after { animation: none; }
 html.wallpaper #view:not(.wall-touch) ~ #hud2d #brush { opacity: 0; }
 #wallHint {
   position: absolute; left: 50%; bottom: calc(28px + var(--safe-b)); transform: translate(-50%, 8px);
-  padding: 10px 18px; font-size: 14px; font-weight: 700; white-space: nowrap;
+  max-width: calc(100% - 24px); box-sizing: border-box;
+  padding: 10px 18px; font-size: 14px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   opacity: 0; pointer-events: none; z-index: 6; transition: opacity 0.45s ease, transform 0.45s ease;
 }
 #wallHint.show { opacity: 1; transform: translate(-50%, 0); }
@@ -1026,7 +1030,7 @@ html[data-clock="bottom center"]:not(.no-wall-clock) #wallHint { bottom: calc(56
 .mp-add-msg { margin: 4px 2px 8px; font-size: 13.5px; font-weight: 700; color: #1f9d63; }
 .mp-add-msg.bad { color: #c2253c; }
 .mp-row .mp-addback { flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px; border-radius: 12px; font-size: 13.5px; }
-.mp-friend { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 0 0 12px; }
+.mp-friend { min-width: 0; display: flex; align-items: center; justify-content: center; gap: 8px; margin: 0 0 12px; }
 .mp-friend.ghost { color: #c2253c; }
 #playersTabs .tab .badge { position: static; display: inline-grid; margin-left: 2px; min-width: 18px; height: 18px; font-size: 11px; }
 /* numbers that change while you watch keep the same width, so the text around them doesn't jump */
@@ -1177,7 +1181,7 @@ html.reduce-motion #watchFront { animation: none; }
 #wcClose { margin-left: 5px; }
 #watchNotes header button { width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--line); display: grid; place-items: center; font-size: 24px; line-height: 1; transition: background 0.2s; }
 #watchCard header button:hover, #watchNotes header button:hover, .wn-row:is(button):hover { background: rgba(255, 255, 255, 0.1); }
-#watchHud #wcName { font-size: 33px; font-weight: 500; line-height: 1.1; overflow-wrap: anywhere; }
+#watchHud #wcName { font-size: 33px; font-weight: 500; line-height: 1.1; margin-bottom: -0.15em; padding-bottom: 0.15em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .wc-kind { margin: 5px 0 17px; padding-bottom: 17px; border-bottom: 1px solid var(--line); font-size: 14px; line-height: 1.45; color: var(--dim); }
 .wc-kind i { display: block; font: italic 17px/1.35 var(--serif); }
 #watchHud #wcDoing { font-family: inherit; font-size: 16.5px; font-weight: 500; line-height: 1.35; color: var(--gold); }
@@ -1212,9 +1216,15 @@ html.reduce-motion #watchFront { animation: none; }
 /* the actions: tiles three to a row (the tools, then ways to watch), and the page behind View: toggles for the angle and the motion */
 :is(#watchActions, #watchTankMenu) { padding: 8px; width: min(366px, calc(100vw - 16px)); }
 :is(#waMain, #wtMain) { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
-#waView p { margin: 6px 10px 7px; font-size: 12.5px; font-weight: 600; color: var(--dim); }
+#waView p { margin: 4px 10px 6px; font-size: 12.5px; font-weight: 600; color: var(--dim); }
 .wa-toggles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 0 4px 8px; }
-#watchActions .wa-toggles button { justify-content: center; height: 42px; padding: 0 4px; font-size: 13.5px; background: rgba(39, 74, 76, 0.8); }
+#watchActions .wa-toggles button { justify-content: center; gap: 7px; height: 40px; padding: 0 4px; font-size: 13.5px; background: rgba(39, 74, 76, 0.8); }
+#watchActions .wa-toggles .ic { flex: none; width: 20px; height: 20px; color: var(--gold); }
+#waBackdropNow { margin-left: 8px; font-weight: 600; color: var(--cream); }
+#waBackdrops { grid-template-columns: repeat(6, 1fr); }
+#watchActions #waBackdrops button { height: 34px; background: radial-gradient(circle at 50% 40%, var(--glow), var(--deep) 130%); box-shadow: inset 0 0 0 1px rgba(242, 232, 192, 0.16); }
+#watchActions #waBackdrops button.on { box-shadow: inset 0 0 0 2px var(--gold); }
+@media (hover: hover) { #watchActions #waBackdrops button:not(.on):hover { box-shadow: inset 0 0 0 1px rgba(242, 232, 192, 0.55); } }
 :is(#watchActions, #watchTankMenu) button { display: flex; align-items: center; gap: 11px; padding: 11px 16px; border-radius: 13px; text-align: left; font-size: 14px; font-weight: 600; white-space: nowrap; transition: background 0.2s; }
 :is(#waMain, #wtMain) button:not(.wa-row) { flex-direction: column; justify-content: center; gap: 7px; padding: 12px 4px 10px; font-size: 13.5px; }
 :is(#waMain, #wtMain) button:not(.wa-row) .ic { width: 23px; height: 23px; }
@@ -1248,6 +1258,10 @@ html.reduce-motion #watchFront { animation: none; }
 #watchNotes[hidden] { display: none; }
 #watchNotes header { display: flex; align-items: flex-start; gap: 8px; padding: 16px 16px 12px 20px; }
 #watchNotes header > div { flex: 1; min-width: 0; }
+/* a long tank name is cut short, never the count after it */
+#watchNotes #wnTank { display: flex; white-space: pre; }
+#wnTankName { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+#wnCount { flex: none; }
 #watchHud #watchNotes h2 { font-size: 24px; font-weight: 500; line-height: 1.2; }
 #watchNotes small { font-size: 12.5px; color: var(--dim); }
 #wnTabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin: 0 14px 10px; padding: 4px; border-radius: 14px; background: rgba(39, 74, 76, 0.8); }
@@ -1328,14 +1342,17 @@ html.watch-bare #view { cursor: none; }
   #wcText { font-size: 13px; }
   #watchDock { bottom: calc(6px + var(--safe-b)); }
   /* (the view's toggles in two flat rows, each beside its name: the tank stays in sight over them) */
-  #watchActions:has(#waView:not([hidden])) { width: min(560px, calc(100vw - 16px)); padding: 6px; }
+  #watchActions:has(#waView:not([hidden])) { width: min(660px, calc(100vw - 16px)); padding: 6px; }
   #waView { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 4px 0; }
   #waView hr { display: none; }
   #waBack { grid-column: 1 / -1; }
   #waView p { margin: 0 8px 0 12px; }
   .wa-toggles { gap: 4px; margin: 0; }
   #waAngles { grid-template-columns: repeat(6, 1fr); }
-  #watchActions .wa-toggles button { height: 34px; padding: 0 4px; }
+  #watchActions .wa-toggles button { gap: 5px; height: 36px; padding: 0 2px; font-size: 13px; }
+  #watchActions .wa-toggles .ic { width: 17px; height: 17px; }
+  #waBackdropNow { display: none; }
+  #watchActions #waBackdrops button { height: 28px; }
   :is(#watchActions, #watchTankMenu) button { padding: 8px 12px; }
   :is(#waMain, #wtMain) button:not(.wa-row) { padding: 7px 4px 6px; gap: 4px; }
   #watchTool :is(.chip, #watchToolDone) { height: 34px; }

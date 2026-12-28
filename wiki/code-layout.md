@@ -146,7 +146,7 @@ src/
     species/             Betta · Guppy · Tetra (also glow tetras) · SilverDollar · Goldfish · DwarfFrog · walker.ts (Walker: swimmers that would rather walk) · Axolotl · MuskTurtle · Clownfish · RoyalGramma · Blenny · Mandarin · grazer.ts (BlueTang and Butterflyfish: they stop with the snout at a plant or the rock and peck) · PorcupinePuffer · Lionfish · Seahorse · CleanerWrasse · Flounder · SeaStar · PygmyOctopus · Bivalve (gaping, clamping shut, growing pearls, harvest): each species' own habits
   controls/player.ts     2D↔3D camera rig + player swim controller + the action button's dash (costs hunger; none for snails), switching to another inhabitant
   controls/watch.ts      Watch mode's camera: follows a pet or rests on a view, finds an angle past plants and stones, what is in focus
-  controls/glide.ts      how a drag turns every camera: speed and direction (Settings → Controls), and the glide after a quick one
+  controls/glide.ts      how a drag turns every camera: speed and direction (Settings → Controls), and the glide after a quick one; the speed also paces Watch mode's motions
   controls/noclip.ts     debug free-fly camera, switched on from the hidden Debug panel
   systems/environment.ts water simulation
   systems/daynight.ts    6-minute day / 6-minute night cycle, night tint, in-game clock, parents' visit schedule
@@ -166,7 +166,7 @@ src/
   ui/hud.ts              gauges (shown in the Tank panel), gauge warnings, money, notification banners (tap or flick up to dismiss; notify() also keeps a copy in the Inbox), floating +$
   ui/toolbar.ts          the Feed / Clean / Move toggles and the food chooser
   ui/tankInput.ts        taps, drags, holds, pinches and the wheel on the tank for each tool; keyboard shortcuts
-  ui/watch.ts            Watch mode: the top and bottom bars, the follow card, the actions menu (tools, 3D mode, following a pet, the view's angles and motions), field journal panel, its keys
+  ui/watch.ts            Watch mode: the top and bottom bars, the follow card, the actions menu (tools, 3D mode, following a pet, the view's angles, motions and backdrops), field journal panel, its keys
   ui/tabbing.ts          Tab goes into the open menu, panel or popup, and focus back to its button when it closes
   ui/tips.ts             Watch and 3D mode's hover tips: a button's name, key and what else it does (data-tip, data-key, data-note)
   ui/wallpaper.ts        wallpaper mode: full screen, the clock, alerts, swiping between tanks, keeping the screen awake, 30 fps when idle

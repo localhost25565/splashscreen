@@ -124,6 +124,19 @@ const ICONS: Record<string, [Tone, string]> = {
   expand: ["slate", `<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" stroke-width="2.1"/>`],
   // a small mark in a viewfinder (the Watch screen's view)
   frame: ["slate", `<path d="M4 8.5V6a2 2 0 0 1 2-2h2.5M20 8.5V6a2 2 0 0 0-2-2h-2.5M4 15.5V18a2 2 0 0 0 2 2h2.5M20 15.5V18a2 2 0 0 1-2 2h-2.5"/><circle cx="12" cy="12" r="3.4" ${T}/>`],
+  // the tank from each of the Watch screen's angles: low at the corner, straight on, its end, down into it, up at it, and near
+  angleCorner: ["slate", `<path d="M14.5 4.2 3.5 7.8v9l11 3.4 6-3.6V7.6z" ${T}/><path d="M14.5 4.2v16"/>`],
+  angleFront: ["slate", `<rect x="3" y="6" width="18" height="12" rx="1.6" ${T}/><path d="M3 9.6h18"/>`],
+  angleSide: ["slate", `<rect x="7" y="5" width="10" height="14" rx="1.6" ${T}/><path d="M7 8.8h10"/>`],
+  angleTop: ["slate", `<path d="M4.8 5h14.4l1.6 9.6H3.2z" ${T2}/><path d="M3.2 14.6h17.6L19 19H5z" ${T}/>`],
+  angleLow: ["slate", `<path d="M4.8 19h14.4l1.6-9.6H3.2z" ${T2}/><path d="M3.2 9.4h17.6L19 5H5z" ${T}/>`],
+  angleClose: ["slate", `<circle cx="10.6" cy="10.6" r="6.6" ${T}/><path d="M15.5 15.5l5 5M10.6 8v5.2M8 10.6h5.2"/>`],
+  // the tank on a turning plate
+  turntable: ["slate", `<rect x="7.6" y="3.6" width="8.8" height="8" rx="1.4" ${T}/><path d="M5.2 12.4c-1.4.8-2.2 1.7-2.2 2.7 0 2.6 4 4.4 9 4.4s9-1.8 9-4.4c0-1-.8-1.9-2.2-2.7M21.6 11.3l-2.9 1 .8 3"/>`],
+  // a film clapper
+  cinematic: ["slate", `<path d="M3.5 10.4h17v7.4a1.8 1.8 0 0 1-1.8 1.8H5.3a1.8 1.8 0 0 1-1.8-1.8z" ${T}/><path d="M3.5 10.4 2.8 7.3l16.6-3.7.7 3.1zM8.2 6.1l2.4 2.7M13.6 4.9 16 7.6"/>`],
+  // a route from one stop to the next (the tour)
+  route: ["slate", `<circle cx="6" cy="18" r="2.4" ${T}/><circle cx="18" cy="6" r="2.4" ${T}/><path d="M8.4 18H15a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h6.6"/>`],
   // four tiles (the Watch screen's actions)
   actions: ["slate", `<rect x="4" y="4" width="6.6" height="6.6" rx="2" ${T}/><rect x="13.4" y="4" width="6.6" height="6.6" rx="2" ${T}/><rect x="4" y="13.4" width="6.6" height="6.6" rx="2" ${T}/><rect x="13.4" y="13.4" width="6.6" height="6.6" rx="2" ${T}/>`],
   caret: ["slate", `<path d="M7 14.5l5-5 5 5"/>`],
@@ -175,7 +188,7 @@ const ICONS: Record<string, [Tone, string]> = {
 };
 
 export type IconName =
- | "actions" | "frame" | "caret" | "mouse" | "drop" | "look" | "expand" | "eyeOff" | "feed" | "clean" | "move" | "wave" | "aquarium" | "tankStyle" | "swap" | "vibrate" | "screen" | "camera" | "glide" | "joystick" | "calm" | "music" | "cloudSync" | "database" | "alert" | "shop" | "soundOn" | "soundOff" | "flake" | "pellet" | "brine"
+ | "actions" | "frame" | "angleCorner" | "angleFront" | "angleSide" | "angleTop" | "angleLow" | "angleClose" | "turntable" | "cinematic" | "route" | "caret" | "mouse" | "drop" | "look" | "expand" | "eyeOff" | "feed" | "clean" | "move" | "wave" | "aquarium" | "tankStyle" | "swap" | "vibrate" | "screen" | "camera" | "glide" | "joystick" | "calm" | "music" | "cloudSync" | "database" | "alert" | "shop" | "soundOn" | "soundOff" | "flake" | "pellet" | "brine"
   | "heart" | "heartBroken" | "sparkle" | "bubbles" | "temp" | "fish" | "boost" | "close" | "trash" | "check" | "plant"
   | "sprout" | "decor" | "wrench" | "pill" | "flame" | "bulb" | "sun" | "moon" | "clock" | "gauge" | "ruler" | "snowflake" | "swirl" | "pencil" | "info" | "happy"
   | "worried" | "sick" | "warning" | "star" | "money" | "flower" | "pause" | "play" | "gear" | "rotateCw" | "rotateCcw" | "up" | "players" | "gift" | "salt" | "book" | "storage" | "pearl" | "bell";
@@ -191,6 +204,11 @@ export function iconText(name: IconName | undefined, text: string) {
   const span = document.createElement("span");
   span.textContent = text;
   return (name ? icon(name) + " " : "") + span.innerHTML;
+}
+
+/** the same for a line with a name in it: where there is no room for all of it, it ends in "…" (`.cut`) */
+export function iconLine(name: IconName | undefined, text: string) {
+  return `${iconText(name, "")}<span class="cut">${iconText(undefined, text)}</span>`;
 }
 
 /** fill every `[data-icon]` placeholder under root */

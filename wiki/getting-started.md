@@ -39,7 +39,7 @@ Collection are in the **Tank** panel.
 ### Watch mode
 
 The game opens in Watch mode. Its close button (or `Esc`) goes to the normal screen, with the shop, the Inbox and your friends, and the **eye** button (or `V`) there comes back. Watch mode clears the buttons away and shows the whole tank; tap a pet and the camera follows it close up, with a card that says what it is
-doing right now. Its **Actions** menu has the Feed, Clean and Move tools, 3D mode, following a pet and the view (six camera angles, and three ways the camera can move by itself), and its Journal keeps your messages and what your pets have been up to. Press `Esc` to come
+doing right now. Its **Actions** menu has the Feed, Clean and Move tools, 3D mode, following a pet and the view (six camera angles, three ways the camera can move by itself, and the color round the tank), and its Journal keeps your messages and what your pets have been up to. Press `Esc` to come
 back. Everything on its screen is described in [Watch mode](graphics-sound-ui.md#watch-mode).
 
 ### Wallpaper mode
@@ -127,7 +127,8 @@ The gear opens Settings, a side panel on desktop and a full-screen page on phone
 **Controls**
 
 - **Camera speed:** **Slow**, **Normal** or **Fast**: how fast the view turns when you drag it, on the normal screen, in
-  Watch mode and in the 3D fish cam. Zooming, the keys and the joystick are not affected.
+  Watch mode and in the 3D fish cam. In Watch mode it also sets the pace of the [motions](graphics-sound-ui.md#watch-mode) (turntable, cinematic
+  and tour) and of the move to another angle. Zooming, the keys and the joystick are not affected.
 - **Glide after move/swipe:** on/off switch. After a quick move or swipe the view keeps turning for a moment, then eases to a
   stop; touch it to stop it sooner. Off, it stops with your finger. Until you touch the switch it is on, unless motion is reduced.
 - **Invert camera:** on/off switch, off to start with: the view turns the opposite way to your drag, sideways and up and down.

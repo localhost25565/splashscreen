@@ -7,25 +7,26 @@ import type { Pet } from "#entities/pets";
 import type { Cover } from "#scene/scape";
 import type { Stage } from "#scene/stage";
 import { prefs } from "#prefs";
-import { Glide, dragGain } from "./glide";
+import { Glide, cameraPace, dragGain } from "./glide";
 import type { CameraRig } from "./player";
 
-/** where the camera stands, in the order the View page lists them: how far round from the front, and how high it looks
- *  from. It goes for the tank and for a pet being followed alike */
+/** where the camera stands, in the order the View page lists them: how far round from the front, how high it looks from,
+ *  and for the tank how near (parts of the front view's distance: nearer, the tank stands taller and its lines run
+ *  together more). It goes for the tank and for a pet being followed alike */
 export const ANGLES = [
-  { id: "corner", name: "Corner", yaw: 0.72, pitch: 0.3 },
-  { id: "front", name: "Front", yaw: 0, pitch: 0 },
-  { id: "side", name: "Side", yaw: Math.PI / 2, pitch: 0.06 },
-  { id: "top", name: "Top", yaw: 0, pitch: 1.24 },
-  { id: "low", name: "Low", yaw: 0, pitch: -0.14 },
-  { id: "close", name: "Close up", yaw: 0, pitch: 0.08 },
+  { id: "corner", name: "Corner", icon: "angleCorner", yaw: 0.72, pitch: 0.08, near: 1 }, // from the right, level with the water: the front and the side (`round`)
+  { id: "front", name: "Front", icon: "angleFront", yaw: 0, pitch: 0, near: 1 },
+  { id: "side", name: "Side", icon: "angleSide", yaw: Math.PI / 2, pitch: 0.06, near: 1 },
+  { id: "top", name: "Top", icon: "angleTop", yaw: 0, pitch: 1.3, near: 1 }, // almost straight down, a little from the front
+  { id: "low", name: "Low", icon: "angleLow", yaw: 0, pitch: -0.14, near: 0.45 }, // the front, looking up at it
+  { id: "close", name: "Close up", icon: "angleClose", yaw: 0, pitch: 0.03, near: 1 }, // the middle of the tank
 ] as const;
 export type AngleId = (typeof ANGLES)[number]["id"];
 /** how it moves by itself, one at a time or not at all (the tour's stops are picked by ui/watch.ts) */
 export const MOTIONS = [
-  { id: "turntable", name: "Turntable", note: "Circles slowly, all the way round" },
-  { id: "cinematic", name: "Cinematic", note: "Slow sweeps, closer and back" },
-  { id: "tour", name: "Tour", note: "Goes from pet to pet" },
+  { id: "turntable", name: "Turntable", icon: "turntable", note: "Circles slowly, all the way round" },
+  { id: "cinematic", name: "Cinematic", icon: "cinematic", note: "Slow sweeps, closer and back" },
+  { id: "tour", name: "Tour", icon: "route", note: "Goes from pet to pet" },
 ] as const;
 export type MotionId = (typeof MOTIONS)[number]["id"];
 
@@ -37,12 +38,17 @@ export interface Focus {
   blur: number;
 }
 
-const DRAG = { down: -0.16, up: 1.1, zoomIn: 0.45, zoomOut: 2.6 };
+/** how low and how high a drag can take the camera, and how far a zoom can */
+const DRAG = { down: -0.16, up: 1.35, zoomIn: 0.45, zoomOut: 2.6 };
 /** clearance between the glass and the camera */
 const CLEAR = 0.85;
-/** with the lid on, looking down stops here (its hood would be in the way) */
-const LID_PITCH = 0.45;
-/** the turntable's speed: once round in 45 s */
+/** a pet is watched from less high up than the tank: from right above, the rim, its bars and the light would cover it. With the
+ *  lid on, this is as high as it can be seen from under the hood */
+const PET_TOP = 0.72, PET_TOP_LID = 0.45;
+/** the corner view goes round until the front looks this many times as wide as the side: about 65° on the long Large Tank,
+ *  less on a shorter one, which would show little but its side from there */
+const CORNER = 1.8;
+/** the turntable's speed: once round in 45 s (at the normal camera speed) */
 const SPIN = (Math.PI * 2) / 45;
 const TURN = Math.PI * 2;
 
@@ -67,7 +73,7 @@ export class WatchCam {
   private borrowed: AngleId | null = null;
   /** how it moves by itself (`move`) */
   motion: MotionId | null = null;
-  /** seconds into the cinematic motion */
+  /** seconds into the cinematic motion (at the normal camera speed) */
   private film = 0;
   /** the tank has its lid on */
   lid = false;
@@ -97,12 +103,12 @@ export class WatchCam {
   private unwind = false;
   /** how far the camera still is from where the drag has put it */
   private readonly lag = { yaw: 0, pitch: 0 };
-  /** how high the last drag could lift it */
-  private top = DRAG.up;
   /** a swing to the side, and a lift, that see past whatever stands in front of the pet */
   private aside = 0;
   private lift = 0;
   private asideAt = 0;
+  /** even so, plants or stones cover most of the pet */
+  covered = false;
   private time = 0;
   /** how far the followed pet sits from the middle of the picture (parts of its width and height), clear of the card */
   readonly inset = { x: 0, y: 0 };
@@ -170,6 +176,7 @@ export class WatchCam {
     this.zoom = 1;
     this.aside = this.lift = 0;
     this.asideAt = 0;
+    this.covered = false;
     this.unwind = true;
   }
   /** back to the front view: eased, or at once when the tank itself is about to change */
@@ -182,9 +189,8 @@ export class WatchCam {
     }
   }
 
-  /** a finger drag, in pixels: all the way round, and up to `up` (less with a lid on: the hood would be in the way) */
-  dragBy(dx: number, dy: number, up = DRAG.up) {
-    this.top = up;
+  /** a finger drag, in pixels: all the way round, and from low down to right above (lid or no lid) */
+  dragBy(dx: number, dy: number) {
     this.glide.track(dx, dy);
     this.swing(dx, dy);
   }
@@ -201,9 +207,9 @@ export class WatchCam {
     return true;
   }
   private swing(dx: number, dy: number) {
-    const gain = dragGain();
+    const gain = dragGain(), from = this.rise;
     this.dragYaw -= dx * 0.006 * gain;
-    this.dragPitch = MathUtils.clamp(this.dragPitch + dy * 0.004 * gain, DRAG.down, this.top);
+    this.dragPitch = MathUtils.clamp(this.dragPitch + dy * 0.004 * gain, DRAG.down - Math.max(0, from), DRAG.up - from);
     this.hand = 1;
   }
   /** how far round it stands (0 = the front), for whatever takes over from it */
@@ -216,11 +222,14 @@ export class WatchCam {
 
   /** how high it looks from, at the angle it has */
   private get rise() {
-    const p = ANGLES.find((a) => a.id === this.from)!.pitch;
-    return this.lid ? Math.min(p, LID_PITCH) : p;
+    if (this.pet && this.from === "top") return this.lid ? PET_TOP_LID : PET_TOP;
+    return this.stand.pitch;
   }
   private get round() {
-    return ANGLES.find((a) => a.id === this.from)!.yaw;
+    return this.from === "corner" && !this.pet ? Math.atan(TANK.w / TANK.d / CORNER) : this.stand.yaw;
+  }
+  private get stand() {
+    return ANGLES.find((a) => a.id === this.from)!;
   }
   /** how much the lens has to take in at `_look`, `d` away, for the whole tank to fit between the bars: from `yaw`, or
    *  from every side of it (null), so a turntable needn't zoom as it goes */
@@ -236,7 +245,7 @@ export class WatchCam {
     for (let i = 0; i < 8; i++) {
       const x = (i & 1 ? 0.5 : -0.5) * TANK.w - _look.x, y = (i & 2 ? TANK.h + TANK.head : 0) - _look.y, z = (i & 4 ? 0.5 : -0.5) * TANK.d - _look.z;
       const back = x * sy + z * cy, near = Math.max(d * 0.25, d - (back * cp + y * sp));
-      t = Math.max(t, Math.abs(x * cy - z * sy) / near / aspect / 0.86, Math.abs(y * cp - back * sp) / near / (aspect < 1 ? 0.6 : 0.65));
+      t = Math.max(t, Math.abs(x * cy - z * sy) / near / aspect / 0.86, Math.abs(y * cp - back * sp) / near / 0.6);
     }
     return 2 * d * t;
   }
@@ -268,37 +277,36 @@ export class WatchCam {
       _look.y -= this.inset.y * span * this.zoom;
       const level = MathUtils.lerp(0.17, 0.015, high);
       // (from low down it looks up at a pet in open water; one on the bottom has the gravel under it)
-      const pitch = from === "top" ? this.rise : from === "low" ? MathUtils.lerp(0, -0.17, high) : from === "corner" ? level + 0.16 : level;
+      const pitch = from === "top" ? this.rise : from === "low" ? MathUtils.lerp(0, -0.17, high) : level;
       return { yaw: this.round + this.aside, pitch: pitch + this.lift, span, dist: Math.max(2.6, span * 1.5), range: Math.min(0.08, size * 0.12) + size * 0.42, blur: MathUtils.lerp(0.75, 0.4, MathUtils.smoothstep(size, 0.8, 2.2)) };
     }
     const drift = prefs.reducedMotion ? 0 : Math.sin(this.time * 0.13), t = drift * 0.07;
     if (close) {
-      _look.set(drift * W * 0.12, S + (H - S) * 0.32, D * 0.05);
-      return { yaw: t, pitch: this.rise, span: H * 0.56, dist: H * 1.5, range: D * 0.18, blur: 0.5 };
+      _look.set(drift * W * 0.03, S + (H - S) * 0.48, 0);
+      return { yaw: t, pitch: this.rise, span: H * 0.62, dist: H * 1.5, range: D * 0.18, blur: 0.5 };
     }
-    // the rest take in all of the tank, from as far off as the front view (from low down much nearer, so it stands tall)
-    const front = this.stage.front, far = front.pos.distanceTo(front.target), low = from === "low";
+    // the rest take in all of the tank
+    const front = this.stage.front, low = from === "low";
     _look.set(0, low ? H * 0.56 : front.target.y, 0);
-    const yaw = this.round + this.dragYaw, pitch = this.rise, dist = low ? far * 0.45 : far;
+    const yaw = this.round + this.dragYaw, pitch = this.rise, dist = front.pos.distanceTo(front.target) * this.stand.near;
     const range = 0.4 + (D / 2) * Math.abs(Math.cos(yaw)) + (W / 2) * Math.abs(Math.sin(yaw));
-    return { yaw: this.round + t * 0.6, pitch, span: this.fit(this.motion === "turntable" ? null : yaw, pitch, dist) * (low ? 0.9 : 1), dist, range, blur: 0.2 };
+    return { yaw: this.round + t * 0.3, pitch, span: this.fit(this.motion === "turntable" ? null : yaw, pitch, dist) * (low ? 0.9 : 1), dist, range, blur: 0.2 };
   }
 
   /** leaves, stones and wood between the camera and the pet: swing to a side, or rise, to wherever sees it best */
   private clearView(p: Pet) {
-    if (this.from === "top") return void (this.aside = this.lift = 0); // (nothing stands over it)
     // (only what stands on the camera's side of the pet, and reaches up to it, can be in the way)
     const round = this.round + this.dragYaw, fx = Math.sin(round), fz = Math.cos(round);
     const near: Cover[] = [];
     for (const o of this.cover()) if (o.y1 > p.pos.y && (o.x - p.pos.x) * fx + (o.z - p.pos.z) * fz + o.r > 0) near.push(o);
-    const base = Math.tan(0.1), body = p.model.total * 0.25;
+    const from = this.from === "top" ? this.rise : 0.1, base = Math.tan(from), body = p.model.total * 0.25;
     const sides = this.motion === "turntable" ? [0] : [0, 0.28, -0.28, 0.5, -0.5]; // (a turntable goes round evenly: it only rises)
-    let best = 0, lift = 0, bestCost = 1e9;
+    let best = 0, lift = 0, bestCost = 1e9, hidden = 0;
     for (const up of [0, 0.16, 0.34]) {
-      const rise = up ? Math.tan(0.1 + up) : base;
+      const rise = up ? Math.tan(from + up) : base;
       for (const yaw of sides) {
         // (staying put is worth something, so the camera doesn't fidget)
-        let cost = Math.abs(yaw) * 0.5 + up * 0.8 + Math.abs(yaw - this.aside) * 0.5 + Math.abs(up - this.lift) * 0.5;
+        let cost = Math.abs(yaw) * 0.5 + up * 0.8 + Math.abs(yaw - this.aside) * 0.5 + Math.abs(up - this.lift) * 0.5, behind = 0;
         const sx = Math.sin(yaw + round), sz = Math.cos(yaw + round);
         for (const o of near) {
           const ox = o.x - p.pos.x, oz = o.z - p.pos.z, along = ox * sx + oz * sz;
@@ -306,13 +314,15 @@ export class WatchCam {
           const over = p.pos.y + rise * along; // how high the line of sight passes it
           if (over > o.y1 || over < o.y0) continue;
           const hide = o.r * 0.8 + body - Math.abs(ox * sz - oz * sx);
-          if (hide > 0) cost += Math.min(1, hide / (body * 2));
+          if (hide > 0) behind += Math.min(1, hide / (body * 2));
         }
-        if (cost < bestCost) { bestCost = cost; best = yaw; lift = up; }
+        cost += behind;
+        if (cost < bestCost) { bestCost = cost; best = yaw; lift = up; hidden = behind; }
       }
     }
     this.aside = best;
     this.lift = lift;
+    this.covered = hidden > 0.6;
   }
 
   /** call right after the camera rig has placed the camera. Returns what the lens should focus on, or null */
@@ -323,8 +333,8 @@ export class WatchCam {
     if (glide) this.swing(glide.dx, glide.dy);
     const calm = prefs.reducedMotion;
     // (it waits while a drag turns the camera, and goes on from there)
-    if (this.on && this.motion === "turntable") this.dragYaw += SPIN * dt * (1 - this.hand);
-    if (this.on && this.motion === "cinematic") this.film += dt;
+    if (this.on && this.motion === "turntable") this.dragYaw += SPIN * cameraPace() * dt * (1 - this.hand);
+    if (this.on && this.motion === "cinematic") this.film += cameraPace() * dt;
     this.k = MathUtils.clamp(this.k + ((this.on ? 1 : -1) * dt) / (calm ? 0.01 : 1.1), 0, 1);
     const cam = this.stage.camera;
     const whole = !this.pet && this.from === "front";
@@ -373,7 +383,7 @@ export class WatchCam {
     // time so it never quite repeats, with less of the picture sharp
     const f = this.film, film = this.motion === "cinematic";
     let yaw = w.yaw + this.dragYaw + Math.sin(f * 0.17) * 0.42;
-    const pitch = MathUtils.clamp(w.pitch + this.dragPitch + Math.sin(f * 0.11) * 0.07, -0.2, this.lid ? LID_PITCH + 0.15 : 1.35);
+    const pitch = MathUtils.clamp(w.pitch + this.dragPitch + Math.sin(f * 0.11) * 0.07, -0.2, DRAG.up);
     const span = w.span * this.zoom * (1 - 0.15 * (1 - Math.cos(f * 0.13)));
     const range = w.range * (film ? 0.6 : 1), blur = w.blur + (film ? 0.2 : 0);
     // past the back, count from the other side: the way home to the front is always the short one
@@ -393,12 +403,13 @@ export class WatchCam {
       return;
     }
     if (prefs.reducedMotion && this.look.distanceToSquared(_look) > 1) this.look.copy(_look); // a cut instead of a sweep
-    const on = this.pet ? 3.2 : 1.8;
+    // (the camera speed sets how soon it is at a new angle; a pet it follows never gets away from it)
+    const pace = cameraPace(), on = this.pet ? 3.2 * Math.max(1, pace) : 1.8 * pace;
     this.look.lerp(_look, 1 - Math.exp(-on * dt));
-    const k = 1 - Math.exp(-2.4 * dt), q = 1 - Math.exp(-6 * dt);
+    const k = 1 - Math.exp(-2.4 * pace * dt), q = 1 - Math.exp(-6 * dt);
     this.hand = Math.max(0, this.hand - dt * 0.8);
     // (without the glide it sticks to the finger, and stops with it)
-    const keep = 1 - Math.exp(-(2.4 + (prefs.glide ? 7 : 28) * this.hand) * dt);
+    const keep = 1 - Math.exp(-(2.4 * pace + (prefs.glide ? 7 : 28) * this.hand) * dt);
     this.yaw += (yaw - this.yaw) * keep;
     this.pitch += (pitch - this.pitch) * keep;
     this.lag.yaw = yaw - this.yaw;

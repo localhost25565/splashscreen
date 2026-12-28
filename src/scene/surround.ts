@@ -19,6 +19,18 @@ float smoke(vec3 p) { return vnoise(p) * 0.55 + vnoise(p * 2.1 + 7.0) * 0.3 + vn
 // a grain finer than one step of color, so the dark fades without bands
 float grain() { return (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) / 255.0; }`;
 
+/** the colors the dark can take (Watch mode's View page), all from nature and all deep enough for the tank to stand out and
+ *  the words over it to be read: its edges, and the glow behind the tank and under it. Night is the look's own dark
+ *  (scene/waterLook.ts) */
+export const BACKDROPS = [
+  { id: "night", name: "Night", deep: 0x0c1212, glow: 0x2a3835 },
+  { id: "forest", name: "Forest", deep: 0x0d1510, glow: 0x34483a },
+  { id: "lagoon", name: "Lagoon", deep: 0x0a1619, glow: 0x25495a },
+  { id: "twilight", name: "Twilight", deep: 0x12111a, glow: 0x3f3a56 },
+  { id: "autumn", name: "Autumn", deep: 0x16110d, glow: 0x573f2f },
+  { id: "mist", name: "Mist", deep: 0x1a1f20, glow: 0x57625f },
+] as const;
+
 /** the dark's own color and the faint glow in the middle of the view: set each frame by scene/waterLook.ts */
 export const darkness = { deep: { value: new Color(0x050808) }, glow: { value: new Color(0x151d1c) } };
 
@@ -52,7 +64,8 @@ void main() {
   return m;
 }
 
-/** the pool of light under the tank and the tank's shadow in it, for the tank's size */
+/** the pool of light under the tank and the tank's shadow in it, for the tank's size. It has no edge and no horizon from
+ *  any side: it is a light in the dark, not a table */
 export function createGround(): Mesh {
   // (the bowl touches down on a small round foot, the box tanks on their whole base)
   const hw = TANK.round ? 0.7 : TANK.w / 2 - 0.1, hd = TANK.round ? 0.7 : TANK.d / 2 - 0.1;
@@ -68,7 +81,11 @@ void main() {
   float d = length(max(abs(vW.xz) - uHalf, 0.0)); // how far out from the tank's foot
   float shade = mix(0.1, 1.0, smoothstep(0.0, 1.8, d)); // its soft shadow close by
   float a = 1.0 - smoothstep(0.0, ${reach.toFixed(1)}, d);
-  gl_FragColor = vec4(uGlow * shade * (1.1 + 1.1 * smoke(vW * 1.4)), a * a);
+  // seen along the ground all of that fade would be squeezed into a line, like the edge of a table: the flatter the view,
+  // the less of it there is, so it always melts into the dark
+  float up = normalize(cameraPosition - vW).y;
+  a *= a * smoothstep(0.03, 0.6, up);
+  gl_FragColor = vec4(uGlow * shade * (1.1 + 1.1 * smoke(vW * 1.4)), a);
   #include <colorspace_fragment>
   gl_FragColor.rgb += grain();
 }`,

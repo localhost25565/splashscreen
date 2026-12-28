@@ -5,8 +5,10 @@ import { type CameraSpeed, prefs } from "#prefs";
 
 const SPEED: Record<CameraSpeed, number> = { slow: 0.55, normal: 1, fast: 1.7 };
 
+/** the camera speed, for whatever moves the view: Watch mode's motions, and the way over to another angle (1 = normal) */
+export const cameraPace = () => SPEED[prefs.cameraSpeed];
 /** what a pixel of drag counts for: the camera speed, and which way it turns */
-export const dragGain = () => SPEED[prefs.cameraSpeed] * (prefs.invertCamera ? -1 : 1);
+export const dragGain = () => cameraPace() * (prefs.invertCamera ? -1 : 1);
 
 /** how fast the finger was going is measured over its last moments (ms) */
 const WINDOW = 90;
