@@ -39,7 +39,7 @@ export const TANK_SIZES: Record<TankSize, TankSizeDef> = {
   medium: { name: "Medium Tank", gallons: 40, w: 9.1, h: 3.6, d: 4.6, maxPets: 30, maxItems: 16, capacity: 1 },
   large: { name: "Large Tank", gallons: 125, w: 18.3, h: 5.6, d: 4.6, maxPets: 50, maxItems: 28, capacity: 2.6 },
 };
-/** the tank size upgrades in Supplies → Gear, and the size each one grows the tank to */
+/** the tank size upgrades in Shop → Gear, and the size each one grows the tank to */
 export const TANK_UPGRADES: Record<string, TankSize> = { tankS: "small", tankM: "medium", tankL: "large" };
 /** "5 gal Bowl", "40 gal Medium Tank" */
 export const tankLabel = (size: TankSize) => `${TANK_SIZES[size].gallons} gal ${TANK_SIZES[size].name}`;

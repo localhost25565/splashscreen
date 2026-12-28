@@ -1,4 +1,4 @@
-// Watch mode, the screen the game opens on: the HUD makes way for a camera that follows one pet, a card that says what it is doing, a menu of
+// Watch mode, the game's screen: a camera that follows one pet, a card that says what it is doing, a menu of
 // actions (Feed, Clean and Decorate; 3D mode, following a pet, and the view: a page with a toggle for each camera angle, and
 // for each way the camera can move by itself, a tour that looks for whatever is worth seeing among them), and the field
 // journal. A tool works from the front view: it is put away as soon as the camera goes somewhere else.
@@ -6,7 +6,7 @@
 // can still look round), and important messages still drop in at the top. Holding the full screen button goes on to
 // wallpaper mode, and leaving that comes back here.
 //
-// The screen: the tank's name top left; the time, the water, pause, the settings and the way back top right; the bar in
+// The screen: the tank's name top left; the time, the water, the Shop, pause and the settings top right; the bar in
 // the middle at the bottom, with the pet being followed (or how to look round, then the way back to the front) to its left, and hiding everything or full
 // screen to its right. The settings and the tank's own panel (pets, water, equipment) are the game's usual sheets, dressed
 // as dark glass (styles.css) and kept to the side, so the tank stays in view.
@@ -27,7 +27,7 @@ import { hoverTips } from "./tips";
 import { WALL_HOLD_MS, type WallpaperFrom } from "./wallpaper";
 
 export interface WatchHost {
-  /** nothing Watch mode would interrupt is going on (a pet's-eye view, a pause, the store, a visit, wallpaper mode) */
+  /** nothing Watch mode would interrupt is going on (a pet's-eye view, a visit, wallpaper mode) */
   canEnter(): boolean;
   /** put the tools and any open sheet away, and bring the camera back to the plain front view */
   clear(): void;
@@ -56,14 +56,11 @@ export interface WatchHost {
   wallpaper(from: WallpaperFrom, x?: number, y?: number): void;
 }
 /** the pages in the Tank menu (its buttons' data-page in index.html), and the sheets they open */
-export type TankPage = "pets" | "water" | "equipment" | "storage" | "collection" | "tanks";
-const TANK_SHEETS = ["tankPanel", "storagePanel", "journalPanel"];
+export type TankPage = "pets" | "water" | "equipment" | "storage" | "collection" | "tanks" | "friends";
+const TANK_SHEETS = ["tankPanel", "storagePanel", "journalPanel", "playersPanel"];
 
 /** what the line over the bar says about the tool in hand (Feed shows its foods there instead) */
 const TOOL_HINT: Record<Tool, string> = { look: "", feed: "", clean: "Drag to Scrub and Vacuum", move: "Drag to Move, Swipe Beside It to Turn" };
-/** the tools' own controls, borrowed from the game's HUD while watching: where each goes, and what it goes in front of */
-const BORROWED = [["feedChooser", "watchTool", "watchToolDone"], ["rotateBar", "watchTool", "watchToolDone"], ["brush", "watchHud", null]] as const;
-
 /** how long the tour stays with a subject (s), and with one that is doing something special */
 const STAY = 11, STAY_LONG = 17;
 /** a new activity has to last this long (s) before the card changes, so it doesn't flicker between two */
@@ -99,22 +96,17 @@ export class Watch {
   private readonly card = $("watchCard");
   private readonly actions = $("watchActions");
   private readonly tankMenu = $("watchTankMenu");
-  /** puts what was borrowed from the HUD back where it was */
-  private giveBack: (() => void)[] = [];
   private readonly notesPanel = $("watchNotes");
   /** F goes down, and a hold that is called off (holdFull) */
   private pressFull = () => {};
   private dropFull = () => {};
 
-  constructor(private readonly cam: WatchCam, private readonly notes: FieldNotes, private readonly inbox: Inbox, private readonly messages: InboxHost, private readonly host: WatchHost) {
+  constructor(private readonly cam: WatchCam, private readonly notes: FieldNotes, private readonly inbox: Inbox, private readonly messages: Omit<InboxHost, "openPet">, private readonly host: WatchHost) {
     const tap = (id: string, f: () => void) =>
       $(id).addEventListener("click", () => {
         sound.click();
         f();
       });
-    $("btnWatch").innerHTML = icon("look");
-    tap("btnWatch", () => this.enter());
-    tap("watchExit", () => this.exit());
     tap("wcPrev", () => this.step(-1));
     tap("wcNext", () => this.step(1));
     tap("wcClose", () => this.follow(null));
@@ -208,7 +200,6 @@ export class Watch {
     if (this.on || !this.host.canEnter()) return;
     this.host.clear();
     this.on = true;
-    this.borrow();
     this.setHidden(false);
     this.setMotion(null);
     this.cam.angle = "front";
@@ -233,9 +224,8 @@ export class Watch {
     this.host.setTool("look");
     this.cam.steady = false;
     $("watchTool").hidden = true;
-    for (const back of this.giveBack.splice(0)) back();
     this.toggleNotes(false);
-    this.host.closeSheet(true); // (at once: it would turn back into a light sheet on its way out)
+    this.host.closeSheet(true);
     $("watchHud").classList.add("hidden");
     document.documentElement.classList.remove("watching", "watch-bare", "watch-paused", "watch-tool");
     if (this.ownsFs && inFullscreen()) void (fsDoc.exitFullscreen?.() ?? fsDoc.webkitExitFullscreen?.());
@@ -243,14 +233,6 @@ export class Watch {
   }
 
   // ------------------------------------------------------------ the tools
-  /** the food chips, Place / Remove and the brush belong to the HUD, which is hidden here: have them on this screen instead */
-  private borrow() {
-    this.giveBack = BORROWED.map(([id, to, before]) => {
-      const el = $(id), home = el.parentElement!, next = el.nextSibling;
-      $(to).insertBefore(el, before && $(before));
-      return () => home.insertBefore(el, next);
-    }).reverse(); // (last out first back, so each finds its neighbor in place)
-  }
   /** a tool was picked up or put away */
   toolSet(t: Tool) {
     if (!this.on) return;
@@ -337,11 +319,16 @@ export class Watch {
     this.cam.turn(a);
     this.drawCard();
   }
+  /** bring the controls back; false when they weren't hidden */
+  wake(): boolean {
+    if (!this.hidden) return false;
+    this.setHidden(false);
+    return true;
+  }
   /** the player chose a pet by tapping it */
-  tapped(p: Pet | null) {
-    if (this.hidden) return this.setHidden(false);
+  tapped(p: Pet) {
     this.shut();
-    if (!p || p.dead) return;
+    if (p.dead) return;
     sound.click();
     this.endTour();
     this.follow(p);
@@ -633,8 +620,7 @@ export class Watch {
       this.host.closeSheet();
     }
   }
-  /** the full screen button, and its key F: a tap turns full screen on or off, holding starts wallpaper mode (as holding
-   *  the tank does outside Watch mode) */
+  /** the full screen button, and its key F: a tap turns full screen on or off, holding starts wallpaper mode */
   private holdFull(b: HTMLElement) {
     let timer = 0, held = false, key = false;
     b.style.setProperty("--hold", WALL_HOLD_MS + "ms"); // (the ring that fills round its border)
@@ -676,14 +662,14 @@ export class Watch {
     this.dropFull = stop;
   }
   /** make way for wallpaper mode, and come back to the same pet (and to full screen) when it is left */
-  private toWallpaper(x?: number, y?: number) {
+  toWallpaper(x?: number, y?: number) {
     const p = this.followed, owned = this.ownsFs, full = owned && inFullscreen();
     this.ownsFs = false; // (full screen stays on)
     this.exit();
     this.host.wallpaper({
       full,
-      back: () => {
-        this.enter(p && this.host.pets().includes(p) ? p : undefined);
+      back: (plain) => {
+        this.enter(!plain && p && this.host.pets().includes(p) ? p : undefined);
         this.ownsFs = this.on && full && inFullscreen();
       },
     }, x, y);
@@ -707,12 +693,10 @@ export class Watch {
         if (!this.notesPanel.hidden) return this.toggleNotes(false);
         if (!this.tankMenu.hidden) return this.shut();
         if (!this.actions.hidden) return $("waView").hidden ? this.shut() : this.viewPage(false);
-        if (this.host.tool() !== "look") return this.putAway();
-        return this.exit();
+        return this.putAway();
       case "Digit1": return this.host.setTool(this.host.tool() === "feed" ? "look" : "feed");
       case "Digit2": return this.host.setTool(this.host.tool() === "clean" ? "look" : "clean");
       case "Digit3": return this.host.setTool(this.host.tool() === "move" ? "look" : "move");
-      case "KeyV": return this.exit();
       case "ArrowLeft": return this.step(-1);
       case "ArrowRight": return this.step(1);
       case "KeyA": return this.toggleActions();

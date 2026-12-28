@@ -22,8 +22,6 @@ export interface PlayersHost {
   visiting(): { player: VisitedPlayer; tank: number } | null;
   visit(player: VisitedPlayer, tank: number): void;
   leaveVisit(): void;
-  /** the Friends button may be used now (not shopping, swimming or switching tanks) */
-  canOpen(): boolean;
   toast(msg: string, ic?: IconName): void;
 }
 
@@ -71,13 +69,6 @@ export class PlayersUi {
     this.tabs.enabled = () => this.view.kind === "tabs"; // a friend's page and the visit's pets don't swipe
     // a count on each tab: players who added you, and offers waiting for your answer
     $("playersTabs").querySelectorAll(".tab").forEach((t, i) => t.insertAdjacentHTML("beforeend", `<span class="badge hidden" id="${i ? "offersBadge" : "friendsBadge"}"></span>`));
-    $("btnPlayers").addEventListener("click", () => {
-      if (!this.host.canOpen()) return;
-      sound.unlock();
-      sound.click();
-      if (this.panels.isShown("playersPanel")) this.panels.close("playersPanel");
-      else this.open();
-    });
     $("visitLeave").addEventListener("click", () => {
       sound.click();
       this.panels.close();
@@ -99,7 +90,7 @@ export class PlayersUi {
     this.refreshButton();
   }
 
-  /** the Friends button shows while the server can be reached; its badge counts offers for you and new friend adds */
+  /** Friends is in the Tank menu while the server can be reached; its badge counts offers for you and new friend adds */
   refreshButton() {
     this.badges();
     // redraw the open tab, unless you're typing in it (and fetch the "added you" list again when its count changed)
@@ -109,7 +100,7 @@ export class PlayersUi {
   }
 
   private badges() {
-    $("btnPlayers").classList.toggle("hidden", !this.mp.online);
+    $("watchFriends").hidden = !this.mp.online;
     const offers = this.mp.incoming.length, adds = this.mp.addedYou;
     const set = (id: string, n: number) => {
       const b = $(id);
@@ -117,6 +108,7 @@ export class PlayersUi {
       b.classList.toggle("hidden", !n);
     };
     set("playersBadge", offers + adds);
+    $("watchTankNew").hidden = !(this.mp.online && offers + adds);
     set("offersBadge", offers);
     set("friendsBadge", adds);
   }

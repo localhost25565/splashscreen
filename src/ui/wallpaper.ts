@@ -1,4 +1,4 @@
-// Wallpaper mode. Hold the tank (Look tool, away from any fish) and the game becomes a live wallpaper: a ripple rolls
+// Wallpaper mode. Hold the full screen button (or F) and the game becomes a live wallpaper: a ripple rolls
 // across the screen, the HUD hides, the camera settles on the front view and the page goes full screen. Orbiting and
 // zooming are off, but the scrub brush still works. Hold the tank again (or press Esc, or leave full screen) to go back.
 // iPhone Safari has no full-screen API for pages, so there it only hides the HUD (the installed app is already full screen).
@@ -12,10 +12,10 @@ import { roll } from "./rolling";
 import { icon } from "./icons";
 import type { Tool } from "./toolbar";
 
-/** how long the tank is held to enter wallpaper mode, and (Clean tool, in wallpaper mode) to leave it */
+/** how long the full screen button is held to enter wallpaper mode, and the tank to leave it */
 export const WALL_HOLD_MS = 650;
 export const WALL_EXIT_MS = 800;
-/** px from the bottom of the screen where a sideways swipe changes tank (the toolbar's strip) */
+/** px from the bottom of the screen where a sideways swipe changes tank */
 export const WALL_SWIPE_ZONE = 140;
 // ---- battery saver: in wallpaper mode, while nobody is touching it, draw at 30 fps instead of the screen's full rate.
 // Fish move about a pixel per frame, so it's hard to see. Anything you do (a touch, a key, a tank switch, the ripple)
@@ -28,23 +28,23 @@ const WALL_ACTIVE_MS = 2500;
 export type WallAlertId = "escape" | "dead" | "sick" | "hungry" | "water";
 /** what needs the player right now: each alert off, on, or urgent */
 export type WallAlerts = Partial<Record<WallAlertId, boolean | "urgent">>;
-interface WallAlertDef { label: string; html: string; color: string; act: (host: WallpaperHost) => void }
+interface WallAlertDef { label: string; html: string; color: string; act?: (host: WallpaperHost) => void }
 const WALL_ALERTS: Record<WallAlertId, WallAlertDef> = {
-  // a snail climbed out: the Look tool shows its own marker, which puts it back
-  escape: { label: "A pet climbed out of the tank.", html: "!", color: "#ff5a5f", act: (h) => h.setTool("look") },
-  // a pet died: tap it in the Look tool to say goodbye
-  dead: { label: "A pet passed away.", html: icon("heartBroken"), color: "#7d8f96", act: (h) => h.setTool("look") },
+  // a snail climbed out: its own marker beside the tank puts it back
+  escape: { label: "A pet climbed out of the tank.", html: "!", color: "#ff5a5f" },
+  // a pet died: tap it to say goodbye
+  dead: { label: "A pet passed away.", html: icon("heartBroken"), color: "#7d8f96" },
   // sick: medicine is in Tank → Inhabitants
-  sick: { label: "A pet is sick.", html: icon("sick"), color: "#2fc27a", act: (h) => h.openTank() },
+  sick: { label: "A pet is sick.", html: icon("sick"), color: "#2fc27a", act: (h) => h.openTank("Inhabitants") },
   hungry: { label: "Your pets are hungry.", html: icon("feed"), color: "#ff8a3d", act: (h) => h.setTool("feed") },
-  // dirty, airless or the wrong temperature: the Water gauges are in the Tank panel
-  water: { label: "The water needs attention.", html: icon("bubbles"), color: "#3fa9ff", act: (h) => h.openTank() },
+  // dirty, airless or the wrong temperature: the gauges are in Tank → Water
+  water: { label: "The water needs attention.", html: icon("bubbles"), color: "#3fa9ff", act: (h) => h.openTank("Water") },
 };
 const WALL_ORDER: WallAlertId[] = ["escape", "dead", "sick", "hungry", "water"];
 
 export interface WallpaperHost {
   state: GameState;
-  /** nothing wallpaper mode would interrupt is going on (a pet's-eye view, a pause, the store, an open sheet, a visit) */
+  /** nothing wallpaper mode would interrupt is going on (a pet's-eye view, a pause, an open sheet, a visit) */
   canEnter(): boolean;
   tool(): Tool;
   setTool(t: Tool): void;
@@ -54,14 +54,14 @@ export interface WallpaperHost {
   touching(): boolean;
   /** go to tank i, with the ripple rolling out from screen point `at` */
   goToTank(i: number, at: { x: number; y: number }): void;
-  storeOpen(): boolean;
-  openTank(): void;
+  openTank(tab: "Inhabitants" | "Water"): void;
   /** what needs the player right now (only asked while in wallpaper mode) */
   alerts(): WallAlerts;
 }
 
-/** started from another screen (Watch mode), which the player gets back when they leave: `full` if it was in full screen */
-export interface WallpaperFrom { full: boolean; back(): void }
+/** the Watch mode it was started from, which the player gets back when they leave: `full` if it was in full screen, and
+ *  `plain` to come back to the whole tank instead of the pet that was followed */
+export interface WallpaperFrom { full: boolean; back(plain: boolean): void }
 
 type FsDoc = Document & { webkitFullscreenElement?: Element | null; webkitExitFullscreen?: () => void };
 type FsEl = HTMLElement & { webkitRequestFullscreen?: (o?: FullscreenOptions) => void };
@@ -74,7 +74,7 @@ export class Wallpaper {
   private fsPending = false;
   /** full screen was turned on by wallpaper mode, so leaving one leaves the other */
   private ownsFs = false;
-  /** where it was started from, when that isn't the plain tank */
+  /** where it was started from */
   private from: WallpaperFrom | null = null;
   private activeUntil = 0;
   private switchAt = 0;
@@ -102,9 +102,8 @@ export class Wallpaper {
         ev.preventDefault();
         if (!this.on) return;
         const r = b.getBoundingClientRect();
-        this.from = null; // to where the problem can be fixed, not back to Watch mode
-        this.exit(r.left + r.width / 2, r.top + r.height / 2);
-        d.act(host);
+        this.exit(r.left + r.width / 2, r.top + r.height / 2, true); // (to the tank, where the problem can be fixed)
+        d.act?.(host);
       });
       wallAlerts.appendChild(b);
       this.alertEls.set(id, b);
@@ -168,11 +167,11 @@ export class Wallpaper {
     this.screenRipple.play(x ?? appSize.w / 2, y ?? appSize.h / 2, appSize.w, appSize.h, entering);
   }
 
-  enter(x?: number, y?: number, from?: WallpaperFrom) {
+  enter(x: number | undefined, y: number | undefined, from: WallpaperFrom) {
     if (this.on || !this.host.canEnter()) return;
     this.on = true;
-    this.from = from ?? null;
-    this.ownsFs = !!from?.full;
+    this.from = from;
+    this.ownsFs = from.full;
     this.prevTool = this.host.tool();
     this.host.setTool("clean");
     this.host.resetView();
@@ -189,7 +188,7 @@ export class Wallpaper {
     this.showHint(this.host.state.tanks.length > 1 ? "Hold to Leave · Swipe the Bottom or A/D for Other Tanks" : "Hold the Tank to Leave Wallpaper Mode", 3200);
   }
 
-  exit(x?: number, y?: number) {
+  exit(x?: number, y?: number, plain = false) {
     if (!this.on) return;
     this.on = false;
     this.fsPending = false;
@@ -213,12 +212,12 @@ export class Wallpaper {
       } catch { /* already out */ }
     }
     this.ownsFs = false;
-    from?.back();
+    from?.back(plain);
   }
 
   /** the alert markers, checked four times a second (`dt`: this frame's seconds) */
   updateAlerts(dt: number) {
-    if (!this.on || this.host.storeOpen()) {
+    if (!this.on) {
       if (this.alertOn.size) {
         for (const b of this.alertEls.values()) b.classList.add("hidden");
         this.alertOn.clear();

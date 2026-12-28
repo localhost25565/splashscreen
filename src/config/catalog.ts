@@ -1,4 +1,4 @@
-// The Supplies catalog: plants, decor, gear, food and care items, plus Tank Light settings.
+// The Shop's catalog: plants, decor, gear, food and care items, plus Tank Light settings.
 
 import { tankAtLeast, type TankSize } from "./tank";
 import { tankWater, type WaterKind } from "./water";
@@ -118,7 +118,7 @@ export const CATALOG: CatalogItem[] = [
   { id: "feeder", kind: "gear", name: "Auto Feeder Lv 1", price: 1500, blurb: "Feeds on a timer you set: a pinch for every 3 hungry fish, and you pick the food: flakes or pellets. Uses your stock.", unique: true, minTank: "small" },
   { id: "feeder2", kind: "gear", name: "Auto Feeder Lv 2", price: 2000, blurb: "Adds portion control: choose how many pinches it drops each time.", unique: true, requires: "feeder", minTank: "small" },
   { id: "feeder3", kind: "gear", name: "Auto Feeder Lv 3", price: 3000, blurb: "Adds a hunger sensor: when a fish begs at the top of the tank, it dispenses food right away.", unique: true, requires: "feeder2", minTank: "small" },
-  { id: "lid", kind: "gear", name: "Tank Lid", price: 600, blurb: "Keeps snails from climbing out and holds the heat in. Tap the top of the tank to put it on or take it off. Off lets you look in from the side and top.", unique: true, minTank: "small" },
+  { id: "lid", kind: "gear", name: "Tank Lid", price: 600, blurb: "Keeps snails from climbing out and holds the heat in. Put it on or take it off in Tank → Equipment. Off lets you look in from the side and top.", unique: true, minTank: "small" },
   { id: "tankS", kind: "gear", name: "Small Tank · 15 gal", price: 2500, blurb: "Moves the Bowl you're looking at into a proper 15 gallon tank: 15 pets, 8 plants and decor, and room for schooling fish, a lid and the bigger gear. Your pets and gear come along.", unique: true },
   { id: "tankM", kind: "gear", name: "Medium Tank · 40 gal", price: 7500, blurb: "A 40 gallon tank: 30 pets, 16 plants and decor, and room for turtles, axolotls and angelfish. Your pets and gear come along. Needs the Small Tank.", unique: true, requires: "tankS" },
   { id: "tankL", kind: "gear", name: "Large Tank · 125 gal", price: 25000, blurb: "A six-foot, 125 gallon show tank: 50 pets, 28 plants and decor, and the only home big enough for the arowanas. Your pets and gear come along. Needs the Medium Tank.", unique: true, requires: "tankM" },
@@ -129,7 +129,7 @@ export const CATALOG: CatalogItem[] = [
   { id: "refractometer", kind: "gear", name: "Refractometer", price: 1500, blurb: "Reads salinity exactly, in specific gravity and parts per thousand, and shows the reef target.", unique: true, requires: "hydrometer" },
   { id: "ato", kind: "gear", name: "Auto Top-Off", price: 2500, blurb: "A float sensor at the water line and a reservoir of fresh water: tops off what evaporates, so the salinity stays steady. Salt water only.", unique: true, water: "salt", minTank: "small" },
   { id: "skimmer", kind: "gear", name: "Protein Skimmer", price: 3000, blurb: "Foams waste out of salt water before it rots: cleaner water, more oxygen and room for more fish. Salt water only.", unique: true, water: "salt", minTank: "small" },
-  { id: "tankExtra", kind: "gear", name: "Extra Tank", price: 1000, blurb: "A new 5 gallon Bowl with its own pets, gear and look, ready to grow with the tank upgrades. Switch tanks from My Aquariums: tap your tank's name at the top of the Tank panel.", extraTank: true },
+  { id: "tankExtra", kind: "gear", name: "Extra Tank", price: 1000, blurb: "A new 5 gallon Bowl with its own pets, gear and look, ready to grow with the tank upgrades. Switch tanks from Tank → My Tanks.", extraTank: true },
   { id: "flakes", kind: "food", name: "Flakes ×25", price: 150, blurb: "Floats, then drifts down slowly.", food: { type: "flake", amount: 25 } },
   { id: "pellets", kind: "food", name: "Pellets ×10", price: 250, blurb: "Sinks fast. Extra filling + happy!", food: { type: "pellet", amount: 10 } },
   { id: "brine", kind: "food", name: "Baby Brine Shrimp ×10", price: 300, blurb: "Tiny live food for fry, shrimplets and tadpoles: babies that eat it grow twice as fast for a while. Grown pets ignore it, and what nobody eats sours the water fast.", food: { type: "brine", amount: 10 } },

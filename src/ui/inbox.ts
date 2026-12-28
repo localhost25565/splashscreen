@@ -4,9 +4,6 @@
 // Kept on this device only, like the comfort settings: it isn't part of the save, so backups and cloud sync leave it out.
 import { sound } from "#audio";
 import { icon, iconLine, isIcon, type IconName } from "./icons";
-import { $ } from "./hud";
-import { roll } from "./rolling";
-import type { Panels } from "./panels";
 
 const KEY = "vivaria.inbox.v1";
 /** things already announced once (a friend's offer), so they aren't announced again on the next visit */
@@ -16,7 +13,7 @@ const MAX = 50;
 /** and none older than this */
 const MAX_AGE = 14 * 24 * 3600 * 1000;
 
-/** where a message's button goes: Supplies (out of food), the Friends sheet, or one pet's card in the tank it lives in */
+/** where a message's button goes: the Shop (out of food), the Friends sheet, or one pet's card in the tank it lives in */
 export type InboxGo = "supplies" | "friends" | { pet: number };
 
 export interface InboxEntry {
@@ -172,8 +169,6 @@ export function when(at: number, now = Date.now()) {
 }
 
 export interface InboxHost {
-  /** the sheet may open now (not in the store, the fish cam, a tank upgrade or wallpaper mode) */
-  canOpen(): boolean;
   /** the tank on screen, to tell whether a pet button still points at it */
   activeTank(): number;
   /** that pet's name (as it is now), while it is alive in the tank on screen; else null */
@@ -183,61 +178,7 @@ export interface InboxHost {
   openPet(id: number): void;
 }
 
-/** The bell in the HUD (with an unread count) and the Inbox sheet it opens. */
-export class InboxPanel {
-  private readonly btn = $("btnInbox");
-  private readonly badge = $("inboxBadge");
-  private readonly body = $("inboxBody");
-  /** messages still unread when the sheet opened: they keep their "new" mark until it closes */
-  private fresh = new Set<number>();
-
-  constructor(private readonly inbox: Inbox, private readonly panels: Panels, private readonly host: InboxHost) {
-    this.btn.insertAdjacentHTML("afterbegin", icon("bell"));
-    this.btn.addEventListener("click", () => {
-      sound.click();
-      if (this.panels.isShown("inboxPanel")) return this.panels.close("inboxPanel");
-      if (!this.host.canOpen()) return;
-      this.open();
-    });
-    $("inboxClear").innerHTML = icon("trash");
-    $("inboxClear").addEventListener("click", () => {
-      if (!this.inbox.entries.length) return;
-      sound.click();
-      this.inbox.clear();
-    });
-    inbox.onChange(() => {
-      this.showBadge();
-      if (this.panels.isShown("inboxPanel")) {
-        for (const e of this.inbox.entries) if (!e.read) this.fresh.add(e.id);
-        this.render();
-        this.inbox.markAllRead(); // seen as it arrives
-      }
-    });
-    this.showBadge();
-  }
-
-  open() {
-    this.fresh = new Set(this.inbox.entries.filter((e) => !e.read).map((e) => e.id));
-    this.panels.openSheet("inboxPanel");
-    this.render();
-    this.body.scrollTop = 0;
-    this.inbox.markAllRead();
-  }
-
-  private showBadge() {
-    const n = this.inbox.unread;
-    roll(this.badge, n > 99 ? "99+" : String(n));
-    this.badge.classList.toggle("hidden", n === 0);
-    this.btn.setAttribute("aria-label", n ? `Inbox: ${n} New` : "Inbox");
-  }
-
-  render() {
-    $("inboxClear").classList.toggle("hidden", !this.inbox.entries.length);
-    this.body.replaceChildren(messageRows(this.inbox, this.fresh, this.host));
-  }
-}
-
-/** the messages as rows, newest first (here, and in Watch mode's journal); `fresh` are the ones marked as new */
+/** the messages as rows, newest first (in the journal); `fresh` are the ones marked as new */
 export function messageRows(inbox: Inbox, fresh: ReadonlySet<number>, host: InboxHost): HTMLElement {
   const list = inbox.entries;
   const rows = document.createElement("div");
@@ -289,7 +230,7 @@ export function messageRows(inbox: Inbox, fresh: ReadonlySet<number>, host: Inbo
 /** the button under a message, if it can still go somewhere */
 function goLabel(e: InboxEntry, host: InboxHost): [string, IconName] | null {
   if (!e.go) return null;
-  if (e.go === "supplies") return ["Open Supplies", "shop"];
+  if (e.go === "supplies") return ["Open Shop", "shop"];
   if (e.go === "friends") return ["Open Friends", "players"];
   // a pet: only while it's still alive in the tank on screen (pet ids are per tank)
   const name = e.tank === host.activeTank() ? host.petName(e.go.pet) : null;

@@ -1,4 +1,4 @@
-// A round fishbowl, for pictures (the Extra Tank in the shop, and the Bowl in My Aquariums and on friends' lists): a glass
+// A round fishbowl, for pictures (the Extra Tank in the shop, and the Bowl in My Tanks and on friends' lists): a glass
 // ball cut flat at the foot and open at the top, filled with water over a sand bed, on a heavy glass foot with a rolled
 // lip, like the real bowl (scene/tankCase.ts). Opaque like the other tank pictures (tankKit): the water is drawn as the ball's color, with a window
 // reflection curving across the front glass. Origin = the middle of the foot's underside.

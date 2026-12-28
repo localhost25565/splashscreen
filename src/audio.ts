@@ -146,11 +146,9 @@ class AudioEngine {
   }
 
   // ------------------------------------------------------------ effects
-  /** set while the home tank is simulated off screen (Pet Store open): its sound effects stay silent */
-  hushed = false;
 
   private ok(name: string, gap: number) {
-    if (this.hushed || !this.ctx || !this.pref.sfx || this.ctx.state !== "running") return false;
+    if (!this.ctx || !this.pref.sfx || this.ctx.state !== "running") return false;
     const now = performance.now();
     if (now - (this.last.get(name) ?? 0) < gap) return false;
     this.last.set(name, now);

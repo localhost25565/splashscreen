@@ -4,9 +4,8 @@
 
 These need [salt water](saltwater.md#salinity).
 
-They have their own **Saltwater** block in the [Pet Store](pet-store.md), to the right of the freshwater shelves (a
-species goes there because of its water: `sectionOf` in `config/store.ts`). Salt fish stand beside the Fish shelf,
-invertebrates beside Invertebrates, and the rarer ones (those with a `rare` delivery chance) beside Rare & Unique.
+They have their own **Saltwater** page in the [Shop](pet-store.md) (a species goes there because of its water: `sectionOf` in `config/store.ts`), and are
+sold only for a salty tank.
 
 ## Species
 

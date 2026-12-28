@@ -72,47 +72,11 @@
       <!-- "+$" pop-ups: just above the tank, under the HUD and every panel -->
       <div id="floaters" class="layer passthrough"></div>
 
-      <!-- ===== 2D HUD ===== -->
-      <div id="hud2d" class="layer">
-        <header id="topbar">
-          <div id="leftCol">
-            <div id="clock" class="pill" aria-label="Time of Day"><span id="clockIcon"></span><b id="clockText">6:00 AM</b></div>
-            <div id="btnRow">
-              <button id="btnPause" class="round" aria-label="Pause"></button>
-              <button id="btnInbox" class="round" aria-label="Inbox"><span id="inboxBadge" class="badge hidden"></span></button>
-              <button id="btnSettings" class="round" aria-label="Settings"></button>
-              <button id="btnWatch" class="round" aria-label="Watch" title="Watch (V)"></button>
-            </div>
-          </div>
-        </header>
-        <!-- the allowance and the Shop in one pill, top-right above Friends: a tap anywhere opens the Shop. While the Pet
-             Store is open (8 AM to 8 PM) the pill grows a Shop cart past a divider; when it closes the cart slides away (class shop-open) -->
-        <button id="money" class="pill" aria-label="Allowance. Open the Shop">
-          <span class="coin" aria-hidden="true"><i data-icon="money"></i></span><b id="moneyVal">0.00</b>
-          <span class="money-store" aria-hidden="true"><span class="money-div"></span><span class="money-shop"><i data-icon="shop"></i></span></span>
-        </button>
-        <button id="btnPlayers" class="round hidden" aria-label="Friends"><i data-icon="players"></i><span id="playersBadge" class="badge hidden"></span></button>
-        <div id="pauseOverlay" class="hidden"><div class="pill">Paused · Tap Anywhere to Resume</div></div>
-        <div id="hint" class="hint"></div>
-        <div id="feedChooser" class="chooser hidden">
-          <button data-food="flake" class="chip active"><i data-icon="flake"></i> Flakes <b id="flakeCount">0</b></button>
-          <button data-food="pellet" class="chip"><i data-icon="pellet"></i> Pellets <b id="pelletCount">0</b></button>
-          <button data-food="brine" id="brineChip" class="chip hidden"><i data-icon="brine"></i> Fry Food <b id="brineCount">0</b></button>
-        </div>
-        <div id="rotateBar" class="chooser hidden">
-          <button id="placeItem" class="chip" aria-label="Place"><i data-icon="check"></i> Place</button>
-          <button id="delItem" class="chip danger" aria-label="Remove"><i data-icon="close"></i> Remove</button>
-        </div>
-        <nav id="toolbar">
-          <button data-tool="feed" class="tool"><i data-icon="feed"></i><span>Feed</span></button>
-          <button data-tool="clean" class="tool"><i data-icon="clean"></i><span>Clean</span></button>
-          <button data-tool="move" class="tool"><i data-icon="decorate"></i><span>Decorate</span></button>
-          <button id="btnTank" class="tool"><i data-icon="aquarium"></i><span>Tank</span></button>
-        </nav>
-        <div id="brush" class="hidden"></div>
-      </div>
+      <!-- the "!" over a pet that climbed out of the tank (src/game/escapees.ts): a tap puts it back -->
+      <div id="marks" class="layer passthrough"></div>
+      <div id="brush" class="hidden"></div>
 
-      <!-- ===== Watch mode: a follow camera, what the pet is doing, the actions (tools, 3D mode, following a pet, the view) and the field journal (src/ui/watch.ts) ===== -->
+      <!-- ===== Watch mode, the game's screen: a follow camera, what the pet is doing, the actions (tools, 3D mode, following a pet, the view), the tank's pages and the field journal (src/ui/watch.ts) ===== -->
       <div id="watchHud" class="layer passthrough hidden">
         <header id="watchTop">
           <div id="watchTitle"><h1 id="watchName"></h1><p id="watchSize"></p></div>
@@ -124,7 +88,6 @@
           <button id="watchShop" aria-label="Shop" data-tip="Shop" data-key="B" data-note="Pets, food, decor and gear." aria-expanded="false" aria-controls="shop"><b></b><i data-icon="shop"></i></button>
           <button id="watchPause" class="hoop" aria-label="Pause" data-tip="Pause" data-key="P"></button>
           <button id="watchSettings" class="hoop" aria-label="Settings" data-tip="Settings" data-key="S" aria-expanded="false" aria-controls="settingsPanel"><i data-icon="gear"></i></button>
-          <button id="watchExit" class="hoop" aria-label="Normal Screen" data-tip="Normal Screen" data-key="Esc" data-note="Friends and the old shop."><i data-icon="close"></i></button>
         </header>
         <section id="watchCard" class="glass" hidden>
           <header>
@@ -179,13 +142,28 @@
               <button data-page="storage"><i data-icon="storage"></i><span>Storage</span></button>
               <button data-page="collection"><i data-icon="book"></i><span>Collection</span></button>
               <button data-page="tanks"><i data-icon="aquarium"></i><span>My Tanks</span></button>
+              <hr />
+              <!-- (only while the server can be reached: ui/players.ts) -->
+              <button id="watchFriends" class="wa-row" data-page="friends" hidden><i data-icon="players"></i><span>Friends</span><b id="playersBadge" class="badge hidden"></b></button>
             </div>
           </div>
-          <!-- the tool in hand: its food chips or Place / Store or Remove (#feedChooser, #rotateBar) move in here while watching -->
-          <div id="watchTool" class="glass" hidden><span id="watchToolHint"></span><button id="watchToolDone">Done</button></div>
+          <!-- the tool in hand -->
+          <div id="watchTool" class="glass" hidden>
+            <span id="watchToolHint"></span>
+            <div id="feedChooser" class="chooser hidden">
+              <button data-food="flake" class="chip active"><i data-icon="flake"></i> Flakes <b id="flakeCount">0</b></button>
+              <button data-food="pellet" class="chip"><i data-icon="pellet"></i> Pellets <b id="pelletCount">0</b></button>
+              <button data-food="brine" id="brineChip" class="chip hidden"><i data-icon="brine"></i> Fry Food <b id="brineCount">0</b></button>
+            </div>
+            <div id="rotateBar" class="chooser hidden">
+              <button id="placeItem" class="chip" aria-label="Place"><i data-icon="check"></i> Place</button>
+              <button id="delItem" class="chip danger" aria-label="Remove"><i data-icon="close"></i> Remove</button>
+            </div>
+            <button id="watchToolDone">Done</button>
+          </div>
           <nav id="watchBar" class="glass" aria-label="Watch">
             <button id="watchActionsBtn" data-tip="Actions" data-key="A" aria-expanded="false" aria-controls="watchActions"><i data-icon="actions"></i><span>Actions</span><em id="watchTouring" class="dot" aria-label="The camera is moving by itself." hidden></em></button>
-            <button id="watchTank" aria-expanded="false" aria-controls="watchTankMenu" data-tip="Tank" data-key="E"><i data-icon="aquarium"></i><span>Tank</span></button>
+            <button id="watchTank" aria-expanded="false" aria-controls="watchTankMenu" data-tip="Tank" data-key="E"><i data-icon="aquarium"></i><span>Tank</span><em id="watchTankNew" class="dot" aria-label="Something New in Friends" hidden></em></button>
             <button id="watchNotesBtn" aria-expanded="false" aria-controls="watchNotes" data-tip="Journal" data-key="J"><i data-icon="book"></i><span>Journal</span><em id="watchNew" class="dot" aria-label="Something New" hidden></em></button>
           </nav>
         </div>
@@ -238,31 +216,11 @@
         </nav>
       </div>
 
-      <!-- ===== pet store: browse the shop's tanks ===== -->
-      <div id="store" class="layer hidden">
-        <div id="storeTouch"></div>
-        <header class="store-top">
-          <button id="storeClose" class="round" aria-label="Leave the Store" data-icon="close"></button>
-          <div class="store-title"><b>Pet Store</b><small id="storeHint">Swipe to Browse the Shelves</small></div>
-          <!-- your money and Supplies in one pill, like the allowance: a tap anywhere opens Supplies -->
-          <button id="storeSupplies" class="btn" aria-label="Open Supplies">
-            <span class="store-coin"><i data-icon="money"></i><b id="storeMoney">0.00</b></span><span class="money-div" aria-hidden="true"></span><i data-icon="plant"></i>
-          </button>
-        </header>
-        <div id="storeMarker" class="store-marker hidden"></div>
-        <div class="store-bottom">
-          <div id="storeCard" class="store-card"></div>
-        </div>
-      </div>
-
       <!-- ===== panels ===== -->
       <div id="tankPanel" class="sheet hidden">
-        <div class="sheet-head"><button id="tankBack" class="head-back hidden" aria-label="Back to Inhabitants"></button><h2><span id="tankTitle">Tank</span><button id="tankRename" class="head-rename hidden" aria-label="Rename Pet"></button> <button id="tankSwitch" class="head-switch" aria-label="My Aquariums"><small id="tankName"></small></button></h2><button class="close" data-close="tankPanel" data-icon="close"></button></div>
-        <div id="tankTabs"></div>
+        <div class="sheet-head"><button id="tankBack" class="head-back hidden" aria-label="Back to Inhabitants"></button><h2><span id="tankTitle">Tank</span><button id="tankRename" class="head-rename hidden" aria-label="Rename Pet"></button></h2><button class="close" data-close="tankPanel" data-icon="close"></button></div>
         <div id="gauges"></div>
         <div class="sheet-body" id="tankBody"></div>
-        <!-- a round book button at the bottom right of the Inhabitants tab: opens the Collection (every species, found or not) -->
-        <button id="tankCollection" class="sheet-fab hidden" aria-label="Collection" title="Collection"><i data-icon="book"></i></button>
       </div>
 
       <div id="storagePanel" class="sheet hidden">
@@ -281,12 +239,6 @@
         <div class="sheet-body" id="journalBody"></div>
       </div>
 
-      <!-- the notification inbox: important messages kept to read again (src/ui/inbox.ts) -->
-      <div id="inboxPanel" class="sheet hidden">
-        <div class="sheet-head"><h2>Inbox <small>On This Device</small></h2><button id="inboxClear" class="head-clear hidden" aria-label="Delete All Messages"></button><button class="close" data-close="inboxPanel" data-icon="close"></button></div>
-        <div class="sheet-body" id="inboxBody"></div>
-      </div>
-
       <div id="settingsPanel" class="sheet hidden">
         <div class="sheet-head"><h2>Settings</h2><button class="close" data-close="settingsPanel" data-icon="close"></button></div>
         <div class="sheet-body" id="settingsBody"></div>
@@ -300,7 +252,7 @@
       </div>
 
       <div id="shop" class="sheet hidden">
-        <div class="sheet-head"><button id="shopBack" class="head-back hidden" aria-label="Back to the Pets"></button><h2 id="shopTitle">Supplies</h2><span class="pill small-money"><i data-icon="money"></i><b id="shopMoney">0.00</b></span><button class="close" data-close="shop" data-icon="close"></button></div>
+        <div class="sheet-head"><button id="shopBack" class="head-back hidden" aria-label="Back to the Pets"></button><h2 id="shopTitle">Shop</h2><span class="pill small-money"><i data-icon="money"></i><b id="shopMoney">0.00</b></span><button class="close" data-close="shop" data-icon="close"></button></div>
         <div id="shopTabs" class="tabs"></div>
         <div class="sheet-body" id="shopGrid"></div>
       </div>

@@ -12,7 +12,7 @@ export type Temperament = "Peaceful" | "Semi-Aggressive" | "Aggressive";
 export type DietKind = "Herbivore" | "Omnivore" | "Carnivore" | "Filter Feeder";
 
 /**
- * How easy it is to buy one in real life. This is the real pet trade, not the game's Pet Store: what the store brings
+ * How easy it is to buy one in real life. This is the real pet trade, not the game's Shop: what the store brings
  * in, and how often, is each species' `rare`, `stock` and `price`. A Hitchhiker comes along on plants by itself.
  */
 export type Availability = "Widely Sold" | "Specialist Stores" | "Hard to Find" | "Restricted" | "Hitchhiker";

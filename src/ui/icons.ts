@@ -71,6 +71,8 @@ const ICONS: Record<string, [Tone, string]> = {
   wave: ["slate", `<g transform="rotate(-14 12 13)"><path d="${HAND}" ${T}/></g><path d="M3.2 6.5a5 5 0 0 1 2.5-3.2M20.2 15.5a5 5 0 0 1-1.6 3.4"/>`],
   // a vivarium: a wide glass box under a lamp bar, with soil, a plant and a stone (the Tank button, My tanks, a pet's Home;
   // still named aquarium, for the same reason as fish below)
+  // the tank's lid: a flat cover with its handle, resting on the rim of the glass
+  lid: ["teal", `<path d="M10 5.6V4.4h4v1.2"/><rect x="2.5" y="5.6" width="19" height="3.8" rx="1.4" ${T2}/><path d="M4.4 9.4v8.8a2 2 0 0 0 2 2h11.2a2 2 0 0 0 2-2V9.4" ${T}/>`],
   aquarium: ["teal", `<path d="M7 3.6h10"/><rect x="2.5" y="6.5" width="19" height="14" rx="1.8" ${T}/><path d="M2.5 16.9h19v1.8a1.8 1.8 0 0 1-1.8 1.8H4.3a1.8 1.8 0 0 1-1.8-1.8z" stroke-width="1.4" ${T2}/>
     <path d="M9 16.5c-2.7-1.3-3.5-3.9-2.5-7.2 2.8 1.7 3.7 4.2 2.5 7.2z" ${S}/><path d="M9.4 16.5c-.4-3 .9-5 3.9-6 .6 3.2-.7 5.3-3.9 6z" ${S}/><path d="M14.5 16.6a2.2 2 0 0 1 4.4 0z" ${S}/>`],
   // a square with a solid top and dashed sides and bottom (Tank style: framed vs rimless glass)
@@ -188,7 +190,7 @@ const ICONS: Record<string, [Tone, string]> = {
 };
 
 export type IconName =
- | "actions" | "decorate" | "gamepad" | "follow" | "frame" | "angleCorner" | "angleFront" | "angleSide" | "angleTop" | "angleLow" | "angleClose" | "caret" | "look" | "expand" | "eyeOff" | "feed" | "clean" | "move" | "wave" | "aquarium" | "tankStyle" | "swap" | "vibrate" | "screen" | "camera" | "glide" | "joystick" | "calm" | "music" | "ocean" | "rain" | "stream" | "cloudSync" | "database" | "alert" | "shop" | "soundOn" | "soundOff" | "flake" | "pellet" | "brine"
+ | "actions" | "decorate" | "gamepad" | "follow" | "frame" | "angleCorner" | "angleFront" | "angleSide" | "angleTop" | "angleLow" | "angleClose" | "caret" | "look" | "expand" | "eyeOff" | "feed" | "clean" | "move" | "wave" | "aquarium" | "lid" | "tankStyle" | "swap" | "vibrate" | "screen" | "camera" | "glide" | "joystick" | "calm" | "music" | "ocean" | "rain" | "stream" | "cloudSync" | "database" | "alert" | "shop" | "soundOn" | "soundOff" | "flake" | "pellet" | "brine"
   | "heart" | "heartBroken" | "sparkle" | "bubbles" | "temp" | "fish" | "boost" | "close" | "trash" | "check" | "plant"
   | "sprout" | "decor" | "wrench" | "pill" | "flame" | "bulb" | "sun" | "moon" | "clock" | "gauge" | "ruler" | "snowflake" | "swirl" | "pencil" | "info" | "happy"
   | "worried" | "sick" | "warning" | "star" | "money" | "flower" | "pause" | "play" | "gear" | "rotateCw" | "rotateCcw" | "up" | "players" | "gift" | "salt" | "book" | "storage" | "pearl" | "bell";

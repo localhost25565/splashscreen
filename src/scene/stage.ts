@@ -1,5 +1,5 @@
 // Renderer, camera, lights, tank frame, gravel floor, water surface and fog.
-import { BackSide, PCFShadowMap, SpotLight, BoxGeometry, BufferAttribute, BufferGeometry, Color, CylinderGeometry, Float32BufferAttribute, LatheGeometry, Vector2, DirectionalLight, DoubleSide, Fog, Group, HemisphereLight, MathUtils, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PerspectiveCamera, PlaneGeometry, SRGBColorSpace, Scene, Vector3, WebGLRenderer } from "three";
+import { BackSide, PCFShadowMap, SpotLight, BoxGeometry, BufferAttribute, BufferGeometry, Color, Float32BufferAttribute, LatheGeometry, Vector2, DirectionalLight, DoubleSide, Fog, Group, HemisphereLight, MathUtils, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PerspectiveCamera, PlaneGeometry, SRGBColorSpace, Scene, Vector3, WebGLRenderer } from "three";
 import { BOWL_FOOT, TANK, bowlRadius, bowlRim } from "#config";
 import { lidOn } from "#models/gear/lid";
 import { paint } from "#models/geo";
@@ -59,8 +59,6 @@ export interface Stage {
   surface: Mesh;
   /** the warm strip on the lid's front edge: lit only while the bought Tank Light is on */
   lidStrip: Mesh;
-  /** invisible box around the lid: tapping it shows or hides the lid */
-  lidHit: Mesh;
   /** the Tank Light as a real spotlight: it lights (and is blocked by) what is in the tank, so plants, decor and pets catch the beam and throw shadows. (At night the tank is kept out of the night tint while it shines, so it needs no extra push.) */
   setLightRig(color: number, strength: number): void;
   /** 0 day .. 1 deep night: the showcase sun turns into a moon */
@@ -278,10 +276,6 @@ export function createStage(container: HTMLElement): Stage {
     const lidStrip = new Mesh(new BoxGeometry(W + 0.2, 0.06, 0.05), new MeshBasicMaterial({ color: 0x2a3840 }));
     lidStrip.position.set(0, T + 0.4, D / 2 + 0.21);
     root.add(lidStrip);
-    // a roomy invisible tap target around the hood (still raycast-able while the lid is hidden)
-    const lidHit = new Mesh(new BoxGeometry(W + 0.8, 1, D + 0.8), new MeshBasicMaterial({ visible: false }));
-    lidHit.position.set(0, T + 0.55, 0);
-    root.add(lidHit);
     // ---- the case: the plastic trim (framed style) and the glass (tankCase.ts)
     const frame = createTrim();
     const { panes, edges: glassEdges } = createPanes();
@@ -401,7 +395,7 @@ export function createStage(container: HTMLElement): Stage {
     haze.visible = false;
     root.add(haze);
 
-    return { root, W, T, D, hood, lidStrip, lidHit, frame, glassEdges, sidePanels, floor, skirt, sideSkirts, surface, murk, haze };
+    return { root, W, T, D, hood, lidStrip, frame, glassEdges, sidePanels, floor, skirt, sideSkirts, surface, murk, haze };
   }
 
   // ---- the round fishbowl (the Bowl size): a glass ball with a flat foot and an open top. TANK.w / d are its widest
@@ -441,7 +435,6 @@ export function createStage(container: HTMLElement): Stage {
   function buildBowl(root: Group) {
     const W = TANK.w, H = TANK.h, D = TANK.d, T = H + TANK.head;
     const FOOT = BOWL_FOOT; // the inside of the glass foot
-    const rim = bowlRadius(T);
 
     // ---- glass: the wall, and its rolled lip and solid foot (tankCase.ts)
     const { ball: glass, solid: glassEdges } = createBowlGlass();
@@ -450,9 +443,7 @@ export function createStage(container: HTMLElement): Stage {
     const frame = new Mesh(new BufferGeometry(), new MeshBasicMaterial({ visible: false }));
     const hood = new Mesh(new BufferGeometry(), new MeshBasicMaterial({ visible: false }));
     const lidStrip = new Mesh(new BufferGeometry(), new MeshBasicMaterial({ color: 0x2a3840 }));
-    const lidHit = new Mesh(new CylinderGeometry(rim + 0.4, rim + 0.4, 1, 24), new MeshBasicMaterial({ visible: false }));
-    lidHit.position.set(0, T + 0.55, 0);
-    root.add(frame, hood, lidStrip, lidHit);
+    root.add(frame, hood, lidStrip);
 
     // (no backdrop: a bowl is clear all round, with the dark seen through its far side. The tank keeps its background
     // setting for when it is swapped for a box tank.)
@@ -526,7 +517,7 @@ export function createStage(container: HTMLElement): Stage {
     haze.visible = false;
     root.add(haze);
 
-    return { root, W, T, D, hood, lidStrip, lidHit, frame, glassEdges, sidePanels, floor, skirt, sideSkirts: [under], surface, murk, haze };
+    return { root, W, T, D, hood, lidStrip, frame, glassEdges, sidePanels, floor, skirt, sideSkirts: [under], surface, murk, haze };
   }
   let t = buildTank();
   scene.add(t.root, createDarkness());
@@ -541,7 +532,6 @@ export function createStage(container: HTMLElement): Stage {
     fog,
     surface: t.surface,
     lidStrip: t.lidStrip,
-    lidHit: t.lidHit,
     get showcase() {
       return showcase;
     },
@@ -702,7 +692,6 @@ export function createStage(container: HTMLElement): Stage {
     placeSun();
     stage.surface = t.surface;
     stage.lidStrip = t.lidStrip;
-    stage.lidHit = t.lidHit;
     stage.murk = t.murk;
     stage.haze = t.haze;
     stage.sidePanels = t.sidePanels;

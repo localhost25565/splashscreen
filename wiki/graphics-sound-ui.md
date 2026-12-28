@@ -93,7 +93,7 @@ looks, each a shader in `src/ui/veilLooks.ts`, picked at random and never the sa
 All three keep the same timing (0.95 s to cover, 1.75 s to clear). It's the first thing you see, with the logo on it (`src/ui/logo.ts`)
 (`veilBoot.ts` is built separately and inlined into the page, so it's up before the game has downloaded; on the dev server, which
 has no inlined script, `main.ts` puts it up first thing), and stays at least 1.7 s so the logo can be seen. It plays again, without
-the logo, for the Pet Store doors, tank upgrades and switching tanks (in wallpaper mode a tank switch uses the ripple instead).
+the logo, for tank upgrades and switching tanks (in wallpaper mode a tank switch uses the ripple instead).
 Upgrades and switches rebuild the scene in place, without reloading the page. Its clock waits while the game is busy loading, so the
 movement never jumps, and it draws at a lower resolution on a device that can't keep up. Until the game has drawn its first frame the
 page background is a plain night green; the dark round the tank (`html.booted`) only comes in after. With Settings → Reduce motion on
@@ -167,23 +167,23 @@ not re-encoded.
   The arrows (`#povSwitch`) go on as another inhabitant: `CameraRig.switchTo()` lets the one before go and glides over.
   The pet's health, fullness and happiness (`#povStats`) are always under its name, and messages keep clear of them (except on an upright phone, where they drop over the top line).
 - Scrollbars are thin and tinted to match the game.
-- **Toasts and the Inbox.** Toasts are banners for quick news: they drop in from the top, last 4.2 s, and at most 3
-  show at once (a 4th pushes the oldest out). Anything a player shouldn't miss also goes to the **Inbox**, the bell
-  between Pause and Settings, with a red count of unread messages: deaths, sickness and weakness, pets caught or
+- **Toasts and messages.** Toasts are banners for quick news: they drop in from the top, last 4.2 s, and at most 3
+  show at once (a 4th pushes the oldest out). Anything a player shouldn't miss also goes to the
+  **Messages** page of the [journal](#watch-mode), whose button shows a gold dot while there are unread ones: deaths, sickness and weakness, pets caught or
   nipped, escapes, plants dug up, duckweed, babies, eggs and the Breeder Box, the water turning salty, fresh or brackish,
   gauge warnings, pearls, new Collection finds, the time-away summary, the auto feeder running empty, and friends' news
   (offers waiting for you, gifts, sales, trades, pets coming home). Dad's check-in and anything you did yourself
   ("Bought it!", "Replanted!", medicine given) stay toasts only.
   - Newest first, each with its icon, how long ago, and (once messages come from more than one tank) the tank's name.
-    The same message again while unread becomes one line with a count (×3). Opening the Inbox marks everything read;
+    The same message again while unread becomes one line with a count (×3). Opening the page marks everything read;
     messages new since the last look keep a tinted background until it closes. Delete one with its ×, or all with the bin.
-  - Some messages have a button: **See {name}** opens that pet's profile (while it's alive in the tank on screen), **Open
-    Supplies** (the feeder is out of food), **Open Friends** (an offer is waiting).
+  - Some messages have a button: **See {name}** follows that pet (while it's alive in the tank on screen), **Open
+    Shop** (the feeder is out of food), **Open Friends** (an offer is waiting).
   - Kept on this device only (`vivaria.inbox.v1`): the newest 50, none older than 14 days. It isn't part of the
     save, so backups and cloud sync leave it out, like the device settings. `vivaria.inboxSeen.v1` remembers
     which friends' offers were already announced.
-  - In code: `hud.toast(msg, icon)` is a toast only; `hud.notify(msg, icon, { go, anyTank })` is a toast plus an Inbox
-    copy, filed under the tank on screen unless `anyTank`; `hud.keep()` files it without a toast.
+  - In code: `hud.toast(msg, icon)` is a toast only; `hud.notify(msg, icon, { go, anyTank })` is a toast plus a
+    copy in the messages (`ui/inbox.ts`), filed under the tank on screen unless `anyTank`; `hud.keep()` files it without a toast.
 
 ### Wording and numbers
 
@@ -193,19 +193,17 @@ not re-encoded.
 - **Sentences are written as sentences**, and end in a period, `!` or `?`: messages, notes, descriptions, facts and the small line under a
   setting.
 - **Numbers that change roll** to the new value, digit by digit: up when they grow, down when they fall, a clock always up. Use `roll()`
-  (`ui/rolling.ts`) in place of `textContent`. For a page that is built again when something changes (Tank, Storage, Supplies), mark
+  (`ui/rolling.ts`) in place of `textContent`. For a page that is built again when something changes (Tank, Storage, the Shop), mark
   the number or the bar's fill with `data-roll="a name"`: `keepNumbers()` carries it over from the old page. A roll takes 0.38 s, less than a
   minute of the game's clock (0.5 s). With Reduce Motion on, the new number is simply there.
 
 ### Watch mode
 
-This is the screen the game opens on, and the one that 3D mode, the store, picture-in-picture and switching tanks come back to
-when you left from it. Its close button goes to the normal screen until the game is opened again; there, the eye button beside Settings (or `V`) hides the buttons and hands the tank to a watching camera (`controls/watch.ts`,
-`ui/watch.ts`). Nothing in the tank changes: needs, the clock and important messages carry on. It starts on the front view, and
-follows a pet only once you pick one. It can't be started on a visit, in the fish's view, in the store, in wallpaper mode or while paused.
+This is the game's screen: it opens on it, and 3D mode, a visit, wallpaper mode, picture-in-picture and switching tanks all come back to it. The tank
+belongs to a watching camera (`controls/watch.ts`, `ui/watch.ts`). It starts on the front view, and follows a pet only once you pick one.
 
 **On screen:** the tank's name and size at the top left; the time, temperature and cleanliness (red when it's low) at
-the top right, with **Pause**, **Settings** and the way back to the game; **Actions**, **Tank** and **Journal** in the bar at
+the top right, with the balance (the **Shop**), **Pause** and **Settings**; **Actions**, **Tank** and **Journal** in the bar at
 the bottom, with the followed pet's card to its left; and two buttons at the bottom right, **Hide** (the controls) and full
 screen. On upright phones the buttons in the bar have their word under the icon, with **Front** beside them. Resting the mouse on a
 button shows its name and key (`ui/tips.ts`).
@@ -213,12 +211,14 @@ button shows its name and key (`ui/tips.ts`).
 - **Follow:** a long lens outside the front glass keeps one pet in focus and picks an angle that sees past plants, wood and
   stones. Tap another pet, or use the arrows on the card, to change; drag to go all the way round (a quick drag [glides on](getting-started.md#settings) for a moment), scroll or pinch to zoom. If the pet leaves the
   tank or dies, the camera goes back to the whole tank. The card's × stops following and goes back to the tank.
+- **A tap tends to the tank first** (`tend` in `ui/tankInput.ts`): a snail that climbed out, a dead pet, a ready pearl or a dug-up plant under it is seen
+  to before a pet is followed, and a tap on bare glass knocks ([the list](getting-started.md#the-tank)).
 - **The card** names the pet, counts it ("Following 2 / 9") and says what it is doing. The words come from the pet's own behavior: each class reports a
   `doing` (`entities/pets/doing.ts`), and `game/activity.ts` turns it into a title and a sentence.
 - **Actions:** a menu with the tools (**Feed**, **Clean**, **Decorate**) in its first row, **Play** (3D mode), **Follow** and
   **View** in its second.
-- **Tools** work as in the [normal view](getting-started.md#2d-front-view-the-normal-screen), from the front: picking one brings the camera back there, stops its motion and resumes
-  a paused tank. A line over the bar has the foods, or **Place** and **Remove**, and **Done** to put the tool away (so does
+- **[Tools](getting-started.md#the-tank)** work from the front: picking one brings the camera back there, stops its motion and resumes
+  a paused tank. A line over the bar has the foods, or **Place** and **Store** (**Remove** for a plant), and **Done** to put the tool away (so does
   `Esc`). Following a pet, an angle, a motion, pausing or hiding the controls puts it away too. Scroll or pinch still zooms.
 - **Play** opens 3D mode: you swim as the pet being followed, or with none followed, one that can be controlled. Leaving it comes
   back to Watch mode (and to that pet, if it was being followed).
@@ -243,37 +243,34 @@ button shows its name and key (`ui/tips.ts`).
   Food & Care, Decor and Gear ([the Shop page](pet-store.md#the-shop-page)). The controls go away while it is open; its header has the balance and the
   close button. `Esc` goes from a pet back to the list, then closes the sheet.
 - **Tank:** a menu like Actions, with **Inhabitants**, **Water** and **Equipment** in its first row, and **Storage**, **Collection** and
-  **My Tanks** in its second. Each is a panel of its own (no tabs), and the button stays lit while one is open:
+  **My Tanks** in its second. **Friends** has a row of its own under them while the server can be reached, with a red count of offers and new friends (and a
+  dot on the Tank button). Each is a panel of its own (no tabs), and the button stays lit while one is open:
   - **Inhabitants:** population, fullness and happiness in a row over the pet cards.
   - **Water:** cleanliness, oxygen, temperature (and salinity) as dials, then water care and salt.
-  - **Equipment:** a board of tiles, lit while the gear runs. Tap one to switch it; a tile for gear you don't own leads to
-    Supplies → Gear. The settings of what is on come below it.
-
-  On the normal screen Inhabitants, Water and Equipment are still the tabs of one Tank sheet.
+  - **Equipment:** a board of tiles (the lid among them), lit while the gear runs. Tap one to switch it; a tile for gear you don't own leads to
+    Shop → Gear. The settings of what is on come below it.
 - **The sheets** (those, and Settings) show as dark glass at the side, so the tank stays in
   view. One of them, or the journal, is open at a time.
 - **Pause** makes the tank stand still, but you can still look round, follow a pet, change the view and open the sheets.
-  Pausing from the normal view still covers the screen until you resume.
 - **Hide the Controls** leaves only the tank; a tap, `H` or `Esc` brings them back.
 - **Full Screen:** tap the button to go full screen, or **hold** it for [wallpaper mode](getting-started.md#wallpaper-mode):
   its border fills with gold as you hold, and letting go early cancels.
   Leaving wallpaper mode brings you back to Watch mode and the same pet (unless you left by tapping a marker). Where a page can't go full screen (iPhone Safari), a tap
   starts wallpaper mode.
 - **Field journal** (`game/fieldNotes.ts`): what pets were seen doing and the tank's news, newest first, per tank. Kept on
-  this device only (`vivaria.fieldNotes.v1`, the newest 160), like the Inbox. A gold dot on Journal means there are unread messages or new notes: a soft halo pulses out of it every two seconds until you open the journal (it stays still with reduced motion);
-  tap a note about a pet that is in the tank to follow it. The journal has two pages: **Messages**, the same Inbox as the bell on the normal screen
-  (read or deleted in one, it is in the other too), and **Pet Notes**. It opens on Messages while there are unread ones; one that comes in while you are on Pet Notes puts a
-  dot on the Messages tab. **See {name}** follows the pet; **Open Supplies** opens the Shop here; **Open Friends** steps out to the normal screen, and closing it comes back to Watch mode.
+  this device only (`vivaria.fieldNotes.v1`, the newest 160), like the messages. A gold dot on Journal means there are unread messages or new notes: a soft halo pulses out of it every two seconds until you open the journal (it stays still with reduced motion);
+  tap a note about a pet that is in the tank to follow it. The journal has two pages: **Messages** and **Pet Notes**. It opens on Messages while there are unread ones; one that comes in while you are on Pet Notes puts a
+  dot on the Messages tab. **See {name}** follows the pet; **Open Shop** and **Open Friends** open those.
 - **Icons:** few, and on purpose. One is there only when it is quicker to find than its word (the menus, a **Sick** badge, the
   kind of message), saves room there isn't, or backs up an action (**Give Medicine**, **Sell**), and it has a word beside it
   unless everybody knows it: close, back, pause, settings, delete, rename, full screen. Headings, settings, readings and notes are
-  words alone. The Tank and Settings sheets are shared with the normal screen, which keeps all its icons; `styles.css` hides them
+  words alone. The sheets are shared with a visit, which keeps their icons; `styles.css` hides them
   here (the rule under "the words' own icons are gold"). In 3D mode, health, fullness and happiness are words too.
 - **Colors:** this screen has a palette of its own (`html.watching` in `styles.css`): night `#0E1819` (the glass), a faint tint of cream
   `#F2EDE1` (quiet buttons), moss `#4E6133` (switched on) and honey `#DB9942` (picked, and the icons). The rest of the game keeps its colors.
 - At night the darkness and the glow of fluorescent fish are lighter up close, so pets can still be made out.
-- Keys: `1` `2` `3` feed, clean, move, `←` `→` previous / next pet, `A` actions, `E` tank menu, `J` journal, `P` pause (on the normal screen too), `S` settings, `B` shop, `H` hide the controls,
-  `F` full screen (held: wallpaper mode, like the button), `V` back to the game. `Esc` closes what is open first (a sheet, the journal, a menu, a tool), then goes back.
+- Keys: `1` `2` `3` feed, clean, move, `←` `→` previous / next pet, `A` actions, `E` tank menu, `J` journal, `P` pause, `S` settings, `B` shop, `H` hide the controls,
+  `F` full screen (held: wallpaper mode, like the button). `Esc` closes what is open: a sheet, the journal, a menu, a tool.
   `Tab` goes into the menu or panel that is open, then on from its button (`ui/tabbing.ts`).
 
 ---

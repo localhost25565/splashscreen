@@ -1,5 +1,5 @@
 // Snails (and octopuses) that climbed out of an open tank: they crawl slowly on the ground beside the tank with a "!" marker above them. Tap one
-// (Look tool) to put it back, or it dries out. A lid keeps them in.
+// (or its marker) to put it back, or it dries out. A lid keeps them in.
 import { MathUtils, Vector3, type PerspectiveCamera } from "three";
 import { TANK, type SpeciesId } from "#config";
 import { sound } from "#audio";
@@ -26,8 +26,8 @@ export interface EscapeesHost {
   camera: PerspectiveCamera;
   /** the pet the player is swimming as (it never climbs out), and whether a pet's-eye view is up (the markers hide) */
   rig: CameraRig;
-  /** a tap on a marker puts its snail back (not while paused, and only with the Look tool) */
-  canRescue(): boolean;
+  /** a snail is about to be put back: a paused tank goes on */
+  resume(): void;
   /** wallpaper mode: its own alert says a snail climbed out, so no toast */
   wallpaper(): boolean;
   save(): void;
@@ -77,14 +77,14 @@ export class Escapees {
     const mark = document.createElement("div");
     mark.className = "escape-mark";
     mark.textContent = "!";
-    $("hud2d").appendChild(mark);
+    $("marks").appendChild(mark);
     f.model.root.quaternion.identity();
     const e: Escapee = { f, left, spot: new Vector3(x, GROUND_Y + 0.01, z), face, mark };
-    // the marker is a button too: when the snail is off-screen (the other tools sit in the front view) it stays on the edge of the screen
+    // the marker is a button too: when the snail is off-screen it stays on the edge of the screen
     mark.addEventListener("pointerdown", (ev) => {
       ev.stopPropagation();
       ev.preventDefault();
-      if (this.host.canRescue() && this.list.includes(e)) this.rescue(e);
+      if (this.list.includes(e)) this.rescue(e);
     });
     this.list.push(e);
     return e;
@@ -100,7 +100,7 @@ export class Escapees {
     const z = 0.1 + Math.random() * (TANK.d / 2 - 0.3);
     this.add(f, x, z, Math.random() * 6.28, 150);
     // in wallpaper mode the pulsing marker at the top center says it (and plays the sound): no toast to pop up later
-    const msg = `${f.name} the ${f.def.name.toLowerCase()} climbed out of the open tank! Switch to the Look tool and tap ${f.name} to put them back.`;
+    const msg = `${f.name} the ${f.def.name.toLowerCase()} climbed out of the open tank! Tap ${f.name} to put them back.`;
     if (!this.host.wallpaper()) {
       this.host.hud.notify(msg, "warning");
       sound.notify();
@@ -110,6 +110,7 @@ export class Escapees {
 
   /** put a snail back in the water */
   rescue(e: Escapee) {
+    this.host.resume();
     const { list } = this;
     const { fish, ripples, bubbles } = this.tank;
     list.splice(list.indexOf(e), 1);
@@ -133,6 +134,7 @@ export class Escapees {
     let best: Escapee | null = null, bestD = 1e9;
     for (const e of this.list) {
       pv.copy(e.spot).project(this.host.camera);
+      if (pv.z > 1) continue; // behind the camera
       const sx = (pv.x * 0.5 + 0.5) * appSize.w, sy = (-pv.y * 0.5 + 0.5) * appSize.h;
       const d = Math.hypot(sx - x, sy - (y + 14)); // a bit generous: they're small
       if (d < 44 && d < bestD) { bestD = d; best = e; }
@@ -192,10 +194,5 @@ export class Escapees {
       e.mark.style.transform = `translate(${sx}px, ${sy}px) translate(-50%, -100%)`;
       e.mark.classList.toggle("urgent", e.left < ESCAPE_URGENT);
     }
-  }
-
-  /** the markers hide while the tank is off screen (the Pet Store) */
-  hideMarks() {
-    for (const e of this.list) e.mark.style.display = "none";
   }
 }

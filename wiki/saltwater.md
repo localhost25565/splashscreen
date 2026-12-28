@@ -14,7 +14,7 @@ Salinity is measured as **specific gravity (SG)**, as reef keepers do: fresh wat
 | Brackish | 1.004–1.017 (1.005–1.015) | nobody yet: too salty for fresh, not salty enough for salt |
 | Salt | from 1.017 (happy at 1.020–1.026) | the saltwater pets, Caulerpa, live rock and the reef pieces |
 
-- **Making salt water:** buy **Reef Salt Mix ×6** in Supplies → Care and pour it in from **Tank → Water**. Each dose
+- **Making salt water:** buy **Reef Salt Mix ×6** in Shop → Care and pour it in from **Tank → Water**. Each dose
   raises the SG by 0.004, so six doses turn fresh water into a reef at 1.024. A toast says when the tank turns
   brackish and then salty, and freshwater plants wilt (they stop making oxygen) once it does.
 - **Evaporation:** water evaporates from a salt tank but the salt stays behind, so the SG creeps up as the level drops

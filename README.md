@@ -5,7 +5,7 @@ bubbles, water, even the logo and app icon) is generated in code. There are **no
 effects and the music are made in code too; the nature sounds are real recordings ([sources](wiki/graphics-sound-ui.md#sources)).
 
 You're a kid looking after a fish tank: feed your fish, scrub the glass and keep the water healthy. Your parents
-drop by at random times between 8 AM and 8 PM (in-game) and pay allowance for good care, and you spend it at the Pet Store on new fish, shrimp and snails, and in Supplies on plants,
+drop by at random times between 8 AM and 8 PM (in-game) and pay allowance for good care, and you spend it at the Shop on new fish, shrimp and snails, plants,
 decor, tank backgrounds, substrates, gear, food and medicine.
 Neglected pets get sick, and can die: a dead snail leaves its empty shell to scrub up, and a dead shrimp quietly fouls the water.
 The tank has a 20-minute day/night cycle (10 minutes of day, 7 of night, with a dusk and a dawn between); at night pets rest among the plants, behind decor or tucked into a corner
@@ -44,17 +44,18 @@ bun run server       # multiplayer server (needs DATABASE_URL; see wiki/multipla
 
 ## Play
 
-- With no tool on, tap a fish to swim as it. **Feed** tap or drag over the water · **Clean** drag to scrub ·
-  **Decorate** drag decor and gear · **Storage** (Tank → Equipment) put decor away, shared by all tanks · **Tank** your pets (Inhabitants), the water (Water) and the gear (Equipment) · **Shop** (tap your allowance) the Pet Store (tanks on shelves) and Supplies.
-- Tanks come in real sizes, grown in order from Supplies → Gear: the round **5 gal Bowl** you start with, then a 15, 40
+- The game opens on your tank. **Tap a pet** to follow it close up, with a card that says what it is doing right now; drag to go all the way round the tank, scroll or pinch to zoom. A tap also puts back a snail that climbed out, takes out a pet that died, harvests a ready pearl and replants a dug-up plant.
+- **Actions** has the tools (**Feed** tap or drag over the water · **Clean** drag to scrub · **Decorate** drag decor and gear), 3D mode, following a pet, and **View**: six camera angles, and a turntable, cinematic or tour motion.
+- **Tank** has your pets (Inhabitants), the Water, the Equipment (a tile switches each piece of gear, the lid included), Storage (decor put away, shared by all tanks), the Collection, My Tanks and, online, Friends. **Journal** has your messages and what your pets have been up to.
+- The balance at the top opens the **Shop**: pets, food and care, decor and gear. Pause and Settings are beside it: paused, the tank stands still while you keep looking round. The buttons at the bottom right hide the controls and go full screen.
+- Tanks come in real sizes, grown in order from Shop → Gear: the round **5 gal Bowl** you start with, then a 15, 40
   and 125 gal tank. Each pet, plant and decor piece has a smallest tank it's sold for and a size it's happy in (smaller
-  and it's cramped). Own up to four tanks (Extra Tank), switch between them in **My Aquariums** (tap the tank's name at the top of the Tank panel), and remove an empty one
+  and it's cramped). Own up to four tanks (Extra Tank), switch between them in Tank → **My Tanks**, and remove an empty one
   there by typing its name ([wiki](wiki/supplies.md#more-tanks)).
 - Banners (toasts) are quick news; the important ones (a pet sick or lost, babies, sales and gifts) also land in the
-  **Inbox**, the bell at the top left, to read again later ([wiki](wiki/graphics-sound-ui.md#mobile-and-desktop-ui)).
-- Keyboard: `1`–`3` tools (press again to switch off), `S` shop, `Tab` the Tank panel, `Esc` closes panels or resumes a paused game.
-- **Watch mode**, the screen the game opens on (its close button or `Esc` goes to the normal screen, the eye button or `V` comes back): the buttons make way for the whole tank. Tap a pet to follow it close up, with a card that says what it is doing right now; drag to go all the way round the tank, scroll or pinch to zoom. The bar at the bottom has **Actions** (Feed, Clean and Decorate; 3D mode, follow a pet, and **View**: six camera angles, and a turntable, cinematic or tour motion), a **Tank** menu (Pets, Water, Equipment, Storage, Collection, My tanks) and a field **Journal** of what your pets have been up to. Pause and Settings are at the top right: paused, the tank stands still while you keep looking round. The buttons at the bottom right hide the controls and go full screen (hold that one for wallpaper mode). Keys: `1`–`3` tools, `←` `→` next pet, `A` actions, `E` tank menu, `J` journal, `P` pause, `S` settings, `H` hide, `F` full screen (hold it for wallpaper mode), `Esc` back ([wiki](wiki/graphics-sound-ui.md#watch-mode)).
-- Wallpaper mode: with the Look tool, hold the tank away from any fish. A ripple rolls across the screen, the HUD hides, the camera locks to the front view and the page goes full screen; you can still scrub. Hold again (or `Esc`) to leave. Swipe the bottom of the screen or press `A`/`D` for your other tanks, tap to knock on the glass, and the screen stays awake. Pets that need you (escaped, sick, hungry, dead) or bad water pulse as markers at the top center: tap one to go fix it. iPhone Safari can't go full screen, so there it only hides the HUD (the installed app is full screen already).
+  **Journal**, to read again later ([wiki](wiki/graphics-sound-ui.md#mobile-and-desktop-ui)).
+- Keyboard: `1`–`3` tools, `←` `→` next pet, `A` actions, `E` tank menu, `J` journal, `B` shop, `P` pause, `S` settings, `H` hide the controls, `F` full screen (hold it for wallpaper mode), `Esc` closes what is open ([wiki](wiki/graphics-sound-ui.md#watch-mode)).
+- Wallpaper mode: hold the full screen button (or `F`). A ripple rolls across the screen, the HUD hides, the camera locks to the front view and the page goes full screen; you can still scrub. Hold the tank (or `Esc`) to leave. Swipe the bottom of the screen or press `A`/`D` for your other tanks, tap to knock on the glass, and the screen stays awake. Pets that need you (escaped, sick, hungry, dead) or bad water pulse as markers at the top center: tap one to go fix it. iPhone Safari can't go full screen, so there it only hides the HUD (the installed app is full screen already).
 - Picture-in-picture (desktop Chrome and Edge): press `/` and the tank floats in a small window above your other apps, still running. Click it to knock on the glass; `/`, `Esc` or the window's close button bring it back.
 - 3D fish cam: joystick on mobile (on the right with the left-handed option), `WASD` / arrows on desktop, an action button or `Space` to dash (hungry fish can't), arrows at the top or `Q` / `E` to switch to another inhabitant, `Esc` to exit. The HUD fades in during the swoop, thin fins fade softly edge-on, and through the glass there is only the dark round the tank.
 - The tank floats in the dark over a faint pool of light. Drag to go all the way round it.
@@ -77,7 +78,7 @@ Box keeps a pregnant fish and her fry safe from tank mates. Pets that can't bree
 
 ## Shrimp & snails
 
-Besides fish, the Pet Store sells freshwater shrimp (Cherry, Amano, Bamboo, Vampire, Ghost, Crystal in red or black) and snails (Nerite,
+Besides fish, the Shop sells freshwater shrimp (Cherry, Amano, Bamboo, Vampire, Ghost, Crystal in red or black) and snails (Nerite,
 Mystery, Ramshorn, Malaysian Trumpet, Assassin, Bladder & Pond), plus the Pom Pom Crab, Panther Crab and Dwarf Crayfish, which hunt now and then. The Swan Mussel and Triangle Sail Mussel plough the gravel and grow pearls ([pearls](wiki/pearls.md)). They crawl on the gravel and the glass, clean algae,
 breed (or get hunted by assassin snails), and the big ones (bamboo and vampire shrimp, mystery snail, panther crab) can be
 controlled in 3D. Full details are in [the wiki](wiki/pets.md).
@@ -86,7 +87,7 @@ controlled in 3D. Full details are in [the wiki](wiki/pets.md).
 
 Pour reef salt mix into any tank to turn it into a saltwater reef: watch the salinity (hydrometer, refractometer), top
 off what evaporates (or fit an auto top-off), and add a protein skimmer, live rock, Caulerpa, an anemone and corals.
-A Saltwater shelf in the Pet Store sells the Ocellaris Clownfish, Royal Gramma, Four-Stripe Damselfish, Bicolor Blenny,
+The Shop's Saltwater page sells the Ocellaris Clownfish, Royal Gramma, Four-Stripe Damselfish, Bicolor Blenny,
 Mandarinfish, Bluestreak Cleaner Wrasse, Skunk Cleaner Shrimp, Scarlet Reef Hermit Crab, Seahorse, Yellow Longnose
 Butterflyfish, Japanese Angelfish, Blue Tang, Yellow Tang, Moorish Idol, Nardoa Sea Star, Blue Bat Star,
 Porcupine Pufferfish, Red Lionfish, Peacock Flounder, Peacock Mantis Shrimp, Red Reef Lobster, Atlantic Pygmy Octopus and the Akoya Pearl Oyster ([pets](wiki/pets-saltwater.md), [salt water](wiki/saltwater.md)).
@@ -94,7 +95,7 @@ Porcupine Pufferfish, Red Lionfish, Peacock Flounder, Peacock Mantis Shrimp, Red
 ## Pearls
 
 The Akoya Pearl Oyster and the freshwater mussels grow a pearl over time; the better they're kept, the brighter its
-luster. A ready pearl glints in the open shell: tap the shell gently with the Look tool while it's open to harvest it
+luster. A ready pearl glints in the open shell: tap the shell gently while it's open to harvest it
 (a knock or a tap while it's shut makes it clamp up). Pearls go to the **Pearl Collection** in Storage, where each one
 can be sold to the jeweler ([pearls](wiki/pearls.md)).
 
@@ -185,9 +186,9 @@ src/
   entities/pets/  the pet classes: Pet → Fish / Critter (Shrimp, Snail) → species with their own habits
   systems/        water simulation, day/night, food and bubbles, surface ripples, cleaning, snail shells, placed items
   models/         procedural fish (designs and rigs), shrimp and snails, plants, decor and gear, scenery
-  store/          the Pet Store and its random stock
+  store/          the Shop's random stock of pets
   net/            multiplayer: server calls, check-ins, gifts and trades, cloud save sync
-  ui/             HUD, panels, toolbar, tank input, wallpaper mode, Watch mode, SVG icons, 3D controls, thumbnails, loader, Friends sheet
+  ui/             Watch mode (the game's screen), panels, the Shop, tools, tank input, wallpaper mode, SVG icons, 3D controls, thumbnails, loader, Friends sheet
 ```
 
 The full file-by-file layout and how to add a species or shop item are in the [wiki](wiki/code-layout.md).

@@ -52,10 +52,8 @@ export const haptics = {
     }
     if (v) this.buzz("tap");
   },
-  /** set while the home tank is simulated off screen (Pet Store open): no buzzes from it */
-  hushed: false,
   buzz(kind: keyof typeof PATTERNS) {
-    if (!on || this.hushed) return;
+    if (!on) return;
     try {
       if (vibrate) navigator.vibrate(PATTERNS[kind] as number | number[]);
       else if (iosSwitch) iosTick();

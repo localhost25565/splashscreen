@@ -97,7 +97,6 @@ export class TankFx {
   private shadows: InstancedMesh;
   private beamMat!: ShaderMaterial;
   private beamMesh!: Mesh;
-  private shown = true;
   private motes: Points;
   private moteData = new Float32Array(MOTES * 4); // phase, speed, ...
   private group = new Group();
@@ -217,13 +216,6 @@ export class TankFx {
     this.shadows.count = 0;
   }
 
-  /** hide everything while the pet store is on screen */
-  setVisible(v: boolean) {
-    this.shadows.visible = v;
-    this.group.visible = v && this.high;
-    this.shown = v;
-  }
-
   /** a dust speck that landed outside the bowl's glass (it fills a box round the ball): pull it in toward the middle */
   private intoBowl(a: Float32Array, i: number) {
     const at = keepInTank({ x: a[i * 3], z: a[i * 3 + 2] }, a[i * 3 + 1], 0.15);
@@ -233,7 +225,7 @@ export class TankFx {
 
   update(dt: number, t: number, fish: readonly Pet[], mood: FxMood) {
     // ---- shadows (the Tank Light throws real ones, so the blobs step aside while it shines)
-    this.shadows.visible = this.shown && !(mood.lamp > 0.05);
+    this.shadows.visible = !(mood.lamp > 0.05);
     let n = 0;
     const dim = 1 - mood.night * 0.45;
     (this.shadows.material as MeshBasicMaterial).opacity = 0.4 * dim * (1 - mood.dirt * 0.4);
@@ -270,7 +262,7 @@ export class TankFx {
     u.uLightDir.value.copy(BEAM.target).sub(BEAM.pos).normalize();
     u.uCosO.value = Math.cos(BEAM.angle);
     u.uCosI.value = Math.cos(BEAM.angle * (1 - BEAM.penumbra));
-    this.beamMesh.visible = this.shown && sun > 0.01;
+    this.beamMesh.visible = sun > 0.01;
     if (!this.high) return;
     // ---- motes: drift up/sideways, wrap around inside the tank
     const pos = this.motes.geometry.getAttribute("position") as BufferAttribute;

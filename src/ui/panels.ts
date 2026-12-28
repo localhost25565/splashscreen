@@ -1,5 +1,4 @@
-// Supplies sheet (plants, decor, gear, food) + Tank sheet.
-// Fish are bought by browsing the pet store tanks (store/petStore.ts).
+// The Shop (its Pets page is ui/petShop.ts), the Tank sheets, Storage and Settings.
 import type { WebGLRenderer } from "three";
 import {
   CATALOG,
@@ -84,16 +83,12 @@ export interface PanelHost {
   /** sell pearls from the Pearl Collection (paid at once) */
   sellPearls(ids: number[]): void;
   fishList(): { id: number; name: string; species: SpeciesId; variant: string; seed: number; hunger: number; happiness: number; sick: boolean; treated: boolean; treatLeft: number; health: number; note: string | null; grow?: number; expecting?: boolean; bred?: boolean; since?: number; pearl?: { t: number; q: number } | null }[];
-  /** a pet from the Pet Store's stock moves into the tank and is paid for; why not, or null */
+  /** a pet from the Shop's stock moves into the tank and is paid for; why not, or null */
   buyPet(species: SpeciesId, variant: string, seed: number, price: number): string | null;
-  /** the Pet Store is open (8 AM to 8 PM in-game) */
+  /** pets are for sale now (8 AM to 8 PM in-game) */
   storeOpen(): boolean;
-  /** open the Pet Store's Supplies on Food & Care (if the store is open; in Watch mode, the Shop page) */
-  buyMedicine(): void;
-  /** to the Pet Store, open on Supplies → Gear */
-  buyGear(): void;
   swimAs(id: number): void;
-  /** sell a pet to the Pet Store for `cents` (petSellPrice, as the player was shown it) */
+  /** sell a pet to the Shop for `cents` (petSellPrice, as the player was shown it) */
   sellPet(id: number, cents: number): void;
   /** the Breeder Box for this pet: "in" it, "out" of it (and it could go in), or null (no box, or it can't use one) */
   breederState(id: number): "in" | "out" | null;
@@ -104,8 +99,6 @@ export interface PanelHost {
   /** go to another tank (saves, swaps and reloads behind the loading screen) */
   goToTank(tank: number): void;
   renameTank(tank: number, name: string): void;
-  /** open the Collection (every species, found or not; ui/journal.ts) from the Inhabitants tab */
-  openCollection(): void;
   rename(id: number, name: string): void;
   treat(id: number): string | null;
   useConditioner(): string | null;
@@ -167,7 +160,7 @@ export interface PanelHost {
 }
 
 type Tab = "pets" | "food" | "decor" | "gear";
-// the pets (only on Watch mode's Shop page: elsewhere they are in the 3D Pet Store), then three groups, side by side in a fixed row: what your pets need, how the tank looks, and the equipment
+// the pets, then three groups, side by side in a fixed row: what your pets need, how the tank looks, and the equipment
 const TABS: [Tab, string, IconName][] = [
   ["pets", "Pets", "fish"],
   ["food", "Food & Care", "feed"],
@@ -202,7 +195,7 @@ function readList(key: string): string[] {
   }
 }
 /** every sheet (a full page on phones, a side panel that pulls out into one on desktop); only one is open at a time */
-const SHEETS = ["shop", "tankPanel", "settingsPanel", "playersPanel", "journalPanel", "storagePanel", "inboxPanel", "debugPanel"] as const;
+const SHEETS = ["shop", "tankPanel", "settingsPanel", "playersPanel", "journalPanel", "storagePanel", "debugPanel"] as const;
 /** which sheets were left as full pages (desktop), saved on the device so each opens at the size you left it */
 const PAGES_KEY = "vivaria.pages.v1";
 const fullPages = new Set<string>(readList(PAGES_KEY));
@@ -220,17 +213,14 @@ function showAsPage(sheet: HTMLElement, on: boolean) {
   sheet.classList.toggle("page", on);
   sheet.querySelector(".sheet-grip")?.setAttribute("aria-label", on ? "Shrink to a Side Panel" : "Expand to Full Screen");
 }
-// Tank: how the water is doing, the equipment, and your pets
-const TANK_TABS: [string, IconName][] = [
-  ["Inhabitants", "fish"],
-  ["Water", "bubbles"],
-  ["Equipment", "wrench"],
-];
+// the Tank menu's pages about this tank: your pets, how the water is doing, and the equipment
+export type TankTab = "Inhabitants" | "Water" | "Equipment";
 
 export class Panels {
   private shopTabs: SwipeTabs;
   private petShop: PetShop;
-  private tankTabs: SwipeTabs;
+  /** the page the Tank sheet is on */
+  private tankTab: TankTab = "Inhabitants";
   /** redraws the open Settings page's graphics choice (one listener for every time Settings is drawn) */
   private gfxSync: (() => void) | null = null;
   private syncShow: (() => void) | null = null;
@@ -238,20 +228,11 @@ export class Panels {
   refreshSync() {
     this.syncShow?.();
   }
-  /** the pet whose profile page shows on the Tank sheet (in place of its tabs), or null for the tabs */
+  /** the pet whose profile page shows on the Tank sheet (in place of the page it was opened from), or null */
   private profilePet: number | null = null;
-  /** the My Aquariums list shows on the Tank sheet (in place of its tabs), opened from the tank's name in the header */
+  /** the Tank sheet shows My Tanks */
   private tanksPage = false;
-  /** the Tank sheet shows a page reached from somewhere else (a pet's profile or My Aquariums) instead of its tabs */
-  private get subPage() {
-    return this.profilePet !== null || (this.tanksPage && !this.solo);
-  }
-  /** in Watch mode Inhabitants, Water, Equipment and My tanks are panels of their own, each opened from the Tank menu: no tabs,
-   *  and a layout made for that one thing. Outside it they are the tabs of one Tank sheet */
-  private get solo() {
-    return document.documentElement.classList.contains("watching");
-  }
-  /** the HUD's gauge grid: lives on the Water tab, detached while another tab shows */
+  /** the gauges: on Water, and the ones about the pets on Inhabitants; detached while another page shows */
   private gaugesEl = $("gauges");
   constructor(private host: PanelHost) {
     document.querySelectorAll<HTMLButtonElement>("[data-close]").forEach((b) =>
@@ -267,20 +248,8 @@ export class Panels {
       this.shopBack();
     });
     swipeBack($("shopGrid"), () => this.shopPet, () => this.shopBack());
-    this.tankTabs = new SwipeTabs($("tankTabs"), $("tankBody"), TANK_TABS, () => this.renderTank());
-    this.tankTabs.enabled = () => !this.subPage && !this.solo; // a pet's profile or My Aquariums swipes back to the tabs instead
     $("tankBack").innerHTML = CHEV_LEFT;
-    $("tankBack").addEventListener("click", () => this.back());
-    // the tank's name in the header opens My Aquariums: every tank, to go to one, rename or remove it
-    $("tankSwitch").insertAdjacentHTML("beforeend", CHEV_DOWN);
-    $("tankSwitch").addEventListener("click", () => {
-      sound.click();
-      this.showTanks(true);
-    });
-    $("tankCollection").addEventListener("click", () => {
-      sound.click();
-      this.host.openCollection();
-    });
+    $("tankBack").addEventListener("click", () => this.showPet(null));
     // on a pet's profile the header is its name, with a pencil beside it to rename it
     $("tankRename").innerHTML = icon("pencil");
     $("tankRename").addEventListener("click", () => {
@@ -291,7 +260,7 @@ export class Panels {
         this.renderTank();
       }, f.name, false);
     });
-    swipeBack($("tankBody"), () => this.subPage, (dx) => this.back(dx));
+    swipeBack($("tankBody"), () => this.profilePet !== null, (dx) => this.showPet(null, dx));
     graphics.onChange(() => this.gfxSync?.());
   }
 
@@ -299,7 +268,7 @@ export class Panels {
     return TABS[this.shopTabs.index][0];
   }
 
-  /** first time Supplies opens on this device: nudge the grid sideways with a "swipe" tip */
+  /** first time the Shop opens on this device: nudge the grid sideways with a "swipe" tip */
   private swipeHint() {
     try {
       if (localStorage.getItem(SWIPE_HINT_KEY)) return;
@@ -339,7 +308,7 @@ export class Panels {
     let pid = -1, wide = false, x0 = 0, y0 = 0, d = 0, t0 = 0, w0 = 0, panelW = 0, pageW = 0, onGrip = false, moved = false;
     sheet.addEventListener("pointerdown", (e) => {
       if (pid !== -1 || e.button !== 0) return;
-      if (side.matches && document.documentElement.classList.contains("watching")) return; // there it has one size and place
+      if (side.matches && document.documentElement.classList.contains("watching")) return; // (over your own tank it has one size and place)
       const t = e.target as HTMLElement;
       onGrip = t === grip;
       if (!onGrip && (!t.closest(".sheet-head") || t.closest("button"))) return;
@@ -477,7 +446,7 @@ export class Panels {
     this.reveal(id);
   }
 
-  /** the storage (from Tank → Equipment): decor put away, shared by all tanks, and the decor this tank has out */
+  /** the storage (from the Tank menu): decor put away, shared by all tanks, and the decor this tank has out */
   openStorage() {
     this.reveal("storagePanel");
     this.renderStorage();
@@ -576,7 +545,7 @@ export class Panels {
       return el;
     });
     const pearlSection = () => {
-      section("pearl", "Pearl Collection", pearlCards, "No pearls yet. Pearl oysters and freshwater mussels (Pet Store) grow them: when one's ready it glints in the open shell. Tap the shell gently while it's open to harvest it.");
+      section("pearl", "Pearl Collection", pearlCards, "No pearls yet. Pearl oysters and freshwater mussels (Shop → Pets) grow them: when one's ready it glints in the open shell. Tap the shell gently while it's open to harvest it.");
       if (pearls.length < 2) return;
       // sell the lot at once
       const total = pearls.reduce((a, p) => a + worth(p), 0);
@@ -611,42 +580,32 @@ export class Panels {
     return this.isShown("shop") && this.shopPet && this.petShop.back();
   }
 
-  /** the Supplies sheet (plants, decor, gear, food). In Watch mode it is the whole Shop, with the pets on its first tab;
-   *  elsewhere those are bought in the 3D Pet Store */
+  /** the Shop: pets, food and care, plants and decor, gear */
   openShop(tab?: Tab) {
     if (tab) this.shopTabs.index = TABS.findIndex(([t]) => t === tab);
-    this.shopTabs.first = this.solo ? 0 : 1;
-    if (this.solo) this.petShop.opened();
+    this.petShop.opened();
     this.reveal("shop");
     this.renderShop();
     this.swipeHint();
   }
 
-  /** the Tank sheet open on one pet's card (from a message in the inbox) */
-  openPet(id: number) {
-    this.openTank();
-    this.showPet(id);
+  /** the Tank sheet, open on one of its pages */
+  openTankTab(tab: TankTab) {
+    this.tankTab = tab;
+    this.openTank(false);
   }
 
-  /** the Tank sheet open on one of its tabs */
-  openTankTab(tab: "Inhabitants" | "Water" | "Equipment") {
-    this.tankTabs.index = TANK_TABS.findIndex(([t]) => t === tab);
-    this.openTank();
-    $("tankBody").scrollTop = 0;
-  }
-
-  /** the Tank sheet open on My Aquariums */
+  /** the Tank sheet, open on My Tanks */
   openTanks() {
-    this.openTank();
-    this.showTanks(true);
+    this.openTank(true);
   }
 
-  /** redraw My Aquariums if it is showing (a tank was bought, removed or renamed) */
+  /** redraw My Tanks if it is showing (a tank was bought, removed or renamed) */
   renderTanks() {
     if (this.tanksPage && this.isShown("tankPanel")) this.renderTank();
   }
 
-  /** the My Aquariums page: every tank the player owns, go to one, rename or remove it, or hide it from friends */
+  /** the My Tanks page: every tank the player owns, go to one, rename or remove it, or hide it from friends */
   private tanksList(body: HTMLElement) {
     const s = this.host.state;
     const thumb = { tiny: "tankExtra", small: "tankS", medium: "tankM", large: "tankL" } as const;
@@ -758,7 +717,7 @@ export class Panels {
     const foot = document.createElement("p");
     foot.className = "tanks-foot";
     foot.textContent = s.tanks.length < MAX_TANKS
-      ? `You have ${s.tanks.length} of ${MAX_TANKS} tanks. Get another one in Supplies → Gear (Extra Tank). Only the tank you're looking at runs; the others count time away.`
+      ? `You have ${s.tanks.length} of ${MAX_TANKS} tanks. Get another one in Shop → Gear (Extra Tank). Only the tank you're looking at runs; the others count time away.`
       : `You have all ${MAX_TANKS} tanks. Only the tank you're looking at runs; the others count time away.`;
     body.appendChild(foot);
   }
@@ -1125,24 +1084,25 @@ export class Panels {
     return r;
   }
 
-  openTank() {
-    this.profilePet = null; // the Tank sheet always opens on its tabs
-    this.tanksPage = false;
+  private openTank(tanks: boolean) {
+    this.profilePet = null;
+    this.tanksPage = tanks;
     this.reveal("tankPanel");
     this.renderTank();
+    $("tankBody").scrollTop = 0;
   }
 
   // ------------------------------------------------------------ shop
   /** the card the last purchase came from: it pops once the page is redrawn */
   private justBought: string | null = null;
-  /** Supplies sections folded shut ("tab:Title"), remembered on this device */
+  /** Shop sections folded shut ("tab:Title"), remembered on this device */
   private shopFolded = new Set<string>(readList(SHOP_FOLD_KEY));
 
   renderShop() {
     const s = this.host.state;
     this.shopTabs.sync();
     const pet = this.shopPet ? this.petShop.title : null;
-    $("shopTitle").textContent = pet ?? (this.solo ? "Shop" : "Supplies");
+    $("shopTitle").textContent = pet ?? "Shop";
     $("shopBack").classList.toggle("hidden", !pet);
     $("shopTabs").classList.toggle("hidden", !!pet);
     if (this.tab === "pets") return this.fillShop(this.petShop.render());
@@ -1323,7 +1283,7 @@ export class Panels {
       key: level ? level.chain[0].id : c.id,
       level: level && { got: level.got, n: level.chain.length, upgrade },
       tone: c.kind,
-      img: itemThumb(this.host.renderer, c.id, this.solo),
+      img: itemThumb(this.host.renderer, c.id, true),
       name: c.name,
       scientific: c.scientific,
       blurb: c.blurb,
@@ -1459,7 +1419,7 @@ export class Panels {
     read.querySelector("small")!.textContent = si.meter === 2
       ? `${band[0].toUpperCase() + band.slice(1)}. Reef target ${sgText(SG_TARGET)} (${sgText(lo)}–${sgText(hi)}).`
       : si.meter === 1 ? `${band[0].toUpperCase() + band.slice(1)}. A Refractometer reads it exactly.`
-      : "Buy a Hydrometer in Supplies → Gear to read how salty the water is.";
+      : "Buy a Hydrometer in Shop → Gear to read how salty the water is.";
     if (si.water !== "fresh") read.classList.toggle("bad", si.meter > 0 && si.water === "salt" && (si.sg < lo || si.sg > hi));
     // salt mix: what turns fresh water into a reef
     const n = Math.trunc(Number(s.saltMix ?? 0)) || 0;
@@ -1475,7 +1435,7 @@ export class Panels {
       if (n) {
         this.host.useSalt();
         this.renderTank();
-      } else this.host.buyMedicine();
+      } else this.openShop("food");
     });
     if (!si.dosing) return;
     // salt water evaporates and leaves the salt behind: the level drops and the salinity creeps up until topped off
@@ -1501,60 +1461,28 @@ export class Panels {
   // ------------------------------------------------------------ tank controls
   renderTank() {
     const s = this.host.state;
-    const body = document.createElement("div"); // this tab's page (swipes as one piece)
+    const body = document.createElement("div"); // this page (slides as one piece)
     body.className = "tank-page";
-    const tab = TANK_TABS[this.tankTabs.index][0];
+    const tab = this.tankTab;
     // a pet's profile: only while that pet is still in this tank (moved, sold or gone: back to the list)
     const pet = this.profilePet === null ? undefined : this.host.fishList().find((f) => f.id === this.profilePet);
     if (!pet) this.profilePet = null;
     const tanks = this.tanksPage && !pet;
-    const solo = this.solo, sub = !!pet || tanks;
-    $("tankPanel").dataset.solo = !solo ? "" : pet ? "Pet" : tanks ? "Tanks" : tab;
-    $("tankTabs").classList.toggle("hidden", sub || solo);
-    $("tankBack").classList.toggle("hidden", !this.subPage);
-    $("tankBack").setAttribute("aria-label", pet ? "Back to Inhabitants" : "Back to the Tank");
-    $("tankTitle").textContent = pet ? pet.name : tanks ? (solo ? "My Tanks" : "My Aquariums") : solo ? tab : "Tank";
+    $("tankPanel").dataset.page = pet ? "Pet" : tanks ? "Tanks" : tab;
+    $("tankBack").classList.toggle("hidden", !pet);
+    $("tankTitle").textContent = pet ? pet.name : tanks ? "My Tanks" : tab;
     $("tankRename").classList.toggle("hidden", !pet);
-    // the tank's name, a button that opens My Aquariums (only on the tabs)
-    $("tankSwitch").classList.toggle("hidden", sub || solo);
-    $("tankName").textContent = s.tanks[s.active]?.name ?? "";
-    $("tankSwitch").setAttribute("aria-label", `My Aquariums (Now: ${s.tanks[s.active]?.name ?? ""})`);
-    // the Collection button sits at the bottom right of the Inhabitants tab
-    $("tankCollection").classList.toggle("hidden", sub || solo || tab !== "Inhabitants");
-    body.classList.toggle("with-fab", !sub && !solo && tab === "Inhabitants");
     if (pet) this.petProfile(body, pet);
     else if (tanks) this.tanksList(body);
     else if (tab === "Water") this.waterTab(new TankRows(body, () => this.host.onChange()));
     else if (tab === "Equipment") this.equipmentTab(new TankRows(body, () => this.host.onChange()));
     else this.petsTab(body);
-    // only the Water tab shows the gauges (in Watch mode the ones about the pets are on Inhabitants instead)
-    if (sub || !(tab === "Water" || (solo && tab === "Inhabitants"))) this.gaugesEl.remove();
+    if (pet || tanks || tab === "Equipment") this.gaugesEl.remove();
     // a re-render (a switch, a dose of medicine) keeps the page where it was scrolled to
     const tb = $("tankBody"), y = tb.scrollTop, moveOn = keepNumbers(tb);
     tb.replaceChildren(body);
     tb.scrollTop = y;
     moveOn();
-    this.tankTabs.sync();
-  }
-
-  /**
-   * Open a pet's profile page at its top, sliding in from the right; or, with null, go back to the Inhabitants list where it
-   * was scrolled to, sliding in from the left (`from`: how far the profile was already dragged, px, so it carries on).
-   */
-  /** Back (the arrow or a drag to the right): from a pet's profile to the Inhabitants list, from My Aquariums to the tabs */
-  private back(from = 0) {
-    if (this.tanksPage) this.showTanks(false, from);
-    else this.showPet(null, from);
-  }
-
-  /** open My Aquariums on the Tank sheet, sliding in from the right; or go back to the tabs (from the left) */
-  private showTanks(open: boolean, from = 0) {
-    const tb = $("tankBody");
-    if (open) this.listScroll = tb.scrollTop;
-    this.tanksPage = open;
-    this.renderTank();
-    tb.scrollTop = open ? 0 : this.listScroll;
-    this.slideIn(open, from);
   }
 
   /** slide the Tank sheet's new page in: from the right going deeper, from the left coming back */
@@ -1569,6 +1497,8 @@ export class Panels {
     page.style.transform = "translateX(0)";
   }
 
+  /** Open a pet's profile page at its top, sliding in from the right; or, with null, go back to the Inhabitants list where it
+   *  was scrolled to, sliding in from the left (`from`: how far the profile was already dragged, px, so it carries on). */
   private showPet(id: number | null, from = 0) {
     const tb = $("tankBody");
     if (id !== null) this.listScroll = tb.scrollTop;
@@ -1586,8 +1516,8 @@ export class Panels {
     r.body.appendChild(this.gaugesEl);
     r.group("swirl", "Water Care");
     r.row(info.filter
-      ? `<div><label>${icon("swirl")} Filter Level ${info.filter}</label><small>Slows dirt buildup. Upgrade it in Supplies → Gear.</small></div>`
-      : `<div><label>${icon("swirl")} No Filter</label><small>The water gets dirty fast. Buy a filter in Supplies → Gear.</small></div>`);
+      ? `<div><label>${icon("swirl")} Filter Level ${info.filter}</label><small>Slows dirt buildup. Upgrade it in Shop → Gear.</small></div>`
+      : `<div><label>${icon("swirl")} No Filter</label><small>The water gets dirty fast. Buy a filter in Shop → Gear.</small></div>`);
     const cn = s.conditioner ?? 0;
     const cr = r.row(`<div style="flex:1;min-width:0"><label>${icon("bubbles")} ${counted("Water Conditioner:", "conditioner", cn)}</label><small>${(e.conditionerT ?? 0) > 0 ? "Working: dirt builds up slowly." : "+20% clean and slower dirt for 3 minutes."}</small></div><button class="btn"></button>`);
     const cb = cr.querySelector("button")!;
@@ -1596,7 +1526,7 @@ export class Panels {
       if (cn) {
         this.host.useConditioner();
         this.renderTank();
-      } else this.host.buyMedicine();
+      } else this.openShop("food");
     });
     this.saltRows(r);
   }
@@ -1604,25 +1534,16 @@ export class Panels {
   /** Tank → Equipment: cards for temperature and air, the feeder, the light and the tank's style. A switch's own
    *  settings fold away while it is off. */
   private equipmentTab(r: TankRows) {
-    const s = this.host.state;
-    const has = (g: string) => s.gear.includes(g) && gearFits(g); // gear too big for this tank stays packed away
-    if (this.solo) {
-      this.deviceBoard(r);
-      this.heatRows(r, has);
-      this.feederRows(r, has);
-      this.lightRows(r, has);
-      this.styleRows(r);
-      return; // (Storage has its own place in the Tank menu)
-    }
+    const has = (g: string) => this.host.state.gear.includes(g) && gearFits(g); // gear too big for this tank stays packed away
+    this.deviceBoard(r);
     this.heatRows(r, has);
     this.feederRows(r, has);
     this.lightRows(r, has);
     this.styleRows(r);
-    this.storageRow(r);
   }
 
-  /** Equipment in Watch mode: the gear as a board of tiles, lit while it runs. A tap switches it (the rows further down
-   *  leave their switches to it, see TankRows.device); what isn't owned yet leads to the Pet Store */
+  /** the gear as a board of tiles, lit while it runs. A tap switches it (the rows further down
+   *  leave their switches to it, see TankRows.device); what isn't owned yet leads to the Shop */
   private deviceBoard(r: TankRows) {
     const s = this.host.state, filter = this.host.envInfo().filter;
     const board = document.createElement("div");
@@ -1639,7 +1560,7 @@ export class Panels {
       return b;
     };
     const missing = (ic: IconName, name: string, id: string) => {
-      if (gearFits(id)) tile(ic, name, "Get One", "none", () => this.host.buyGear());
+      if (gearFits(id)) tile(ic, name, "Get One", "none", () => this.openShop("gear"));
       else tile(ic, name, "Needs a Bigger Tank", "none");
     };
     if (filter) tile("swirl", "Filter", `Level ${filter} · Always on`, "on");
@@ -1659,18 +1580,7 @@ export class Panels {
       });
       b.setAttribute("aria-pressed", String(on));
     };
-  }
-
-  /** the way into Storage, with how much is in it */
-  private storageRow(r: TankRows) {
-    const s = this.host.state;
-    const decor = Object.values(s.storage ?? {}).reduce((n, k) => n + (k ?? 0), 0), pearls = s.pearls?.length ?? 0;
-    const count = (n: number, one: string, many: string) => (n ? `${n} ${n === 1 ? one : many}` : "");
-    const held = [count(decor, "decoration", "decorations"), count(pearls, "pearl", "pearls")].filter(Boolean).join(" and ");
-    r.group("storage", "Storage");
-    const row = r.row(`<div style="flex:1;min-width:0"><label>${iconText("storage", "Storage")}</label><small></small></div><button class="btn">Open</button>`);
-    row.querySelector("small")!.textContent = held ? `Holds ${held}, shared by all your tanks.` : "Put decorations away here, to use again in any of your tanks.";
-    row.querySelector("button")!.addEventListener("click", () => this.openStorage());
+    r.device("lid", "lid", "Lid", s.env.lidOn !== false, s.gear.includes("lid") && gearFits("lid"), (v) => (s.env.lidOn = v));
   }
 
   private heatRows(r: TankRows, has: (g: string) => boolean) {
@@ -1686,10 +1596,10 @@ export class Panels {
       e.targetTemp = +ttr.value;
       roll(tt, e.targetTemp.toFixed(1) + "°C");
     });
-    r.main("heater", "flame", "Heater", "Heater", "Warms the water.", e.heaterOn, has("heater"), (v) => (e.heaterOn = v));
-    r.main("chiller", "snowflake", "Chiller", "Chiller", "Cools the water.", e.chillerOn, has("chiller"), (v) => (e.chillerOn = v));
-    r.main("bubbler", "bubbles", "Air Bubbler", "Air Bubbler", "Adds lots of oxygen.", e.bubblerOn, has("bubbler"), (v) => (e.bubblerOn = v));
-    if (this.solo && !has("heater") && !has("chiller")) r.into.hidden = true; // (nothing here yet to steer toward a temperature)
+    r.device("heater", "flame", "Heater", e.heaterOn, has("heater"), (v) => (e.heaterOn = v));
+    r.device("chiller", "snowflake", "Chiller", e.chillerOn, has("chiller"), (v) => (e.chillerOn = v));
+    r.device("bubbler", "bubbles", "Air Bubbler", e.bubblerOn, has("bubbler"), (v) => (e.bubblerOn = v));
+    if (!has("heater") && !has("chiller")) r.into.hidden = true; // (nothing here yet to steer toward a temperature)
   }
 
   private feederRows(r: TankRows, has: (g: string) => boolean) {
@@ -1697,7 +1607,7 @@ export class Panels {
     const feederTier = has("feeder3") ? 3 : has("feeder2") ? 2 : has("feeder") ? 1 : 0;
     r.group("feed", "Feeding");
     let feederSub: HTMLElement | null = null;
-    r.main("feeder", "feed", "Auto Feeder", `Auto feeder${feederTier ? ` Lv ${feederTier}` : ""}`, "Drops food on a timer (uses your stock).", e.feederOn !== false, feederTier > 0, (v) => {
+    r.device("feeder", "feed", "Auto Feeder", e.feederOn !== false, feederTier > 0, (v) => {
       e.feederOn = v;
       if (feederSub) feederSub.hidden = !v;
     });
@@ -1751,7 +1661,7 @@ export class Panels {
     const lightTier = has("light3") ? 3 : has("light2") ? 2 : has("light") ? 1 : 0;
     r.group("bulb", "Light");
     let lightSub: HTMLElement | null = null;
-    r.main("light", "bulb", "Tank Light", `Tank light${lightTier ? ` Lv ${lightTier}` : ""}`, "Plants make more oxygen; glows at night", e.lightOn, lightTier > 0, (v) => {
+    r.device("light", "bulb", "Tank Light", e.lightOn, lightTier > 0, (v) => {
       e.lightOn = v;
       if (lightSub) lightSub.hidden = !v;
     });
@@ -1992,10 +1902,10 @@ export class Panels {
       this.gaugesEl.remove();
       const empty = document.createElement("p");
       empty.className = "pets-empty";
-      empty.textContent = "No pets yet. Visit the Pet Store to bring one home!";
+      empty.textContent = "No pets yet. Open the Shop to bring one home!";
       body.appendChild(empty);
     }
-    if (this.solo && pets.length) body.appendChild(this.gaugesEl); // how they are doing together
+    if (pets.length) body.appendChild(this.gaugesEl); // how they are doing together
     for (const { f, st } of sorted) body.appendChild(this.petCard(f, st));
   }
 
@@ -2056,7 +1966,7 @@ export class Panels {
         ? `${icon("pill")}<span>Give Medicine</span><small>${Math.trunc(Number(s.medicine)) || 0} Left</small>`
         : `${icon("shop")}<span>Buy Medicine</span><small>None Left</small>`;
       b.addEventListener("click", () => {
-        if (!s.medicine) return this.host.buyMedicine();
+        if (!s.medicine) return this.openShop("food");
         this.host.treat(f.id);
         this.renderTank();
       });
@@ -2262,7 +2172,7 @@ export class Panels {
       const price = petSellPrice(now), best = petSellPrice({ ...now, health: 100, happiness: 100, grow: 1 });
       const why = f.bred ? " Pets bred at home sell for less than store-bought ones." : "";
       const tip = price < best ? ` ${(now.grow ?? 1) < 1 ? "Fully grown, healthy and happy" : "In perfect health and happy"}, it would be $${fmtMoney(best)}.` : "";
-      confirmPopup(`Sell ${f.name}?`, `The Pet Store pays $${fmtMoney(price)} for ${f.name}.${tip}${why}`, `Sell for $${fmtMoney(price)}`, () => {
+      confirmPopup(`Sell ${f.name}?`, `The Shop pays $${fmtMoney(price)} for ${f.name}.${tip}${why}`, `Sell for $${fmtMoney(price)}`, () => {
         this.host.sellPet(f.id, price);
         this.showPet(null);
       });
@@ -2287,7 +2197,6 @@ function petStatus(f: PetInfo): PetStatus {
 const chev = (d: string) => `<svg class="ic chev" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 export const CHEV_LEFT = chev("M15 5.5l-6.5 6.5 6.5 6.5");
 export const CHEV_RIGHT = chev("M9 5.5l6.5 6.5-6.5 6.5");
-const CHEV_DOWN = chev("M6.5 9.5l5.5 5.5 5.5-5.5");
 
 /** a pet's stage of life, by how grown it is: fry (tadpoles, shrimplets, hatchlings) are babies, then young, then grown */
 function lifeStage(species: SpeciesId, grow: number): string {
@@ -2366,20 +2275,14 @@ class TankRows {
     return d;
   }
 
-  /** set by the board of tiles in Watch mode: it shows a piece of gear's main switch as a tile */
-  device: ((gear: string, ic: IconName, name: string, on: boolean, owned: boolean, set: (v: boolean) => void) => void) | null = null;
-
-  /** the main switch of a piece of gear (`gear`: the id of its first level): a tile on the board, or else a row here */
-  main(gear: string, ic: IconName, name: string, label: string, sub: string, on: boolean, owned: boolean, set: (v: boolean) => void) {
-    if (this.device) this.device(gear, ic, name, on && owned, owned, set);
-    else this.toggle(ic, label, sub, on, owned, set);
-  }
+  /** the main switch of a piece of gear (`gear`: the id of its first level): a tile on the board (Panels.deviceBoard) */
+  device!: (gear: string, ic: IconName, name: string, on: boolean, owned: boolean, set: (v: boolean) => void) => void;
 
   /** a gear's on/off switch (grayed out until it's bought) */
   toggle(ic: IconName, label: string, sub: string, on: boolean, owned: boolean, set: (v: boolean) => void) {
     const r = this.row(`<div><label></label><small></small></div><button class="toggle"></button>`);
     r.querySelector("label")!.innerHTML = iconText(ic, label);
-    r.querySelector("small")!.textContent = owned ? sub : "Buy it in Supplies → Gear.";
+    r.querySelector("small")!.textContent = owned ? sub : "Buy it in Shop → Gear.";
     const t = r.querySelector("button")!;
     t.classList.toggle("on", on && owned);
     t.disabled = !owned;

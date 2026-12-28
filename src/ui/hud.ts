@@ -1,8 +1,8 @@
-// Heads-up display: money, environment gauges, toasts, floating "+$" text, 2D/3D layer switching.
+// Heads-up display: money, environment gauges, toasts, floating "+$" text, showing and hiding 3D mode's layer.
 import { prefs } from "#prefs";
 import { sound } from "#audio";
 import { Camera, Vector3 } from "three";
-import { icon, iconText, type IconName } from "./icons";
+import { icon, type IconName } from "./icons";
 import { roll } from "./rolling";
 import type { Inbox, InboxGo, InboxWhere } from "./inbox";
 
@@ -55,19 +55,6 @@ export const fmtMoney = (cents: number) => (cents / 100).toFixed(2);
 /** "1 Inhabitant", "3 Inhabitants": how many pets a tank has, wherever that is counted (a line never breaks between the two) */
 export const inhabitants = (n: number) => `${n}\u00a0${n === 1 ? "Inhabitant" : "Inhabitants"}`;
 
-/** The allowance pill: exact up to 999.99, then short (1k, 1.5k, 12.3k, 150k, 1.25M), never wider than "999.99".
- *  Rounds down, so it never shows more than you have. */
-export function fmtMoneyShort(cents: number) {
-  const v = Math.max(0, cents) / 100;
-  if (v < 1000) return v.toFixed(2);
-  const short = (n: number, unit: string) => {
-    const d = n < 10 ? 2 : n < 100 ? 1 : 0;
-    const f = 10 ** d;
-    return String(Math.floor(n * f) / f) + unit; // 1.5k, not 1.50k
-  };
-  return v < 1e6 ? short(v / 1e3, "k") : v < 1e9 ? short(v / 1e6, "M") : short(v / 1e9, "B");
-}
-
 export type GaugeLevel = "ok" | "warn" | "bad";
 interface Gauge {
   el: HTMLElement;
@@ -84,8 +71,6 @@ const _v = new Vector3();
 
 export class Hud {
   private gauges = new Map<string, Gauge>();
-  private moneyEl = $("moneyVal");
-  private moneyPill = $("money");
   private floaters = $("floaters");
   private toasts = $("toasts");
   private lastCents = -1;
@@ -109,7 +94,7 @@ export class Hud {
     for (const [key, ic, title, warning] of defs) {
       const el = document.createElement("div");
       el.className = "gauge";
-      el.dataset.key = key; // (Watch mode shows some on Inhabitants and some on Water: CSS)
+      el.dataset.key = key; // (some show on Inhabitants and some on Water: CSS)
       el.dataset.label = title; // shown above the bar in the Tank panel (CSS)
       el.setAttribute("aria-label", title);
       el.innerHTML = `<i>${icon(ic)}</i><div class="bar"><u></u></div><span></span>`;
@@ -136,7 +121,7 @@ export class Hud {
       roll(g.val, text);
       const pct = Math.round(Math.max(0, Math.min(1, frac)) * 100);
       g.bar.style.width = pct + "%";
-      g.el.style.setProperty("--p", String(pct)); // (for the dials on Water in Watch mode)
+      g.el.style.setProperty("--p", String(pct)); // (for the dials on Water)
       g.last = text;
     }
     if (g.lastLvl !== lvl) {
@@ -153,17 +138,9 @@ export class Hud {
   }
 
   setMoney(cents: number) {
-    if (cents !== this.lastCents) {
-      if (cents > this.lastCents && this.lastCents >= 0) {
-        this.moneyPill.classList.remove("bump");
-        void this.moneyPill.offsetWidth;
-        this.moneyPill.classList.add("bump");
-      }
-      roll(this.moneyEl, fmtMoneyShort(cents), cents > this.lastCents);
-      this.moneyPill.setAttribute("aria-label", "Allowance: $" + fmtMoney(cents) + ". Open the Shop");
-      roll($("shopMoney"), fmtMoney(cents), cents > this.lastCents);
-      this.lastCents = cents;
-    }
+    if (cents === this.lastCents) return;
+    roll($("shopMoney"), fmtMoney(cents), cents > this.lastCents);
+    this.lastCents = cents;
   }
 
   /** An important message: the toast, plus a copy in the inbox to read again later (deaths, sickness, escapes, babies,
@@ -240,15 +217,7 @@ export class Hud {
   }
 
   /** Floating "+$0.20" at a world position (or screen point). */
-  /** set while the home tank is simulated off screen (Pet Store open): its "+$" pop-ups aren't drawn over the store */
-  offstage = false;
-  /** drop any "+$" still floating (the screen is switching to the store) */
-  clearFloaters() {
-    this.floaters.replaceChildren();
-  }
-
   floatAt(text: string, world: Vector3 | null, camera: Camera, sx = 0, sy = 0, color?: string) {
-    if (this.offstage) return;
     if (world) {
       _v.copy(world).project(camera);
       if (_v.z > 1) return;
@@ -277,15 +246,6 @@ export class Hud {
   }
 
   show3D(on: boolean) {
-    $("hud2d").classList.toggle("hidden", on);
     $("hud3d").classList.toggle("hidden", !on);
-  }
-
-  private lastHint = "";
-  hint(text: string, ic?: IconName) {
-    const key = (ic ?? "") + "|" + text;
-    if (this.lastHint === key) return;
-    this.lastHint = key;
-    $("hint").innerHTML = iconText(ic, text);
   }
 }

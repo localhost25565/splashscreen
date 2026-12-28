@@ -61,7 +61,7 @@ export class AutoFeeder {
           // (or the water already holds all the food it can: then it just tries again in a moment)
           if (state.food[type] <= 0 && !this.warned) {
             this.warned = true;
-            this.host.toast(`The auto feeder is out of ${type === "flake" ? "flakes" : "pellets"}! Buy more in Supplies → Food & Care.`, "shop");
+            this.host.toast(`The auto feeder is out of ${type === "flake" ? "flakes" : "pellets"}! Buy more in Shop → Food & Care.`, "shop");
           }
         }
       }

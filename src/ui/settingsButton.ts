@@ -1,12 +1,11 @@
-// The Settings buttons (the game's and the Watch screen's, which work alike), and the hidden debug mode behind them.
+// The Settings button, and the hidden debug mode behind it.
 //
-// Holding either button for 4 s toggles debug mode (the click after the hold is swallowed). While it's on, the buttons are
+// Holding the button for 4 s toggles debug mode (the click after the hold is swallowed). While it's on, the button is
 // red: a single tap still opens Settings, a double tap (or the Ctrl key by itself) opens the debug panel. It survives reloads in this browser tab
 // (handy while the dev server reloads on every edit) and is gone once the tab is closed.
 import { sound } from "#audio";
 import { haptics } from "#haptics";
 import { $ } from "./hud";
-import { icon } from "./icons";
 import type { DebugPanel } from "./debugPanel";
 import type { Panels } from "./panels";
 import { popupOpen } from "./popups";
@@ -18,7 +17,7 @@ const HOLD_MS = 4000;
 const DOUBLE_TAP_MS = 280;
 
 export interface SettingsButtonHost {
-  /** the store or a pet's-eye view is up: the button does nothing */
+  /** a pet's-eye view is up: the button does nothing */
   busy(): boolean;
   debug: DebugPanel;
   /** in someone else's tank: nothing in it may change */
@@ -33,18 +32,16 @@ export class SettingsButton {
   private holdTimer = 0;
   private heldOpen = false;
   private tapTimer = 0;
-  private readonly btns = [$("btnSettings"), $("watchSettings")];
+  private readonly btn = $("watchSettings");
 
   constructor(private readonly panels: Panels, private readonly host: SettingsButtonHost) {
-    $("btnSettings").innerHTML = icon("gear");
     try { this.setDebugMode(sessionStorage.getItem(DEBUG_KEY) === "1"); } catch { /* private mode */ }
     const cancelHold = () => clearTimeout(this.holdTimer);
-    for (const btn of this.btns) {
-      btn.addEventListener("pointerdown", () => this.startHold());
-      for (const ev of ["pointerup", "pointerleave", "pointercancel"]) btn.addEventListener(ev, cancelHold);
-      btn.addEventListener("contextmenu", (e) => e.preventDefault());
-      btn.addEventListener("click", () => this.tap());
-    }
+    const { btn } = this;
+    btn.addEventListener("pointerdown", () => this.startHold());
+    for (const ev of ["pointerup", "pointerleave", "pointercancel"]) btn.addEventListener(ev, cancelHold);
+    btn.addEventListener("contextmenu", (e) => e.preventDefault());
+    btn.addEventListener("click", () => this.tap());
     this.ctrlKey();
   }
 
@@ -72,7 +69,7 @@ export class SettingsButton {
 
   private setDebugMode(on: boolean) {
     this.debugMode = on;
-    for (const b of this.btns) b.classList.toggle("debug", on);
+    this.btn.classList.toggle("debug", on);
     try { if (on) sessionStorage.setItem(DEBUG_KEY, "1"); else sessionStorage.removeItem(DEBUG_KEY); } catch { /* private mode */ }
   }
 

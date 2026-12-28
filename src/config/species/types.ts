@@ -16,7 +16,7 @@ export type SpeciesId =
 /** fish swim; shrimp and snails crawl on the gravel and the glass (shrimp also hop-swim) */
 export type PetKind = "fish" | "shrimp" | "snail";
 
-/** Which shelf of the pet store it is sold on (one row per section): the third shelf is for unique and rare pets. */
+/** Which section of the Shop's stock it is in: `rare` is for unique and rare pets. */
 export type StoreSection = "fish" | "invertebrates" | "rare" | "saltwater";
 
 /** One look a species comes in. Shape & colors live in src/models. */
@@ -214,7 +214,7 @@ export interface SpeciesDef {
   variants: Variant[];
   /** looks built from parts (bettas, guppies); species without one use `variants` */
   look?: LookCodec;
-  /** the smallest tank it can live in: the pet store only sells it for a tank this size or bigger (default: the Bowl) */
+  /** the smallest tank it can live in: the Shop only sells it for a tank this size or bigger (default: the Bowl) */
   minTank?: TankSize;
   /**
    * the smallest tank it is happy in, as keepers advise for an adult (default: minTank). In a smaller one it is
@@ -223,7 +223,7 @@ export interface SpeciesDef {
   happyTank?: TankSize;
   /** how many the store tank holds after a delivery [min, max] */
   stock: [number, number];
-  /** pet store shelf (default: fish for kind "fish", invertebrates for shrimp and snails) */
+  /** the section it is in (default: fish for kind "fish", invertebrates for shrimp and snails) */
   section?: StoreSection;
   /** the water it lives in (default: fresh): it is only sold for a tank of that water, and suffers in any other */
   water?: WaterKind;

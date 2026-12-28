@@ -1,4 +1,4 @@
-// The 2D toolbar: Feed / Clean / Decorate are toggles (tap one to switch it on, tap it again to switch it off; with none on,
+// The tools in the Actions menu: Feed / Clean / Decorate are toggles (tap one to switch it on, tap it again to switch it off; with none on,
 // the game is in "look" mode), and the food chooser that shows with Feed.
 import type { FoodType } from "#config";
 import { $ } from "./hud";
@@ -24,10 +24,7 @@ export class Toolbar {
     this.tool = t;
     document.querySelectorAll<HTMLButtonElement>("[data-tool]").forEach((b) => b.classList.toggle("active", b.dataset.tool === t));
     $("feedChooser").classList.toggle("hidden", t !== "feed");
-    $("hud2d").classList.toggle("feeding", t === "feed");
-    $("hud2d").classList.toggle("look-tool", t === "look");
     $("brush").classList.toggle("hidden", t !== "clean");
-    $("hud2d").classList.toggle("moving", t === "move");
     this.onSet(t);
   }
 

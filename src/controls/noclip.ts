@@ -2,6 +2,7 @@
 //   WASD / arrows  fly         Space or E  up         Shift or Q  down
 //   drag           look        mouse wheel  speed     R           back to the normal view
 //   touch: drag to look, hold a second finger to fly forward
+//   Esc, or a tap on the line of help at the bottom, leaves it
 import { Euler, MathUtils, Vector3 } from "three";
 import type { Stage } from "#scene/stage";
 
@@ -22,12 +23,13 @@ export class Noclip {
 
   constructor(private stage: Stage, view: HTMLElement) {
     this.reset();
-    const hint = (this.hint = document.createElement("div"));
-    hint.textContent = "Noclip · WASD fly · Space/E up · Shift/Q down · drag look · wheel speed · R reset";
+    const hint = (this.hint = document.createElement("button"));
+    hint.addEventListener("click", () => this.setEnabled(false));
+    hint.textContent = "Leave (Esc) · WASD fly · Space/E up · Shift/Q down · drag look · wheel speed · R reset";
     hint.style.cssText =
       "position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:50;" +
       "padding:6px 12px;border-radius:999px;background:rgba(20,40,48,.78);color:#fff;font:600 12px system-ui,sans-serif;" +
-      "pointer-events:none;white-space:nowrap;max-width:94vw;overflow:hidden;text-overflow:ellipsis;display:none";
+      "white-space:nowrap;max-width:94vw;overflow:hidden;text-overflow:ellipsis;display:none";
     document.body.appendChild(hint);
 
     // capture the pointer before the game's own tools see it (feeding, scrubbing, ...)
@@ -61,6 +63,7 @@ export class Noclip {
     }, { passive: false });
     window.addEventListener("keydown", (e) => {
       if (!this.enabled || (e.target as HTMLElement)?.tagName === "INPUT") return;
+      if (e.code === "Escape") return this.setEnabled(false);
       if (e.code === "KeyR") this.reset();
       this.keys.add(e.code);
       if (e.code.startsWith("Arrow") || e.code === "Space") e.preventDefault();

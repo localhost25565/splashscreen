@@ -63,7 +63,6 @@ export function followOpen() {
       return; // past the ends: on to the browser's own buttons
     }
     e.preventDefault();
-    e.stopPropagation(); // (on the normal screen Tab opens the tank's panel)
     at = to;
     order[to].focus();
   };

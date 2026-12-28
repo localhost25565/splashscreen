@@ -1,4 +1,4 @@
-// How a drag turns the camera, the same for every view you can look round in (the normal screen, Watch mode, the fish
+// How a drag turns the camera, the same for every view you can look round in (Watch mode, a visit, the fish
 // cam): its speed and direction come from Settings → Controls, and a quick one glides on for a moment after the finger
 // lifts. Everything here counts in pixels of drag; each camera makes its own angle of them.
 import { type CameraSpeed, prefs } from "#prefs";

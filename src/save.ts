@@ -177,7 +177,7 @@ export interface GameState {
   /** epoch ms when the current pause began: on resume, the tanks on the shelf skip that long too */
   pausedAt?: number;
   stats: { earned: number; fed: number; scrubbed: number };
-  /** pet store tanks (generated on first visit) */
+  /** the Shop's pets (generated when it first opens) */
   store?: StoreTankSave[];
   /** multiplayer: gift / trade steps already applied to this save ("sent:<offer id>", "done:…", "got:…"), so a step
    *  the server reports again is never applied twice (see net/multiplayer.ts) */

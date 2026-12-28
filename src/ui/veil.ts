@@ -1,5 +1,5 @@
 // The loading screen: something closes over the screen, the scene changes behind it, then it clears to show the new one.
-// It is the first thing you see on load (see veilBoot.ts), and plays again for the Pet Store doors, tank upgrades and
+// It is the first thing you see on load (see veilBoot.ts), and plays again for tank upgrades and
 // switching tanks. It has three looks (ui/veilLooks.ts), picked at random and never the same twice in a row, all with
 // the same timing. Drawn by a shader on a canvas of its own, no images.
 // With "reduce motion", or without WebGL, it is a plain fade.

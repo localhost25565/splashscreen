@@ -57,21 +57,21 @@ left off, a new game starts in daytime, and it stops while paused.
 
 What is round the tank is always dark, by day and by night: only the light on the tank follows the clock.
 
-The **Pet Store is open from 8 AM to 8 PM** in-game. While it is open, the allowance pill grows a Shop cart; outside those hours the cart slides away, and tapping the pill shows a "closed" message instead of opening the store.
+The **Shop sells pets from 8 AM to 8 PM** in-game; outside those hours you can still look round it, and buy food, decor and gear.
 
 ## Sickness, medicine and death
 
 1. **Getting sick.** When a fish's health falls below 30 it turns sick: pale, listing and slower. Health drops when a
    fish is suffering (very unhappy, starving, low oxygen, filthy water or water of the wrong salinity).
 2. **Medicine.** A sick fish does **not** recover by waiting. Good care keeps it from getting worse, but it needs
-   medicine. Buy **Fish Medicine ×2** ($4) in Supplies → Food & Care, then press **Give Medicine** on the fish's card in Tank → Inhabitants.
+   medicine. Buy **Fish Medicine ×2** ($4) in Shop → Food & Care, then press **Give Medicine** on the fish's card in Tank → Inhabitants.
    Treatment lasts 45 seconds and heals fast while the water is good. At 55% health the fish is well again. Bad
    water still hurts a medicated fish.
 3. **Very weak.** If health stays at zero for 90 seconds you get a warning.
 4. **Death.** If health stays at zero for 240 seconds (4 minutes), the fish dies. It turns gray, flips belly-up and drifts to the
    surface. The fish you're swimming as can't die, and no predator catches it. A snail instead leaves its
    [empty shell](pets-freshwater.md#shrimp--snails) on the gravel to scrub up, and a shrimp simply vanishes (see below).
-5. **Goodbye.** Tap the dead fish (in look mode) to remove it. Dead fish are saved with the tank.
+5. **Goodbye.** Tap the dead fish to remove it. Dead fish are saved with the tank.
 6. **Neglect has a price.** A dead fish makes the cleanliness drain much faster (algae blooms) and, after about
    90 seconds, drops waste. Dead fish don't count toward population or check-ins.
 

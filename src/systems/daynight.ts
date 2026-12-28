@@ -63,7 +63,7 @@ export function nextCheckinTime(now: number): number {
 export const SHOP_OPEN_HOUR = 8;
 export const SHOP_CLOSE_HOUR = 20;
 
-/** The Pet Store is open from 8 AM to 8 PM in-game. */
+/** The Shop sells pets from 8 AM to 8 PM in-game. */
 export function isShopOpen(time: number): boolean {
   const h = gameHour(time);
   return h >= SHOP_OPEN_HOUR && h < SHOP_CLOSE_HOUR;

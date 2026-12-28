@@ -5,7 +5,7 @@ For setup and hosting, see the [README](../README.md).
 
 | Page | What's in it |
 | --- | --- |
-| [Getting started and controls](getting-started.md) | What the game is, the 2D tools, pause, settings, Tank panel, 3D fish cam, panels |
+| [Getting started and controls](getting-started.md) | What the game is, taps and tools, pause, settings, the Tank menu, 3D fish cam, panels |
 | [Money, selling pets and game over](economy.md) | Allowance sources, selling pearls and pets, parent check-ins, game over |
 | [The tank simulation](tank-simulation.md) | The six gauges, day and night, sickness and medicine, decor collision, duckweed shading |
 | [Pets](pets.md) | What all pets share: tank size, body language, needs, mixed-tank rules, [everyday behavior and night rest](pets.md#everyday-behavior-and-night-rest) |
@@ -14,7 +14,7 @@ For setup and hosting, see the [README](../README.md).
 | [Saltwater pets](pets-saltwater.md) | The reef fish, cleaner shrimp, hermit crab, sea star, mantis shrimp, reef lobster, octopus and pearl oyster |
 | [Pearls](pearls.md) | The pearl oyster and freshwater mussels: growing, harvesting and selling pearls, the Pearl Collection |
 | [Saltwater](saltwater.md) | Salinity, salt mix, evaporation and top-offs, reef supplies |
-| [Pet Store](pet-store.md) | Shelves, rotation, stock and deliveries |
+| [The Shop](pet-store.md) | Rotation, stock, deliveries and the Shop page |
 | [Supplies](supplies.md) | Plants, decor, gear, food, [more tanks](supplies.md#more-tanks), tank sizes and the lid, backgrounds and substrates |
 | [Saving and time away](saving.md) | What is saved, time-away catch-up |
 | [Multiplayer](multiplayer.md) | Player names, visiting other players' tanks, gifts and trades, the admin page, the server and hosting it on Render |

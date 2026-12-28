@@ -22,7 +22,7 @@ statue, the pirate ship and the pineapple house), the Basking Platform, the Bree
 - A female guppy is half as long again as a male (5.3 cm), a female betta a fifth shorter (5.2 cm).
 - The real sizes live in `src/config/species/lengths.ts` (`adultLength()` gives world units). A species'
   `size` is not its length: it is how much it counts in the rules (who can eat whom, waste).
-- In the Pet Store the small ones are shown bigger and the big ones smaller, so each fits its tank on the shelf.
+- In the Shop's pictures the small ones are shown bigger and the big ones smaller, so each fills its card.
 
 ## Freshwater fish
 

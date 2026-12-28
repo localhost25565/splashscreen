@@ -1,7 +1,7 @@
-// The Shop's Pets page (Watch mode; its sheet and other tabs are ui/panels.ts): what the Pet Store has in stock, by the
+// The Shop's Pets page (its sheet and other tabs are ui/panels.ts): what is in stock, by the
 // groups a real aquarium shop uses (AISLES in config/store.ts). Only species that can be bought now are listed. One opens
 // on the very pets that are here, each with its own look, to pick from and buy.
-// The stock is the 3D store's (store/stock.ts), with its deliveries and shelves that change. The shelves are read as the
+// The stock (store/stock.ts) has deliveries, and a lineup that changes. The lineup is read as the
 // page opens, and a species being looked at gets no delivery, so nothing changes under the player.
 import type { WebGLRenderer } from "three";
 import {
@@ -18,7 +18,7 @@ import { shopThumb, shopThumbReady, showThumb } from "./thumbs";
 export interface PetShopHost {
   state: GameState;
   renderer: WebGLRenderer;
-  /** the Pet Store's hours: pets are only sold while it is open */
+  /** pets are only sold in the daytime (8 AM to 8 PM) */
   storeOpen(): boolean;
   petCount(): number;
   envInfo(): { capacity: number; bioload: number };
@@ -67,7 +67,7 @@ export class PetShop {
   opened() {
     this.water = tankWater() === "salt" ? "salt" : "fresh";
     this.species = null;
-    this.lineup = new Set(shelfLineup().flatMap((s) => s.species));
+    this.lineup = new Set(shelfLineup());
     this.restock();
   }
 

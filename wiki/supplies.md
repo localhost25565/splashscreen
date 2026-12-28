@@ -4,10 +4,10 @@
 
 ## Supplies
 
-The shop has three tabs, in this order: **Food & Care** (food, medicine, water conditioner and salt mix), **Decor** (sections for plants,
+Beside [Pets](pet-store.md), the Shop has three tabs, in this order: **Food & Care** (food, medicine, water conditioner and salt mix), **Decor** (sections for plants,
 decorations, backdrops and substrates) and **Gear**. They sit side by side in one fixed row (icon over a label)
 that always fits the screen. Tap a tab, or **swipe the items left or right** to move to the next one: the dark highlight follows your
-finger and the new page slides in from that side. The first time Supplies opens on a device, the items nudge
+finger and the new page slides in from that side. The first time the Shop opens on a device, the items nudge
 sideways with a "Swipe to Switch Tabs" tip. Plants show their scientific name on the card.
 
 Each card shows the item on a backdrop tinted by kind (peach food, mint care, green plants, lavender decor, steel
@@ -55,11 +55,11 @@ sizes say Upgrade from the start, since they grow the tank you already have. The
 | | Tank Light Lv 1 | $9 | LED bar hanging in the air gap under the lid, clear of the water: a finned aluminum housing with a soft diffuser under it, resting on the tank's end rims by bent wire legs (built to the length of each tank, end to end; the Bowl has no lid to hang from, so it gets a desk lamp instead: a gooseneck on a bamboo board the bowl sits on, ending in a round LED head over the opening; Lv 2 adds an RGB ring round the head and Lv 3 a little day/night sensor dome). **3 brightness levels** (Low / Medium / High, set in Tank → Equipment): plants make +30% / +50% / +70% O₂, the night tint is softer, and the light shafts and the water's glow get stronger. The glow is a soft wash over the water only, so a brighter light lights the tank without brightening the whole room. **Too much light for your plants lets algae bloom**: the light "wants" about 1.5 / 2.5 / 3.5 plants (Low / Medium / High; duckweed rafts count), and each plant it is short of makes the water get dirty a little faster. A note in Tank → Equipment tells you when it is too bright. Without it the tank has no light at all: no lit lid strip and no light shafts. It also makes **silver dollars and neon tetras shimmer** and brightens **glow tetras** (see [Glow and shimmer](pets-freshwater.md#glow-and-shimmer)) |
 | | Tank Light Lv 2 | $15 | Adds **RGB**: pick one of 8 preset colors or any color with the picker. The bar's face, the lid strip, the light shafts and the tank's glow take the color. **Plants use some colors better than others**: red boosts the plant oxygen most (up to ×1.2), white is ×1, and blue and green are about equal, a little below white (×0.9); mixes fall in between (magenta and yellow ×1.05). As in real life, red light drives photosynthesis best, and green is used about as well as blue, not wasted. Also adds **Position**: drag the dot on a top-down map of the tank (Tank → Equipment) to move where the beam shines from, left/right along the bar and the bar itself back/front; the spotlight, shadows and light shafts follow (not on the Bowl, whose desk lamp stays put). And **Beam Width**: a slider from a narrow, focused spotlight to a wide cone that also reaches the top corners |
 | | Tank Light Lv 3 | $25 | Adds **Auto Day / Night**: the light turns itself on and off so you never have to switch it. **Shine During** picks **Day** (fully on 6 AM to 6 PM, off at night) or **Night** (the other way round); either way it fades over dusk and dawn. A **Moonlight** option makes it glow a dim blue whenever auto mode has it off, fading in exactly as the light fades out; pick its brightness (**Faint**, **Soft** or **Bright**). Moonlight is just for looks (no oxygen or algae effect), and makes glow tetras fluoresce, as does a blue or violet light color |
-| | Tank Lid | $6 | Starts the game without one. Tap the top of the tank (no tool selected) to put it on or take it off (see [Tank sizes and the lid](#tank-sizes-and-the-lid)) |
+| | Tank Lid | $6 | Starts the game without one. Put it on or take it off in Tank → Equipment (see [Tank sizes and the lid](#tank-sizes-and-the-lid)) |
 | | Small Tank · 15 gal | $25 | Moves the Bowl into a 15 gallon tank: 15 pets, 8 plants and decor, 0.7× capacity. It grows in place behind the bubbles |
 | | Medium Tank · 40 gal | $75 | 30 pets, 16 plants and decor, 1× capacity. Needs the Small Tank |
 | | Large Tank · 125 gal | $250 | Biggest tank, six feet long: 50 pets, 28 plants and decor, 2.6× capacity. Needs the Medium Tank |
-| | Extra Tank (last in Gear) | $10 | A whole new 5 gal **Bowl** with its own pets, gear and look (see [More tanks](#more-tanks)); its picture, here and in My Aquariums, is a round fishbowl. The same price every time; shows *You have N of 4* |
+| | Extra Tank (last in Gear) | $10 | A whole new 5 gal **Bowl** with its own pets, gear and look (see [More tanks](#more-tanks)); its picture, here and in My Tanks, is a round fishbowl. The same price every time; shows *You have N of 4* |
 | | Auto Feeder Lv 1 | $15 | Sits on the rim (drag it sideways with the Decorate tool). Drops pinches from your stock every 1–8 in-game hours (default 4, set in Tank → Equipment) and waits for morning rather than feeding at night. It drops one pinch for every 3 fish that will eat it (up to 10): fish hungry enough to swim over to food, and not pellet eaters such as the axolotl when it holds flakes. When nobody is hungry it skips that feeding, and it never drops more than the water has room for (90 flakes or 40 pellets at once), so you only pay for food that lands. **Pick the food**: flakes or pellets |
 | | Auto Feeder Lv 2 | $20 | Adds **portion control**: choose 1–10 pinches per feeding instead of Auto (needs Lv 1) |
 | | Auto Feeder Lv 3 | $30 | Adds a **hunger sensor**: when a fish begs at the top of the tank (see below) it dispenses right away, day or night, then rests 45 seconds so the food can be eaten. It only answers a fish that can eat the food it holds (an axolotl begging by a flake feeder needs pellets from you). Switch it on or off in Tank → Equipment (needs Lv 2) |
@@ -79,7 +79,7 @@ Gear is one per kind **in each tank** (owned gear shows *Owned* with a tick); th
 
 ### Storage
 
-Open **Storage** from the **Tank** menu in Watch mode, or with **Open** under **Tank → Equipment → Storage**. It is one cupboard shared by all your tanks. It holds
+Open **Storage** from the **Tank** menu. It is one cupboard shared by all your tanks. It holds
 decor only for now (not plants or gear), with no limit on how much.
 
 - **Put away:** press **Store** under *In this tank*, or pick a piece with the Decorate tool and press **Store**.
@@ -90,7 +90,7 @@ Storing is free and keeps the piece. On a plant, **Remove** still takes it out f
 
 ### More tanks
 
-You can own up to **four tanks**. Buy them with the **Extra Tank** item in Supplies → Gear ($10 each). Each new tank
+You can own up to **four tanks**. Buy them with the **Extra Tank** item in Shop → Gear ($10 each). Each new tank
 starts as a **Bowl, empty and with no gear**, and grows with the same size upgrades as any tank. It keeps its own:
 
 - pets (including dead ones and snails waiting beside the tank), plants and decor
@@ -98,14 +98,14 @@ starts as a **Bowl, empty and with no gear**, and grows with the same size upgra
 - water (cleanliness, oxygen, temperature, poop, algae, shells, food in the water)
 - background, substrate and frame (looks you have bought can be used in any tank)
 
-Money, food, medicine, conditioner, [stored decor](#storage), stats, the Pet Store's stock and the day/night clock are shared by all tanks.
+Money, food, medicine, conditioner, [stored decor](#storage), stats, the Shop's stock and the day/night clock are shared by all tanks.
 
-**My Aquariums** is a page of the Tank panel: tap the tank's name (the pill with a ▾) in the Tank panel's header. It
+**My Tanks** is in the Tank menu. It
 lists a card for every tank: its size, pets and plants & decor against
 the size's limits, and when you last visited it. Tap a tank's card to go to it, or its pencil to **rename** it
 (up to 16 characters; new tanks are called Tank 2, Tank 3, …). The loading screen covers the switch while the scene is
 rebuilt for that tank (no page reload; in wallpaper mode a ripple covers it instead). Switching doesn't work inside
-the Pet Store or the fish cam.
+the fish cam.
 
 **Removing a tank.** With more than one tank, each card has a red trash can. A tank that still has pets (in the water, or a
 snail escaped from the tank) can't be removed: move them to another tank or sell them first. Otherwise a popup
@@ -115,7 +115,7 @@ seeing a removed tank right away.
 
 **Only the tank you're looking at runs.** The others wait on the shelf and count **time away** from when you left them,
 exactly as if the game had been closed (see [Saving and time away](saving.md)): capped at an hour, and no pet dies.
-Pets bought in the Pet Store go into the tank you're looking at, and the parents' check-ins and payouts judge only that
+Pets bought in the Shop go into the tank you're looking at, and the parents' check-ins and payouts judge only that
 tank (an empty tank earns no allowance, even if another one is full).
 
 **Moving pets:** in **Tank → Inhabitants**, open a pet's **profile** and press **Move {name}**, then pick the tank. A tank that is
@@ -132,16 +132,16 @@ Each size is a real tank, built to scale (one world unit is 10 cm), and holds it
 | **Medium Tank** | 40 gal (151 L) | 40 gal breeder, 36 × 18 × 16 in | 91 × 46 cm, 36 cm | 30 | 16 | 1× |
 | **Large Tank** | 125 gal (471 L) | six-footer, 72 × 18 × 21 in | 183 × 46 cm, 56 cm | 50 | 28 | 2.6× |
 
-A new game starts with the **Bowl** and **no lid**. The sizes are bought in order in Supplies → Gear, as one-time
+A new game starts with the **Bowl** and **no lid**. The sizes are bought in order in Shop → Gear, as one-time
 upgrades for the tank you're looking at: **Small $25 → Medium $75 → Large $250**. Upgrading is the game's long-term
 goal: allowance and chores bring in roughly $1 a minute in the Bowl and more as you keep more pets, so Small takes
 about half an hour, then Medium about an hour and Large about two more, not counting what you spend on pets.
 
 **What fits where.** Pets, plants and decor each have a smallest tank they're sold for, and a (sometimes bigger) tank
-they're happy or roomy in; the shop and Pet Store cards show both ("15 gal+, happiest in 40 gal+").
+they're happy or roomy in; the Shop's cards show both ("15 gal+, happiest in 40 gal+").
 
 - **Pets** below their smallest size aren't sold (the Buy button says *Needs a 15 gal+ tank*), and can't be moved there
-  from My Aquariums; a gift from a friend goes to one of your tanks big enough for it when there is one. In a tank smaller
+  from My Tanks; a gift from a friend goes to one of your tanks big enough for it when there is one. In a tank smaller
   than the one they're happy in they're **cramped**: −30% happiness need for each size short (−60% at most), shown on
   their card. See [Tank size](pets.md#tank-size) for how to find each species' sizes.
 - **Plants and decor** too tall or big for the Bowl (vallisneria, java fern, sword plant, lucky bamboo, shipwreck, pirate ship, the Breeder Box) need
@@ -165,19 +165,18 @@ looks, which older copies of the game keep as it is when they save) so it happen
 and their Bowls stay Bowls. Older Small and Medium tanks keep their size, each a little
 reshaped to its real tank (plants and decor are moved in from the glass if the new shape needs it). Saves from before
 sizes existed keep the original tank, which is called **Medium**. Buying one saves the game and rebuilds the tank at its new size in place, behind the bubbles (no
-restart), then takes you back to it from the Pet Store. Your pets, plants and gear stay where they are and the tank grows
+restart), with the Shop still open. Your pets, plants and gear stay where they are and the tank grows
 around them.
 
-- **Looking round the tank (look mode, lid off):** drag the water to swing the camera round to the side or up to the top.
-  A light drag is a peek and springs back to the front view when you let go. A harder, longer drag stays where you leave
-  it (once it's past 60% of the way to the side or top limit); drag back toward the middle to return to the front. A quick swipe glides on for a moment and stays if that takes it far enough
-  (speed, glide and direction are in [Settings](getting-started.md#settings) → Controls). There is no separate button. The other tools, and the 3D fish cam, always start from the front.
+- **Looking round the tank:** drag to go all the way round it, and up to look in from above, lid or not. The view stays where you leave it, and **Front View** brings
+  it back. A quick swipe glides on for a moment (speed, glide and direction are in [Settings](getting-started.md#settings) → Controls). The tools always start
+  from the front. On a visit a light drag is only a peek, which springs back when you let go.
 - **Zoom:** scroll the mouse wheel (or pinch the trackpad) over the tank, or pinch with two fingers on a phone, to zoom in and out. It works with every tool except Decorate over an item, where the wheel turns the item (hold Ctrl to zoom there). The fish cam has its own fixed view.
-- **The Tank lid** is a $6 gear item. Once bought, **tap the top of the tank** (no tool selected) to put it on or take it off. With the lid on, the
+- **The Tank lid** is a $6 gear item. Once bought, its tile in **Tank → Equipment** puts it on or takes it off. With the lid on, the
   dark hood is on the tank and you can swing round the sides but not look down through it. With it off (or before you buy it) you get the full top view. ([Watch mode](graphics-sound-ui.md#watch-mode) has no such limit: from above, you see the hood.)
 - **Escaping snails:** with the lid off, nerite and mystery snails (the ones that really climb out of open tanks) may go over
   the top, about 6% per 20 seconds each, or 12% when the water is under 50% clean, and the octopus twice as often (babies, sick snails and the one you're
-  controlling stay put). The snail turns up on the ground beside the tank with a red "!" over it. **Tap it** in look mode
+  controlling stay put). The snail turns up on the ground beside the tank with a red "!" over it. **Tap it**
   (no tool switched on) to drop it back in; when it's off-screen the "!" waits at the edge of the screen and can be tapped instead. It crawls slowly meanwhile, and dries out
   after about 2½ minutes if nobody puts it back. It stays outside through a reload, and it still counts as your pet, so the
   game isn't over while one is waiting there.

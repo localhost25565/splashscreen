@@ -30,7 +30,7 @@ scripts/build.ts         production build + PWA manifest, icons and service work
 scripts/icon.ts          the logo → PNG: app icon, iOS icon (no background of its own) and favicon
 src/
   main.ts                bootstrap and main loop: builds the scene, the tank and the UI and wires them together; earning money, the
-                         Supplies / Tank / debug panel actions, saving, POV mode, picture-in-picture, switching tanks and moving
+                         Shop / Tank / debug panel actions, saving, POV mode, picture-in-picture, switching tanks and moving
                          pets, multiplayer visits (someone else's tank on screen, your game set aside) and pets arriving or leaving
   game/                  the rules of the game, on the tank on screen
     tank.ts              Tank: the tank on screen: its state and water, the pets (and the dead), the systems in its water,
@@ -73,8 +73,8 @@ src/
       crabs/             pompom · panther · crayfish (kind "shrimp", with `predator` data)
       bivalves/          swanMussel · triangleMussel (kind "snail", with `pearls` data)
     pearls.ts            pearls: colors, shapes, luster, starting one, its size and value
-    store.ts             pet store restocking (stock ranges come from each species)
-    catalog.ts           Supplies catalog, Tank Light levels and colors
+    store.ts             the Shop's pets: restocking, sections and groups (stock ranges come from each species)
+    catalog.ts           the Shop's catalog, Tank Light levels and colors
     economy.ts           payouts, hunger pace, pet names
   graphics.ts            Auto / Low / High quality switch, and the showcase look's on/off
   haptics.ts             vibration feedback on supported phones (a system tick on iPhone)
@@ -114,7 +114,7 @@ src/
   scene/tankOutline.ts   the tank's outline on screen, for the night tint
   scene/adaptiveResolution.ts  render resolution that steps down while frames are slow and back up while they're steady
   models/geo.ts          vertex-color painting & merge helpers, roundBar (smooth rounded bars: the Tank Light)
-  models/touch.ts        is a tap on this pet? (it must land on the pet itself; the tank and the Pet Store both ask)
+  models/touch.ts        is a tap on this pet? (it must land on the pet itself; every tap on the tank asks)
   models/wet.ts          how wet, living surfaces take the light: shader code shared by the fish and critter materials
   models/eggs.ts         egg clutches as each kind lays them: scattered eggs, clutches, a betta's bubble nest
   models/food.ts         a flake, a pellet and a few baby brine shrimp
@@ -165,11 +165,11 @@ src/
   systems/shells.ts      empty shells left by snails that died: sink, save, scrub for coins
   systems/items.ts       placing plants/decor/gear, obstacles, drag-to-move (decor and gear), uprooting
   systems/heightField.ts the top surface of a model as a grid of heights, so a pet can sit on a live rock's real shape (`standAt` and `perch` in PetWorld)
-  ui/veil.ts             loading screen (start, Pet Store doors, tank upgrades, switching tanks)
+  ui/veil.ts             loading screen (start, tank upgrades, switching tanks)
   ui/veilLooks.ts        its three looks as shaders: misted glass, leaves parting, lights on
   ui/logo.ts             the logo (the Glass V and the name) worked out as shapes, for the loading screen and the icons
   ui/veilBoot.ts         inlined boot script that puts the loading screen up before the game loads
-  ui/hud.ts              gauges (shown in the Tank panel), gauge warnings, money, notification banners (tap or flick up to dismiss; notify() also keeps a copy in the Inbox), floating +$
+  ui/hud.ts              gauges (shown in the Tank panel), gauge warnings, money, notification banners (tap or flick up to dismiss; notify() also keeps a copy in the journal), floating +$
   ui/rolling.ts          numbers that roll to their new value (roll(), and keepNumbers() for pages that are built again)
   ui/text.ts             Title Case for words that also turn up inside sentences
   ui/toolbar.ts          the Feed / Clean / Decorate toggles and the food chooser
@@ -180,22 +180,21 @@ src/
   ui/wallpaper.ts        wallpaper mode: full screen, the clock, alerts, swiping between tanks, keeping the screen awake, 30 fps when idle
   ui/settingsButton.ts   the Settings buttons (the HUD's and Watch mode's), and the hidden debug mode behind them (hold 4 s, then double tap or press Ctrl)
   ui/icons.ts            SVG icon set, soft duotone (all UI icons; no emoji)
-  ui/panels.ts           Supplies, Tank (Inhabitants cards, Water gauges, Equipment), My Aquariums (a page of the Tank sheet, from the tank's name in its header: every tank, go, rename, remove) + Settings (graphics, sound, updates, start over); Storage's Pearl Collection
+  ui/panels.ts           the Shop's sheet, the Tank menu's pages (Inhabitants cards, Water gauges, Equipment), My Tanks (every tank: go, rename, remove) + Settings (graphics, sound, updates, start over); Storage's Pearl Collection
   ui/debugPanel.ts       the hidden Debug panel, live tabs: Game (performance, time, speed, money, free-fly camera, snapshot), Water (every reading, with Hold), Pets (each pet's
                          needs, growth, young and look), Spawn (any pet and look) and Items (tank size, plants and decor, supplies, gear); main.ts `debugHost` does the work
   ui/petShop.ts          the Shop page's Pets in Watch mode: the species in stock by group, and one species' own page with the very pets for sale
   ui/popups.ts           in-game popup cards, used instead of the browser's confirm and prompt boxes
-  ui/swipeTabs.ts        tab row with a sliding highlight + swipe between pages (Supplies, Tank)
+  ui/swipeTabs.ts        tab row with a sliding highlight + swipe between pages (the Shop, Friends, the debug panel)
   ui/joystick.ts         3D controls (joystick, buttons, keyboard, drag-look)
   ui/thumbs.ts           shop thumbnails rendered from the real models, and sand-colored silhouettes of them (Collection)
   ui/thumbStore.ts       where those pictures are kept: in memory, and in the published game on the device (IndexedDB, per version)
-  ui/journal.ts          Collection (from the button floating at the bottom of Tank → Inhabitants): every species, found (its picture) or not (a silhouette), by store shelf, with a page
+  ui/journal.ts          Collection (from the Tank menu): every species, found (its picture) or not (a silhouette), by section, with a page
                          per species (about it; every look found, or how many of each look part for bettas, guppies, crayfish)
-  ui/inbox.ts            the Inbox: important messages kept on the device to read again (bell + unread count, the sheet, See {name} / Open Supplies / Open Friends)
+  ui/inbox.ts            the inbox: important messages kept on the device, shown on the journal's Messages page (See {name} / Open Shop / Open Friends)
   ui/players.ts          multiplayer UI: first-start name prompt, Friends sheet (add friend, friends, offers, their tanks), visit bar, pet pickers
   ui/photo.ts            your own picture for the picture frame: picks, crops and shrinks it. Not used right now, like the frame
   ui/pip.ts              picture-in-picture (desktop Chrome / Edge): moves the tank's canvas into a floating window and back
   ui/noZoom.ts           blocks double-tap / pinch zoom on phones
-  store/petStore.ts      Pet Store: 3D shop tanks on shelves, swipe between them, tap a fish, Buy / Back
   store/stock.ts         random limited stock, deliveries, out of stock
 ```

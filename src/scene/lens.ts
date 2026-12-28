@@ -246,7 +246,7 @@ export class Lens {
     const w = Math.max(1, this.size.x), h = Math.max(1, this.size.y);
     const t = this.buffer(w, h);
     // the sun is bright: roll its highlights off softly instead of clipping them to flat white (everything below stays
-    // as it is). Only for this drawing: the Pet Store and the thumbnails keep the renderer's plain output.
+    // as it is). Only for this drawing: the thumbnails keep the renderer's plain output.
     const was = renderer.toneMapping;
     renderer.toneMapping = NeutralToneMapping;
     renderer.setRenderTarget(t);

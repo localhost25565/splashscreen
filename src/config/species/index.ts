@@ -199,7 +199,7 @@ export const crossLooks = (species: SpeciesId, mom: string, dad: string): string
 /** the water a species lives in */
 export const petWater = (species: SpeciesId): WaterKind => SPECIES[species].water ?? "fresh";
 
-/** the smallest tank a species can live in (the pet store sells it only for one this size or bigger) */
+/** the smallest tank a species can live in (the Shop sells it only for one this size or bigger) */
 export const petMinTank = (species: SpeciesId): TankSize => SPECIES[species].minTank ?? "tiny";
 /** the smallest tank a species is happy in */
 export const petHappyTank = (species: SpeciesId): TankSize => SPECIES[species].happyTank ?? petMinTank(species);

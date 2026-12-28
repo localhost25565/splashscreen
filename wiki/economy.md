@@ -16,7 +16,7 @@ Money is shown in the pill in the top-right, which also opens the Shop. Ways to 
 | Scrubbing up an empty snail shell | $0.20 |
 | Skimming duckweed | $0.08 per full raft's worth skimmed off (paid in small steps as you brush) |
 | Selling a **pearl** from the Pearl Collection in Storage ([pearls](pearls.md)) | about $1–$5 for a small mussel pearl, $25–$40 for a fine round oyster pearl; big, rare-colored ones more |
-| Selling a **pet** to the Pet Store ([selling pets](#selling-pets)) | up to 80% of its store price, by its health and happiness; one you bred, up to 50% ([breeding for money](#breeding-for-money)) |
+| Selling a **pet** to the Shop ([selling pets](#selling-pets)) | up to 80% of its store price, by its health and happiness; one you bred, up to 50% ([breeding for money](#breeding-for-money)) |
 | **Parent check-in** at random times between 8 AM and 8 PM in-game | up to $1.80, plus $0.05–$0.30 for each healthy pet you bought (bigger pets count more), $8.00 at most |
 
 Poop follows the pet: how much it dirties the water goes by the species' `size` times its own 0.85–1.15× variation, and
@@ -46,13 +46,13 @@ a visit comes as a surprise. Pausing stops the wait, like the clock.
 
 ### Selling pets
 
-**Sell** at the end of a pet's profile sells it to the Pet Store. The button shows the price, and a popup asks before
+**Sell** at the end of a pet's profile sells it to the Shop. The button shows the price, and a popup asks before
 the pet goes:
 
 **price = store price × 0.8 × health × mood** (for a pet bred in your own tank: **store price × 0.5 × health × mood ×
 how grown it is**)
 
-- The **store price** is what the Pet Store asks for that pet, with the extra for a rare look.
+- The **store price** is what the Shop asks for that pet, with the extra for a rare look.
 - **Health** counts in full: a pet at 60% health fetches 60% of the price, so a sick one is worth little.
 - **Mood** goes from 0.5 for a miserable pet (0% happiness) to 1 for a happy one (100%). Health stays at 100% in any
   decent tank, so happiness is what tells a well-kept pet from one that merely gets by.

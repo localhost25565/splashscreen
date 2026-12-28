@@ -42,7 +42,3 @@ rules for humidity.
   Partly built: a pet's profile shows its size and age ("Joined 3 Days Ago", "Born 4 min ago"), and the Collection lists
   every species and look you've had. Still missing: a favorite food, and a memorial for pets that died.
 - **A first-time tutorial,** since death makes the game less forgiving.
-- **Supplies on the store shelves:** show Supplies as another shelf on the Pet Store wall, below the tank shelves,
-  instead of a separate Supplies button. Cheapest version: keep the 2D shop grid and make the shelf a tappable sign or
-  crate that opens it. Full version: 3D jars, medicine, plants and gear on the shelf with stock cards. That takes
-  more bespoke 3D work for every item, so it's parked for now.

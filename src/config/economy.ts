@@ -32,12 +32,12 @@ export const PAY = {
   checkinBase: 180, // the parents' allowance for a tank...
   checkinPerPet: 10, // ...plus this per healthy pet in it that you bought, weighted by the pet's bioload (see checkinWeight)...
   checkinMax: 800, // ...up to this (about a full Large Tank)
-  sellShare: 0.8, // what the Pet Store pays for a pet in perfect shape, as a share of its store price (under 1, so buying and returning pets isn't free)
+  sellShare: 0.8, // what the Shop pays for a pet in perfect shape, as a share of its store price (under 1, so buying and returning pets isn't free)
   sellBredShare: 0.5, // same, for pets bred in your own tank: a well-kept breeding pair earns about as much as the allowance
 };
 
 /**
- * What the Pet Store pays for one of your pets, in cents: a share of its store price (rare looks included), times its
+ * What the Shop pays for one of your pets, in cents: a share of its store price (rare looks included), times its
  * health, times its mood (a miserable pet fetches half, a happy one the full amount), times how grown it is (so raising
  * the young pays better than selling them newborn). In steps of 5¢, at least 5¢.
  */
