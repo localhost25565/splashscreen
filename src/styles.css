@@ -1129,14 +1129,22 @@ html.reduce-motion #viewFront { animation: none; }
 #viewTool { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 4px; padding: 5px; border-radius: 25px; font-size: 14px; font-weight: 600; }
 #viewTool .chooser { position: static; transform: none; gap: 4px; flex-wrap: wrap; justify-content: center; max-width: min(520px, calc(100vw - 24px)); }
 #viewTool { position: relative; }
-#matButton, #matList button { display: flex; align-items: center; gap: 8px; }
-#matButton img, #matList img { width: 24px; height: 24px; border-radius: 50%; object-fit: cover; }
-#matMenu { position: absolute; left: 50%; bottom: calc(100% + 8px); transform: translateX(-50%); width: min(300px, calc(100vw - 24px)); max-height: min(440px, 55vh); overflow-y: auto; display: flex; flex-direction: column; gap: 4px; padding: 6px; border-radius: 20px; background: rgba(14, 24, 25, 0.96); box-shadow: inset 0 0 0 1px rgba(242, 237, 225, 0.12), 0 10px 30px rgba(0, 10, 16, 0.5); }
+#matButton { display: flex; align-items: center; gap: 8px; }
+#matButton img { width: 24px; height: 24px; border-radius: 50%; object-fit: cover; }
+/* a tray of round swatches, three to a row, so every substrate shows at once */
+#matMenu { position: absolute; left: 50%; bottom: calc(100% + 8px); transform: translateX(-50%); width: min(316px, calc(100vw - 24px)); max-height: calc(100vh - 210px); overflow-y: auto; scrollbar-width: none; display: flex; flex-direction: column; gap: 8px; padding: 10px; border-radius: 24px; background: rgba(14, 24, 25, 0.96); box-shadow: inset 0 0 0 1px rgba(242, 237, 225, 0.12), 0 10px 30px rgba(0, 10, 16, 0.5); }
+html #matMenu { scrollbar-width: none; }
+html #matMenu::-webkit-scrollbar { display: none; }
 #matMenu.hidden { display: none; }
-#matList { display: flex; flex-direction: column; }
-#matMenu .chip { flex: none; justify-content: flex-start; }
-#matList b { margin-left: auto; }
-#matList .none :is(img, span, b) { opacity: 0.45; }
+#matList { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+#matList button { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 2px 7px; border-radius: 16px; font-size: 12.5px; line-height: 1.25; white-space: nowrap; transition: background 0.2s; }
+#matList button:hover { background: rgba(242, 237, 225, 0.07); }
+#matList button.active { background: rgba(219, 153, 66, 0.16); color: var(--honey); }
+#matList img { width: 46px; height: 46px; margin-bottom: 4px; border-radius: 50%; object-fit: cover; box-shadow: inset 0 0 0 1px rgba(242, 237, 225, 0.2); }
+#matList .active img { outline: 2px solid var(--honey); outline-offset: 2px; }
+#matList b { font-size: 11.5px; font-weight: 600; opacity: 0.65; }
+#matList .none :is(img, span, b) { opacity: 0.4; }
+#matMenu .chip { flex: none; }
 #matMenu #soilStock { display: flex; align-items: center; justify-content: center; gap: 8px; background: rgba(242, 237, 225, 0.07); }
 #viewTool :is(.chip, :where(#viewToolDone)) { height: 40px; padding: 0 14px; border-radius: 999px; background: none; color: var(--cream); box-shadow: none; font-size: 14px; font-weight: 600; transition: background 0.2s; }
 #viewTool .chip .ic { color: var(--gold); }

@@ -70,7 +70,6 @@ export class LandscapeTool {
     );
     for (const def of LAYABLE) {
       const b = document.createElement("button");
-      b.className = "chip";
       b.dataset.lay = def.id;
       b.innerHTML = `<img alt=""><span></span><b></b>`;
       b.querySelector("img")!.src = this.swatch(def.id);
