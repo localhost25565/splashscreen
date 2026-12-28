@@ -1,4 +1,5 @@
 // Shared materials + small shader patches (sway for plants, caustics for the floor).
+import { addGrains } from "./substrateSkin";
 import { type BufferGeometry, CustomBlending, DoubleSide, MeshStandardMaterial, OneFactor, OneMinusSrcAlphaFactor, type WebGLProgramParametersWithUniforms } from "three";
 import { gfxUniforms } from "#graphics";
 import { fishFx } from "#models/fish/swimMaterial";
@@ -55,6 +56,7 @@ bedMat.onBeforeCompile = (shader, renderer) => {
     .replace("#include <clipping_planes_fragment>", "#include <clipping_planes_fragment>\nif (vSdW.y < uBare) discard;");
 };
 bedMat.customProgramCacheKey = () => "bedCut";
+addGrains(bedMat, "edge");
 /** The gear, the basking platform and the breeder box: the same light, with their plastic, metal, turf, froth and print
  *  drawn per pixel (gearSkin.ts) ... */
 export const gearMat = new MeshStandardMaterial({ vertexColors: true, flatShading: false, roughness: 0.6 });
@@ -171,3 +173,4 @@ floorMat.onBeforeCompile = (shader) => {
   addDetail(shader, "floor", timeUniform);
 };
 floorMat.customProgramCacheKey = () => "floorCaustic";
+addGrains(floorMat, "floor");

@@ -1,5 +1,7 @@
 // Renderer, camera, lights, tank frame, gravel floor, water surface and fog.
-import { floorHeight, floorSlope, groundTop, layerOrder, MATERIALS, strata, glassFloor } from "./ground";
+import { floorHeight, floorSlope, groundTop, layerOrder, MATERIALS, strata, glassFloor, bedMaterial } from "./ground";
+import { bedKind } from "./substrateSkin";
+import { createPieces } from "./substratePieces";
 import { BackSide, PCFShadowMap, SpotLight, BoxGeometry, BufferAttribute, BufferGeometry, Color, Float32BufferAttribute, LatheGeometry, Vector2, DirectionalLight, DoubleSide, Fog, Group, HemisphereLight, MathUtils, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PerspectiveCamera, PlaneGeometry, SRGBColorSpace, Scene, ShaderMaterial, Vector3, WebGLRenderer } from "three";
 import { BOWL_FOOT, TANK, bowlRadius, bowlRim } from "#config";
 import { lidOn } from "#models/gear/lid";
@@ -245,7 +247,8 @@ export function createStage(container: HTMLElement): Stage {
   const backdropMat = new MeshStandardMaterial({ map: backdropTex, emissiveMap: backdropTex, emissive: 0xffffff, color: 0x000000, roughness: 1, metalness: 0 });
   const backTint = new Color();
   const topFlags = new WeakMap<BufferGeometry, Uint8Array>();
-  const _mix = new Color();
+  // the pebbles, beads and chips on the bed: kept across tank rebuilds, like the materials
+  const pieces = createPieces();
   const _col = new Color();
   function recolor(geo: BufferGeometry, fn: (x: number, y: number, z: number, o: Color) => void) {
     const pos = geo.getAttribute("position") as BufferAttribute;
@@ -726,19 +729,16 @@ export function createStage(container: HTMLElement): Stage {
       substrate = id;
       setBed(_col.setHex(def.skirtTop));
       const [floor, ...skirts] = t.bedMeshes.map((m) => m.geometry);
-      // the floor takes the color of whatever lies on top, blending over one grid cell where two materials meet
-      recolor(floor, (x, _y, z, o) => {
-        let share = 0;
-        o.setRGB(0, 0, 0);
-        for (const [m, w] of groundTop(x, z)) {
-          substrateColor(m < 0 ? def : layerDef(MATERIALS[m]), x, z, _mix);
-          o.r += _mix.r * w;
-          o.g += _mix.g * w;
-          o.b += _mix.b * w;
-          share += w;
+      // what lies on top at each point, blending over one grid cell where two materials meet (substrateSkin.ts draws it)
+      const bedAt = MATERIALS.indexOf(bedMaterial(id)), fp = floor.getAttribute("position");
+      const mix = [0, 1, 2].map(() => new Float32Array(fp.count * 3));
+      for (let i = 0; i < fp.count; i++)
+        for (const [m, w] of groundTop(fp.getX(i), fp.getZ(i))) {
+          const k = m < 0 ? bedAt : m;
+          mix[Math.floor(k / 3)][i * 3 + (k % 3)] += w;
         }
-        if (share > 0) o.multiplyScalar(1 / share);
-      });
+      mix.forEach((values, n) => floor.setAttribute(`aK${"abc"[n]}`, new BufferAttribute(values, 3)));
+      bedKind.value = bedAt;
       // the sides: each layer in its own color, the starting bed at the bottom
       for (const g of skirts) {
         const pos = g.getAttribute("position"), mat = g.getAttribute("aMat"), top = g.getAttribute("aTop"), col = g.getAttribute("color") as BufferAttribute;
@@ -750,6 +750,9 @@ export function createStage(container: HTMLElement): Stage {
         col.needsUpdate = true;
       }
       recolor(t.under, (x, y, _z, o) => skirtColor(def, x, y > 0, o));
+      const [floorMesh, ...sides] = t.bedMeshes;
+      t.root.add(pieces.group);
+      pieces.update(bedAt, floorMesh, sides);
     },
     reshape() {
       t.bed().forEach((g, i) => {
@@ -803,6 +806,7 @@ export function createStage(container: HTMLElement): Stage {
   stage.rebuild = () => {
     const old = t;
     scene.remove(old.root);
+    old.root.remove(pieces.group); // (it moves to the new tank)
     old.root.traverse((o) => {
       const m = o as Mesh;
       m.geometry?.dispose();
