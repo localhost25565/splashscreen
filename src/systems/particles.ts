@@ -126,6 +126,11 @@ export class FoodSystem {
     }
   }
 
+  /** the ground changed shape: food lying on it moves with it */
+  settle() {
+    for (const pool of [this.flakes, this.pellets, this.brine]) for (let i = 0; i < pool.n; i++) if (pool.settled[i]) pool.y[i] = floorHeight(pool.x[i], pool.z[i]) + 0.03;
+  }
+
   /** every piece of food, flattened 7 numbers each: type (0 flake, 1 pellet, 2 brine), x, y, z, settled, age, float time left */
   toSave(): number[] {
     const out: number[] = [];

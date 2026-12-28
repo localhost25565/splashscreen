@@ -1,5 +1,6 @@
 // Musk turtle: a bottom-walker that rarely leaves the water. It plods along the gravel, rests for long spells,
 // and now and then floats up to rest near the surface. With a Basking Platform it walks up its ramp and rests on the deck, half out of the water.
+import { floorHeight } from "#scene/ground";
 import type { Doing } from "../doing";
 import { MathUtils, Quaternion, Vector3 } from "three";
 import { TANK } from "#config";
@@ -109,7 +110,7 @@ export class MuskTurtle extends Walker {
     if (this.playerControlled) return;
     this.restT = 0;
     this.restPending = 0;
-    const floor = TANK.sand + this.model.down;
+    const floor = floorHeight(this.pos.x, this.pos.z) + this.model.down;
     const top = TANK.h - this.model.up - 0.4;
     this.basking = false;
     this.bPhase = 0;

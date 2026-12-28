@@ -4,6 +4,7 @@
 // Kinds of pet extend this: Fish (free swimmers, fish.ts) and Critter (crawlers on gravel and glass, critter.ts),
 // and species with their own habits extend those (species/). Always make pets with createPet() (index.ts), never
 // with `new`: it picks the right class and places the pet once every subclass field exists.
+import { floorHeight } from "#scene/ground";
 import type { Doing } from "./doing";
 import { Box3, Color, Group, MathUtils, Matrix4, Object3D, Quaternion, Vector3 } from "three";
 import { SPECIES, TANK, type Sex, type SpeciesDef, fryShade, lookAtAge, normalizeVariant, keepInTank, pastGlass, sexOf } from "#config";
@@ -504,20 +505,20 @@ export abstract class Pet {
         // heading for a spot inside: go round to the doorway first, low enough to fit under its top
         if (this.fitsIn(o) && inRoom(o, this.target.x, this.target.z, this.target.y)) {
           const reach = o.r + this.radius + 0.35 * near;
-          _door.set(h.x + h.dx * reach, Math.min(p.y, TANK.sand + h.dh * 0.45), h.z + h.dz * reach);
+          _door.set(h.x + h.dx * reach, Math.min(p.y, o.base + h.dh * 0.45), h.z + h.dz * reach);
           if ((p.x - _door.x) ** 2 + (p.z - _door.z) ** 2 > 0.04) {
             desired.subVectors(_door, p).setLength(speed);
             continue;
           }
           // at the door: line up with it and swim straight in
-          desired.set(-h.dx * speed, Math.min(0, TANK.sand + h.dh * 0.45 - p.y), -h.dz * speed);
+          desired.set(-h.dx * speed, Math.min(0, o.base + h.dh * 0.45 - p.y), -h.dz * speed);
           continue;
         }
       }
       const dx = p.x - o.x, dz = p.z - o.z;
       const rr = o.r + this.radius + 0.15 * near;
       const d2 = dx * dx + dz * dz;
-      if (d2 < rr * rr && p.y < TANK.sand + o.h + 0.2 * near) {
+      if (d2 < rr * rr && p.y < o.base + o.h + 0.2 * near) {
         const dd = Math.sqrt(d2) || 0.001;
         const push = (1 - dd / rr) * speed * 3;
         desired.x += (dx / dd) * push;
@@ -556,7 +557,7 @@ export abstract class Pet {
     }
     if (along >= clear) return;
     // not in line with the doorway yet, or too high for it: first to a spot just inside it
-    const y = TANK.sand + h.dh * 0.45, gap = Math.max(0.02, h.w - this.radius * 0.6);
+    const y = o.base + h.dh * 0.45, gap = Math.max(0.02, h.w - this.radius * 0.6);
     const off = MathUtils.clamp(Math.max((Math.abs(across) / gap) * 1.5, (p.y - y) / (h.dh * 0.25)) - 0.5, 0, 1);
     this.leaving = along < front;
     const ahead = MathUtils.lerp(clear + 0.2 * near, Math.max(h.r * 0.5, along), off) - along; // (never back from the door)
@@ -615,7 +616,7 @@ export abstract class Pet {
       const dx = this.pos.x - o.x, dz = this.pos.z - o.z;
       const rr = o.r + this.radius * 0.5;
       const d2 = dx * dx + dz * dz;
-      if (d2 < rr * rr && this.pos.y < TANK.sand + o.h) {
+      if (d2 < rr * rr && this.pos.y < o.base + o.h) {
         const dd = Math.sqrt(d2) || 0.001;
         this.pos.x = o.x + (dx / dd) * rr;
         this.pos.z = o.z + (dz / dd) * rr;
@@ -705,7 +706,7 @@ export abstract class Pet {
     // banking rolls the fins sideways-up, and the fin ripple lifts tips a little
     const tilt = Math.abs(_tmp.y) * this.model.radius + Math.abs(this.bank) * this.model.radius * 0.45;
     const lift = Math.max(0.2 * this.room, this.model.down * 0.85 + tilt * 0.5, tilt * 0.9);
-    const floor = (w ? this.ground(w, p.x, p.z) : TANK.sand) + (this.stand > 0 ? MathUtils.lerp(lift, this.model.down * 0.6, this.stand) : lift);
+    const floor = (w ? this.ground(w, p.x, p.z) : floorHeight(p.x, p.z)) + (this.stand > 0 ? MathUtils.lerp(lift, this.model.down * 0.6, this.stand) : lift);
     const top = TANK.h + this.surfaceReach - Math.max(0.15 * this.room, this.model.up * 1.05 + tilt * 0.7 + 0.05 * this.room, tilt + 0.05 * this.room);
     p.y = MathUtils.clamp(p.y, Math.min(floor, top), top);
   }

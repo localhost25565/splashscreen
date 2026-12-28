@@ -156,6 +156,15 @@ export class Tank {
     this.water = this.env.water;
   }
 
+  /** the ground changed shape (scene/ground.ts): move what lies on it */
+  settle() {
+    this.items.settle();
+    this.food.settle();
+    this.cleaning.settle();
+    this.shells.settle();
+    this.eggs.settle();
+  }
+
   /** the active tank's pets, waste, shells, food and algae from the save, as a page load builds them */
   load() {
     const { state, cleaning, food } = this;

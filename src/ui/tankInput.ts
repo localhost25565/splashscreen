@@ -1,4 +1,5 @@
-// Input on the tank from outside it: what a tap, drag, hold, pinch or wheel does with each tool (Feed, Clean, Decorate) or
+// Input on the tank from outside it: what a tap, drag, hold, pinch or wheel does with each tool (Feed, Clean, Decorate,
+// Landscape) or
 // with none, in wallpaper mode and on a visit, and the keyboard shortcuts.
 import { MathUtils, Plane, Raycaster, Vector2, Vector3 } from "three";
 import { PAY, TANK, catalogById } from "#config";
@@ -16,6 +17,7 @@ import { hangsOnGlass } from "#systems/items";
 import type { Stage } from "#scene/stage";
 import { $, appSize, type Hud } from "./hud";
 import { iconText } from "./icons";
+import type { LandscapeTool } from "./landscapeTool";
 import type { Panels } from "./panels";
 import { confirmPopup, popupOpen } from "./popups";
 import type { TankPip } from "./pip";
@@ -33,6 +35,7 @@ export interface TankInputHost {
   hud: Hud;
   panels: Panels;
   toolbar: Toolbar;
+  landscape: LandscapeTool;
   wallpaper: Wallpaper;
   pip: TankPip;
   /** View mode, and the camera it steers */
@@ -122,6 +125,7 @@ export class TankInput {
     const up = (e: PointerEvent) => this.up(e);
     view.addEventListener("pointerup", up);
     view.addEventListener("pointercancel", up);
+    view.addEventListener("pointerleave", () => host.landscape.hide());
     view.addEventListener("contextmenu", (e) => e.preventDefault());
     view.addEventListener("wheel", (e) => this.wheel(e), { passive: false });
     window.addEventListener("keydown", (e) => this.key(e));
@@ -248,7 +252,7 @@ export class TankInput {
     }
     ray.setFromCamera(this.toNdc(x, y), this.host.stage.camera);
     if (!ray.ray.intersectPlane(this.dropPlane, hit)) return;
-    if (hit.y < TANK.sand - 0.5 || hit.y > TANK.h + 1.5 || Math.abs(hit.x) > TANK.w / 2 + 0.3) return;
+    if (hit.y < -0.2 || hit.y > TANK.h + 1.5 || Math.abs(hit.x) > TANK.w / 2 + 0.3) return;
     this.lastDrop = now;
     if (tank.food.room(foodType) < 1) {
       // (the water already holds as much food as it can: a pinch now would vanish but still cost one)
@@ -377,6 +381,7 @@ export class TankInput {
       press.rotated = true; // (letting go of a pinch is no tap: it must not turn the selected item)
       this.endTurn();
       if (items.dragging) items.endDrag();
+      host.landscape.cancel();
       this.pinchDist = this.pinchGap();
       return;
     }
@@ -407,6 +412,8 @@ export class TankInput {
           wallpaper.exit(press.x, press.y);
         }, WALL_EXIT_MS);
       }
+    } else if (tool === "land") {
+      host.landscape.start(e.clientX, e.clientY);
     } else if (tool === "move") {
       if (items.beginDrag(this.toNdc(e.clientX, e.clientY), camera, e.clientY)) {
         press.consumed = true;
@@ -452,6 +459,7 @@ export class TankInput {
       press.ly = e.clientY;
       return;
     }
+    if (tool === "land") return host.landscape.move(e.clientX, e.clientY);
     if (e.pointerId === press.id && press.swipe) {
       if (Math.hypot(e.clientX - press.x, e.clientY - press.y) > 10) press.moved = true;
       return; // a tank swipe: no scrubbing
@@ -524,6 +532,11 @@ export class TankInput {
     if (tool === "look" && press.moved && !press.consumed && !rig.inPlay) {
       if (e.type !== "pointerup") rig.orbitHold(); // (the browser took the touch away: that is no swipe)
       rig.orbitRelease(); // a light peek springs back, a hard drag stays
+    }
+    if (tool === "land") {
+      host.landscape.end();
+      if (e.pointerType !== "mouse") host.landscape.hide();
+      return;
     }
     if (tool === "move") {
       const dragged = items.dragging;

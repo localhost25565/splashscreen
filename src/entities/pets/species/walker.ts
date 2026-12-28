@@ -1,5 +1,6 @@
 // Pets that swim but would rather walk: the axolotl and the musk turtle. On the bottom they stand on their feet and step
 // along it, lying along the slope of the gravel; now and then they push off and swim. They rest for long spells.
+import { floorHeight } from "#scene/ground";
 import { MathUtils } from "three";
 import { TANK } from "#config";
 import { Fish } from "#entities/pets/fish";
@@ -22,7 +23,7 @@ export abstract class Walker extends Fish {
   protected override get grounded() {
     if (this.playerControlled) return this.vel.y < 0.1;
     const t = this.target;
-    return t.y < (this.w ? this.w.floorAt(t.x, t.z) : TANK.sand) + this.model.down + 0.4 * this.room;
+    return t.y < (this.w ? this.w.floorAt(t.x, t.z) : floorHeight(t.x, t.z)) + this.model.down + 0.4 * this.room;
   }
 
   override think(w: PetWorld) {

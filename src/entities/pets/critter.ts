@@ -234,7 +234,7 @@ export abstract class Critter extends Pet {
     if (this.mode === "front" || this.mode === "back" || this.mode === "wall" || this.mode === "deck") return;
     const p = this.pos, pr = this.model.length * 0.3;
     for (const o of w.obstacles) {
-      if (this.mode === "swim" && p.y > TANK.sand + o.h + 0.1) continue;
+      if (this.mode === "swim" && p.y > o.base + o.h + 0.1) continue;
       if (o.walk && this.mode === "floor") continue; // crawls up over it (the floor rises under it)
       if (isUnder(o, p, pr) || (o.hollow && hollowCollide(o, p, pr))) continue;
       const dx = p.x - o.x, dz = p.z - o.z;
@@ -321,8 +321,8 @@ export abstract class Critter extends Pet {
       const wall = Math.random() < 0.7 ? 1 : -1;
       if (TANK.round) {
         // the bowl: somewhere round its front or back, where the gravel meets the glass
-        const x = rand(-1, 1) * glassHalf(TANK.sand, 0.6);
-        this.goal.set(x, 0, glassZ(wall, x, TANK.sand, this.wallMargin));
+        const x = rand(-1, 1) * glassHalf(TANK.sand, 0.6), y = floorHeight(x, wall * glassZ(wall, x, TANK.sand, this.wallMargin));
+        this.goal.set(x, 0, glassZ(wall, x, y, this.wallMargin));
       } else this.goal.set(rand(-TANK.w / 2 + 0.6, TANK.w / 2 - 0.6), 0, wall * edge);
       this.task = "climb";
     } else if (allowHop && r < c.climb + c.hop) {
@@ -330,11 +330,12 @@ export abstract class Critter extends Pet {
       this.mode = "swim";
       this.swimLeft = rand(2, 5);
       this.goal.set(rand(-TANK.w / 2 + 0.8, TANK.w / 2 - 0.8), rand(TANK.sand + 0.8, TANK.h * 0.7), rand(-edge, edge));
+      this.goal.y = Math.max(this.goal.y, floorHeight(this.goal.x, this.goal.z) + 0.4);
       if (TANK.round) randomInTank(this.goal, this.goal.y, 0.8);
       this.task = "wander";
     } else {
       this.goal.set(rand(-TANK.w / 2 + 0.5, TANK.w / 2 - 0.5), 0, rand(-edge, edge));
-      if (TANK.round) randomInTank(this.goal, TANK.sand, Math.max(0.5, this.wallMargin));
+      if (TANK.round) randomInTank(this.goal, floorHeight(this.goal.x, this.goal.z), Math.max(0.5, this.wallMargin));
       this.task = "wander";
     }
     this.stuck = 0;
@@ -346,7 +347,7 @@ export abstract class Critter extends Pet {
     let bd = 1e9;
     const a = Math.random() * PI * 2;
     if (this.denSpot(w, out)) {
-      keepInTank(out, TANK.sand, this.wallMargin);
+      keepInTank(out, floorHeight(out.x, out.z), this.wallMargin);
       return;
     }
     if (w.nearestPlant(p, _t)) {
@@ -365,7 +366,7 @@ export abstract class Critter extends Pet {
       const m = this.wallMargin + 0.1;
       out.set(Math.sign(p.x || 1) * (TANK.w / 2 - m - Math.random() * 0.4), 0, -(TANK.d / 2 - m));
     }
-    keepInTank(out, TANK.sand, this.wallMargin);
+    keepInTank(out, floorHeight(out.x, out.z), this.wallMargin);
   }
 
   private glassGoal(w: PetWorld) {
@@ -493,7 +494,7 @@ export abstract class Critter extends Pet {
       const along = rx * h.dx + rz * h.dz, across = Math.abs(rx * h.dz - rz * h.dx);
       // (clear of the front of its wall, or as far as the glass allows)
       _way.set(h.dx, 0, h.dz).multiplyScalar(o.r + (o.x - h.x) * h.dx + (o.z - h.z) * h.dz + pr + 0.06).add(_t.set(h.x, 0, h.z));
-      keepInTank(_way, TANK.sand, this.wallMargin);
+      keepInTank(_way, floorHeight(_way.x, _way.z), this.wallMargin);
       const clear = Math.max(h.r, (_way.x - h.x) * h.dx + (_way.z - h.z) * h.dz);
       if (along > clear - 0.05 || !(inRoom(o, p.x, p.z, p.y) || (along > 0 && across < h.w))) continue;
       // over to the doorway, then straight out

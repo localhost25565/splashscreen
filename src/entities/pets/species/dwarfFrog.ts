@@ -2,6 +2,7 @@
 // (busy at night, dozing by day), noses along the gravel for food, and kicks up to the surface to gulp air.
 // It lives entirely in the water: with a Basking Platform in the tank it now and then rests in the shelter under the
 // deck, and never climbs out.
+import { floorHeight } from "#scene/ground";
 import type { Doing } from "../doing";
 import { MathUtils, Vector3 } from "three";
 import { TANK } from "#config";
@@ -44,7 +45,7 @@ export class DwarfFrog extends Fish {
   /** it sits right on the gravel to rest there, and noses about on it */
   protected override get grounded() {
     if (this.playerControlled || (this.restT <= 0 && this.sniffT <= 0)) return false;
-    return this.target.y < (this.w?.floorAt(this.target.x, this.target.z) ?? TANK.sand) + this.model.down + 0.4 * this.room;
+    return this.target.y < (this.w?.floorAt(this.target.x, this.target.z) ?? floorHeight(this.target.x, this.target.z)) + this.model.down + 0.4 * this.room;
   }
   /** its legs barely ripple like fins */
   protected override get finAmp() {
@@ -81,7 +82,7 @@ export class DwarfFrog extends Fish {
       return;
     }
     // frogs spend a lot of time doing nothing: resting on the gravel, or hanging at the surface ("zen")
-    const floor = TANK.sand + this.model.down + 0.1 * this.room;
+    const floor = floorHeight(this.pos.x, this.pos.z) + this.model.down + 0.1 * this.room;
     const top = TANK.h - this.model.up - 0.15;
     const r = Math.random();
     // nocturnal: by day it mostly dozes (a rest 65% of the time), at night it is busy (15%)

@@ -637,6 +637,20 @@ export function loadState(): GameState {
   }
 }
 
+/** the soil and sand the player owns that isn't in a tank, in liters. Kept as one of the owned looks, a list an older
+ *  copy of the game keeps as it is (it drops fields it doesn't know) */
+export const soilStock = (s: GameState) => Math.max(0, Number(s.look.owned.find((x) => x.startsWith("soil:"))?.slice(5)) || 0);
+export function setSoil(s: GameState, liters: number) {
+  const entry = "soil:" + Math.min(9999, Math.max(0, liters)).toFixed(3), i = s.look.owned.findIndex((x) => x.startsWith("soil:"));
+  if (i < 0) s.look.owned.push(entry);
+  else s.look.owned[i] = entry;
+}
+/** the bags of soil and sand the Shop sells */
+export const SOIL_BAGS = [
+  { id: "soil2", name: "Small Bag of Soil & Sand", liters: 2, price: 100 },
+  { id: "soil10", name: "Big Bag of Soil & Sand", liters: 10, price: 400 },
+];
+
 /** most looks a journal keeps (far more than the game has, but bettas and guppies come in hundreds) */
 const JOURNAL_MAX = 3000;
 /** a journal key: "betta:red-halfmoon-solid" */

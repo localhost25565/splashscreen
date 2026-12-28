@@ -45,7 +45,7 @@ bun run server       # multiplayer server (needs DATABASE_URL; see wiki/multipla
 ## Play
 
 - The game opens on your tank. **Tap a pet** to follow it close up, with a card that says what it is doing right now; drag to go all the way round the tank, scroll or pinch to zoom. A tap also puts back a snail that climbed out, takes out a pet that died, harvests a ready pearl and replants a dug-up plant.
-- **Actions** has the tools (**Feed** tap or drag over the water · **Clean** drag to scrub · **Decorate** drag decor and gear), Play mode, following a pet, and **View**: six camera angles, and a turntable, cinematic or tour motion.
+- **Actions** has the tools (**Feed** tap or drag over the water · **Clean** drag to scrub · **Decorate** drag decor and gear · **Landscape** raise, dig and smooth the ground), Play mode, following a pet, and **View**: six camera angles, and a turntable, cinematic or tour motion.
 - **Tank** has your pets (Inhabitants), the Water, the Equipment (a tile switches each piece of gear, the lid included), Storage (decor put away, shared by all tanks), the Collection, My Tanks and, online, Friends. **Journal** has your messages and what your pets have been up to.
 - The balance at the top opens the **Shop**: pets, food and care, decor and gear. Pause and Settings are beside it: paused, the tank stands still while you keep looking round. The buttons at the bottom right hide the controls and go full screen.
 - Tanks come in real sizes, grown in order from Shop → Gear: the round **5 gal Bowl** you start with, then a 15, 40

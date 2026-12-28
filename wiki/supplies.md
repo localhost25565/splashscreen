@@ -96,8 +96,9 @@ starts as a **Bowl, empty and with no gear**, and grows with the same size upgra
 - gear (filter, heater, light, feeder, lid, …), with their positions and settings, and its own Small / Medium / Large upgrades
 - water (cleanliness, oxygen, temperature, poop, algae, shells, food in the water)
 - background, substrate and frame (looks you have bought can be used in any tank)
+- the shape of its ground
 
-Money, food, medicine, conditioner, [stored decor](#storage), stats, the Shop's stock and the day/night clock are shared by all tanks.
+Money, food, medicine, conditioner, spare [soil and sand](#soil-and-sand), [stored decor](#storage), stats, the Shop's stock and the day/night clock are shared by all tanks.
 
 **My Tanks** is in the Tank menu. It
 lists a card for every tank: its size, pets and plants & decor against
@@ -180,6 +181,20 @@ around them.
   after about 2½ minutes if nobody puts it back. It stays outside through a reload, and it still counts as your pet, so the
   game isn't over while one is waiting there.
 - **An open tank also loses heat:** it swaps heat with the room about twice as fast as a lidded one.
+
+### Soil and sand
+
+Every tank starts with a plain bed. Shape it with the [Landscape tool](getting-started.md#the-tank). To heap up more than
+you have dug out, buy a bag in Shop → Decor:
+
+| Bag | Price |
+| --- | --- |
+| Small (2 L) | $1 |
+| Big (10 L) | $4 |
+
+Spare soil and sand is shared by all tanks and takes the look of the tank's substrate. The ground can be heaped to a
+little over half the water's depth and dug almost to the glass. A size upgrade keeps the shape and spreads the same
+amount over the bigger floor. Removing a tank returns what you had heaped up in it.
 
 ### Backgrounds and substrates
 

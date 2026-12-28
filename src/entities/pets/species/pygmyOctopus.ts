@@ -5,6 +5,7 @@
 //     leaves a cloud of ink behind.
 //   - Its skin shows its mood (the model's shader reads these): camouflaged while still, flushed when alarmed, dark
 //     clouds passing over it when worked up, pale when stressed or ill.
+import { floorHeight } from "#scene/ground";
 import type { Doing } from "../doing";
 import { MathUtils, Vector3 } from "three";
 import { TANK, keepInTank } from "#config";
@@ -68,7 +69,7 @@ export class PygmyOctopus extends Shrimp {
     _t.y = 0;
     if (_t.lengthSq() < 1e-4) _t.set(Math.random() - 0.5, 0, Math.random() - 0.5);
     _t.setLength(MathUtils.randFloat(1.8, 2.8)).add(this.pos);
-    _t.y = TANK.sand + MathUtils.randFloat(0.5, 1.2);
+    _t.y = floorHeight(_t.x, _t.z) + MathUtils.randFloat(0.5, 1.2);
     keepInTank(_t, _t.y, 0.7);
     this.dart(_t, 1.3);
     this.jetT = 1.3;

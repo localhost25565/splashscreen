@@ -873,7 +873,7 @@ export class TankLife {
       if (n.lengthSq() < 1e-4) n.set(0, 0, 1);
       n.normalize();
       at.set(best.x + n.x * best.r, 0, best.z + n.z * best.r);
-      at.y = base ? w.floorAt(at.x, at.z) + 0.04 : TANK.sand + Math.min(best.h * 0.6, 1.2);
+      at.y = base ? w.floorAt(at.x, at.z) + 0.04 : best.base + Math.min(best.h * 0.6, 1.2);
       return true;
     };
     const glass = (y: number) => {

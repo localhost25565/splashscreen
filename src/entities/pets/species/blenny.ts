@@ -2,6 +2,7 @@
 // gravel), props itself on its thin fins with its head up and sits there looking about, now and then grazing film algae
 // off the glass. It goes by the rock's real shape, so it sits right on the stone.
 // (Perches are picked in pickWander, so it needs to have seen the tank once: `w` is kept from speciesLife.)
+import { floorHeight } from "#scene/ground";
 import type { Doing } from "../doing";
 import { MathUtils, type Vector3 } from "three";
 import { TANK } from "#config";
@@ -54,7 +55,7 @@ export class Blenny extends Fish {
     const w = this.w, t = this.target;
     // a perch: the top of a rock when there is one, else a spot on the gravel
     if (Math.random() < 0.65) w.perch(this.pos, t);
-    t.y = TANK.sand;
+    t.y = floorHeight(t.x, t.z);
     this.keepTargetInside(w);
     t.y = this.ground(w, t.x, t.z) + this.model.down + 0.02;
     this.perchPending = this.stay;

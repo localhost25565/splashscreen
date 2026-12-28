@@ -59,7 +59,7 @@ abstract class Pecker extends Fish {
       if (dip > 0.85) return false;
     }
     if (_at.y > TANK.h - m.up - 0.1 * this.room) return false;
-    for (const o of w.obstacles) if (!o.rock && (_at.x - o.x) ** 2 + (_at.z - o.z) ** 2 < (o.r + this.radius * 0.5) ** 2 && _at.y < TANK.sand + o.h) return false;
+    for (const o of w.obstacles) if (!o.rock && (_at.x - o.x) ** 2 + (_at.z - o.z) ** 2 < (o.r + this.radius * 0.5) ** 2 && _at.y < o.base + o.h) return false;
     for (const o of w.fish) if (o !== this && !o.dead && o instanceof Pecker && o.atT > 0 && o.post.distanceTo(_at) < 0.55 * (o.model.radius + m.radius)) return false;
     this.spot.copy(spot);
     this.post.copy(_at);

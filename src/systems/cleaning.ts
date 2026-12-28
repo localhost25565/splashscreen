@@ -401,6 +401,20 @@ export class CleaningSystem {
     this.draw();
   }
 
+  /** the ground changed shape: waste lying on it moves with it, and glass film it now covers is moved up */
+  settle() {
+    for (let i = 0; i < this.waste; i++) if (this.wset[i]) this.wy[i] = floorHeight(this.wx[i], this.wz[i]) + 0.025;
+    for (let i = 0; i < this.algae; i++) {
+      if (this.at[i] === HAIRY) continue;
+      const above = Math.min(TANK.h - 0.2, floorHeight(this.ax[i], this.az[i]) + 0.12);
+      if (this.ay[i] >= above) continue;
+      this.ay[i] = above;
+      this.onGlass(i);
+    }
+    this.dirty = true;
+    this.draw();
+  }
+
   /** put everything that changed on screen */
   private draw() {
     if (!this.dirty) return;

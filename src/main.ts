@@ -42,13 +42,15 @@ import type { Bivalve, Pet } from "./entities/pets";
 import { collectPearl, pearlPrice, removePearls } from "./game/pearls";
 import { CameraRig, BOOST } from "./controls/player";
 import { BEAM, createStage, floorHeight } from "./scene/stage";
+import { bedExtra, loadGround, regrowGround } from "./scene/ground";
+import { LandscapeTool } from "./ui/landscapeTool";
 import { timeUniform } from "./scene/materials";
 import { matShade, blueLight, Environment } from "./systems/environment";
 import { NightTint, clockInfo, isShopOpen, nextCheckinTime, nightAmount, CYCLE } from "./systems/daynight";
 import { TankFx } from "./scene/fx";
 import { haptics } from "./haptics";
 import { graphics } from "./graphics";
-import { cleanFish, clearState, defaultState, exportSave, grownOnLoad, importSave, loadState, newTank, noteJournal, putSave, skipPausedTime, switchTank, writeState, type FishSave, type GameState, type TankSave } from "./save";
+import { cleanFish, clearState, defaultState, exportSave, grownOnLoad, importSave, loadState, newTank, noteJournal, putSave, skipPausedTime, switchTank, writeState, setSoil, soilStock, SOIL_BAGS, type FishSave, type GameState, type TankSave } from "./save";
 import { CloudSync, noteSave, type Conflict } from "./net/cloud";
 import { $, Hud, fitApp, fmtMoney, sizeFrom, watchViewport, type GaugeLevel } from "./ui/hud";
 import { TankPip, pipSupported } from "./ui/pip";
@@ -141,6 +143,7 @@ function setPaused(p: boolean) {
 const state = loadState();
 // a game saved while paused opens paused, and the time away doesn't count against the tank
 paused = !!state.paused;
+loadGround(state.env);
 const stage = createStage(view);
 const { scene, camera, renderer } = stage;
 const screenRipple = new ScreenRipple(renderer);
@@ -195,7 +198,7 @@ const rig = new CameraRig(stage);
  *  which a visit uses) */
 const viewCam = new ViewCam(stage, rig, function* () {
   yield* scape.cover;
-  for (const o of items.footprints()) yield { x: o.x, z: o.z, r: o.r * 0.8, y0: o.hangs ? TANK.h - o.h : 0, y1: o.hangs ? TANK.h : TANK.sand + o.h };
+  for (const o of items.footprints()) yield { x: o.x, z: o.z, r: o.r * 0.8, y0: o.hangs ? TANK.h - o.h : 0, y1: o.hangs ? TANK.h : floorHeight(o.x, o.z) + o.h };
   for (const f of fish) if (f.def.pearls && f !== viewCam.pet) yield { x: f.pos.x, z: f.pos.z, r: f.model.total * 0.5, y0: 0, y1: f.pos.y + f.model.up };
 });
 const playControls = new PlayControls(view);
@@ -235,11 +238,13 @@ loadWorld();
 const scape = new Scape(scene);
 /** what the scenery leaves room for: placed items, and pearl oysters and mussels, which sit in the bed to be tapped */
 const keepClear = () => [...items.footprints(), ...fish.filter((f) => f.def.pearls).map((f) => ({ x: f.pos.x, z: f.pos.z, r: Math.max(0.35, f.model.length * 0.42), h: Math.max(0.8, f.model.up) }))];
+/** counts the times the ground was reshaped (the scenery is stood on it again) */
+let groundShape = 0;
 let scapeKey = "";
 function buildScape() {
   const style = graphics.showcase ? state.look.scape ?? "lush" : "open";
   // (the same tank again only needs to make room for what is in it now)
-  const key = [style, env.water, state.active, state.tank, graphics.quality].join();
+  const key = [style, env.water, state.active, state.tank, graphics.quality, groundShape].join();
   if (key !== scapeKey) scape.build(style, env.water, state.active, keepClear());
   scapeKey = key;
   items.refreshObstacles();
@@ -533,7 +538,10 @@ const panels: Panels = new Panels({
       else state.medicine += c.care!.amount;
     } else if (c.kind === "gear") {
       state.gear.push(id);
-      if (TANK_UPGRADES[id]) state.tank = TANK_UPGRADES[id];
+      if (TANK_UPGRADES[id]) {
+        regrowGround(state.env, state.tank ?? "tiny", TANK_UPGRADES[id]);
+        state.tank = TANK_UPGRADES[id];
+      }
       if (id === "lid") state.env.lidOn = true;
       items.rebuildGear();
     } else {
@@ -680,6 +688,7 @@ const panels: Panels = new Panels({
     const name = t.name;
     const drop = () => {
       // (the tank on screen was already switched away from: i is never the active one here)
+      setSoil(state, soilStock(state) + Math.max(0, bedExtra(t.env, t.tank))); // (what was heaped up in it isn't thrown out)
       state.tanks.splice(i, 1);
       notes.tankRemoved(i);
       if (state.active > i) state.active--;
@@ -805,6 +814,17 @@ const panels: Panels = new Panels({
     return null;
   },
   resetGame: () => restartGame(),
+  buySoil(id) {
+    const bag = SOIL_BAGS.find((b) => b.id === id)!;
+    if (state.cents < bag.price) return sound.nope(), "Not Enough";
+    state.cents -= bag.price;
+    setSoil(state, soilStock(state) + bag.liters);
+    landscape.refresh();
+    buyFeedback();
+    hud.toast(`Bought ${bag.liters} L of soil and sand!`, "check");
+    save();
+    return null;
+  },
   buyLook(kind, id) {
     const def = kind === "background" ? backgroundById(id) : substrateById(id);
     if (state.cents < def.price) return "Not Enough";
@@ -863,10 +883,25 @@ const checkin = new ParentsCheckin(tank, { hud, earn, save: () => save() });
 const feeder = new AutoFeeder(tank, { toast: (msg, ic) => hud.notify(msg, ic, { go: "supplies" }), stockChanged: () => updateFoodChips() });
 
 // ------------------------------------------------------------------ tools & input
+const landscape = new LandscapeTool({
+  state,
+  stage,
+  tank,
+  scene,
+  hud,
+  save: () => save(),
+  shaped() {
+    groundShape++;
+    items.rebuildGear();
+    buildScape();
+  },
+  openShop: () => panels.openShop("decor"),
+});
 const toolbar = new Toolbar((t) => {
   input.select(null);
   if (t !== "look") rig.orbitReset(); // the other tools work from the front
-  scape.setDucked((t === "clean" || t === "move") && !wallpaper.active); // cleaning and moving need to reach the gravel
+  scape.setDucked((t === "clean" || t === "move" || t === "land") && !wallpaper.active);
+  landscape.setOn(t === "land"); // cleaning and moving need to reach the gravel
   viewMode.toolSet(t);
 });
 const setTool = (t: Tool) => toolbar.set(t);
@@ -1033,6 +1068,7 @@ const input: TankInput = new TankInput({
   hud,
   panels,
   toolbar,
+  landscape,
   wallpaper,
   pip: tankPip,
   viewMode,
@@ -1172,6 +1208,7 @@ function rebuildActiveTank() {
   // (the save must already hold the world to load: save() before any switchTank, since it writes the live pets
   // into whichever tank is active)
   // ---- clear the old tank
+  landscape.cancel();
   if (items.dragging) items.endDrag();
   input.select(null);
   stepOutOfViewMode();
@@ -1182,6 +1219,7 @@ function rebuildActiveTank() {
   // ---- the new size: TANK, the stage, effects and everything placed from the glass
   setTankSize(state.tank ?? "tiny");
   tank.resetWater();
+  loadGround(state.env);
   stage.rebuild();
   applyLook();
   tank.ripples.resize();

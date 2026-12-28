@@ -53,10 +53,11 @@ import {
   type SpeciesId,
   type WaterKind,
 } from "#config";
-import type { GameState } from "#save";
+import { SOIL_BAGS, soilStock, type GameState } from "#save";
 import { $, fmtMoney, inhabitants } from "./hud";
 import { BEAM_RANGE, lightBarLength } from "#scene/stage";
-import { BACKGROUNDS, SUBSTRATES, backgroundTexture, substrateThumb } from "#scene/look";
+import { BACKGROUNDS, SUBSTRATES, backgroundTexture, substrateById, substrateThumb } from "#scene/look";
+import { liters } from "./landscapeTool";
 import { fishThumb, showItem, showThumb, type Thumb } from "./thumbs";
 import { icon, iconLine, iconText, type IconName } from "./icons";
 import { counted, keepNumbers, roll } from "./rolling";
@@ -153,6 +154,8 @@ export interface PanelHost {
   importSave(raw: string): string | null;
   setLook(kind: "background" | "substrate", id: string): void;
   buyLook(kind: "background" | "substrate", id: string): string | null;
+  /** a bag of soil and sand for the Landscape tool; returns why not, or null */
+  buySoil(id: string): string | null;
   setFrame(style: "framed" | "glass"): void;
   /** fill the tank with scenery around the player's things, or leave it open */
   setScape(style: "lush" | "open"): void;
@@ -1206,6 +1209,22 @@ export class Panels {
       room.querySelector("b")!.textContent = `${used} / ${maxItems()}`;
       room.querySelector<HTMLElement>(".bar i")!.style.width = `${Math.min(100, (used / maxItems()) * 100)}%`;
       grid.appendChild(room);
+      section("sparkle", "Soil & Sand");
+      for (const b of SOIL_BAGS) {
+        const el = this.card({
+          key: b.id,
+          tone: "look",
+          img: substrateThumb(substrateById(s.look.substrate)),
+          name: b.name,
+          blurb: `${b.liters} L for the Landscape tool. Reshaping is free.`,
+          meta: `You have ${liters(soilStock(s))} spare`,
+          price: b.price,
+          block: null,
+          buy: () => this.host.buySoil(b.id),
+        });
+        el.classList.add("look");
+        into.appendChild(el);
+      }
       section("plant", "Plants");
       items(of(["plant"]));
       section("decor", "Decorations");

@@ -279,6 +279,15 @@ export class ItemSystem {
     this.poseUproot(it, this.meshes.get(it.uid)!);
   }
 
+  /** the ground is being reshaped: keep what stands on it on it (rebuildGear and refreshObstacles once it is done) */
+  settle() {
+    for (const it of this.s.items) {
+      const m = this.meshes.get(it.uid);
+      if (m) m.position.y = this.baseY(it);
+    }
+    for (const [key, m] of this.gearMeshes) if (key === "bubbler") m.position.y = floorHeight(m.position.x, m.position.z) - 0.04;
+  }
+
   rebuildGear() {
     placeGearSpots();
     for (const m of this.gearMeshes.values()) this.dropGear(m);
@@ -292,6 +301,8 @@ export class ItemSystem {
       const m = gearMesh(make(undefined, spot));
       m.position.copy(spot);
       const moved = this.s.gearPos?.[key];
+      // (the heater and chiller stand on the bed, at the back)
+      if (key === "heater" || key === "chiller") m.position.y = floorHeight(spot.x, spot.z) + 0.05;
       if (moved && MOVABLE_GEAR[key]) {
         m.position.x = moved.x;
         if (MOVABLE_GEAR[key].free) m.position.z = moved.z;
@@ -300,7 +311,7 @@ export class ItemSystem {
           // a spot saved in a box tank (the Tiny Tank before it became the Bowl): slid in along the back of the bowl
           const b = bodyOf(m.geometry);
           const reach = Math.max(-b.min.x, b.max.x, -b.min.z, b.max.z) * 0.8 + 0.04;
-          fitInBowl(m.position, reach, Math.max(TANK.sand, m.position.y + b.min.y), Math.min(TANK.h + TANK.head, m.position.y + b.max.y), true);
+          fitInBowl(m.position, reach, Math.max(floorHeight(m.position.x, m.position.z), m.position.y + b.min.y), Math.min(TANK.h + TANK.head, m.position.y + b.max.y), true);
         }
         if (key === "bubbler") m.position.y = floorHeight(m.position.x, m.position.z) - 0.04;
       }
@@ -386,7 +397,7 @@ export class ItemSystem {
         const x = it.x + pt.x * cs + pt.z * sn, z = it.z - pt.x * sn + pt.z * cs;
         if (pt.walk) this.surface.push({ x, z, r: pt.r, h: pt.h, base, rock: it.id === "liverock" });
         if (c.soft) return;
-        const o: Obstacle = { x, z, r: pt.r, h: pt.h, walk: pt.walk };
+        const o: Obstacle = { x, z, r: pt.r, h: pt.h, base: base + 0.05, walk: pt.walk };
         if (it.id === "liverock") o.rock = true;
         const hw = c.hollow;
         if (hw && i === 0 && !it.up) {

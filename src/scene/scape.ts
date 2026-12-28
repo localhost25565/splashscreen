@@ -243,7 +243,7 @@ export class Scape {
       });
     this.obstacles.length = 0;
     for (const w of this.woods) {
-      w.hidden = w.columns.some((c) => clash(c.x, c.z, c.r * 0.8, TANK.sand, TANK.sand + c.h));
+      w.hidden = w.columns.some((c) => clash(c.x, c.z, c.r * 0.8, c.base, c.base + c.h));
       w.mesh.visible = !w.hidden;
       if (!w.hidden) this.obstacles.push(...w.columns);
     }
@@ -266,7 +266,7 @@ export class Scape {
     }
     this.cover = [
       ...this.placed.filter((p) => !p.hidden && p.y1 - p.y0 > 0.2),
-      ...this.obstacles.map((o) => ({ x: o.x, z: o.z, r: o.r, y0: 0, y1: TANK.sand + o.h })),
+      ...this.obstacles.map((o) => ({ x: o.x, z: o.z, r: o.r, y0: 0, y1: o.base + o.h })),
     ];
   }
 
@@ -293,7 +293,8 @@ export class Scape {
    * Stand a model on the bed at (x, z), moved in so it stays off the glass. `sink` pushes its foot into the bed.
    */
   private plant(r: () => number, id: ModelId, x: number, z: number, scale: number, opt: { tall?: number; sink?: number; tint?: number; lean?: number } = {}): Placed {
-    const m = model(id), tall = scale * (opt.tall ?? 1), reach = m.reach * scale;
+    const m = model(id), reach = m.reach * scale;
+    let tall = scale * (opt.tall ?? 1);
     const top = TANK.sand + m.top * tall;
     if (TANK.round) {
       const R = Math.max(0.05, Math.min(bowlRadius(TANK.sand + 0.1), bowlRadius(Math.min(top, TANK.h))) - reach * 0.85), d = Math.hypot(x, z);
@@ -304,6 +305,8 @@ export class Scape {
       z = MathUtils.clamp(z, -dd, dd);
     }
     const y = floorHeight(x, z) - (opt.sink ?? 0.02);
+    // (on heaped-up ground a tall plant is shorter: it stays under the water)
+    if (y > TANK.sand) tall = Math.min(tall, Math.max(0.2 * scale, (TANK.h - 0.08 - y) / m.top));
     const lean = opt.lean ?? 0;
     _e.set((r() - 0.5) * lean, r() * Math.PI * 2, (r() - 0.5) * lean);
     _q.setFromEuler(_e);
@@ -335,8 +338,8 @@ export class Scape {
   /** a boulder `size` across, its foot sunk in the bed (or `lift` above it, resting on others) */
   private stone(r: () => number, id: ModelId, x: number, z: number, size: number, lift = 0): Placed {
     const p = this.plant(r, id, x, z, size, { tall: 0.8 + r() * 0.35, sink: 0.08 + size * 0.06 - lift, tint: 0.12, lean: 0.3 });
-    const top = p.y1 - TANK.sand;
-    if (top > 0.2) p.solid = { x: p.x, z: p.z, r: p.r * 0.72, h: top * 0.9, scenery: true };
+    const base = floorHeight(p.x, p.z), top = p.y1 - base;
+    if (top > 0.2) p.solid = { x: p.x, z: p.z, r: p.r * 0.72, h: top * 0.9, base, scenery: true };
     return p;
   }
 
@@ -386,7 +389,7 @@ export class Scape {
       const at = fix(t.at);
       if (t.r < 0.05 || (last && at.distanceTo(last) < 0.28)) continue;
       last = at;
-      w.columns.push({ x: at.x, z: at.z, r: t.r + 0.04, h: at.y + t.r - TANK.sand, scenery: true });
+      w.columns.push({ x: at.x, z: at.z, r: t.r + 0.04, h: at.y + t.r - floorHeight(at.x, at.z), base: floorHeight(at.x, at.z), scenery: true });
     }
     this.woods.push(w);
     // moss in patches along its top, small plants where branches meet the trunk

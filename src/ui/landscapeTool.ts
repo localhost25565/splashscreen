@@ -1,0 +1,177 @@
+// The Landscape tool: hold or drag on the ground to raise, dig or smooth it (scene/ground.ts). Soil and sand come out of
+// the player's stock and go back into it; reshaping what they own is free. Input arrives from tankInput.ts.
+import { BufferAttribute, BufferGeometry, LineBasicMaterial, LineLoop, MathUtils, Plane, Raycaster, Vector2, Vector3, type Scene } from "three";
+import { TANK, keepInTank } from "#config";
+import { sound } from "#audio";
+import type { Tank } from "#game/tank";
+import { setSoil, soilStock, type GameState } from "#save";
+import { floorHeight, saveGround, sculpt, type SculptMode } from "#scene/ground";
+import { substrateById } from "#scene/look";
+import type { Stage } from "#scene/stage";
+import { $, appSize, type Hud } from "./hud";
+
+export interface LandscapeHost {
+  state: GameState;
+  stage: Stage;
+  tank: Tank;
+  scene: Scene;
+  hud: Hud;
+  save(): void;
+  /** a stroke is over: fit what was built round the old ground to the new */
+  shaped(): void;
+  /** the Shop's page with the bags of soil and sand */
+  openShop(): void;
+}
+
+/** how fast the middle of the brush rises or sinks (units a second) */
+const RATE = 0.9;
+/** the bed is refitted at most this often (s) */
+const EVERY = 0.045;
+const RING = 64;
+
+/** liters as shown: "0 L", "2.4 L", "31 L" */
+export const liters = (l: number) => `${l >= 10 ? Math.floor(l) : Math.floor(l * 10 + 1e-6) / 10} L`;
+
+export class LandscapeTool {
+  private mode: SculptMode = "raise";
+  private readonly ring: LineLoop;
+  private readonly ray = new Raycaster();
+  private readonly ndc = new Vector2();
+  private readonly plane = new Plane(new Vector3(0, 1, 0), 0);
+  private readonly point = new Vector3();
+  /** where on the screen the brush is */
+  private readonly screen = { x: 0, y: 0 };
+  private stroke = false;
+  private changed = false;
+  private warned = false;
+  private last = 0;
+  private dust = 0;
+
+  constructor(private readonly host: LandscapeHost) {
+    const g = new BufferGeometry();
+    g.setAttribute("position", new BufferAttribute(new Float32Array(RING * 3), 3));
+    this.ring = new LineLoop(g, new LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85, depthTest: false, fog: false }));
+    this.ring.renderOrder = 10;
+    this.ring.frustumCulled = false;
+    this.ring.visible = false;
+    host.scene.add(this.ring);
+    const chips = document.querySelectorAll<HTMLButtonElement>("[data-sculpt]");
+    chips.forEach((b) =>
+      b.addEventListener("click", () => {
+        this.mode = b.dataset.sculpt as SculptMode;
+        chips.forEach((x) => {
+          x.classList.toggle("active", x === b);
+          x.setAttribute("aria-pressed", String(x === b));
+        });
+      }),
+    );
+    $("soilStock").addEventListener("click", () => host.openShop());
+  }
+
+  /** the stock on its chip */
+  refresh() {
+    $("soilCount").textContent = liters(soilStock(this.host.state));
+  }
+
+  setOn(on: boolean) {
+    $("landChooser").classList.toggle("hidden", !on);
+    if (on) this.refresh();
+    else this.cancel();
+  }
+
+  private get radius() {
+    return MathUtils.clamp(TANK.w * 0.11, 0.45, 1.1);
+  }
+
+  /** the spot on the ground under screen point (x, y), or null */
+  private spot(x: number, y: number): Vector3 | null {
+    const { stage } = this.host;
+    this.ray.setFromCamera(this.ndc.set((x / appSize.w) * 2 - 1, -(y / appSize.h) * 2 + 1), stage.camera);
+    const hit = this.ray.intersectObject(stage.floorMesh, false)[0];
+    if (hit) return this.point.copy(hit.point);
+    // (beside the floor, at the glass or just off it: the nearest edge of the bed)
+    this.plane.constant = -TANK.sand;
+    if (!this.ray.ray.intersectPlane(this.plane, this.point)) return null;
+    if (Math.abs(this.point.x) > TANK.w / 2 + 0.4 || Math.abs(this.point.z) > TANK.d / 2 + 0.4) return null;
+    return keepInTank(this.point, TANK.sand, 0.02);
+  }
+
+  private drawRing(at: Vector3 | null) {
+    this.ring.visible = !!at;
+    if (!at) return;
+    const pos = this.ring.geometry.getAttribute("position") as BufferAttribute, r = this.radius * 0.75, p = { x: 0, z: 0 };
+    for (let i = 0; i < RING; i++) {
+      const a = (i / RING) * Math.PI * 2;
+      p.x = at.x + Math.sin(a) * r;
+      p.z = at.z + Math.cos(a) * r;
+      keepInTank(p, floorHeight(p.x, p.z), 0.02);
+      pos.setXYZ(i, p.x, floorHeight(p.x, p.z) + 0.04, p.z);
+    }
+    pos.needsUpdate = true;
+  }
+
+  start(x: number, y: number) {
+    Object.assign(this.screen, { x, y });
+    this.stroke = true;
+    this.changed = this.warned = false;
+    this.last = performance.now() - EVERY * 1000;
+    this.tick();
+  }
+
+  /** the pointer moved: with the button or finger down it works there, otherwise the ring only follows */
+  move(x: number, y: number) {
+    Object.assign(this.screen, { x, y });
+    if (!this.stroke) this.drawRing(this.spot(x, y));
+  }
+
+  private readonly tick = () => {
+    if (!this.stroke) return;
+    requestAnimationFrame(this.tick);
+    const now = performance.now(), dt = (now - this.last) / 1000;
+    if (dt < EVERY) return;
+    this.last = now;
+    const { stage, tank, state, hud } = this.host;
+    const at = this.spot(this.screen.x, this.screen.y);
+    if (!at) return this.drawRing(null);
+    const spare = soilStock(state);
+    if (this.mode === "raise" && spare < 0.005) {
+      if (!this.warned) {
+        this.warned = true;
+        sound.nope();
+        hud.toast("No soil or sand to spare. Buy a bag in the Shop, or dig some up elsewhere.", "shop");
+      }
+      return this.drawRing(at);
+    }
+    const added = sculpt(at.x, at.z, this.radius, this.mode, RATE * Math.min(dt, 0.1), spare, state.tank ?? "tiny");
+    setSoil(state, spare - added);
+    saveGround(state.env);
+    this.changed = true;
+    stage.reshape();
+    tank.settle();
+    this.refresh();
+    this.drawRing(at);
+    if ((this.dust += dt) > 0.25) {
+      this.dust = 0;
+      tank.silt.setColor(substrateById(state.look.substrate).a);
+      tank.silt.emit(at.x, floorHeight(at.x, at.z) + 0.05, at.z, 3, 0.25, this.radius * 0.5, 0.6);
+    }
+  };
+
+  end() {
+    if (!this.stroke) return;
+    this.stroke = false;
+    if (!this.changed) return;
+    this.host.shaped();
+    this.host.save();
+  }
+
+  hide() {
+    if (!this.stroke) this.ring.visible = false;
+  }
+
+  /** the tool is put away, or the tank is about to change */
+  cancel() {
+    this.end();
+    this.ring.visible = false;
+  }
+}

@@ -30,7 +30,7 @@ belong to the model (`models/fish/lifeMaterial.ts`, `models/critters/skin.ts`), 
   softens what is far behind; the close-ups of [View mode](#view-mode) use it fully.
 - **Scenery** (`scene/scape.ts`, `models/scape/`): dense planting, driftwood and boulders in fresh water, rockwork and
   corals in salt water. It grows from a seed per tank, so a tank always looks the same, keeps an open lane through the
-  middle, steps aside for what you place, and ducks down while the Decorate or Clean tool is out. It is part of the view,
+  middle, steps aside for what you place, and ducks down while the Decorate, Clean or Landscape tool is out. It is part of the view,
   not of the game: no oxygen, no item slots, nothing to eat. Pets do steer round its wood and stones. Turn it off for
   one tank with **Tank → Equipment → Landscape → Open** (`look.scape` in the save).
 
@@ -215,9 +215,9 @@ button shows its name and key (`ui/tips.ts`).
   to before a pet is followed, and a tap on bare glass knocks ([the list](getting-started.md#the-tank)).
 - **The card** names the pet, counts it ("Following 2 / 9"), says what it is doing and has a **Play as {name}** button. The words come from the pet's own behavior: each class reports a
   `doing` (`entities/pets/doing.ts`), and `game/activity.ts` turns it into a title and a sentence.
-- **Actions:** a menu with the tools (**Feed**, **Clean**, **Decorate**) in its first row, **Play** (Play mode), **Follow** and
+- **Actions:** a menu with the tools (**Feed**, **Clean**, **Decorate**, **Landscape**) in its first row, **Play** (Play mode), **Follow** and
   **View** in its second.
-- **[Tools](getting-started.md#the-tank)** work from the front: picking one brings the camera back there, stops its motion and resumes
+- **[Tools](getting-started.md#the-tank)** work from the front: picking one brings the camera back there (tipped down on the ground for Landscape), stops its motion and resumes
   a paused tank. A line over the bar has the foods, or **Place** and **Store** (**Remove** for a plant), and **Done** to put the tool away (so does
   `Esc`). Following a pet, an angle, a motion, pausing or hiding the controls puts it away too. Scroll or pinch still zooms.
 - **Play** opens Play mode: you swim as the pet being followed, or with none followed, one the camera picks. Leaving it comes

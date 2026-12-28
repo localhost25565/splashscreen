@@ -153,6 +153,12 @@ export class ViewCam {
     this.angle = "front";
     this.tank();
   }
+  /** the front view, tipped to look down on the ground (the Landscape tool) */
+  above() {
+    this.front();
+    this.dragPitch = 0.6;
+    this.zoom = 1.08; // (seen from above, the near corners need the room)
+  }
   /** move by itself from now on (null: rest). A turntable stops where it is, as after a drag */
   move(m: MotionId | null) {
     if (m !== this.motion) this.film = 0;

@@ -118,6 +118,7 @@
               <button data-tool="feed" data-tip="Feed" data-key="1"><i data-icon="feed"></i><span>Feed</span></button>
               <button data-tool="clean" data-tip="Clean" data-key="2"><i data-icon="clean"></i><span>Clean</span></button>
               <button data-tool="move" data-tip="Decorate" data-key="3"><i data-icon="decorate"></i><span>Decorate</span></button>
+              <button data-tool="land" data-tip="Landscape" data-key="4"><i data-icon="land"></i><span>Landscape</span></button>
               <hr />
               <button id="viewSwim"><i data-icon="gamepad"></i><span>Play</span></button>
               <button id="viewFollow" aria-pressed="false"><i data-icon="follow"></i><span>Follow</span></button>
@@ -155,6 +156,12 @@
               <button data-food="flake" class="chip active"><i data-icon="flake"></i> Flakes <b id="flakeCount">0</b></button>
               <button data-food="pellet" class="chip"><i data-icon="pellet"></i> Pellets <b id="pelletCount">0</b></button>
               <button data-food="brine" id="brineChip" class="chip hidden"><i data-icon="brine"></i> Fry Food <b id="brineCount">0</b></button>
+            </div>
+            <div id="landChooser" class="chooser hidden">
+              <button data-sculpt="raise" class="chip active" aria-pressed="true">Raise</button>
+              <button data-sculpt="dig" class="chip" aria-pressed="false">Dig</button>
+              <button data-sculpt="smooth" class="chip" aria-pressed="false">Smooth</button>
+              <button id="soilStock" class="chip" data-tip="Spare Soil &amp; Sand: Buy More"><i data-icon="shop"></i> <b id="soilCount">0 L</b></button>
             </div>
             <div id="rotateBar" class="chooser hidden">
               <button id="placeItem" class="chip" aria-label="Place"><i data-icon="check"></i> Place</button>

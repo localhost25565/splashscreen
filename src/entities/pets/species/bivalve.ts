@@ -9,6 +9,7 @@
 //     (not at all while sick), and the care it gets the whole time sets the pearl's luster. A ready pearl shows in the
 //     gape and catches the light; tap the shell while it's open to harvest it (see harvest()). Left in, it keeps
 //     growing a little bigger.
+import { floorHeight } from "#scene/ground";
 import type { Doing } from "../doing";
 import { MathUtils, Vector3 } from "three";
 import { PEARL_OVERGROW, PEARL_REST, TANK, keepInTank, pearlMm, sizeFromSeed, startPearl, grownCm, type PearlGrowth, type PearlSave } from "#config";
@@ -76,7 +77,7 @@ export class Bivalve extends Snail {
     this.applyGrow();
     this.mode = "floor";
     // dropped in from the top (bought, or moved in): it sinks to the gravel first
-    this.sinking = this.pos.y > TANK.sand + 0.5;
+    this.sinking = this.pos.y > floorHeight(this.pos.x, this.pos.z) + 0.5;
     // lying with its open side toward the front glass, more or less; a mussel shows a flank, its back end turned a little forward
     this.hd = (Math.random() - 0.5) * 1.2;
     if (this.moves) this.hd = Math.random() < 0.3 ? Math.PI + 0.3 - this.hd : this.hd - 0.3;

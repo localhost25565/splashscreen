@@ -4,6 +4,7 @@
 // colors coming back. It keeps to its own business: no playing at the bubbler, no grazing the glass, no trailing after the
 // player's fish. At night it simply lies on the bottom.
 // (Its body is lowered onto the bottom and follows its rise and fall; rigs/flounder.ts does the rest.)
+import { floorHeight } from "#scene/ground";
 import type { Doing } from "../doing";
 import { MathUtils, Vector3 } from "three";
 import { TANK } from "#config";
@@ -58,7 +59,7 @@ export class Flounder extends Fish {
     if (this.playerControlled) return;
     this.restT = 0;
     this.restPending = 0;
-    const floor = TANK.sand + this.model.down + 0.2;
+    const floor = floorHeight(this.pos.x, this.pos.z) + this.model.down + 0.2;
     if (Math.random() < 0.8) {
       // a new spot on the sand, to lie on for a good while: the clearest of a few, so no rock or plant stands on it
       if (this.w) {
@@ -116,7 +117,7 @@ export class Flounder extends Fish {
   protected override pose(dt: number, sp: number) {
     if (this.playerControlled) { this.restT = 0; this.restPending = 0; }
     const m = this.model, s = m.root.scale.y, u = m.uniforms as FlounderUniforms;
-    const floor = this.w ? this.w.floorAt(this.pos.x, this.pos.z) : TANK.sand;
+    const floor = this.w ? this.w.floorAt(this.pos.x, this.pos.z) : floorHeight(this.pos.x, this.pos.z);
     const resting = this.restT > 0;
     // near the bottom it lies on the sand (hovering just over it while it glides along); come to rest, it goes all the way down
     const gap = this.pos.y - floor, near = 1 - (resting ? MathUtils.smoothstep(gap, 1, 1.6) : MathUtils.smoothstep(gap, 0.3, 0.75));

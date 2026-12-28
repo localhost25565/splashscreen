@@ -60,7 +60,7 @@ export type TankPage = "pets" | "water" | "equipment" | "storage" | "collection"
 const TANK_SHEETS = ["tankPanel", "storagePanel", "journalPanel", "playersPanel"];
 
 /** what the line over the bar says about the tool in hand (Feed shows its foods there instead) */
-const TOOL_HINT: Record<Tool, string> = { look: "", feed: "", clean: "Drag to Scrub and Vacuum", move: "Drag to Move, Swipe Beside It to Turn" };
+const TOOL_HINT: Record<Tool, string> = { look: "", feed: "", clean: "Drag to Scrub and Vacuum", move: "Drag to Move, Swipe Beside It to Turn", land: "" };
 /** how long the tour stays with a subject (s), and with one that is doing something special */
 const STAY = 11, STAY_LONG = 17;
 /** a new activity has to last this long (s) before the card changes, so it doesn't flicker between two */
@@ -239,6 +239,8 @@ export class ViewMode {
 
   // ------------------------------------------------------------ the tools
   /** a tool was picked up or put away */
+  /** the Landscape tool has the camera looking down */
+  private sculpting = false;
   toolSet(t: Tool) {
     if (!this.on) return;
     const using = t !== "look";
@@ -253,7 +255,9 @@ export class ViewMode {
       this.toggleNotes(false);
       this.host.closeSheet();
       this.cam.front();
-    }
+      if (t === "land") this.cam.above(); // (the ground has to be seen to be shaped)
+    } else if (this.sculpting) this.cam.front();
+    this.sculpting = t === "land";
     if (using || $("vmView").hidden) this.shut(); // (put away by one of the view's toggles: they stay)
     this.drawCard();
   }
@@ -722,6 +726,7 @@ export class ViewMode {
       case "Digit1": return this.host.setTool(this.host.tool() === "feed" ? "look" : "feed");
       case "Digit2": return this.host.setTool(this.host.tool() === "clean" ? "look" : "clean");
       case "Digit3": return this.host.setTool(this.host.tool() === "move" ? "look" : "move");
+      case "Digit4": return this.host.setTool(this.host.tool() === "land" ? "look" : "land");
       case "ArrowLeft": return this.step(-1);
       case "ArrowRight": return this.step(1);
       case "KeyA": return this.toggleActions();

@@ -10,6 +10,8 @@ export interface Obstacle {
   z: number;
   r: number;
   h: number;
+  /** the ground it stands on: `h`, and the hollow's heights, are measured from there */
+  base: number;
   /** low enough for snails and shrimp to climb onto (they walk over it instead of round it) */
   walk?: boolean;
   /** part of the scenery (scene/scape.ts), not something the player placed: pets swim round it, but nothing is laid on it */
@@ -29,13 +31,13 @@ export function inDoorway(o: Obstacle, x: number, z: number, y: number, pr: numb
   const rx = x - h.x, rz = z - h.z;
   const along = rx * h.dx + rz * h.dz;
   const across = Math.abs(rx * h.dz - rz * h.dx);
-  return along > -0.05 && across < h.w - pr * 0.6 && y < TANK.sand + h.dh - pr * 0.4;
+  return along > -0.05 && across < h.w - pr * 0.6 && y < o.base + h.dh - pr * 0.4;
 }
 
 /** Inside the room of a hollow obstacle. */
 export function inRoom(o: Obstacle, x: number, z: number, y: number) {
   const h = o.hollow;
-  return !!h && (x - h.x) ** 2 + (z - h.z) ** 2 < h.r * h.r && y < TANK.sand + h.h;
+  return !!h && (x - h.x) ** 2 + (z - h.z) ** 2 < h.r * h.r && y < o.base + h.h;
 }
 
 /** Under the upper part of a hollow obstacle: in the room below it, or in the doorway. */
@@ -58,8 +60,8 @@ export function hollowCollide(o: Obstacle, p: Vector3, pr: number, from = p): bo
   const lim = Math.max(0.02, h.r - pr * 0.6);
   // brushing a side or the top of the doorway: held there (when that is the nearest way), not thrown through the wall
   const across = rx * h.dz - rz * h.dx;
-  if (rx * h.dx + rz * h.dz > 0 && Math.abs(across) < h.w && h.w > pr * 0.6 && p.y < TANK.sand + h.dh) {
-    const side = Math.max(0, Math.abs(across) - h.w + pr * 0.6), over = Math.max(0, p.y - (TANK.sand + h.dh - pr * 0.4));
+  if (rx * h.dx + rz * h.dz > 0 && Math.abs(across) < h.w && h.w > pr * 0.6 && p.y < o.base + h.dh) {
+    const side = Math.max(0, Math.abs(across) - h.w + pr * 0.6), over = Math.max(0, p.y - (o.base + h.dh - pr * 0.4));
     if (o.r - Math.hypot(p.x - o.x, p.z - o.z) < side + over) return true; // (at the front of the wall it is out already)
     if (!room || side + over < d - lim) {
       p.x -= Math.sign(across) * side * h.dz;
@@ -73,7 +75,7 @@ export function hollowCollide(o: Obstacle, p: Vector3, pr: number, from = p): bo
     p.x = h.x + (rx / d) * lim;
     p.z = h.z + (rz / d) * lim;
   }
-  const roof = TANK.sand + h.h - pr * 0.5;
+  const roof = o.base + h.h - pr * 0.5;
   if (p.y > roof) p.y = roof;
   return true;
 }

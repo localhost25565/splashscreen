@@ -3,6 +3,7 @@
 //
 // Species with habits of their own (territory, darting, digging…) extend this class in species/ and override the
 // protected hooks: speciesLife, cool, interrupt, stroke, sleepsAtNight, pickWander, pose and finAmp.
+import { floorHeight } from "#scene/ground";
 import { MathUtils, Vector3 } from "three";
 import { TANK, bowlRadius, stressFrom, type SpeciesId, keepInTank, randomInTank } from "#config";
 import type { Doing } from "./doing";
@@ -144,7 +145,7 @@ export class Fish extends Pet {
   pickWander() {
     const [lo, hi] = this.def.depth;
     const near = this.room, m = this.wallMargin + 0.2 * near;
-    const floor = TANK.sand + this.model.down + 0.2 * near;
+    const floor = floorHeight(this.pos.x, this.pos.z) + this.model.down + 0.2 * near;
     const top = TANK.h - this.model.up - 0.15 * near;
     const band = (v: number) => floor + (top - floor) * v;
     this.target.y = MathUtils.randFloat(band(lo), band(hi));
@@ -726,7 +727,7 @@ export class Fish extends Pet {
     const hw = best.hollow;
     if (hw && this.fitsIn(best)) {
       out.set(hw.x, 0, hw.z);
-      out.y = Math.min(w.floorAt(out.x, out.z) + this.model.down + 0.15, TANK.sand + hw.dh - this.model.up - 0.05);
+      out.y = Math.min(w.floorAt(out.x, out.z) + this.model.down + 0.15, floorHeight(out.x, out.z) + hw.dh - this.model.up - 0.05);
       return true;
     }
     const gap = best.r + this.radius + 0.25 * this.room;
@@ -745,8 +746,8 @@ export class Fish extends Pet {
     t.y = MathUtils.clamp(t.y, this.ground(w, t.x, t.z) + this.model.down + 0.3 * this.room, TANK.h - this.model.up - 0.2 * this.room);
     this.clearOfGlass(t, t.y);
     for (const o of w.obstacles)
-      if (o.hollow && inRoom(o, t.x, t.z, TANK.sand + 0.05) && this.fitsIn(o)) {
-        t.y = MathUtils.clamp(t.y, w.floorAt(t.x, t.z) + this.model.down + 0.08, TANK.sand + o.hollow.dh - this.model.up - 0.05);
+      if (o.hollow && inRoom(o, t.x, t.z, o.base + 0.05) && this.fitsIn(o)) {
+        t.y = MathUtils.clamp(t.y, w.floorAt(t.x, t.z) + this.model.down + 0.08, o.base + o.hollow.dh - this.model.up - 0.05);
       }
   }
 }

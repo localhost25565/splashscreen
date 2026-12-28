@@ -81,6 +81,11 @@ export class ShellSystem {
     }
   }
 
+  /** the ground changed shape: what lies on it moves with it */
+  settle() {
+    for (const sh of this.list) if (sh.settled) sh.mesh.position.y = sh.y = floorHeight(sh.x, sh.z) + sh.rest;
+  }
+
   /** remove shells under a screen point; returns how many */
   scrub(px: number, py: number, radius: number, camera: Camera, w: number, h: number) {
     let n = 0;

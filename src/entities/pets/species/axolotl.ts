@@ -1,5 +1,6 @@
 // Axolotl: slow and gentle. It strolls along the bottom and lies about on it for long spells, now and then pushes off and
 // glides with its tail to somewhere else, and every minute or two swims up for a gulp of air (it has lungs as well as gills).
+import { floorHeight } from "#scene/ground";
 import type { Doing } from "../doing";
 import { MathUtils, Vector3 } from "three";
 import { TANK } from "#config";
@@ -34,12 +35,12 @@ export class Axolotl extends Walker {
     if (this.playerControlled) return;
     if (Math.random() < 0.75) {
       // a stroll, more often than not to somewhere it then lies down
-      this.target.y = TANK.sand + this.model.down;
+      this.target.y = floorHeight(this.target.x, this.target.z) + this.model.down;
       if (Math.random() < 0.65) this.restPending = MathUtils.randFloat(6, 20);
       this.wanderTimer = 30;
     } else {
       // off the bottom, gliding across the tank
-      this.target.y = MathUtils.lerp(TANK.sand, TANK.h, MathUtils.randFloat(0.35, 0.65));
+      this.target.y = MathUtils.lerp(floorHeight(this.target.x, this.target.z), TANK.h, MathUtils.randFloat(0.35, 0.65));
       this.wanderTimer = 14;
     }
   }
