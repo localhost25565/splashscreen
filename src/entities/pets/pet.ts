@@ -269,6 +269,14 @@ export abstract class Pet {
     this.applyGrow();
   }
 
+  /** make it this far grown at once, bigger or smaller (the debug panel) */
+  setGrow(g: number) {
+    const was = this.lookNow;
+    this.grow = MathUtils.clamp(g, 0.2, 1);
+    if (this.lookNow !== was) this.restyle(this.lookNow);
+    this.applyGrow();
+  }
+
   /**
    * Change to another look of the same pet (a young male getting his tail and colors). The root stays (`pos` is its
    * position, and the tank holds it): the new parts go in beside the old ones, which fade out over a second or two.

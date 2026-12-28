@@ -181,7 +181,8 @@ src/
   ui/settingsButton.ts   the Settings buttons (the HUD's and Watch mode's), and the hidden debug mode behind them (hold 4 s, then double tap or press Ctrl)
   ui/icons.ts            SVG icon set, soft duotone (all UI icons; no emoji)
   ui/panels.ts           Supplies, Tank (Inhabitants cards, Water gauges, Equipment), My Aquariums (a page of the Tank sheet, from the tank's name in its header: every tank, go, rename, remove) + Settings (graphics, sound, updates, start over); Storage's Pearl Collection
-                         + the hidden Debug panel (money, time, water, game speed, pet spawner with look pickers)
+  ui/debugPanel.ts       the hidden Debug panel, live tabs: Game (performance, time, speed, money, free-fly camera, snapshot), Water (every reading, with Hold), Pets (each pet's
+                         needs, growth, young and look), Spawn (any pet and look) and Items (tank size, plants and decor, supplies, gear); main.ts `debugHost` does the work
   ui/popups.ts           in-game popup cards, used instead of the browser's confirm and prompt boxes
   ui/swipeTabs.ts        tab row with a sliding highlight + swipe between pages (Supplies, Tank)
   ui/joystick.ts         3D controls (joystick, buttons, keyboard, drag-look)

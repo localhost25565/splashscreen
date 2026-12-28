@@ -2,7 +2,7 @@
 // decor and gear; food; bubbles; surface ripples; silt; algae and waste; empty shells). main.ts builds it once and
 // reloads it in place when switching tanks; the other game modules work on it.
 import type { Scene } from "three";
-import { catalogById, itemWater, setTankWater, type WaterKind } from "#config";
+import { catalogById, itemWater, keepInTank, setTankWater, TANK, type WaterKind } from "#config";
 import { createPet, type Pet } from "#entities/pets";
 import type { FishSave, GameState } from "#save";
 import { castShadows, floorHeight } from "#scene/stage";
@@ -73,6 +73,13 @@ export class Tank {
     castShadows(f.model.root);
     this.scene.add(f.model.root);
     return f;
+  }
+
+  /** a random spot in the open water */
+  somewhere(): { x: number; y: number; z: number } {
+    const y = TANK.sand + (TANK.h - TANK.sand) * (0.3 + Math.random() * 0.5);
+    const at = keepInTank({ x: (Math.random() - 0.5) * TANK.w, z: (Math.random() - 0.5) * TANK.d }, y, TANK.margin);
+    return { x: at.x, y, z: at.z };
   }
 
   refreshPlants() {

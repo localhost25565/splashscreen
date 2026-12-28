@@ -25,7 +25,9 @@ import {
   petTitle,
   petWater,
   randomSeed,
+  keepInTank,
   setTankSize,
+  tankSize,
   sgOf,
   sgText,
   sizeAtLeast,
@@ -42,7 +44,7 @@ import { CameraRig, BOOST } from "./controls/player";
 import { BEAM, createStage, floorHeight } from "./scene/stage";
 import { timeUniform } from "./scene/materials";
 import { matShade, blueLight, Environment } from "./systems/environment";
-import { NightTint, clockInfo, gameHour, isShopOpen, nextCheckinTime, nightAmount, CYCLE } from "./systems/daynight";
+import { NightTint, clockInfo, isShopOpen, nextCheckinTime, nightAmount, CYCLE } from "./systems/daynight";
 import { TankFx } from "./scene/fx";
 import { haptics } from "./haptics";
 import { graphics } from "./graphics";
@@ -54,7 +56,8 @@ import { PetStore } from "./store/petStore";
 import { FishGlow, type Glower } from "./systems/fishGlow";
 import { fishFx } from "./models/fish/swimMaterial";
 import { backgroundById, substrateById } from "./scene/look";
-import { Panels, type DebugHost } from "./ui/panels";
+import { DebugPanel, type DebugHost, type HeldKey } from "./ui/debugPanel";
+import { Panels } from "./ui/panels";
 import { Journal } from "./ui/journal";
 import { choicePopup, popupOpen } from "./ui/popups";
 import { veilBoot, veilOpen, veilWipe } from "./ui/veil";
@@ -104,6 +107,10 @@ initSound();
 const view = $("view");
 /** debug panel: how fast the simulation runs (1 = normal; not saved) */
 let debugSpeed = 1;
+/** debug panel: water readings held still (not saved) */
+const debugHeld = new Map<HeldKey, number>();
+/** debug panel: frames drawn, and when counting began (0 = not counting) */
+let framesDrawn = 0, sampleFrom = 0;
 const nightTint = new NightTint(view);
 const fishGlow = new FishGlow(view);
 let lastClock = "";
@@ -296,9 +303,26 @@ function buyFeedback() {
   haptics.buzz("buy");
 }
 
-// hidden debug panel actions (see Panels.openDebug)
+// what the hidden debug panel can do to the game (ui/debugPanel.ts)
 const debugHost: DebugHost = {
-  addMoney(cents) { state.cents += cents; save(); },
+  tank,
+  renderer,
+  held: debugHeld,
+  save: () => {
+    updateFoodChips();
+    save();
+  },
+  toast: (msg) => hud.toast(msg),
+  sample(on) {
+    // (a frame is drawn in several passes: the counts add up over all of them until they are read)
+    const { info } = renderer, now = performance.now(), from = sampleFrom, n = framesDrawn;
+    const out = on && from && n ? { fps: (n * 1000) / (now - from), calls: info.render.calls / n, triangles: info.render.triangles / n, ratio: renderer.getPixelRatio() } : null;
+    info.autoReset = !on;
+    info.reset();
+    framesDrawn = 0;
+    sampleFrom = on ? now : 0;
+    return out;
+  },
   setHour(hour) {
     // jump forward to the next time the clock reads this hour, so timers never run backward
     const cycle = state.time - (((state.time % CYCLE) + CYCLE) % CYCLE);
@@ -315,38 +339,84 @@ const debugHost: DebugHost = {
     noclip.setEnabled(on);
   },
   checkinNow() { state.checkinAt = state.time; },
-  setWater(k, v) { state.env[k] = v; save(); },
-  spawn(species, variant, seed, name, count) {
+  speed: () => debugSpeed,
+  setSpeed(k) { debugSpeed = k; },
+  spawn({ species, variant, seed, name, count, baby, force }) {
     // the first takes the previewed seed (so a seeded pattern comes out as shown), the rest get their own
     let made = 0, err: string | null = null;
     for (let i = 0; i < count && !err; i++) {
-      err = addFish(species, variant, i ? randomSeed() : seed, 0, i === 0 && name ? name : undefined);
+      err = addFish(species, variant, i ? randomSeed() : seed, 0, i === 0 && name ? name : undefined, { grow: baby ? SPECIES[species].breeds?.born ?? 0.3 : 1, force });
       if (!err) made++;
+    }
+    if (made) {
+      sound.welcome();
+      if (!err) hud.toast(`Spawned ${made === 1 ? fish[fish.length - 1].name : `${made} pets`}.`, "star");
     }
     return err && made ? `Spawned ${made}: ${err}` : err;
   },
-  speed: () => debugSpeed,
-  setSpeed(k) { debugSpeed = k; },
-  healAll() {
-    for (const f of fish) if (!f.dead) { f.health = 100; f.sick = false; f.treated = 0; f.hunger = Math.max(f.hunger, 60); f.happiness = Math.max(f.happiness, 60); }
+  removePet(f) {
+    const i = fish.indexOf(f);
+    if (i < 0) return;
+    if (watchCam.pet === f) watchCam.tank();
+    f.dispose();
+    fish.splice(i, 1);
     save();
   },
-  makeSick() {
-    const f = fish.find((x) => !x.dead && !x.sick);
-    if (!f) return "No healthy pet to make sick.";
-    f.health = 20;
-    f.sick = true;
+  restyle(f, variant, seed) {
+    const i = fish.indexOf(f);
+    if (i < 0) return;
+    const followed = watchCam.pet === f;
+    const as = { ...f.toSave(), variant, seed };
+    f.dispose();
+    fish.splice(i, 1);
+    const now = tank.spawn(as);
+    fish.splice(i, 0, fish.pop()!); // (it keeps its place in the list)
+    if (followed) watchCam.follow(now);
     save();
-    return `${f.name} is sick.`;
   },
-  setNeeds(hunger, happiness) { for (const f of fish) if (!f.dead) { f.hunger = hunger; f.happiness = happiness; } save(); },
+  watchPet(f) {
+    panels.close();
+    if (watch.active) watch.tapped(f);
+    else if (watch.canEnter()) watch.enter(f);
+  },
+  breedNow: () => life.breedNow(),
+  canCarry(f) {
+    const b = f.def.breeds;
+    return (b?.style === "livebearer" || b?.style === "berried") && (f.sex === null || f.sex === (b.carrier ?? "f"));
+  },
+  setTankSize(size) {
+    if (size === tankSize() || upgrading) return;
+    const watching = watch.active;
+    if (watching && paused) setPaused(false); // (as when a bigger tank is bought)
+    save();
+    // the Shop goes on from this size
+    state.gear = state.gear.filter((g) => !TANK_UPGRADES[g]);
+    for (const [id, to] of Object.entries(TANK_UPGRADES)) if (sizeAtLeast(size, to)) state.gear.push(id);
+    state.tank = size;
+    // a smaller tank: what stood outside its glass moves in
+    setTankSize(size);
+    for (const it of state.items) keepInTank(it, TANK.sand, 0.5);
+    rebuildActiveTank();
+    if (watching) backToWatch();
+  },
+  exportSave() {
+    save();
+    return exportSave();
+  },
+  importSave(raw) {
+    const err = importSave(raw);
+    if (!err) reloadGame();
+    return err;
+  },
 };
 
 /** a fish bought in the pet store moves into your tank */
-function addFish(species: SpeciesId, variant: string, seed: number, price: number, name?: string): string | null {
-  if (fish.length >= maxPets()) return sound.nope(), "Tank Full";
-  if (!tankAtLeast(petMinTank(species))) return sound.nope(), `Needs ${tankOrBigger(petMinTank(species))}`;
-  if (petWater(species) !== env.water) return sound.nope(), `Needs ${WATER_TANK[petWater(species)]}`;
+function addFish(species: SpeciesId, variant: string, seed: number, price: number, name?: string, debug?: { grow: number; force: boolean }): string | null {
+  if (!debug?.force) {
+    if (fish.length >= maxPets()) return sound.nope(), "Tank Full";
+    if (!tankAtLeast(petMinTank(species))) return sound.nope(), `Needs ${tankOrBigger(petMinTank(species))}`;
+    if (petWater(species) !== env.water) return sound.nope(), `Needs ${WATER_TANK[petWater(species)]}`;
+  } else if (fish.length >= 100) return sound.nope(), "A save holds 100 pets at most."; // (save.ts drops the rest)
   if (state.cents < price) return sound.nope(), "Not Enough";
   state.cents -= price;
   const s: FishSave = {
@@ -362,13 +432,16 @@ function addFish(species: SpeciesId, variant: string, seed: number, price: numbe
     x: (Math.random() - 0.5) * 2,
     y: TANK.h - 0.6,
     z: TANK.d / 2 - 0.8,
+    ...(debug && debug.grow < 1 ? { grow: debug.grow } : {}),
   };
   state.fish.push(s);
   const f = tank.spawn(s);
-  sound.welcome();
-  hud.toast(`Welcome home, ${f.name} the ${petTitle(species, f.variant)}!`, "star");
+  if (!debug) {
+    sound.welcome();
+    hud.toast(`Welcome home, ${f.name} the ${petTitle(species, f.variant)}!`, "star");
+  }
   const ratio = env.crowd(tank.envInputs());
-  if (ratio > 1) hud.notify("The tank is overcrowded! Add plants or a better filter.", "warning");
+  if (ratio > 1 && !debug) hud.notify("The tank is overcrowded! Add plants or a better filter.", "warning");
   save();
   return null;
 }
@@ -841,7 +914,7 @@ function openStore(then?: () => void) {
   store.open(then);
 }
 
-new SettingsButton(panels, { busy: () => store.isOpen || rig.inPov, debug: debugHost, toast: (msg) => hud.toast(msg), makeRoom: () => watch.makeRoom() });
+new SettingsButton(panels, { busy: () => store.isOpen || rig.inPov, debug: new DebugPanel(panels, debugHost), visiting: () => !!visit, toast: (msg) => hud.toast(msg), makeRoom: () => watch.makeRoom() });
 const checkin = new ParentsCheckin(tank, { hud, earn, save: () => save() });
 const feeder = new AutoFeeder(tank, { toast: (msg, ic) => hud.notify(msg, ic, { go: "supplies" }), stockChanged: () => updateFoodChips() });
 
@@ -1165,6 +1238,7 @@ function swapTank(i: number) {
  * active tank's size, and load its world from the save. Used for switching tanks and for upgrading to a bigger one.
  */
 function rebuildActiveTank() {
+  debugHeld.clear(); // (they were held for the old tank's water)
   // (the save must already hold the world to load: save() before any switchTank, since it writes the live pets
   // into whichever tank is active)
   // ---- clear the old tank
@@ -1680,6 +1754,7 @@ function frame() {
   if (capped && now - last < 1000 / WALL_IDLE_FPS - 4) return;
   const rawDt = (now - last) / 1000;
   last = now;
+  framesDrawn++;
   const frameDt = Math.min(0.05, rawDt);
   let dt = frameDt;
   // (not while capped: 30 fps on purpose must not look like a slow device and cost resolution or quality)
@@ -1749,6 +1824,7 @@ function frame() {
   const live = !visit;
   if (live) {
     env.update(dt, state.time, tank.envInputs());
+    for (const [k, v] of debugHeld) state.env[k] = v;
     syncWater();
   }
   // the lid: shown only when it's bought and switched on. With it on you can swing round the sides but not look down through it.

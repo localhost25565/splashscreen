@@ -22,7 +22,7 @@ function open(): Layer | null {
   if (popupOpen()) return { el: byId("confirmPopup")!, opener: beforePopup, popup: true };
   if (!document.documentElement.classList.contains("watching")) return null;
   const sheet = document.querySelector<HTMLElement>(".sheet:not(.hidden):not(.closing)");
-  if (sheet) return { el: sheet, opener: byId(sheet.id === "settingsPanel" ? "watchSettings" : "watchTank") };
+  if (sheet) return { el: sheet, opener: byId(sheet.id === "settingsPanel" || sheet.id === "debugPanel" ? "watchSettings" : "watchTank") };
   // (the tool line, with its foods, is opened from the actions)
   for (const [id, by] of [["watchActions", "watchActionsBtn"], ["watchTankMenu", "watchTank"], ["watchNotes", "watchNotesBtn"], ["watchTool", "watchActionsBtn"]]) {
     const el = byId(id)!;

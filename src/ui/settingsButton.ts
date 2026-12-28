@@ -7,7 +7,8 @@ import { sound } from "#audio";
 import { haptics } from "#haptics";
 import { $ } from "./hud";
 import { icon } from "./icons";
-import type { DebugHost, Panels } from "./panels";
+import type { DebugPanel } from "./debugPanel";
+import type { Panels } from "./panels";
 import { popupOpen } from "./popups";
 
 const DEBUG_KEY = "vivaria.debug";
@@ -19,8 +20,9 @@ const DOUBLE_TAP_MS = 280;
 export interface SettingsButtonHost {
   /** the store or a pet's-eye view is up: the button does nothing */
   busy(): boolean;
-  /** what the debug panel can do */
-  debug: DebugHost;
+  debug: DebugPanel;
+  /** in someone else's tank: nothing in it may change */
+  visiting(): boolean;
   toast(msg: string): void;
   /** a sheet is about to open: whatever is in its place goes away (Watch mode's journal and actions) */
   makeRoom(): void;
@@ -60,8 +62,7 @@ export class SettingsButton {
       alone = false;
       if (!this.debugMode || this.host.busy() || popupOpen()) return;
       sound.click();
-      // (Settings and the debug panel share a sheet)
-      if (this.panels.isShown("settingsPanel") && $("settingsPanel").querySelector("h2")!.textContent === "Debug") this.panels.close("settingsPanel");
+      if (this.host.debug.isOpen) this.host.debug.close();
       else this.openDebug();
     }, true);
     window.addEventListener("pointerdown", other, true);
@@ -97,8 +98,9 @@ export class SettingsButton {
     this.panels.openSettings();
   }
   private openDebug() {
+    if (this.host.visiting()) return this.host.toast("The debug panel only works in your own tanks.");
     this.host.makeRoom();
-    this.panels.openDebug(this.host.debug);
+    this.host.debug.open();
   }
 
   private tap() {
@@ -108,6 +110,7 @@ export class SettingsButton {
     sound.unlock();
     // a second tap on the button closes the sheet it opened
     if (panels.isShown("settingsPanel")) return panels.close("settingsPanel");
+    if (host.debug.isOpen) return host.debug.close();
     if (!this.debugMode) return this.openSettings();
     if (this.tapTimer) {
       // second tap in time: the debug panel

@@ -294,7 +294,7 @@ export class Watch {
   private markSheets() {
     const sheet = this.host.sheet();
     $("watchTank").classList.toggle("on", !this.tankMenu.hidden || (!!sheet && TANK_SHEETS.includes(sheet)));
-    $("watchSettings").classList.toggle("on", sheet === "settingsPanel");
+    $("watchSettings").classList.toggle("on", sheet === "settingsPanel" || sheet === "debugPanel");
     $("watchSettings").setAttribute("aria-expanded", String(sheet === "settingsPanel"));
   }
   /** the menu's View page, or back to its first page */

@@ -278,6 +278,17 @@ export class CleaningSystem {
     this.draw();
   }
 
+  /** take all the algae and waste out (the debug panel); the wood and stone stay known, so tufts can grow again */
+  wipe() {
+    const ground = this.ground;
+    this.clear();
+    this.ground = ground;
+  }
+  /** `n` more grown spots at once, whatever the water is like (the debug panel) */
+  growAlgae(n: number, brownShare = 0) {
+    while (n-- > 0 && this.algae < this.maxAlgae) this.spawnAlgae(true, brownShare);
+  }
+
   /**
    * Keep spot i on its own pane of the tank as it is now: saved spots come back at the positions they had, which were
    * on the glass of whatever size the tank was then. After an upgrade (or from an older save) they would hang in the

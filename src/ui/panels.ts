@@ -34,9 +34,6 @@ import {
   lookParts,
   petSellPrice,
   petTitle,
-  randomSeed,
-  randomVariant,
-  withLookPart,
   sexOf,
   grownCm,
   biggestCm,
@@ -164,26 +161,6 @@ export interface PanelHost {
   onChange(): void;
 }
 
-/** Hidden debug panel (hold the Settings button for 4 s): everything it can do to the running game. */
-export interface DebugHost {
-  addMoney(cents: number): void;
-  /** jump forward to the next time the in-game clock reads this hour (0..24) */
-  setHour(hour: number): void;
-  checkinNow(): void;
-  /** free-fly camera: fly through the walls and tank (WASD, Space/E up, Shift/Q down, drag to look, R resets) */
-  noclip(): boolean;
-  setNoclip(on: boolean): void;
-  setWater(k: "cleanliness" | "oxygen" | "temp" | "salt" | "evap", value: number): void;
-  /** add `count` pets of one look (the first with `seed` and `name`, if given); an error message, or null */
-  spawn(species: SpeciesId, variant: string, seed: number, name: string, count: number): string | null;
-  /** simulation speed multiplier (1 = normal) */
-  speed(): number;
-  setSpeed(k: number): void;
-  healAll(): void;
-  makeSick(): string | null;
-  setNeeds(hunger: number, happiness: number): void;
-}
-
 type Tab = "food" | "decor" | "gear";
 // three groups, side by side in a fixed row: what your pets need, how the tank looks, and the equipment
 const TABS: [Tab, string, IconName][] = [
@@ -219,7 +196,7 @@ function readList(key: string): string[] {
   }
 }
 /** every sheet (a full page on phones, a side panel that pulls out into one on desktop); only one is open at a time */
-const SHEETS = ["shop", "tankPanel", "settingsPanel", "playersPanel", "journalPanel", "storagePanel", "inboxPanel"] as const;
+const SHEETS = ["shop", "tankPanel", "settingsPanel", "playersPanel", "journalPanel", "storagePanel", "inboxPanel", "debugPanel"] as const;
 /** which sheets were left as full pages (desktop), saved on the device so each opens at the size you left it */
 const PAGES_KEY = "vivaria.pages.v1";
 const fullPages = new Set<string>(readList(PAGES_KEY));
@@ -764,149 +741,8 @@ export class Panels {
     this.renderSettings();
   }
 
-  /** the hidden debug panel: shown in the Settings sheet */
-  openDebug(d: DebugHost) {
-    this.close();
-    this.reveal("settingsPanel");
-    $("settingsPanel").querySelector("h2")!.textContent = "Debug";
-    const body = $("settingsBody");
-    body.innerHTML = "";
-    const section = (title: string, buttons: [string, () => void][], extra?: HTMLElement) => {
-      const r = document.createElement("div");
-      r.className = "row stack";
-      r.innerHTML = `<div class="row-head"><div><label></label></div></div><div class="dbg-btns"></div>`;
-      r.querySelector("label")!.textContent = title;
-      const box = r.querySelector(".dbg-btns")!;
-      for (const [label, fn] of buttons) {
-        const b = document.createElement("button");
-        b.className = "btn ghost";
-        b.textContent = label;
-        b.addEventListener("click", () => { fn(); sound.click(); });
-        box.appendChild(b);
-      }
-      if (extra) box.appendChild(extra);
-      body.appendChild(r);
-    };
-    const say = (m: string | null) => m && this.host.toast(m);
-    section("Money", [["+$1", () => d.addMoney(100)], ["+$10", () => d.addMoney(1000)], ["+$100", () => d.addMoney(10000)], ["+$1000", () => d.addMoney(100000)]]);
-    section("Time of Day", [
-      ["Morning 6 AM", () => d.setHour(6)], ["Noon 12 PM", () => d.setHour(12)], ["Dusk 7 PM", () => d.setHour(19)],
-      ["Night 10 PM", () => d.setHour(22)], ["Dawn 5 AM", () => d.setHour(5)], ["Parent Check-In Now", () => d.checkinNow()],
-    ]);
-    const fly = document.createElement("button");
-    fly.className = "btn ghost";
-    const showFly = () => { fly.textContent = d.noclip() ? "Noclip Fly: ON (Tap to Stop)" : "Noclip Fly Camera"; };
-    showFly();
-    fly.addEventListener("click", () => {
-      const on = !d.noclip();
-      d.setNoclip(on);
-      sound.click();
-      if (on) this.close(); // get the panel out of the way to fly
-      else showFly();
-    });
-    section("Camera", [], fly);
-    section("Water", [
-      ["Clean 100%", () => d.setWater("cleanliness", 100)], ["Dirty 15%", () => d.setWater("cleanliness", 15)],
-      ["Oxygen 100", () => d.setWater("oxygen", 100)], ["Oxygen 15", () => d.setWater("oxygen", 15)],
-      ["Cold 16°C", () => d.setWater("temp", 16)], ["Warm 25°C", () => d.setWater("temp", 25)], ["Hot 33°C", () => d.setWater("temp", 33)],
-      ["Sea Water", () => { d.setWater("salt", 0.024); d.setWater("evap", 0); }], ["Fresh Water", () => { d.setWater("salt", 0); d.setWater("evap", 0); }],
-    ]);
-    // game speed: fast-forward hunger, water, growth and the clock
-    const spd = document.createElement("div");
-    spd.className = "seg";
-    spd.setAttribute("role", "radiogroup");
-    spd.setAttribute("aria-label", "Game Speed");
-    for (const k of [1, 2, 5, 10]) {
-      const b = document.createElement("button");
-      b.textContent = k + "×";
-      b.setAttribute("role", "radio");
-      const mark = () => spd.querySelectorAll("button").forEach((x) => {
-        const on = x.textContent === d.speed() + "×";
-        x.classList.toggle("on", on);
-        x.setAttribute("aria-checked", String(on));
-      });
-      b.addEventListener("click", () => { d.setSpeed(k); mark(); sound.click(); });
-      spd.appendChild(b);
-      queueMicrotask(mark);
-    }
-    spd.style.width = "100%";
-    section("Game Speed", [], spd);
-    section("Pets", [
-      ["Heal Everyone", () => d.healAll()], ["Make One Sick", () => say(d.makeSick())],
-      ["Starve All", () => d.setNeeds(5, 40)], ["Fill All Up", () => d.setNeeds(100, 100)],
-    ]);
-    body.appendChild(this.debugSpawner(d, say));
-  }
-
-  /** debug: spawn any species with exactly the look you pick, part by part, with a live preview */
-  private spawnPick: { species: SpeciesId; variant: string; seed: number } | null = null;
-  private debugSpawner(d: DebugHost, say: (m: string | null) => void) {
-    const r = document.createElement("div");
-    r.className = "row stack dbg-spawner";
-    r.innerHTML = `<div class="row-head"><div><label>Spawn a Pet</label><small>Pick a species and its look part by part.</small></div></div>
-      <div class="dbg-preview"><img alt=""><div><b class="dbg-title"></b><small class="dbg-seed"></small></div></div>
-      <select class="dbg-select dbg-species" aria-label="Species"></select>
-      <div class="dbg-parts"></div>
-      <div class="dbg-btns"><button class="btn ghost dbg-random">Random Look</button><button class="btn ghost dbg-reseed">New Seed</button></div>
-      <input class="dbg-select dbg-name" type="text" maxlength="24" placeholder="Name (Random If Empty)" aria-label="Name">
-      <div class="dbg-spawn"><div class="seg dbg-count" role="radiogroup" aria-label="How Many"></div><button class="btn primary dbg-go">Spawn</button></div>`;
-    const q = <T extends HTMLElement>(sel: string) => r.querySelector<T>(sel)!;
-    const spSel = q<HTMLSelectElement>(".dbg-species");
-    const partsEl = q(".dbg-parts");
-    const img = q<HTMLImageElement>(".dbg-preview img");
-    // species, grouped by kind
-    const groups: Record<string, HTMLOptGroupElement> = {};
-    for (const [id, def] of Object.entries(SPECIES)) {
-      const label = def.water === "salt" ? "Saltwater" : def.kind === "fish" ? "Fish" : def.kind === "shrimp" ? "Shrimp & Crabs" : "Snails";
-      if (!groups[label]) { groups[label] = document.createElement("optgroup"); groups[label].label = label; spSel.appendChild(groups[label]); }
-      groups[label].appendChild(new Option(def.name, id));
-    }
-    // remember the last pick while the panel is reopened
-    const pick = (this.spawnPick ??= { species: spSel.value as SpeciesId, variant: "", seed: randomSeed() });
-    if (!pick.variant) pick.variant = randomVariant(pick.species);
-    spSel.value = pick.species;
-    let count = 1;
-    const draw = () => {
-      showThumb(img, fishThumb(this.host.renderer, pick.species, pick.variant, true, pick.seed));
-      q(".dbg-title").textContent = petTitle(pick.species, pick.variant);
-      q(".dbg-seed").textContent = `${pick.variant} · seed ${pick.seed}`;
-      partsEl.replaceChildren();
-      for (const part of lookParts(pick.species, pick.variant)) {
-        const lab = document.createElement("label");
-        lab.className = "dbg-part";
-        lab.innerHTML = `<span></span><select class="dbg-select"></select>`;
-        lab.querySelector("span")!.textContent = part.label;
-        const sel = lab.querySelector("select")!;
-        for (const o of part.options) sel.add(new Option(o.name, o.id));
-        sel.value = part.value;
-        sel.addEventListener("change", () => { pick.variant = withLookPart(pick.species, pick.variant, part.key, sel.value); draw(); });
-        partsEl.appendChild(lab);
-      }
-    };
-    spSel.addEventListener("change", () => {
-      pick.species = spSel.value as SpeciesId;
-      pick.variant = randomVariant(pick.species);
-      draw();
-    });
-    q(".dbg-random").addEventListener("click", () => { pick.variant = randomVariant(pick.species); pick.seed = randomSeed(); draw(); sound.click(); });
-    q(".dbg-reseed").addEventListener("click", () => { pick.seed = randomSeed(); draw(); sound.click(); });
-    const counts = [1, 3, 5];
-    radios(q(".dbg-count"), counts.map((n) => "×" + n), counts.indexOf(count), (i) => (count = counts[i]));
-    const nameIn = q<HTMLInputElement>(".dbg-name");
-    q(".dbg-go").addEventListener("click", () => {
-      say(d.spawn(pick.species, pick.variant, pick.seed, nameIn.value.trim(), count));
-      sound.click();
-      nameIn.value = "";
-      pick.seed = randomSeed(); // the next one gets its own pattern
-      draw();
-    });
-    draw();
-    return r;
-  }
-
   /** Settings sheet: titled cards (Display, Controls, Sound, Saves and updates), then Start Over in a card of its own */
   renderSettings() {
-    $("settingsPanel").querySelector("h2")!.textContent = "Settings";
     const body = $("settingsBody");
     body.innerHTML = "";
     /** where the next rows go: the open group's card */
@@ -2531,7 +2367,7 @@ class TankRows {
 
 /** Fill a segmented control (a role="radiogroup") with one radio button per name, `cur` chosen. A click marks the
  *  clicked one and calls `pick` with its index. */
-function radios(box: Element, names: readonly string[], cur: number, pick: (i: number) => void) {
+export function radios(box: Element, names: readonly string[], cur: number, pick: (i: number) => void) {
   names.forEach((name, i) => {
     const b = document.createElement("button");
     b.textContent = name;
@@ -2554,7 +2390,7 @@ function markRadios(box: Element, cur: number) {
 }
 
 /** keep a range input's pink fill in step with its value (the track is painted from --fill) */
-function fillRange(input: HTMLInputElement) {
+export function fillRange(input: HTMLInputElement) {
   const paint = () => input.style.setProperty("--fill", ((+input.value - +input.min) / (+input.max - +input.min)) * 100 + "%");
   input.addEventListener("input", paint);
   paint();
