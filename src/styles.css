@@ -1105,6 +1105,10 @@ html.reduce-motion #viewFront { animation: none; }
 /* the actions: tiles three to a row (the tools, then ways to watch), and the page behind View: toggles for the angle and the motion */
 :is(#viewActions, #viewTankMenu) { padding: 8px; width: min(366px, calc(100vw - 16px)); }
 :is(#vmMain, #wtMain) { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+/* the tools sit two by two (looking after the tank, then shaping it), over the three below */
+#vmMain { grid-template-columns: repeat(6, 1fr); }
+#vmMain > [data-tool] { grid-column: span 3; }
+#vmMain > button:not([data-tool]) { grid-column: span 2; }
 #vmView p { margin: 4px 10px 6px; font-size: 12.5px; font-weight: 600; color: var(--dim); }
 .vm-toggles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 0 4px 8px; }
 #viewActions .vm-toggles button { justify-content: center; gap: 7px; height: 40px; padding: 0 4px; font-size: 13.5px; background: rgba(242, 237, 225, 0.055); box-shadow: inset 0 0 0 1px rgba(242, 237, 225, 0.09); }
