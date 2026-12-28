@@ -1107,14 +1107,15 @@ html.reduce-motion #viewFront { animation: none; }
 /* the actions: tiles three to a row (the tools, then ways to watch), and the page behind View: toggles for the angle and the motion */
 :is(#viewActions, #viewTankMenu) { padding: 7px; width: min(326px, calc(100vw - 16px)); }
 :is(#vmMain, #wtMain) { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
-/* the tools are tiles two by two; Play, Follow and View sit under them in one thinner strip, clearly a lesser row */
+/* the tools are tiles two by two; Play, Follow and View sit under a divider, plain icons and words (a pill shows under the mouse) */
 #viewActions:has(#vmMain:not([hidden])) { width: min(316px, calc(100vw - 16px)); padding: 7px; }
 #vmMain { grid-template-columns: repeat(2, 1fr); gap: 6px; }
 #vmMain button[data-tool] { background: rgba(242, 237, 225, 0.065); border-radius: 14px; gap: 5px; padding: 10px 4px 9px; font-size: 13.5px; }
 #vmMain button[data-tool] .ic { width: 22px; height: 22px; }
 #vmMain button[data-tool]:hover { background: rgba(242, 237, 225, 0.13); }
 #vmMain button[data-tool]:is(.on, .active) { background: rgba(219, 153, 66, 0.2); }
-#vmMore { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, 1fr); margin-top: 2px; padding: 3px; border-radius: 999px; box-shadow: inset 0 0 0 1px var(--line); }
+#vmMain hr { margin: 0 auto; }
+#vmMore { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
 #vmMain #vmMore button { flex-direction: row; justify-content: center; gap: 6px; height: 32px; padding: 0 4px; border-radius: 999px; font-size: 13px; }
 #vmMain #vmMore .ic { width: 17px; height: 17px; }
 #vmView p { margin: 4px 10px 6px; font-size: 12.5px; font-weight: 600; color: var(--dim); }

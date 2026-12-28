@@ -211,7 +211,7 @@ button shows its name and key (`ui/tips.ts`).
 - **The card** names the pet, counts it ("Following 2 / 9"), says what it is doing and has a **Play as {name}** button. The words come from the pet's own behavior: each class reports a
   `doing` (`entities/pets/doing.ts`), and `game/activity.ts` turns it into a title and a sentence.
 - **Actions:** a menu with the tools as tiles two by two (**Feed** and **Clean**, then **Decorate** and **Landscape**), and **Play** (Play
-  mode), **Follow** and **View** in one thin strip below.
+  mode), **Follow** and **View** in a plain row under a divider.
 - **[Tools](getting-started.md#the-tank)** work from the front: picking one brings the camera back there (tipped down on the ground for Landscape), stops its motion and resumes
   a paused tank. A line over the bar has the foods, the Landscape brushes and Substrate button, or **Place**, the tilt and sink buttons and **Store**, and **Done** to put the tool away (so does
   `Esc`). Following a pet, an angle, a motion, pausing or hiding the controls puts it away too. Scroll or pinch still zooms.
