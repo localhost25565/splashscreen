@@ -1107,7 +1107,7 @@ html.reduce-motion #viewFront { animation: none; }
 /* the actions: tiles three to a row (the tools, then ways to watch), and the page behind View: toggles for the angle and the motion */
 :is(#viewActions, #viewTankMenu) { padding: 7px; width: min(326px, calc(100vw - 16px)); }
 :is(#vmMain, #wtMain) { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
-/* the tools are tiles two by two; Play, Follow and View sit under a divider, plain icons and words (a pill shows under the mouse) */
+/* Play, Follow and View sit on top, plain icons and words (a pill shows under the mouse); under a divider the tools are tiles two by two */
 #viewActions:has(#vmMain:not([hidden])) { width: min(316px, calc(100vw - 16px)); padding: 7px; }
 #vmMain { grid-template-columns: repeat(2, 1fr); gap: 6px; }
 #vmMain button[data-tool] { background: rgba(242, 237, 225, 0.065); border-radius: 14px; gap: 5px; padding: 10px 4px 9px; font-size: 13.5px; }
