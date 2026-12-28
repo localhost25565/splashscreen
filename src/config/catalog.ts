@@ -45,6 +45,8 @@ export interface CatalogItem {
    */
   happyTank?: TankSize;
   requires?: string;
+  /** gear that has to be owned before this one can be bought (not a level of it) */
+  needs?: string;
   /** a whole new tank: bought again for each one (up to MAX_TANKS), at a price that rises with the tanks already owned */
   extraTank?: boolean;
   food?: { type: FoodType; amount: number };
@@ -117,6 +119,9 @@ export const CATALOG: CatalogItem[] = [
   { id: "mushroom", kind: "decor", name: "Mushroom Coral", scientific: "Discosoma sp.", price: 1200, blurb: "Velvety discs with wavy rims on short stalks, an easy first coral. Needs the Tank Light. +O₂", o2: 0.1, radius: 0.5, height: 0.35, water: "salt", reef: {}, soft: true, parts: [{ x: 0, z: 0, r: 0.42, h: 0.3, walk: true }] },
   { id: "staghorn", kind: "decor", name: "Staghorn Coral", scientific: "Acropora cervicornis", price: 2200, blurb: "Branching stony coral with pale growing tips. Seahorses hitch their tails to it. Needs the Tank Light. ++O₂", o2: 0.16, radius: 0.6, height: 1.4, water: "salt", reef: {}, parts: [{ x: 0, z: 0, r: 0.28, h: 1.1 }, { x: 0.35, z: 0.2, r: 0.2, h: 0.95 }, { x: -0.35, z: 0.05, r: 0.2, h: 0.85 }], happyTank: "small" },
   { id: "bubbler", kind: "gear", name: "Air Bubbler", price: 800, blurb: "Pumps bubbles. Big O₂ boost.", unique: true },
+  { id: "pump", kind: "gear", name: "Water Pump", price: 600, blurb: "A little pump that sits in the pool and drives a waterfall or a fountain. Switch it in Tank → Equipment.", unique: true },
+  { id: "waterfall", kind: "gear", name: "Waterfall", price: 900, blurb: "A slate spillway. Water pours off it and runs down your land into the pool: put it on ground or stone above the water. +O₂", unique: true, needs: "pump" },
+  { id: "fountain", kind: "gear", name: "Fountain", price: 700, blurb: "A spray head that throws thin arcs of water, in shallows or on land. +O₂", unique: true, needs: "pump" },
   { id: "heater", kind: "gear", name: "Heater", price: 1000, blurb: "Warms water toward your target temp.", unique: true },
   { id: "chiller", kind: "gear", name: "Chiller", price: 1200, blurb: "Cools water toward your target temp.", unique: true, minTank: "small" },
   { id: "light", kind: "gear", name: "Tank Light Lv 1", price: 900, blurb: "LED bar with 3 brightness levels: plants make more O₂, and the tank glows at night.", unique: true },

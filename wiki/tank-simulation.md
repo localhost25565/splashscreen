@@ -24,7 +24,7 @@ trouble ("Your fish are getting hungry. Time to feed them!"), at most once every
   problem is bigger. Each spot carries a little of the other color, and the murky water and the film over the glass drift
   toward tea-brown when overfeeding is the bigger problem and toward green when too much light is.
 - **Oxygen** is used by fish (more when hot or crowded). It returns from surface exchange (better with a stronger
-  filter), live plants (×1.3 / ×1.5 / ×1.7 with the Tank Light on at Low / Medium / High) and the air bubbler. The
+  filter), live plants (×1.3 / ×1.5 / ×1.7 with the Tank Light on at Low / Medium / High) the air bubbler, and a little from a running waterfall or fountain. The
   Large Tank has more surface, a bigger air pump and room for bigger plants and corals, so surface exchange, the air
   bubbler, plants and corals all make 2.6× as much oxygen there. When oxygen is low, fish gasp at the surface and move sluggishly.
 - **Temperature** drifts with the room's day cycle. The heater and chiller pull it toward your target. Cold makes

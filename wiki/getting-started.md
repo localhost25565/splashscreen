@@ -50,11 +50,13 @@ The **tools** are in the Actions menu: tap one to pick it up, and **Done** (or `
 
 Your pets live in the water, so it never drains below what the biggest of them needs over the deepest spot. To drain a tank further, move its pets to another tank first. Pets keep to the water, and if heaped ground would leave them too little, the water rises to suit them. No pet is ever left dry.
 
+**Flowing water:** buy a **Water Pump** (Shop → Gear), then a **Waterfall** or a **Fountain**, and lower the water so there is land for it. Drag each into place with **Decorate**: the pump goes in the pool, the waterfall on ground or stones above it. The water runs downhill over whatever you shaped and follows the water level. The pump's switch is in **Tank → Equipment**.
+
 **Play**, in the same menu, lets you be a pet ([Play mode](#play-mode)). The **Tank** menu (`E`) has a page each for your pets (**Inhabitants**), the
 **Water** (the water gauges, the filter, water conditioner and [salt water](saltwater.md) care), the **Equipment**, [Storage](supplies.md#storage), the
 Collection, [My Tanks](supplies.md#more-tanks) and, when you're online, [Friends](multiplayer.md). `Esc` closes whatever is open.
 
-**Equipment** starts with a tile for each piece of gear (filter, lid, heater, chiller, air bubbler, auto feeder and tank light): tap one to switch it on
+**Equipment** starts with a tile for each piece of gear (filter, lid, heater, chiller, air bubbler, water pump, auto feeder and tank light): tap one to switch it on
 or off, or **Get One** to buy it. Below are the settings of what is on, then the **Tank Style** (**Framed** with dark trim, or rimless **Glass** with
 teal-tinted glass edges).
 

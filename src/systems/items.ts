@@ -17,6 +17,11 @@ import { surfaceWave } from "#scene/waterSurface";
 import { light, lightFace } from "#models/gear/light";
 import { bowlLamp, bowlLampFace } from "#models/gear/bowlLamp";
 import { bubbler } from "#models/gear/bubbler";
+import { waterPump } from "#models/gear/waterPump";
+import { LIP, waterfallPipe, waterfallStones } from "#models/gear/waterfall";
+import { fountain, HEAD } from "#models/gear/fountain";
+import { FlowSystem, type FlowSource } from "./flow";
+import { deepSpot } from "#scene/water";
 import { ato } from "#models/gear/ato";
 import { chiller } from "#models/gear/chiller";
 import { wayOut } from "#models/gear/cords";
@@ -64,6 +69,12 @@ export function gearMesh(g: BufferGeometry) {
   m.onAfterShadow = (_r, _o, _c, _s, geo) => geo.setDrawRange(0, Infinity);
   return m;
 }
+let slates: BufferGeometry | null = null;
+/** the waterfall's stack of slate, under its pipe */
+function spillway() {
+  slates ??= waterfallStones();
+  return new Mesh(slates, decorSkin(slates));
+}
 /** the room a piece of gear itself takes up, without the cord it trails out of the tank */
 function bodyOf(g: BufferGeometry): Box3 {
   if (g.userData.body) return g.userData.body as Box3;
@@ -74,13 +85,17 @@ function bodyOf(g: BufferGeometry): Box3 {
 /** Fresh mesh for a catalog item (used by the tank and by shop thumbnails). */
 export function meshFor(id: string, shape = 0): Mesh<BufferGeometry, Material | Material[]> {
   const c = catalogById(id), g = geometryFor(id, shape);
-  if (g.getAttribute("aGear")) return gearMesh(g);
+  if (g.getAttribute("aGear")) {
+    const m = gearMesh(g);
+    if (id === "waterfall") m.add(spillway());
+    return m;
+  }
   return new Mesh(g, c.kind === "plant" ? plantSkin(g) : id === "glowrocks" ? glowMat : decorSkin(g));
 }
 
 export const GEAR_SPOTS: Record<string, Vector3> = {
   filter: new Vector3(), heater: new Vector3(), chiller: new Vector3(), bubbler: new Vector3(), light: new Vector3(), feeder: new Vector3(),
-  skimmer: new Vector3(), ato: new Vector3(),
+  skimmer: new Vector3(), ato: new Vector3(), pump: new Vector3(), waterfall: new Vector3(), fountain: new Vector3(),
 };
 /** where each piece of gear sits by default, from the current tank size (again whenever the gear is rebuilt, as the
  *  size can change without a reload) */
@@ -93,6 +108,9 @@ function placeGearSpots() {
     GEAR_SPOTS.heater.set(-0.75, TANK.sand + 0.05, -0.95);
     GEAR_SPOTS.chiller.set(0.75, TANK.sand + 0.05, -0.95);
     GEAR_SPOTS.bubbler.set(-0.45, 0, -0.1); // under the opening, so its air line rises straight out of it, beside the filter
+    GEAR_SPOTS.pump.set(0.6, 0, -0.35);
+    GEAR_SPOTS.waterfall.set(-0.55, 0, -0.6);
+    GEAR_SPOTS.fountain.set(0.1, 0, 0.45);
     GEAR_SPOTS.light.set(0, 0, 0); // the desk lamp is built in the tank's own space (bowlLamp.ts)
     GEAR_SPOTS.feeder.set(-0.4, T + 0.1, -rim + 0.2);
     // (the skimmer and top-off need a 15 gal tank: never in the bowl, but keep their spots sane)
@@ -105,6 +123,9 @@ function placeGearSpots() {
   GEAR_SPOTS.heater.set(-TANK.w / 2 + 0.35, TANK.sand + 0.05, -TANK.d / 2 + 0.3);
   GEAR_SPOTS.chiller.set(-TANK.w / 2 + 0.75, TANK.sand + 0.05, -TANK.d / 2 + 0.3);
   GEAR_SPOTS.bubbler.set(TANK.w / 2 - 1.6, 0, -TANK.d / 2 + 0.55);
+  GEAR_SPOTS.pump.set(TANK.w / 2 - 0.75, 0, 0);
+  GEAR_SPOTS.waterfall.set(-TANK.w * 0.27, 0, -TANK.d / 2 + 0.65);
+  GEAR_SPOTS.fountain.set(TANK.w * 0.12, 0, 0.2);
   // hangs in the air gap above the water, clear of the surface and under the lid
   GEAR_SPOTS.light.set(0, TANK.h + 0.66, 0);
   GEAR_SPOTS.feeder.set(-TANK.w / 2 + 1.1, TANK.h + TANK.head + 0.3, -TANK.d / 2 + 0.45); // sits on the rim
@@ -120,6 +141,9 @@ const MOVABLE_GEAR: Record<string, { free: boolean }> = {
   heater: { free: false },
   chiller: { free: false },
   bubbler: { free: true },
+  pump: { free: true },
+  waterfall: { free: true },
+  fountain: { free: true },
   feeder: { free: false }, // slides along the rim
   skimmer: { free: false },
   ato: { free: false },
@@ -194,6 +218,7 @@ export class ItemSystem {
   onLayout: (() => void) | null = null;
   private meshes = new Map<number, Mesh>();
   private gearMeshes = new Map<string, Mesh>();
+  private readonly flow = new FlowSystem();
   private ray = new Raycaster();
   /** the live rocks' top surfaces, worked out when a pet first wants to sit on one */
   private tops = new WeakMap<BufferGeometry, HeightField>();
@@ -201,6 +226,7 @@ export class ItemSystem {
   private supports = new WeakMap<Mesh, { key: string; field: HeightField; top: number }>();
 
   constructor(private s: GameState) {
+    this.group.add(this.flow.mesh);
     this.rebuild();
   }
 
@@ -342,7 +368,47 @@ export class ItemSystem {
       const m = this.meshes.get(it.uid);
       if (m) m.position.y = this.baseY(it);
     }
-    for (const [key, m] of this.gearMeshes) if (key === "bubbler") m.position.y = floorHeight(m.position.x, m.position.z) - 0.04;
+    this.placeFlow();
+  }
+
+  /** where a piece of gear that stands in the tank has its foot: the spillway and the fountain can go up on stones too */
+  private footY(key: string, x: number, z: number) {
+    return (key === "waterfall" || key === "fountain" ? this.surfaceAt(x, z) : floorHeight(x, z)) - 0.04;
+  }
+
+  /** stand the pump's gear on what is under it, turn the spillway downhill and work out where the water runs */
+  private placeFlow() {
+    for (const [key, m] of this.gearMeshes) if (key === "bubbler" || key === "pump" || key === "waterfall" || key === "fountain") m.position.y = this.footY(key, m.position.x, m.position.z);
+    const ground = (x: number, z: number) => this.surfaceAt(x, z), sources: FlowSource[] = [];
+    for (const kind of ["waterfall", "fountain"] as const) {
+      const m = this.gearMeshes.get(kind);
+      if (!m) continue;
+      const { x, z } = m.position;
+      // the way that drops away most, leaning to the front and the middle
+      let best = Infinity, dir = { x: 0, z: 1 };
+      for (let i = 0; i < 16; i++) {
+        const a = (i / 16) * Math.PI * 2, dx = Math.sin(a), dz = Math.cos(a);
+        const p = keepInTank({ x: x + dx * 0.8, z: z + dz * 0.8 }, TANK.sand, 0.1);
+        const score = Math.hypot(p.x - x, p.z - z) < 0.5 ? Infinity : ground(p.x, p.z) - 0.25 * dz + (0.05 * dx * x) / TANK.w; // (and toward the front, where it is seen)
+        if (score < best) (best = score), (dir = { x: dx, z: dz });
+      }
+      const at = new Vector3(x, m.position.y + HEAD + 0.04, z);
+      if (kind === "waterfall") {
+        m.rotation.y = Math.atan2(dir.x, dir.z);
+        at.set(x + dir.x * LIP.z, m.position.y + LIP.y, z + dir.z * LIP.z);
+      }
+      sources.push({ kind, at, dir });
+    }
+    this.flow.build(sources, ground);
+  }
+
+  /** true while the pump is running water: it is switched on, stands in the pool and has something to feed */
+  updateFlow(dt: number, splash: (x: number, z: number) => void) {
+    const p = this.gearMeshes.get("pump")?.position;
+    const fed = this.gearMeshes.has("waterfall") || this.gearMeshes.has("fountain");
+    const running = !!p && fed && this.s.env.pumpOn !== false && TANK.level - p.y > 0.1;
+    this.flow.update(dt, running, splash);
+    return running;
   }
 
   rebuildGear() {
@@ -364,14 +430,15 @@ export class ItemSystem {
         m.position.x = moved.x;
         if (MOVABLE_GEAR[key].free) m.position.z = moved.z;
         if (key === "bubbler" && TANK.round) bubblerInBowl(m.position);
+        else if (TANK.round && MOVABLE_GEAR[key].free) fitInBowl(m.position, 0.5, TANK.sand, TANK.sand + 0.7);
         else if (TANK.round) {
           // a spot saved in a box tank (the Tiny Tank before it became the Bowl): slid in along the back of the bowl
           const b = bodyOf(m.geometry);
           const reach = Math.max(-b.min.x, b.max.x, -b.min.z, b.max.z) * 0.8 + 0.04;
           fitInBowl(m.position, reach, Math.max(floorHeight(m.position.x, m.position.z), m.position.y + b.min.y), Math.min(TANK.h + TANK.head, m.position.y + b.max.y), true);
         }
-        if (key === "bubbler") m.position.y = floorHeight(m.position.x, m.position.z) - 0.04;
       }
+      if (key === "waterfall") m.add(spillway());
       m.userData.gear = key;
       if (key !== "light") {
         m.geometry.dispose();
@@ -412,6 +479,20 @@ export class ItemSystem {
       // its air line rises to just over the water, then goes out over the rim
       add("bubbler", spot, (way, at) => bubbler(Math.max(0.05, TANK.level + (TANK.round ? 0.25 : 0.12) - at.y), way));
     }
+    if (has("pump")) {
+      const spot = GEAR_SPOTS.pump.clone();
+      // (on a new one: in the pool, wherever that is, if the usual corner is dry land)
+      if (TANK.level - floorHeight(spot.x, spot.z) < 0.4) spot.set(deepSpot().x, 0, deepSpot().z);
+      spot.y = floorHeight(spot.x, spot.z) - 0.04;
+      add("pump", spot, waterPump);
+    }
+    for (const key of ["waterfall", "fountain"] as const) {
+      if (!has(key)) continue;
+      const spot = GEAR_SPOTS[key].clone();
+      spot.y = floorHeight(spot.x, spot.z) - 0.04;
+      add(key, spot, key === "waterfall" ? waterfallPipe : fountain);
+    }
+    this.placeFlow();
   }
 
   /** the rounded tops crawling pets can walk up onto (see surfaceAt) */
@@ -434,8 +515,10 @@ export class ItemSystem {
       // the way in and out of a hide stays open
       if (c.hollow) out.push({ x: it.x + Math.sin(c.hollow.door + it.rot) * 0.7, z: it.z + Math.cos(c.hollow.door + it.rot) * 0.7, r: 0.4, h: c.hollow.h });
     }
-    const b = this.gearMeshes.get("bubbler");
-    if (b) out.push({ x: b.position.x, z: b.position.z, r: 0.3, h: TANK.level });
+    for (const key of ["bubbler", "pump", "waterfall", "fountain"]) {
+      const b = this.gearMeshes.get(key);
+      if (b) out.push({ x: b.position.x, z: b.position.z, r: key === "waterfall" ? 0.5 : 0.3, h: key === "bubbler" ? TANK.level : 0.8 });
+    }
     return out;
   }
 
@@ -474,6 +557,9 @@ export class ItemSystem {
         this.obstacles.push(o);
       });
     }
+    const fall = this.gearMeshes.get("waterfall");
+    if (fall) this.obstacles.push({ x: fall.position.x, z: fall.position.z, r: 0.4, h: 0.7, base: fall.position.y + 0.05 });
+    this.placeFlow();
     this.onLayout?.();
   }
 
@@ -889,9 +975,9 @@ export class ItemSystem {
     // dragging up pushes the item toward the back, down brings it forward
     d.it.z = MathUtils.clamp(d.startZ + (screenY - d.startY) * 0.012, -TANK.d / 2 - e.z0 + pad, TANK.d / 2 - e.z1 - pad);
     if (TANK.round) fitInBowl(d.it, reach, d.mesh.userData.floating ? TANK.level : TANK.sand, d.mesh.userData.floating ? TANK.level : TANK.sand + (e.y1 - e.y0));
-    if (d.gear && TANK.round) bubblerInBowl(d.it);
+    if (d.gear && d.mesh.userData.gear === "bubbler" && TANK.round) bubblerInBowl(d.it);
     if (!d.gear && !d.mesh.userData.floating) this.raise(d.it as ItemSave);
-    if (d.gear) d.mesh.position.set(d.it.x, floorHeight(d.it.x, d.it.z) - 0.04, d.it.z); // the bubbler stone
+    if (d.gear) d.mesh.position.set(d.it.x, this.footY(d.mesh.userData.gear as string, d.it.x, d.it.z), d.it.z); // the bubbler stone, the pump and what it feeds
     else {
       d.mesh.position.set(d.it.x, d.mesh.userData.floating ? waterTop(d.it.x, d.it.z) : this.baseY(d.it as ItemSave), d.it.z);
       this.settle();

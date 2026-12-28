@@ -71,7 +71,7 @@ one shared `BEAM` (position, aim and cone angle). The Lv 2 light's **Position** 
 
 **Sound** (`src/audio.ts`) uses Web Audio. The chosen [soundscape](#soundscapes) plays on its own bus, and
 short effects made in code (click, bubble, plop, pop, scrub, coin, buy, "nope", whoosh, welcome, notify, delivery, and a watery plunge with spreading ripple rings when wallpaper mode starts and a
-draining glug with one last big bubble when it ends) on another; the filter and bubbler add a
+draining glug with one last big bubble when it ends) on another; the filter, bubbler and water pump add a
 quiet ambient loop. Music and effects each have an on/off switch and volume. Browsers only allow audio after a tap, so it wakes on the first
 gesture, and it rebuilds itself if the phone suspends audio (calls, lock screen, other apps). It stops while the tab is hidden.
 

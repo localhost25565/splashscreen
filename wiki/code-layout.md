@@ -137,7 +137,7 @@ src/
   models/plants/         vallisneria.ts · javaFern.ts · swordPlant.ts · javaMoss.ts · anubias.ts · duckweed.ts · caulerpa.ts · luckyBamboo.ts (+ blade.ts, the leaf builder)
   models/decor/          pebbleRocks.ts · stoneArch.ts · castle.ts · driftwood.ts · treasureChest.ts ·
                          shipwreck.ts · clayPot.ts · sunkenStatue.ts · baskingPlatform.ts · pirateShip.ts · pineappleHouse.ts · blackSeiryu.ts · breederBox.ts (+ kit.ts, masonry.ts: the castle's stonework, stone by stone; stone.ts: the stones; scapeStone.ts: slate, dragon stone and spider wood; craft.ts: beams, boards, spars, sails and coins; hull.ts: the lines of both ships)
-  models/gear/           bubbler.ts · heater.ts · chiller.ts · filter.ts · light.ts (Lv 1–3 looks) · bowlLamp.ts (the Bowl's desk lamp, Lv 1–3) · feeder.ts · lid.ts · saltMeter.ts · skimmer.ts · ato.ts (+ kit.ts: `GearMesher`, with molded boxes, turned parts, suction cups, coils, cords and clear acrylic; cords.ts: the way cords and hoses take out of the tank; tankPicture.ts: the tank sizes' pictures, in clear glass, saltBucket.ts: the Reef Salt Mix tub's picture)
+  models/gear/           bubbler.ts · waterPump.ts · waterfall.ts · fountain.ts · heater.ts · chiller.ts · filter.ts · light.ts (Lv 1–3 looks) · bowlLamp.ts (the Bowl's desk lamp, Lv 1–3) · feeder.ts · lid.ts · saltMeter.ts · skimmer.ts · ato.ts (+ kit.ts: `GearMesher`, with molded boxes, turned parts, suction cups, coils, cords and clear acrylic; cords.ts: the way cords and hoses take out of the tank; tankPicture.ts: the tank sizes' pictures, in clear glass, saltBucket.ts: the Reef Salt Mix tub's picture)
   models/reef/           saltwater decor: kit.ts (`ReefMesher`, and `carve`: stone cut from a formula) · liveRock.ts · anemone.ts · mushroomCoral.ts · staghornCoral.ts
   models/items.ts        registry: catalog id → plant / decor / gear model
   models/grips.ts        where a seahorse can wind its tail round a coral's branches or a plant's blades
@@ -165,6 +165,7 @@ src/
   systems/eggs.ts        egg clutches in the tank: where they were laid, how far along they are, how many are left
   systems/shells.ts      empty shells left by snails that died: sink, save, scrub for coins
   systems/items.ts       placing plants/decor/gear, obstacles, drag-to-move (decor and gear), uprooting
+  systems/flow.ts        the pump's water: each stream a path worked out down the ground (fall, then downhill to the pool), drawn as ribbons with scrolling foam
   systems/heightField.ts the top surface of a model as a grid of heights, so a pet can sit on a live rock's real shape (`standAt` and `perch` in PetWorld)
   ui/veil.ts             loading screen (start, tank upgrades, switching tanks)
   ui/veilLooks.ts        its three looks as shaders: misted glass, leaves parting, lights on

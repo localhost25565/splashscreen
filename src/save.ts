@@ -110,6 +110,8 @@ export interface GameState {
     temp: number;
     targetTemp: number;
     bubblerOn: boolean;
+    /** the water pump's switch (missing: on) */
+    pumpOn?: boolean;
     /** the tank lid switch (older saves / once bought: on) */
     lidOn?: boolean;
     /** auto feeder switch (older saves: on) */

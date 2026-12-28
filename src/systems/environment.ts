@@ -127,6 +127,10 @@ export class Environment {
   bubblerActive() {
     return this.has("bubbler") && this.e.bubblerOn;
   }
+  /** the pump is running a waterfall or a fountain, which stir air into the water */
+  flowActive() {
+    return this.has("pump") && this.e.pumpOn !== false && (this.has("waterfall") || this.has("fountain"));
+  }
   /** the lid is bought and switched on */
   lidActive() {
     return this.has("lid") && this.e.lidOn !== false;
@@ -275,7 +279,7 @@ export class Environment {
     // a thick mat of duckweed also shades the water: the Tank Light does much less for the plants, and they photosynthesize less
     const shade = matShade(inp.surfaceCover ?? 0);
     // the plants and the reef scale with it too: a bigger tank grows bigger plants and coral heads
-    const produce = room * inp.plantO2 * (1 - 0.35 * shade) * (1 + 0.5 * this.lightPower * this.lightK(t) * this.lightSpectrum * (1 - shade)) + (this.bubblerActive() ? 0.9 * room : 0);
+    const produce = room * inp.plantO2 * (1 - 0.35 * shade) * (1 + 0.5 * this.lightPower * this.lightK(t) * this.lightSpectrum * (1 - shade)) + (this.bubblerActive() ? 0.9 * room : 0) + (this.flowActive() ? 0.35 * room : 0);
     // corals and anemones live on the light their algae make sugar from: a little O₂ in the dark, full output under the lamp
     const reef = room * (inp.reefO2 ?? 0) * (0.2 + 0.8 * Math.min(1.2, this.lightPower * this.lightK(t)));
     e.oxygen += (produce + reef + surface - consume) * dt;

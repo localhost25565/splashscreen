@@ -1269,6 +1269,7 @@ export class Panels {
       if (s.tanks.length >= MAX_TANKS) block = ribbon = "Owned";
     } else if (c.unique && s.gear.includes(c.id)) block = ribbon = "Owned";
     else if (c.requires && !s.gear.includes(c.requires)) block = "Needs " + catalogById(c.requires).name;
+    else if (c.needs && !s.gear.includes(c.needs)) block = "Needs " + catalogById(c.needs).name;
     else if (!tankAtLeast(itemMinTank(c))) block = titleCase(`Needs ${tankOrBigger(itemMinTank(c))}`);
     else if ((c.kind === "plant" || c.kind === "decor") && itemWater(c) && itemWater(c) !== tankWater()) block = titleCase(`Needs ${WATER_TANK[itemWater(c)!]}`);
     else if ((c.kind === "plant" || c.kind === "decor") && tankFull(c.id, s.items)) block = "No Room";
@@ -1618,6 +1619,7 @@ export class Panels {
     r.device("heater", "flame", "Heater", e.heaterOn, has("heater"), (v) => (e.heaterOn = v));
     r.device("chiller", "snowflake", "Chiller", e.chillerOn, has("chiller"), (v) => (e.chillerOn = v));
     r.device("bubbler", "bubbles", "Air Bubbler", e.bubblerOn, has("bubbler"), (v) => (e.bubblerOn = v));
+    r.device("pump", "swirl", "Water Pump", e.pumpOn !== false, has("pump"), (v) => (e.pumpOn = v));
     if (!has("heater") && !has("chiller")) r.into.hidden = true; // (nothing here yet to steer toward a temperature)
   }
 

@@ -2,7 +2,7 @@
 //   plants/  vallisneria · javaFern · swordPlant · javaMoss · anubias · luckyBamboo · duckweed
 //   decor/   pebbleRocks (+ white and glow pebbles) · stoneArch · castle · driftwood · treasureChest · shipwreck · clayPot · sunkenStatue · baskingPlatform · breederBox · pirateShip · pineappleHouse · blackSeiryu
 //   reef/    liveRock · anemone · mushroomCoral · staghornCoral (salt water only)
-//   gear/    bubbler · heater · chiller · filter · light · feeder · tankPicture (the tank sizes in the Shop and My Tanks) · skimmer · ato · saltMeter
+//   gear/    bubbler · waterPump · waterfall · fountain · heater · chiller · filter · light · feeder · tankPicture (the tank sizes in the Shop and My Tanks) · skimmer · ato · saltMeter
 // Every model is deterministic (same shape every time): smooth-shaded vertex colors, no textures.
 import { BufferAttribute, type BufferGeometry } from "three";
 import { baskingPlatform } from "./decor/baskingPlatform";
@@ -20,6 +20,9 @@ import { stoneArch } from "./decor/stoneArch";
 import { sunkenStatue } from "./decor/sunkenStatue";
 import { treasureChest } from "./decor/treasureChest";
 import { bubbler } from "./gear/bubbler";
+import { waterPump } from "./gear/waterPump";
+import { waterfallPipe } from "./gear/waterfall";
+import { fountain } from "./gear/fountain";
 import { chiller } from "./gear/chiller";
 import { feeder } from "./gear/feeder";
 import { filter } from "./gear/filter";
@@ -85,6 +88,9 @@ export const DECOR_MODELS: Record<string, Builder> = {
 
 export const GEAR_MODELS: Record<string, Builder> = {
   bubbler: () => bubbler(),
+  pump: () => waterPump(),
+  waterfall: waterfallPipe,
+  fountain,
   heater: () => heater(),
   chiller: () => chiller(),
   light: () => light(1),

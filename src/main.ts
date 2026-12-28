@@ -526,6 +526,8 @@ const panels: Panels = new Panels({
       }
       if (id === "lid") state.env.lidOn = true;
       items.rebuildGear();
+      // (under a full tank neither has anywhere to run)
+      if ((id === "waterfall" || id === "fountain") && TANK.level > TANK.h * 0.6) hud.toast("Lower the water to see it run: Landscape → Water.", "swirl");
     } else {
       items.add(id);
       tank.refreshPlants();
@@ -1381,7 +1383,7 @@ const mpHost: MpHost = {
       } else if (c.kind === "gear") {
         // with the gear it needs (Lv 3 brings Lv 2 and Lv 1); a tank upgrade only ever makes the tank bigger
         const chain: string[] = [];
-        for (let id: string | undefined = c.id; id && !chain.includes(id); id = catalogById(id)?.requires) chain.unshift(id);
+        for (let id: string | undefined = c.id; id && !chain.includes(id); id = catalogById(id)?.requires ?? catalogById(id)?.needs) chain.unshift(id);
         let grew = false;
         for (const id of chain) {
           if (!t.gear.includes(id)) t.gear.push(id);
@@ -1798,12 +1800,17 @@ function frame() {
     const out = filterOutflow(_outflow).add(fp); // (from the spout, just under the surface)
     tank.bubbles.emit(out.x + (Math.random() - 0.5) * 0.15, out.y - 0.04, out.z, 0.022, 0.2, 0.8);
   }
+  // the pump's waterfall and fountain: rings and the odd bubble where they meet the pool
+  const flowing = items.updateFlow(dt, (x, z) => {
+    tank.ripples.emit(x, z, 0.28, 0.3);
+    if (Math.random() < 0.35) tank.bubbles.emit(x, TANK.level - 0.12, z, 0.018, 0.1, 0.5);
+  });
   if (live) escapees.update(dt);
   feeder.update(dt, live, world.night);
   tank.bubbles.update(dt, state.time);
   tank.ripples.update(dt, state.time);
   if (live) life.growDuckweed(dt);
-  sound.setAmbience(!!fp, !!bp && env.bubblerActive());
+  sound.setAmbience(!!fp, (!!bp && env.bubblerActive()) || flowing);
   tank.silt.update(dt);
   items.updateFloaters(state.time); // duckweed rides the same waves
   if (graphics.high || ((surfTick = !surfTick))) stage.updateSurface(state.time); // Low: ripple at half rate
