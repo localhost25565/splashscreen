@@ -34,7 +34,8 @@ export const liters = (l: number) => (l + 1e-6 < 0.1 ? "None" : `${l >= 10 ? Mat
 
 export class LandscapeTool {
   private mode: SculptMode = "raise";
-  private material: Material = "sand";
+  /** what Raise lays; null once it runs out, until the player picks another */
+  private material: Material | null = "sand";
   /** each substrate's picture, drawn once */
   private readonly swatches = new Map<string, string>();
   private readonly ring: LineLoop;
@@ -75,7 +76,12 @@ export class LandscapeTool {
       b.querySelector("img")!.src = this.swatch(def.id);
       b.querySelector("span")!.textContent = def.name;
       b.addEventListener("click", () => {
-        this.material = def.id as Material;
+        const id = def.id as Material;
+        if (liters(stockOf(host.state, id)) === "None") {
+          sound.nope();
+          return host.hud.toast(`No ${def.name} yet. Buy a bag in the Shop.`, "shop");
+        }
+        this.material = id;
         // (picking what to lay means laying it)
         document.querySelector<HTMLButtonElement>('[data-sculpt="raise"]')!.click();
         this.menu(false);
@@ -100,12 +106,17 @@ export class LandscapeTool {
     return url;
   }
 
-  /** the Substrate button (what is laid now, and how much is left) and the pop-up's list */
+  /** the Substrate button (what is laid now, and how much is left) and the pop-up's list. Run out, and it lets go */
   refresh() {
-    const { state } = this.host, m = this.material;
-    $<HTMLImageElement>("matSwatch").src = this.swatch(m);
-    $("matName").textContent = layerDef(m).name;
-    $("matCount").textContent = liters(stockOf(state, m));
+    const { state } = this.host;
+    if (this.material && liters(stockOf(state, this.material)) === "None") this.material = null;
+    const m = this.material;
+    $("matSwatch").hidden = $("matCount").hidden = !m;
+    $("matName").textContent = m ? layerDef(m).name : "Choose Substrate";
+    if (m) {
+      $<HTMLImageElement>("matSwatch").src = this.swatch(m);
+      $("matCount").textContent = liters(stockOf(state, m));
+    }
     for (const b of $("matList").querySelectorAll<HTMLButtonElement>("button")) {
       const id = b.dataset.lay as Material, have = stockOf(state, id);
       b.classList.toggle("active", id === m);
@@ -183,16 +194,16 @@ export class LandscapeTool {
     const { stage, tank, state, hud } = this.host;
     const at = this.spot(this.screen.x, this.screen.y);
     if (!at) return this.drawRing(null);
-    const material = this.material, spare = stockOf(state, material);
-    if (this.mode === "raise" && spare < 0.005) {
+    const material = this.material, spare = material ? stockOf(state, material) : 0;
+    if (this.mode === "raise" && !material) {
       if (!this.warned) {
         this.warned = true;
         sound.nope();
-        hud.toast(`No ${layerDef(material).name} to spare. Buy a bag in the Shop, or dig some up elsewhere.`, "shop");
+        hud.toast("Choose a substrate to lay. Buy a bag in the Shop, or dig some up.", "shop");
       }
       return this.drawRing(at);
     }
-    const added = sculpt(at.x, at.z, this.radius, this.mode, RATE * Math.min(dt, 0.1), material, spare, state.tank ?? "tiny", bedMaterial(state.look.substrate));
+    const added = sculpt(at.x, at.z, this.radius, this.mode, RATE * Math.min(dt, 0.1), material ?? "sand", spare, state.tank ?? "tiny", bedMaterial(state.look.substrate));
     for (const m of MATERIALS) if (added[m]) setStock(state, m, stockOf(state, m) - added[m]);
     saveGround(state.env);
     this.changed = true;
@@ -202,7 +213,7 @@ export class LandscapeTool {
     this.drawRing(at);
     if ((this.dust += dt) > 0.25) {
       this.dust = 0;
-      tank.silt.setColor(layerDef(material).a);
+      tank.silt.setColor(layerDef(material ?? bedMaterial(state.look.substrate)).a);
       tank.silt.emit(at.x, floorHeight(at.x, at.z) + 0.05, at.z, 3, 0.25, this.radius * 0.5, 0.6);
     }
   };
