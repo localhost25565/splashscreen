@@ -47,8 +47,8 @@ export const dwarf: SpeciesDef = {
   section: "rare",
   habitat({ count, plants }) {
     let need = 1, note: string | null = null;
-    if (count.dwarf < 2) { need -= 0.35; note = "Lonely: wants other dwarf frogs"; }
-    if (plants < 1) { need -= 0.25; note ??= "Wants plants to rest on"; }
+    if (count.dwarf < 2) { need -= 0.35; note = "Lonely: wants other dwarf frogs."; }
+    if (plants < 1) { need -= 0.25; note ??= "Wants plants to rest on."; }
     return { need, note };
   },
 };

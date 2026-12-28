@@ -11,7 +11,7 @@ export const seahorse: SpeciesDef = {
   name: "Seahorse",
   price: 2600,
   blurb: "Swims upright with a fluttering back fin and hitches its tail to coral to rest.",
-  facts: ["Swims upright, steering with a fluttering fin", "Hitches its tail to coral or plants", "Slow: keep it away from fast, pushy fish"],
+  facts: ["Swims upright, steering with a fluttering fin.", "Hitches its tail to coral or plants.", "Slow: keep it away from fast, pushy fish."],
   speed: 0.22,
   turn: 1.6,
   size: 1.0,
@@ -34,6 +34,6 @@ export const seahorse: SpeciesDef = {
   stock: [1, 2],
   breeds: { when: "clean", max: 8, need: 2, style: "livebearer", carrier: "m", brood: [2, 4], gestation: 300, grows: 600, born: 0.2, chance: 0.2 },
   habitat({ corals, plants }) {
-    return corals + plants > 0 ? { need: 1, note: null } : { need: 0.6, note: "Wants coral or plants to hitch its tail to" };
+    return corals + plants > 0 ? { need: 1, note: null } : { need: 0.6, note: "Wants coral or plants to hitch its tail to." };
   },
 };

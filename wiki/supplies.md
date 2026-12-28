@@ -8,20 +8,20 @@ The shop has three tabs, in this order: **Food & Care** (food, medicine, water c
 decorations, backdrops and substrates) and **Gear**. They sit side by side in one fixed row (icon over a label)
 that always fits the screen. Tap a tab, or **swipe the items left or right** to move to the next one: the dark highlight follows your
 finger and the new page slides in from that side. The first time Supplies opens on a device, the items nudge
-sideways with a "Swipe to switch tabs" tip. Plants show their scientific name on the card.
+sideways with a "Swipe to Switch Tabs" tip. Plants show their scientific name on the card.
 
 Each card shows the item on a backdrop tinted by kind (peach food, mint care, green plants, lavender decor, steel
-gear), a "You have N" tag on food and care, an "Owned" / "In use" tag on things you have, and a green price-tag
+gear), a "You Have N" tag on food and care, an "Owned" / "In Use" tag on things you have, and a green price-tag
 button. If you can't afford it, the button grays out and the card says how much more you need. Buying pops the card
-and dips the money pill. Food & Care is split into Food and Care; Decor starts with a "Room in this tank" bar
-(plants + decor used of the tank's limit); Gear lists what's **For sale** first and shrinks gear you already own to
-slim rows under **Already yours**. Every section heading shows how many items it holds; tap it to fold the section shut
+and dips the money pill. Food & Care is split into Food and Care; Decor starts with a "Room in This Tank" bar
+(plants + decor used of the tank's limit); Gear lists what's **For Sale** first and shrinks gear you already own to
+slim rows under **Already Yours**. Every section heading shows how many items it holds; tap it to fold the section shut
 (the chevron turns sideways) and tap again to open it. Folded sections are remembered on the device.
 
 Gear with levels (Tank Light, Auto Feeder and Filter Lv 1–3, and the Small → Medium → Large tank sizes) is **one card**
 per line, not one per level. It shows the next level you can buy, with a pip per level (bought ones filled, the next
 one ringed) and "Lv 1 of 3" / "Lv 1 → 2". Once you own a level, the button reads **Upgrade** and the card turns into
-the next level as soon as you buy it; with every level bought it moves to **Already yours** ("Max level"). The tank
+the next level as soon as you buy it; with every level bought it moves to **Already Yours** ("Max Level"). The tank
 sizes say Upgrade from the start, since they grow the tank you already have. The chains come from each item's
 `requires` in the catalog, so a new leveled item gets the same card automatically.
 
@@ -53,8 +53,8 @@ sizes say Upgrade from the start, since they grow the tank you already have. The
 | | Heater | $10 | Warms water toward your target |
 | | Chiller | $12 | Cools water toward your target |
 | | Tank Light Lv 1 | $9 | LED bar hanging in the air gap under the lid, clear of the water: a finned aluminum housing with a soft diffuser under it, resting on the tank's end rims by bent wire legs (built to the length of each tank, end to end; the Bowl has no lid to hang from, so it gets a desk lamp instead: a gooseneck on a bamboo board the bowl sits on, ending in a round LED head over the opening; Lv 2 adds an RGB ring round the head and Lv 3 a little day/night sensor dome). **3 brightness levels** (Low / Medium / High, set in Tank → Equipment): plants make +30% / +50% / +70% O₂, the night tint is softer, and the light shafts and the water's glow get stronger. The glow is a soft wash over the water only, so a brighter light lights the tank without brightening the whole room. **Too much light for your plants lets algae bloom**: the light "wants" about 1.5 / 2.5 / 3.5 plants (Low / Medium / High; duckweed rafts count), and each plant it is short of makes the water get dirty a little faster. A note in Tank → Equipment tells you when it is too bright. Without it the tank has no light at all: no lit lid strip and no light shafts. It also makes **silver dollars and neon tetras shimmer** and brightens **glow tetras** (see [Glow and shimmer](pets-freshwater.md#glow-and-shimmer)) |
-| | Tank Light Lv 2 | $15 | Adds **RGB**: pick one of 8 preset colors or any color with the picker. The bar's face, the lid strip, the light shafts and the tank's glow take the color. **Plants use some colors better than others**: red boosts the plant oxygen most (up to ×1.2), white is ×1, and blue and green are about equal, a little below white (×0.9); mixes fall in between (magenta and yellow ×1.05). As in real life, red light drives photosynthesis best, and green is used about as well as blue, not wasted. Also adds **Position**: drag the dot on a top-down map of the tank (Tank → Equipment) to move where the beam shines from, left/right along the bar and the bar itself back/front; the spotlight, shadows and light shafts follow (not on the Bowl, whose desk lamp stays put). And **Beam width**: a slider from a narrow, focused spotlight to a wide cone that also reaches the top corners |
-| | Tank Light Lv 3 | $25 | Adds **Auto day / night**: the light turns itself on and off so you never have to switch it. **Shine during** picks **Day** (on 6 AM to 6 PM, off at night) or **Night** (the other way round); either way it fades over dusk and dawn. A **Moonlight** option makes it glow a dim blue whenever auto mode has it off, fading in exactly as the light fades out; pick its brightness (**Faint**, **Soft** or **Bright**). Moonlight is just for looks (no oxygen or algae effect), and makes glow tetras fluoresce, as does a blue or violet light color |
+| | Tank Light Lv 2 | $15 | Adds **RGB**: pick one of 8 preset colors or any color with the picker. The bar's face, the lid strip, the light shafts and the tank's glow take the color. **Plants use some colors better than others**: red boosts the plant oxygen most (up to ×1.2), white is ×1, and blue and green are about equal, a little below white (×0.9); mixes fall in between (magenta and yellow ×1.05). As in real life, red light drives photosynthesis best, and green is used about as well as blue, not wasted. Also adds **Position**: drag the dot on a top-down map of the tank (Tank → Equipment) to move where the beam shines from, left/right along the bar and the bar itself back/front; the spotlight, shadows and light shafts follow (not on the Bowl, whose desk lamp stays put). And **Beam Width**: a slider from a narrow, focused spotlight to a wide cone that also reaches the top corners |
+| | Tank Light Lv 3 | $25 | Adds **Auto Day / Night**: the light turns itself on and off so you never have to switch it. **Shine During** picks **Day** (on 6 AM to 6 PM, off at night) or **Night** (the other way round); either way it fades over dusk and dawn. A **Moonlight** option makes it glow a dim blue whenever auto mode has it off, fading in exactly as the light fades out; pick its brightness (**Faint**, **Soft** or **Bright**). Moonlight is just for looks (no oxygen or algae effect), and makes glow tetras fluoresce, as does a blue or violet light color |
 | | Tank Lid | $6 | Starts the game without one. Tap the top of the tank (no tool selected) to put it on or take it off (see [Tank sizes and the lid](#tank-sizes-and-the-lid)) |
 | | Small Tank · 15 gal | $25 | Moves the Bowl into a 15 gallon tank: 15 pets, 8 plants and decor, 0.7× capacity. It grows in place behind the bubbles |
 | | Medium Tank · 40 gal | $75 | 30 pets, 16 plants and decor, 1× capacity. Needs the Small Tank |
@@ -83,7 +83,7 @@ Open **Storage** from the **Tank** menu in Watch mode, or with **Open** under **
 decor only for now (not plants or gear), with no limit on how much.
 
 - **Put away:** press **Store** under *In this tank*, or pick a piece with the Move tool and press **Remove**.
-- **Take out:** press **Put in tank** under *In storage*. The piece goes into the tank you're looking at, on the same
+- **Take out:** press **Put in Tank** under *In storage*. The piece goes into the tank you're looking at, on the same
   rules as buying it: the tank needs a free spot, must be big enough, and reef pieces need salt water.
 
 Storing is free and keeps the piece. On a plant, **Remove** still takes it out for good.
@@ -108,7 +108,7 @@ rebuilt for that tank (no page reload; in wallpaper mode a ripple covers it inst
 the Pet Store or the fish cam.
 
 **Removing a tank.** With more than one tank, each card has a red trash can. A tank that still has pets (in the water, or a
-snail escaped from the tank) can't be removed: move them to another tank or rehome them first. Otherwise a popup
+snail escaped from the tank) can't be removed: move them to another tank or sell them first. Otherwise a popup
 asks you to **type the tank's name** (any capitals) before Remove works; the tank goes for good with its plants, decor
 and gear, and there is no refund (a free slot can be filled again with another Extra Tank, at the usual $10). Removing the tank you're looking at first moves you to the one beside it, behind the bubbles. Friends stop
 seeing a removed tank right away.
@@ -118,7 +118,7 @@ exactly as if the game had been closed (see [Saving and time away](saving.md)): 
 Pets bought in the Pet Store go into the tank you're looking at, and the parents' check-ins and payouts judge only that
 tank (an empty tank earns no allowance, even if another one is full).
 
-**Moving pets:** in **Tank → Inhabitants**, open a pet's **More** and press **Move tank**, then pick the tank. A tank that is
+**Moving pets:** in **Tank → Inhabitants**, open a pet's **profile** and press **Move {name}**, then pick the tank. A tank that is
 full (its size's pet limit) can't be picked. The pet turns up in the middle of the other tank the next time you go there.
 
 ### Tank sizes and the lid

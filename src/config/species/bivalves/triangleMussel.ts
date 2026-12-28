@@ -10,7 +10,7 @@ export const triangleMussel: SpeciesDef = {
   id: "triangleMussel", kind: "snail", scientific: "Hyriopsis cumingii", name: "Triangle Sail Mussel", price: 2200,
   minTank: "medium",
   blurb: "The pearl farmer's mussel: a tall-sailed shell that grows big pink, peach and lavender pearls.",
-  facts: ["Grows big pastel pearls", "Filters the water clean", "A tall sail on its shell"],
+  facts: ["Grows big pastel pearls.", "Filters the water clean.", "A tall sail on its shell."],
   speed: 0.01, turn: 0.4, size: 1.2, bioload: 0.8, hungerRate: 0.08, tempMin: 18, tempMax: 28, depth: [0, 0], schooling: false,
   variants: [
     { id: "brown", name: "Brown", weight: 4 },
@@ -26,6 +26,6 @@ export const triangleMussel: SpeciesDef = {
     shapes: [["oval", 4], ["nearRound", 3], ["button", 2], ["baroque", 3], ["round", 1], ["rice", 1]],
   },
   habitat({ cleanliness }) {
-    return cleanliness < 50 ? { need: 0.5, note: "Filters the water: it's too dirty" } : { need: 1, note: null };
+    return cleanliness < 50 ? { need: 0.5, note: "Filters the water: it's too dirty." } : { need: 1, note: null };
   },
 };

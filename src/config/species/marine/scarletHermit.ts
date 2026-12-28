@@ -8,7 +8,7 @@ export const scarletHermit: SpeciesDef = {
   id: "scarletHermit", kind: "shrimp", water: "salt", scientific: "Paguristes cadenati", name: "Scarlet Reef Hermit Crab", price: 600,
   minTank: "small",
   blurb: "A bright red hermit crab with yellow eyestalks that carries a snail shell and grazes algae.",
-  facts: ["Lives in an empty snail shell", "Grazes algae and leftovers", "Bright red legs, yellow eyestalks"],
+  facts: ["Lives in an empty snail shell.", "Grazes algae and leftovers.", "Bright red legs, yellow eyestalks."],
   speed: 0.4, turn: 3.5, size: 0.32, bioload: 0.2, hungerRate: 0.09, tempMin: 23, tempMax: 28, depth: [0, 0], schooling: false,
   variants: [{ id: "scarlet", name: "Scarlet" }],
   stock: [2, 4],

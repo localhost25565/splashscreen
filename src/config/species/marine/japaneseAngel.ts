@@ -11,7 +11,7 @@ export const japaneseAngel: SpeciesDef = {
   name: "Japanese Angelfish",
   price: 4800,
   blurb: "A rare dwarf angel: bright orange in front, deep blue-violet behind with electric-blue spots.",
-  facts: ["Orange front, blue-violet back", "Picks at algae on the rock", "Rare: comes from deep reefs off Japan"],
+  facts: ["Orange front, blue-violet back.", "Picks at algae on the rock.", "Rare: comes from deep reefs off Japan."],
   speed: 0.8,
   turn: 3,
   size: 0.95,
@@ -31,8 +31,8 @@ export const japaneseAngel: SpeciesDef = {
   rare: 0.35,
   habitat({ rock, count }) {
     let need = 1, note: string | null = null;
-    if (rock < 1) { need = 0.65; note = "Wants live rock to graze and hide in"; }
-    if (count.japaneseAngel > 1) { need = Math.min(need, 0.55); note = "Squabbles with the other angelfish"; }
+    if (rock < 1) { need = 0.65; note = "Wants live rock to graze and hide in."; }
+    if (count.japaneseAngel > 1) { need = Math.min(need, 0.55); note = "Squabbles with the other angelfish."; }
     return { need, note };
   },
 };

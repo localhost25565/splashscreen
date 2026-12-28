@@ -19,14 +19,14 @@ export const ANGLES = [
   { id: "side", name: "Side", icon: "angleSide", yaw: Math.PI / 2, pitch: 0.06, near: 1 },
   { id: "top", name: "Top", icon: "angleTop", yaw: 0, pitch: 1.3, near: 1 }, // almost straight down, a little from the front
   { id: "low", name: "Low", icon: "angleLow", yaw: 0, pitch: -0.14, near: 0.45 }, // the front, looking up at it
-  { id: "close", name: "Close up", icon: "angleClose", yaw: 0, pitch: 0.03, near: 1 }, // the middle of the tank
+  { id: "close", name: "Close Up", icon: "angleClose", yaw: 0, pitch: 0.03, near: 1 }, // the middle of the tank
 ] as const;
 export type AngleId = (typeof ANGLES)[number]["id"];
 /** how it moves by itself, one at a time or not at all (the tour's stops are picked by ui/watch.ts) */
 export const MOTIONS = [
-  { id: "turntable", name: "Turntable", icon: "turntable", note: "Circles slowly, all the way round" },
-  { id: "cinematic", name: "Cinematic", icon: "cinematic", note: "Slow sweeps, closer and back" },
-  { id: "tour", name: "Tour", icon: "route", note: "Goes from pet to pet" },
+  { id: "turntable", name: "Turntable", note: "Circles slowly, all the way round." },
+  { id: "cinematic", name: "Cinematic", note: "Slow sweeps, closer and back." },
+  { id: "tour", name: "Tour", note: "Goes from pet to pet." },
 ] as const;
 export type MotionId = (typeof MOTIONS)[number]["id"];
 

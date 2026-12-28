@@ -8,6 +8,7 @@ import { prefs } from "#prefs";
 import type { GameState } from "#save";
 import type { ScreenRipple } from "#scene/screenRipple";
 import { $, appSize } from "./hud";
+import { roll } from "./rolling";
 import { icon } from "./icons";
 import type { Tool } from "./toolbar";
 
@@ -30,14 +31,14 @@ export type WallAlerts = Partial<Record<WallAlertId, boolean | "urgent">>;
 interface WallAlertDef { label: string; html: string; color: string; act: (host: WallpaperHost) => void }
 const WALL_ALERTS: Record<WallAlertId, WallAlertDef> = {
   // a snail climbed out: the Look tool shows its own marker, which puts it back
-  escape: { label: "A pet climbed out of the tank", html: "!", color: "#ff5a5f", act: (h) => h.setTool("look") },
+  escape: { label: "A pet climbed out of the tank.", html: "!", color: "#ff5a5f", act: (h) => h.setTool("look") },
   // a pet died: tap it in the Look tool to say goodbye
-  dead: { label: "A pet passed away", html: icon("heartBroken"), color: "#7d8f96", act: (h) => h.setTool("look") },
+  dead: { label: "A pet passed away.", html: icon("heartBroken"), color: "#7d8f96", act: (h) => h.setTool("look") },
   // sick: medicine is in Tank → Inhabitants
-  sick: { label: "A pet is sick", html: icon("sick"), color: "#2fc27a", act: (h) => h.openTank() },
-  hungry: { label: "Your pets are hungry", html: icon("feed"), color: "#ff8a3d", act: (h) => h.setTool("feed") },
+  sick: { label: "A pet is sick.", html: icon("sick"), color: "#2fc27a", act: (h) => h.openTank() },
+  hungry: { label: "Your pets are hungry.", html: icon("feed"), color: "#ff8a3d", act: (h) => h.setTool("feed") },
   // dirty, airless or the wrong temperature: the Water gauges are in the Tank panel
-  water: { label: "The water needs attention", html: icon("bubbles"), color: "#3fa9ff", act: (h) => h.openTank() },
+  water: { label: "The water needs attention.", html: icon("bubbles"), color: "#3fa9ff", act: (h) => h.openTank() },
 };
 const WALL_ORDER: WallAlertId[] = ["escape", "dead", "sick", "hungry", "water"];
 
@@ -94,7 +95,7 @@ export class Wallpaper {
       b.className = "wall-alert hidden";
       b.dataset.alert = id;
       b.style.setProperty("--c", d.color);
-      b.setAttribute("aria-label", `${d.label}: tap to leave wallpaper mode`);
+      b.setAttribute("aria-label", `${d.label} Tap to leave wallpaper mode.`);
       b.innerHTML = d.html;
       b.addEventListener("pointerdown", (ev) => {
         ev.stopPropagation();
@@ -185,7 +186,7 @@ export class Wallpaper {
     if (x === undefined) this.requestFullscreen(); // from a key press, which already counts as a gesture
     void this.holdWake();
     this.alertTimer = 0;
-    this.showHint(this.host.state.tanks.length > 1 ? "Hold to leave · swipe the bottom or A/D for other tanks" : "Hold the tank to leave wallpaper mode", 3200);
+    this.showHint(this.host.state.tanks.length > 1 ? "Hold to Leave · Swipe the Bottom or A/D for Other Tanks" : "Hold the Tank to Leave Wallpaper Mode", 3200);
   }
 
   exit(x?: number, y?: number) {
@@ -257,9 +258,8 @@ export class Wallpaper {
     const now = new Date();
     // "9:05 PM": the digits big, AM/PM small beside them
     const [digits, half] = now.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }).split(/\s/);
-    const small = document.createElement("small");
-    small.textContent = half;
-    $("wallTime").replaceChildren(digits, small);
+    roll($("wallDigits"), digits, true);
+    $("wallHalf").textContent = half;
     $("wallDate").textContent = now.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
   }
 

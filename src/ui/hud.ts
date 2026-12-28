@@ -3,6 +3,7 @@ import { prefs } from "#prefs";
 import { sound } from "#audio";
 import { Camera, Vector3 } from "three";
 import { icon, iconText, type IconName } from "./icons";
+import { roll } from "./rolling";
 import type { Inbox, InboxGo, InboxWhere } from "./inbox";
 
 export const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -51,6 +52,8 @@ export function watchViewport(onChange: () => void) {
 }
 
 export const fmtMoney = (cents: number) => (cents / 100).toFixed(2);
+/** "1 Inhabitant", "3 Inhabitants": how many pets a tank has, wherever that is counted (a line never breaks between the two) */
+export const inhabitants = (n: number) => `${n}\u00a0${n === 1 ? "Inhabitant" : "Inhabitants"}`;
 
 /** The allowance pill: exact up to 999.99, then short (1k, 1.5k, 12.3k, 150k, 1.25M), never wider than "999.99".
  *  Rounds down, so it never shows more than you have. */
@@ -98,7 +101,7 @@ export class Hud {
       ["clean", "sparkle", "Cleanliness", "The water is getting dirty. Scrub the glass and pick up poop!"],
       ["o2", "bubbles", "Oxygen", "Oxygen is running low. Add plants or an air bubbler."],
       ["temp", "temp", "Temperature", "The water temperature isn't right for your fish."],
-      ["pop", "fish", "Population", "The tank is overcrowded. Add plants or a filter, or rehome a fish."],
+      ["pop", "fish", "Population", "The tank is overcrowded. Add plants or a filter, or sell a fish."],
       ["food", "feed", "Fullness", "Your fish are getting hungry. Time to feed them!"],
       ["mood", "heart", "Happiness", "Your fish are unhappy. Check the Tank panel for what they need."],
       ["salt", "salt", "Salinity", "The salinity isn't right for your pets. Check Tank → Water."],
@@ -130,7 +133,7 @@ export class Hud {
   setGauge(key: string, frac: number, text: string, lvl: GaugeLevel) {
     const g = this.gauges.get(key)!;
     if (g.last !== text) {
-      g.val.textContent = text;
+      roll(g.val, text);
       const pct = Math.round(Math.max(0, Math.min(1, frac)) * 100);
       g.bar.style.width = pct + "%";
       g.el.style.setProperty("--p", String(pct)); // (for the dials on Water in Watch mode)
@@ -156,9 +159,9 @@ export class Hud {
         void this.moneyPill.offsetWidth;
         this.moneyPill.classList.add("bump");
       }
-      this.moneyEl.textContent = fmtMoneyShort(cents);
+      roll(this.moneyEl, fmtMoneyShort(cents), cents > this.lastCents);
       this.moneyPill.setAttribute("aria-label", "Allowance: $" + fmtMoney(cents) + ". Open the Shop");
-      $("shopMoney").textContent = fmtMoney(cents);
+      roll($("shopMoney"), fmtMoney(cents), cents > this.lastCents);
       this.lastCents = cents;
     }
   }

@@ -14,6 +14,8 @@ import { touched } from "#models/touch";
 import { craftMat, decorMat, decorSkin, leafMat, plantMat, plantSkin, reefMat, stoneMat } from "#scene/materials";
 import type { GameState, StockFish } from "#save";
 import { $, fmtMoney } from "#ui/hud";
+import { roll } from "#ui/rolling";
+import { titleCase } from "#ui/text";
 import { sound } from "#audio";
 import { lineupEpoch, refreshStock, shelfLineup, storeLayout, takeFromStock, type Shelf } from "./stock";
 
@@ -296,6 +298,8 @@ export class PetStore {
   private uiTimer = 0;
   /** what the info card currently shows: it's only rebuilt when this changes */
   private cardKey = "";
+  /** what the card last said is in stock, and in which tank: after a sale the number rolls down from there */
+  private lastStock = { index: -1, text: "" };
   private dist = 10;
   private lookY = 1.2;
   /** zoom: 0 = look at one tank, 1 = a 2×2 block of four. `zoomK` eases toward it. */
@@ -914,15 +918,15 @@ export class PetStore {
   private renderUi() {
     if (!this.isOpen) return;
     const s = this.host.state;
-    $("storeMoney").textContent = fmtMoney(s.cents);
+    roll($("storeMoney"), fmtMoney(s.cents));
     const tank = this.tanks[this.index];
     // which shelf you're on, and what to do here
     const shelf = tank ? this.shelves.find((sh) => sh.species.includes(tank.species))?.name ?? "" : "";
     const storeHint = $("storeHint");
-    if (this.zoomTarget === 1) storeHint.textContent = "Tap a tank to zoom in";
+    if (this.zoomTarget === 1) storeHint.textContent = "Tap a Tank to Zoom In";
     else {
       // shelf name, then the hint: side by side, or on two lines on a narrow phone (where "the shelves" is dropped)
-      storeHint.replaceChildren(span("hint-shelf", shelf), span("hint-swipe", "swipe to browse"), span("hint-more", " the shelves"));
+      storeHint.replaceChildren(span("hint-shelf", shelf), span("hint-swipe", "Swipe to Browse"), span("hint-more", " the Shelves"));
     }
     const saved = s.store?.find((t) => t.species === tank?.species);
     if (!tank || !saved) return;
@@ -939,7 +943,7 @@ export class PetStore {
     }
     // tank label (an empty tank has an OUT OF STOCK tag on its glass)
     const left = saved.fish.length;
-    const hint = left ? "Tap a fish to look closer" : "Check the other tanks, or come back soon!";
+    const hint = left ? "Tap a fish to look closer." : "Check the other tanks, or come back soon!";
     const key = `tank:${this.index}:${saved.fish.map((x) => x.seed).join(",")}`;
     if (key === this.cardKey) {
       this.card.querySelector(".sc-hint")!.textContent = hint;
@@ -957,12 +961,15 @@ export class PetStore {
       <div class="sc-hint"></div>`;
     this.card.querySelector("h3")!.textContent = sp.name;
     this.card.querySelector(".sci")!.textContent = sp.scientific;
-    this.card.querySelector(".sc-price")!.textContent = (varied ? "from $" : "$") + fmtMoney(from);
+    this.card.querySelector(".sc-price")!.textContent = (varied ? "From $" : "$") + fmtMoney(from);
     this.card.querySelector(".sc-blurb")!.textContent = sp.blurb;
     const stock = this.card.querySelector<HTMLElement>(".sc-stock")!;
-    stock.textContent = left ? `${left} in stock` : "Out of stock";
+    const inStock = left ? `${left} in Stock` : "Out of Stock";
+    if (this.lastStock.index === this.index) stock.textContent = this.lastStock.text;
+    roll(stock, inStock);
+    this.lastStock = { index: this.index, text: inStock };
     stock.classList.toggle("none", !left);
-    this.card.querySelector(".sc-temp")!.textContent = `${sp.water === "salt" ? "Salt water · " : ""}Likes ${sp.tempMin}–${sp.tempMax}°C · size ${sp.bioload} · ${tankNeed(tank.species)}`;
+    this.card.querySelector(".sc-temp")!.textContent = `${sp.water === "salt" ? "Salt Water · " : ""}Likes ${sp.tempMin}–${sp.tempMax}°C · Size ${sp.bioload} · ${titleCase(tankNeed(tank.species))}`;
     this.card.querySelector(".sc-hint")!.textContent = hint;
   }
 
@@ -978,9 +985,9 @@ export class PetStore {
     const title = petTitle(f.species, f.stock.variant);
     // a few facts about this individual
     const facts: string[] = [...lookFacts(f.species, f.stock.variant)];
-    facts.push(`Likes ${sp.tempMin}–${sp.tempMax}°C`);
-    facts.push(`Tank: ${tankNeed(f.species)}`);
-    if (sp.water === "salt") facts.push(`Salt water: SG ${sgText(SG_RANGE.salt[0])}–${sgText(SG_RANGE.salt[1])}`);
+    facts.push(`Likes ${sp.tempMin}–${sp.tempMax}°C.`);
+    facts.push(`Tank: ${tankNeed(f.species)}.`);
+    if (sp.water === "salt") facts.push(`Salt water: SG ${sgText(SG_RANGE.salt[0])}–${sgText(SG_RANGE.salt[1])}.`);
     facts.push(`Needs: ${sp.needs}`);
     this.card.className = "store-card picked";
     this.card.innerHTML = `
@@ -997,7 +1004,7 @@ export class PetStore {
       ul.appendChild(li);
     }
     const buy = this.card.querySelector<HTMLButtonElement>(".sc-buy")!;
-    buy.textContent = small ? `Needs a ${gal(min)}+ tank` : wet ? (petWater(f.species) === "salt" ? "Needs a saltwater tank" : "Needs a freshwater tank") : full ? "Your tank is full" : short ? `Need $${fmtMoney(price - s.cents)} more` : `Buy $${fmtMoney(price)}`;
+    buy.textContent = small ? `Needs a ${gal(min)}+ Tank` : wet ? (petWater(f.species) === "salt" ? "Needs a Saltwater Tank" : "Needs a Freshwater Tank") : full ? "Your Tank Is Full" : short ? `Need $${fmtMoney(price - s.cents)} More` : `Buy $${fmtMoney(price)}`;
     buy.disabled = small || wet || full || short;
     buy.addEventListener("click", () => this.buy());
     this.card.querySelector(".sc-back")!.addEventListener("click", () => this.select(null));

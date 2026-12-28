@@ -5,7 +5,7 @@ export const cherry: SpeciesDef = {
   needs: "A clean tank, and a bit of company.",
   id: "cherry", kind: "shrimp", scientific: "Neocaridina davidi", name: "Cherry Shrimp", price: 250,
   blurb: "Hardy little grazers in red, blue, yellow or orange.",
-  facts: ["Hardy: copes with lots of water conditions", "Breeds when the tank is clean & everyone is happy"],
+  facts: ["Hardy: copes with lots of water conditions.", "Breeds when the tank is clean & everyone is happy."],
   speed: 0.5, turn: 4, size: 0.29, bioload: 0.25, hungerRate: 0.12, tempMin: 20, tempMax: 27, depth: [0, 0], schooling: false,
   variants: [
     { id: "red", name: "Red", weight: 4 },

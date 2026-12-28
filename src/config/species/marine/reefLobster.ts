@@ -8,7 +8,7 @@ export const enoplometopus: SpeciesDef = {
   id: "enoplometopus", kind: "shrimp", water: "salt", scientific: "Enoplometopus occidentalis", name: "Red Reef Lobster", price: 2800,
   minTank: "medium",
   blurb: "A red, cream-speckled clawed lobster. Hides under live rock, then hunts snails, shrimp and slow fish.",
-  facts: ["Big pincers on both arms", "Hunts snails, shrimp and slow fish", "Fights other lobsters"],
+  facts: ["Big pincers on both arms.", "Hunts snails, shrimp and slow fish.", "Fights other lobsters."],
   speed: 0.7, turn: 3.5, size: 0.8, bioload: 0.55, hungerRate: 0.1, tempMin: 22, tempMax: 27, depth: [0, 0], schooling: false,
   variants: [
     { id: "red", name: "Red", weight: 5 },
@@ -23,8 +23,8 @@ export const enoplometopus: SpeciesDef = {
   predator: { chance: 0.4, snails: true, shrimp: "any", fish: "slow", verb: "snapped up" },
   habitat({ rock, count }) {
     let need = 1, note: string | null = null;
-    if (rock < 1) { need = 0.7; note = "Wants live rock to hide under"; }
-    if (count.enoplometopus > 1) { need = Math.min(need, 0.45); note = "Fights the other lobster"; }
+    if (rock < 1) { need = 0.7; note = "Wants live rock to hide under."; }
+    if (count.enoplometopus > 1) { need = Math.min(need, 0.45); note = "Fights the other lobster."; }
     return { need, note };
   },
 };

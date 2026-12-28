@@ -278,7 +278,7 @@ A guppy is described by a tail shape, a color pattern and a color. Variant ids l
   or a female's deeper body). Thumbnails show a baby as it looks at its age.
 - **Time away:** babies keep growing and pregnancies carry on (not while she's ill); a brood that came due is born as
   soon as the tank runs again. Fry count less toward bioload, and crabs and crayfish that eat fry can catch them. Bred guppies are
-  marked `bred`, so rehoming them pays the small bred share.
+  marked `bred`: they sell for up to half the store price once grown (see [Breeding for money](economy.md#breeding-for-money)).
 
 #### Betta females and bubble nests
 

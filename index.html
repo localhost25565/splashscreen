@@ -76,7 +76,7 @@
       <div id="hud2d" class="layer">
         <header id="topbar">
           <div id="leftCol">
-            <div id="clock" class="pill" aria-label="Time of day"><span id="clockIcon"></span><b id="clockText">6:00 AM</b></div>
+            <div id="clock" class="pill" aria-label="Time of Day"><span id="clockIcon"></span><b id="clockText">6:00 AM</b></div>
             <div id="btnRow">
               <button id="btnPause" class="round" aria-label="Pause"></button>
               <button id="btnInbox" class="round" aria-label="Inbox"><span id="inboxBadge" class="badge hidden"></span></button>
@@ -92,12 +92,12 @@
           <span class="money-store" aria-hidden="true"><span class="money-div"></span><span class="money-shop"><i data-icon="shop"></i></span></span>
         </button>
         <button id="btnPlayers" class="round hidden" aria-label="Friends"><i data-icon="players"></i><span id="playersBadge" class="badge hidden"></span></button>
-        <div id="pauseOverlay" class="hidden"><div class="pill">Paused · tap anywhere to resume</div></div>
+        <div id="pauseOverlay" class="hidden"><div class="pill">Paused · Tap Anywhere to Resume</div></div>
         <div id="hint" class="hint"></div>
         <div id="feedChooser" class="chooser hidden">
           <button data-food="flake" class="chip active"><i data-icon="flake"></i> Flakes <b id="flakeCount">0</b></button>
           <button data-food="pellet" class="chip"><i data-icon="pellet"></i> Pellets <b id="pelletCount">0</b></button>
-          <button data-food="brine" id="brineChip" class="chip hidden"><i data-icon="brine"></i> Fry food <b id="brineCount">0</b></button>
+          <button data-food="brine" id="brineChip" class="chip hidden"><i data-icon="brine"></i> Fry Food <b id="brineCount">0</b></button>
         </div>
         <div id="rotateBar" class="chooser hidden">
           <button id="placeItem" class="chip" aria-label="Place"><i data-icon="check"></i> Place</button>
@@ -117,20 +117,20 @@
         <header id="watchTop">
           <div id="watchTitle"><h1 id="watchName"></h1><p id="watchSize"></p></div>
           <div id="watchStats">
-            <span id="wsTime" role="group" aria-label="Time of day" data-tip="Time of day"><i></i><b data-widest="10:00 AM"></b></span>
-            <span id="wsTemp" role="group" aria-label="Water temperature" data-tip="Water temperature"><i data-icon="temp"></i><b data-widest="20.0 °C"></b></span>
-            <span id="wsClean" role="group" aria-label="How clean the water is" data-tip="How clean the water is"><i data-icon="drop"></i><b data-widest="100%"></b></span>
+            <span id="wsTime" role="group" aria-label="Time of Day" data-tip="Time of Day"><b data-widest="10:00 AM"></b></span>
+            <span id="wsTemp" role="group" aria-label="Water Temperature" data-tip="Water Temperature"><b data-widest="20.0 °C"></b></span>
+            <span id="wsClean" role="group" aria-label="How Clean the Water Is" data-tip="How Clean the Water Is"><b data-widest="100% Clean"></b></span>
           </div>
           <button id="watchPause" class="hoop" aria-label="Pause" data-tip="Pause" data-key="P"></button>
           <button id="watchSettings" class="hoop" aria-label="Settings" data-tip="Settings" data-key="S" aria-expanded="false" aria-controls="settingsPanel"><i data-icon="gear"></i></button>
-          <button id="watchExit" class="hoop" aria-label="Normal screen" data-tip="Normal screen" data-key="Esc" data-note="Shop, inbox and friends"><i data-icon="close"></i></button>
+          <button id="watchExit" class="hoop" aria-label="Normal Screen" data-tip="Normal Screen" data-key="Esc" data-note="Shop, inbox and friends."><i data-icon="close"></i></button>
         </header>
         <section id="watchCard" class="glass" hidden>
           <header>
             <small>Following <b id="wcCount"></b></small>
-            <button id="wcPrev" aria-label="Previous pet" data-icon="caret"></button>
-            <button id="wcNext" aria-label="Next pet" data-icon="caret"></button>
-            <button id="wcClose" aria-label="Stop following" data-icon="close"></button>
+            <button id="wcPrev" aria-label="Previous Pet" data-icon="caret"></button>
+            <button id="wcNext" aria-label="Next Pet" data-icon="caret"></button>
+            <button id="wcClose" aria-label="Stop Following" data-icon="close"></button>
           </header>
           <h2 id="wcName"></h2>
           <p class="wc-kind"><span id="wcKind"></span> <i id="wcSci"></i></p>
@@ -140,10 +140,10 @@
           </div>
         </section>
         <section id="watchNotes" class="glass" aria-label="Journal" hidden>
-          <header><div><h2>Journal</h2><small id="wnTank"><span id="wnTankName"></span><span id="wnCount"></span></small></div><button id="wnClear" aria-label="Delete all messages" data-tip="Delete all messages" data-icon="trash" hidden></button><button id="wnClose" aria-label="Close the journal" data-icon="close"></button></header>
+          <header><div><h2>Journal</h2><small id="wnTank"><span id="wnTankName"></span><span id="wnCount"></span></small></div><button id="wnClear" aria-label="Delete All Messages" data-tip="Delete All Messages" data-icon="trash" hidden></button><button id="wnClose" aria-label="Close the Journal" data-icon="close"></button></header>
           <div id="wnTabs" role="tablist" aria-label="Journal">
             <button id="wnMessagesTab" role="tab" aria-controls="wnList">Messages<em id="wnUnread" aria-label="Unread" hidden></em></button>
-            <button id="wnPetsTab" role="tab" aria-controls="wnList">Pet notes</button>
+            <button id="wnPetsTab" role="tab" aria-controls="wnList">Pet Notes</button>
           </div>
           <div id="wnList" role="tabpanel"></div>
         </section>
@@ -154,13 +154,13 @@
               <button data-tool="clean" data-tip="Clean" data-key="2"><i data-icon="clean"></i><span>Clean</span></button>
               <button data-tool="move" data-tip="Move" data-key="3"><i data-icon="move"></i><span>Move</span></button>
               <hr />
-              <button id="watchSwim"><i data-icon="joystick"></i><span>3D mode</span></button>
-              <button id="watchFollow" aria-pressed="false"><i data-icon="fish"></i><span>Follow a pet</span></button>
+              <button id="watchSwim"><i data-icon="joystick"></i><span>3D Mode</span></button>
+              <button id="watchFollow" aria-pressed="false"><i data-icon="fish"></i><span>Follow a Pet</span></button>
               <button id="waViewBtn" aria-controls="waView"><i data-icon="frame"></i><span>View</span></button>
             </div>
             <!-- the page behind View: its toggles come from ANGLES and MOTIONS (src/controls/watch.ts) and BACKDROPS (src/scene/surround.ts) -->
             <div id="waView" role="group" aria-label="View" hidden>
-              <button id="waBack" class="wa-row" aria-label="Back to the actions"><i class="caret" data-icon="caret"></i><span>View</span></button>
+              <button id="waBack" class="wa-row" aria-label="Back to the Actions"><i class="caret" data-icon="caret"></i><span>View</span></button>
               <hr />
               <p id="waAngleName">Angle</p>
               <div id="waAngles" class="wa-toggles" role="group" aria-labelledby="waAngleName"></div>
@@ -179,22 +179,22 @@
               <hr />
               <button data-page="storage"><i data-icon="storage"></i><span>Storage</span></button>
               <button data-page="collection"><i data-icon="book"></i><span>Collection</span></button>
-              <button data-page="tanks"><i data-icon="aquarium"></i><span>My tanks</span></button>
+              <button data-page="tanks"><i data-icon="aquarium"></i><span>My Tanks</span></button>
             </div>
           </div>
           <!-- the tool in hand: its food chips or Place / Remove (#feedChooser, #rotateBar) move in here while watching -->
           <div id="watchTool" class="glass" hidden><span id="watchToolHint"></span><button id="watchToolDone">Done</button></div>
           <nav id="watchBar" class="glass" aria-label="Watch">
-            <button id="watchActionsBtn" data-tip="Actions" data-key="A" aria-expanded="false" aria-controls="watchActions"><i data-icon="actions"></i><span>Actions</span><i class="caret" data-icon="caret"></i><em id="watchTouring" class="dot" aria-label="The camera is moving by itself" hidden></em></button>
-            <button id="watchTank" aria-expanded="false" aria-controls="watchTankMenu" data-tip="Tank" data-key="E"><i data-icon="aquarium"></i><span>Tank</span><i class="caret" data-icon="caret"></i></button>
-            <button id="watchNotesBtn" aria-expanded="false" aria-controls="watchNotes" data-tip="Journal" data-key="J"><i data-icon="book"></i><span>Journal</span><em id="watchNew" class="dot" aria-label="Something new" hidden></em></button>
+            <button id="watchActionsBtn" data-tip="Actions" data-key="A" aria-expanded="false" aria-controls="watchActions"><i data-icon="actions"></i><span>Actions</span><em id="watchTouring" class="dot" aria-label="The camera is moving by itself." hidden></em></button>
+            <button id="watchTank" aria-expanded="false" aria-controls="watchTankMenu" data-tip="Tank" data-key="E"><i data-icon="aquarium"></i><span>Tank</span></button>
+            <button id="watchNotesBtn" aria-expanded="false" aria-controls="watchNotes" data-tip="Journal" data-key="J"><i data-icon="book"></i><span>Journal</span><em id="watchNew" class="dot" aria-label="Something New" hidden></em></button>
           </nav>
         </div>
-        <p id="watchHint"><i data-icon="mouse"></i><span></span></p>
-        <button id="watchFront" data-tip="Back to the front view" hidden><i data-icon="up"></i><span>Front view</span></button>
+        <p id="watchHint"></p>
+        <button id="watchFront" aria-label="Back to the Front View" data-tip="Back to the Front View" hidden><i data-icon="up"></i><span>Front<em> View</em></span></button>
         <div id="watchCorner">
-          <button id="watchHide" class="bare" aria-label="Hide the controls" data-tip="Hide the controls" data-key="H"><i data-icon="look"></i></button>
-          <button id="watchFull" class="hoop" aria-label="Full screen. Hold for wallpaper mode" data-tip="Full screen" data-key="F" data-note="Hold for wallpaper mode"><i data-icon="expand"></i><svg class="hold-ring" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="23" pathLength="1"/></svg></button>
+          <button id="watchHide" class="bare" aria-label="Hide the Controls" data-tip="Hide the Controls" data-key="H"><i data-icon="look"></i><span>Hide</span></button>
+          <button id="watchFull" class="hoop" aria-label="Full Screen. Hold for Wallpaper Mode" data-tip="Full Screen" data-key="F" data-note="Hold for wallpaper mode."><i data-icon="expand"></i><svg class="hold-ring" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="23" pathLength="1"/></svg></button>
         </div>
         <div id="watchTip" aria-hidden="true"></div>
       </div>
@@ -205,37 +205,37 @@
         <header id="povTop">
           <div id="povTitle"><h1 id="povName"></h1><p id="povKind"></p><i id="povSci"></i></div>
           <div id="povStats">
-            <span id="povHealth" role="group" aria-label="Health" data-tip="Health"><i data-icon="heart"></i><b data-widest="100%"></b></span>
-            <span id="povFed" role="group" aria-label="Fullness" data-tip="Fullness"><i data-icon="feed"></i><b data-widest="100%"></b></span>
-            <span id="povMood" role="group" aria-label="Happiness" data-tip="Happiness"><i data-icon="happy"></i><b data-widest="100%"></b></span>
+            <span id="povHealth" role="group" aria-label="Health"><small aria-hidden="true">Health</small><b data-widest="100%"></b></span>
+            <span id="povFed" role="group" aria-label="Fullness"><small aria-hidden="true">Fullness</small><b data-widest="100%"></b></span>
+            <span id="povMood" role="group" aria-label="Happiness"><small aria-hidden="true">Happiness</small><b data-widest="100%"></b></span>
           </div>
           <div id="povSwitch">
-            <button id="povPrev" class="hoop" aria-label="Previous inhabitant" data-tip="Previous inhabitant" data-key="Q"><i data-icon="caret"></i></button>
-            <button id="povNext" class="hoop" aria-label="Next inhabitant" data-tip="Next inhabitant" data-key="E"><i data-icon="caret"></i></button>
+            <button id="povPrev" class="hoop" aria-label="Previous Inhabitant" data-tip="Previous Inhabitant" data-key="Q"><i data-icon="caret"></i></button>
+            <button id="povNext" class="hoop" aria-label="Next Inhabitant" data-tip="Next Inhabitant" data-key="E"><i data-icon="caret"></i></button>
           </div>
-          <button id="btnExit" class="hoop" aria-label="Leave 3D mode" data-tip="Leave 3D mode" data-key="Esc"><i data-icon="close"></i></button>
+          <button id="btnExit" class="hoop" aria-label="Leave 3D Mode" data-tip="Leave 3D Mode" data-key="Esc"><i data-icon="close"></i></button>
         </header>
         <div id="joy"><div id="joyKnob"></div></div>
         <!-- the action button: what this pet can do when the player asks (a dash) -->
-        <button id="btnAction" class="hoop" aria-label="Dash" data-tip="Dash" data-key="Space"><i data-icon="boost"></i><svg class="hold-ring" viewBox="0 0 48 48" aria-hidden="true"><circle id="actionRing" cx="24" cy="24" r="23" pathLength="1"/></svg></button>
-        <p id="povHint"><i data-icon="mouse"></i><span></span></p>
+        <button id="btnAction" class="hoop" aria-label="Dash" data-tip="Dash" data-key="Space"><i data-icon="boost"></i><span>Dash</span><svg class="hold-ring" viewBox="0 0 48 48" aria-hidden="true"><circle id="actionRing" cx="24" cy="24" r="23" pathLength="1"/></svg></button>
+        <p id="povHint"></p>
         <div id="povTip" aria-hidden="true"></div>
       </div>
 
       <!-- ===== visiting another player's tank: look around and swim only ===== -->
       <div id="visitHud" class="layer hidden">
         <header class="visit-top">
-          <button id="visitLeave" class="round" aria-label="Go home" data-icon="close"></button>
+          <button id="visitLeave" class="round" aria-label="Go Home" data-icon="close"></button>
           <div class="visit-title pill">
-            <button id="visitPrev" class="vt-arrow" aria-label="Their previous tank">&#8249;</button>
+            <button id="visitPrev" class="vt-arrow" aria-label="Their Previous Tank">&#8249;</button>
             <div class="vt-text"><small id="visitWho"></small><b id="visitTank"></b></div>
-            <button id="visitNext" class="vt-arrow" aria-label="Their next tank">&#8250;</button>
+            <button id="visitNext" class="vt-arrow" aria-label="Their Next Tank">&#8250;</button>
           </div>
         </header>
-        <div class="visit-hint pill">Drag to look around · tap a pet to swim with it</div>
+        <div class="visit-hint pill">Drag to Look Around · Tap a Pet to Swim with It</div>
         <nav class="visit-bar">
-          <button id="visitPets" class="btn"><i data-icon="fish"></i> Their pets</button>
-          <button id="visitGift" class="btn primary"><i data-icon="gift"></i> Give a pet</button>
+          <button id="visitPets" class="btn"><i data-icon="fish"></i> Their Pets</button>
+          <button id="visitGift" class="btn primary"><i data-icon="gift"></i> Give a Pet</button>
         </nav>
       </div>
 
@@ -243,8 +243,8 @@
       <div id="store" class="layer hidden">
         <div id="storeTouch"></div>
         <header class="store-top">
-          <button id="storeClose" class="round" aria-label="Leave the store" data-icon="close"></button>
-          <div class="store-title"><b>Pet Store</b><small id="storeHint">Swipe to browse the shelves</small></div>
+          <button id="storeClose" class="round" aria-label="Leave the Store" data-icon="close"></button>
+          <div class="store-title"><b>Pet Store</b><small id="storeHint">Swipe to Browse the Shelves</small></div>
           <!-- your money and Supplies in one pill, like the allowance: a tap anywhere opens Supplies -->
           <button id="storeSupplies" class="btn" aria-label="Open Supplies">
             <span class="store-coin"><i data-icon="money"></i><b id="storeMoney">0.00</b></span><span class="money-div" aria-hidden="true"></span><i data-icon="plant"></i>
@@ -258,7 +258,7 @@
 
       <!-- ===== panels ===== -->
       <div id="tankPanel" class="sheet hidden">
-        <div class="sheet-head"><button id="tankBack" class="head-back hidden" aria-label="Back to inhabitants"></button><h2><span id="tankTitle">Tank</span><button id="tankRename" class="head-rename hidden" aria-label="Rename pet"></button> <button id="tankSwitch" class="head-switch" aria-label="My aquariums"><small id="tankName"></small></button></h2><button class="close" data-close="tankPanel" data-icon="close"></button></div>
+        <div class="sheet-head"><button id="tankBack" class="head-back hidden" aria-label="Back to Inhabitants"></button><h2><span id="tankTitle">Tank</span><button id="tankRename" class="head-rename hidden" aria-label="Rename Pet"></button> <button id="tankSwitch" class="head-switch" aria-label="My Aquariums"><small id="tankName"></small></button></h2><button class="close" data-close="tankPanel" data-icon="close"></button></div>
         <div id="tankTabs"></div>
         <div id="gauges"></div>
         <div class="sheet-body" id="tankBody"></div>
@@ -267,7 +267,7 @@
       </div>
 
       <div id="storagePanel" class="sheet hidden">
-        <div class="sheet-head"><h2>Storage <small>All tanks</small></h2><button class="close" data-close="storagePanel" data-icon="close"></button></div>
+        <div class="sheet-head"><h2>Storage <small>All Tanks</small></h2><button class="close" data-close="storagePanel" data-icon="close"></button></div>
         <div class="sheet-body" id="storageBody"></div>
       </div>
 
@@ -284,7 +284,7 @@
 
       <!-- the notification inbox: important messages kept to read again (src/ui/inbox.ts) -->
       <div id="inboxPanel" class="sheet hidden">
-        <div class="sheet-head"><h2>Inbox <small>On this device</small></h2><button id="inboxClear" class="head-clear hidden" aria-label="Delete all messages"></button><button class="close" data-close="inboxPanel" data-icon="close"></button></div>
+        <div class="sheet-head"><h2>Inbox <small>On This Device</small></h2><button id="inboxClear" class="head-clear hidden" aria-label="Delete All Messages"></button><button class="close" data-close="inboxPanel" data-icon="close"></button></div>
         <div class="sheet-body" id="inboxBody"></div>
       </div>
 
@@ -301,16 +301,16 @@
 
       <div id="gameOver" class="layer hidden">
         <div class="pill">
-          <h2>Game over</h2>
+          <h2>Game Over</h2>
           <p>No fish left in the tank, and not enough money to buy another.</p>
-          <button id="btnRestart" class="btn primary">Start over</button>
+          <button id="btnRestart" class="btn primary">Start Over</button>
         </div>
       </div>
-      <div id="pipNote" class="hidden" role="button" tabindex="0"><div class="pill"><b>Your tank is in its own window</b><small>Press / or click here to bring it back</small></div></div>
+      <div id="pipNote" class="hidden" role="button" tabindex="0"><div class="pill"><b>Your Tank Is in Its Own Window</b><small>Press / or click here to bring it back.</small></div></div>
       <div id="toasts"></div>
       <div id="wallAlerts"></div>
-      <div id="wallClock"><b id="wallTime"></b><span id="wallDate"></span></div>
-      <div id="wallHint" class="pill" aria-live="polite">Hold the tank to leave wallpaper mode</div>
+      <div id="wallClock"><b id="wallTime"><span id="wallDigits"></span><small id="wallHalf"></small></b><span id="wallDate"></span></div>
+      <div id="wallHint" class="pill" aria-live="polite">Hold the Tank to Leave Wallpaper Mode</div>
     </div>
     <script type="module" src="./src/main.ts"></script>
   </body>

@@ -99,7 +99,8 @@ fry; turtle: snails, small shrimp and fry; puffer: snails and any shrimp; lionfi
 Every pet either breeds or its Collection page says why it can't in a home tank. A check runs about every 25 seconds;
 a species breeds only when its pets are grown, healthy, happy and fed, the water is clean enough (60%, or 75% for
 fussy kinds) and warm enough, and the tank isn't overcrowded. Each species has a cap, the tank's pet limit applies,
-and a parent rests afterwards. Config: `breeds` (or `noBreed`) on each species, `BreedDef` in `config/species/types.ts`.
+and a parent rests afterwards. Grown young can be sold
+(see [Breeding for money](economy.md#breeding-for-money)). Config: `breeds` (or `noBreed`) on each species, `BreedDef` in `config/species/types.ts`.
 
 | How | Pets |
 | --- | --- |

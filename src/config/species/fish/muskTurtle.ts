@@ -33,7 +33,7 @@ export const muskTurtle: SpeciesDef = {
   messy: 1.5,
   habitat({ plants }) {
     let need = 1, note: string | null = null;
-    if (plants < 1) { need -= 0.2; note ??= "Likes plants and cover to hide in"; }
+    if (plants < 1) { need -= 0.2; note ??= "Likes plants and cover to hide in."; }
     return { need, note };
   },
 };

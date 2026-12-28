@@ -6,7 +6,7 @@ export const pompom: SpeciesDef = {
   id: "pompom", kind: "shrimp", scientific: "Ptychognathus barbatus", name: "Freshwater Pom Pom Crab", price: 700,
   happyTank: "small",
   blurb: "Generally peaceful with fast fish, though may grab slow-moving fry or very small shrimp.",
-  facts: ["Fluffy pom-pom claws", "Peaceful with fast fish", "May grab slow fry or very small shrimp"],
+  facts: ["Fluffy pom-pom claws.", "Peaceful with fast fish.", "May grab slow fry or very small shrimp."],
   speed: 0.5, turn: 4, size: 0.2, bioload: 0.25, hungerRate: 0.1, tempMin: 22, tempMax: 28, depth: [0, 0], schooling: false,
   variants: [{ id: "pompom", name: "Pom Pom" }],
   stock: [2, 4],

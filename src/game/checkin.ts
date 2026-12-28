@@ -49,7 +49,7 @@ export class ParentsCheckin {
     const score = (e.cleanliness / 100 + Math.min(1, e.oxygen / 60) + tempOk / n + happy / n / 100 + fed / n) / 5;
     const ratio = env.crowd(inp);
     const crowdMult = ratio <= 1 ? 1 : Math.max(0.3, 1 - (ratio - 1));
-    // more pets to look after, more allowance: the healthy ones you bought (breeding isn't a money printer), the bigger
+    // more pets to look after, more allowance: the healthy ones you bought (the ones you bred earn by being sold), the bigger
     // ones counting for more (so a tank of cheap snails isn't the way to earn)
     let kept = 0;
     for (const f of fish) if (!f.sick && !f.bred) kept += checkinWeight(f.bioload);

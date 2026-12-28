@@ -5,7 +5,8 @@ import { SPECIES, TANK_SIZES, type SpeciesId } from "#config";
 import type { FishSave, TankSave } from "#save";
 import { ApiError } from "#net/api";
 import { nameProblem, petLabel, type Multiplayer, type FriendInfo, type Offer, type PetRef, type PlayerInfo, type VisitedPlayer } from "#net/multiplayer";
-import { $, fmtMoney } from "./hud";
+import { $, fmtMoney, inhabitants } from "./hud";
+import { roll } from "./rolling";
 import { popupField, popupFrame } from "./popups";
 import { icon, iconLine, iconText, type IconName } from "./icons";
 import { fishThumb, itemThumb, showThumb } from "./thumbs";
@@ -39,9 +40,10 @@ const CHEV = `<svg class="ic chev" viewBox="0 0 24 24" aria-hidden="true"><path 
 function seenText(iso: string, online: boolean) {
   if (online) return "Online";
   const min = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000));
-  if (min < 60) return `Seen ${min} min ago`;
-  if (min < 60 * 24) return `Seen ${Math.floor(min / 60)} h ago`;
-  return `Seen ${Math.floor(min / 1440)} d ago`;
+  if (min < 60) return `Seen ${min} Min Ago`;
+  if (min < 60 * 24) return `Seen ${Math.floor(min / 60)} Hr Ago`;
+  const days = Math.floor(min / 1440);
+  return `Seen ${days} ${days === 1 ? "Day" : "Days"} Ago`;
 }
 const badgeText = (n: number) => (n > 9 ? "9+" : String(n));
 
@@ -111,7 +113,7 @@ export class PlayersUi {
     const offers = this.mp.incoming.length, adds = this.mp.addedYou;
     const set = (id: string, n: number) => {
       const b = $(id);
-      b.textContent = badgeText(n);
+      roll(b, badgeText(n));
       b.classList.toggle("hidden", !n);
     };
     set("playersBadge", offers + adds);
@@ -148,7 +150,7 @@ export class PlayersUi {
       this.friends = r.friends;
       this.addedYou = r.addedYou;
     } catch (e) {
-      this.listError = e instanceof ApiError ? e.message : "Can't reach the server";
+      this.listError = e instanceof ApiError ? e.message : "Can't reach the server.";
     }
     this.loading = false;
     this.badges();
@@ -165,7 +167,7 @@ export class PlayersUi {
     try {
       got = await this.mp.player(p.id);
     } catch (e) {
-      err = e instanceof ApiError ? (e.status === 0 ? "Can't reach the server right now" : e.message) : "Can't reach the server";
+      err = e instanceof ApiError ? (e.status === 0 ? "Can't reach the server right now." : e.message) : "Can't reach the server.";
     }
     // (only if you're still on this friend's page: a slow answer must not fill in another one)
     if (this.view.kind !== "player" || this.view.id !== p.id) return;
@@ -211,7 +213,7 @@ export class PlayersUi {
       this.renderPlayer(page);
     } else {
       const v = this.host.visiting();
-      head.textContent = v ? `${v.player.name}'s pets` : "Pets";
+      head.textContent = v ? `${v.player.name}'s Pets` : "Pets";
       this.renderVisitPets(page);
     }
   }
@@ -222,9 +224,9 @@ export class PlayersUi {
     const name = this.mp.name;
     me.innerHTML = `<span class="mp-avatar"></span><div class="mp-me-main"><small>You</small><b></b></div>`;
     me.querySelector(".mp-avatar")!.textContent = (name ?? "?").slice(0, 1).toUpperCase();
-    me.querySelector("b")!.textContent = name ?? "No name yet";
+    me.querySelector("b")!.textContent = name ?? "No Name Yet";
     const edit = el("button", "btn ghost");
-    edit.innerHTML = name ? iconText("pencil", "Rename") : iconText("pencil", "Pick a name");
+    edit.innerHTML = name ? iconText("pencil", "Rename") : iconText("pencil", "Pick a Name");
     edit.addEventListener("click", () => this.askName(false));
     me.appendChild(edit);
     page.appendChild(me);
@@ -240,7 +242,7 @@ export class PlayersUi {
     const input = el("input") as HTMLInputElement;
     input.type = "text";
     input.maxLength = 16;
-    input.placeholder = "Friend's player name";
+    input.placeholder = "Friend's Player Name";
     input.autocomplete = "off";
     input.spellcheck = false;
     input.setAttribute("autocapitalize", "off");
@@ -249,7 +251,7 @@ export class PlayersUi {
     input.addEventListener("input", () => (this.addValue = input.value));
     const add = el("button", "btn primary");
     add.type = "submit";
-    add.innerHTML = iconText("players", this.adding ? "Adding…" : "Add friend");
+    add.innerHTML = iconText("players", this.adding ? "Adding…" : "Add Friend");
     add.disabled = this.adding;
     form.append(input, add);
     form.addEventListener("submit", (e) => {
@@ -261,11 +263,11 @@ export class PlayersUi {
 
     // ---- players who added you (and you haven't added back)
     if (this.addedYou.length) {
-      page.appendChild(el("h3", "mp-h", "Added you"));
+      page.appendChild(el("h3", "mp-h", "Added You"));
       const rows = el("div", "mp-rows");
       for (const p of this.addedYou) {
         const back = el("button", "btn primary mp-addback");
-        back.innerHTML = iconText("players", "Add back");
+        back.innerHTML = iconText("players", "Add Back");
         back.addEventListener("click", (e) => {
           e.stopPropagation();
           void this.addFriend(p.name);
@@ -299,11 +301,11 @@ export class PlayersUi {
     const incoming = this.mp.incoming;
     const outgoing = this.mp.offers.filter((o) => o.mine === "from" && o.status === "pending");
     if (incoming.length) {
-      page.appendChild(el("h3", "mp-h", incoming.length === 1 ? "An offer for you" : `${incoming.length} offers for you`));
+      page.appendChild(el("h3", "mp-h", incoming.length === 1 ? "An Offer for You" : `${incoming.length} Offers for You`));
       for (const o of incoming) page.appendChild(this.offerCard(o));
     }
     if (outgoing.length) {
-      page.appendChild(el("h3", "mp-h", "Waiting for an answer"));
+      page.appendChild(el("h3", "mp-h", "Waiting for an Answer"));
       for (const o of outgoing) page.appendChild(this.offerCard(o));
     }
     if (!incoming.length && !outgoing.length) page.appendChild(el("p", "mp-note", "No offers right now. Open a friend to give, sell or trade them a pet."));
@@ -320,8 +322,8 @@ export class PlayersUi {
     b.querySelector("b")!.textContent = p.name;
     const shown = p.addedYou !== false && "lastSeen" in p ? p : null;
     b.querySelector("small")!.textContent = shown
-      ? `${shown.tanks} ${shown.tanks === 1 ? "tank" : "tanks"} · ${shown.pets} ${shown.pets === 1 ? "pet" : "pets"}`
-      : "Hasn't added you back yet";
+      ? `${shown.tanks} ${shown.tanks === 1 ? "Tank" : "Tanks"} · ${inhabitants(shown.pets)}`
+      : "Hasn't added you back yet.";
     const seen = b.querySelector<HTMLElement>(".mp-seen")!;
     seen.textContent = shown ? seenText(shown.lastSeen, shown.online) : "";
     seen.classList.toggle("on", !!shown?.online);
@@ -339,7 +341,7 @@ export class PlayersUi {
   private async addFriend(raw: string) {
     if (this.adding) return;
     const name = raw.replace(/\s+/g, " ").trim();
-    const bad = name ? nameProblem(name) : "Type your friend's player name";
+    const bad = name ? nameProblem(name) : "Type your friend's player name.";
     if (bad) {
       this.addMsg = { text: bad, bad: true };
       return this.render();
@@ -361,7 +363,7 @@ export class PlayersUi {
       this.mp.addedYou = this.addedYou.length;
       sound.welcome();
     } catch (e) {
-      this.addMsg = { text: e instanceof ApiError ? (e.status === 0 ? "Can't reach the server right now" : e.message) : "Something went wrong", bad: true };
+      this.addMsg = { text: e instanceof ApiError ? (e.status === 0 ? "Can't reach the server right now." : e.message) : "Something went wrong.", bad: true };
     }
     this.adding = false;
     this.refreshButton();
@@ -377,7 +379,7 @@ export class PlayersUi {
         try {
           await this.mp.removeFriend(p.id);
         } catch (e) {
-          return e instanceof ApiError ? (e.status === 0 ? "Can't reach the server right now" : e.message) : "Something went wrong";
+          return e instanceof ApiError ? (e.status === 0 ? "Can't reach the server right now." : e.message) : "Something went wrong.";
         }
         this.friends = (this.friends ?? []).filter((f) => f.id !== p.id);
         this.view = { kind: "tabs" };
@@ -440,10 +442,10 @@ export class PlayersUi {
       actions.appendChild(b);
     };
     if (o.mine === "to") {
-      btn("No thanks", "close", "ghost", () => this.mp.decline(o));
+      btn("No Thanks", "close", "ghost", () => this.mp.decline(o));
       if (o.kind === "sale") btn(`Buy ${price}`, "money", "primary", () => this.mp.accept(o));
       else btn(o.kind === "gift" ? "Accept" : "Trade", o.kind === "gift" ? "gift" : "swap", "primary", () => this.mp.accept(o));
-    } else btn("Take back", "rotateCcw", "ghost", () => this.mp.cancel(o));
+    } else btn("Take Back", "rotateCcw", "ghost", () => this.mp.cancel(o));
     card.appendChild(actions);
     return card;
   }
@@ -484,7 +486,7 @@ export class PlayersUi {
     if (!this.mp.profile) return;
     const isFriend = !!this.friends?.some((f) => f.id === p.id);
     const b = el("button", "btn big mp-friend " + (isFriend ? "ghost" : "primary"));
-    b.innerHTML = iconLine(isFriend ? "close" : "players", isFriend ? `Remove ${p.name} from friends` : `Add ${p.name} as a friend`);
+    b.innerHTML = iconLine(isFriend ? "close" : "players", isFriend ? `Remove ${p.name} from Friends` : `Add ${p.name} as a Friend`);
     b.addEventListener("click", () => (isFriend ? this.removeFriend(p) : void this.addFriend(p.name)));
     body.appendChild(b);
   }
@@ -499,7 +501,7 @@ export class PlayersUi {
     showThumb(card.querySelector("img") as HTMLImageElement, itemThumb(this.host.renderer, TANK_THUMB[t.tank]));
     card.querySelector("h3 span")!.textContent = t.name;
     card.querySelector(".tc-size")!.textContent = size.name;
-    card.querySelector(".tc-pets")!.textContent = `${alive.length} ${alive.length === 1 ? "pet" : "pets"}`;
+    card.querySelector(".tc-pets")!.textContent = inhabitants(alive.length);
     const strip = card.querySelector(".mp-strip")!;
     for (const f of alive.slice(0, 6)) strip.appendChild(this.petImg(f));
     card.querySelector(".mp-visit")!.innerHTML = iconText("look", "Visit");
@@ -549,10 +551,10 @@ export class PlayersUi {
   private sendButtons(to: VisitedPlayer) {
     const row = el("div", "mp-send");
     const g = el("button", "btn big mp-gift");
-    g.innerHTML = iconText("gift", "Give a pet");
+    g.innerHTML = iconText("gift", "Give a Pet");
     g.addEventListener("click", () => this.gift(to));
     const s = el("button", "btn big mp-sell");
-    s.innerHTML = iconText("money", "Sell a pet");
+    s.innerHTML = iconText("money", "Sell a Pet");
     s.addEventListener("click", () => this.sell(to));
     row.append(g, s);
     return row;
@@ -561,22 +563,22 @@ export class PlayersUi {
   // ---- gifts, sales and trades -----------------------------------------------------------------------------------
   private sell(to: VisitedPlayer) {
     sound.click();
-    this.pickMyPet(`Sell ${to.name} a pet`, `Which pet do you want to sell to ${to.name}?`, (mine) => {
+    this.pickMyPet(`Sell ${to.name} a Pet`, `Which pet do you want to sell to ${to.name}?`, (mine) => {
       const suggest = known(mine.species) ? SPECIES[mine.species].price : 100;
       popup({
         title: `Sell ${mine.name}?`,
         text: `Set a price for ${mine.name} the ${petLabel(mine)} (the store price is $${fmtMoney(suggest)}). If ${to.name} buys, you get the money; until then ${mine.name} waits at the pet post office (you can take the offer back).`,
-        ok: "Offer to sell",
+        ok: "Offer to Sell",
         input: fmtMoney(suggest),
         inputMode: "decimal",
         onOk: async (v) => {
           const n = Number(v.replace(/[$,\s]/g, ""));
-          if (!Number.isFinite(n) || n <= 0) return "Type a price, like 4.50";
+          if (!Number.isFinite(n) || n <= 0) return "Type a price, like 4.50.";
           const cents = Math.round(n * 100);
-          if (cents < 1 || cents > 999_999) return "Prices go from $0.01 to $9,999.99";
+          if (cents < 1 || cents > 999_999) return "Prices go from $0.01 to $9,999.99.";
           const err = await this.mp.send(to, mine, undefined, cents);
           if (err) return err;
-          this.host.toast(`${mine.name} is offered to ${to.name} for $${fmtMoney(cents)}`, "money");
+          this.host.toast(`${mine.name} is offered to ${to.name} for $${fmtMoney(cents)}.`, "money");
           this.render();
           return null;
         },
@@ -586,11 +588,11 @@ export class PlayersUi {
 
   private gift(to: VisitedPlayer) {
     sound.click();
-    this.pickMyPet(`Give ${to.name} a pet`, `Who should go and live with ${to.name}?`, (mine) => {
+    this.pickMyPet(`Give ${to.name} a Pet`, `Who should go and live with ${to.name}?`, (mine) => {
       popup({
-        title: `Give ${mine.name} away?`,
+        title: `Give ${mine.name} Away?`,
         text: `${mine.name} the ${petLabel(mine)} goes to ${to.name}. Until ${to.name} says yes, ${mine.name} waits at the pet post office (you can take the gift back).`,
-        ok: "Send gift",
+        ok: "Send Gift",
         onOk: async () => {
           const err = await this.mp.send(to, mine);
           if (err) return err;
@@ -607,9 +609,9 @@ export class PlayersUi {
     sound.click();
     this.pickMyPet(`Trade for ${theirs.name}`, `Which of your pets do you offer ${to.name} for ${theirs.name} the ${petLabel(theirs)}?`, (mine) => {
       popup({
-        title: "Offer a trade?",
+        title: "Offer a Trade?",
         text: `${to.name} gets ${mine.name} the ${petLabel(mine)} and you get ${theirs.name} the ${petLabel(theirs)}, if ${to.name} says yes. ${mine.name} waits at the pet post office until then.`,
-        ok: "Send offer",
+        ok: "Send Offer",
         onOk: async () => {
           const err = await this.mp.send(to, mine, theirs);
           if (err) return err;
@@ -649,13 +651,13 @@ export class PlayersUi {
   askName(first: boolean) {
     const current = this.mp.name ?? "";
     popup({
-      title: first ? "Welcome to Vivaria!" : current ? "Your player name" : "Pick a player name",
+      title: first ? "Welcome to Vivaria!" : current ? "Your Player Name" : "Pick a Player Name",
       text: first
         ? "What's your player name? Other players see it when they visit your tanks, and you can send each other pets."
         : "Other players see this name when they visit your tanks.",
       input: current,
       cancel: first ? "Later" : "Cancel",
-      ok: first ? "Let's go" : "Save",
+      ok: first ? "Let's Go" : "Save",
       onCancel: first ? () => this.mp.skip() : undefined,
       onOk: async (raw) => {
         const bad = nameProblem(raw);
@@ -665,7 +667,7 @@ export class PlayersUi {
           else await this.mp.register(raw);
           this.host.toast(`Hi ${this.mp.name}!`, "wave");
         } catch (e) {
-          if (!(e instanceof ApiError) || e.status !== 0) return e instanceof Error ? e.message : "Something went wrong";
+          if (!(e instanceof ApiError) || e.status !== 0) return e instanceof Error ? e.message : "Something went wrong.";
           if (this.mp.profile) return "Can't reach the server right now. Try again in a bit.";
           // no server right now: keep the name and sign up as soon as it answers
           this.mp.queueName(raw);

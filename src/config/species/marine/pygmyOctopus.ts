@@ -9,7 +9,7 @@ export const octopus: SpeciesDef = {
   id: "octopus", kind: "shrimp", water: "salt", scientific: "Octopus joubini", name: "Atlantic Pygmy Octopus", price: 4200,
   minTank: "medium",
   blurb: "A tiny red octopus that hides in its den by day and comes out at night to hunt. Changes color in a blink.",
-  facts: ["Changes color and skin texture in a blink", "Hides by day, hunts crabs and snails at night", "Squirts ink and jets away when scared"],
+  facts: ["Changes color and skin texture in a blink.", "Hides by day, hunts crabs and snails at night.", "Squirts ink and jets away when scared."],
   speed: 1.1, turn: 3.5, size: 0.75, bioload: 0.7, hungerRate: 0.1, tempMin: 22, tempMax: 26, depth: [0, 0], schooling: false,
   variants: [{ id: "atlantic", name: "Atlantic" }],
   stock: [1, 1],
@@ -21,9 +21,9 @@ export const octopus: SpeciesDef = {
   predator: { chance: 0.35, snails: true, shrimp: "any", verb: "grabbed" },
   habitat({ rock, count, cleanliness }) {
     let need = 1, note: string | null = null;
-    if (rock < 1) { need = 0.65; note = "Wants live rock for a den"; }
-    if (cleanliness < 60) { need = Math.min(need, 0.55); note = "Sensitive: the water is dirty"; }
-    if (count.octopus > 1) { need = Math.min(need, 0.45); note = "Fights the other octopus"; }
+    if (rock < 1) { need = 0.65; note = "Wants live rock for a den."; }
+    if (cleanliness < 60) { need = Math.min(need, 0.55); note = "Sensitive: the water is dirty."; }
+    if (count.octopus > 1) { need = Math.min(need, 0.45); note = "Fights the other octopus."; }
     return { need, note };
   },
 };

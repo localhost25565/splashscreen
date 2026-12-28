@@ -11,7 +11,7 @@ export const lionfish: SpeciesDef = {
   name: "Red Lionfish",
   price: 3800,
   blurb: "Red-and-white stripes, fans of feathery fins and venomous spines. Swallows small fish whole.",
-  facts: ["Fans of feathery pectoral fins", "Venomous dorsal spines", "Corners and swallows small fish and shrimp"],
+  facts: ["Fans of feathery pectoral fins.", "Venomous dorsal spines.", "Corners and swallows small fish and shrimp."],
   speed: 0.45,
   turn: 2,
   size: 1.8,
@@ -33,6 +33,6 @@ export const lionfish: SpeciesDef = {
   rare: 0.5,
   predator: { chance: 0.3, fish: "small", shrimp: "any" },
   habitat({ rock }) {
-    return rock > 0 ? { need: 1, note: null } : { need: 0.75, note: "Wants rock to hang under" };
+    return rock > 0 ? { need: 1, note: null } : { need: 0.75, note: "Wants rock to hang under." };
   },
 };

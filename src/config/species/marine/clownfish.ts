@@ -10,7 +10,7 @@ export const clown: SpeciesDef = {
   name: "Ocellaris Clownfish",
   price: 1600,
   blurb: "Orange with three white bands. Nestles into an anemone and never gets stung.",
-  facts: ["Bright orange, three white bands edged in black", "Hosts in a bubble-tip anemone", "Waddles as it swims"],
+  facts: ["Bright orange, three white bands edged in black.", "Hosts in a bubble-tip anemone.", "Waddles as it swims."],
   speed: 0.65,
   turn: 3.4,
   size: 0.85,
@@ -33,6 +33,6 @@ export const clown: SpeciesDef = {
   breeds: { when: "clean", max: 4, need: 2, style: "eggs", pair: "any", eggs: { site: "anemone", look: "patch", tall: 2.1, color: 0xf08a3a, count: [24, 36], hatch: 150, guard: "both" }, brood: [2, 4], grows: 480, chance: 0.2 },
   habitat({ anemones, rock }) {
     if (anemones > 0) return { need: 1, note: null };
-    return { need: rock > 0 ? 0.8 : 0.7, note: "Wants an anemone to host in" };
+    return { need: rock > 0 ? 0.8 : 0.7, note: "Wants an anemone to host in." };
   },
 };

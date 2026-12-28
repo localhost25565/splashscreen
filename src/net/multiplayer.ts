@@ -150,8 +150,8 @@ export const petLabel = (p: { species: string; variant?: string }) =>
 /** 3–16 letters, digits, spaces, dots, dashes or underscores (the server checks the same) */
 export function nameProblem(raw: string): string | null {
   const name = raw.replace(/\s+/g, " ").trim();
-  if (name.length < 3 || name.length > 16) return "Names are 3 to 16 characters";
-  if (!/^[\p{L}\p{N} ._-]+$/u.test(name)) return "Use letters, numbers, spaces, dots, dashes or underscores";
+  if (name.length < 3 || name.length > 16) return "Names are 3 to 16 characters.";
+  if (!/^[\p{L}\p{N} ._-]+$/u.test(name)) return "Use letters, numbers, spaces, dots, dashes or underscores.";
   return null;
 }
 
@@ -371,16 +371,16 @@ export class Multiplayer {
 
   /** Settings → Sync now: send your tanks right away and fetch the latest offers (null = done, else why not) */
   async syncNow(): Promise<string | null> {
-    if (!API_BASE) return "Online play isn't set up in this copy of the game";
-    if (!navigator.onLine) return "You're offline";
-    if (!this.profile && !this.pendingName) return "Pick a player name first (tap the Friends button)";
+    if (!API_BASE) return "Online play isn't set up in this copy of the game.";
+    if (!navigator.onLine) return "You're offline.";
+    if (!this.profile && !this.pendingName) return "Pick a player name first (tap the Friends button).";
     while (this.running) await new Promise((r) => setTimeout(r, 200)); // let a regular check-in finish first
     this.running = true;
     try {
       await api("GET", "/health", { timeout: 60_000 });
       this.setOnline(true);
       if (!this.profile && this.pendingName) await this.registerPending();
-      if (!this.profile) return this.nameIssue ?? "Couldn't sign you in";
+      if (!this.profile) return this.nameIssue ?? "Couldn't sign you in.";
       await this.cloud?.check(true);
       if (this.cloud?.reloading) return null;
       await this.refreshOffers();
@@ -388,12 +388,12 @@ export class Multiplayer {
       await this.upload();
       this.lastSync = Date.now();
       this.onChange();
-      if (this.cloud?.conflict) return "Another device saved newer progress: choose which game to keep";
+      if (this.cloud?.conflict) return "Another device saved newer progress: choose which game to keep.";
       if (this.cloud?.on && this.cloud.failed) return "Your tanks and offers are up to date, but the cloud save couldn't be sent. It will try again.";
       return null;
     } catch (e) {
       this.failed(e);
-      return e instanceof ApiError ? (e.status === 0 ? "Can't reach the server right now" : e.message) : "Sync failed";
+      return e instanceof ApiError ? (e.status === 0 ? "Can't reach the server right now." : e.message) : "Sync failed.";
     } finally {
       this.running = false;
       if (!document.hidden) this.kick(this.online ? POLL_MS : POLL_MS / 2); // carry on with the regular check-ins
@@ -443,7 +443,7 @@ export class Multiplayer {
 
   /** add a friend by their player name (throws ApiError: 404 = nobody by that name) */
   async addFriend(name: string): Promise<FriendInfo> {
-    if (!this.profile) throw new ApiError(401, "Pick a player name first");
+    if (!this.profile) throw new ApiError(401, "Pick a player name first.");
     const token = this.profile.token;
     const r = await this.call(() => api<{ friend: FriendInfo }>("POST", "/friends", { body: { name }, token }));
     return r.friend;
@@ -457,7 +457,7 @@ export class Multiplayer {
 
   /** one player's tanks, cleaned like a save */
   async player(id: string): Promise<VisitedPlayer> {
-    if (!this.profile) throw new ApiError(401, "Pick a player name first");
+    if (!this.profile) throw new ApiError(401, "Pick a player name first.");
     const token = this.profile.token;
     const r = await this.call(() => api<{ id: string; name: string; tanks: unknown; photo?: unknown; online: boolean; lastSeen: string }>("GET", "/players/" + encodeURIComponent(id), { token, timeout: 60_000 }));
     const tanks = (Array.isArray(r.tanks) ? r.tanks : []).map((t, i) => visitTank(t, i)).filter((t): t is TankSave => !!t);
@@ -738,9 +738,9 @@ export class Multiplayer {
   /** send one of your pets to a player, offer it for one of theirs (`want`), or sell it to them (`price`, in cents).
    *  Returns an error message, or null. */
   async send(to: { id: string; name: string }, mine: PetRef, want?: PetRef, price?: number): Promise<string | null> {
-    if (!this.profile) return "Pick a player name first";
+    if (!this.profile) return "Pick a player name first.";
     const pet = this.host.findPet(mine);
-    if (!pet) return `${mine.name} isn't in your tanks anymore`;
+    if (!pet) return `${mine.name} isn't in your tanks anymore.`;
     const kind = want ? "trade" : price ? "sale" : "gift";
     try {
       const r = await api<{ offer: Offer }>("POST", "/offers", { body: { id: uuid(), to: to.id, kind, pet, wantId: want?.id, price: kind === "sale" ? price : undefined }, token: this.profile.token });
@@ -751,12 +751,12 @@ export class Multiplayer {
     } catch (e) {
       this.failed(e);
       if (e instanceof ApiError && e.status === 409) this.kick(500); // (another device of yours moved it: catch up)
-      return e instanceof ApiError ? e.message : "Something went wrong";
+      return e instanceof ApiError ? e.message : "Something went wrong.";
     }
   }
 
   async accept(o: Offer): Promise<string | null> {
-    if (!this.profile) return "Pick a player name first";
+    if (!this.profile) return "Pick a player name first.";
     let pet: FishSave | null = null;
     if (o.kind === "trade") {
       pet = o.want && o.wantId !== null ? this.host.findPet({ ...o.want, id: o.wantId }) : null;
@@ -786,7 +786,7 @@ export class Multiplayer {
     this.failed(e);
     if (e instanceof ApiError && e.status === 409) void this.refreshOffers().catch(() => {});
     if (price && r.unsure) return `Can't reach the server right now. Your $${money(price)} is set aside: ${o.pet.name} moves in once the server answers, or the money comes back if the sale is off.`;
-    return e instanceof ApiError ? e.message : "Something went wrong";
+    return e instanceof ApiError ? e.message : "Something went wrong.";
   }
 
   async decline(o: Offer): Promise<string | null> {
@@ -797,7 +797,7 @@ export class Multiplayer {
     return this.answer(o, "cancel");
   }
   private async answer(o: Offer, what: "decline" | "cancel") {
-    if (!this.profile) return "Pick a player name first";
+    if (!this.profile) return "Pick a player name first.";
     try {
       const r = await api<{ offer: Offer }>("POST", `/offers/${o.id}/${what}`, { token: this.profile.token });
       if (what === "decline") this.offers = this.offers.filter((x) => x.id !== o.id);
@@ -808,7 +808,7 @@ export class Multiplayer {
     } catch (e) {
       this.failed(e);
       if (e instanceof ApiError && e.status === 409) void this.refreshOffers().catch(() => {});
-      return e instanceof ApiError ? e.message : "Something went wrong";
+      return e instanceof ApiError ? e.message : "Something went wrong.";
     }
   }
 }

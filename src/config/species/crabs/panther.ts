@@ -7,7 +7,7 @@ export const panther: SpeciesDef = {
   minTank: "small",
   happyTank: "medium",
   blurb: "Semi-aggressive; will eat snails, shrimp, and slow or bottom-dwelling fish.",
-  facts: ["Semi-aggressive hunter", "Eats snails, shrimp and slow or bottom-dwelling fish", "Big and controllable"],
+  facts: ["Semi-aggressive hunter.", "Eats snails, shrimp and slow or bottom-dwelling fish.", "Big and controllable."],
   speed: 0.5, turn: 3.5, size: 0.42, bioload: 0.6, hungerRate: 0.1, tempMin: 22, tempMax: 28, depth: [0, 0], schooling: false,
   variants: [{ id: "panther", name: "Panther" }],
   stock: [1, 3],

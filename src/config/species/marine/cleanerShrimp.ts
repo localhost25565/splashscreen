@@ -7,7 +7,7 @@ export const lysmata: SpeciesDef = {
   id: "lysmata", kind: "shrimp", water: "salt", scientific: "Lysmata amboinensis", name: "Skunk Cleaner Shrimp", price: 1500,
   minTank: "small",
   blurb: "Picks parasites off fish that visit its station. Fish here stay healthier.",
-  facts: ["Red back split by a white stripe", "Cleans fish that come close", "Long white feelers"],
+  facts: ["Red back split by a white stripe.", "Cleans fish that come close.", "Long white feelers."],
   speed: 0.7, turn: 4, size: 0.6, bioload: 0.35, hungerRate: 0.12, tempMin: 24, tempMax: 28, depth: [0, 0], schooling: false,
   variants: [{ id: "skunk", name: "Skunk" }],
   stock: [1, 3],

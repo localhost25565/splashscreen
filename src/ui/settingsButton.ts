@@ -88,7 +88,7 @@ export class SettingsButton {
       haptics.buzz("tap");
       this.setDebugMode(!this.debugMode);
       if (this.debugMode) this.openDebug();
-      else { panels.close(); host.toast("Debug mode off"); }
+      else { panels.close(); host.toast("Debug mode off."); }
     }, HOLD_MS);
   }
 

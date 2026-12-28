@@ -19,7 +19,8 @@ import { activity, worthWatching } from "#game/activity";
 import type { FieldNotes } from "#game/fieldNotes";
 import { prefs } from "#prefs";
 import { BACKDROPS } from "#scene/surround";
-import { $ } from "./hud";
+import { $, inhabitants } from "./hud";
+import { roll } from "./rolling";
 import { icon, iconText, type IconName } from "./icons";
 import { messageRows, when, type Inbox, type InboxHost } from "./inbox";
 import type { Tool } from "./toolbar";
@@ -57,7 +58,7 @@ export type TankPage = "pets" | "water" | "equipment" | "storage" | "collection"
 const TANK_SHEETS = ["tankPanel", "storagePanel", "journalPanel"];
 
 /** what the line over the bar says about the tool in hand (Feed shows its foods there instead) */
-const TOOL_HINT: Record<Tool, string> = { look: "", feed: "", clean: "Drag to scrub and vacuum", move: "Drag to move, tap to turn" };
+const TOOL_HINT: Record<Tool, string> = { look: "", feed: "", clean: "Drag to Scrub and Vacuum", move: "Drag to Move, Tap to Turn" };
 /** the tools' own controls, borrowed from the game's HUD while watching: where each goes, and what it goes in front of */
 const BORROWED = [["feedChooser", "watchTool", "watchToolDone"], ["rotateBar", "watchTool", "watchToolDone"], ["brush", "watchHud", null]] as const;
 
@@ -158,13 +159,13 @@ export class Watch {
     hoverTips($("watchHud"), $("watchTip"));
     followOpen();
     $("watchPause").addEventListener("click", () => this.pause()); // (pausing clicks by itself)
-    $("watchHint").querySelector("span")!.textContent = matchMedia("(pointer: coarse)").matches ? "Drag to look around · Pinch to zoom" : "Drag to look around · Scroll to zoom";
+    $("watchHint").textContent = matchMedia("(pointer: coarse)").matches ? "Drag to Look Around · Pinch to Zoom" : "Drag to Look Around · Scroll to Zoom";
     if (!canFullscreen) {
-      $("watchFull").dataset.tip = "Wallpaper mode";
+      $("watchFull").dataset.tip = "Wallpaper Mode";
       delete $("watchFull").dataset.note;
-      $("watchFull").setAttribute("aria-label", "Wallpaper mode");
+      $("watchFull").setAttribute("aria-label", "Wallpaper Mode");
     }
-    // the view's toggles. The menu stays open: an angle and a motion go together, and the tank shows what they do
+    // the view's toggles: a picture shows an angle at a glance, a motion only has its name. The menu stays open: an angle and a motion go together, and the tank shows what they do
     const toggle = (box: string, pic: IconName | undefined, name: string, f: () => void) => {
       const b = document.createElement("button");
       b.innerHTML = iconText(pic, name);
@@ -176,7 +177,7 @@ export class Watch {
     };
     for (const a of ANGLES) toggle("waAngles", a.icon, a.name, () => this.turn(a.id)).dataset.angle = a.id;
     for (const m of MOTIONS) {
-      const b = toggle("waMotions", m.icon, m.name, () => this.setMotion(this.cam.motion === m.id ? null : m.id));
+      const b = toggle("waMotions", undefined, m.name, () => this.setMotion(this.cam.motion === m.id ? null : m.id));
       Object.assign(b.dataset, { motion: m.id, tip: m.name, note: m.note });
     }
     // (a backdrop shows its own color; its name is a hover tip, and beside the row's title once it is picked)
@@ -439,13 +440,12 @@ export class Watch {
     if (key === this.topKey) return;
     this.topKey = key;
     this.frame();
-    const put = (id: string, text: string) => ($(id).querySelector("b")!.textContent = text);
+    const put = (id: string, text: string, up?: boolean) => roll($(id).querySelector("b")!, text, up);
     $("watchName").textContent = name;
     $("watchSize").textContent = r.size;
-    put("wsTime", r.clock.text);
-    $("wsTime").querySelector("i")!.innerHTML = icon(r.clock.night ? "moon" : "sun");
+    put("wsTime", r.clock.text, true);
     put("wsTemp", `${temp} °C`);
-    put("wsClean", `${clean}%`);
+    put("wsClean", `${clean}% Clean`);
     // (the same line that turns the Water gauge red)
     $("wsClean").classList.toggle("low", r.clean < 40);
     const b = $("watchPause");
@@ -507,7 +507,7 @@ export class Watch {
     if (key === this.cardKey) return; // nothing new to say
     this.cardKey = key;
     const a = activity(p, this.shown);
-    $("wcCount").textContent = `${at} / ${list.length}`;
+    roll($("wcCount"), `${at} / ${list.length}`);
     $("wcName").textContent = p.name;
     $("wcKind").textContent = petTitle(p.def.id, p.variant);
     $("wcSci").textContent = p.def.scientific;
@@ -575,7 +575,7 @@ export class Watch {
     const { index, name } = this.host.tank();
     const pets = this.living();
     $("wnTankName").textContent = name;
-    $("wnCount").textContent = ` · ${pets.length} ${pets.length === 1 ? "Inhabitant" : "Inhabitants"}`;
+    roll($("wnCount"), ` · ${inhabitants(pets.length)}`);
     $("wnClear").hidden = this.page !== "messages" || !this.inbox.entries.length;
     if (this.page === "messages") {
       for (const e of this.inbox.entries) if (!e.read) this.fresh.add(e.id);

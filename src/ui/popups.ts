@@ -49,7 +49,7 @@ export function confirmPopup(title: string, text: string, okLabel: string, onOk:
   const matches = () => !field || match === undefined || field.value.trim().toLowerCase() === match.trim().toLowerCase();
   if (field && match !== undefined) {
     field.placeholder = match;
-    field.setAttribute("aria-label", `Type ${match} to confirm`);
+    field.setAttribute("aria-label", `Type ${match} to Confirm`);
     ok.disabled = true;
     field.addEventListener("input", () => (ok.disabled = !matches()));
   }

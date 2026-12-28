@@ -11,7 +11,7 @@ export const puffer: SpeciesDef = {
   name: "Porcupine Pufferfish",
   price: 3000,
   blurb: "Big eyes, a beak of a mouth and fold-down spines. Puffs up into a spiky ball when scared.",
-  facts: ["Inflates into a spiky ball when frightened", "Crunches shrimp, snails and crabs", "Friendly: learns who feeds it"],
+  facts: ["Inflates into a spiky ball when frightened.", "Crunches shrimp, snails and crabs.", "Friendly: learns who feeds it."],
   speed: 0.55,
   turn: 2.4,
   size: 1.5,
@@ -33,6 +33,6 @@ export const puffer: SpeciesDef = {
   rare: 0.6,
   predator: { chance: 0.35, snails: true, shrimp: "any" },
   habitat({ crowd }) {
-    return crowd > 0.8 ? { need: 0.6, note: "Wants more room: the tank is crowded" } : { need: 1, note: null };
+    return crowd > 0.8 ? { need: 0.6, note: "Wants more room: the tank is crowded." } : { need: 1, note: null };
   },
 };

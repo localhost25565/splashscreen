@@ -29,8 +29,8 @@ export const barb: SpeciesDef = {
   finBeat: 7,
   habitat({ count }) {
     let need = 1, note: string | null = null;
-    if (count.barb < 3) { need = 0.35; note = "Lonely and nippy! Tiger barbs need a school of 5 or more"; }
-    else if (count.barb < 5) { need = 0.7; note = "Wants more barb friends (5 or more)"; }
+    if (count.barb < 3) { need = 0.35; note = "Lonely and nippy! Tiger barbs need a school of 5 or more."; }
+    else if (count.barb < 5) { need = 0.7; note = "Wants more barb friends (5 or more)."; }
     return { need, note };
   },
 };

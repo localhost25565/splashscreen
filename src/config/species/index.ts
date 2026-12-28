@@ -152,13 +152,13 @@ export const fryShade = (species: SpeciesId, grow = 1): number => (SPECIES[speci
 export function breedText(species: SpeciesId): string {
   const sp = SPECIES[species];
   const b = sp.breeds;
-  if (!b) return sp.noBreed ?? "Doesn't breed in a home tank";
-  if (b.when === "dirty") return "Multiplies in a dirty or overfed tank";
-  if (b.style === "berried") return "A male and a female: she carries her eggs under her tail until the babies hatch";
-  if (b.style === "livebearer") return b.carrier === "m" ? "Pairs up; the father carries the young in a pouch and gives birth" : "A male and a female: she gives birth to live young";
-  if (b.style !== "eggs" || !b.eggs) return "Breeds on its own in a clean, happy tank";
+  if (!b) return sp.noBreed ?? "Doesn't breed in a home tank.";
+  if (b.when === "dirty") return "Multiplies in a dirty or overfed tank.";
+  if (b.style === "berried") return "A male and a female: she carries her eggs under her tail until the babies hatch.";
+  if (b.style === "livebearer") return b.carrier === "m" ? "Pairs up; the father carries the young in a pouch and gives birth." : "A male and a female: she gives birth to live young.";
+  if (b.style !== "eggs" || !b.eggs) return "Breeds on its own in a clean, happy tank.";
   const e = b.eggs;
-  if (e.dud) return "Lays little white eggs that never hatch in fresh water";
+  if (e.dud) return "Lays little white eggs that never hatch in fresh water.";
   const who = b.pair === "any" ? "Any two pair up (one turns female) and lay" : "A male and a female lay";
   const where: Record<string, string> = {
     plants: "eggs among the plants, then leave them", floaters: "eggs under floating plants, then leave them",
@@ -167,7 +167,7 @@ export function breedText(species: SpeciesId): string {
     gravel: "eggs in a pit in the gravel", deck: "eggs on dry land (a Basking Platform)",
   };
   const guard = e.guard === "both" ? ", and both guard them" : e.guard === "male" ? ", and the male guards them" : e.guard === "female" ? ", and the female guards them" : "";
-  return `${who} ${where[e.site]}${guard}`;
+  return `${who} ${where[e.site]}${guard}.`;
 }
 
 /** species that need a male and a female to breed */
@@ -218,7 +218,7 @@ export interface LookPart {
 /** species whose look is "color-pattern" (crayfish, axolotls): each part picked on its own */
 const SPLIT_LOOKS: Partial<Record<SpeciesId, { colorLabel: string; colors: readonly { id: string; name: string }[]; patterns: readonly { id: string; name: string }[] }>> = {
   crayfish: { colorLabel: "Color", colors: CRAYFISH_COLORS, patterns: CRAYFISH_PATTERNS },
-  axolotl: { colorLabel: "Color morph", colors: AXOLOTL_COLORS, patterns: AXOLOTL_PATTERNS },
+  axolotl: { colorLabel: "Color Morph", colors: AXOLOTL_COLORS, patterns: AXOLOTL_PATTERNS },
 };
 
 /**
@@ -236,7 +236,7 @@ export function lookParts(species: SpeciesId, variant: string): LookPart[] {
     ];
     const colors = colorsFor(l.pattern);
     if (colors.length) parts.push({ key: "color", label: "Color", value: l.color, options: opts(colors) });
-    if (l.pattern === "butterfly") parts.push({ key: "band", label: "Fin band", value: l.band ?? "white", options: opts(BETTA_BANDS) });
+    if (l.pattern === "butterfly") parts.push({ key: "band", label: "Fin Band", value: l.band ?? "white", options: opts(BETTA_BANDS) });
     return parts;
   }
   if (species === "guppy") {

@@ -14,7 +14,7 @@ The **Collection** (the button floating at the bottom of Tank → Inhabitants) i
 bred and gifted pets all count, and a species new to the journal gets a toast. A save from before the journal fills it
 in from the pets you have, without toasts.
 You can move your game between devices with **Settings → Backup → Save backup / Load backup** (all tanks at once; older
-exported files still import). With an online player name, **Same game on all your devices** (Settings → Online) keeps
+exported files still import). With an online player name, **Same Game on All Your Devices** (Settings → Online) keeps
 the save itself on the server and in step on every device signed in as you; see
 [Multiplayer → Cloud save](multiplayer.md#cloud-save-the-same-game-on-all-your-devices). Only the save key is synced:
 the device settings above, the server address and the player sign-in stay on each device, and the sync bookkeeping

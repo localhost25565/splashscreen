@@ -39,7 +39,7 @@ rules for humidity.
 - **Screenshot mode:** a clean, UI-free camera with a photo button. Partly built: [Watch mode](graphics-sound-ui.md#watch-mode)
   can hide its controls; the photo button is missing.
 - **A fish journal:** each fish gets stats, a birthday and a favorite food, plus a memorial list for fish that have died.
-  Partly built: a pet's profile shows its size and age ("Joined 3 days ago", "Born 4 min ago"), and the Collection lists
+  Partly built: a pet's profile shows its size and age ("Joined 3 Days Ago", "Born 4 min ago"), and the Collection lists
   every species and look you've had. Still missing: a favorite food, and a memorial for pets that died.
 - **A first-time tutorial,** since death makes the game less forgiving.
 - **Supplies on the store shelves:** show Supplies as another shelf on the Pet Store wall, below the tank shelves,

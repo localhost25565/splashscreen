@@ -3,8 +3,9 @@
 // copy here, so a banner pushed out by the next ones, or shown while you looked away, isn't lost.
 // Kept on this device only, like the comfort settings: it isn't part of the save, so backups and cloud sync leave it out.
 import { sound } from "#audio";
-import { icon, iconText, isIcon, type IconName } from "./icons";
+import { icon, iconLine, isIcon, type IconName } from "./icons";
 import { $ } from "./hud";
+import { roll } from "./rolling";
 import type { Panels } from "./panels";
 
 const KEY = "vivaria.inbox.v1";
@@ -155,16 +156,16 @@ export class Inbox {
   }
 }
 
-/** "just now", "5 min ago", "3 h ago", "Yesterday 4:05 PM", "Mon 9:12 AM", "Dec 3" */
+/** "Just Now", "5 Min Ago", "3 Hr Ago", "Yesterday 4:05 PM", "Mon 9:12 AM", "Dec 3" */
 export function when(at: number, now = Date.now()) {
   const s = (now - at) / 1000;
-  if (s < 60) return "just now";
-  if (s < 3600) return `${Math.floor(s / 60)} min ago`;
+  if (s < 60) return "Just Now";
+  if (s < 3600) return `${Math.floor(s / 60)} Min Ago`;
   const d = new Date(at);
   const time = d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
   const day = (t: number) => Math.floor((t - new Date(t).getTimezoneOffset() * 60000) / 86400000);
   const days = day(now) - day(at);
-  if (days === 0) return s < 6 * 3600 ? `${Math.floor(s / 3600)} h ago` : time;
+  if (days === 0) return s < 6 * 3600 ? `${Math.floor(s / 3600)} Hr Ago` : time;
   if (days === 1) return `Yesterday ${time}`;
   if (days < 7) return `${d.toLocaleDateString("en-US", { weekday: "short" })} ${time}`;
   return d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
@@ -175,8 +176,8 @@ export interface InboxHost {
   canOpen(): boolean;
   /** the tank on screen, to tell whether a pet button still points at it */
   activeTank(): number;
-  /** that pet is alive in the tank on screen */
-  hasPet(id: number): boolean;
+  /** that pet's name (as it is now), while it is alive in the tank on screen; else null */
+  petName(id: number): string | null;
   openSupplies(): void;
   openFriends(): void;
   openPet(id: number): void;
@@ -225,9 +226,9 @@ export class InboxPanel {
 
   private showBadge() {
     const n = this.inbox.unread;
-    this.badge.textContent = n > 99 ? "99+" : String(n);
+    roll(this.badge, n > 99 ? "99+" : String(n));
     this.badge.classList.toggle("hidden", n === 0);
-    this.btn.setAttribute("aria-label", n ? `Inbox: ${n} new` : "Inbox");
+    this.btn.setAttribute("aria-label", n ? `Inbox: ${n} New` : "Inbox");
   }
 
   render() {
@@ -242,7 +243,7 @@ export function messageRows(inbox: Inbox, fresh: ReadonlySet<number>, host: Inbo
   const rows = document.createElement("div");
   if (!list.length) {
     rows.className = "ib-empty";
-    rows.innerHTML = `${icon("bell")}<b>No messages</b><p>Important news about your pets lands here, so you can read it again later.</p>`;
+    rows.innerHTML = `${icon("bell")}<b>No Messages</b><p>Important news about your pets lands here, so you can read it again later.</p>`;
     return rows;
   }
   // name the tank only once messages from more than one tank are in the list
@@ -262,7 +263,7 @@ export function messageRows(inbox: Inbox, fresh: ReadonlySet<number>, host: Inbo
     if (go) {
       const b = document.createElement("button");
       b.className = "btn ib-go";
-      b.innerHTML = iconText(go[1], go[0]);
+      b.innerHTML = iconLine(go[1], go[0]);
       b.addEventListener("click", () => {
         sound.click();
         if (e.go === "supplies") host.openSupplies();
@@ -273,7 +274,7 @@ export function messageRows(inbox: Inbox, fresh: ReadonlySet<number>, host: Inbo
     }
     const del = document.createElement("button");
     del.className = "ib-del";
-    del.setAttribute("aria-label", "Delete message");
+    del.setAttribute("aria-label", "Delete Message");
     del.innerHTML = icon("close");
     del.addEventListener("click", () => {
       sound.click();
@@ -291,6 +292,6 @@ function goLabel(e: InboxEntry, host: InboxHost): [string, IconName] | null {
   if (e.go === "supplies") return ["Open Supplies", "shop"];
   if (e.go === "friends") return ["Open Friends", "players"];
   // a pet: only while it's still alive in the tank on screen (pet ids are per tank)
-  if (e.tank !== host.activeTank() || !host.hasPet(e.go.pet)) return null;
-  return ["See pet", "fish"];
+  const name = e.tank === host.activeTank() ? host.petName(e.go.pet) : null;
+  return name === null ? null : [`See ${name}`, "fish"];
 }

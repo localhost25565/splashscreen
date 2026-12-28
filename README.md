@@ -105,19 +105,19 @@ send a pet as a **gift**, **sell** one for a price you set, or offer one of your
 see your tanks and send you pets, so someone who adds you sees nothing of yours until you add them back. The game still plays offline; your
 save stays on your device and a copy of your tanks is uploaded every few minutes.
 
-**Same game on all your devices** (Settings → Online, on by default once you have a player name): your whole save is
+**Same Game on All Your Devices** (Settings → Online, on by default once you have a player name): your whole save is
 also kept on the server, so every device signed in as you plays the same game. Sign a new device in once with a
-**transfer code** (Settings → Transfer code); after that it syncs by itself: when you open the game, come back to it or
+**transfer code** (Settings → Transfer Code); after that it syncs by itself: when you open the game, come back to it or
 every minute, it picks up newer progress from your other device, and it uploads yours soon after you do something and
-when you leave. If both devices made progress the other hasn't seen, it asks which game to keep (**Use this device** /
-**Use the other device**) and never overwrites one without asking; nothing is merged, so money and pets can't be
+when you leave. If both devices made progress the other hasn't seen, it asks which game to keep (**Use This Device** /
+**Use the Other Device**) and never overwrites one without asking; nothing is merged, so money and pets can't be
 doubled. Sound, graphics, haptics, motion, camera and left-handed settings stay per device. Offline play works as before.
 The server (`server/`, Bun + Postgres) runs on Render from `render.yaml`. Details, the API and hosting steps: [wiki](wiki/multiplayer.md#cloud-save-the-same-game-on-all-your-devices).
 
 ## Install as an app
 
 The built game is a PWA that runs full screen and works offline after the first visit.
-**Settings → Check for updates** saves and reloads the game to pick up a new version.
+**Settings → Check for Updates** saves and reloads the game to pick up a new version.
 iPhone: Safari → Share → **Add to Home Screen**. Android: Chrome ⋮ → **Install app**.
 Desktop Chrome / Edge: the install icon in the address bar.
 
@@ -199,10 +199,10 @@ The full file-by-file layout and how to add a species or shop item are in the [w
 
 The adaptive resolution still lowers the pixel ratio if the frame rate dips, on either setting. All effects are generated in code (`src/graphics.ts`, `src/scene/fx.ts`, `src/scene/adaptiveResolution.ts`).
 
-**Showcase look** (Settings, on by default) works on both: darkness round the tank, sunlight with real shadows, scenery and a camera
+**Showcase Look** (Settings, on by default) works on both: darkness round the tank, sunlight with real shadows, scenery and a camera
 lens. Off brings back the plain, evenly lit tank, with the same pets in it. The scenery can also be turned off for one tank (Tank → Equipment →
 Landscape → Open).
 
 ### Auto graphics & haptics
 
-Graphics defaults to **Auto**: phones start on Low, everything else on High, and if High can't hold the frame rate even at the lowest resolution the game drops to Low and remembers it (picking Auto again resets that). **Haptics** (Settings) gives a short vibration on feeding, buying and earning; Android vibrates, iPhone (iOS 18+) gets a light system tick, and elsewhere the switch is grayed out. Settings also has **Reduce motion** (follows the device setting until changed) and, on touch screens, **Left-handed 3D controls**.
+Graphics defaults to **Auto**: phones start on Low, everything else on High, and if High can't hold the frame rate even at the lowest resolution the game drops to Low and remembers it (picking Auto again resets that). **Haptics** (Settings) gives a short vibration on feeding, buying and earning; Android vibrates, iPhone (iOS 18+) gets a light system tick, and elsewhere the switch is grayed out. Settings also has **Reduce Motion** (follows the device setting until changed) and, on touch screens, **Left-handed 3D controls**.

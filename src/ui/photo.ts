@@ -51,7 +51,7 @@ const MAX_ZOOM = 4;
 export function cropPopup(img: HTMLImageElement, onDone: (url: string) => void) {
   if (popupOpen()) return;
   // (no closing from the backdrop: a drag on the picture may well end outside it)
-  const { wrap, close, show } = popupFrame(`<div class="pill"><h2></h2><p></p><canvas class="crop" width="${W * 2}" height="${H * 2}"></canvas><input class="crop-zoom" type="range" min="1" max="${MAX_ZOOM}" step="0.01" value="1" aria-label="Zoom"><div class="actions"><button class="btn cancel">Cancel</button><button class="btn primary use">Use picture</button></div></div>`, "Crop your picture", "Drag to move it, pinch or use the slider to zoom.");
+  const { wrap, close, show } = popupFrame(`<div class="pill"><h2></h2><p></p><canvas class="crop" width="${W * 2}" height="${H * 2}"></canvas><input class="crop-zoom" type="range" min="1" max="${MAX_ZOOM}" step="0.01" value="1" aria-label="Zoom"><div class="actions"><button class="btn cancel">Cancel</button><button class="btn primary use">Use Picture</button></div></div>`, "Crop Your Picture", "Drag to move it, pinch or use the slider to zoom.");
   const view = wrap.querySelector("canvas")!;
   const slider = wrap.querySelector<HTMLInputElement>(".crop-zoom")!;
   const iw = img.naturalWidth, ih = img.naturalHeight;
@@ -127,8 +127,8 @@ export function cropPopup(img: HTMLImageElement, onDone: (url: string) => void) 
 export function photoPopup(hasPhoto: boolean, onPick: (file: File) => void, onRemove: () => void) {
   if (popupOpen()) return;
   const p = popupFrame(
-    `<div class="pill"><h2></h2><p></p><input type="file" accept="image/*" hidden><div class="choices"><button class="btn choice choose">Choose a picture</button>${hasPhoto ? '<button class="btn choice remove">Bring back the fish drawing</button>' : ""}</div><div class="actions"><button class="btn cancel">Cancel</button></div></div>`,
-    "Picture frame",
+    `<div class="pill"><h2></h2><p></p><input type="file" accept="image/*" hidden><div class="choices"><button class="btn choice choose">Choose a Picture</button>${hasPhoto ? '<button class="btn choice remove">Bring Back the Fish Drawing</button>' : ""}</div><div class="actions"><button class="btn cancel">Cancel</button></div></div>`,
+    "Picture Frame",
     "Put your own picture in the frame. It's shrunk on this device and kept with your saved game. Friends who visit your tank will see it too.",
     () => p.close(),
   );

@@ -11,7 +11,7 @@ export const butterfly: SpeciesDef = {
   name: "Yellow Longnose Butterflyfish",
   price: 2800,
   blurb: "Bright yellow with a long tweezer snout for picking food out of the rock.",
-  facts: ["Long tweezer snout", "Fake eye spot by its tail to fool hunters", "Picks food out of rock crevices"],
+  facts: ["Long tweezer snout.", "Fake eye spot by its tail to fool hunters.", "Picks food out of rock crevices."],
   speed: 0.8,
   turn: 3,
   size: 1.2,
@@ -30,6 +30,6 @@ export const butterfly: SpeciesDef = {
   noBreed: "Spawns into open water, where the eggs drift off as plankton: it doesn't breed in a home tank.",
   rare: 0.8,
   habitat({ rock }) {
-    return rock > 0 ? { need: 1, note: null } : { need: 0.7, note: "Wants live rock to pick through" };
+    return rock > 0 ? { need: 1, note: null } : { need: 0.7, note: "Wants live rock to pick through." };
   },
 };

@@ -5,13 +5,13 @@ import { pickOne, pickWeighted } from "#config/species/util";
 
 /** Color morphs: the underlying pigment. `extra` is cents on top of the price. */
 export const AXOLOTL_COLORS = [
-  { id: "wild", name: "Wild Type", weight: 4, extra: 0, fact: "Wild Type: dark brown, olive or greenish with speckles" },
-  { id: "leucistic", name: "Leucistic", weight: 4, extra: 0, fact: "Leucistic: pale pink-white body with dark eyes" },
-  { id: "albino", name: "Albino", weight: 2, extra: 500, fact: "Albino: white body with pink eyes" },
-  { id: "golden", name: "Golden Albino", weight: 2, extra: 500, fact: "Golden Albino: golden yellow body with pink eyes" },
-  { id: "melanoid", name: "Melanoid", weight: 2, extra: 500, fact: "Melanoid: very dark, almost black, with no shine" },
-  { id: "copper", name: "Copper", weight: 1, extra: 1500, fact: "Copper: light copper-brown, with red eyes" },
-  { id: "gfp", name: "GFP", weight: 1, extra: 1000, fact: "GFP: glows green under blue light or moonlight" },
+  { id: "wild", name: "Wild Type", weight: 4, extra: 0, fact: "Wild Type: dark brown, olive or greenish with speckles." },
+  { id: "leucistic", name: "Leucistic", weight: 4, extra: 0, fact: "Leucistic: pale pink-white body with dark eyes." },
+  { id: "albino", name: "Albino", weight: 2, extra: 500, fact: "Albino: white body with pink eyes." },
+  { id: "golden", name: "Golden Albino", weight: 2, extra: 500, fact: "Golden Albino: golden yellow body with pink eyes." },
+  { id: "melanoid", name: "Melanoid", weight: 2, extra: 500, fact: "Melanoid: very dark, almost black, with no shine." },
+  { id: "copper", name: "Copper", weight: 1, extra: 1500, fact: "Copper: light copper-brown, with red eyes." },
+  { id: "gfp", name: "GFP", weight: 1, extra: 1000, fact: "GFP: glows green under blue light or moonlight." },
 ] as const;
 /** Patterns: how the pigment is spread over the body. */
 export const AXOLOTL_PATTERNS = [
@@ -53,7 +53,7 @@ const look: LookCodec = {
   random: () => axolotlVariant(pickWeighted(AXOLOTL_COLORS.map((c) => [c.id, c.weight] as [string, number])), pickWeighted(AXOLOTL_PATTERNS.map((p) => [p.id, p.weight] as [string, number]))),
   facts: (v) => {
     const { color, pattern } = parseAxolotl(v);
-    return [color.fact, `${pattern.name}: ${pattern.fact}`, "Loves cool water, and only eats pellets"];
+    return [color.fact, `${pattern.name}: ${pattern.fact}.`, "Loves cool water, and only eats pellets."];
   },
   extra: (v) => {
     const { color, pattern } = parseAxolotl(v);
@@ -88,7 +88,7 @@ export const axolotl: SpeciesDef = {
   predator: { chance: 0.12, shrimp: "small", fish: "fry" }, // gulps down small shrimp and fry
   lore: "A gentle, slow salamander that keeps its feathery gills for life. It strolls the bottom, glides, and gulps air now and then. Eats small shrimp and fry.",
   needs: "Cool water (14-21°C: a chiller helps), pellets only, and no fin-nipping tank mates.",
-  facts: ["7 color morphs, from Wild Type to GFP", "8 patterns, from Solid to Banded", "Loves cool water, and only eats pellets"],
+  facts: ["7 color morphs, from Wild Type to GFP.", "8 patterns, from Solid to Banded.", "Loves cool water, and only eats pellets."],
   variants: AXOLOTL_COLORS.flatMap((c) => AXOLOTL_PATTERNS.map((p) => ({ id: axolotlVariant(c.id, p.id), name: `${c.name} ${p.name}`, extra: c.extra + p.extra, weight: c.weight * p.weight }))),
   look,
   stock: [1, 1],
@@ -101,7 +101,7 @@ export const axolotl: SpeciesDef = {
   messy: 1.3,
   habitat({ plants }) {
     let need = 1, note: string | null = null;
-    if (plants < 1) { need -= 0.15; note ??= "Likes plants to hide in"; }
+    if (plants < 1) { need -= 0.15; note ??= "Likes plants to hide in."; }
     return { need, note };
   },
 };

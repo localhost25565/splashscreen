@@ -5,7 +5,7 @@ export const nerite: SpeciesDef = {
   needs: "Algae, and a clean tank.",
   id: "nerite", kind: "snail", scientific: "Neritina spp.", name: "Nerite Snail", price: 350,
   blurb: "A top algae eater that won't overbreed in fresh water.",
-  facts: ["Cleans algae off the glass", "Won't take over the tank"],
+  facts: ["Cleans algae off the glass.", "Won't take over the tank."],
   speed: 0.1, turn: 2.5, size: 0.31, bioload: 0.35, hungerRate: 0.1, tempMin: 21, tempMax: 28, depth: [0, 0], schooling: false,
   variants: [{ id: "zebra", name: "Zebra" }, { id: "tiger", name: "Tiger", extra: 50 }],
   stock: [2, 4],

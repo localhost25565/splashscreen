@@ -164,6 +164,8 @@ src/
   ui/logo.ts             the logo (the Glass V and the name) worked out as shapes, for the loading screen and the icons
   ui/veilBoot.ts         inlined boot script that puts the loading screen up before the game loads
   ui/hud.ts              gauges (shown in the Tank panel), gauge warnings, money, notification banners (tap or flick up to dismiss; notify() also keeps a copy in the Inbox), floating +$
+  ui/rolling.ts          numbers that roll to their new value (roll(), and keepNumbers() for pages that are built again)
+  ui/text.ts             Title Case for words that also turn up inside sentences
   ui/toolbar.ts          the Feed / Clean / Move toggles and the food chooser
   ui/tankInput.ts        taps, drags, holds, pinches and the wheel on the tank for each tool; keyboard shortcuts
   ui/watch.ts            Watch mode: the top and bottom bars, the follow card, the actions menu (tools, 3D mode, following a pet, the view's angles, motions and backdrops), field journal panel, its keys
@@ -181,7 +183,7 @@ src/
   ui/thumbStore.ts       where those pictures are kept: in memory, and in the published game on the device (IndexedDB, per version)
   ui/journal.ts          Collection (from the button floating at the bottom of Tank → Inhabitants): every species, found (its picture) or not (a silhouette), by store shelf, with a page
                          per species (about it; every look found, or how many of each look part for bettas, guppies, crayfish)
-  ui/inbox.ts            the Inbox: important messages kept on the device to read again (bell + unread count, the sheet, See pet / Open Supplies / Open Friends)
+  ui/inbox.ts            the Inbox: important messages kept on the device to read again (bell + unread count, the sheet, See {name} / Open Supplies / Open Friends)
   ui/players.ts          multiplayer UI: first-start name prompt, Friends sheet (add friend, friends, offers, their tanks), visit bar, pet pickers
   ui/photo.ts            your own picture for the picture frame: picks, crops and shrinks it. Not used right now, like the frame
   ui/pip.ts              picture-in-picture (desktop Chrome / Edge): moves the tank's canvas into a floating window and back

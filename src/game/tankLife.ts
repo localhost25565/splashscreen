@@ -423,12 +423,12 @@ export class TankLife {
     const short = tankSteps(tankSize(), petHappyTank(f.def.id));
     if (short > 0) {
       const cramp = Math.min(0.6, short * 0.3);
-      if (cramp > Math.max(1 - r.need, mix.penalty)) { r.note = `Cramped: wants ${tankOrBigger(petHappyTank(f.def.id))}`; }
+      if (cramp > Math.max(1 - r.need, mix.penalty)) { r.note = `Cramped: wants ${tankOrBigger(petHappyTank(f.def.id))}.`; }
       r.need -= cramp;
     }
     f.need = Math.max(0.2, r.need - mix.penalty);
     f.note = f.need < 0.95 ? (mix.note && mix.penalty >= 1 - r.need ? mix.note : r.note ?? mix.note) : null; // whichever problem is the bigger one
-    if (this.filthyFor(f)) f.note = "Suffering: the water is filthy. Scrub the tank";
+    if (this.filthyFor(f)) f.note = "Suffering: the water is filthy. Scrub the tank.";
     // the wrong water outranks everything else on the card
     if (salty < 0.95) f.note = this.salinityNote(f.def.water ?? "fresh", salty);
   }
@@ -437,9 +437,9 @@ export class TankLife {
   private salinityNote(want: WaterKind, salty: number) {
     const sg = this.tank.env.salinity, [lo, hi] = SG_RANGE[want];
     const bad = salty < 0.5;
-    if (want === "fresh") return bad ? "Suffering: the water is salty, it needs fresh water" : "The water is a little salty for it";
-    if (sg < lo) return bad ? `Suffering: it needs ${WATER_NAMES[want]} (SG ${sgText(lo)}–${sgText(hi)})` : "The water isn't quite salty enough: add salt mix";
-    return bad ? "Suffering: the water is far too salty. Top it off or do a fresh water change" : "The water is too salty: top it off with fresh water";
+    if (want === "fresh") return bad ? "Suffering: the water is salty, it needs fresh water." : "The water is a little salty for it.";
+    if (sg < lo) return bad ? `Suffering: it needs ${WATER_NAMES[want]} (SG ${sgText(lo)}–${sgText(hi)}).` : "The water isn't quite salty enough: add salt mix.";
+    return bad ? "Suffering: the water is far too salty. Top it off or do a fresh water change." : "The water is too salty: top it off with fresh water.";
   }
 
   /** Gently push overlapping fish apart so bodies don't pass through each other. */

@@ -35,9 +35,9 @@ const look: LookCodec = {
   facts: (v) => {
     const { color, pattern } = parse(v);
     return [
-      `${color.name} · ${pattern.name}${pattern.id === "striped" ? ": two stripes down the carapace and tail" : ": a speckled, marbled mosaic"}`,
-      "Bold, but safe with active, upper-swimming fish",
-      "May nip slow long-finned fish or baby shrimp",
+      `${color.name} · ${pattern.name}${pattern.id === "striped" ? ": two stripes down the carapace and tail" : ": a speckled, marbled mosaic"}.`,
+      "Bold, but safe with active, upper-swimming fish.",
+      "May nip slow long-finned fish or baby shrimp.",
     ];
   },
   extra: (v) => parse(v).color.extra,
@@ -49,7 +49,7 @@ export const crayfish: SpeciesDef = {
   id: "crayfish", kind: "shrimp", scientific: "Cambarellus species", name: "Dwarf Crayfish", price: 900,
   happyTank: "small",
   blurb: "Bold but generally safe with active, upper-swimming fish; may occasionally nip slow long-finned fish or baby shrimp.",
-  facts: ["Orange, brown, chocolate or blue", "Striped or marbled", "May nip slow long-finned fish or baby shrimp"],
+  facts: ["Orange, brown, chocolate or blue.", "Striped or marbled.", "May nip slow long-finned fish or baby shrimp."],
   speed: 0.6, turn: 4, size: 0.3, bioload: 0.35, hungerRate: 0.11, tempMin: 18, tempMax: 26, depth: [0, 0], schooling: false,
   variants: CRAYFISH_COLORS.flatMap((c) => CRAYFISH_PATTERNS.map((p) => ({ id: `${c.id}-${p.id}`, name: `${c.name} ${p.name}`, extra: c.extra, weight: c.weight }))),
   look,

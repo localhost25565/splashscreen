@@ -38,8 +38,8 @@ export const glowTetra: SpeciesDef = {
   habitat({ count }) {
     const n = count.glow;
     let need = 1, note: string | null = null;
-    if (n < 2) { need = 0.3; note = "Lonely! Glow tetras need a school of 3 or more"; }
-    else if (n < 3) { need = 0.65; note = "Wants more glow tetra friends (3 or more)"; }
+    if (n < 2) { need = 0.3; note = "Lonely! Glow tetras need a school of 3 or more."; }
+    else if (n < 3) { need = 0.65; note = "Wants more glow tetra friends (3 or more)."; }
     return { need, note };
   },
 };

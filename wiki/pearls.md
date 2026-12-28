@@ -14,7 +14,7 @@ Harvested pearls go into the **Pearl Collection** in Storage, where you keep the
 - **Luster** follows the care while the pearl grows, most of all the care near the end (the outer layers are what shine): Brilliant (85%+), Bright (65%+), Soft (40%+) or Dull.
 - A ready pearl left inside keeps growing, up to a fifth bigger, so waiting pays a little.
 - The pet profile shows a **pearl** box (progress bar, luster so far and how to harvest), and the pet card says
-  "Pearl ready" when one is ready.
+  "Pearl Ready" when one is ready.
 - After a harvest the shellfish rests 4 min before it starts the next pearl.
 
 ## Harvesting
@@ -43,7 +43,7 @@ clear up like a snail's (it opens out, nacre up).
 ## The Pearl Collection
 
 Storage (Tank → Equipment) has a **Pearl Collection** section, shared by all your tanks. Each pearl shows its color,
-shape, size, luster, which pet grew it and what it's worth. **Sell** one, or **Sell all** at once (it asks first). The
+shape, size, luster, which pet grew it and what it's worth. **Sell** one, or **Sell All** at once (it asks first). The
 collection holds up to 200 pearls; past that, the oldest is sold for you.
 
 A pearl's value is the species' base × (size / 7 mm)² × shape × luster × color:

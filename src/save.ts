@@ -21,7 +21,7 @@ export interface FishSave {
   rest?: number;
   /** in the tank's Breeder Box, safe from its tank mates */
   box?: boolean;
-  /** hatched in the player's tank rather than bought: rehoming it pays a much smaller gift */
+  /** hatched in the player's tank rather than bought: it sells for less */
   bred?: boolean;
   /** epoch ms it came to the player (bought, born, given or a starter); missing for pets saved before this was kept */
   since?: number;
@@ -745,17 +745,17 @@ export function saveSummary(raw: string): { cents: number; pets: number; tanks: 
 export function importSave(raw: string): string | null {
   let parsed: unknown;
   try {
-    if (raw.length > 5_000_000) return "That file is too big to be saved game data";
+    if (raw.length > 5_000_000) return "That file is too big to be saved game data.";
     parsed = JSON.parse(raw.trim());
   } catch {
-    return "That file isn't saved game data";
+    return "That file isn't saved game data.";
   }
   const s = sanitizeSave(parsed);
-  if (!s) return "That file isn't saved game data";
+  if (!s) return "That file isn't saved game data.";
   try {
     localStorage.setItem(SAVE_KEY, JSON.stringify(s));
   } catch {
-    return "Couldn't store the data";
+    return "Couldn't store the data.";
   }
   return null;
 }

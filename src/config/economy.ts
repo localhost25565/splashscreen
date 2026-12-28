@@ -1,4 +1,5 @@
 // Money, hunger pace and pet names.
+import { stockPrice, type SpeciesId } from "./species";
 
 export const FISH_NAMES = [
   "Bubbles", "Noodle", "Pickle", "Ziggy", "Mango", "Pebble", "Sunny", "Waffles", "Biscuit", "Comet",
@@ -31,9 +32,20 @@ export const PAY = {
   checkinBase: 180, // the parents' allowance for a tank...
   checkinPerPet: 10, // ...plus this per healthy pet in it that you bought, weighted by the pet's bioload (see checkinWeight)...
   checkinMax: 800, // ...up to this (about a full Large Tank)
-  rehomeShare: 0.15, // best-case thank-you gift when rehoming, as a share of the fish's price
-  rehomeBredShare: 0.05, // same, for pets bred in your own tank (not bought), so breeding isn't a money printer
+  sellShare: 0.8, // what the Pet Store pays for a pet in perfect shape, as a share of its store price (under 1, so buying and returning pets isn't free)
+  sellBredShare: 0.5, // same, for pets bred in your own tank: a well-kept breeding pair earns about as much as the allowance
 };
+
+/**
+ * What the Pet Store pays for one of your pets, in cents: a share of its store price (rare looks included), times its
+ * health, times its mood (a miserable pet fetches half, a happy one the full amount), times how grown it is (so raising
+ * the young pays better than selling them newborn). In steps of 5¢, at least 5¢.
+ */
+export function petSellPrice(p: { species: SpeciesId; variant: string; bred?: boolean; grow?: number; health: number; happiness: number }) {
+  const part = (v: number) => Math.min(1, Math.max(0, v / 100));
+  const best = stockPrice(p.species, p.variant) * (p.bred ? PAY.sellBredShare : PAY.sellShare);
+  return Math.max(5, Math.round((best * part(p.health) * (0.5 + 0.5 * part(p.happiness)) * (p.grow ?? 1)) / 5) * 5);
+}
 
 /**
  * How much one bought pet adds to the allowance, in units of PAY.checkinPerPet: its bioload over 0.5, from 0.5 to 3.

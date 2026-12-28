@@ -25,6 +25,8 @@ import { journalEntry, type GameState } from "#save";
 import { fmtMoney } from "./hud";
 import { fishThumb, showThumb, silhouetteThumb } from "./thumbs";
 import { icon, iconText } from "./icons";
+import { roll } from "./rolling";
+import { titleCase } from "./text";
 import { swipeBack } from "./swipeTabs";
 import { CHEV_LEFT } from "./panels";
 import { sound } from "#audio";
@@ -43,7 +45,7 @@ const FILTERS: [Filter, string][] = [["all", "All"], ["found", "Found"], ["missi
 
 /** How hard a species is to come by: how rarely the store gets any in, then how dear it is. */
 export type Rarity = "common" | "uncommon" | "rare" | "legendary";
-const RARITY_NAME: Record<Rarity, string> = { common: "Common", uncommon: "Uncommon", rare: "Rare", legendary: "Very rare" };
+const RARITY_NAME: Record<Rarity, string> = { common: "Common", uncommon: "Uncommon", rare: "Rare", legendary: "Very Rare" };
 export function rarityOf(id: SpeciesId): Rarity {
   const sp = SPECIES[id];
   if (sp.rare !== undefined) return sp.rare < 0.35 ? "legendary" : sp.rare < 0.6 ? "rare" : "uncommon";
@@ -149,8 +151,8 @@ export class Journal {
     const page = document.createElement("div");
     page.className = "jr-page";
     document.getElementById("journalPanel")!.classList.toggle("list", this.species === null);
-    document.getElementById("journalBack")!.setAttribute("aria-label", this.species === null ? "Back to inhabitants" : "Back to all species");
-    document.getElementById("journalCount")!.textContent = `${have.size} / ${SPECIES_IDS.length}`;
+    document.getElementById("journalBack")!.setAttribute("aria-label", this.species === null ? "Back to Inhabitants" : "Back to All Species");
+    roll(document.getElementById("journalCount")!, `${have.size} / ${SPECIES_IDS.length}`);
     if (this.species) this.speciesPage(page, this.species, have.get(this.species) ?? [], gen);
     else this.listPage(page, have, gen);
     const y = this.body.scrollTop;
@@ -188,8 +190,8 @@ export class Journal {
     const sum = document.createElement("section");
     sum.className = "jr-summary";
     sum.innerHTML = `<div class="jr-sum-top"><b></b><small></small></div><div class="jr-bar"><i style="width:${pct}%"></i></div>`;
-    sum.querySelector("b")!.textContent = `${have.size} of ${SPECIES_IDS.length} species found`;
-    sum.querySelector("small")!.textContent = `${looks} look${looks === 1 ? "" : "s"}`;
+    sum.querySelector("b")!.textContent = `${have.size} of ${SPECIES_IDS.length} Species Found`;
+    sum.querySelector("small")!.textContent = `${looks} ${looks === 1 ? "Look" : "Looks"}`;
     page.appendChild(sum);
 
     const seg = document.createElement("div");
@@ -227,7 +229,7 @@ export class Journal {
         const looks = have.get(id);
         const tile = document.createElement("button");
         tile.className = "jr-tile" + (looks ? "" : " missing");
-        tile.setAttribute("aria-label", looks ? SPECIES[id].name : "Not found yet");
+        tile.setAttribute("aria-label", looks ? SPECIES[id].name : "Not Found Yet");
         tile.innerHTML = `<img alt=""><i class="jr-dot ${rarityOf(id)}" title="${RARITY_NAME[rarityOf(id)]}"></i>`;
         const img = tile.querySelector("img")!;
         jobs.push({ img, run: () => showThumb(img, looks ? fishThumb(this.host.renderer, id, looks[0]) : silhouetteThumb(this.host.renderer, id)) });
@@ -270,7 +272,7 @@ export class Journal {
     showThumb(img, got ? fishThumb(this.host.renderer, id, pick, true) : silhouetteThumb(this.host.renderer, id, undefined, true));
     const tags = hero.querySelector(".pp-tags")!;
     const pw = petWater(id);
-    for (const t of [cap(WATER_NAMES[pw]), got ? "" : "Not found yet"]) {
+    for (const t of [titleCase(WATER_NAMES[pw]), got ? "" : "Not Found Yet"]) {
       if (!t) continue;
       const c = document.createElement("span");
       c.textContent = t;
@@ -312,7 +314,7 @@ export class Journal {
     card.querySelector(".pp-needs")!.textContent = "Needs: " + sp.needs;
     page.appendChild(card);
 
-    const facts = section("aquarium", "Keeping it");
+    const facts = section("aquarium", "Keeping It");
     const fact = (ic: Parameters<typeof icon>[0], text: string) => {
       const p = document.createElement("p");
       p.className = "temp-need";
@@ -320,12 +322,12 @@ export class Journal {
       facts.appendChild(p);
     };
     const shelf = STORE_SECTIONS.find((s) => s.id === sectionOf(id))!.name;
-    fact("shop", `Pet Store, ${shelf} shelf · from $${fmtMoney(sp.price)}`);
-    fact("temp", `Likes ${sp.tempMin}–${sp.tempMax}°C`);
-    fact("aquarium", `Happy in a ${TANK_SIZES[petHappyTank(id)].gallons} gal tank or bigger`);
-    fact("salt", `Lives in ${WATER_NAMES[petWater(id)]}`);
-    if (sp.schooling) fact("fish", "Lives in a group: keep a few together");
-    if (sp.diet) fact(sp.diet === "flake" ? "flake" : "pellet", `Eats only ${sp.diet === "flake" ? "flakes" : "pellets"}`);
+    fact("shop", `On the ${shelf} shelf in the Pet Store, from $${fmtMoney(sp.price)}.`);
+    fact("temp", `Likes ${sp.tempMin}–${sp.tempMax}°C.`);
+    fact("aquarium", `Happy in a ${TANK_SIZES[petHappyTank(id)].gallons} gal tank or bigger.`);
+    fact("salt", `Lives in ${WATER_NAMES[petWater(id)]}.`);
+    if (sp.schooling) fact("fish", "Lives in a group: keep a few together.");
+    if (sp.diet) fact(sp.diet === "flake" ? "flake" : "pellet", `Eats only ${sp.diet === "flake" ? "flakes" : "pellets"}.`);
     fact("heart", breedText(id));
     page.appendChild(facts);
   }
@@ -349,7 +351,7 @@ export class Journal {
         });
       } else {
         t.disabled = true;
-        t.setAttribute("aria-label", "Not found yet");
+        t.setAttribute("aria-label", "Not Found Yet");
       }
       return t;
     };
@@ -379,7 +381,7 @@ export class Journal {
     // a short list: the looks still missing, as silhouettes
     const left = list?.filter((v) => !looks.includes(v)) ?? [];
     if (left.length) {
-      const c = section("sparkle", `Still to find · ${left.length}`);
+      const c = section("sparkle", `Still to Find · ${left.length}`);
       const note = document.createElement("p");
       note.className = "pp-needs";
       note.textContent = "These come in at the Pet Store now and then, or are bred in your tanks.";
@@ -421,4 +423,3 @@ function section(ic: Parameters<typeof icon>[0], title: string) {
 }
 
 /** "fresh water" → "Fresh water" */
-const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);

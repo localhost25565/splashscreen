@@ -5,7 +5,7 @@ export const mystery: SpeciesDef = {
   needs: "Space, algae and leftovers.",
   id: "mystery", kind: "snail", scientific: "Pomacea spp.", name: "Mystery Snail", price: 600,
   blurb: "A big, colorful snail that eats algae and leftovers.",
-  facts: ["Big & colorful: you can crawl as it 🕹️", "Cleans algae and leftover food"],
+  facts: ["Big & colorful: you can crawl as it. 🕹️", "Cleans algae and leftover food."],
   speed: 0.08, turn: 2, size: 0.4, bioload: 0.7, hungerRate: 0.1, tempMin: 20, tempMax: 27, depth: [0, 0], schooling: false,
   variants: [
     { id: "gold", name: "Gold", weight: 4 },

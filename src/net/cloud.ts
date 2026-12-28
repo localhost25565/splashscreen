@@ -122,7 +122,7 @@ function deviceLabel(): string {
   const ua = navigator.userAgent;
   const os = /iPhone/.test(ua) ? "iPhone"
     : /iPad/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) ? "iPad"
-    : /Android/.test(ua) ? (/Mobile/.test(ua) ? "Android phone" : "Android tablet")
+    : /Android/.test(ua) ? (/Mobile/.test(ua) ? "Android Phone" : "Android Tablet")
     : /CrOS/.test(ua) ? "Chromebook"
     : /Mac OS X/.test(ua) ? "Mac"
     : /Windows/.test(ua) ? "Windows PC"
@@ -429,13 +429,13 @@ export class CloudSync {
   /** a line for Settings */
   status(): string {
     if (!API_BASE) return "";
-    if (!this.host.player()) return "Pick a player name (Friends button) to play the same game on all your devices";
-    if (!this.on) return "Off: this device keeps its own game";
+    if (!this.host.player()) return "Pick a player name (Friends button) to play the same game on all your devices.";
+    if (!this.on) return "Off: this device keeps its own game.";
     if (this.conflict) return `${this.conflict.remote.deviceLabel || "Another device"} saved newer progress. Choose which game to keep.`;
-    if (this.tooBig) return "This game is too big to sync";
+    if (this.tooBig) return "This game is too big to sync.";
     const at = this.lastSync;
     const ago = at ? Math.round((Date.now() - at) / 60000) : -1;
     const when = !at ? "Not synced yet" : ago < 1 ? "Synced just now" : ago < 120 ? `Synced ${ago} min ago` : `Synced ${new Date(at).toLocaleString()}`;
-    return when + (this.failed ? " (will try again when the server answers)" : "");
+    return `${when}${this.failed ? " (will try again when the server answers)" : ""}.`;
   }
 }

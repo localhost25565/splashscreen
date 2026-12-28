@@ -131,17 +131,9 @@ const ICONS: Record<string, [Tone, string]> = {
   angleTop: ["slate", `<path d="M4.8 5h14.4l1.6 9.6H3.2z" ${T2}/><path d="M3.2 14.6h17.6L19 19H5z" ${T}/>`],
   angleLow: ["slate", `<path d="M4.8 19h14.4l1.6-9.6H3.2z" ${T2}/><path d="M3.2 9.4h17.6L19 5H5z" ${T}/>`],
   angleClose: ["slate", `<circle cx="10.6" cy="10.6" r="6.6" ${T}/><path d="M15.5 15.5l5 5M10.6 8v5.2M8 10.6h5.2"/>`],
-  // the tank on a turning plate
-  turntable: ["slate", `<rect x="7.6" y="3.6" width="8.8" height="8" rx="1.4" ${T}/><path d="M5.2 12.4c-1.4.8-2.2 1.7-2.2 2.7 0 2.6 4 4.4 9 4.4s9-1.8 9-4.4c0-1-.8-1.9-2.2-2.7M21.6 11.3l-2.9 1 .8 3"/>`],
-  // a film clapper
-  cinematic: ["slate", `<path d="M3.5 10.4h17v7.4a1.8 1.8 0 0 1-1.8 1.8H5.3a1.8 1.8 0 0 1-1.8-1.8z" ${T}/><path d="M3.5 10.4 2.8 7.3l16.6-3.7.7 3.1zM8.2 6.1l2.4 2.7M13.6 4.9 16 7.6"/>`],
-  // a route from one stop to the next (the tour)
-  route: ["slate", `<circle cx="6" cy="18" r="2.4" ${T}/><circle cx="18" cy="6" r="2.4" ${T}/><path d="M8.4 18H15a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h6.6"/>`],
   // four tiles (the Watch screen's actions)
   actions: ["slate", `<rect x="4" y="4" width="6.6" height="6.6" rx="2" ${T}/><rect x="13.4" y="4" width="6.6" height="6.6" rx="2" ${T}/><rect x="4" y="13.4" width="6.6" height="6.6" rx="2" ${T}/><rect x="13.4" y="13.4" width="6.6" height="6.6" rx="2" ${T}/>`],
   caret: ["slate", `<path d="M7 14.5l5-5 5 5"/>`],
-  mouse: ["slate", `<rect x="6.5" y="3" width="11" height="18" rx="5.5"/><path d="M12 7v3.5"/>`],
-  drop: ["blue", `<path d="M12 3c3.2 4 6.2 7.4 6.2 11.4a6.2 6.2 0 0 1-12.4 0C5.8 10.4 8.8 7 12 3z" ${T}/><path d="M9 14.8a3 3 0 0 0 2.4 2.8"/>`],
   close: ["slate", `<path d="M6.5 6.5l11 11M17.5 6.5l-11 11" stroke-width="2.4"/>`],
   check: ["green", `<path d="M5 12.5l4.5 4.5L19 7.5" stroke-width="2.4"/>`],
   up: ["green", `<path d="M12 19.5V5.5M6 11.5l6-6 6 6" stroke-width="2.4"/>`],
@@ -188,7 +180,7 @@ const ICONS: Record<string, [Tone, string]> = {
 };
 
 export type IconName =
- | "actions" | "frame" | "angleCorner" | "angleFront" | "angleSide" | "angleTop" | "angleLow" | "angleClose" | "turntable" | "cinematic" | "route" | "caret" | "mouse" | "drop" | "look" | "expand" | "eyeOff" | "feed" | "clean" | "move" | "wave" | "aquarium" | "tankStyle" | "swap" | "vibrate" | "screen" | "camera" | "glide" | "joystick" | "calm" | "music" | "cloudSync" | "database" | "alert" | "shop" | "soundOn" | "soundOff" | "flake" | "pellet" | "brine"
+ | "actions" | "frame" | "angleCorner" | "angleFront" | "angleSide" | "angleTop" | "angleLow" | "angleClose" | "caret" | "look" | "expand" | "eyeOff" | "feed" | "clean" | "move" | "wave" | "aquarium" | "tankStyle" | "swap" | "vibrate" | "screen" | "camera" | "glide" | "joystick" | "calm" | "music" | "cloudSync" | "database" | "alert" | "shop" | "soundOn" | "soundOff" | "flake" | "pellet" | "brine"
   | "heart" | "heartBroken" | "sparkle" | "bubbles" | "temp" | "fish" | "boost" | "close" | "trash" | "check" | "plant"
   | "sprout" | "decor" | "wrench" | "pill" | "flame" | "bulb" | "sun" | "moon" | "clock" | "gauge" | "ruler" | "snowflake" | "swirl" | "pencil" | "info" | "happy"
   | "worried" | "sick" | "warning" | "star" | "money" | "flower" | "pause" | "play" | "gear" | "rotateCw" | "rotateCcw" | "up" | "players" | "gift" | "salt" | "book" | "storage" | "pearl" | "bell";

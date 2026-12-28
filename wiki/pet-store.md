@@ -6,7 +6,7 @@
 
 The Shop button opens the Pet Store: real tanks standing on wooden shelves, one tank per species, one shelf per section:
 **Fish** on top, **Invertebrates** (shrimp, snails, crabs and the freshwater mussels) in the middle and **Rare & Unique** (the freshwater angelfish, the
-silver, black and Asian arowanas, the red piranha, the flowerhorn, the African dwarf frog, the axolotl and the common musk turtle) at the bottom. The **Saltwater** pets ([saltwater pets](pets-saltwater.md)) have a block of their own to the right of those shelves, past an empty space and in front of a sea-blue wall: salt fish beside Fish, the cleaner shrimp, hermit crab, sea stars, mantis shrimp, octopus and pearl oyster beside Invertebrates, and the rarer salt fish beside Rare & Unique (`saltRow` in `store/stock.ts`: common fish on the first row, every other pet on the second, rare fish on the third). Swiping right along a shelf carries on into the saltwater block (`storeLayout` and `shelfLineup` in `store/stock.ts`). Saltwater pets are sold only for a salty tank (the card says "Needs a saltwater tank" otherwise), and their display tanks are dressed as a reef: bluer water, white sand, live rock and coral. A tag on the shelf edge under each tank names the pet in it, and the header shows which shelf you're on. A species' shelf comes
+silver, black and Asian arowanas, the red piranha, the flowerhorn, the African dwarf frog, the axolotl and the common musk turtle) at the bottom. The **Saltwater** pets ([saltwater pets](pets-saltwater.md)) have a block of their own to the right of those shelves, past an empty space and in front of a sea-blue wall: salt fish beside Fish, the cleaner shrimp, hermit crab, sea stars, mantis shrimp, octopus and pearl oyster beside Invertebrates, and the rarer salt fish beside Rare & Unique (`saltRow` in `store/stock.ts`: common fish on the first row, every other pet on the second, rare fish on the third). Swiping right along a shelf carries on into the saltwater block (`storeLayout` and `shelfLineup` in `store/stock.ts`). Saltwater pets are sold only for a salty tank (the card says "Needs a Saltwater Tank" otherwise), and their display tanks are dressed as a reef: bluer water, white sand, live rock and coral. A tag on the shelf edge under each tank names the pet in it, and the header shows which shelf you're on. A species' shelf comes
 from `section` in its data file (default: fish for fish, invertebrates for shrimp, snails, crabs and mussels; `STORE_SECTIONS` in
 `config/store.ts` lists the shelves). It is open 8 AM to 8 PM in-game; when it is closed the Shop button shows a message instead.
 
@@ -26,7 +26,7 @@ from `section` in its data file (default: fish for fish, invertebrates for shrim
 - **Deliveries:** every 8 minutes each unsold pet has a 40% chance of having "sold" while the truck was away; the
   rest stay and the tank is topped up. If every pet sold, there is a 20% chance the delivery brings none. Every tank
   starts stocked on your first visit.
-- **Out of stock:** an empty or sold-out tank has a big *OUT OF STOCK* tag across its glass, and its next delivery comes sooner (3 minutes; a rare pet whose delivery brought none waits the usual 8).
+- **Out of Stock:** an empty or sold-out tank has a big *OUT OF STOCK* tag across its glass, and its next delivery comes sooner (3 minutes; a rare pet whose delivery brought none waits the usual 8).
   A delivery waits while you're looking at a pet in that tank.
 - **Supplies:** the button in the top-right opens the Supplies shop.
 

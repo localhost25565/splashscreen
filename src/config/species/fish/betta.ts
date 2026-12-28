@@ -70,18 +70,18 @@ export const BETTA_COLORS: BettaColorDef[] = [
   { id: "red", name: "Bright Red", hex: 0xd01e2a, group: "Reds", butterfly: true, bfGroup: "Classic" },
   { id: "wine", name: "Wine Red", hex: 0x6e1424, group: "Reds" },
   { id: "copper", name: "Copper", hex: 0xb4562a, group: "Reds", sheen: 0xf0b25a },
-  { id: "blue", name: "Royal Blue", hex: 0x2a55d0, group: "Blues & greens", butterfly: true, bfGroup: "Classic" },
-  { id: "steel", name: "Steel Blue", hex: 0x5a80aa, group: "Blues & greens", sheen: 0xcfe2f2, butterfly: true, bfGroup: "Classic" },
-  { id: "turquoise", name: "Turquoise", hex: 0x1fa8a8, group: "Blues & greens", sheen: 0x8ff0d8, butterfly: true, bfGroup: "Fancy" },
-  { id: "green", name: "Green", hex: 0x2c8c5e, group: "Blues & greens", sheen: 0x6fd6c8 },
-  { id: "black", name: "Black (Melano)", hex: 0x16161c, group: "Neutrals & lights", butterfly: true, bfGroup: "Classic" },
-  { id: "white", name: "Opaque White", hex: 0xf2f1ec, group: "Neutrals & lights" },
-  { id: "pink", name: "Pastel", hex: 0xf4b6cf, group: "Neutrals & lights" },
-  { id: "mustard", name: "Mustard", hex: 0xc99a1e, group: "Warm & rare" },
-  { id: "yellow", name: "Super Yellow", hex: 0xf3d23a, group: "Warm & rare" },
-  { id: "orange", name: "Orange", hex: 0xf0741e, group: "Warm & rare", butterfly: true, bfGroup: "Fancy" },
-  { id: "purple", name: "Purple", hex: 0x7a3cae, group: "Warm & rare", butterfly: true, bfGroup: "Fancy" },
-  { id: "lavender", name: "Lavender", hex: 0xb39be0, group: "Warm & rare" },
+  { id: "blue", name: "Royal Blue", hex: 0x2a55d0, group: "Blues & Greens", butterfly: true, bfGroup: "Classic" },
+  { id: "steel", name: "Steel Blue", hex: 0x5a80aa, group: "Blues & Greens", sheen: 0xcfe2f2, butterfly: true, bfGroup: "Classic" },
+  { id: "turquoise", name: "Turquoise", hex: 0x1fa8a8, group: "Blues & Greens", sheen: 0x8ff0d8, butterfly: true, bfGroup: "Fancy" },
+  { id: "green", name: "Green", hex: 0x2c8c5e, group: "Blues & Greens", sheen: 0x6fd6c8 },
+  { id: "black", name: "Black (Melano)", hex: 0x16161c, group: "Neutrals & Lights", butterfly: true, bfGroup: "Classic" },
+  { id: "white", name: "Opaque White", hex: 0xf2f1ec, group: "Neutrals & Lights" },
+  { id: "pink", name: "Pastel", hex: 0xf4b6cf, group: "Neutrals & Lights" },
+  { id: "mustard", name: "Mustard", hex: 0xc99a1e, group: "Warm & Rare" },
+  { id: "yellow", name: "Super Yellow", hex: 0xf3d23a, group: "Warm & Rare" },
+  { id: "orange", name: "Orange", hex: 0xf0741e, group: "Warm & Rare", butterfly: true, bfGroup: "Fancy" },
+  { id: "purple", name: "Purple", hex: 0x7a3cae, group: "Warm & Rare", butterfly: true, bfGroup: "Fancy" },
+  { id: "lavender", name: "Lavender", hex: 0xb39be0, group: "Warm & Rare" },
   // brighter pink so it stands out against the Butterfly's white band
   { id: "rose", name: "Pink", hex: 0xff6fb5, group: "", butterfly: true, butterflyOnly: true, bfGroup: "Fancy" },
   // two-tone: blue body with mustard inner fins
@@ -213,8 +213,8 @@ const bettaLook: LookCodec = {
     const l = parseBetta(variant);
     const t = BETTA_TAILS.find((x) => x.id === l.tail)!;
     const p = BETTA_PATTERNS.find((x) => x.id === l.pattern)!;
-    if (l.sex === "f") return ["Female: short fins, softer colors and a white egg spot under her belly", `From a ${t.name} line: her fry can take after it`];
-    return [`${t.name}: ${t.note}`, `${p.name}: ${p.note}`];
+    if (l.sex === "f") return ["Female: short fins, softer colors and a white egg spot under her belly.", `From a ${t.name} line: her fry can take after it.`];
+    return [`${t.name}: ${t.note}.`, `${p.name}: ${p.note}.`];
   },
   extra(variant) {
     const l = parseBetta(variant);
@@ -257,10 +257,10 @@ export const betta: SpeciesDef = {
   breeds: { when: "clean", max: 6, need: 2, style: "eggs", eggs: { site: "surface", look: "nest", color: 0xf1e9cf, count: [30, 50], hatch: 150, guard: "male" }, brood: [2, 4], grows: 600 },
   habitat({ plants, count, males, me }) {
     let need = 1, note: string | null = null;
-    if (plants < 1) { need -= 0.4; note = "Wants plants to hide in"; }
+    if (plants < 1) { need -= 0.4; note = "Wants plants to hide in."; }
     // two males fight; a male and a female, or a few females, get on better (but not for good)
-    if (males.betta > 1 && me !== "f") { need -= 0.4; note = "Stressed: another male betta shares the tank"; }
-    else if (count.betta > 1) { need -= 0.15; note = note ?? "A little on edge with another betta about"; }
+    if (males.betta > 1 && me !== "f") { need -= 0.4; note = "Stressed: another male betta shares the tank."; }
+    else if (count.betta > 1) { need -= 0.15; note = note ?? "A little on edge with another betta about."; }
     return { need, note };
   },
 };

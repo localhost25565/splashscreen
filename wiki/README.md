@@ -6,7 +6,7 @@ For setup and hosting, see the [README](../README.md).
 | Page | What's in it |
 | --- | --- |
 | [Getting started and controls](getting-started.md) | What the game is, the 2D tools, pause, settings, Tank panel, 3D fish cam, panels |
-| [Money, gifts and game over](economy.md) | Allowance sources, selling pearls, parent check-ins, rehoming gifts, game over |
+| [Money, selling pets and game over](economy.md) | Allowance sources, selling pearls and pets, parent check-ins, game over |
 | [The tank simulation](tank-simulation.md) | The six gauges, day and night, sickness and medicine, decor collision, duckweed shading |
 | [Pets](pets.md) | What all pets share: tank size, body language, needs, mixed-tank rules, [everyday behavior and night rest](pets.md#everyday-behavior-and-night-rest) |
 | [Real sizes](real-sizes.md) | How big every pet, plant and piece of decor is in life and in the game, and which ones are already remade |

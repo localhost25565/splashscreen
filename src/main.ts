@@ -5,7 +5,6 @@ import {
   LIGHT_MOON,
   LIGHT_WHITE,
   MAX_TANKS,
-  PAY,
   SPECIES,
   adultLength,
   TANK,
@@ -76,6 +75,8 @@ import { Lens, type LensSettings } from "./scene/lens";
 import { Scape } from "./scene/scape";
 import { AdaptiveResolution } from "./scene/adaptiveResolution";
 import { SettingsButton } from "./ui/settingsButton";
+import { roll } from "./ui/rolling";
+import { titleCase } from "./ui/text";
 import { Toolbar, type Tool } from "./ui/toolbar";
 import { TankInput } from "./ui/tankInput";
 import { WALL_IDLE_FPS, Wallpaper, type WallAlerts } from "./ui/wallpaper";
@@ -333,21 +334,21 @@ const debugHost: DebugHost = {
   },
   makeSick() {
     const f = fish.find((x) => !x.dead && !x.sick);
-    if (!f) return "No healthy pet to make sick";
+    if (!f) return "No healthy pet to make sick.";
     f.health = 20;
     f.sick = true;
     save();
-    return `${f.name} is sick`;
+    return `${f.name} is sick.`;
   },
   setNeeds(hunger, happiness) { for (const f of fish) if (!f.dead) { f.hunger = hunger; f.happiness = happiness; } save(); },
 };
 
 /** a fish bought in the pet store moves into your tank */
 function addFish(species: SpeciesId, variant: string, seed: number, price: number, name?: string): string | null {
-  if (fish.length >= maxPets()) return sound.nope(), "Tank full";
+  if (fish.length >= maxPets()) return sound.nope(), "Tank Full";
   if (!tankAtLeast(petMinTank(species))) return sound.nope(), `Needs ${tankOrBigger(petMinTank(species))}`;
   if (petWater(species) !== env.water) return sound.nope(), `Needs ${WATER_TANK[petWater(species)]}`;
-  if (state.cents < price) return sound.nope(), "Not enough";
+  if (state.cents < price) return sound.nope(), "Not Enough";
   state.cents -= price;
   const s: FishSave = {
     id: state.nextId++,
@@ -374,7 +375,7 @@ function addFish(species: SpeciesId, variant: string, seed: number, price: numbe
 }
 
 /** what an online call's failure says to the player */
-const apiFailure = (e: unknown, fallback: string) => (e instanceof ApiError ? (e.status === 0 ? "Can't reach the server right now" : e.message) : fallback);
+const apiFailure = (e: unknown, fallback: string) => (e instanceof ApiError ? (e.status === 0 ? "Can't reach the server right now." : e.message) : fallback);
 
 /** put a piece of the tank's decor away in the stand (shared by all tanks) */
 function storeDecor(uid: number) {
@@ -433,10 +434,10 @@ function sellPearls(ids: number[]) {
 /** why a piece of stored decor can't go into the tank on screen (the same rules as buying it), or null */
 function placeBlock(id: string): string | null {
   const c = catalogById(id);
-  if (!tankAtLeast(itemMinTank(c))) return `Needs ${tankOrBigger(itemMinTank(c))}`;
+  if (!tankAtLeast(itemMinTank(c))) return titleCase(`Needs ${tankOrBigger(itemMinTank(c))}`);
   const water = itemWater(c);
-  if (water && water !== env.water) return `Needs ${WATER_TANK[water]}`;
-  if (state.items.length >= maxItems()) return "No room";
+  if (water && water !== env.water) return titleCase(`Needs ${WATER_TANK[water]}`);
+  if (state.items.length >= maxItems()) return "No Room";
   return null;
 }
 
@@ -446,7 +447,7 @@ const panels: Panels = new Panels({
   placeBlock,
   placeStored(id) {
     const n = state.storage?.[id] ?? 0;
-    if (visit || n < 1) return "Not in storage";
+    if (visit || n < 1) return "Not in Storage";
     const block = placeBlock(id);
     if (block) return sound.nope(), block;
     if (n > 1) state.storage![id] = n - 1;
@@ -465,7 +466,7 @@ const panels: Panels = new Panels({
       // a whole new tank: added to the list (the player goes to it from My Aquariums: the tank's name on the Tank sheet)
       const price = extraTankPrice(state.tanks.length);
       if (state.tanks.length >= MAX_TANKS) return sound.nope(), "Owned";
-      if (state.cents < price) return sound.nope(), "Not enough";
+      if (state.cents < price) return sound.nope(), "Not Enough";
       state.cents -= price;
       const name = `Tank ${state.tanks.length + 1}`;
       state.tanks.push(newTank(name));
@@ -478,7 +479,7 @@ const panels: Panels = new Panels({
     // plants and reef pieces only live in their own water (gear for salt water can be bought ahead, and waits packed away)
     const iw = itemWater(c);
     if (iw && iw !== env.water && (c.kind === "plant" || c.kind === "decor")) return sound.nope(), `Needs ${WATER_TANK[iw]}`;
-    if (state.cents < c.price) return sound.nope(), "Not enough";
+    if (state.cents < c.price) return sound.nope(), "Not Enough";
     state.cents -= c.price;
     if (c.kind === "food") {
       state.food[c.food!.type] += c.food!.amount;
@@ -522,7 +523,7 @@ const panels: Panels = new Panels({
   treat(id) {
     const f = fish.find((x) => x.id === id);
     if (!f || !f.sick || f.treated > 0) return null;
-    if (state.medicine <= 0) return sound.nope(), hud.toast("No medicine left. Buy some in Supplies → Food & Care", "pill"), "No medicine";
+    if (state.medicine <= 0) return sound.nope(), hud.toast("No medicine left. Buy some in Supplies → Food & Care.", "pill"), "No Medicine";
     state.medicine--;
     f.treated = 45;
     buyFeedback();
@@ -532,7 +533,7 @@ const panels: Panels = new Panels({
     return null;
   },
   useConditioner() {
-    if (!(state.conditioner ?? 0)) return sound.nope(), hud.toast("No water conditioner. Buy some in Supplies → Food & Care", "pill"), "None left";
+    if (!(state.conditioner ?? 0)) return sound.nope(), hud.toast("No water conditioner. Buy some in Supplies → Food & Care.", "pill"), "None Left";
     state.conditioner!--;
     const e = state.env;
     e.cleanliness = Math.min(100, e.cleanliness + 20);
@@ -545,7 +546,7 @@ const panels: Panels = new Panels({
   },
   saltInfo: () => ({ sg: env.salinity, water: env.water, evap: env.evapShare, ato: env.atoActive(), meter: env.has("refractometer") ? 2 : env.has("hydrometer") ? 1 : 0, dosing: (state.env.salt ?? 0) > 0 }),
   useSalt() {
-    if (!(state.saltMix ?? 0)) return sound.nope(), hud.toast("No salt mix. Buy some in Supplies → Food & Care", "pill"), "None left";
+    if (!(state.saltMix ?? 0)) return sound.nope(), hud.toast("No salt mix. Buy some in Supplies → Food & Care.", "pill"), "None Left";
     const before = env.salinity;
     // a pet that lives in fresh water is in for a shock: say so before the salt goes in
     const fresh = fish.filter((f) => !f.dead && petWater(f.def.id) === "fresh").length;
@@ -580,24 +581,13 @@ const panels: Panels = new Panels({
     const f = fish.find((x) => x.id === id);
     if (f) enterPov(f);
   },
-  rehome(id) {
+  sellPet(id, cents) {
     const i = fish.findIndex((x) => x.id === id);
-    if (i < 0) return;
+    if (visit || i < 0 || fish[i].dead) return;
     const f = fish[i];
     f.dispose();
     fish.splice(i, 1);
-    // a well-cared-for fish might earn a thank-you gift from the friend; the better its stats, the likelier & bigger
-    const condition = f.sick
-      ? 0
-      : (Math.min(1, f.health / 100) + Math.min(1, f.happiness / 100) + Math.min(1, f.hunger / 50)) / 3;
-    const bye = `${f.name} went to live in a friend's tank. Bye ${f.name}!`;
-    const chance = Math.max(0, (condition - 0.4) / 0.6); // 0 below 40% condition, 100% at perfect
-    if (Math.random() < chance) {
-      const gift = Math.max(5, Math.round((f.def.price * (f.bred ? PAY.rehomeBredShare : PAY.rehomeShare) * condition) / 5) * 5);
-      earn(gift, `${bye} Their friend gave you a thank-you gift!`, null, window.innerWidth / 2, 80, "money");
-    } else {
-      hud.toast(bye, "wave");
-    }
+    earn(cents, `Sold ${f.name} to the Pet Store. Bye ${f.name}!`, null, window.innerWidth / 2, 80, "money");
     save();
   },
   breederState(id) {
@@ -608,16 +598,16 @@ const panels: Panels = new Panels({
   },
   toggleBreeder(id) {
     const f = fish.find((x) => x.id === id);
-    if (!f || !tank.items.breederBox(_breeder)) return "There's no Breeder Box in this tank";
+    if (!f || !tank.items.breederBox(_breeder)) return "There's no Breeder Box in this tank.";
     if (f.boxed) {
       // out under the box, into the open tank
       f.boxed = false;
       f.pos.set((_breeder.min.x + _breeder.max.x) / 2, _breeder.min.y - 0.35, (_breeder.min.z + _breeder.max.z) / 2);
       hud.toast(`${f.name} is back in the tank.`);
     } else {
-      if (!breederFits(f)) return `${f.name} is too big for the Breeder Box`;
+      if (!breederFits(f)) return `${f.name} is too big for the Breeder Box.`;
       const grown = fish.filter((o) => o.boxed && !o.young && !o.dead).length;
-      if (!f.young && grown >= BREEDER_GROWN) return `The Breeder Box holds ${BREEDER_GROWN} grown fish (and any number of fry)`;
+      if (!f.young && grown >= BREEDER_GROWN) return `The Breeder Box holds ${BREEDER_GROWN} grown fish (and any number of fry).`;
       f.boxed = true;
       _breeder.getCenter(f.pos);
       f.target.copy(f.pos);
@@ -643,9 +633,9 @@ const panels: Panels = new Panels({
   },
   removeTank(i) {
     const t = state.tanks[i];
-    if (!t || state.tanks.length < 2) return "You need at least one tank";
-    if (upgrading || resetting || store.isOpen || rig.inPov || visit) return "Try again in a moment";
-    if (this.tankPets(i) > 0) return `Move or rehome the pets in ${t.name} first`;
+    if (!t || state.tanks.length < 2) return "You need at least one tank.";
+    if (upgrading || resetting || store.isOpen || rig.inPov || visit) return "Try again in a moment.";
+    if (this.tankPets(i) > 0) return `Move or sell the pets in ${t.name} first.`;
     const name = t.name;
     const drop = () => {
       // (the tank on screen was already switched away from: i is never the active one here)
@@ -655,7 +645,7 @@ const panels: Panels = new Panels({
       save();
       void mp.upload().catch(() => {}); // friends stop seeing it right away
       sound.click();
-      hud.toast(`${name} was removed`, "check");
+      hud.toast(`${name} was removed.`, "check");
       panels.renderTanks();
     };
     if (i !== state.active) {
@@ -683,9 +673,9 @@ const panels: Panels = new Panels({
     const f = fish.find((x) => x.id === id);
     if (!t || to === state.active || !f) return null;
     const size = TANK_SIZES[t.tank];
-    if (t.fish.filter((x) => !x.dead).length >= size.maxPets) return sound.nope(), `${t.name} is full`;
-    if (!sizeAtLeast(t.tank, petMinTank(f.def.id))) return sound.nope(), `${t.name} is too small for ${f.name}`;
-    if (waterKind(sgOf(t.env.salt ?? 0, t.env.evap ?? 0)) !== petWater(f.def.id)) return sound.nope(), `${f.name} needs ${WATER_NAMES[petWater(f.def.id)]}`;
+    if (t.fish.filter((x) => !x.dead).length >= size.maxPets) return sound.nope(), `${t.name} is full.`;
+    if (!sizeAtLeast(t.tank, petMinTank(f.def.id))) return sound.nope(), `${t.name} is too small for ${f.name}.`;
+    if (waterKind(sgOf(t.env.salt ?? 0, t.env.evap ?? 0)) !== petWater(f.def.id)) return sound.nope(), `${f.name} needs ${WATER_NAMES[petWater(f.def.id)]}.`;
     // it arrives somewhere in the middle of the other tank (that tank may be a different size)
     const s = f.toSave();
     delete s.box; // the Breeder Box stays behind: it arrives in the other tank's open water
@@ -735,7 +725,7 @@ const panels: Panels = new Panels({
             const bundle = { save: JSON.parse(exportSave()), player: mp.profile, cloud: cloud.bundleInfo() };
             return await api<{ code: string; minutes: number }>("POST", "/transfer", { body: { data: JSON.stringify(bundle) }, timeout: 30_000 });
           } catch (e) {
-            return { error: apiFailure(e, "Couldn't make a code") };
+            return { error: apiFailure(e, "Couldn't make a code.") };
           }
         },
         async use(code) {
@@ -743,7 +733,7 @@ const panels: Panels = new Panels({
           try {
             data = (await api<{ data: string }>("POST", "/transfer/claim", { body: { code }, timeout: 30_000 })).data;
           } catch (e) {
-            return apiFailure(e, "Couldn't use that code");
+            return apiFailure(e, "Couldn't use that code.");
           }
           // a code made by this version carries the save and the online identity; older exports are the bare save
           let bundle: { save?: unknown; player?: unknown; cloud?: unknown } | null = null;
@@ -777,7 +767,7 @@ const panels: Panels = new Panels({
   resetGame: () => restartGame(),
   buyLook(kind, id) {
     const def = kind === "background" ? backgroundById(id) : substrateById(id);
-    if (state.cents < def.price) return "Not enough";
+    if (state.cents < def.price) return "Not Enough";
     state.cents -= def.price;
     state.look.owned.push((kind === "background" ? "bg:" : "sub:") + id);
     this.setLook(kind, id);
@@ -873,9 +863,9 @@ const BREEDER_GROWN = 3;
 const breederKind = (f: Pet) => adultLength(f.def.id) <= 0.8;
 const breederFits = (f: Pet) => f.swims && f.def.kind === "fish" && f.def.id !== "musk" && (f.young ? f.fitsBox : breederKind(f));
 function updateFoodChips() {
-  $("flakeCount").textContent = String(state.food.flake);
-  $("pelletCount").textContent = String(state.food.pellet);
-  $("brineCount").textContent = String(state.food.brine);
+  roll($("flakeCount"), String(state.food.flake));
+  roll($("pelletCount"), String(state.food.pellet));
+  roll($("brineCount"), String(state.food.brine));
   // the fry food chip only shows once you have some (or it's picked)
   $("brineChip").classList.toggle("hidden", state.food.brine <= 0 && toolbar.foodType !== "brine");
 }
@@ -902,7 +892,7 @@ const wallpaper: Wallpaper = new Wallpaper(view, screenRipple, {
 const inboxHost: InboxHost = {
   canOpen: () => !store.isOpen && !rig.inPov && !upgrading && !wallpaper.active && !visit,
   activeTank: () => state.active,
-  hasPet: (id) => fish.some((f) => f.id === id && !f.dead),
+  petName: (id) => fish.find((f) => f.id === id && !f.dead)?.name ?? null,
   openSupplies: () => panels.openShop(0),
   openFriends: () => playersUi.open(),
   openPet: (id) => panels.openPet(id),
@@ -1107,7 +1097,7 @@ function drawPov(f: Pet) {
   $("povName").textContent = f.name;
   $("povKind").textContent = petTitle(f.def.id, f.variant);
   $("povSci").textContent = f.def.scientific;
-  $("povHint").querySelector("span")!.textContent = `Drag to look around · WASD to ${f.swims ? "swim" : "move"}${f.canBoost ? " · Space to dash" : ""}${rideables().length > 1 ? " · Q and E to switch" : ""}`;
+  $("povHint").textContent = `Drag to Look Around · WASD to ${f.swims ? "Swim" : "Move"}${f.canBoost ? " · Space to Dash" : ""}${rideables().length > 1 ? " · Q and E to Switch" : ""}`;
   drawPovStats();
 }
 /** 3D mode's readings of the pet, as on its card. Each turns red when it is bad: weak, too hungry to dash, unhappy */
@@ -1116,7 +1106,7 @@ function drawPovStats() {
   if (!f) return;
   $("povSwitch").hidden = rideables().length < 2; // (nobody to switch to)
   for (const [id, v, low] of [["povHealth", f.health, 25], ["povFed", f.hunger, BOOST.minHunger], ["povMood", f.happiness, 35]] as const) {
-    $(id).querySelector("b")!.textContent = `${Math.round(v)}%`;
+    roll($(id).querySelector("b")!, `${Math.round(v)}%`);
     $(id).classList.toggle("low", v < low);
   }
 }
@@ -1420,21 +1410,21 @@ function askCloud(c: Conflict): boolean {
   if (popupOpen()) return false; // (asked once that popup is gone)
   const ago = (t: number) => {
     const m = Math.round((Date.now() - t) / 60000);
-    return m < 1 ? "just now" : m < 60 ? `${m} min ago` : m < 48 * 60 ? `${Math.round(m / 60)} h ago` : new Date(t).toLocaleDateString();
+    return m < 1 ? "Just Now" : m < 60 ? `${m} Min Ago` : m < 48 * 60 ? `${Math.round(m / 60)} Hr Ago` : new Date(t).toLocaleDateString();
   };
-  const what = (s: Conflict["mine"]) => (s ? `$${fmtMoney(s.cents)} · ${s.pets} ${s.pets === 1 ? "pet" : "pets"} · ${s.tanks} ${s.tanks === 1 ? "tank" : "tanks"}` : "");
+  const what = (s: Conflict["mine"]) => (s ? `$${fmtMoney(s.cents)} · ${s.pets} ${s.pets === 1 ? "Pet" : "Pets"} · ${s.tanks} ${s.tanks === 1 ? "Tank" : "Tanks"}` : "");
   const other = c.remote.deviceLabel || "your other device";
   choicePopup(
-    "Which game do you want?",
+    "Which Game Do You Want?",
     `You played on ${other} too, and both games have progress the other doesn't. Pick the one to keep: it becomes your game on every device. Gifts, sales and trades from either one still count.`,
     [
-      { label: "Use this device", sub: `${what(c.mine)} · played here ${ago(c.mine?.savedAt ?? Date.now())}` },
+      { label: "Use This Device", sub: `${what(c.mine)} · Played Here ${ago(c.mine?.savedAt ?? Date.now())}` },
       c.theirs
-        ? { label: "Use the other device", sub: `${what(c.theirs)} · saved on ${other} ${ago(Date.parse(c.remote.updatedAt) || c.theirs.savedAt)}` }
-        : { label: "Use the other device", sub: "It needs a newer version of the game: Settings → Check for updates", disabled: true },
+        ? { label: "Use the Other Device", sub: `${what(c.theirs)} · Saved on ${titleCase(other)} ${ago(Date.parse(c.remote.updatedAt) || c.theirs.savedAt)}` }
+        : { label: "Use the Other Device", sub: "It needs a newer version of the game: Settings → Check for Updates.", disabled: true },
     ],
     (k) => void cloud.choose(k === 0 ? "mine" : "theirs").then(() => mp.kick(500)),
-    "Decide later",
+    "Decide Later",
   );
   return true;
 }
@@ -1463,7 +1453,7 @@ function visitTank(player: VisitedPlayer, i: number) {
       // a tank this game can't show: straight back home rather than a half-built copy of theirs
       console.error(err);
       restoreHome();
-      hud.toast(`Couldn't show ${player.name}'s tank`);
+      hud.toast(`Couldn't show ${player.name}'s tank.`);
     }
   });
 }
@@ -1599,7 +1589,7 @@ function onResize() {
 window.addEventListener("resize", onResize);
 watchViewport(onResize);
 onResize();
-const resolution = new AdaptiveResolution(stage, () => hud.toast("Switched graphics to Low to keep things smooth", "sparkle"));
+const resolution = new AdaptiveResolution(stage, () => hud.toast("Switched graphics to Low to keep things smooth.", "sparkle"));
 graphics.onChange(() => (pausedDirty = true));
 
 // ------------------------------------------------------------------ main loop
@@ -1805,7 +1795,7 @@ function frame() {
   if (ck.text !== lastClock) {
     lastClock = ck.text;
     $("money").classList.toggle("shop-open", isShopOpen(state.time)); // the allowance pill grows its Shop cart while the store is open
-    $("clockText").textContent = ck.text;
+    roll($("clockText"), ck.text, true);
     $("clockIcon").innerHTML = ck.night ? MOON : SUN;
   }
   if (dn === "dusk" && live) {
@@ -1968,7 +1958,7 @@ requestAnimationFrame(() => {
     requestAnimationFrame(() => {
       void veilOpen();
       const from = cloud.takeLoaded();
-      if (from) setTimeout(() => hud.toast(`Picked up your game from ${from}`, "cloudSync"), 700);
+      if (from) setTimeout(() => hud.toast(`Picked up your game from ${from}.`, "cloudSync"), 700);
       // MIGRATION (remove after 2027-01-01, see README: Temporary code to remove):
       // a save from before the Bowl: its Tiny Tank was made a Small Tank (save.ts loadState). Say so once.
       if (grownOnLoad.length) {
