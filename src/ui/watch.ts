@@ -260,19 +260,21 @@ export class Watch {
     this.toggle(this.actions, "watchActionsBtn", false);
     this.toggleTank(false);
   }
-  /** the actions; an open sheet and the Tank menu make way for them */
+  /** the actions; an open sheet, the journal and the Tank menu make way for them */
   private toggleActions() {
     if (this.hidden) this.setHidden(false); // (the key, with the controls hidden)
     this.host.closeSheet();
+    this.closeNotes();
     this.viewPage(false);
     this.toggleTank(false);
     this.toggle(this.actions, "watchActionsBtn");
   }
-  /** the Tank menu; an open sheet makes way for it */
+  /** the Tank menu; an open sheet and the journal make way for it */
   private toggleTank(open = !!this.tankMenu.hidden) {
     if (open) {
       this.shut();
       this.host.closeSheet();
+      this.closeNotes();
     }
     this.toggle(this.tankMenu, "watchTank", open);
     this.markSheets();
@@ -525,6 +527,9 @@ export class Watch {
     if (open) this.turnTo(this.inbox.unread ? "messages" : "pets");
     this.drawNew();
     this.frame();
+  }
+  private closeNotes() {
+    if (!this.notesPanel.hidden) this.toggleNotes(false);
   }
   /** a sheet is opening: the journal and the actions make way */
   makeRoom() {
