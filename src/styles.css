@@ -1136,10 +1136,10 @@ html:is(.watching, .swimming) { --night: #0e1819; --lagoon: #274a4c; --moss: #4e
 #watchHud .glass { pointer-events: auto; } /* (a layer lets taps through to the tank: .layer.passthrough > * would win over .glass alone) */
 @keyframes glassIn { from { transform: translateY(10px); opacity: 0; } }
 html.reduce-motion .glass { animation: none; }
-/* the picture darkens a little toward the top and bottom, so the words there can be read over anything */
+/* the picture darkens a little toward the top and bottom (to the color round the tank), so the words there can be read over anything */
 :is(#watchHud, #hud3d)::before {
   content: ""; position: absolute; inset: 0; pointer-events: none;
-  background: linear-gradient(rgba(14, 24, 25, 0.6), transparent 130px), linear-gradient(transparent calc(100% - 130px), rgba(14, 24, 25, 0.55));
+  background: linear-gradient(rgba(23, 23, 23, 0.6), rgba(23, 23, 23, 0) 130px), linear-gradient(rgba(23, 23, 23, 0) calc(100% - 130px), rgba(23, 23, 23, 0.55));
 }
 :is(#watchTop, #povTop) { position: absolute; left: calc(var(--edge) + var(--safe-l)); right: calc(var(--edge) + var(--safe-r)); top: calc(22px + var(--safe-t)); display: flex; align-items: center; gap: 14px; }
 #watchTop > *, #watchCorner > * { pointer-events: auto; }
@@ -1243,11 +1243,6 @@ html.reduce-motion #watchFront { animation: none; }
 .wa-toggles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 0 4px 8px; }
 #watchActions .wa-toggles button { justify-content: center; gap: 7px; height: 40px; padding: 0 4px; font-size: 13.5px; background: rgba(39, 74, 76, 0.8); }
 #watchActions .wa-toggles .ic { flex: none; width: 20px; height: 20px; color: var(--gold); }
-#waBackdropNow { margin-left: 8px; font-weight: 600; color: var(--cream); }
-#waBackdrops { grid-template-columns: repeat(6, 1fr); }
-#watchActions #waBackdrops button { height: 34px; background: radial-gradient(circle at 50% 40%, var(--glow), var(--deep) 130%); box-shadow: inset 0 0 0 1px rgba(242, 232, 192, 0.16); }
-#watchActions #waBackdrops button.on { box-shadow: inset 0 0 0 2px var(--gold); }
-@media (hover: hover) { #watchActions #waBackdrops button:not(.on):hover { box-shadow: inset 0 0 0 1px rgba(242, 232, 192, 0.55); } }
 :is(#watchActions, #watchTankMenu) button { display: flex; align-items: center; gap: 11px; padding: 11px 16px; border-radius: 13px; text-align: left; font-size: 14px; font-weight: 600; white-space: nowrap; transition: background 0.2s; }
 :is(#waMain, #wtMain) button:not(.wa-row) { flex-direction: column; justify-content: center; gap: 7px; padding: 12px 4px 10px; font-size: 13.5px; }
 :is(#waMain, #wtMain) button:not(.wa-row) .ic { width: 23px; height: 23px; }
@@ -1373,8 +1368,6 @@ html.watch-bare #view { cursor: none; }
   #waAngles { grid-template-columns: repeat(6, 1fr); }
   #watchActions .wa-toggles button { gap: 5px; height: 36px; padding: 0 2px; font-size: 13px; }
   #watchActions .wa-toggles .ic { width: 17px; height: 17px; }
-  #waBackdropNow { display: none; }
-  #watchActions #waBackdrops button { height: 28px; }
   :is(#watchActions, #watchTankMenu) button { padding: 8px 12px; }
   :is(#waMain, #wtMain) button:not(.wa-row) { padding: 7px 4px 6px; gap: 4px; }
   #watchTool :is(.chip, #watchToolDone) { height: 34px; }

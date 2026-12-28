@@ -19,17 +19,9 @@ float smoke(vec3 p) { return vnoise(p) * 0.55 + vnoise(p * 2.1 + 7.0) * 0.3 + vn
 // a grain finer than one step of color, so the dark fades without bands
 float grain() { return (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) / 255.0; }`;
 
-/** the colors the dark can take (Watch mode's View page), all from nature and all deep enough for the tank to stand out and
- *  the words over it to be read: its edges, and the glow behind the tank and under it. Night is the look's own dark
- *  (scene/waterLook.ts) */
-export const BACKDROPS = [
-  { id: "night", name: "Night", deep: 0x0c1212, glow: 0x2a3835 },
-  { id: "forest", name: "Forest", deep: 0x0d1510, glow: 0x34483a },
-  { id: "lagoon", name: "Lagoon", deep: 0x0a1619, glow: 0x25495a },
-  { id: "twilight", name: "Twilight", deep: 0x12111a, glow: 0x3f3a56 },
-  { id: "autumn", name: "Autumn", deep: 0x16110d, glow: 0x573f2f },
-  { id: "mist", name: "Mist", deep: 0x1a1f20, glow: 0x57625f },
-] as const;
+/** the neutral dark gray round the tank in the showcase look, and the faint glow in it behind and under the tank. The lens
+ *  (scene/lens.ts) leaves these grays as they are */
+export const SURROUND = 0x171717, SURROUND_GLOW = 0x2a2a2a;
 
 /** the dark's own color and the faint glow in the middle of the view: set each frame by scene/waterLook.ts */
 export const darkness = { deep: { value: new Color(0x050808) }, glow: { value: new Color(0x151d1c) } };

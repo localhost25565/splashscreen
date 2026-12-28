@@ -17,8 +17,6 @@ import { cameraPace } from "#controls/glide";
 import { ANGLES, MOTIONS, type AngleId, type MotionId, type WatchCam } from "#controls/watch";
 import { activity, worthWatching } from "#game/activity";
 import type { FieldNotes } from "#game/fieldNotes";
-import { prefs } from "#prefs";
-import { BACKDROPS } from "#scene/surround";
 import { $, inhabitants } from "./hud";
 import { roll } from "./rolling";
 import { icon, iconText, type IconName } from "./icons";
@@ -179,18 +177,6 @@ export class Watch {
     for (const m of MOTIONS) {
       const b = toggle("waMotions", undefined, m.name, () => this.setMotion(this.cam.motion === m.id ? null : m.id));
       Object.assign(b.dataset, { motion: m.id, tip: m.name, note: m.note });
-    }
-    // (a backdrop shows its own color; its name is a hover tip, and beside the row's title once it is picked)
-    const hex = (c: number) => "#" + c.toString(16).padStart(6, "0");
-    for (const d of BACKDROPS) {
-      const b = toggle("waBackdrops", undefined, "", () => {
-        prefs.setBackdrop(d.id);
-        this.drawView();
-      });
-      Object.assign(b.dataset, { backdrop: d.id, tip: d.name });
-      b.setAttribute("aria-label", d.name);
-      b.style.setProperty("--deep", hex(d.deep));
-      b.style.setProperty("--glow", hex(d.glow));
     }
     const news = () => {
       if (!this.on) return;
@@ -480,10 +466,9 @@ export class Watch {
   /** the View page's toggles, and what shows that one of them is on: its tile in the actions, and the dot on their button
    *  while the camera moves by itself */
   private drawView() {
-    const { angle, motion } = this.cam, backdrop = BACKDROPS.find((d) => d.id === prefs.backdrop) ?? BACKDROPS[0];
-    $("waBackdropNow").textContent = backdrop.name;
+    const { angle, motion } = this.cam;
     for (const b of $("waView").querySelectorAll<HTMLElement>(".wa-toggles button")) {
-      const on = b.dataset.angle === angle || (!!motion && b.dataset.motion === motion) || b.dataset.backdrop === backdrop.id;
+      const on = b.dataset.angle === angle || (!!motion && b.dataset.motion === motion);
       b.classList.toggle("on", on);
       b.setAttribute("aria-pressed", String(on));
     }

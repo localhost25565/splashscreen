@@ -28,6 +28,7 @@ import {
   type WebGLRenderer,
 } from "three";
 import { TANK } from "#config";
+import { SURROUND } from "./surround";
 
 const vertexShader = /* glsl */ `
 varying vec2 vUv;
@@ -49,6 +50,8 @@ uniform float uBlur;     // blur size: pixels at twice the focus distance
 uniform float uMax;      // the widest a blur disc may get (pixels)
 uniform float uTaps;
 uniform float uVignette, uGrade, uAspect, uGrain, uTime;
+uniform vec3 uAround;    // the color round the tank, which the grade and the vignette leave alone
+uniform float uHold;     // how far they do: 1 outside the tank, 0 in the water
 uniform mat4 uUnproject;  // from screen to world
 uniform vec3 uCam, uAhead, uSun, uShaftColor, uBoxMin, uBoxMax, uBall; // uBall: 1 in the bowl, its middle's height, its radius
 uniform float uShafts, uSteps;
@@ -113,17 +116,24 @@ float shafts() {
   return acc;
 }
 
+// film grade: a gentle S-curve, cool shadows and warm lights
+vec3 graded(vec3 c) {
+  vec3 g = mix(c, c * c * (3.0 - 2.0 * c), 0.35);
+  float lum = dot(g, vec3(0.299, 0.587, 0.114));
+  return g + mix(vec3(-0.012, 0.004, 0.016), vec3(0.022, 0.01, -0.018), smoothstep(0.1, 0.75, lum));
+}
+
 void main() {
   vec3 c = lens(vUv);
   if (uShafts > 0.002) c = 1.0 - (1.0 - min(c, 1.0)) * exp(-uShaftColor * shafts() * uShafts);
-  // film grade: a gentle S-curve, cool shadows and warm lights
-  vec3 g = mix(c, c * c * (3.0 - 2.0 * c), 0.35);
-  float lum = dot(g, vec3(0.299, 0.587, 0.114));
-  g += mix(vec3(-0.012, 0.004, 0.016), vec3(0.022, 0.01, -0.018), smoothstep(0.1, 0.75, lum));
-  c = mix(c, g, uGrade);
-  // vignette
+  // the grade, but for the dark grays round the tank: they stay neutral
+  float lum = dot(c, vec3(0.299, 0.587, 0.114)), own = uAround.g;
+  float tint = max(max(c.r, c.g), c.b) - min(min(c.r, c.g), c.b);
+  float near = uHold * smoothstep(0.0, own, lum) * (1.0 - smoothstep(own * 2.4, own * 4.0, lum)) * (1.0 - smoothstep(0.02, 0.08, tint));
+  c = mix(c, graded(c) + (vec3(lum) - graded(vec3(lum))) * near, uGrade);
+  // vignette: it fades toward the color round the tank, or to black in the water
   vec2 p = (vUv - vec2(0.5, 0.52)) * vec2(min(uAspect, 1.6) / 1.25, min(1.25, 1.25 / uAspect + 0.35));
-  c *= 1.0 - uVignette * smoothstep(0.32, 0.95, length(p) * 1.35);
+  c = mix(c, uAround * uHold, uVignette * smoothstep(0.32, 0.95, length(p) * 1.35));
   // a trace of grain, so the dark gradients don't band
   c += (hash(gl_FragCoord.xy + fract(uTime) * 61.0) - 0.5) * uGrain;
   gl_FragColor = vec4(c, 1.0);
@@ -146,6 +156,8 @@ export interface LensSettings {
   /** 0..1 */
   vignette: number;
   grade: number;
+  /** how far the color round the tank is left as it is: 1 seen from outside .. 0 in the water */
+  hold: number;
   sun: Sunlight;
 }
 
@@ -178,6 +190,8 @@ export class Lens {
         uTaps: { value: 48 },
         uVignette: { value: 0 },
         uGrade: { value: 0 },
+        uAround: { value: new Color(SURROUND).convertLinearToSRGB() }, // (the buffer holds display colors)
+        uHold: { value: 1 },
         uAspect: { value: 1 },
         uGrain: { value: 0.012 },
         uTime: { value: 0 },
@@ -251,6 +265,7 @@ export class Lens {
     u.uTaps.value = this.taps;
     u.uVignette.value = s.vignette;
     u.uGrade.value = s.grade;
+    u.uHold.value = s.hold;
     u.uAspect.value = w / h;
     u.uTime.value = time;
     u.uUnproject.value.copy(camera.matrixWorld).multiply(camera.projectionMatrixInverse);

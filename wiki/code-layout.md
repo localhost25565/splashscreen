@@ -174,7 +174,7 @@ src/
   ui/text.ts             Title Case for words that also turn up inside sentences
   ui/toolbar.ts          the Feed / Clean / Move toggles and the food chooser
   ui/tankInput.ts        taps, drags, holds, pinches and the wheel on the tank for each tool; keyboard shortcuts
-  ui/watch.ts            Watch mode: the top and bottom bars, the follow card, the actions menu (tools, 3D mode, following a pet, the view's angles, motions and backdrops), field journal panel, its keys
+  ui/watch.ts            Watch mode: the top and bottom bars, the follow card, the actions menu (tools, 3D mode, following a pet, the view's angles and motions), field journal panel, its keys
   ui/tabbing.ts          Tab goes into the open menu, panel or popup, and focus back to its button when it closes
   ui/tips.ts             Watch and 3D mode's hover tips: a button's name, key and what else it does (data-tip, data-key, data-note)
   ui/wallpaper.ts        wallpaper mode: full screen, the clock, alerts, swiping between tanks, keeping the screen awake, 30 fps when idle

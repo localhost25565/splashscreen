@@ -161,7 +161,7 @@ const { scene, camera, renderer } = stage;
 const screenRipple = new ScreenRipple(renderer);
 /** the showcase look (graphics.showcase): one strong sun, darkness round the tank, and a lens that blurs what is out of focus */
 const lens = new Lens(renderer);
-const shot: LensSettings = { focus: 10, range: 3, blur: 0, vignette: 0.28, grade: 1, sun: { power: 0, color: new Color(0.75, 0.95, 0.9), dir: stage.sunDir } };
+const shot: LensSettings = { focus: 10, range: 3, blur: 0, vignette: 0.28, grade: 1, hold: 1, sun: { power: 0, color: new Color(0.75, 0.95, 0.9), dir: stage.sunDir } };
 graphics.onShowcase((on) => {
   stage.setShowcase(on);
   if (!on) lens.drop();
@@ -1644,6 +1644,7 @@ function aimCamera(dt: number, frameDt: number) {
   shot.focus = seen?.focus ?? rig.frontDist;
   shot.range = seen?.range ?? 0.4 + (TANK.d / 2) * (1 - swung) + (TANK.w / 2) * swung + (TANK.h / 2) * Math.min(1, rig.orbitPitch);
   shot.blur = seen?.blur ?? (noclip.enabled ? 0 : 0.2 * (1 - rig.blend));
+  shot.hold = 1 - rig.blend;
   noclip.update(dt);
   waterLook.update(dt, {
     cleanliness: state.env.cleanliness,
@@ -1653,7 +1654,6 @@ function aimCamera(dt: number, frameDt: number) {
     frontDist: seen ? watchCam.frontDist : rig.frontDist,
     noclip: noclip.enabled,
     showcase: graphics.showcase,
-    frameDt,
   });
 }
 /** the window whose frames drive the game: this one, or the picture-in-picture window while the tank is in it */

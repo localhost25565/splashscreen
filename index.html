@@ -158,7 +158,7 @@
               <button id="watchFollow" aria-pressed="false"><i data-icon="fish"></i><span>Follow a Pet</span></button>
               <button id="waViewBtn" aria-controls="waView"><i data-icon="frame"></i><span>View</span></button>
             </div>
-            <!-- the page behind View: its toggles come from ANGLES and MOTIONS (src/controls/watch.ts) and BACKDROPS (src/scene/surround.ts) -->
+            <!-- the page behind View: its toggles come from ANGLES and MOTIONS (src/controls/watch.ts) -->
             <div id="waView" role="group" aria-label="View" hidden>
               <button id="waBack" class="wa-row" aria-label="Back to the Actions"><i class="caret" data-icon="caret"></i><span>View</span></button>
               <hr />
@@ -166,8 +166,6 @@
               <div id="waAngles" class="wa-toggles" role="group" aria-labelledby="waAngleName"></div>
               <p id="waMotionName">Motion</p>
               <div id="waMotions" class="wa-toggles" role="group" aria-labelledby="waMotionName"></div>
-              <p id="waBackdropName">Backdrop<b id="waBackdropNow"></b></p>
-              <div id="waBackdrops" class="wa-toggles" role="group" aria-labelledby="waBackdropName"></div>
             </div>
           </div>
           <!-- the tank's pages: each opens its sheet at the side -->

@@ -61,8 +61,8 @@ Tank style switch (the tank keeps its setting).
 **Round the tank** (`scene/surround.ts`) there is no room: the tank floats over a faint pool of light with its own soft shadow in it,
 and a shader fills the rest of the view with soft, smoky darkness (a fine grain keeps it from banding).
 The pool has no edge or horizon: it fades with distance and the flatter you look along it, so it never reads as a table.
-`scene/waterLook.ts` sets the color each frame: nearly black in the showcase look, deep teal in the plain one, or the
-**Backdrop** picked in [Watch mode](#watch-mode), and the water's own color from inside the tank.
+`scene/waterLook.ts` sets the color each frame: a neutral dark gray in the showcase look (`#171717`, with a faint `#2a2a2a` glow behind and under the tank; the lens leaves both as they are), deep teal in the
+plain one, and the water's own color from inside the tank.
 
 **Dirty water** shows from every view. From outside the tank, a green algae film lies inside the front and side panes
 and under the water line, and each side pane carries a sheet of the water's color; they stay while the camera swoops
@@ -222,8 +222,8 @@ button shows its name and key (`ui/tips.ts`).
   `Esc`). Following a pet, an angle, a motion, pausing or hiding the controls puts it away too. Scroll or pinch still zooms.
 - **3D mode** swims as the pet being followed, or with none followed, one that can be controlled. Leaving it comes
   back to Watch mode (and to that pet, if it was being followed).
-- **View:** a page of the menu with toggles for the **Angle**, the **Motion** (`ANGLES` and `MOTIONS` in `controls/watch.ts`) and the
-  **Backdrop** (`BACKDROPS` in `scene/surround.ts`). They go together, and the menu stays open while you try them. An angle and a motion work on the pet being followed, or on the whole tank with none followed, and
+- **View:** a page of the menu with toggles for the **Angle** and the **Motion** (`ANGLES` and `MOTIONS` in
+  `controls/watch.ts`). They go together, and the menu stays open while you try them. An angle and a motion work on the pet being followed, or on the whole tank with none followed, and
   stay as they are when you go from one to another.
   - **Angle**, one of them always on: **Corner** (from the right, about level with the water, with both the front and the side in view; the longer the tank, the further round), **Front**, **Side**,
     **Top** (almost straight down into the tank), **Low** (from the front, looking up at it) and **Close Up** (the middle of the
@@ -234,9 +234,6 @@ button shows its name and key (`ui/tips.ts`).
     goes from pet to pet: it moves on every 11 seconds, stays longer for special moments (courting, a hunt, guarding eggs), and every fourth
     stop is the tank from another angle. It doesn't stay long with a pet that hides behind plants. The follow card stays away: **Follow a Pet** or a tap on a pet
     ends the tour and brings it, and turning the tour off goes back to the tank. The other two motions carry on round a pet you pick.
-  - **Backdrop:** the color of the dark round the tank: night (the usual one), forest, lagoon, twilight, autumn or mist. It fades over, shows
-    everywhere the tank is seen from outside, and is kept on this device (`prefs.ts`). It is not the picture on the tank's back glass, which is bought in the
-    [shop](supplies.md).
   - **Camera Speed** (Settings → Controls) sets the pace of all three motions and of the move to another angle, also while one runs. The times above are
     for Normal: Slow takes nearly twice as long (once round in 82 seconds, a pet every 20), Fast a bit over half (26 and 6.5).
   - A dot on Actions says the camera is moving by itself. With reduced motion the ones you pick still run.
