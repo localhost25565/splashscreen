@@ -245,9 +245,9 @@ export type SculptMode = "raise" | "dig" | "smooth";
  * One touch of the Landscape tool on the tank on screen: a round brush of radius `r` at (x, z), moving the ground at its
  * middle by about `amount`. Raising lays `material` and takes no more than `spare` liters of it. Digging takes the top
  * layer first. Smoothing levels the ground without using or freeing any. Returns the liters of each material added to the
- * bed (negative: dug out).
+ * bed (negative: dug out), or null when there was nothing to move (bare glass under Dig, level ground under Smooth).
  */
-export function sculpt(x: number, z: number, r: number, mode: SculptMode, amount: number, material: Material, spare: number, size: TankSize, base: Material): Liters {
+export function sculpt(x: number, z: number, r: number, mode: SculptMode, amount: number, material: Material, spare: number, size: TankSize, base: Material): Liters | null {
   const w = areas(size), lift = bed.lift;
   const hit: { i: number; d: number; f: number; lo: number; hi: number }[] = [];
   let sum = 0, weight = 0;
@@ -272,15 +272,18 @@ export function sculpt(x: number, z: number, r: number, mode: SculptMode, amount
   const total = hit.reduce((s, h) => s + moved(h) * w[h.i], 0);
   const scale = mode === "raise" && total > spare ? Math.max(0, spare) / total : 1;
   const before = content(bed, w, base), m = MATERIALS.indexOf(material), b = MATERIALS.indexOf(base);
+  let any = false;
   for (const h of hit) {
     const d = moved(h) * scale;
-    if (!d) continue;
+    if (Math.abs(d) < 5e-4) continue;
+    any = true;
     const l = bed.layers[h.i];
     lift[h.i] += d;
     if (d < 0) take(l, -d);
     else lay(l, mode === "raise" ? m : (l[l.length - 1]?.m ?? b), d, b);
     shaped = true;
   }
+  if (!any) return null;
   if (mode === "smooth") return noLiters();
   const after = content(bed, w, base);
   return Object.fromEntries(MATERIALS.map((x) => [x, after[x] - before[x]])) as Liters;

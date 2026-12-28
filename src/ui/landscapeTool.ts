@@ -313,6 +313,7 @@ export class LandscapeTool {
       return this.drawRing(at);
     }
     const added = sculpt(at.x, at.z, this.radius, this.mode, RATE * POWER[this.brush.power - 1] * Math.min(dt, 0.1), material ?? "sand", spare, state.tank ?? "tiny", bedMaterial(state.look.substrate));
+    if (!added) return this.drawRing(at); // (nothing there to move: no puff of sand either)
     for (const m of MATERIALS) if (added[m]) setStock(state, m, stockOf(state, m) - added[m]);
     saveGround(state.env);
     this.changed = true;
