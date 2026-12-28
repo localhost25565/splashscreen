@@ -41,5 +41,8 @@ screen. It sells the same stock as the 3D store above, which is still reached fr
   `config/store.ts`; a new species needs a group there).
 - Only species on the shelves with a pet in stock are listed. The shelves are read when the Shop opens, and a species you are looking at gets no
   delivery until you go back.
+- It fills the screen: more and bigger cards the wider it is. On a wide screen or a phone on its side a species has its picture beside the facts and
+  the Buy button; upright, the picture is on top. Messages land at the bottom, clear of the tabs and the Buy button. The rules are the "Shop page" block
+  at the end of `styles.css`.
 - A species opens on the very pets in stock, each with its own look, price, needs and whether it suits this tank.
 - You can look around at any hour; pets are sold from 8 AM to 8 PM. **Food & Care**, **Decor** and **Gear** are always open here.

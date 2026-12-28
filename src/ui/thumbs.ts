@@ -138,7 +138,7 @@ export function shopThumb(renderer: WebGLRenderer, species: SpeciesId, variant: 
   stand(m, species);
   m.uniforms.uPhase.value = 1.2;
   m.uniforms.uAmp.value = 0.04;
-  const url = snap(key, renderer, m.root, true, big ? 4 : 2, null, undefined, m.frame);
+  const url = snap(key, renderer, m.root, true, big ? 8 : 4, null, undefined, m.frame);
   releaseFish(m);
   return url;
 }
@@ -251,7 +251,7 @@ export function itemThumb(renderer: WebGLRenderer, id: string, clear = false): T
       obj = gearMesh(geo);
       free = () => geo.dispose();
     } else obj = meshFor(id); // (shared geometry and material: nothing to free)
-    url = snap(key, renderer, obj, c.kind === "gear", clear ? 2 : 1, clear ? null : id.startsWith("tank") ? WATER_BG : KIND_BG[c.kind]);
+    url = snap(key, renderer, obj, c.kind === "gear", clear ? 4 : 1, clear ? null : id.startsWith("tank") ? WATER_BG : KIND_BG[c.kind]);
     free();
   }
   return url;

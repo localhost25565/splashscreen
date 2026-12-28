@@ -957,7 +957,7 @@ h4 + .dbg-pet { border-top: 0; }
 .shop-grid { display: flex; flex-direction: column; gap: 4px; }
 .shop-section { width: 100%; margin: 0; padding: 9px 8px; border-radius: 12px; text-align: left; color: var(--muted); font-family: inherit; text-transform: uppercase; font-weight: 800; transition: background 0.15s; }
 .shop-section:first-child, .shop-room + .shop-sec .shop-section { margin-top: 0; }
-@media (hover: hover) { .shop-section:hover { background: #e6eef0; } }
+@media (hover: hover) { button.shop-section:hover { background: rgba(242, 237, 225, 0.09); } }
 .shop-section small { padding: 2px 7px; border-radius: 999px; background: #e6eef0; font-size: 11px; opacity: 1; }
 .shop-section .chev { width: 16px; height: 16px; margin-left: auto; flex: none; transition: transform 0.25s var(--spring-smooth); }
 .shop-sec.folded .chev { transform: rotate(-90deg); }
@@ -1843,13 +1843,22 @@ html.watching #confirmPopup .choice { background: var(--soft); color: var(--crea
   html.watching #app:has(.sheet:not(.hidden)) :is(#watchDock, #watchCorner, #watchFront) { opacity: 0; pointer-events: none; }
 }
 
-/* ---------- the Shop page (Watch mode): the sheet, wider, with the pets on its first tab (ui/petShop.ts) ---------- */
-html.watching #shop { width: min(760px, calc(100% - 2 * var(--edge))); }
-html.watching #shop .small-money { display: none; } /* (the balance stands in the top line) */
+/* ---------- the Shop page (Watch mode): the sheet over the whole screen, with the pets on its first tab (ui/petShop.ts) ---------- */
+html.watching #shop { --gap: 24px; --side: 28px; inset: calc(var(--gap) + var(--safe-t)) calc(var(--gap) + var(--safe-r)) calc(var(--gap) + var(--safe-b)) calc(var(--gap) + var(--safe-l)); width: auto; padding-top: 10px; }
+html.watching #shop :is(.sheet-head, #shopGrid) { --col: 1100px; }
+/* (it covers the controls: they go away rather than peek out round its edge) */
+#watchHud { transition: opacity 0.2s, visibility 0.2s; }
+html.watching #app:has(#shop:not(.hidden, .closing)) #watchHud { opacity: 0; visibility: hidden; }
+/* the balance, in the header */
+html.watching #shop .small-money { display: inline-flex; gap: 0; padding: 0 6px; background: none; box-shadow: none; color: var(--gold); font-size: 19px; font-weight: 600; }
+html.watching #shop .small-money::before { content: "$"; }
+html.watching #shop .small-money i { display: none; }
+/* messages: at the bottom left, clear of the tabs and of the Buy button */
+html.watching #app:has(#shop:not(.hidden)) #toasts { top: auto; bottom: calc(40px + var(--safe-b)); left: calc(44px + var(--safe-l)); transform: none; width: min(420px, 50% - 60px); }
 .ps-water { margin: 6px 0 4px; }
-.ps-list > .pp-note { margin: 10px 0 0; }
+.ps-list > .pp-note { width: fit-content; margin: 10px 0 0; }
 .ps-aisle h3 { margin: 18px 2px 9px; font: 500 19px/1.2 var(--serif); }
-.ps-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(152px, 1fr)); gap: 10px; }
+.ps-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--card-w, 152px), 1fr)); gap: var(--card-gap, 10px); }
 .ps-card { display: flex; flex-direction: column; gap: 3px; padding: 7px 7px 10px; border-radius: 16px; text-align: left; color: var(--cream); background: var(--card); box-shadow: inset 0 0 0 1px rgba(242, 237, 225, 0.09); transition: background 0.2s; }
 .ps-card > :not(.ps-stage) { padding: 0 5px; }
 .ps-card > b { margin-top: 5px; font-size: 14.5px; line-height: 1.25; }
@@ -1859,6 +1868,7 @@ html.watching #shop .shop-card:not(.look) .stage { background: radial-gradient(e
 html.watching #shop .shop-card .thumb { background: none; }
 html.watching #shop .shop-card .stage > :is(.have, .ribbon) { background: rgba(14, 24, 25, 0.78); }
 .ps-stage img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.ps-stage img:not([src]) { visibility: hidden; } /* (still to be drawn: no empty frame) */
 .ps-stage.big { border-radius: 16px; }
 .ps-rare { position: absolute; top: 7px; left: 7px; padding: 4px 9px; border-radius: 999px; background: rgba(14, 24, 25, 0.72); color: var(--gold); font-size: 11.5px; font-weight: 600; line-height: 1; }
 .ps-line { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 0 8px; font-variant-numeric: tabular-nums; }
@@ -1882,26 +1892,72 @@ html.watching #shop .shop-card .stage > :is(.have, .ribbon) { background: rgba(1
 .ps-facts .pp-look { margin-top: 14px; }
 .ps-buy { position: sticky; z-index: 2; bottom: -15px; display: flex; align-items: center; gap: 18px; margin: 18px 0 -15px; padding: 12px 0 16px; background: linear-gradient(rgba(16, 26, 27, 0), rgb(16, 26, 27) 14px); }
 .ps-buy > b { font: 500 25px/1 var(--serif); font-variant-numeric: tabular-nums; }
-.ps-buy .buy { flex: 1; min-width: 0; margin: 0; padding: 13px 14px; border-radius: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ps-buy .buy { flex: 1; min-width: 0; margin: 0; padding: 9px 14px; min-height: 48px; border-radius: 14px; line-height: 1.2; text-wrap: balance; }
 .ps-pet { min-height: 100%; display: flex; flex-direction: column; }
 .ps-pet .ps-buy { margin-top: auto; }
 .ps-pet .ps-cols { padding-bottom: 18px; }
 @media (hover: hover) { .ps-card:hover, .ps-mates button:not(.on):hover { background-color: rgba(242, 237, 225, 0.12); } }
 html.watching .sheet :is(.ps-card, .ps-mates button):focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
-/* a phone: nearly the whole screen, down to the bar; the balance is covered, so the sheet shows its own */
-@media (max-width: 699px) {
-  html.watching #shop { inset: calc(8px + var(--safe-t)) 8px calc(80px + var(--safe-b)) 8px; width: auto; }
-  html.watching #shop .small-money { display: inline-flex; gap: 0; background: none; box-shadow: none; padding: 0 4px; color: var(--gold); font-weight: 600; }
-  html.watching #shop .small-money::before { content: "$"; }
-  html.watching #shop .small-money i { display: none; }
-  html.watching #app:has(#shop:not(.hidden)) #toasts { top: auto; bottom: calc(158px + var(--safe-b)); } /* (over the Buy button, not on it) */
-  html.watching #shopTabs .ic { display: none; } /* (room for the words) */
-  .ps-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .ps-cols { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+/* a species page on a wide screen: the picture beside the facts, with the Buy button under them */
+@media (min-width: 1000px), (orientation: landscape) and (min-width: 600px) {
+  .ps-pet { display: grid; grid-template: "look facts" 1fr "look buy" auto / minmax(0, 1fr) minmax(0, 1fr); column-gap: 28px; }
+  .ps-pet .ps-cols { display: contents; }
+  .ps-look { grid-area: look; align-self: start; position: sticky; top: 0; padding-top: 6px; }
+  .ps-facts { grid-area: facts; padding-top: 6px; }
+  .ps-pet .ps-buy { grid-area: buy; }
 }
+/* room for bigger cards */
+@media (min-width: 700px) and (min-height: 501px) {
+  html.watching #shop { --card-w: 200px; --card-gap: 14px; }
+  html.watching #shop .shop-sec-grid { grid-template-columns: repeat(auto-fill, minmax(var(--card-w), 1fr)); gap: var(--card-gap); }
+  html.watching #shop .shop-card { padding: 10px; }
+  html.watching #shop .shop-card h3 { font-size: 16.5px; }
+  html.watching #shop .shop-card p { font-size: 14px; -webkit-line-clamp: 7; line-clamp: 7; }
+  html.watching #shop .shop-section { font-size: 13.5px; }
+  .ps-water { max-width: 420px; }
+  .ps-aisle h3 { margin: 26px 2px 12px; font-size: 24px; }
+  .ps-card { padding: 9px 9px 13px; border-radius: 18px; }
+  .ps-card > b { margin-top: 7px; font-size: 16.5px; }
+  .ps-price { font-size: 16px; }
+  .ps-line small, .ps-card .ps-no { font-size: 13px; }
+  .ps-stage.big { width: 100%; max-height: 46dvh; }
+  .ps-mates { grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); }
+  .ps-facts h3 { font-size: 32px; }
+  .ps-facts .sci { font-size: 15.5px; }
+  .ps-facts > p { font-size: 16px; }
+  .ps-facts > p:not(.pp-note) { max-width: 62ch; }
+}
+@media (min-width: 1000px) and (min-height: 501px) {
+  html.watching #shop { --card-w: 236px; --card-gap: 18px; }
+  .ps-pet { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); column-gap: 40px; }
+  .ps-stage.big { max-height: calc(100dvh - 280px); }
+}
+@media (min-width: 1600px) and (min-height: 501px) { html.watching #shop { --card-w: 280px; } }
+/* wide enough: the tabs stand in the header's own row */
+@media (min-width: 1000px), (orientation: landscape) and (max-height: 500px) and (min-width: 600px) {
+  html.watching #shopTabs { position: absolute; z-index: 1; top: 16px; left: 50%; width: min(620px, 100% - 300px); margin: 0; transform: translateX(-50%); }
+}
+@media (min-width: 700px) and (max-width: 999px) and (min-height: 501px) { html.watching #shop { --gap: 16px; --side: 22px; } html.watching #shopTabs { margin-inline: var(--side); } }
+/* upright and narrow: the picture on top, the facts under it, and the Buy button right across */
+@media (max-width: 999px) and (orientation: portrait) {
+  .ps-cols { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  html.watching #shopTabs { margin-inline: var(--side); }
+  html.watching #app:has(#shop:not(.hidden)) #toasts { bottom: calc(92px + var(--safe-b)); left: 50%; transform: translateX(-50%); width: min(400px, 100% - 32px); } /* (over the Buy button, not on it) */
+}
+@media (min-width: 700px) and (max-width: 999px) and (orientation: portrait) { .ps-facts .pp-look { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+/* a phone: the whole screen but a thin edge */
+@media (max-width: 699px) {
+  html.watching #shop { --gap: 6px; --side: 14px; padding-top: 2px; }
+  html.watching #shop .small-money { font-size: 17px; }
+  html.watching #shopTabs .ic { display: none; } /* (room for the words) */
+}
+@media (max-width: 699px) and (orientation: portrait) { .ps-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (orientation: landscape) and (max-height: 500px) {
-  html.watching #shop { inset: calc(8px + var(--safe-t)) calc(var(--edge) + var(--safe-r)) calc(8px + var(--safe-b)) auto; width: min(620px, calc(100% - 2 * var(--edge))); }
-  html.watching #shop .small-money { display: inline-flex; gap: 0; background: none; box-shadow: none; padding: 0 4px; color: var(--gold); font-weight: 600; }
-  html.watching #shop .small-money::before { content: "$"; }
-  html.watching #shop .small-money i { display: none; }
+  html.watching #shop { --gap: 6px; --side: 16px; --card-w: 160px; padding-top: 0; }
+  html.watching #shopTabs { top: 9px; }
+  .ps-water { max-width: 300px; }
+  html.watching #shopTabs .tab { padding-block: 6px; }
+  html.watching #shopTabs .ic { display: none; }
+  .ps-stage.big { width: 100%; max-height: calc(100dvh - 170px); }
+  html.watching #app:has(#shop:not(.hidden)) #toasts { bottom: calc(14px + var(--safe-b)); left: calc(20px + var(--safe-l)); transform: none; width: min(340px, 50% - 28px); }
 }
