@@ -11,14 +11,17 @@
 // grid point each). An older copy of the game drops save fields it doesn't know, but it keeps every number in env, and
 // so do cloud saves and friends' visits.
 import { Vector3 } from "three";
-import { TANK, TANK_SIZES, type TankSize } from "#config";
+import { BOWL_FOOT, TANK, TANK_SIZES, type TankSize } from "#config";
+import { CASE_BASE, paneThickness } from "./tankCase";
 
 const NX = 33, NZ = 13, N = NX * NZ;
 /** one saved step of lift */
 const STEP = 0.03;
 const PER = 6, CHUNKS = Math.ceil(N / PER);
-/** the ground is never dug closer to the glass floor than this */
-export const MIN_GROUND = 0.04;
+/** the inside of the glass floor */
+export const glassFloor = () => (TANK.round ? BOWL_FOOT : CASE_BASE + paneThickness());
+/** the ground is dug down to the glass floor, leaving only a skin over it */
+export const minGround = () => glassFloor() + 0.012;
 /** ... or heaped higher than this: there is still water over it */
 export const maxGround = () => TANK.h * 0.6;
 
@@ -68,7 +71,7 @@ export function floorHeight(x: number, z: number) {
   const u = Math.min(1, Math.max(0, x / TANK.w + 0.5)) * (NX - 1), v = Math.min(1, Math.max(0, z / TANK.d + 0.5)) * (NZ - 1);
   const i = Math.min(NX - 2, Math.floor(u)), k = Math.min(NZ - 2, Math.floor(v)), t = u - i, s = v - k;
   const row = (j: number) => curve(at(i - 1, j), at(i, j), at(i + 1, j), at(i + 2, j), t);
-  return Math.min(maxGround(), Math.max(MIN_GROUND, base + curve(row(k - 1), row(k), row(k + 1), row(k + 2), s)));
+  return Math.min(maxGround(), Math.max(minGround(), base + curve(row(k - 1), row(k), row(k + 1), row(k + 2), s)));
 }
 
 /** the way straight up out of the ground at (x, z), for what lies on it */
@@ -255,7 +258,7 @@ export function sculpt(x: number, z: number, r: number, mode: SculptMode, amount
       if (q >= 1) continue;
       const n = k * NX + i, f = (1 - q) ** 2, under = baseHeight(px, pz);
       let d = mode === "raise" ? amount * f : mode === "dig" ? -amount * f : ((at(i - 1, k) + at(i + 1, k) + at(i, k - 1) + at(i, k + 1)) / 4 - lift[n]) * Math.min(1, amount * 8) * f;
-      const lo = Math.min(0, MIN_GROUND - under), hi = Math.max(0, maxGround() - under);
+      const lo = Math.min(0, minGround() - under), hi = Math.max(0, maxGround() - under);
       hit.push({ i: n, d, f, lo, hi });
       sum += d * w[n];
       weight += f * w[n];

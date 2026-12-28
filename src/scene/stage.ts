@@ -1,5 +1,5 @@
 // Renderer, camera, lights, tank frame, gravel floor, water surface and fog.
-import { floorHeight, floorSlope, groundTop, layerOrder, MATERIALS, strata } from "./ground";
+import { floorHeight, floorSlope, groundTop, layerOrder, MATERIALS, strata, glassFloor } from "./ground";
 import { BackSide, PCFShadowMap, SpotLight, BoxGeometry, BufferAttribute, BufferGeometry, Color, Float32BufferAttribute, LatheGeometry, Vector2, DirectionalLight, DoubleSide, Fog, Group, HemisphereLight, MathUtils, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PerspectiveCamera, PlaneGeometry, SRGBColorSpace, Scene, ShaderMaterial, Vector3, WebGLRenderer } from "three";
 import { BOWL_FOOT, TANK, bowlRadius, bowlRim } from "#config";
 import { lidOn } from "#models/gear/lid";
@@ -260,6 +260,16 @@ export function createStage(container: HTMLElement): Stage {
 
 
   /**
+   * The floor's mesh, white until setSubstrate colors it. It stays indexed, so sculpting works out each point once
+   * (paint() would repeat every point for each triangle round it, six times over).
+   */
+  function floorGeo(g: BufferGeometry) {
+    g.computeVertexNormals();
+    g.deleteAttribute("uv");
+    return g.setAttribute("color", new BufferAttribute(new Float32Array(g.getAttribute("position").count * 3).fill(1), 3));
+  }
+
+  /**
    * The bed seen through the glass: a band from `foot` up to the ground, in strips, one for each layer of it (ground.ts),
    * `segs` columns along. `col` says where column j is: its top (x, z), the ground point it shows (wx, wz) and, where the
    * wall curves, its foot (bx, bz) and the height (ty) of its top. `zero` is the height the mesh itself sits at.
@@ -376,7 +386,7 @@ export function createStage(container: HTMLElement): Stage {
           return { x, z: 0, wx, wz };
         }, FLOOR, SKY);
       return [
-        white(fg),
+        floorGeo(fg),
         skirt(W + 0.02, 80, (x) => [x, D / 2]),
         ...[-1, 1].map((sx) => skirt(D, 40, (x) => [(sx * W) / 2, sx > 0 ? -x : x])),
         skirt(W + 0.02, 80, (x) => [-x, -D / 2]),
@@ -458,8 +468,8 @@ export function createStage(container: HTMLElement): Stage {
       for (const side of sideMurk) set(side, new PlaneGeometry(D - 0.06, high));
       set(behind, new PlaneGeometry(W - 0.06, high));
       top.position.y = L - 0.04 - murk.position.y;
-      set(haze, new BoxGeometry(W - 0.08, Math.max(0.01, L - 0.06), D - 0.08));
-      haze.position.y = Math.max(0.01, L - 0.06) / 2;
+      set(haze, new BoxGeometry(W - 0.08, Math.max(0.01, L - 0.06 - glassFloor()), D - 0.08));
+      haze.position.y = glassFloor() + Math.max(0.01, L - 0.06 - glassFloor()) / 2;
       refit(surface, line);
     };
 
@@ -535,7 +545,7 @@ export function createStage(container: HTMLElement): Stage {
     };
     /** the floor, and the bed's side seen through the curved glass: a band from the foot up to the gravel's edge */
     function bed() {
-      const floor = paint(disc(bedR, 22, 72, floorHeight), (_x, _y, _z, o) => o.setHex(0xffffff), true);
+      const floor = floorGeo(disc(bedR, 22, 72, floorHeight));
       const bot = bowlRadius(FOOT) - 0.008;
       const skirt = strip(72, (_j, u) => {
         const a = u * Math.PI * 2, top = bedR(a);

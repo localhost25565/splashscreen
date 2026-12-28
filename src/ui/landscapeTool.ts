@@ -2,7 +2,7 @@
 // another substrate from the player's stock and digging puts it back; reshaping what they own is free. Input arrives from tankInput.ts.
 import { BufferAttribute, BufferGeometry, LineBasicMaterial, LineLoop, MathUtils, Plane, Raycaster, Vector2, Vector3, type Scene } from "three";
 import { TANK, keepInTank } from "#config";
-import { waterNeed } from "#scene/water";
+import { shareOf, waterNeed } from "#scene/water";
 import { sound } from "#audio";
 import type { Tank } from "#game/tank";
 import { setStock, stockOf, type GameState } from "#save";
@@ -20,7 +20,7 @@ export interface LandscapeHost {
   save(): void;
   /** a stroke is over: fit what was built round the old ground to the new */
   shaped(): void;
-  /** stand the water where the tank's level now says */
+  /** stand the water where the tank's level now says (the gear and what stands round it wait for shaped()) */
   fitWater(): void;
   /** the Shop's page with the substrates */
   openShop(): void;
@@ -54,6 +54,8 @@ export class LandscapeTool {
   private warnedWater = false;
   private last = 0;
   private dust = 0;
+  /** how long the last refit of the ground took (s): a slow phone gets the rest of each step to draw */
+  private cost = 0;
 
   constructor(private readonly host: LandscapeHost) {
     const g = new BufferGeometry();
@@ -107,10 +109,14 @@ export class LandscapeTool {
     $("waterButton").addEventListener("click", () => this.waterMenu($("waterMenu").classList.contains("hidden")));
     const range = $<HTMLInputElement>("waterRange");
     range.addEventListener("input", () => this.setWater(+range.value / 100));
-    range.addEventListener("change", () => host.save());
+    range.addEventListener("change", () => {
+      host.shaped();
+      host.save();
+    });
     for (const [id, share] of [["waterDrain", 0], ["waterFill", 1]] as const)
       $(id).addEventListener("click", () => {
         this.setWater(share);
+        host.shaped();
         host.save();
       });
   }
@@ -144,7 +150,7 @@ export class LandscapeTool {
   /** set the water to `share` of a full tank, or as low as its pets can live in */
   private setWater(share: number) {
     const { state, tank, hud } = this.host;
-    const least = waterNeed(tank.fish) / TANK.h;
+    const least = shareOf(waterNeed(tank.fish));
     if (share < least - 0.005) {
       if (!this.warnedWater) {
         this.warnedWater = true;
@@ -159,7 +165,7 @@ export class LandscapeTool {
   }
 
   private showWater() {
-    const share = TANK.level / TANK.h, text = share >= 0.995 ? "Full" : share <= 0.005 ? "Dry" : `${Math.round(share * 100)}%`;
+    const share = shareOf(TANK.level), text = share >= 0.995 ? "Full" : share <= 0.005 ? "Dry" : `${Math.round(share * 100)}%`;
     $("waterCount").textContent = $("waterShare").textContent = text;
     const range = $<HTMLInputElement>("waterRange");
     range.value = String(Math.round(share * 100));
@@ -240,7 +246,7 @@ export class LandscapeTool {
     if (!this.stroke) return;
     requestAnimationFrame(this.tick);
     const now = performance.now(), dt = (now - this.last) / 1000;
-    if (dt < EVERY) return;
+    if (dt < Math.max(EVERY, this.cost * 2)) return;
     this.last = now;
     const { stage, tank, state, hud } = this.host;
     const at = this.spot(this.screen.x, this.screen.y);
@@ -260,6 +266,7 @@ export class LandscapeTool {
     this.changed = true;
     stage.reshape();
     tank.settle();
+    this.cost = (performance.now() - now) / 1000;
     this.refresh();
     this.drawRing(at);
     if ((this.dust += dt) > 0.25) {

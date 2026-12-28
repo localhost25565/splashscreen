@@ -199,7 +199,7 @@ const rig = new CameraRig(stage);
 /** View mode's camera: the whole tank, or a pet followed from outside the glass (it takes over from the rig's front view,
  *  which a visit uses) */
 const viewCam = new ViewCam(stage, rig, function* () {
-  for (const o of items.footprints()) yield { x: o.x, z: o.z, r: o.r * 0.8, y0: o.hangs ? TANK.level - o.h : 0, y1: o.hangs ? TANK.level : floorHeight(o.x, o.z) + o.h };
+  for (const o of items.footprints()) yield { x: o.x, z: o.z, r: o.r * 0.8, y0: o.hangs ? TANK.level - o.h : -0.4, y1: o.hangs ? TANK.level : floorHeight(o.x, o.z) + o.h };
   for (const f of fish) if (f.def.pearls && f !== viewCam.pet) yield { x: f.pos.x, z: f.pos.z, r: f.model.total * 0.5, y0: 0, y1: f.pos.y + f.model.up };
 });
 const playControls = new PlayControls(view);
@@ -872,20 +872,25 @@ const landscape = new LandscapeTool({
     items.rebuildGear();
     items.refreshObstacles();
   },
-  fitWater: () => fitWater(),
+  fitWater: () => fitWater(true),
   openShop: () => panels.openShop("decor"),
 });
 /** stand the water where the tank's level says, but never below what its pets need (scene/water.ts) */
-function fitWater() {
+function fitWater(sliding = false) {
   if (!fillWater(state.env, fish)) return;
   stage.fill();
   tank.settle();
+  tank.ripples.resize();
+  if (sliding) return; // (building the gear again is slow: once, when the slider is let go)
   items.rebuildGear();
   items.refreshObstacles();
-  tank.ripples.resize();
+}
+/** the lid is off while you landscape: it is out of the way of the ground */
+function lidShown() {
+  return env.lidActive() && toolbar.tool !== "land";
 }
 // (a new pet can need more water than the tank holds)
-setInterval(fitWater, 500);
+setInterval(() => fitWater(), 500);
 const toolbar = new Toolbar((t) => {
   input.select(null);
   if (t !== "look") rig.orbitReset(); // the other tools work from the front
@@ -949,7 +954,7 @@ const viewMode: ViewMode = new ViewMode(viewCam, notes, inbox, inboxHost, {
   },
   pets: () => fish,
   tank: () => ({ index: state.active, name: state.tanks[state.active]?.name ?? "Tank" }),
-  lidOn: () => env.lidActive(),
+  lidOn: () => lidShown(),
   readout: () => ({ clock: clockInfo(state.time), temp: state.env.temp, clean: state.env.cleanliness, cents: state.cents, size: TANK_SIZES[state.tank ?? "tiny"].name }),
   paused: () => paused,
   setPaused,
@@ -1222,7 +1227,7 @@ function rebuildActiveTank() {
   fitWater();
   updateFoodChips();
   lampK = env.lightK(state.time);
-  lastLid = env.lidActive();
+  lastLid = lidShown();
   shadeK = 0;
   rig.orbitReset();
   rig.zoomReset();
@@ -1731,7 +1736,7 @@ function frame() {
     syncWater();
   }
   // the lid: shown only when it's bought and switched on. With it on you can swing round the sides but not look down through it.
-  const lidOn = env.lidActive();
+  const lidOn = lidShown();
   stage.setLid(lidOn);
   if (lidOn !== lastLid) {
     lastLid = lidOn;
