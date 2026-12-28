@@ -1,7 +1,8 @@
 // Input on the tank from outside it: what a tap, drag, hold, pinch or wheel does with each tool (Feed, Clean, Decorate,
 // Landscape) or
 // with none, in wallpaper mode and on a visit, and the keyboard shortcuts.
-import { MathUtils, Plane, Raycaster, Vector2, Vector3 } from "three";
+import { setAway, type GearKey } from "#systems/gearAway";
+import { Box3, MathUtils, Plane, Raycaster, Vector2, Vector3 } from "three";
 import { PAY, TANK, catalogById } from "#config";
 import { sound } from "#audio";
 import type { CameraRig } from "#controls/player";
@@ -24,6 +25,8 @@ import type { Toolbar } from "./toolbar";
 import type { ViewMode } from "./viewMode";
 import type { ViewCam } from "#controls/viewMode";
 import { WALL_EXIT_MS, WALL_SWIPE_ZONE, type Wallpaper } from "./wallpaper";
+
+const _tank = new Box3();
 
 export interface TankInputHost {
   tank: Tank;
@@ -74,6 +77,8 @@ const typing = (e: KeyboardEvent) => /^(INPUT|TEXTAREA|SELECT)$/.test((e.target 
 export class TankInput {
   /** Decorate tool: the item last tapped or dragged is "selected" for the Store / Remove button, R key and mouse wheel */
   private selected: ItemSave | null = null;
+  /** ... or the piece of gear tapped, for its Off button */
+  private gear: GearKey | null = null;
   private adjustButtons: HTMLButtonElement[] = [];
   private readonly view = $("view");
   private readonly brush = $("brush");
@@ -106,6 +111,9 @@ export class TankInput {
       host.storeDecor(it.uid);
       this.select(null);
     });
+    $("gearOff").addEventListener("click", () => {
+      if (this.gear) this.turnOff(this.gear);
+    });
     this.adjustButtons = [...document.querySelectorAll<HTMLButtonElement>("[data-adjust]")];
     for (const b of this.adjustButtons) b.addEventListener("click", () => this.adjust(b.dataset.adjust as "tx" | "tz" | "sink", Number(b.dataset.step)));
     const view = this.view;
@@ -136,14 +144,30 @@ export class TankInput {
     this.glassPlane.constant = -TANK.d / 2;
   }
 
-  select(it: ItemSave | null) {
+  select(it: ItemSave | null, gear: GearKey | null = null) {
     this.selected = it;
-    $("rotateBar").classList.toggle("hidden", this.host.toolbar.tool !== "move" || !it);
+    this.gear = gear;
+    const decorating = this.host.toolbar.tool === "move";
+    $("rotateBar").classList.toggle("hidden", !decorating || (!it && !gear));
+    $("delItem").classList.toggle("hidden", !!gear);
+    $("gearOff").classList.toggle("hidden", !gear);
     const del = $("delItem") as HTMLButtonElement;
     del.disabled = !it;
     // (what floats or hangs on the glass can't be tipped or sunk)
     const fixed = !it || hangsOnGlass(it.id) || !!catalogById(it.id).floating;
     for (const b of this.adjustButtons) b.classList.toggle("hidden", fixed);
+  }
+
+  /** take a piece of gear out of the tank and turn it off (Tank → Equipment puts it back) */
+  private turnOff(key: GearKey) {
+    const { tank } = this.host;
+    setAway(tank.state.env, key, true);
+    tank.items.rebuildGear();
+    tank.items.refreshObstacles();
+    sound.click();
+    haptics.buzz("tap");
+    this.select(null);
+    this.host.save();
   }
 
   /** lean, tip or sink the selected item by a step */
@@ -165,6 +189,14 @@ export class TankInput {
     if (!ray.ray.intersectPlane(this.glassPlane, hit)) return;
     for (const f of this.host.tank.fish) f.tapGlass(hit, 2.6);
     this.host.tank.bubbles.emit(hit.x, hit.y, hit.z - 0.15, 0.02, 0.15, 0.4);
+  }
+
+  /** screen point (x, y) is over the tank, from whatever side it is seen */
+  private overTank(x: number, y: number) {
+    this.ray.setFromCamera(this.toNdc(x, y), this.host.stage.camera);
+    _tank.min.set(-TANK.w / 2, 0, -TANK.d / 2);
+    _tank.max.set(TANK.w / 2, TANK.h + TANK.head, TANK.d / 2);
+    return this.ray.ray.intersectsBox(_tank);
   }
 
   private toNdc(x: number, y: number) {
@@ -396,7 +428,10 @@ export class TankInput {
     if (wallpaper.active) wallpaper.poke();
     // wallpaper mode: a sideways swipe along the bottom strip (where the toolbar usually is) goes to the next tank
     if (wallpaper.active && tank.state.tanks.length > 1 && e.clientY > appSize.h - WALL_SWIPE_ZONE) press.swipe = true;
-    if (tool === "clean") {
+    // Feed and Clean: the right button, or a drag from beside the tank, turns the view (Landscape and Decorate, below)
+    if ((tool === "feed" || tool === "clean") && !wallpaper.active && (e.button !== 0 || !this.overTank(e.clientX, e.clientY))) {
+      press.turn = true;
+    } else if (tool === "clean") {
       if (!press.swipe) {
         this.moveBrush(e.clientX, e.clientY);
         this.scrubAt(e.clientX, e.clientY);
@@ -415,15 +450,19 @@ export class TankInput {
       press.turn = e.button !== 0 || !host.landscape.onGround(e.clientX, e.clientY);
       if (!press.turn) host.landscape.start(e.clientX, e.clientY);
     } else if (tool === "move") {
-      if (items.beginDrag(this.toNdc(e.clientX, e.clientY), camera, e.clientY)) {
+      // the right button turns the view, and so does a drag that starts on nothing (with a piece selected, a swipe inside
+      // the tank turns the piece, so the view turns from beside it)
+      if (e.button !== 0) press.turn = press.rotated = true;
+      else if (items.beginDrag(this.toNdc(e.clientX, e.clientY), camera, e.clientY)) {
         press.consumed = true;
         const d = items.dragging!;
-        if (!d.gear) {
+        if (d.gear) this.select(null, d.mesh.userData.gear as GearKey);
+        else {
           // the first touch only selects a plant or decoration (no turn yet); taps after that turn it
           press.rotated = this.selected !== d.it; // this press just selected it: its release must not turn it
           this.select(d.it as ItemSave);
         }
-      }
+      } else press.turn = (!this.selected && !this.gear) || !this.overTank(e.clientX, e.clientY);
     } else {
       // long-press a fish to swim as it
       press.timer = setTimeout(() => {
@@ -459,8 +498,8 @@ export class TankInput {
       press.ly = e.clientY;
       return;
     }
-    if (tool === "land") {
-      if (e.pointerId !== press.id || !press.turn) return host.landscape.move(e.clientX, e.clientY);
+    if (e.pointerId === press.id && press.turn) {
+      if (Math.hypot(e.clientX - press.x, e.clientY - press.y) > 10) press.moved = true;
       const dx = e.clientX - press.lx, dy = e.clientY - press.ly;
       if (host.viewMode.active) host.viewCam.dragBy(dx, dy);
       else rig.orbitBy(dx, dy, tank.env.lidActive() ? 0.3 : undefined);
@@ -468,6 +507,7 @@ export class TankInput {
       press.ly = e.clientY;
       return;
     }
+    if (tool === "land") return host.landscape.move(e.clientX, e.clientY);
     if (e.pointerId === press.id && press.swipe) {
       if (Math.hypot(e.clientX - press.x, e.clientY - press.y) > 10) press.moved = true;
       return; // a tank swipe: no scrubbing
@@ -525,6 +565,10 @@ export class TankInput {
       return;
     }
     const tool = host.toolbar.tool;
+    if (press.turn && press.moved) {
+      if (host.viewMode.active) host.viewCam.dragEnd();
+      else rig.orbitRelease();
+    }
     if (wallpaper.active) {
       wallpaper.poke(); // (the fish may still be reacting to the touch)
       view.classList.remove("wall-touch");
@@ -542,10 +586,6 @@ export class TankInput {
       rig.orbitRelease(); // a light peek springs back, a hard drag stays
     }
     if (tool === "land") {
-      if (press.turn) {
-        if (host.viewMode.active) host.viewCam.dragEnd();
-        else rig.orbitRelease();
-      }
       host.landscape.end();
       if (e.pointerType !== "mouse") host.landscape.hide();
       return;
@@ -566,7 +606,7 @@ export class TankInput {
       else if (f.dead) return;
       else if (f.def.pearls) host.tapShellfish(f, e.clientX, e.clientY);
       else host.enterPlay(f);
-    } else if (tool === "feed" && e.type === "pointerup") {
+    } else if (tool === "feed" && e.type === "pointerup" && !press.turn) {
       this.dropFood(e.clientX, e.clientY);
     }
   }

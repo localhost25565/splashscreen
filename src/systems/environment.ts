@@ -1,4 +1,5 @@
 // Tank water simulation: cleanliness, oxygen, temperature, salinity and population pressure.
+import { isAway } from "./gearAway";
 import { LIGHT_LEVELS, MOON_LEVELS, LIGHT_WHITE, TANK_SIZES, tankSize, catalogById, gearFits, itemHappyTank, tankAtLeast, waterFits, sgOf, waterKind, salinityScore, EVAP_MAX, EVAP_RATE, SALT_DOSE, SALT_MAX, SG_RANGE, type SpeciesDef } from "#config";
 import { nightAmount } from "./daynight";
 import type { GameState } from "#save";
@@ -39,9 +40,9 @@ export class Environment {
     return this.s.env;
   }
 
-  /** the gear is owned and set up (gear too big for this tank stays packed away: see gearFits) */
+  /** the gear is owned, set up and not turned off (gear too big for this tank stays packed away: see gearFits) */
   has(gear: string) {
-    return this.s.gear.includes(gear) && gearFits(gear);
+    return this.s.gear.includes(gear) && gearFits(gear) && !isAway(this.e, gear);
   }
 
   get filterLevel() {

@@ -1,4 +1,5 @@
 // Places plants, decor and gear in the tank from saved state; provides obstacles & drag-to-move.
+import { isAway } from "./gearAway";
 import { Box3, BoxGeometry, BufferGeometry, Camera, Color, Group, type Material, MathUtils, Mesh, MeshBasicMaterial, Object3D, Plane, Quaternion, Raycaster, Vector2, Vector3 } from "three";
 import { bowlRadius, bowlRim, catalogById, gearFits, keepInTank, randomInTank, TANK } from "#config";
 import { decorGeometry, gearGeometry, plantGeometry } from "#models/items";
@@ -415,7 +416,7 @@ export class ItemSystem {
     placeGearSpots();
     for (const m of this.gearMeshes.values()) this.dropGear(m);
     this.gearMeshes.clear();
-    const has = (g: string) => this.s.gear.includes(g) && gearFits(g); // gear too big for this tank stays packed away
+    const has = (g: string) => this.s.gear.includes(g) && gearFits(g) && !isAway(this.s.env, g); // gear too big for this tank stays packed away
     const lightId = has("light3") ? "light3" : has("light2") ? "light2" : has("light") ? "light" : null;
     this.lightFace = null;
     const filterId = has("filter3") ? "filter3" : has("filter2") ? "filter2" : has("filter1") ? "filter1" : null;
@@ -884,12 +885,12 @@ export class ItemSystem {
   }
 
   // ---- drag to move (2D "Decorate" tool) ----
-  private plane = new Plane(new Vector3(0, 0, 1), 0);
   private hit = new Vector3();
   dragging: {
     it: DragTarget;
     mesh: Mesh;
-    offX: number;
+    startX: number;
+  startAcross: number;
     startZ: number;
     startY: number;
     ext: { x0: number; x1: number; z0: number; z1: number; y0: number; y1: number };
@@ -932,9 +933,7 @@ export class ItemSystem {
       it.x = mesh.position.x;
       it.z = mesh.position.z;
     } else it = p!.it;
-    const point = useGear ? g.point : p!.point;
-    this.plane.constant = -it.z;
-    this.dragging = { it, mesh, offX: it.x - point.x, startZ: it.z, startY: screenY, ext: this.extents(mesh), gear: useGear ? { key: g.key, free: MOVABLE_GEAR[g.key].free } : undefined };
+    this.dragging = { it, mesh, startX: it.x, startZ: it.z, startAcross: ndc.x, startY: screenY, ext: this.extents(mesh), gear: useGear ? { key: g.key, free: MOVABLE_GEAR[g.key].free } : undefined };
     return true;
   }
 
@@ -948,22 +947,26 @@ export class ItemSystem {
   drag(ndc: Vector2, camera: Camera, screenY: number) {
     const d = this.dragging;
     if (!d) return;
-    this.ray.setFromCamera(ndc, camera);
-    if (!this.ray.ray.intersectPlane(this.plane, this.hit)) return;
+    // across the screen goes the way the view's right points, and down it comes toward the viewer (2 mm a pixel or so)
+    camera.getWorldDirection(_n);
+    const far = _spot.copy(d.mesh.position).sub(camera.position).dot(_n);
+    const across = ((ndc.x - d.startAcross) * far) / camera.projectionMatrix.elements[0], toward = (screenY - d.startY) * 0.012;
+    const flat = Math.hypot(_n.x, _n.z) || 1, fx = _n.x / flat, fz = _n.z / flat;
+    const toX = d.startX - fz * across - fx * toward, toZ = d.startZ + fx * across - fz * toward;
     const e = d.ext;
     const pad = 0.04;
     if (d.mesh.userData.glass) {
       // the platform stays on an end glass: dragging to the other half of the tank moves it over to the other glass
-      const side = glassSide(this.hit.x);
+      const side = glassSide(toX);
       d.it.x = GLASS_X(side);
       const rot = side > 0 ? Math.PI : 0;
       (d.it as ItemSave).rot = rot;
       d.mesh.rotation.y = rot;
-      d.it.z = MathUtils.clamp(d.startZ + (screenY - d.startY) * 0.012, -TANK.d / 2 + 0.6, TANK.d / 2 - 0.6);
+      d.it.z = MathUtils.clamp(toZ, -TANK.d / 2 + 0.6, TANK.d / 2 - 0.6);
       d.mesh.position.set(d.it.x, waterTop(d.it.x, d.it.z), d.it.z);
       return;
     }
-    d.it.x = MathUtils.clamp(this.hit.x + d.offX, -TANK.w / 2 - e.x0 + pad, TANK.w / 2 - e.x1 - pad);
+    d.it.x = MathUtils.clamp(toX, -TANK.w / 2 - e.x0 + pad, TANK.w / 2 - e.x1 - pad);
     // the bowl: the footprint stays inside the curved glass, all the way up the piece (a quarter in, for a rounded shape)
     const reach = Math.max(-e.x0, e.x1, -e.z0, e.z1) * 0.8 + pad;
     if (d.gear && !d.gear.free) {
@@ -972,8 +975,8 @@ export class ItemSystem {
       d.mesh.position.x = d.it.x;
       return;
     }
-    // dragging up pushes the item toward the back, down brings it forward
-    d.it.z = MathUtils.clamp(d.startZ + (screenY - d.startY) * 0.012, -TANK.d / 2 - e.z0 + pad, TANK.d / 2 - e.z1 - pad);
+    // dragging up pushes the item away, down brings it nearer
+    d.it.z = MathUtils.clamp(toZ, -TANK.d / 2 - e.z0 + pad, TANK.d / 2 - e.z1 - pad);
     if (TANK.round) fitInBowl(d.it, reach, d.mesh.userData.floating ? TANK.level : TANK.sand, d.mesh.userData.floating ? TANK.level : TANK.sand + (e.y1 - e.y0));
     if (d.gear && d.mesh.userData.gear === "bubbler" && TANK.round) bubblerInBowl(d.it);
     if (!d.gear && !d.mesh.userData.floating) this.raise(d.it as ItemSave);

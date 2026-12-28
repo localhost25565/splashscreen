@@ -40,9 +40,21 @@ craftMat.onBeforeCompile = (shader) => {
 craftMat.customProgramCacheKey = () => "craftSkin";
 /** the material a decor model is made for */
 export const decorSkin = (g: BufferGeometry) => (g.getAttribute("aReef") ? reefMat : g.getAttribute("aStone") ? stoneMat : g.getAttribute("aCraft") ? craftMat : decorMat);
+/** below this height the floor has been dug right down: nothing is drawn there, and the bottom glass shows */
+export const floorBare = { value: -1 };
 /** The gravel bed's cut edge, behind the glass: the same grain as the bed's top. Double-sided, for the edges seen
  *  through the end panes. */
 export const bedMat = withDetail(new MeshStandardMaterial({ vertexColors: true, flatShading: false, roughness: 0.95, side: DoubleSide }), "floor", timeUniform);
+// (where the floor is dug bare its edge goes too: see floorBare)
+const bedDetail = bedMat.onBeforeCompile.bind(bedMat);
+bedMat.onBeforeCompile = (shader, renderer) => {
+  bedDetail(shader, renderer);
+  shader.uniforms.uBare = floorBare;
+  shader.fragmentShader = shader.fragmentShader
+    .replace("#include <common>", "#include <common>\nuniform float uBare;")
+    .replace("#include <clipping_planes_fragment>", "#include <clipping_planes_fragment>\nif (vSdW.y < uBare) discard;");
+};
+bedMat.customProgramCacheKey = () => "bedCut";
 /** The gear, the basking platform and the breeder box: the same light, with their plastic, metal, turf, froth and print
  *  drawn per pixel (gearSkin.ts) ... */
 export const gearMat = new MeshStandardMaterial({ vertexColors: true, flatShading: false, roughness: 0.6 });
@@ -126,6 +138,8 @@ leafMat.customProgramCacheKey = () => "leafVeins";
 /** the material a plant model is made for */
 export const plantSkin = (g: BufferGeometry) => (g.getAttribute("aVein") ? leafMat : plantMat);
 
+/** the floor's underside, on the glass: faces down only, so it isn't seen through a spot dug bare */
+export const underMat = withDetail(new MeshStandardMaterial({ vertexColors: true, roughness: 0.95 }), "floor", timeUniform);
 /** Gravel floor with animated caustic light ripples. */
 export const floorMat = new MeshStandardMaterial({ vertexColors: true, flatShading: false, roughness: 0.95 });
 export const causticStrength = { value: 0.2 };
@@ -134,11 +148,13 @@ floorMat.onBeforeCompile = (shader) => {
   shader.uniforms.uCaustic = causticStrength;
   shader.uniforms.uC2 = gfxUniforms.caustic2;
   shader.uniforms.uLevel = waterLine;
+  shader.uniforms.uBare = floorBare;
   shader.vertexShader = shader.vertexShader
     .replace("#include <common>", "#include <common>\nvarying vec3 vWPos;")
     .replace("#include <worldpos_vertex>", "#include <worldpos_vertex>\nvWPos = (modelMatrix * vec4(transformed,1.0)).xyz;");
   shader.fragmentShader = shader.fragmentShader
-    .replace("#include <common>", "#include <common>\nvarying vec3 vWPos;\nuniform float uTime;\nuniform float uCaustic;\nuniform float uC2;\nuniform float uLevel;")
+    .replace("#include <common>", "#include <common>\nvarying vec3 vWPos;\nuniform float uTime;\nuniform float uCaustic;\nuniform float uC2;\nuniform float uLevel;\nuniform float uBare;")
+    .replace("#include <clipping_planes_fragment>", "#include <clipping_planes_fragment>\nif (vWPos.y < uBare) discard;")
     .replace(
       "#include <dithering_fragment>",
       `float c1 = sin(vWPos.x * 3.1 + uTime * 0.9 + sin(vWPos.z * 2.3 + uTime * 0.6));

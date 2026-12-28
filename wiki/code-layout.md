@@ -165,6 +165,7 @@ src/
   systems/eggs.ts        egg clutches in the tank: where they were laid, how far along they are, how many are left
   systems/shells.ts      empty shells left by snails that died: sink, save, scrub for coins
   systems/items.ts       placing plants/decor/gear, obstacles, drag-to-move (decor and gear), uprooting
+  systems/gearAway.ts    gear turned off from the Decorate tool (a bit for each piece, in the tank's env)
   systems/flow.ts        the pump's water: each stream a path worked out down the ground (fall, then downhill to the pool), drawn as ribbons with scrolling foam
   systems/heightField.ts the top surface of a model as a grid of heights, so a pet can sit on a live rock's real shape (`standAt` and `perch` in PetWorld)
   ui/veil.ts             loading screen (start, tank upgrades, switching tanks)

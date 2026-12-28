@@ -22,6 +22,8 @@ const PER = 6, CHUNKS = Math.ceil(N / PER);
 export const glassFloor = () => (TANK.round ? BOWL_FOOT : CASE_BASE + paneThickness());
 /** the ground is dug down to the glass floor, leaving only a skin over it */
 export const minGround = () => glassFloor() + 0.012;
+/** what is left this thin over the glass goes with the next touch of Dig */
+const SKIN = 0.14;
 /** ... or heaped higher than this: there is still water over it */
 export const maxGround = () => TANK.h * 0.6;
 
@@ -259,6 +261,8 @@ export function sculpt(x: number, z: number, r: number, mode: SculptMode, amount
       const n = k * NX + i, f = (1 - q) ** 2, under = baseHeight(px, pz);
       let d = mode === "raise" ? amount * f : mode === "dig" ? -amount * f : ((at(i - 1, k) + at(i + 1, k) + at(i, k - 1) + at(i, k + 1)) / 4 - lift[n]) * Math.min(1, amount * 8) * f;
       const lo = Math.min(0, minGround() - under), hi = Math.max(0, maxGround() - under);
+      // (digging clears a thin leftover right out, so no slivers stay on the bottom glass)
+      if (mode === "dig" && lift[n] + d < lo + SKIN) d = lo - lift[n];
       hit.push({ i: n, d, f, lo, hi });
       sum += d * w[n];
       weight += f * w[n];

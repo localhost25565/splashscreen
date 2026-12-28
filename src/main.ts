@@ -832,6 +832,10 @@ const panels: Panels = new Panels({
     save();
   },
   onChange: () => save(),
+  gearBack() {
+    items.rebuildGear();
+    items.refreshObstacles();
+  },
 });
 
 /** restart the page on the game that is in storage now (the pagehide save would otherwise write the old tank back) */

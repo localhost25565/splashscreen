@@ -1,4 +1,5 @@
 // The Shop (its Pets page is ui/petShop.ts), the Tank sheets, Storage and Settings.
+import { GEAR_NAMES, isAway, setAway, type GearKey } from "#systems/gearAway";
 import type { WebGLRenderer } from "three";
 import {
   CATALOG,
@@ -161,6 +162,8 @@ export interface PanelHost {
   buySubstrate(id: string): string | null;
   setFrame(style: "framed" | "glass"): void;
   onChange(): void;
+  /** gear that was turned off is in the tank again */
+  gearBack(): void;
 }
 
 type Tab = "pets" | "food" | "decor" | "gear";
@@ -1583,15 +1586,36 @@ export class Panels {
       if (gearFits(id)) tile(ic, name, "Get One", "none", () => this.openShop("gear"));
       else tile(ic, name, "Needs a Bigger Tank", "none");
     };
-    if (filter) tile("swirl", "Filter", `Level ${filter} · Always on`, "on");
-    else missing("swirl", "Filter", "filter1");
+    // gear turned off from Decorate comes back into the tank with a tap (what has a switch below does so through it)
+    const backIn = (gear: string) => {
+      if (!isAway(s.env, gear)) return;
+      setAway(s.env, gear, false);
+      this.host.gearBack();
+    };
+    const awayTile = (key: GearKey) => {
+      const b = tile("swirl", GEAR_NAMES[key], "Off", "", () => {
+        backIn(key);
+        sound.click();
+        b.classList.add("on");
+        b.querySelector("small")!.textContent = "On";
+        (b as HTMLButtonElement).disabled = true;
+        this.host.onChange();
+      });
+    };
+    if (!filter) missing("swirl", "Filter", "filter1");
+    else if (isAway(s.env, "filter")) awayTile("filter");
+    else tile("swirl", "Filter", `Level ${filter} · Always on`, "on");
+    for (const key of ["skimmer", "ato", "waterfall", "fountain"] as const)
+      if (s.gear.includes(key) && gearFits(key) && isAway(s.env, key)) awayTile(key);
     r.device = (gear, ic, name, on, owned, set) => {
       if (!owned) return missing(ic, name, gear);
       const level = [3, 2].find((n) => s.gear.includes(gear + n) && gearFits(gear + n));
+      on &&= !isAway(s.env, gear); // (turned off from Decorate)
       const text = () => (level ? `Level ${level} · ` : "") + (on ? "On" : "Off");
       const b = tile(ic, name, text(), on ? "on" : "", () => {
         on = !on;
         set(on);
+        if (on) backIn(gear);
         sound.click();
         b.classList.toggle("on", on);
         b.setAttribute("aria-pressed", String(on));

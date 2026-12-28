@@ -4,7 +4,7 @@ import { BackSide, PCFShadowMap, SpotLight, BoxGeometry, BufferAttribute, Buffer
 import { BOWL_FOOT, TANK, bowlRadius, bowlRim } from "#config";
 import { lidOn } from "#models/gear/lid";
 import { paint } from "#models/geo";
-import { bedMat, craftMat, floorMat, decorMat, gearMat, gearClearMat, glowMat, glowAmount, leafMat, plantMat, reefMat, stoneMat } from "./materials";
+import { underMat, floorBare, bedMat, craftMat, floorMat, decorMat, gearMat, gearClearMat, glowMat, glowAmount, leafMat, plantMat, reefMat, stoneMat } from "./materials";
 import { detail, netStrength, waterLine } from "./surfaceDetail";
 import { CASE_BASE, CASE_MATERIALS, createBowlGlass, createPanes, createTrim, edgeMat, paneThickness, setBed, setCase } from "./tankCase";
 import { GLASS_GAP, createSurface, createWaterline, surfaceLook } from "./waterSurface";
@@ -331,6 +331,7 @@ export function createStage(container: HTMLElement): Stage {
   // ---- everything sized to the tank: the ground under it and the tank itself. Built into one group so a new tank
   // size can replace it in place (see rebuild).
   function buildTank() {
+    floorBare.value = glassFloor() + 0.05; // (a skin of 5 mm or less counts as bare glass: ground.ts)
     const root = new Group();
     const W = TANK.w, H = TANK.h, D = TANK.d;
     // the frame, glass and lid reach HEAD above the water line: an air gap for the Tank Light, like a real tank
@@ -413,7 +414,7 @@ export function createStage(container: HTMLElement): Stage {
     // ... and its underside, on the glass floor
     const under = white(new PlaneGeometry(W + GLASS_GAP, D + GLASS_GAP, 40, 12));
     topFlags.set(under, new Uint8Array(under.getAttribute("position").count));
-    const underMesh = new Mesh(under, bedMat);
+    const underMesh = new Mesh(under, underMat);
     underMesh.rotation.x = Math.PI / 2;
     underMesh.position.y = FLOOR;
     root.add(underMesh);
@@ -562,7 +563,7 @@ export function createStage(container: HTMLElement): Stage {
     // ... and its underside, on the glass foot
     const under = paint(disc(() => bowlRadius(FOOT), 5, 48, () => 0), (_x, _y, _z, o) => o.setHex(0xffffff), true);
     topFlags.set(under, new Uint8Array(under.getAttribute("position").count));
-    const underMesh = new Mesh(under, bedMat);
+    const underMesh = new Mesh(under, underMat);
     underMesh.rotation.x = Math.PI;
     underMesh.position.y = FOOT;
     root.add(underMesh);
@@ -798,7 +799,7 @@ export function createStage(container: HTMLElement): Stage {
     },
   };
   // materials made fresh by each build (shared ones such as the gravel's are reused, so they're left alone)
-  const keep = new Set<unknown>([...CASE_MATERIALS, glassMat, sideWaterMat, hazeMat, backdropMat, bedMat, floorMat, decorMat, gearMat, gearClearMat, glowMat, plantMat, leafMat, reefMat, stoneMat, craftMat]);
+  const keep = new Set<unknown>([...CASE_MATERIALS, glassMat, sideWaterMat, hazeMat, backdropMat, bedMat, underMat, floorMat, decorMat, gearMat, gearClearMat, glowMat, plantMat, leafMat, reefMat, stoneMat, craftMat]);
   stage.rebuild = () => {
     const old = t;
     scene.remove(old.root);
