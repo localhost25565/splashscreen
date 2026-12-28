@@ -35,6 +35,7 @@ Size is relative: S, M or L.
 | 9 | Ant Colony | Queen, workers, tunnels in the soil. Alone, or sharing a bigger tank. | L | |
 | 10 | Ecosystem | Waste feeds plants, plants clean water and air. A Balance reading; a balanced tank needs little care. | M | |
 | 11 | More Tanks | New shapes and sizes (tall terrarium, cube, shallow riparium), prices and unlocks. | M | |
+| 12 | Ready-Made Pictures | Shop and list pictures of pets and items are made ahead of time and come with the game, so they no longer stutter the first time they show. | S | |
 
 Phases 1 to 4 are the landscaping and water and come first, since everything after stands on them.
 
@@ -93,3 +94,6 @@ Read `CLAUDE.md` and this file first. Mark the phase in the Done column when it 
 - **5:** `models/plants/`, `systems/items.ts`; follow the art style (`models/plants/blade.ts`, `scene/leafVeins.ts`).
 - **6 to 9:** follow the pet model guide in `CLAUDE.md` and `wiki/adding-content.md`.
 - **10:** `systems/environment.ts`, `game/tankLife.ts`, `game/offline.ts`.
+- **12:** `ui/thumbs.ts` draws each picture from its model, `ui/thumbStore.ts` keeps it, `scripts/build.ts` builds the game.
+  A build step draws the pictures and saves them as small image files, redone whenever a model changes (the download gets
+  a little bigger). Pictures of one-of-a-kind pets (their own seed) can't all be made ahead and stay drawn in the game.

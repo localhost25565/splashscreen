@@ -60,4 +60,5 @@ A plain summary of the vivarium work so far, on the `vivarium` branch. The plan 
 - The last Shop change passes the type check but was not timed again.
 
 ## What is next
-Phase 5 (Living Plants) has not been started.
+Phase 5 (Living Plants) has not been started. Phase 12 (Ready-Made Pictures) was added to the plan to end the picture
+stutter.
