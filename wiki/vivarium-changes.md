@@ -1,0 +1,63 @@
+# What changed: Phases 1 to 4 and the adjustments
+
+[← Wiki index](README.md)
+
+A plain summary of the vivarium work so far, on the `vivarium` branch. The plan itself is in
+[vivarium-plan.md](vivarium-plan.md). Last updated 2026-12-28.
+
+## Phase 1: Sculpt the Soil
+- A **Landscape** tool: raise, dig and smooth the ground with the soil and sand you own.
+- Pets, plants and food follow the new ground.
+
+## Phase 2: Hardscape
+- Layered substrates, bought by the bag (5 L).
+- Stones and wood you buy and own: turn them, tilt them, stack them and sink them into the ground.
+- The automatic scenery is gone. A tank holds only what you put there.
+- The game became version 2.0.0.
+
+## Phase 3: Water Level
+- Set each tank's water anywhere from Full to Dry.
+- A dug hollow stays dry until the water reaches it. Pets keep to the water.
+
+## Phase 4: Flowing Water
+- A water pump, a waterfall and a fountain.
+- Water runs down the land you shaped and back into the pool.
+
+## Adjustments after trying Phases 1 to 4
+
+### Digging
+- Dig goes right down to the bottom glass, and bare glass shows where nothing is left.
+- A thin skin of substrate is cleared by the next touch of Dig.
+- Digging on an empty spot does nothing and kicks up no sand.
+
+### Landscape tool
+- The lid is off while you shape.
+- A **Brush** menu sets the brush's size and strength, and the game remembers it.
+- On a computer, Substrate and Water sit at the right side; Raise, Dig, Smooth, Brush and Done stay at the bottom.
+- Less lag while sculpting and while setting the water.
+
+### Turning the view
+- Works in Feed, Clean, Decorate and Landscape: drag beside the tank, or drag with the right mouse button.
+- Dragging a piece in Decorate follows the view you are looking from.
+
+### Gear
+- In Decorate, tap a piece of gear and press **Turn Off**.
+- Switch it back on in **Tank → Equipment**.
+
+### Algae
+- Algae on the glass stays above the ground and under the water, so it no longer clips.
+
+### Substrates
+- River Pebbles, Neon Beads, Gravel, Volcanic Red and Soil are now real little 3D pieces, on top and against the glass.
+- The sands keep a fine grain. Where two substrates meet, their pieces mix.
+- The Shop and Landscape pictures show each one's pieces.
+
+### Shop
+- Less lag: substrate pictures are drawn once, and slow pet and item pictures no longer draw back to back.
+
+## Not checked yet
+- Nothing here has been tried on a real phone, including how the 3D pebbles run on one.
+- The last Shop change passes the type check but was not timed again.
+
+## What is next
+Phase 5 (Living Plants) has not been started.

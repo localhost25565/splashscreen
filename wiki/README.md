@@ -23,3 +23,4 @@ For setup and hosting, see the [README](../README.md).
 | [Adding content](adding-content.md) | Pet classes, adding a pet, other content |
 | [Roadmap](roadmap.md) | Planned and parked ideas |
 | [Vivarium plan](vivarium-plan.md) | The approved phases from fish tanks to vivariums |
+| [What changed](vivarium-changes.md) | Phases 1 to 4 and the adjustments since, in plain words |
