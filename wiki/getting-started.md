@@ -195,7 +195,7 @@ The profile's **Care Guide** has six tiles, each with a few words under it that 
 The words are in `config/species/care.ts` and lengths in `config/species/lengths.ts`.
 
 The **Collection** is in the Tank menu. It opens every species in the game: the ones you've
-had show their picture, the rest are silhouettes (see [Saving](saving.md)).
+had show their picture, the rest are silhouettes, grouped as the Shop groups them, freshwater and saltwater apart (see [Saving](saving.md)).
 
 - **Give Medicine · N Left** (big red button): on a sick, untreated pet when you have medicine.
 - **Buy Medicine · None Left**: the same spot when you have none; it opens Shop → Food & Care.

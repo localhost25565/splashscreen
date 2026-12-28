@@ -2,7 +2,7 @@
 //   plants/  vallisneria · javaFern · swordPlant · javaMoss · anubias · luckyBamboo · duckweed
 //   decor/   pebbleRocks (+ white and glow pebbles) · stoneArch · castle · driftwood · treasureChest · shipwreck · clayPot · sunkenStatue · baskingPlatform · breederBox · pirateShip · pineappleHouse · blackSeiryu
 //   reef/    liveRock · anemone · mushroomCoral · staghornCoral (salt water only)
-//   gear/    bubbler · heater · chiller · filter · light · feeder · fishbowl (the Extra Tank picture) · skimmer · ato · saltMeter
+//   gear/    bubbler · heater · chiller · filter · light · feeder · tankPicture (the tank sizes in the Shop and My Tanks) · skimmer · ato · saltMeter
 // Every model is deterministic (same shape every time): smooth-shaded vertex colors, no textures.
 import { BufferAttribute, type BufferGeometry } from "three";
 import { baskingPlatform } from "./decor/baskingPlatform";
@@ -25,8 +25,6 @@ import { filter } from "./gear/filter";
 import { heater } from "./gear/heater";
 import { lid } from "./gear/lid";
 import { light } from "./gear/light";
-import { fishbowl } from "./gear/fishbowl";
-import { tankKit } from "./gear/tankKit";
 import { anubias } from "./plants/anubias";
 import { duckweed } from "./plants/duckweed";
 import { javaFern } from "./plants/javaFern";
@@ -90,10 +88,6 @@ export const GEAR_MODELS: Record<string, Builder> = {
   feeder2: () => feeder(2),
   feeder3: () => feeder(3),
   lid: () => lid(),
-  tankS: () => tankKit(3, 2.2, 1.8),
-  tankM: () => tankKit(4, 2.6, 2.2),
-  tankL: () => tankKit(5.4, 3, 2.6),
-  tankExtra: fishbowl, // an Extra Tank is a new Bowl
   filter1: () => filter(1),
   filter2: () => filter(2),
   filter3: () => filter(3),

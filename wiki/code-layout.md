@@ -136,7 +136,7 @@ src/
   models/plants/         vallisneria.ts · javaFern.ts · swordPlant.ts · javaMoss.ts · anubias.ts · duckweed.ts · caulerpa.ts · luckyBamboo.ts (+ blade.ts, the leaf builder)
   models/decor/          pebbleRocks.ts · stoneArch.ts · castle.ts · driftwood.ts · treasureChest.ts ·
                          shipwreck.ts · clayPot.ts · sunkenStatue.ts · baskingPlatform.ts · pirateShip.ts · pineappleHouse.ts · blackSeiryu.ts · breederBox.ts (+ kit.ts, masonry.ts: the castle's stonework, stone by stone; stone.ts: the stones; craft.ts: beams, boards, spars, sails and coins; hull.ts: the lines of both ships)
-  models/gear/           bubbler.ts · heater.ts · chiller.ts · filter.ts · light.ts (Lv 1–3 looks) · bowlLamp.ts (the Bowl's desk lamp, Lv 1–3) · feeder.ts · lid.ts · saltMeter.ts · skimmer.ts · ato.ts (+ kit.ts: `GearMesher`, with molded boxes, turned parts, suction cups, coils, cords and clear acrylic; cords.ts: the way cords and hoses take out of the tank; tankKit.ts: the box tank pictures, fishbowl.ts: the Bowl's picture, saltBucket.ts: the Reef Salt Mix tub's picture)
+  models/gear/           bubbler.ts · heater.ts · chiller.ts · filter.ts · light.ts (Lv 1–3 looks) · bowlLamp.ts (the Bowl's desk lamp, Lv 1–3) · feeder.ts · lid.ts · saltMeter.ts · skimmer.ts · ato.ts (+ kit.ts: `GearMesher`, with molded boxes, turned parts, suction cups, coils, cords and clear acrylic; cords.ts: the way cords and hoses take out of the tank; tankPicture.ts: the tank sizes' pictures, in clear glass, saltBucket.ts: the Reef Salt Mix tub's picture)
   models/reef/           saltwater decor: kit.ts (`ReefMesher`, and `carve`: stone cut from a formula) · liveRock.ts · anemone.ts · mushroomCoral.ts · staghornCoral.ts (the corals also have a lighter model for the scenery: `…Far`)
   models/items.ts        registry: catalog id → plant / decor / gear model
   models/grips.ts        where a seahorse can wind its tail round a coral's branches or a plant's blades
@@ -187,9 +187,9 @@ src/
   ui/popups.ts           in-game popup cards, used instead of the browser's confirm and prompt boxes
   ui/swipeTabs.ts        tab row with a sliding highlight + swipe between pages (the Shop, Friends, the debug panel)
   ui/joystick.ts         Play mode controls (joystick, buttons, keyboard, drag-look)
-  ui/thumbs.ts           shop thumbnails rendered from the real models, and sand-colored silhouettes of them (Collection)
+  ui/thumbs.ts           shop thumbnails rendered from the real models, and sand-colored silhouettes of them (Collection); lists get theirs a few each frame
   ui/thumbStore.ts       where those pictures are kept: in memory, and in the published game on the device (IndexedDB, per version)
-  ui/journal.ts          Collection (from the Tank menu): every species, found (its picture) or not (a silhouette), by section, with a page
+  ui/journal.ts          Collection (from the Tank menu): every species, found (its picture) or not (a silhouette), by the Shop's aisles, with a page
                          per species (about it; every look found, or how many of each look part for bettas, guppies, crayfish)
   ui/inbox.ts            the inbox: important messages kept on the device, shown on the journal's Messages page (See {name} / Open Shop / Open Friends)
   ui/players.ts          multiplayer UI: first-start name prompt, Friends sheet (add friend, friends, offers, their tanks), visit bar, pet pickers

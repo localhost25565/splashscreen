@@ -1,7 +1,7 @@
 // Dev-only model gallery: every pet (with its looks, animations and moods) and every plant, decor piece and piece of gear, to orbit
 // and zoom. `bun run gallery`, then http://localhost:3001. The production build (scripts/build.ts) bundles only the
 // game's index.html, so nothing here ships.
-import { Color, DirectionalLight, GridHelper, HemisphereLight, MathUtils, Mesh, PerspectiveCamera, Scene, Vector3, WebGLRenderer } from "three";
+import { Box3, Color, DirectionalLight, GridHelper, HemisphereLight, MathUtils, Mesh, Object3D, PerspectiveCamera, Scene, Vector3, WebGLRenderer } from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { CATALOG, SPECIES, SPECIES_IDS, TANK, itemWater, lookParts, normalizeVariant, petWater, randomVariant, setTankSize, variantName, withLookPart, type SpeciesId } from "#config";
 import { createPet, type PetWorld } from "#entities/pets";
@@ -9,6 +9,7 @@ import { fishFx } from "#models/fish/swimMaterial";
 import { buildEggs, disposeEggs, showEggs, type EggModel } from "#models/eggs";
 import { timeUniform } from "#scene/materials";
 import { meshFor } from "#systems/items";
+import { tankPicture } from "#models/gear/tankPicture";
 import { JOINT_NAMES, calm, critterActions, fishActions, floorY, jointKinds, moodsFor, type Action, type Drive, type Mood } from "./animations";
 
 // a roomy box tank (not the round bowl a fresh save starts with), so nothing is clamped by glass
@@ -66,7 +67,7 @@ let seed = 7;
 /** how grown the pet is (Pet.grow): 1 grown, down to a newborn's size; held there (it doesn't grow up while shown) */
 let grow = 1;
 let pet: any = null;
-let item: ReturnType<typeof meshFor> | null = null;
+let item: Object3D | null = null;
 let actions: Action[] = [];
 let moods: Mood[] = [];
 let action: Running<Action> | null = null;
@@ -123,9 +124,8 @@ function select(next: Entry, keepLook = false) {
     }
     moods = moodsFor(pet);
   } else {
-    item = meshFor(next.id);
-    item.geometry.computeBoundingBox();
-    const box = item.geometry.boundingBox!;
+    item = next.id.startsWith("tank") ? tankPicture(next.id) : meshFor(next.id);
+    const box = new Box3().setFromObject(item);
     box.getCenter(center);
     radius = box.getSize(new Vector3()).length() / 2;
     scene.add(item);
@@ -146,7 +146,7 @@ function placeGrid() {
   }
   gridCell = Math.max(0.05, radius / 3);
   grid = new GridHelper(gridCell * 24, 24, 0x5b8f9c, 0x7fb3c0);
-  const y = entry.kind === "pet" ? (pet.def.kind === "fish" ? -pet.model.down - radius * 0.15 : 0) : item!.geometry.boundingBox!.min.y;
+  const y = entry.kind === "pet" ? (pet.def.kind === "fish" ? -pet.model.down - radius * 0.15 : 0) : new Box3().setFromObject(item!).min.y;
   grid.position.y = y - 0.002;
   grid.visible = $<HTMLInputElement>("grid").checked;
   scene.add(grid);

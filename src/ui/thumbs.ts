@@ -7,8 +7,9 @@ import { gearMesh, meshFor } from "#systems/items";
 import { bubbler } from "#models/gear/bubbler";
 import { saltBucket } from "#models/gear/saltBucket";
 import { bowlLamp } from "#models/gear/bowlLamp";
+import { tankPicture } from "#models/gear/tankPicture";
 
-import { cachedThumb, storeThumb, type Thumb } from "./thumbStore";
+import { cachedThumb, showThumb, storeThumb, type Thumb } from "./thumbStore";
 
 export { showThumb, type Thumb } from "./thumbStore";
 let W = 160, H = 120;
@@ -29,10 +30,6 @@ function setup() {
   ctx = canvas2d.getContext("2d")!;
 }
 
-/** the backdrop behind each kind of shop item (fish and tanks keep the water blue) */
-const KIND_BG: Partial<Record<string, number>> = { food: 0xffe0bd, care: 0xc8f0de, plant: 0xd3efc0, decor: 0xe0d6f7, gear: 0xd2e1ec };
-const WATER_BG = 0xa8dceb;
-
 /** how a pet stands in its picture: oysters face the viewer with their gape (+Z), mussels show a flank and their siphons, and crabs face on; the rest are seen from the side */
 const facing = (species: SpeciesId) => (isMussel(species) ? -0.15 : SPECIES[species].pearls || SPECIES[species].crawl?.sideways ? 0.35 : Math.PI / 2);
 /** (a flatfish and a star tip their backs toward you) */
@@ -51,8 +48,8 @@ function posedBox(obj: Object3D): Box3 {
   return box;
 }
 
-/** `bg`: null for a clear picture; `ink`: draw the picture's pixels over before it is taken (a silhouette); `frame`: what to frame it on, if not all of it */
-function snap(key: string, renderer: WebGLRenderer, obj: Object3D, side: boolean, scale = 1, bg: number | null = WATER_BG, ink?: (img: ImageData) => void, frame?: FishModel["frame"]): Promise<string> {
+/** `bg`: null for a clear picture (the page puts its dark water behind it, --water in styles.css); `ink`: draw the picture's pixels over before it is taken (a silhouette); `frame`: what to frame it on, if not all of it */
+function snap(key: string, renderer: WebGLRenderer, obj: Object3D, side: boolean, scale = 1, bg: number | null = null, ink?: (img: ImageData) => void, frame?: FishModel["frame"]): Promise<string> {
   if (!scene) setup();
   scene!.background = bg === null ? null : backdrop.setHex(bg);
   W = 160 * scale;
@@ -99,11 +96,17 @@ const clearWas = new Color();
 let pixels = new Uint8Array(0);
 
 /** `grow` below 1: a baby, shown as it looks at that age (a young guppy's plain look, a fry's missing colors) */
+const fryOf = (species: SpeciesId, grow: number) => Math.round(fryShade(species, grow) * 4) / 4;
+const fishKey = (species: SpeciesId, variant: string | undefined, big: boolean, seed: number | undefined, grow: number) => {
+  const look = variant === undefined ? undefined : lookAtAge(species, variant, grow), fry = fryOf(species, grow);
+  return "fish:" + species + ":" + (look ?? "") + ":" + (seed ?? "") + (big ? ":big" : "") + (fry ? ":fry" + fry : "");
+};
+
 export function fishThumb(renderer: WebGLRenderer, species: SpeciesId, variant?: string, big = false, seed?: number, grow = 1): Thumb {
   const look = variant === undefined ? undefined : lookAtAge(species, variant, grow);
   // fry color up gradually: a few steps are enough for a picture (and keep the cache small)
-  const fry = Math.round(fryShade(species, grow) * 4) / 4;
-  const key = "fish:" + species + ":" + (look ?? "") + ":" + (seed ?? "") + (big ? ":big" : "") + (fry ? ":fry" + fry : "");
+  const fry = fryOf(species, grow);
+  const key = fishKey(species, variant, big, seed, grow);
   let url: Thumb | undefined = cachedThumb(key);
   if (!url) {
     const m = buildFish(species, look, seed);
@@ -111,7 +114,7 @@ export function fishThumb(renderer: WebGLRenderer, species: SpeciesId, variant?:
     stand(m, species);
     m.uniforms.uPhase.value = 1.2;
     m.uniforms.uAmp.value = 0.04;
-    url = snap(key, renderer, m.root, true, big ? 2 : 1, WATER_BG, undefined, m.frame);
+    url = snap(key, renderer, m.root, true, big ? 2 : 1, null, undefined, m.frame);
     releaseFish(m);
   }
   return url;
@@ -127,10 +130,9 @@ function unmultiply(d: Uint8ClampedArray) {
 }
 const own = new Color();
 
-/** the Shop's own picture of a pet in stock (ui/petShop.ts): clear behind the pet, for the page to put its dark glass there.
- *  Kept apart from the pictures with water behind them */
+/** the Shop's own picture of a pet in stock (ui/petShop.ts).
+ *  Larger than the other pictures, so kept apart from them */
 const shopKey = (species: SpeciesId, variant: string, seed: number, big: boolean) => `shop:${species}:${variant}:${seed}${big ? ":big" : ""}`;
-export const shopThumbReady = (species: SpeciesId, variant: string, seed: number, big: boolean): Thumb | undefined => cachedThumb(shopKey(species, variant, seed, big));
 export function shopThumb(renderer: WebGLRenderer, species: SpeciesId, variant: string, seed: number, big: boolean): Thumb {
   const key = shopKey(species, variant, seed, big), had = cachedThumb(key);
   if (had) return had;
@@ -152,8 +154,10 @@ const SIL = [176, 140, 98];
  * A pet's outline as a transparent picture (Collection: species not found yet). Drawn from the real model in black
  * on white, so the shade of each pixel is how much of it the pet covers, smooth edges included.
  */
+const silKey = (species: SpeciesId, variant: string | undefined, big: boolean) => "sil:" + species + ":" + (variant ?? "") + (big ? ":big" : "");
+
 export function silhouetteThumb(renderer: WebGLRenderer, species: SpeciesId, variant?: string, big = false): Thumb {
-  const key = "sil:" + species + ":" + (variant ?? "") + (big ? ":big" : "");
+  const key = silKey(species, variant, big);
   let url: Thumb | undefined = cachedThumb(key);
   if (!url) {
     if (!scene) setup();
@@ -177,10 +181,13 @@ export function silhouetteThumb(renderer: WebGLRenderer, species: SpeciesId, var
   return url;
 }
 
-/** `clear`: nothing behind it (the Shop in View mode, on dark glass) */
-export function itemThumb(renderer: WebGLRenderer, id: string, clear = false): Thumb {
-  const bowlLight = TANK.round && id.startsWith("light"); // the bowl's Tank Light is its own desk lamp
-  const key = "item:" + id + (bowlLight ? ":bowl" : "") + (clear ? ":clear" : "");
+/** the bowl's Tank Light is its own desk lamp */
+const isBowlLight = (id: string) => TANK.round && id.startsWith("light");
+const itemKey = (id: string, big: boolean) => "item:" + id + (isBowlLight(id) ? ":bowl" : "") + (big ? ":big" : "");
+
+/** `big`: the larger picture for the Shop's cards */
+export function itemThumb(renderer: WebGLRenderer, id: string, big = false): Thumb {
+  const bowlLight = isBowlLight(id), key = itemKey(id, big);
   let url: Thumb | undefined = cachedThumb(key);
   if (!url) {
     const c = catalogById(id);
@@ -250,9 +257,68 @@ export function itemThumb(renderer: WebGLRenderer, id: string, clear = false): T
       const geo = bowlLamp(id === "light3" ? 3 : id === "light2" ? 2 : 1);
       obj = gearMesh(geo);
       free = () => geo.dispose();
+    } else if (id.startsWith("tank")) {
+      obj = tankPicture(id);
+      free = () => obj.traverse((o) => (o as Mesh).geometry?.dispose());
     } else obj = meshFor(id); // (shared geometry and material: nothing to free)
-    url = snap(key, renderer, obj, c.kind === "gear", clear ? 4 : 1, clear ? null : id.startsWith("tank") ? WATER_BG : KIND_BG[c.kind]);
+    url = snap(key, renderer, obj, c.kind === "gear", big ? 4 : 1);
     free();
   }
   return url;
 }
+
+// ------------------------------------------------------------------ pictures for lists
+// Drawing a picture builds its model, so a list shows at once with its pictures still to come: they are drawn a few each
+// frame, the ones in view first, and each card waits with a soft pulse (.pic-wait). One made before shows right away.
+
+const BLANK = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
+let jobs: { img: HTMLImageElement; make: () => Thumb }[] = [];
+let drawing = false;
+
+function lazy(img: HTMLImageElement, key: string, make: () => Thumb) {
+  jobs = jobs.filter((j) => j.img !== img);
+  const had = cachedThumb(key);
+  img.classList.toggle("pic-wait", !had);
+  if (had) return showThumb(img, had);
+  showThumb(img, BLANK);
+  img.onload = () => {
+    if (img.src === BLANK) return;
+    img.classList.remove("pic-wait");
+    img.onload = null;
+  };
+  jobs.push({ img, make });
+  if (!drawing) {
+    drawing = true;
+    requestAnimationFrame(drawSome);
+  }
+}
+
+function drawSome() {
+  // (a page drawn again leaves its old pictures behind)
+  jobs = jobs.filter((j) => j.img.isConnected);
+  const inView = (j: (typeof jobs)[number]) => {
+    const r = j.img.getBoundingClientRect(), view = j.img.closest(".sheet-body")?.getBoundingClientRect();
+    return r.height > 0 && r.bottom > (view?.top ?? 0) && r.top < (view?.bottom ?? innerHeight);
+  };
+  // (one look at the layout per frame: the order holds while this frame's pictures are drawn)
+  const seen = jobs.filter(inView);
+  const order = [...seen, ...jobs.filter((j) => !seen.includes(j))];
+  const t0 = performance.now();
+  let done = 0;
+  while (done < order.length && (!done || performance.now() - t0 < 10)) {
+    const j = order[done++];
+    showThumb(j.img, j.make());
+  }
+  jobs = order.slice(done);
+  if (jobs.length) requestAnimationFrame(drawSome);
+  else drawing = false;
+}
+
+export const showItem = (img: HTMLImageElement, renderer: WebGLRenderer, id: string, big = false) =>
+  lazy(img, itemKey(id, big), () => itemThumb(renderer, id, big));
+export const showFish = (img: HTMLImageElement, renderer: WebGLRenderer, species: SpeciesId, variant?: string, big = false, seed?: number, grow = 1) =>
+  lazy(img, fishKey(species, variant, big, seed, grow), () => fishThumb(renderer, species, variant, big, seed, grow));
+export const showSilhouette = (img: HTMLImageElement, renderer: WebGLRenderer, species: SpeciesId, variant?: string, big = false) =>
+  lazy(img, silKey(species, variant, big), () => silhouetteThumb(renderer, species, variant, big));
+export const showShopPet = (img: HTMLImageElement, renderer: WebGLRenderer, species: SpeciesId, variant: string, seed: number, big: boolean) =>
+  lazy(img, shopKey(species, variant, seed, big), () => shopThumb(renderer, species, variant, seed, big));

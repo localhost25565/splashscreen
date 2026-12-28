@@ -57,7 +57,7 @@ import type { GameState } from "#save";
 import { $, fmtMoney, inhabitants } from "./hud";
 import { BEAM_RANGE, lightBarLength } from "#scene/stage";
 import { BACKGROUNDS, SUBSTRATES, backgroundTexture, substrateThumb } from "#scene/look";
-import { fishThumb, itemThumb, showThumb, type Thumb } from "./thumbs";
+import { fishThumb, showItem, showThumb, type Thumb } from "./thumbs";
 import { icon, iconLine, iconText, type IconName } from "./icons";
 import { counted, keepNumbers, roll } from "./rolling";
 import { titleCase } from "./text";
@@ -487,7 +487,7 @@ export class Panels {
       const el = document.createElement("div");
       el.className = "card shop-card";
       el.innerHTML = `<div class="stage"><img class="thumb" alt=""><span class="have"></span></div><div class="info"><h3></h3></div><button class="buy use"></button>`;
-      showThumb(el.querySelector("img")!, itemThumb(this.host.renderer, c.id));
+      showItem(el.querySelector("img")!, this.host.renderer, c.id);
       const have = el.querySelector<HTMLElement>(".have")!;
       have.textContent = `× ${count}`;
       have.dataset.roll = `${label}:${c.id}`;
@@ -625,7 +625,7 @@ export class Panels {
         + `<small class="tc-size"></small><div class="tc-meters"><div class="tc-meter tc-pets" data-word="Pets">${icon("fish")}<span></span><i><b></b></i></div>`
         + `<div class="tc-meter tc-items" data-word="Plants &amp; Decor">${icon("plant")}<span></span><i><b></b></i></div></div>`
         + `<div class="tc-foot"><small class="tc-when"></small></div></div>`;
-      showThumb(card.querySelector("img")!, itemThumb(this.host.renderer, thumb[here ? s.tank ?? "tiny" : t.tank]));
+      showItem(card.querySelector("img")!, this.host.renderer, thumb[here ? s.tank ?? "tiny" : t.tank]);
       card.querySelector("h3 span")!.textContent = t.name;
       card.querySelector(".tc-size")!.textContent = size.name;
       const meter = (sel: string, n: number, max: number, label: string) => {
@@ -1283,7 +1283,7 @@ export class Panels {
       key: level ? level.chain[0].id : c.id,
       level: level && { got: level.got, n: level.chain.length, upgrade },
       tone: c.kind,
-      img: itemThumb(this.host.renderer, c.id, true),
+      img: (el) => showItem(el, this.host.renderer, c.id, true),
       name: c.name,
       scientific: c.scientific,
       blurb: c.blurb,
@@ -1305,7 +1305,8 @@ export class Panels {
     level?: { got: number; n: number; upgrade: boolean };
     /** tints the picture's backdrop by what kind of thing it is */
     tone: string;
-    img: Thumb;
+    /** a picture, or what puts one in */
+    img: Thumb | ((el: HTMLImageElement) => void);
     name: string;
     scientific?: string;
     blurb: string;
@@ -1327,7 +1328,9 @@ export class Panels {
     const short = !o.block && !o.action && this.host.state.cents < o.price;
     el.innerHTML = `<div class="stage"><img class="thumb" alt=""></div><div class="info"><h3></h3><p></p></div><button class="buy"></button>`;
     const stage = el.querySelector(".stage")!, info = el.querySelector(".info")!;
-    showThumb(el.querySelector("img")!, o.img);
+    const pic = el.querySelector("img")!;
+    if (typeof o.img === "function") o.img(pic);
+    else showThumb(pic, o.img);
     el.querySelector("h3")!.textContent = o.name;
     if (o.scientific) el.querySelector("h3")!.after(sciLabel(o.scientific));
     el.querySelector("p")!.textContent = o.blurb;

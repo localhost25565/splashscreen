@@ -13,7 +13,7 @@ import { sound } from "#audio";
 import { refreshStock, shelfLineup, takeFromStock } from "#store/stock";
 import { $, fmtMoney } from "./hud";
 import { titleCase } from "./text";
-import { shopThumb, shopThumbReady, showThumb } from "./thumbs";
+import { showShopPet } from "./thumbs";
 
 export interface PetShopHost {
   state: GameState;
@@ -50,9 +50,6 @@ export class PetShop {
   private listScroll = 0;
   /** what the page was drawn from: it is drawn again once that changes */
   private drawn = "";
-  /** pictures still to draw, one at a time, so opening the page never holds up the tank */
-  private jobs: (() => void)[] = [];
-  private busy = false;
 
   /** `showing`: the page is on screen; `redraw`: draw the sheet again */
   constructor(private readonly host: PetShopHost, private readonly showing: () => boolean, private readonly redraw: () => void) {
@@ -109,7 +106,6 @@ export class PetShop {
   }
 
   render(): HTMLElement {
-    this.jobs = [];
     // (sold or gone meanwhile: the next one, or back to the list)
     if (this.species) {
       const here = this.stock(this.species);
@@ -122,20 +118,7 @@ export class PetShop {
 
   private picture(img: HTMLImageElement, species: SpeciesId, f: StockFish, big = false) {
     img.alt = "";
-    const ready = shopThumbReady(species, f.variant, f.seed, big);
-    if (ready) return showThumb(img, ready);
-    this.jobs.push(() => {
-      if (img.isConnected) showThumb(img, shopThumb(this.host.renderer, species, f.variant, f.seed, big));
-    });
-    if (this.busy) return;
-    this.busy = true;
-    const next = () => {
-      const job = this.jobs.shift();
-      if (!job) return void (this.busy = false);
-      job();
-      setTimeout(next, 16);
-    };
-    setTimeout(next);
+    showShopPet(img, this.host.renderer, species, f.variant, f.seed, big);
   }
 
   // ------------------------------------------------------------ the list
