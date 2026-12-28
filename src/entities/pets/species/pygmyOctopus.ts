@@ -57,6 +57,11 @@ export class PygmyOctopus extends Shrimp {
     this.jetFrom(from, true);
   }
 
+  /** played, a dash is a jet that leaves a cloud of ink behind */
+  override dashed() {
+    (this.model as OctopusModel).ink(this.pos);
+  }
+
   /** jet away from `from`, mantle first, now and then leaving a cloud of ink behind */
   private jetFrom(from: Vector3, ink: boolean) {
     _t.subVectors(this.pos, from);

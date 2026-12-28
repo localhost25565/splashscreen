@@ -64,7 +64,7 @@ import { holdUpdatesWhile, initUpdates } from "./update";
 import { Noclip } from "./controls/noclip";
 import { PlayControls } from "./ui/joystick";
 import { preventZoom } from "./ui/noZoom";
-import { hydrateIcons, type IconName } from "./ui/icons";
+import { hydrateIcons, icon, type IconName } from "./ui/icons";
 import { initSound, sound } from "./audio";
 import { ScreenRipple } from "./scene/screenRipple";
 import { Multiplayer, petLabel, type MpHost, type PetRef, type VisitedPlayer } from "./net/multiplayer";
@@ -1065,10 +1065,6 @@ function openPip() {
 // ------------------------------------------------------------------ Play mode
 function enterPlay(f: Pet) {
   if (rig.inPlay) return;
-  if (!f.rideable) {
-    hud.toast(`${f.name} is too tiny to control. Try a bamboo or vampire shrimp, or a mystery snail! 🦐🐌`);
-    return;
-  }
   if (paused) setPaused(false); // (picked from the tank's panel in a paused tank)
   panels.close();
   const turned = viewMode.active ? viewCam.turned : null;
@@ -1080,12 +1076,12 @@ function enterPlay(f: Pet) {
   hud.show3D(true);
   drawPlay(f);
 }
-/** the inhabitants that can be swum as (or driven, for the big crawlers), in the order View mode follows them */
-const rideables = () => fish.filter((f) => f.rideable && !f.dead);
+/** the inhabitants that can be played, in the order View mode follows them */
+const playable = () => fish.filter((f) => !f.dead);
 /** swim on as the next inhabitant, or the one before */
 function switchPlay(dir: 1 | -1) {
   if (!playControls.enabled || !rig.fish) return;
-  const list = rideables(), f = list[(list.indexOf(rig.fish) + dir + list.length) % list.length];
+  const list = playable(), f = list[(list.indexOf(rig.fish) + dir + list.length) % list.length];
   if (!f || f === rig.fish) return;
   sound.click();
   if (viewNext) viewNext = f; // (View mode was following the one before: it comes back to this one)
@@ -1097,14 +1093,20 @@ function drawPlay(f: Pet) {
   $("playName").textContent = f.name;
   $("playKind").textContent = petTitle(f.def.id, f.variant);
   $("playSci").textContent = f.def.scientific;
-  $("playHint").textContent = `Drag to Look Around · WASD to ${f.swims ? "Swim" : "Move"}${f.canBoost ? " · Space to Dash" : ""}${rideables().length > 1 ? " · Q and E to Switch" : ""}`;
+  $("playHint").textContent = `Drag to Look Around${f.def.crawl?.speed === 0 ? "" : ` · WASD to ${f.swims ? "Swim" : "Move"}`}${f.canShut ? " · Space to Shut" : f.canBoost ? " · Space to Dash" : ""}${playable().length > 1 ? " · Q and E to Switch" : ""}`;
+  const [act, pic] = f.canShut ? (["Shut", "shell"] as const) : (["Dash", "boost"] as const);
+  const btn = $("btnAction");
+  btn.setAttribute("aria-label", act);
+  btn.dataset.tip = act;
+  btn.querySelector("span")!.textContent = act;
+  btn.querySelector("i")!.innerHTML = icon(pic);
   drawPlayStats();
 }
 /** Play mode's readings of the pet, as on its card. Each turns red when it is bad: weak, too hungry to dash, unhappy */
 function drawPlayStats() {
   const f = rig.fish;
   if (!f) return;
-  $("playSwitch").hidden = rideables().length < 2; // (nobody to switch to)
+  $("playSwitch").hidden = playable().length < 2; // (nobody to switch to)
   for (const [id, v, low] of [["playHealth", f.health, 25], ["playFed", f.hunger, BOOST.minHunger], ["playMood", f.happiness, 35]] as const) {
     roll($(id).querySelector("b")!, `${Math.round(v)}%`);
     $(id).classList.toggle("low", v < low);
@@ -1551,9 +1553,9 @@ let lastDashNope = -99;
 function refreshAction() {
   const cd = rig.boostCooldown / BOOST.cooldown;
   actionRing.style.strokeDashoffset = String(cd); // (the ring is 1 long: full when it can dash again)
-  // snails can't dash, and have nothing else to do: no action button while playing as one
-  actionBtn.classList.toggle("hidden", rig.fish?.canBoost === false);
-  const tired = !!rig.fish && rig.fish.hunger < BOOST.minHunger;
+  // snails can't dash, and have nothing else to do: no action button while playing as one (a mussel or oyster can shut)
+  actionBtn.classList.toggle("hidden", rig.fish?.canBoost === false && !rig.fish.canShut);
+  const tired = !!rig.fish?.canBoost && rig.fish.hunger < BOOST.minHunger;
   if (rig.boostDenied) {
     rig.boostDenied = false;
     if (state.time - lastDashNope > 3) {

@@ -2027,16 +2027,15 @@ export class Panels {
     care.className = "pet-care";
     actions.appendChild(care);
     this.careButton(care, f);
-    if (sp.kind === "fish" || sp.rideable) {
-      const swim = document.createElement("button");
-      swim.className = "btn primary pp-swim";
-      swim.innerHTML = iconLine(sp.kind === "fish" ? "look" : "move", sp.kind === "fish" ? "Swim as " + f.name : "Control " + f.name);
-      swim.addEventListener("click", () => {
-        this.close();
-        this.host.swimAs(f.id);
-      });
-      actions.appendChild(swim);
-    } else if (sp.pearls) {
+    const swim = document.createElement("button");
+    swim.className = "btn primary pp-swim";
+    swim.innerHTML = iconLine("look", "Play as " + f.name);
+    swim.addEventListener("click", () => {
+      this.close();
+      this.host.swimAs(f.id);
+    });
+    actions.appendChild(swim);
+    if (sp.pearls) {
       // a pearl oyster or mussel: how its pearl is coming along, and how to get it
       const box = document.createElement("div");
       box.className = "healing pearl-progress";
@@ -2051,11 +2050,6 @@ export class Panels {
           ? `Tap ${f.name} in the tank while its shell is open (look for the glint). Knocking on the glass makes it clamp shut. Luster so far: ${lusterOf(g.q).name}. Left in, it keeps growing a little bigger.`
           : `Luster so far: ${lusterOf(g.q).name}. Clean water and a calm, fed, happy ${f.name} make it grow faster and shine brighter.`;
       actions.appendChild(box);
-    } else {
-      const tiny = document.createElement("small");
-      tiny.className = "pet-tiny";
-      tiny.textContent = "Too Tiny to Control";
-      actions.appendChild(tiny);
     }
     body.appendChild(actions);
 

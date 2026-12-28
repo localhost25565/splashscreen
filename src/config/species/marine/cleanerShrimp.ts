@@ -13,6 +13,5 @@ export const lysmata: SpeciesDef = {
   stock: [1, 3],
   noBreed: "Its larvae drift as plankton for months, and none survive in a home tank.",
   cleaner: true,
-  rideable: true,
   crawl: { speed: 0.22, turn: 5, climb: 0.15, hop: 0.12, tidy: 0.0025, graze: 0.07 },
 };

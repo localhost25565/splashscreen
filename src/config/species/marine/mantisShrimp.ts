@@ -14,7 +14,6 @@ export const mantis: SpeciesDef = {
   stock: [1, 1],
   noBreed: "Its larvae drift as plankton for months: it doesn't breed in a home tank.",
   rare: 0.5,
-  rideable: true,
   // it doesn't climb glass: it walks the sand and makes short swims, paddling hard with its swimmerets
   crawl: { speed: 0.2, turn: 4, climb: 0, hop: 0.14, tidy: 0.0008, graze: 0.05 },
   predator: { chance: 0.45, snails: true, shrimp: "any", fish: "slow", verb: "smashed" },

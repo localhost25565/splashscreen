@@ -200,8 +200,7 @@ had show their picture, the rest are silhouettes (see [Saving](saving.md)).
 - **Give Medicine · N Left** (big red button): on a sick, untreated pet when you have medicine.
 - **Buy Medicine · None Left**: the same spot when you have none; it opens Shop → Food & Care.
 - **Medicine Working**: once treated, a blue bar fills as the pet heals. Keep the water clean meanwhile.
-- **Swim as {name}** (or **Control {name}** for the big shrimp and snails): enter Play mode as that pet. Baby pets
-  that are too small show "Too Tiny to Control".
+- **Play as {name}**: enter Play mode as that pet. Every pet can be played, the young and the tiny ones too.
 - **More** (or tap the picture): opens the details: scientific name, the species' traits and what it needs, plus
   **Rename**, **Move {name}** (to another tank, when you have more than one) and **Sell** (to the Shop, for a
   [price](economy.md#selling-pets) that goes by its health, happiness and size). **Less** closes them.
@@ -217,7 +216,7 @@ had show their picture, the rest are silhouettes (see [Saving](saving.md)).
   fullness and happiness under them (red under 25% health, once it is too hungry to dash, or under 35% happy); the arrows and
   the close button at the right.
 - **Switching inhabitants:** the arrows at the top, or `Q` and `E`, go on as the inhabitant before or after, in the order View mode
-  follows them; the camera glides over. The ones too tiny to control are skipped, and with nobody to switch to the arrows are
+  follows them; the camera glides over. With nobody else to switch to the arrows are
   hidden. If View mode was following a pet, it comes back to the last one you were.
 - **Eating:** the pet you're playing eats any food that touches its mouth or head (a slightly bigger reach than
   the AI fish get), even when it's nearly full. Food lying on the gravel counts: swim just over it.

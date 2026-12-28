@@ -75,9 +75,6 @@ export class Fish extends Pet {
   override get breathesBubbles() {
     return true;
   }
-  override get rideable() {
-    return true;
-  }
   protected override get glassGap() {
     return this.idleKind === "nibble" ? 0.02 : super.glassGap;
   }

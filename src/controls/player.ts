@@ -168,6 +168,7 @@ export class CameraRig {
     this.yaw = Math.atan2(_fwd.x, _fwd.z);
     // a critter on the glass faces up, so the heading says nothing: face the glass it is stuck to
     if (!f.swims && Math.hypot(_fwd.x, _fwd.z) < 0.05 && Math.abs(f.pos.z) > TANK.d / 2 - 0.1) this.yaw = f.pos.z < 0 ? Math.PI : 0;
+    this.yaw = f.playYaw ?? this.yaw;
     this.pitch = 0;
     this.boostTime = this.boostCooldown = 0;
   }
@@ -207,7 +208,12 @@ export class CameraRig {
     inp.lookX = 0;
     inp.lookY = 0;
 
-    // snails plod: they have no dash at all (the action button is hidden for them too)
+    // a mussel or an oyster claps shut instead of dashing: it costs no hunger
+    if (f.canShut && inp.action && this.boostCooldown <= 0) {
+      f.snapShut(w);
+      this.boostCooldown = BOOST.cooldown;
+    }
+    // snails plod: they have no dash at all (the action button is hidden for them, unless they can shut)
     if (!f.canBoost) inp.action = false;
     if (inp.action && this.boostCooldown <= 0) {
       if (f.hunger < BOOST.minHunger) this.boostDenied = true;
@@ -215,6 +221,7 @@ export class CameraRig {
         this.boostTime = BOOST.duration;
         this.boostCooldown = BOOST.cooldown;
         f.hunger = Math.max(0, f.hunger - BOOST.hungerCost);
+        f.dashed();
       }
     }
     inp.action = false;

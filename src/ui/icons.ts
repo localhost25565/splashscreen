@@ -176,6 +176,7 @@ const ICONS: Record<string, [Tone, string]> = {
   book: ["brown", `<path d="M12 6.5C10 5 7 4.6 4 5v13c3-.4 6 0 8 1.5 2-1.5 5-1.9 8-1.5V5c-3-.4-6 0-8 1.5z" ${T}/><path d="M12 6.5v13"/><path d="M7 9c1.2 0 2.3.2 3 .6M7 12c1.2 0 2.3.2 3 .6"/>`],
   star: ["amber", `<path d="M12 3l2.7 5.5 6 .9-4.4 4.2 1 6L12 16.8l-5.3 2.8 1-6-4.4-4.2 6-.9z" ${T2}/>`],
   // a pearl in an open shell (pearl oysters and mussels, the Pearl Collection)
+  shell: ["slate", `<path d="M9.6 17.6 3.6 10.8c-.2-2.6 1.1-4.2 2.9-4.2.6-2 2.8-3.3 5.5-3.3s4.9 1.3 5.5 3.3c1.8 0 3.1 1.6 2.9 4.2l-6 6.8z" ${T}/><path d="M11 17.4 6.8 7M12 17.4V3.6M13 17.4 17.2 7"/><path d="M9.6 17.6h4.8l.9 2.8H8.7z"/>`],
   pearl: ["purple", `<path d="M3 13.6h18l-1.9 4.1a3 3 0 0 1-2.7 1.8H7.6a3 3 0 0 1-2.7-1.8z" ${T}/><path d="M4.2 11.2C5.3 6.4 9 4 13.2 4.4c3.6.4 6.2 2.9 6.8 6.4"/><path d="M9 16.6l1-3M15 16.6l-1-3M12 17.2v-3.6" stroke-width="1.2"/><circle cx="12" cy="11" r="2.6" ${T2}/>`],
   // a bell (the notification inbox)
   bell: ["slate", `<path d="M5.5 16.8c1-1.2 1.3-2.6 1.3-4.6V10a5.2 5.2 0 0 1 10.4 0v2.2c0 2 .3 3.4 1.3 4.6z" ${T}/><path d="M4.5 16.8h15"/><path d="M10 19.6a2.2 2.2 0 0 0 4 0"/>`],
@@ -193,7 +194,7 @@ export type IconName =
  | "actions" | "decorate" | "gamepad" | "follow" | "frame" | "angleCorner" | "angleFront" | "angleSide" | "angleTop" | "angleLow" | "angleClose" | "caret" | "look" | "expand" | "eyeOff" | "feed" | "clean" | "move" | "wave" | "aquarium" | "lid" | "tankStyle" | "swap" | "vibrate" | "screen" | "camera" | "glide" | "joystick" | "calm" | "music" | "ocean" | "rain" | "stream" | "cloudSync" | "database" | "alert" | "shop" | "soundOn" | "soundOff" | "flake" | "pellet" | "brine"
   | "heart" | "heartBroken" | "sparkle" | "bubbles" | "temp" | "fish" | "boost" | "close" | "trash" | "check" | "plant"
   | "sprout" | "decor" | "wrench" | "pill" | "flame" | "bulb" | "sun" | "moon" | "clock" | "gauge" | "ruler" | "snowflake" | "swirl" | "pencil" | "info" | "happy"
-  | "worried" | "sick" | "warning" | "star" | "money" | "flower" | "pause" | "play" | "gear" | "rotateCw" | "rotateCcw" | "up" | "players" | "gift" | "salt" | "book" | "storage" | "pearl" | "bell";
+  | "worried" | "sick" | "warning" | "star" | "money" | "flower" | "pause" | "play" | "gear" | "rotateCw" | "rotateCcw" | "up" | "players" | "gift" | "salt" | "book" | "storage" | "shell" | "pearl" | "bell";
 
 /** inline SVG markup for an icon (colored with its default tone unless the context overrides it) */
 export function icon(name: IconName, cls = "") {

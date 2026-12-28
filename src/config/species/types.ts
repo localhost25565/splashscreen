@@ -237,8 +237,6 @@ export interface SpeciesDef {
   breeds?: BreedDef;
   /** a species that doesn't breed in a home tank: why (shown in the Collection) */
   noBreed?: string;
-  /** big shrimp and snails can be swum / crawled as, like fish */
-  rideable?: boolean;
   /** an assassin snail: hunts pest snails */
   hunts?: boolean;
   /** a crab or crayfish that preys on tank mates now and then (checked every so often; see tryPredation in game/tankLife.ts) */

@@ -170,6 +170,13 @@ export abstract class Pet {
   get canBoost() {
     return true;
   }
+  /** played, its one action is to clap its shell shut (mussels and oysters) */
+  get canShut() {
+    return false;
+  }
+  snapShut(_w: PetWorld) {}
+  /** the player has just dashed with it (the octopus inks) */
+  dashed() {}
   /** what is left when it dies */
   get remains(): Remains {
     return "corpse";
@@ -182,9 +189,9 @@ export abstract class Pet {
   get surface(): string {
     return "water";
   }
-  /** can be swum / crawled as by the player */
-  get rideable() {
-    return !!this.def.rideable;
+  /** which way it faces when the player takes it over, if its model's heading doesn't say */
+  get playYaw(): number | null {
+    return null;
   }
 
   /** how much this pet counts toward the tank's population (babies count less) */

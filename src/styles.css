@@ -491,7 +491,6 @@ input[type="range"]:disabled { opacity: 0.4; }
 .healing .bar i { display: block; height: 100%; background: #3f9be6; border-radius: 4px; transition: width 0.4s var(--spring-smooth); }
 .healing small { font-weight: 500; color: #4a7aa0; }
 
-.pet-tiny { flex: 1; color: var(--muted); font-size: 12.5px; padding-left: 4px; }
 .btn.ghost { background: #eef4f5; color: var(--ink); }
 .tgroup .row.bad small { color: #c2253c; font-weight: 700; }
 .pstatus .ic { color: inherit; }
@@ -523,7 +522,6 @@ input[type="range"]:disabled { opacity: 0.4; }
 .pp-actions .pet-care { margin: 0; }
 .pp-swim { width: 100%; min-width: 0; height: 50px; border-radius: 14px; font-size: 15.5px; gap: 8px; }
 .pp-swim .ic { width: 20px; height: 20px; color: inherit; }
-.pp-actions .pet-tiny { padding: 4px 2px; text-align: center; }
 /* (.tgroup sets its own padding further down: this is more specific so it wins) */
 .tgroup.pp-card { padding: 6px 16px 16px; }
 .pp-card > h4 { margin-bottom: 4px; }
@@ -1074,6 +1072,8 @@ html.reduce-motion #viewFront { animation: none; }
 .wc-kind i { display: block; font: italic 17px/1.35 var(--serif); }
 #viewHud #wcDoing { font-family: inherit; font-size: 16.5px; font-weight: 500; line-height: 1.35; color: var(--gold); }
 #wcText { margin: 4px 0 0; font-size: 14.5px; line-height: 1.5; min-height: 3em; }
+#viewHud #wcPlay { display: block; width: 100%; margin-top: 14px; padding: 10px 14px; border-radius: 999px; background: var(--gold); color: var(--night); font-weight: 700; font-size: 14.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: background 0.2s; }
+#viewHud #wcPlay:hover { background: #e6ad62; }
 #viewDock { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(22px + var(--safe-b)); display: grid; justify-items: center; gap: 10px; max-width: calc(100vw - 16px); }
 #viewBar { display: flex; align-items: center; padding: 6px; border-radius: 999px; }
 #viewBar button { position: relative; display: flex; align-items: center; gap: 11px; height: 46px; padding: 0 19px; margin: 0 6px; border-radius: 999px; font-size: 15.5px; font-weight: 500; white-space: nowrap; transition: background 0.2s, color 0.2s; }
@@ -1206,6 +1206,7 @@ html.pointer-hidden, html.pointer-hidden * { cursor: none !important; }
   .wc-kind { margin: 3px 0 10px; padding-bottom: 10px; font-size: 13px; }
   .wc-kind i { display: inline; font-size: 14.5px; margin-left: 4px; }
   #wcText { font-size: 14px; min-height: 0; }
+  #wcPlay { margin-top: 10px; }
   #viewNotes { left: 8px; right: 8px; width: auto; top: 38%; bottom: calc(80px + var(--safe-b)); }
   #viewHud:has(#viewNotes:not([hidden])) #viewCard { display: none; }
   #viewDock { bottom: calc(10px + var(--safe-b)); }
@@ -1240,6 +1241,7 @@ html.pointer-hidden, html.pointer-hidden * { cursor: none !important; }
   #viewHud #wcName { font-size: 20px; }
   .wc-kind { margin: 0 0 7px; padding-bottom: 7px; font-size: 12px; }
   .wc-kind i { display: inline; font-size: 13px; margin-left: 4px; }
+  #wcPlay { margin-top: 6px; padding-block: 6px; font-size: 13px; }
   #viewHud #wcDoing { font-size: 14.5px; }
   #wcText { font-size: 13px; }
   #viewDock { bottom: calc(6px + var(--safe-b)); }

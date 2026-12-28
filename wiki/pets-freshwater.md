@@ -142,18 +142,18 @@ the pom pom crab waves its tufts high and often, the panther crab and the crayfi
 | --- | --- | --- | --- | --- | --- |
 | Cherry Shrimp | *Neocaridina davidi* | $2.50 (+) | 20–27 °C | 0.25 | Red, Orange Sunkist (+$0.50), Yellow (+$0.50), Blue Dream (+$1.50, rare) |
 | Amano Shrimp | *Caridina multidentata* | $4 | 22–27 °C | 0.4 | Half-clear, with rows of red-brown dots along its sides and a pale line down the back |
-| Bamboo Shrimp | *Atyopsis moluccensis* | $11 | 22–27 °C | 0.8 | Big, brown with darker stripes and a pale line down the back, fan hands. **Controllable** |
-| Vampire Shrimp | *Atya gabonensis* | $14 | 22–27 °C | 0.9 | The biggest shrimp: gray with pale marbling, a ridged, pitted shell and thick legs, fan hands. **Controllable** |
+| Bamboo Shrimp | *Atyopsis moluccensis* | $11 | 22–27 °C | 0.8 | Big, brown with darker stripes and a pale line down the back, fan hands. |
+| Vampire Shrimp | *Atya gabonensis* | $14 | 22–27 °C | 0.9 | The biggest shrimp: gray with pale marbling, a ridged, pitted shell and thick legs, fan hands. |
 | Ghost Shrimp | *Palaemonetes paludosus* | $1.50 | 20–28 °C | 0.3 | Glass-clear, its insides showing, with an orange spot on the tail fan |
 | Crystal Shrimp | *Caridina cantonensis* | $6 (+) | 21–25 °C | 0.3 | Crystal Red (red and white bands) or the rarer Crystal Black (+$2, black and white bands). Fussy: its happiness drops when cleanliness is below 75%, and it only breeds above 75% |
 | Nerite Snail | *Neritina spp.* | $3.50 (+) | 21–28 °C | 0.35 | Zebra or Tiger (+$0.50) |
-| Mystery Snail | *Pomacea spp.* | $6 (+) | 20–27 °C | 0.7 | Gold, Ivory, Blue, Purple. Big. **Controllable** |
+| Mystery Snail | *Pomacea spp.* | $6 (+) | 20–27 °C | 0.7 | Gold, Ivory, Blue, Purple. Big. |
 | Ramshorn Snail | *Planorbidae* | $1.50 (+) | 20–28 °C | 0.25 | Brown, Red, Pink, Blue |
 | Malaysian Trumpet Snail | *Melanoides tuberculata* | $1 | 20–28 °C | 0.25 | Tall cone shell |
 | Assassin Snail | *Anentome helena* | $4.50 | 22–28 °C | 0.3 | Yellow and brown spiral bands |
 | Bladder & Pond Snail | *Physa & Lymnaea spp.* | $0.80 | 18–26 °C | 0.25 | Thin honey shell |
 | Freshwater Pom Pom Crab | *Ptychognathus barbatus* | $7 | 22–28 °C | 0.25 | Small, mottled olive-brown, with a tuft of fluff on each claw that it waves about. Peaceful with fast fish; may grab slow fry or very small shrimp |
-| Panther Crab | *Parathelphusa pantherina* | $14 | 22–28 °C | 0.6 | Big, cream with dark leopard spots, semi-aggressive. Eats snails, shrimp and slow or bottom-dwelling fish. **Controllable** |
+| Panther Crab | *Parathelphusa pantherina* | $14 | 22–28 °C | 0.6 | Big, cream with dark leopard spots, semi-aggressive. Eats snails, shrimp and slow or bottom-dwelling fish. |
 | Dwarf Crayfish | *Cambarellus species* | $9 (+) | 18–26 °C | 0.35 | Orange (+$0.50), Brown / Tan, Chocolate (+$0.50), Blue (+$1.50, rare); striped or marbled. May nip slow long-finned fish or baby shrimp. Breeds in a clean tank |
 | Swan Mussel | *Anodonta cygnea* | $14 (+) | 14–24 °C | 0.6 | Olive or Amber (+$1.50). A big pond mussel standing front end down in the gravel, siphons showing; now and then ploughs slowly about on its pale foot (reach, anchor, pull). Grows small baroque pearls ([pearls](pearls.md)) |
 | Triangle Sail Mussel | *Hyriopsis cumingii* | $22 (+) | 18–28 °C | 0.8 | Brown or Jade (+$2), a tall sail along its back. Medium tank. Rare. Grows big pink, peach and lavender pearls ([pearls](pearls.md)) |
@@ -190,9 +190,10 @@ the pom pom crab waves its tufts high and often, the panther crab and the crayfi
   takes growing fry and baby or tiny shrimp; the **panther crab** takes snails (leaving their empty shell), any shrimp and slow or
   bottom-dwelling fish; the **dwarf crayfish** only grabs baby shrimp and *nips* slow long-finned fish (−15 health, −20 happiness, never fatal).
   A catch fills the hunter's hunger by 30 and shows a toast. Other crabs and crayfish are never prey, and the panther crab is a rare store delivery (70% chance).
-- **Controlling them (Play mode):** only the big ones: bamboo shrimp, vampire shrimp, mystery snail and panther crab. Tapping a tiny pet
-  shows a message instead. Walk with the joystick and turn with the view. Shrimp swim when you push forward while
-  looking up, or boost with a tail flick; snails can't dash (the action button is hidden). Controlling a pet on the glass drops it to the gravel.
+- **Playing them (Play mode):** every one can be played. Walk with the joystick or keys and turn with the view. Shrimp swim when you push forward while
+  looking up, or boost with a tail flick; snails can't dash (the action button is hidden). A mussel ploughs along on its foot, very slowly; the pearl
+  oyster stays where it is anchored. Both can **Shut** (`Space` or the action button): the shell claps to and gapes again after a few seconds,
+  at no cost in hunger, and startles pets close by: fish dart off, crawlers go on their guard and other shellfish clap shut too. Taking over a pet on the glass drops it to the gravel.
 
 ## Duckweed growth
 

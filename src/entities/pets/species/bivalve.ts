@@ -27,6 +27,9 @@ export type HarvestResult =
   | { kind: "shut" }
   | { kind: "none"; why: string };
 
+/** how near a pet has to be for a clapping shell to startle it (15 cm) */
+const CLAP_REACH = 1.5;
+
 export class Bivalve extends Snail {
   /** the pearl growing inside it, if any */
   pearl: PearlGrowth | null;
@@ -81,8 +84,26 @@ export class Bivalve extends Snail {
     this.model.root.quaternion.setFromAxisAngle(_up, this.hd);
   }
 
-  override get rideable() {
-    return false;
+  /** a mussel moves front end first (the model's -X), so that is the way the player looks */
+  override get playYaw() {
+    return this.moves ? this.hd - Math.PI / 2 : null;
+  }
+
+  /** played: a mussel ploughs the way the player looks while pushed forward; an oyster stays where it is anchored */
+  override playCrawl(_moveY: number, yaw: number, _pitch: number, _boost: number, w: PetWorld) {
+    if (this.sinking) return this.think(w);
+    this.begging = this.sleeping = false;
+    this.vel.set(0, 0, 0);
+    if (this.moves && _moveY > 0.1 && this.shutT <= 0 && !this.sick) {
+      this.plowT = 0.5; // (the foot stays out a moment after letting go)
+      const d = yaw + Math.PI / 2 - this.hd;
+      this.turn = MathUtils.clamp(Math.atan2(Math.sin(d), Math.cos(d)), -0.8, 0.8);
+      this.footStroke(w, w.dt, 2.4); // (hurried along, as the other crawlers are)
+    } else if (this.plowT > 0) {
+      this.plowT -= w.dt;
+    } else this.drawFoot();
+    if (this.moves) this.shell.setFoot(this.footExt, this.footAnchor);
+    this.settle(w);
   }
 
   override toSave(): FishSave {
@@ -94,6 +115,16 @@ export class Bivalve extends Snail {
   }
 
   // ------------------------------------------------------------ frights: it snaps shut
+  override get canShut() {
+    return true;
+  }
+  /** played: the foot comes in and the shell claps to, startling whoever is close; it gapes again by itself */
+  override snapShut(w: PetWorld) {
+    if (this.dead) return;
+    this.shutT = Math.max(this.shutT, 4);
+    this.plowT = 0;
+    for (const o of w.fish) if (o !== this && o.pos.distanceToSquared(this.pos) < CLAP_REACH * CLAP_REACH) o.scare(this.pos, 0.6 + Math.random() * 0.5);
+  }
   override tapGlass(at: Vector3, radius: number) {
     if (this.dead) return;
     const d = this.pos.distanceTo(at);
@@ -218,15 +249,20 @@ export class Bivalve extends Snail {
         this.plowT -= dt;
         if (this.shutT > 0) this.plowT = 0; // startled: it stops, draws its foot in and clams up
         this.footStroke(w, dt);
-      } else {
-        // between trips the foot is drawn back in
-        this.footExt = 0;
-        this.footAnchor = 0;
-        this.lurch = 0;
-        this.stroke = 0;
-      }
+      } else this.drawFoot();
       this.shell.setFoot(this.footExt, this.footAnchor);
     }
+    this.settle(w);
+  }
+
+  /** between trips the foot is drawn back in */
+  private drawFoot() {
+    this.footExt = this.footAnchor = this.lurch = this.stroke = 0;
+  }
+
+  /** where it lies on the gravel, clear of decor and inside the glass */
+  private settle(w: PetWorld) {
+    const p = this.pos;
     // nudged out of decor and plants
     for (const o of w.obstacles) {
       if (o.walk) continue;
@@ -238,7 +274,7 @@ export class Bivalve extends Snail {
         p.z = o.z + (dz / d) * rr;
       }
     }
-    keepInTank(p, floor, this.wallMargin);
+    keepInTank(p, w.floorAt(p.x, p.z), this.wallMargin);
     p.y = w.floorAt(p.x, p.z) + 0.01;
     // pulled along, it dips its front end toward the foot and rocks a little from side to side
     this.model.root.quaternion.setFromAxisAngle(_up, this.hd);
@@ -251,12 +287,12 @@ export class Bivalve extends Snail {
    * anchor, then contract, dragging the shell forward just as far as the foot draws in (the anchored tip stays put).
    * A stroke takes 6–18 s, slower when it's cold or the water's poor; on average it covers the species' crawl speed.
    */
-  private footStroke(w: PetWorld, dt: number) {
+  private footStroke(w: PetWorld, dt: number, hurry = 1) {
     const p = this.pos;
     const reach = this.shell.footReach * this.model.root.scale.x;
     const vigor = Math.max(0.3, this.computeVigor(w.temp, w.oxygen));
     // each stroke gains the foot's pull, 65% of its reach
-    const period = MathUtils.clamp((reach * 0.65) / (this.def.crawl!.speed * vigor), 6, 18);
+    const period = MathUtils.clamp((reach * 0.65) / (this.def.crawl!.speed * vigor * hurry), 6 / hurry, 18);
     const was = this.footExt;
     this.stroke += dt / period;
     if (this.stroke >= 1) {

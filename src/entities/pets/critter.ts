@@ -161,6 +161,11 @@ export abstract class Critter extends Pet {
     if (!this.dead && !this.playerControlled && this.pos.distanceTo(at) < radius) this.alarmT = 2.5;
   }
 
+  /** a fright close by (a shell clapping shut) puts it on its guard */
+  override scare(_from: Vector3, _secs: number) {
+    if (!this.dead && !this.playerControlled) this.alarmT = 2.5;
+  }
+
   /** babies grow up in about three minutes; legs and feelers move */
   override tick(dt: number) {
     this.growUp(dt);

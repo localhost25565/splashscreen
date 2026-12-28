@@ -258,7 +258,7 @@ export function critterActions(pet: any, joints: Set<number>): Action[] {
   const M = "Movement";
   add(M, "idle", still ? `Stand (${still} sway)` : shrimp ? "Stand" : star ? "Lie still" : "Sit (eye stalks sway)", 6, () => {});
   add(M, "walk", legs ? "Walk (leg gait)" : star ? "Glide on tube feet" : "Glide on its foot", 6, (c) => { c.drive.speed = c0.speed * 1.6; });
-  if (d.rideable || shrimp) add(M, "dash", legs ? "Scuttle (player speed)" : "Crawl fast (player speed)", 5, (c) => { c.drive.speed = shrimp ? Math.max(0.4, c0.speed * 3.2) : c0.speed * 2.4; });
+  if (d.crawl) add(M, "dash", legs ? "Scuttle (player speed)" : "Crawl fast (player speed)", 5, (c) => { c.drive.speed = shrimp ? Math.max(0.4, c0.speed * 3.2) : c0.speed * 2.4; });
   add(M, "turnL", "Turn left", 4, (c) => { c.drive.speed = c0.speed; c.drive.turn = Math.min(1.6, c0.turn); });
   add(M, "turnR", "Turn right", 4, (c) => { c.drive.speed = c0.speed; c.drive.turn = -Math.min(1.6, c0.turn); });
   if (c0.climb > 0) add(M, "climb", "Climb the glass (underside view)", 6, (c) => { c.drive.place = "glass"; c.drive.speed = c0.speed * 1.6; });

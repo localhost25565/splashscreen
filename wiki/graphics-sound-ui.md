@@ -213,14 +213,14 @@ button shows its name and key (`ui/tips.ts`).
   tank or dies, the camera goes back to the whole tank. The card's × stops following and goes back to the tank.
 - **A tap tends to the tank first** (`tend` in `ui/tankInput.ts`): a snail that climbed out, a dead pet, a ready pearl or a dug-up plant under it is seen
   to before a pet is followed, and a tap on bare glass knocks ([the list](getting-started.md#the-tank)).
-- **The card** names the pet, counts it ("Following 2 / 9") and says what it is doing. The words come from the pet's own behavior: each class reports a
+- **The card** names the pet, counts it ("Following 2 / 9"), says what it is doing and has a **Play as {name}** button. The words come from the pet's own behavior: each class reports a
   `doing` (`entities/pets/doing.ts`), and `game/activity.ts` turns it into a title and a sentence.
 - **Actions:** a menu with the tools (**Feed**, **Clean**, **Decorate**) in its first row, **Play** (Play mode), **Follow** and
   **View** in its second.
 - **[Tools](getting-started.md#the-tank)** work from the front: picking one brings the camera back there, stops its motion and resumes
   a paused tank. A line over the bar has the foods, or **Place** and **Store** (**Remove** for a plant), and **Done** to put the tool away (so does
   `Esc`). Following a pet, an angle, a motion, pausing or hiding the controls puts it away too. Scroll or pinch still zooms.
-- **Play** opens Play mode: you swim as the pet being followed, or with none followed, one that can be controlled. Leaving it comes
+- **Play** opens Play mode: you swim as the pet being followed, or with none followed, one the camera picks. Leaving it comes
   back to View mode (and to that pet, if it was being followed).
 - **View:** a page of the menu with toggles for the **Angle** and the **Motion** (`ANGLES` and `MOTIONS` in
   `controls/viewMode.ts`). They go together, and the menu stays open while you try them. An angle and a motion work on the pet being followed, or on the whole tank with none followed, and
@@ -270,7 +270,7 @@ button shows its name and key (`ui/tips.ts`).
 - **Colors:** this screen has a palette of its own (`html.viewing` in `styles.css`): night `#0E1819` (the glass), a faint tint of cream
   `#F2EDE1` (quiet buttons), moss `#4E6133` (switched on) and honey `#DB9942` (picked, and the icons). The rest of the game keeps its colors.
 - At night the darkness and the glow of fluorescent fish are lighter up close, so pets can still be made out.
-- Keys: `1` `2` `3` feed, clean, decorate, `←` `→` previous / next pet, `A` actions, `E` tank menu, `J` journal, `P` pause, `S` settings, `B` shop, `H` hide the controls,
+- Keys: `1` `2` `3` feed, clean, decorate, `←` `→` previous / next pet, `A` actions, `E` tank menu, `J` journal, `P` pause, `S` settings, `B` shop, `H` hide the controls, `Space` front view (while the button shows),
   `F` full screen (held: wallpaper mode, like the button). `Esc` closes what is open: a sheet, the journal, a menu, a tool.
   `Tab` goes into the menu or panel that is open, then on from its button (`ui/tabbing.ts`).
 

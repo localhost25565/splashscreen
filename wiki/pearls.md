@@ -28,6 +28,8 @@ Shellfish **filter-feed**: they can't go after food, so they draw in flakes and 
 hand's width of the shell (no need to drop food right on top). A sick one doesn't feed. They also pick at the film in the
 water, which keeps them fed in a clean tank, but dirty water (cleanliness 35 or below) stops that, so keep it clean.
 
+Played in [Play mode](getting-started.md#play-mode), a mussel or oyster can clap shut itself (`Space` or the **Shut** button), which startles the pets close by.
+
 Shellfish are wary, as in life:
 
 - A tap while the shell is shut, or a knock on the glass nearby, makes it **clamp shut** for a few seconds. Wait for it

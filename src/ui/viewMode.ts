@@ -130,8 +130,13 @@ export class ViewMode {
     tap("vmBack", () => this.viewPage(false));
     tap("viewToolDone", () => this.host.setTool("look"));
     tap("viewSwim", () => {
-      // the pet on the card, else the best one that can be swum as
-      const all = this.living(), p = this.cam.pet ?? this.pick(all.filter((x) => x.rideable)) ?? all[0];
+      // the pet on the card, else the best one there is
+      const all = this.living(), p = this.cam.pet ?? this.pick(all) ?? all[0];
+      shut();
+      if (p) this.host.swim(p);
+    });
+    tap("wcPlay", () => {
+      const p = this.followed;
       shut();
       if (p) this.host.swim(p);
     });
@@ -482,6 +487,8 @@ export class ViewMode {
     $("viewFollow").setAttribute("aria-pressed", String(!!p));
     this.drawView();
     if (!p) return void (this.cardKey = "");
+    const play = $("wcPlay"), label = `Play as ${p.name}`;
+    if (play.textContent !== label) play.textContent = label;
     const list = this.living();
     this.shown ??= p.doing;
     const at = list.indexOf(p) + 1;
@@ -687,11 +694,24 @@ export class ViewMode {
     else fsRoot.webkitRequestFullscreen?.();
   }
 
-  /** keyboard shortcuts while watching */
+  /** Space presses Front View while that button shows. A button reached with Tab keeps its Space; one that only has the
+   *  focus because it was clicked (an angle, say) does not */
+  private spaceFront(e: KeyboardEvent) {
+    const front = $("viewFront");
+    if (this.hidden || !front.checkVisibility({ visibilityProperty: true })) return;
+    const focus = document.activeElement as HTMLElement | null;
+    if (focus?.matches(":focus-visible")) return;
+    e.preventDefault();
+    focus?.blur(); // (or letting go of the key would press it again)
+    front.click();
+  }
+
+  /** keyboard shortcuts in View mode */
   key(e: KeyboardEvent) {
     if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
-    // Enter and Space press the button in focus; everything else is a shortcut
+    // Enter and Space press the button in focus (but see Space below); everything else is a shortcut
     switch (e.code) {
+      case "Space": return this.spaceFront(e);
       case "Escape":
         if (this.hidden) return this.setHidden(false);
         if (this.host.sheet()) return void (this.host.sheetBack() || this.host.closeSheet());

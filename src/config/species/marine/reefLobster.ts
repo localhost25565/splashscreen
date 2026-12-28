@@ -18,7 +18,6 @@ export const enoplometopus: SpeciesDef = {
   stock: [1, 1],
   noBreed: "Its larvae drift as plankton: it doesn't breed in a home tank.",
   rare: 0.5,
-  rideable: true,
   crawl: { speed: 0.16, turn: 3.5, climb: 0, hop: 0.08, tidy: 0.0008, graze: 0.05 },
   predator: { chance: 0.4, snails: true, shrimp: "any", fish: "slow", verb: "snapped up" },
   habitat({ rock, count }) {

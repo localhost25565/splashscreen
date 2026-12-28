@@ -15,7 +15,6 @@ export const octopus: SpeciesDef = {
   stock: [1, 1],
   noBreed: "A female lays one clutch of eggs in her den and guards them until they hatch, then dies, and the pair only lives a year: it doesn't breed in a home tank.",
   rare: 0.4,
-  rideable: true,
   // it crawls the sand and climbs the glass on its arms, and jets off now and then
   crawl: { speed: 0.22, turn: 3.5, climb: 0.25, hop: 0.12, tidy: 0.0005, graze: 0.04 },
   predator: { chance: 0.35, snails: true, shrimp: "any", verb: "grabbed" },

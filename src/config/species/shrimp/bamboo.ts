@@ -12,5 +12,4 @@ export const bamboo: SpeciesDef = {
   stock: [1, 2],
   noBreed: "Its larvae need brackish water to grow up: it doesn't breed in a freshwater tank.",
   crawl: { speed: 0.12, turn: 3, climb: 0.06, hop: 0.05, tidy: 0.0006, graze: 0.07 },
-  rideable: true,
 };
