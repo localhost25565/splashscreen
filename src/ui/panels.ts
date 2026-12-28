@@ -62,6 +62,7 @@ import { fishThumb, itemThumb, showThumb, type Thumb } from "./thumbs";
 import { icon, iconLine, iconText, type IconName } from "./icons";
 import { counted, keepNumbers, roll } from "./rolling";
 import { titleCase } from "./text";
+import { PetShop } from "./petShop";
 import { SwipeTabs, swipeBack } from "./swipeTabs";
 import { graphics, type GfxMode } from "#graphics";
 import { haptics } from "#haptics";
@@ -83,7 +84,11 @@ export interface PanelHost {
   /** sell pearls from the Pearl Collection (paid at once) */
   sellPearls(ids: number[]): void;
   fishList(): { id: number; name: string; species: SpeciesId; variant: string; seed: number; hunger: number; happiness: number; sick: boolean; treated: boolean; treatLeft: number; health: number; note: string | null; grow?: number; expecting?: boolean; bred?: boolean; since?: number; pearl?: { t: number; q: number } | null }[];
-  /** open the Pet Store's Supplies on Food & Care (if the store is open) */
+  /** a pet from the Pet Store's stock moves into the tank and is paid for; why not, or null */
+  buyPet(species: SpeciesId, variant: string, seed: number, price: number): string | null;
+  /** the Pet Store is open (8 AM to 8 PM in-game) */
+  storeOpen(): boolean;
+  /** open the Pet Store's Supplies on Food & Care (if the store is open; in Watch mode, the Shop page) */
   buyMedicine(): void;
   /** to the Pet Store, open on Supplies → Gear */
   buyGear(): void;
@@ -161,9 +166,10 @@ export interface PanelHost {
   onChange(): void;
 }
 
-type Tab = "food" | "decor" | "gear";
-// three groups, side by side in a fixed row: what your pets need, how the tank looks, and the equipment
+type Tab = "pets" | "food" | "decor" | "gear";
+// the pets (only on Watch mode's Shop page: elsewhere they are in the 3D Pet Store), then three groups, side by side in a fixed row: what your pets need, how the tank looks, and the equipment
 const TABS: [Tab, string, IconName][] = [
+  ["pets", "Pets", "fish"],
   ["food", "Food & Care", "feed"],
   ["decor", "Decor", "plant"],
   ["gear", "Gear", "wrench"],
@@ -223,6 +229,7 @@ const TANK_TABS: [string, IconName][] = [
 
 export class Panels {
   private shopTabs: SwipeTabs;
+  private petShop: PetShop;
   private tankTabs: SwipeTabs;
   /** redraws the open Settings page's graphics choice (one listener for every time Settings is drawn) */
   private gfxSync: (() => void) | null = null;
@@ -252,6 +259,14 @@ export class Panels {
     );
     for (const id of SHEETS) this.pullable($(id), id);
     this.shopTabs = new SwipeTabs($("shopTabs"), $("shopGrid"), TABS.map(([, l, ic]) => [l, ic]), () => this.renderShop());
+    this.petShop = new PetShop({ ...host, petCount: () => host.fishList().length }, () => this.isShown("shop") && this.tab === "pets", () => this.renderShop());
+    this.shopTabs.enabled = () => !this.shopPet;
+    $("shopBack").innerHTML = CHEV_LEFT;
+    $("shopBack").addEventListener("click", () => {
+      sound.click();
+      this.shopBack();
+    });
+    swipeBack($("shopGrid"), () => this.shopPet, () => this.shopBack());
     this.tankTabs = new SwipeTabs($("tankTabs"), $("tankBody"), TANK_TABS, () => this.renderTank());
     this.tankTabs.enabled = () => !this.subPage && !this.solo; // a pet's profile or My Aquariums swipes back to the tabs instead
     $("tankBack").innerHTML = CHEV_LEFT;
@@ -587,9 +602,21 @@ export class Panels {
     moveOn();
   }
 
-  /** the Supplies sheet (plants, decor, gear, food); fish are bought in the pet store */
-  openShop(tab?: number) {
-    if (tab !== undefined) this.shopTabs.index = tab;
+  /** one pet of the Shop's Pets page shows, in place of the tabs */
+  private get shopPet() {
+    return this.tab === "pets" && !!this.petShop.title;
+  }
+  /** from a pet in the Shop back to the list; false when there is nothing to go back to */
+  shopBack() {
+    return this.isShown("shop") && this.shopPet && this.petShop.back();
+  }
+
+  /** the Supplies sheet (plants, decor, gear, food). In Watch mode it is the whole Shop, with the pets on its first tab;
+   *  elsewhere those are bought in the 3D Pet Store */
+  openShop(tab?: Tab) {
+    if (tab) this.shopTabs.index = TABS.findIndex(([t]) => t === tab);
+    this.shopTabs.first = this.solo ? 0 : 1;
+    if (this.solo) this.petShop.opened();
     this.reveal("shop");
     this.renderShop();
     this.swipeHint();
@@ -1114,6 +1141,11 @@ export class Panels {
   renderShop() {
     const s = this.host.state;
     this.shopTabs.sync();
+    const pet = this.shopPet ? this.petShop.title : null;
+    $("shopTitle").textContent = pet ?? (this.solo ? "Shop" : "Supplies");
+    $("shopBack").classList.toggle("hidden", !pet);
+    $("shopTabs").classList.toggle("hidden", !!pet);
+    if (this.tab === "pets") return this.fillShop(this.petShop.render());
     const grid = document.createElement("div");
     grid.className = "grid shop-grid";
     /** where the next cards go: the open section's own grid */
@@ -1231,15 +1263,22 @@ export class Panels {
       looks(false);
     }
     counts();
-    const body = $("shopGrid");
-    const y = body.scrollTop, moveOn = keepNumbers(body);
-    body.replaceChildren(grid);
-    body.scrollTop = y;
-    moveOn();
+    this.fillShop(grid);
     if (this.justBought) {
       grid.querySelector<HTMLElement>(`[data-key="${CSS.escape(this.justBought)}"]`)?.classList.add("bought");
       this.justBought = null;
     }
+  }
+
+  /** put the redrawn page in, scrolled and focused as the old one was */
+  private fillShop(page: HTMLElement) {
+    const body = $("shopGrid"), at = document.activeElement as HTMLElement | null;
+    const key = at && body.contains(at) ? at.dataset.key : undefined;
+    const y = body.scrollTop, moveOn = keepNumbers(body);
+    body.replaceChildren(page);
+    body.scrollTop = y;
+    moveOn();
+    if (key) body.querySelector<HTMLElement>(`button[data-key="${CSS.escape(key)}"]`)?.focus({ preventScroll: true });
   }
 
   /** one shop card; `level` makes it the card of an upgrade chain (`got` = levels already bought, `c` = the next or the top one) */
@@ -1284,7 +1323,7 @@ export class Panels {
       key: level ? level.chain[0].id : c.id,
       level: level && { got: level.got, n: level.chain.length, upgrade },
       tone: c.kind,
-      img: itemThumb(this.host.renderer, c.id),
+      img: itemThumb(this.host.renderer, c.id, this.solo),
       name: c.name,
       scientific: c.scientific,
       blurb: c.blurb,

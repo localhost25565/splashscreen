@@ -532,6 +532,8 @@ const panels: Panels = new Panels({
   },
   storeDecor: (uid) => storeDecor(uid),
   sellPearls,
+  buyPet: (species, variant, seed, price) => addFish(species, variant, seed, price),
+  storeOpen: () => isShopOpen(state.time),
   buyItem(id: string) {
     const c = catalogById(id);
     if (c.extraTank) {
@@ -574,16 +576,26 @@ const panels: Panels = new Panels({
     save();
     // the bigger tank is built in place right away, with Supplies left open, so the next size can be bought straight
     // after (the save above holds the pets as they are now, to come back in the bigger tank)
-    if (TANK_UPGRADES[id]) rebuildActiveTank();
+    if (TANK_UPGRADES[id]) {
+      const watching = watch.active;
+      if (watching && paused) setPaused(false); // (Watch mode can't come back to a tank that stands still)
+      rebuildActiveTank();
+      if (watching) {
+        backToWatch();
+        panels.openShop();
+      }
+    }
     return null;
   },
   fishList: () => fish.map((f) => ({ id: f.id, name: f.name, species: f.def.id, variant: f.variant, seed: f.seed, hunger: f.hunger, happiness: f.happiness, sick: f.sick, treated: f.treated > 0, treatLeft: f.treated, health: f.health, note: f.note, grow: f.grow, expecting: !!f.brood, bred: f.bred, since: f.since, pearl: f.def.pearls ? (f as Bivalve).pearl : undefined })),
   buyMedicine() {
+    if (watch.active) return panels.openShop("food");
     // through the Pet Store's door, so its opening hours still apply
-    openStore(() => panels.openShop(0));
+    openStore(() => panels.openShop("food"));
   },
   buyGear() {
-    openStore(() => panels.openShop(2));
+    if (watch.active) return panels.openShop("gear");
+    openStore(() => panels.openShop("gear"));
   },
   rename(id, name) {
     const f = fish.find((x) => x.id === id);
@@ -965,17 +977,17 @@ const inboxHost: InboxHost = {
   canOpen: () => !store.isOpen && !rig.inPov && !upgrading && !wallpaper.active && !visit,
   activeTank: () => state.active,
   petName: (id) => fish.find((f) => f.id === id && !f.dead)?.name ?? null,
-  openSupplies: () => panels.openShop(0),
+  openSupplies: () => panels.openShop("food"),
   openFriends: () => playersUi.open(),
   openPet: (id) => panels.openPet(id),
 };
 const watch: Watch = new Watch(watchCam, notes, inbox, {
   ...inboxHost,
-  // (both are on the normal screen: Watch mode comes back once they are closed)
   openSupplies() {
-    stepOutOfWatch();
+    watch.makeRoom();
     inboxHost.openSupplies();
   },
+  // (on the normal screen: Watch mode comes back once it is closed)
   openFriends() {
     stepOutOfWatch();
     inboxHost.openFriends();
@@ -991,11 +1003,13 @@ const watch: Watch = new Watch(watchCam, notes, inbox, {
   pets: () => fish,
   tank: () => ({ index: state.active, name: state.tanks[state.active]?.name ?? "Tank" }),
   lidOn: () => env.lidActive(),
-  readout: () => ({ clock: clockInfo(state.time), temp: state.env.temp, clean: state.env.cleanliness, size: TANK_SIZES[state.tank ?? "tiny"].name }),
+  readout: () => ({ clock: clockInfo(state.time), temp: state.env.temp, clean: state.env.cleanliness, cents: state.cents, size: TANK_SIZES[state.tank ?? "tiny"].name }),
   paused: () => paused,
   setPaused,
   sheet: () => panels.shown(),
   openSettings: () => panels.openSettings(),
+  openShop: () => panels.openShop("pets"),
+  sheetBack: () => panels.shopBack(),
   openTankPage(page) {
     if (page === "storage") panels.openStorage();
     else if (page === "collection") openCollection();

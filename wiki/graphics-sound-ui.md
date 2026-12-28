@@ -239,6 +239,8 @@ button shows its name and key (`ui/tips.ts`).
   - A dot on Actions says the camera is moving by itself. With reduced motion the ones you pick still run.
 - **Front view:** with no pet followed, a line in the card's place says how to look round (left out on small screens). Once you have dragged, zoomed or
   picked another angle or a motion, a **Front View** button takes its place, stops the motion and brings the camera back.
+- **Shop:** the balance in the top line opens it (`B`): one wide glass sheet over the tank, with **Pets** first, then Food & Care, Decor and
+  Gear ([the Shop page](pet-store.md#the-shop-page)). `Esc` goes from a pet back to the list, then closes the sheet.
 - **Tank:** a menu like Actions, with **Inhabitants**, **Water** and **Equipment** in its first row, and **Storage**, **Collection** and
   **My Tanks** in its second. Each is a panel of its own (no tabs), and the button stays lit while one is open:
   - **Inhabitants:** population, fullness and happiness in a row over the pet cards.
@@ -260,16 +262,16 @@ button shows its name and key (`ui/tips.ts`).
   this device only (`vivaria.fieldNotes.v1`, the newest 160), like the Inbox. A gold dot on Journal means there are unread messages or new notes: a soft halo pulses out of it every two seconds until you open the journal (it stays still with reduced motion);
   tap a note about a pet that is in the tank to follow it. The journal has two pages: **Messages**, the same Inbox as the bell on the normal screen
   (read or deleted in one, it is in the other too), and **Pet Notes**. It opens on Messages while there are unread ones; one that comes in while you are on Pet Notes puts a
-  dot on the Messages tab. **See {name}** follows the pet; **Open Supplies** and **Open Friends** step out to the normal screen, and closing them comes back to Watch mode.
+  dot on the Messages tab. **See {name}** follows the pet; **Open Supplies** opens the Shop here; **Open Friends** steps out to the normal screen, and closing it comes back to Watch mode.
 - **Icons:** few, and on purpose. One is there only when it is quicker to find than its word (the menus, a **Sick** badge, the
   kind of message), saves room there isn't, or backs up an action (**Give Medicine**, **Sell**), and it has a word beside it
   unless everybody knows it: close, back, pause, settings, delete, rename, full screen. Headings, settings, readings and notes are
   words alone. The Tank and Settings sheets are shared with the normal screen, which keeps all its icons; `styles.css` hides them
   here (the rule under "the words' own icons are gold"). In 3D mode, health, fullness and happiness are words too.
-- **Colors:** this screen has a palette of its own (`html.watching` in `styles.css`): night `#0E1819` (the glass), lagoon `#274A4C`
-  (quiet buttons), moss `#4E6133` (switched on) and honey `#DB9942` (picked, and the icons). The rest of the game keeps its colors.
+- **Colors:** this screen has a palette of its own (`html.watching` in `styles.css`): night `#0E1819` (the glass), a faint tint of cream
+  `#F2EDE1` (quiet buttons), moss `#4E6133` (switched on) and honey `#DB9942` (picked, and the icons). The rest of the game keeps its colors.
 - At night the darkness and the glow of fluorescent fish are lighter up close, so pets can still be made out.
-- Keys: `1` `2` `3` feed, clean, move, `←` `→` previous / next pet, `A` actions, `E` tank menu, `J` journal, `P` pause (on the normal screen too), `S` settings, `H` hide the controls,
+- Keys: `1` `2` `3` feed, clean, move, `←` `→` previous / next pet, `A` actions, `E` tank menu, `J` journal, `P` pause (on the normal screen too), `S` settings, `B` shop, `H` hide the controls,
   `F` full screen (held: wallpaper mode, like the button), `V` back to the game. `Esc` closes what is open first (a sheet, the journal, a menu, a tool), then goes back.
   `Tab` goes into the menu or panel that is open, then on from its button (`ui/tabbing.ts`).
 

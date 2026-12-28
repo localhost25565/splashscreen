@@ -121,9 +121,10 @@
             <span id="wsTemp" role="group" aria-label="Water Temperature" data-tip="Water Temperature"><b data-widest="20.0 °C"></b></span>
             <span id="wsClean" role="group" aria-label="How Clean the Water Is" data-tip="How Clean the Water Is"><b data-widest="100% Clean"></b></span>
           </div>
+          <button id="watchShop" aria-label="Shop" data-tip="Shop" data-key="B" data-note="Pets, food, decor and gear." aria-expanded="false" aria-controls="shop"><b></b><i data-icon="shop"></i></button>
           <button id="watchPause" class="hoop" aria-label="Pause" data-tip="Pause" data-key="P"></button>
           <button id="watchSettings" class="hoop" aria-label="Settings" data-tip="Settings" data-key="S" aria-expanded="false" aria-controls="settingsPanel"><i data-icon="gear"></i></button>
-          <button id="watchExit" class="hoop" aria-label="Normal Screen" data-tip="Normal Screen" data-key="Esc" data-note="Shop, inbox and friends."><i data-icon="close"></i></button>
+          <button id="watchExit" class="hoop" aria-label="Normal Screen" data-tip="Normal Screen" data-key="Esc" data-note="Friends and the old shop."><i data-icon="close"></i></button>
         </header>
         <section id="watchCard" class="glass" hidden>
           <header>
@@ -299,7 +300,7 @@
       </div>
 
       <div id="shop" class="sheet hidden">
-        <div class="sheet-head"><h2>Supplies</h2><span class="pill small-money"><i data-icon="money"></i><b id="shopMoney">0.00</b></span><button class="close" data-close="shop" data-icon="close"></button></div>
+        <div class="sheet-head"><button id="shopBack" class="head-back hidden" aria-label="Back to the Pets"></button><h2 id="shopTitle">Supplies</h2><span class="pill small-money"><i data-icon="money"></i><b id="shopMoney">0.00</b></span><button class="close" data-close="shop" data-icon="close"></button></div>
         <div id="shopTabs" class="tabs"></div>
         <div class="sheet-body" id="shopGrid"></div>
       </div>

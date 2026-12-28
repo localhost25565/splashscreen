@@ -183,6 +183,7 @@ src/
   ui/panels.ts           Supplies, Tank (Inhabitants cards, Water gauges, Equipment), My Aquariums (a page of the Tank sheet, from the tank's name in its header: every tank, go, rename, remove) + Settings (graphics, sound, updates, start over); Storage's Pearl Collection
   ui/debugPanel.ts       the hidden Debug panel, live tabs: Game (performance, time, speed, money, free-fly camera, snapshot), Water (every reading, with Hold), Pets (each pet's
                          needs, growth, young and look), Spawn (any pet and look) and Items (tank size, plants and decor, supplies, gear); main.ts `debugHost` does the work
+  ui/petShop.ts          the Shop page's Pets in Watch mode: the species in stock by group, and one species' own page with the very pets for sale
   ui/popups.ts           in-game popup cards, used instead of the browser's confirm and prompt boxes
   ui/swipeTabs.ts        tab row with a sliding highlight + swipe between pages (Supplies, Tank)
   ui/joystick.ts         3D controls (joystick, buttons, keyboard, drag-look)

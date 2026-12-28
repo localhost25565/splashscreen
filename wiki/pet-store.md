@@ -31,3 +31,15 @@ from `section` in its data file (default: fish for fish, invertebrates for shrim
 - **Supplies:** the button in the top-right opens the Supplies shop.
 
 Stock is saved, so the same fish are still there when you come back before the next delivery.
+
+## The Shop page
+
+Watch mode has a Shop of its own (`ui/petShop.ts`, on the Supplies sheet): the balance in the top line opens it over the tank, with no loading
+screen. It sells the same stock as the 3D store above, which is still reached from the normal screen.
+
+- **Pets** are split into **Freshwater** and **Saltwater**, then into the groups of a real aquarium shop (`AISLES` and `AISLE_OF` in
+  `config/store.ts`; a new species needs a group there).
+- Only species on the shelves with a pet in stock are listed. The shelves are read when the Shop opens, and a species you are looking at gets no
+  delivery until you go back.
+- A species opens on the very pets in stock, each with its own look, price, needs and whether it suits this tank.
+- You can look around at any hour; pets are sold from 8 AM to 8 PM. **Food & Care**, **Decor** and **Gear** are always open here.

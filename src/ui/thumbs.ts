@@ -20,7 +20,6 @@ let ctx: CanvasRenderingContext2D;
 
 function setup() {
   scene = new Scene();
-  scene.background = new Color(WATER_BG);
   scene.add(new HemisphereLight(0xffffff, 0x7a9aa8, 2.3));
   const d = new DirectionalLight(0xffffff, 0.9);
   d.position.set(2, 4, 5);
@@ -52,10 +51,10 @@ function posedBox(obj: Object3D): Box3 {
   return box;
 }
 
-/** `ink`: draw the picture's pixels over before it is taken (a silhouette); `frame`: what to frame it on, if not all of it */
-function snap(key: string, renderer: WebGLRenderer, obj: Object3D, side: boolean, scale = 1, bg = WATER_BG, ink?: (img: ImageData) => void, frame?: FishModel["frame"]): Promise<string> {
+/** `bg`: null for a clear picture; `ink`: draw the picture's pixels over before it is taken (a silhouette); `frame`: what to frame it on, if not all of it */
+function snap(key: string, renderer: WebGLRenderer, obj: Object3D, side: boolean, scale = 1, bg: number | null = WATER_BG, ink?: (img: ImageData) => void, frame?: FishModel["frame"]): Promise<string> {
   if (!scene) setup();
-  (scene!.background as Color).setHex(bg);
+  scene!.background = bg === null ? null : backdrop.setHex(bg);
   W = 160 * scale;
   H = 120 * scale;
   canvas2d.width = W;
@@ -75,21 +74,28 @@ function snap(key: string, renderer: WebGLRenderer, obj: Object3D, side: boolean
   target.setSize(W, H);
   if (pixels.length !== W * H * 4) pixels = new Uint8Array(W * H * 4);
   const before = renderer.getRenderTarget();
+  const alpha = renderer.getClearAlpha();
+  renderer.getClearColor(clearWas);
+  if (bg === null) renderer.setClearColor(0x000000, 0);
   renderer.setRenderTarget(target);
   renderer.render(scene!, cam);
   renderer.readRenderTargetPixels(target, 0, 0, W, H, pixels);
   renderer.setRenderTarget(before);
+  if (bg === null) renderer.setClearColor(clearWas, alpha);
   scene!.remove(obj);
   // the target's rows run bottom to top: flip them into the picture
   const img = ctx.createImageData(W, H);
   const row = W * 4;
   for (let y = 0; y < H; y++) img.data.set(pixels.subarray((H - 1 - y) * row, (H - y) * row), y * row);
+  if (bg === null) unmultiply(img.data);
   ink?.(img);
   ctx.putImageData(img, 0, 0);
   // encoded off the main thread (see thumbStore.ts)
   return storeThumb(key, canvas2d);
 }
 let target: WebGLRenderTarget | null = null;
+const backdrop = new Color();
+const clearWas = new Color();
 let pixels = new Uint8Array(0);
 
 /** `grow` below 1: a baby, shown as it looks at that age (a young guppy's plain look, a fry's missing colors) */
@@ -108,6 +114,32 @@ export function fishThumb(renderer: WebGLRenderer, species: SpeciesId, variant?:
     url = snap(key, renderer, m.root, true, big ? 2 : 1, WATER_BG, undefined, m.frame);
     releaseFish(m);
   }
+  return url;
+}
+
+/** drawn over nothing, a see-through pixel comes back darkened by how clear it is: give it its own color again */
+function unmultiply(d: Uint8ClampedArray) {
+  for (let i = 0; i < d.length; i += 4) {
+    const a = d[i + 3] / 255;
+    if (a === 0 || a === 1) continue;
+    for (let k = i; k < i + 3; k++) d[k] = 255 * MathUtils.clamp(own.setRGB(d[k] / 255, 0, 0, SRGBColorSpace).multiplyScalar(1 / a).convertLinearToSRGB().r, 0, 1);
+  }
+}
+const own = new Color();
+
+/** the Shop's own picture of a pet in stock (ui/petShop.ts): clear behind the pet, for the page to put its dark glass there.
+ *  Kept apart from the pictures with water behind them */
+const shopKey = (species: SpeciesId, variant: string, seed: number, big: boolean) => `shop:${species}:${variant}:${seed}${big ? ":big" : ""}`;
+export const shopThumbReady = (species: SpeciesId, variant: string, seed: number, big: boolean): Thumb | undefined => cachedThumb(shopKey(species, variant, seed, big));
+export function shopThumb(renderer: WebGLRenderer, species: SpeciesId, variant: string, seed: number, big: boolean): Thumb {
+  const key = shopKey(species, variant, seed, big), had = cachedThumb(key);
+  if (had) return had;
+  const m = buildFish(species, variant, seed);
+  stand(m, species);
+  m.uniforms.uPhase.value = 1.2;
+  m.uniforms.uAmp.value = 0.04;
+  const url = snap(key, renderer, m.root, true, big ? 4 : 2, null, undefined, m.frame);
+  releaseFish(m);
   return url;
 }
 
@@ -145,9 +177,10 @@ export function silhouetteThumb(renderer: WebGLRenderer, species: SpeciesId, var
   return url;
 }
 
-export function itemThumb(renderer: WebGLRenderer, id: string): Thumb {
+/** `clear`: nothing behind it (the Shop in Watch mode, on dark glass) */
+export function itemThumb(renderer: WebGLRenderer, id: string, clear = false): Thumb {
   const bowlLight = TANK.round && id.startsWith("light"); // the bowl's Tank Light is its own desk lamp
-  const key = "item:" + id + (bowlLight ? ":bowl" : "");
+  const key = "item:" + id + (bowlLight ? ":bowl" : "") + (clear ? ":clear" : "");
   let url: Thumb | undefined = cachedThumb(key);
   if (!url) {
     const c = catalogById(id);
@@ -218,7 +251,7 @@ export function itemThumb(renderer: WebGLRenderer, id: string): Thumb {
       obj = gearMesh(geo);
       free = () => geo.dispose();
     } else obj = meshFor(id); // (shared geometry and material: nothing to free)
-    url = snap(key, renderer, obj, c.kind === "gear", 1, id.startsWith("tank") ? WATER_BG : KIND_BG[c.kind]);
+    url = snap(key, renderer, obj, c.kind === "gear", clear ? 2 : 1, clear ? null : id.startsWith("tank") ? WATER_BG : KIND_BG[c.kind]);
     free();
   }
   return url;

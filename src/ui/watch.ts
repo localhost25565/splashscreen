@@ -17,7 +17,7 @@ import { cameraPace } from "#controls/glide";
 import { ANGLES, MOTIONS, type AngleId, type MotionId, type WatchCam } from "#controls/watch";
 import { activity, worthWatching } from "#game/activity";
 import type { FieldNotes } from "#game/fieldNotes";
-import { $, inhabitants } from "./hud";
+import { $, fmtMoney, inhabitants } from "./hud";
 import { roll } from "./rolling";
 import { icon, iconText, type IconName } from "./icons";
 import { messageRows, when, type Inbox, type InboxHost } from "./inbox";
@@ -35,12 +35,16 @@ export interface WatchHost {
   tank(): { index: number; name: string };
   lidOn(): boolean;
   /** what the top of the screen says about the tank */
-  readout(): { clock: { text: string; night: boolean }; temp: number; clean: number; size: string };
+  readout(): { clock: { text: string; night: boolean }; temp: number; clean: number; cents: number; size: string };
   paused(): boolean;
   setPaused(on: boolean): void;
   /** the game's sheet that is open now, if any, and opening one or putting it away */
   sheet(): string | null;
   openSettings(): void;
+  /** the Shop, on its pets */
+  openShop(): void;
+  /** the sheet shows a page reached from another of its pages: go back to that. False when there is none */
+  sheetBack(): boolean;
   openTankPage(page: TankPage): void;
   closeSheet(now?: boolean): void;
   /** the tool in hand ("look": none); `setTool` comes back through `toolSet` */
@@ -144,6 +148,7 @@ export class Watch {
     tap("wnMessagesTab", () => this.turnTo("messages"));
     tap("wnPetsTab", () => this.turnTo("pets"));
     tap("wnClear", () => this.inbox.clear());
+    tap("watchShop", () => this.toggleShop());
     tap("watchTank", () => this.toggleTank());
     for (const b of this.tankMenu.querySelectorAll<HTMLElement>("[data-page]")) b.addEventListener("click", () => {
       sound.click();
@@ -294,6 +299,8 @@ export class Watch {
   private markSheets() {
     const sheet = this.host.sheet();
     $("watchTank").classList.toggle("on", !this.tankMenu.hidden || (!!sheet && TANK_SHEETS.includes(sheet)));
+    $("watchShop").classList.toggle("on", sheet === "shop");
+    $("watchShop").setAttribute("aria-expanded", String(sheet === "shop"));
     $("watchSettings").classList.toggle("on", sheet === "settingsPanel" || sheet === "debugPanel");
     $("watchSettings").setAttribute("aria-expanded", String(sheet === "settingsPanel"));
   }
@@ -421,7 +428,7 @@ export class Watch {
   private drawTop() {
     const r = this.host.readout(), paused = this.host.paused(), { name } = this.host.tank();
     const temp = r.temp.toFixed(1), clean = Math.round(r.clean), sheet = this.host.sheet();
-    const key = [name, r.clock.text, r.clock.night, temp, clean, r.size, paused, sheet].join();
+    const key = [name, r.clock.text, r.clock.night, temp, clean, r.cents, r.size, paused, sheet].join();
     this.markSheets();
     if (key === this.topKey) return;
     this.topKey = key;
@@ -432,6 +439,7 @@ export class Watch {
     put("wsTime", r.clock.text, true);
     put("wsTemp", `${temp} °C`);
     put("wsClean", `${clean}% Clean`);
+    put("watchShop", `$${fmtMoney(r.cents)}`);
     // (the same line that turns the Water gauge red)
     $("wsClean").classList.toggle("low", r.clean < 40);
     const b = $("watchPause");
@@ -534,6 +542,16 @@ export class Watch {
   /** a sheet is opening: the journal and the actions make way */
   makeRoom() {
     if (this.on) this.toggleNotes(false);
+  }
+  /** the Shop, over the tank, on its pets */
+  private toggleShop() {
+    if (this.hidden) this.setHidden(false);
+    if (this.host.sheet() === "shop") this.host.closeSheet();
+    else {
+      this.toggleNotes(false);
+      this.host.openShop();
+    }
+    this.drawTop();
   }
   /** the settings take the journal's place: one of them at a time */
   private toggleSettings() {
@@ -685,7 +703,7 @@ export class Watch {
     switch (e.code) {
       case "Escape":
         if (this.hidden) return this.setHidden(false);
-        if (this.host.sheet()) return this.host.closeSheet();
+        if (this.host.sheet()) return void (this.host.sheetBack() || this.host.closeSheet());
         if (!this.notesPanel.hidden) return this.toggleNotes(false);
         if (!this.tankMenu.hidden) return this.shut();
         if (!this.actions.hidden) return $("waView").hidden ? this.shut() : this.viewPage(false);
@@ -701,6 +719,7 @@ export class Watch {
       case "KeyJ": return this.toggleNotes();
       case "KeyE": return this.toggleTank();
       case "KeyS": return this.toggleSettings();
+      case "KeyB": return this.toggleShop();
       case "KeyP": return this.pause();
       case "KeyH": return this.setHidden(!this.hidden);
       case "KeyF": return this.pressFull();

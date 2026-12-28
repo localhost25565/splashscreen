@@ -9,9 +9,17 @@ export class SwipeTabs {
   private buttons: HTMLButtonElement[] = [];
   /** swiping the body changes tab only while this says so (a sheet that also shows other pages turns it off there) */
   enabled = () => true;
+  private from = 0;
+  /** leave out the tabs before this one */
+  set first(i: number) {
+    this.from = i;
+    this.index = Math.max(i, this.index);
+    this.tabsEl.style.setProperty("--n", String(this.tabs.length - i));
+    this.buttons.forEach((b, k) => (b.hidden = k < i));
+  }
 
   constructor(
-    tabsEl: HTMLElement,
+    private tabsEl: HTMLElement,
     private body: HTMLElement,
     private tabs: [label: string, ic: IconName][],
     private render: () => void,
@@ -47,12 +55,12 @@ export class SwipeTabs {
 
   private setInk(pos: number, animate: boolean) {
     this.ink.style.transition = animate ? "" : "none";
-    this.ink.style.transform = `translateX(${pos * 100}%)`;
+    this.ink.style.transform = `translateX(${(pos - this.from) * 100}%)`;
   }
 
   /** switch tab; the new page slides in from its side (from = where the old page was dragged to, px) */
   go(i: number, from = 0) {
-    if (i === this.index || i < 0 || i >= this.tabs.length) return;
+    if (i === this.index || i < this.from || i >= this.tabs.length) return;
     const dir = Math.sign(i - this.index);
     this.index = i;
     this.render();
@@ -98,7 +106,7 @@ export class SwipeTabs {
       if (mode !== "x") return;
       const i = this.index;
       // rubber-band past the first / last tab
-      dx = (i === 0 && mx > 0) || (i === this.tabs.length - 1 && mx < 0) ? mx * 0.3 : mx;
+      dx = (i === this.from && mx > 0) || (i === this.tabs.length - 1 && mx < 0) ? mx * 0.3 : mx;
       page.style.transform = `translateX(${dx}px)`;
       this.setInk(i - dx / body.clientWidth, false);
     });
@@ -112,7 +120,7 @@ export class SwipeTabs {
       const w = body.clientWidth;
       const fast = Math.abs(dx) / Math.max(1, e.timeStamp - t0) > 0.5;
       const i = this.index, next = i - Math.sign(dx);
-      if (e.type === "pointerup" && (Math.abs(dx) > w * 0.3 || (fast && Math.abs(dx) > 40)) && next >= 0 && next < this.tabs.length) {
+      if (e.type === "pointerup" && (Math.abs(dx) > w * 0.3 || (fast && Math.abs(dx) > 40)) && next >= this.from && next < this.tabs.length) {
         this.go(next, dx);
       } else {
         p.style.transition = "transform 0.4s var(--spring-snappy)"; // let go short of a page: it springs back
