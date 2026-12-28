@@ -310,8 +310,10 @@ function drawSome() {
     showThumb(j.img, j.make());
   }
   jobs = order.slice(done);
-  if (jobs.length) requestAnimationFrame(drawSome);
-  else drawing = false;
+  // a slow one (a model built for the first time) gets a breather after it, so scrolling and taps still get through
+  if (!jobs.length) drawing = false;
+  else if (performance.now() - t0 > 30) setTimeout(() => requestAnimationFrame(drawSome), 80);
+  else requestAnimationFrame(drawSome);
 }
 
 export const showItem = (img: HTMLImageElement, renderer: WebGLRenderer, id: string, big = false) =>

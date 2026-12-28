@@ -330,7 +330,15 @@ export function skirtColor(def: SubstrateDef, x: number, top: boolean, out: Colo
 const _t = new Color();
 
 /** Shop thumbnail data-URL for a substrate (a patch of its floor colors). */
+const thumbs = new Map<string, string>(); // (drawn once: the Shop asks for them all on every visit and purchase)
 export function substrateThumb(def: SubstrateDef) {
+  const keep = () => {
+    const url = cv.toDataURL();
+    thumbs.set(def.id, url);
+    return url;
+  };
+  const had = thumbs.get(def.id);
+  if (had) return had;
   const cv = document.createElement("canvas");
   cv.width = 160;
   cv.height = 120;
@@ -345,7 +353,7 @@ export function substrateThumb(def: SubstrateDef) {
         c.fillStyle = "#" + col.getHexString();
         c.fillRect(x, y, 2, 2);
       }
-    return cv.toDataURL();
+    return keep();
   }
   const tones = def.speck ?? [def.a, def.b];
   c.fillStyle = "#" + col.setHex(def.b).multiplyScalar(0.4).getHexString();
@@ -367,5 +375,5 @@ export function substrateThumb(def: SubstrateDef) {
         }
       c.fill();
     }
-  return cv.toDataURL();
+  return keep();
 }
