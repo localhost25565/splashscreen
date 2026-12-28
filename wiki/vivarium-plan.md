@@ -1,0 +1,93 @@
+# Vivarium plan
+
+[← Wiki index](README.md)
+
+Status: **approved by the owner** on 2026-12-28.
+
+## The goal
+
+Start with one fish in a Bowl. Earn money, buy more bowls and tanks, and shape each one: soil, stone, wood, water level,
+plants, animals. A tank set up well looks after itself, like a real ecosystem.
+
+A tank's kind is not picked from a list. It follows from the water level and the land: full water is an aquarium, no water
+a terrarium, land and water a paludarium or riparium.
+
+The Bowl start, earning money, Extra Tanks and size upgrades already exist and stay.
+
+## Phases
+
+One phase per session. Each ends with a game that works, is shown in the preview, is checked and is committed.
+Every phase session is started from the planning session, so all of them are its children: a phase session never starts
+the next one.
+Size is relative: S, M or L.
+
+| # | Phase | What you get | Size | Done |
+|---|---|---|---|---|
+| 1 | Sculpt the Soil | Raise, dig and smooth the ground in any tank with the soil and sand you own. Pets, plants and food follow it. | L | |
+| 2 | Hardscape | Soil, sand and gravel layers; stones and wood you buy and own, that turn, tilt, stack and sink into the ground. The untouchable scenery goes. | M | |
+| 3 | Water Level | Set each tank's water from full to dry. A dug hollow stays dry until the water level reaches it. Fish stay in the water. | L | |
+| 4 | Flowing Water | Pump, waterfall and fountain: water runs down the land and back into the pool. | M | |
+| 5 | Living Plants | Plants grow and spread; trim grass, cut stems, move and replant. Land plants and moss. | L | |
+| 6 | Land and Shore | Humidity, walking on land, the vampire crab; the Thai micro crab in the water. | M | |
+| 7 | Cleanup Crew | Springtails and isopods that breed and eat waste and dead leaves. | M | |
+| 8 | Poison Dart Frog | The frog, which hunts springtails and needs warmth and humidity. | M | |
+| 9 | Ant Colony | Queen, workers, tunnels in the soil. Alone, or sharing a bigger tank. | L | |
+| 10 | Ecosystem | Waste feeds plants, plants clean water and air. A Balance reading; a balanced tank needs little care. | M | |
+| 11 | More Tanks | New shapes and sizes (tall terrarium, cube, shallow riparium), prices and unlocks. | M | |
+
+Phases 1 to 4 are the landscaping and water and come first, since everything after stands on them.
+
+## The start
+
+A new game is a plain Bowl: water, one fish, and simple sand or soil. Nothing else. The player changes the ground, the
+water level and the rest afterwards.
+
+## Owner's choices
+
+- Ponds work as in real life: ground above the water level is dry, and a hollow fills once the level reaches it.
+- Water gets the right amount of physics for this game, no more.
+- Ants are not strictly kept apart.
+- The owner mainly plays on a computer, and every phase must also be responsive and work well by touch on a phone.
+- Animals can die in a badly set up tank, never instantly: clear warnings come first, with time to fix it.
+- Everything for decorating costs money: soil, sand, stones, wood and plants. The player keeps a stock of what they own
+  (an amount of sand or soil, a number of stones, wood pieces and plants). Reshaping, moving and reusing it is free.
+- Everything in a tank can be changed. The automatic decorative scenery is removed; nothing untouchable is left.
+- No animal dies while the game is closed. The player comes back to warnings and time to fix things.
+- There are no freshwater and saltwater kinds of tank, only tanks. The water and landscape the player makes decide what
+  can live there.
+
+## Things to know
+
+- **Real size.** A springtail is about 2 mm, so 0.02 units. Phase 7 needs a close zoom, and springtails and ants are drawn
+  as instances.
+- **Water stays simple.** No full fluid simulation: water finds its level and fills low ground, with ripples, and flows
+  along set paths for waterfalls.
+- **Ants can share.** A small, peaceful kind can live with other animals in a big enough tank; aggressive kinds live
+  alone.
+- **Salt is part of the water.** Tanks already turn salty only when salt is added. What goes is the wording and the
+  split that treat fresh and salt as separate kinds. Reef animals still need salt water; land life needs fresh.
+- **Old tanks.** Their pets and items are kept. How an old tank looks once the scenery is gone is decided in phase 2.
+- **The Thai micro crab is fully aquatic.** The vampire crab needs land and water.
+- **Old saves and old copies.** A game still open on an older version drops save fields it doesn't know (see `TINY_GROWN`
+  in `config/tank.ts`). Phase 1 must keep sculpted ground from being lost that way, and cloud save and friends' visits
+  must carry it.
+
+## Notes for each phase's session
+
+Read `CLAUDE.md` and this file first. Mark the phase in the Done column when it is committed.
+
+- **1:** floor height is `floorHeight` / `floorSlope` in `scene/stage.ts`, but much code reads the flat `TANK.sand`
+  (about 100 uses in 28 files). Move those to the floor functions. Store the ground per tank in `TankSave` (`save.ts`).
+  Keep the stock of soil and sand in the save and sell it in
+  the Shop. Add a Landscape tool beside Feed / Clean / Decorate (`ui/toolbar.ts`, `ui/tankInput.ts`). The scenery (`scene/scape.ts`)
+  must follow the ground.
+- **2:** `systems/items.ts` (placing, dragging), `systems/heightField.ts` (standing on shapes), `scene/look.ts` (substrates).
+  Remove the automatic scenery (`scene/scape.ts`, the Landscape setting `look.scape`) and update the art style notes in
+  `CLAUDE.md` and `README.md` that describe it. Ask the owner how old tanks should look first.
+- **3:** `TANK.h` is used as the water line (about 130 uses in 32 files). Split it into tank height and a per-tank water
+  level: stage, water surface, gear and cords, pet movement, the Bowl. Water shows only where the ground is below the
+  level, so the surface is cut to the ground's shape.
+- **4:** `scene/waterSurface.ts`, `systems/ripples.ts`, `models/gear/` (pump, cords).
+- **5:** `models/plants/`, `systems/items.ts`; follow the art style (`models/plants/blade.ts`, `scene/leafVeins.ts`).
+- **6 to 9:** follow the pet model guide in `CLAUDE.md` and `wiki/adding-content.md`.
+- **10:** `systems/environment.ts`, `game/tankLife.ts`, `game/offline.ts`.
