@@ -95,7 +95,7 @@ src/
                          smoky darkness behind everything, all drawn in code
   models/decor/photoFrame.ts  the picture frame that stood beside the tank. Not used right now: kept to become a piece of decor
   scene/look.ts          tank backgrounds and substrate colors (the Backdrops and Substrates sections of the shop's Decor tab)
-  scene/ground.ts        the shape of the ground: floorHeight(), the Landscape tool's brush, and how it is saved
+  scene/ground.ts        the shape and layers of the ground: floorHeight(), the Landscape tool's brush, and how it is saved
   scene/fx.ts            light shafts (tinted by the Tank Light's color), motes and other High-quality effects
   scene/materials.ts     shared materials, plant sway + caustic shader patches
   scene/screenRipple.ts  the full-screen ripple for wallpaper mode (a post pass, only while it plays)
@@ -109,7 +109,6 @@ src/
   scene/eggSkin.ts        see-through eggs, traced per pixel: yolk, growing embryo, eyes, jelly; chalky, hard and leathery shells; a nest's bubbles
   scene/algaeSkin.ts      green film, round spots and brown dust on the glass (bent to the Bowl's curve), and the threads of hair algae
   scene/lens.ts          the showcase look's camera lens: depth of field, vignette, film grade and the sun's shafts
-  scene/scape.ts         the scenery: where the plants, wood, stones and corals of a tank go, making way for placed items
   scene/waterLook.ts     the water's color and fog each frame (clean, green or brown murk), and the darkness round the tank,
                          also as seen from inside the water
   scene/tankOutline.ts   the tank's outline on screen, for the night tint
@@ -133,12 +132,12 @@ src/
                          skin.ts (what each part is made of and its markings, per pixel; the frog, axolotl, turtle and seahorse use it too. An animal's shader holds only what it is made of (`skinKinds`, `skinKey`), so the first one drawn doesn't freeze the game for long) · freshwaterShrimp.ts (all six) · shrimp.ts (the saltwater cleaner shrimp) ·
                          nerite.ts · freshwaterSnail.ts (mystery, ramshorn, trumpet, assassin and bladder snails) · coil.ts (their coiled shells) · snail.ts (empty shells) · crab.ts (pom pom and panther) · crayfish.ts · lobster.ts · mantis.ts · hermit.ts (with its overgrown snail shell) · seaStar.ts (Nardoa, and the tube feet and mouth of both stars) · batStar.ts · octopus.ts (its own material: arms posed in the shader, skin moods, ink) · bivalve.ts (pearl oyster: leafy valves, nacre, mantle, byssus, empty shell) · mussel.ts (swan and sail mussel: shell, siphons, foot) · pearl.ts (the pearl in the gape, its twinkle and harvest) ·
                          index.ts (assembly + leg / feeler / claw / pincer / tail / eye / club-strike / star-arm animation)
-  models/scape/          scenery models, drawn as instances: mesher.ts (leaves, stems, tubes) · foliage.ts · hardscape.ts (driftwood, boulders) · reef.ts
+  models/scape/          shapes behind the newer stones and wood: hardscape.ts (driftwood roots, boulders) · mesher.ts
   models/plants/         vallisneria.ts · javaFern.ts · swordPlant.ts · javaMoss.ts · anubias.ts · duckweed.ts · caulerpa.ts · luckyBamboo.ts (+ blade.ts, the leaf builder)
   models/decor/          pebbleRocks.ts · stoneArch.ts · castle.ts · driftwood.ts · treasureChest.ts ·
-                         shipwreck.ts · clayPot.ts · sunkenStatue.ts · baskingPlatform.ts · pirateShip.ts · pineappleHouse.ts · blackSeiryu.ts · breederBox.ts (+ kit.ts, masonry.ts: the castle's stonework, stone by stone; stone.ts: the stones; craft.ts: beams, boards, spars, sails and coins; hull.ts: the lines of both ships)
+                         shipwreck.ts · clayPot.ts · sunkenStatue.ts · baskingPlatform.ts · pirateShip.ts · pineappleHouse.ts · blackSeiryu.ts · breederBox.ts (+ kit.ts, masonry.ts: the castle's stonework, stone by stone; stone.ts: the stones; scapeStone.ts: slate, dragon stone and spider wood; craft.ts: beams, boards, spars, sails and coins; hull.ts: the lines of both ships)
   models/gear/           bubbler.ts · heater.ts · chiller.ts · filter.ts · light.ts (Lv 1–3 looks) · bowlLamp.ts (the Bowl's desk lamp, Lv 1–3) · feeder.ts · lid.ts · saltMeter.ts · skimmer.ts · ato.ts (+ kit.ts: `GearMesher`, with molded boxes, turned parts, suction cups, coils, cords and clear acrylic; cords.ts: the way cords and hoses take out of the tank; tankPicture.ts: the tank sizes' pictures, in clear glass, saltBucket.ts: the Reef Salt Mix tub's picture)
-  models/reef/           saltwater decor: kit.ts (`ReefMesher`, and `carve`: stone cut from a formula) · liveRock.ts · anemone.ts · mushroomCoral.ts · staghornCoral.ts (the corals also have a lighter model for the scenery: `…Far`)
+  models/reef/           saltwater decor: kit.ts (`ReefMesher`, and `carve`: stone cut from a formula) · liveRock.ts · anemone.ts · mushroomCoral.ts · staghornCoral.ts
   models/items.ts        registry: catalog id → plant / decor / gear model
   models/grips.ts        where a seahorse can wind its tail round a coral's branches or a plant's blades
   models/particles.ts    the shared shape of a bubble
@@ -174,7 +173,7 @@ src/
   ui/rolling.ts          numbers that roll to their new value (roll(), and keepNumbers() for pages that are built again)
   ui/text.ts             Title Case for words that also turn up inside sentences
   ui/toolbar.ts          the Feed / Clean / Decorate / Landscape toggles and the food chooser
-  ui/landscapeTool.ts    the Landscape tool: the brush ring, raising, digging and smoothing, the soil stock
+  ui/landscapeTool.ts    the Landscape tool: the brush ring, raising, digging and smoothing, the Substrate pop-up
   ui/tankInput.ts        taps, drags, holds, pinches and the wheel on the tank for each tool; keyboard shortcuts
   ui/viewMode.ts            View mode: the top and bottom bars, the follow card, the actions menu (tools, Play mode, following a pet, the view's angles and motions), field journal panel, its keys
   ui/tabbing.ts          Tab goes into the open menu, panel or popup, and focus back to its button when it closes

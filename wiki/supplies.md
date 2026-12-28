@@ -46,6 +46,11 @@ sizes say Upgrade from the start, since they grow the tank you already have. The
 | | Basking Platform | $7 | A turtle ramp of turf on a dark slab, held by clear acrylic brackets on the **left or right end glass** with four suction cups. A long flat deck juts out just under the water line (a turtle on it is mostly out of the water) and a short, gentle ramp (about 22°) slopes down from its end into the water. Drag it to slide it along the glass, or to the other half of the tank to move it to the other glass; it can't be turned. **Needs a Medium or Large Tank** (too big for the small ones). Musk turtles swim to the foot of the ramp, walk up it and rest on the deck, one at a time; African dwarf frogs live entirely in water, so they rest in the shelter just under the deck; pom pom and panther crabs, dwarf crayfish and mystery and nerite snails climb the end glass beside it and wander on the deck for a while (by day, when fed). See [Pets](pets.md) |
 | | Pirate Ship | $15 | A painted wooden ship model: planked hull with gun ports, a carved sheep's head with ridged horns for a figurehead, a pale-green sail with a skull and crossbones, striped back sail, crow's nests, rigging and an anchor at each bow |
 | | Pineapple House | $11 | A hut made of a whole pineapple: ripe rind with its eyes in spirals, a crown of stiff leaves, an arched doorway and round windows in navy studded frames, a blue pipe. It is hollow: small pets swim in through the doorway, and rest inside at night |
+| | Slate | $3.50 | A stack of flat slabs |
+| | Small Slate | $1.50 | A few small flat stones |
+| | Dragon Stone | $4.50 | A pitted tan rock |
+| | Small Dragon Stone | $2 | A small pitted tan rock |
+| | Spider Wood | $6 | A branching root with thin arms |
 | | Black Seiryu Stone | $6 | A craggy cluster of charcoal stones with thin white calcite veins |
 | | Breeder Box | $6 | A clear acrylic box with slotted walls and floor that hangs inside the tank on the **left or right end glass**, just under the rim (it slides along the glass like the Basking Platform). Water flows through, but nothing gets in or out: move a pregnant fish (or fry) in from its pet card, and young born inside are safe from tank mates. It holds 3 grown fish and any number of fry; the young let themselves out once they are grown or too big for it. Of the grown pets only the small ones fit, up to 8 cm (betta, guppy, neon and glow tetras, tiger barb, dwarf frog, clownfish, damselfish, royal gramma, mandarinfish). A parent left in with its fry eats one now and then, so take it out after the birth. **Needs a Small Tank or bigger**. See [Breeding](pets.md#breeding) |
 | Gear | Air Bubbler | $8 | Big O₂ boost, fish play in its bubbles. Its air line runs up and over the back rim and down behind the tank (in the Bowl, out through the opening, so the stone stays under it) |
@@ -74,18 +79,18 @@ sizes say Upgrade from the start, since they grow the tank you already have. The
 The saltwater items (salt mix, Caulerpa, live rock, the reef pieces and the salt gear) are listed under
 [Reef supplies](saltwater.md#reef-supplies).
 
-Gear is one per kind **in each tank** (owned gear shows *Owned* with a tick); the size upgrades are per tank too. Plants and decor can be bought repeatedly until the tank is full.
+Gear is one per kind **in each tank** (owned gear shows *Owned* with a tick); the size upgrades are per tank too. Plants and decor can be bought repeatedly until the tank is full. Stones and wood have their own, roomier limit (four times the plant and decor limit).
 
 ### Storage
 
 Open **Storage** from the **Tank** menu. It is one cupboard shared by all your tanks. It holds
-decor only for now (not plants or gear), with no limit on how much.
+plants and decor (not gear), with no limit on how much.
 
 - **Put away:** press **Store** under *In this tank*, or pick a piece with the Decorate tool and press **Store**.
 - **Take out:** press **Put in Tank** under *In storage*. The piece goes into the tank you're looking at, on the same
   rules as buying it: the tank needs a free spot, must be big enough, and reef pieces need salt water.
 
-Storing is free and keeps the piece. On a plant, **Remove** still takes it out for good.
+Storing is free and keeps the piece.
 
 ### More tanks
 
@@ -95,10 +100,10 @@ starts as a **Bowl, empty and with no gear**, and grows with the same size upgra
 - pets (including dead ones and snails waiting beside the tank), plants and decor
 - gear (filter, heater, light, feeder, lid, …), with their positions and settings, and its own Small / Medium / Large upgrades
 - water (cleanliness, oxygen, temperature, poop, algae, shells, food in the water)
-- background, substrate and frame (looks you have bought can be used in any tank)
-- the shape of its ground
+- background and frame (backgrounds you have bought can be used in any tank)
+- the shape and layers of its ground
 
-Money, food, medicine, conditioner, spare [soil and sand](#soil-and-sand), [stored decor](#storage), stats, the Shop's stock and the day/night clock are shared by all tanks.
+Money, food, medicine, conditioner, spare [soil and substrates](#substrates), [stored decor](#storage), stats, the Shop's stock and the day/night clock are shared by all tanks.
 
 **My Tanks** is in the Tank menu. It
 lists a card for every tank: its size, pets and plants & decor against
@@ -182,32 +187,37 @@ around them.
   game isn't over while one is waiting there.
 - **An open tank also loses heat:** it swaps heat with the room about twice as fast as a lidded one.
 
-### Soil and sand
+### Substrates
 
-Every tank starts with a plain bed. Shape it with the [Landscape tool](getting-started.md#the-tank). To heap up more than
-you have dug out, buy a bag in Shop → Decor:
+Every tank starts with a plain sand bed. Shape and layer it with the [Landscape tool](getting-started.md#the-tank).
+Soil and substrates are sold in 5 L bags in Shop → Decor:
 
-| Bag | Price |
+| Substrate | Bag |
 | --- | --- |
-| Small (2 L) | $1 |
-| Big (10 L) | $4 |
+| Sand | $2 |
+| Soil | $3 |
+| Black Sand | $3 |
+| White Sand | $3 |
+| Gravel | $3 |
+| River Pebbles | $3.50 |
+| Volcanic Red | $3.50 |
+| Ocean Blue | $3.50 |
+| Neon Beads | $4 |
 
-Spare soil and sand is shared by all tanks and takes the look of the tank's substrate. The ground can be heaped to a
-little over half the water's depth and dug almost to the glass. A size upgrade keeps the shape and spreads the same
-amount over the bigger floor. Removing a tank returns what you had heaped up in it.
+The stock is shared by all tanks. The ground can be heaped to a little over half the water's depth and dug almost to the
+glass. A size upgrade keeps the shape and spreads the same amounts over the bigger floor. Removing a tank returns what
+you had heaped up in it.
 
-### Backgrounds and substrates
+### Backgrounds
 
-Buy a look once, then switch between the ones you own with **Use**. The Classic Blue background and Sand substrate
-are free and always owned. The choice is saved with the tank.
+Buy a background once, then switch between the ones you own with **Use**. Classic Blue is free and always owned. The
+choice is saved with the tank.
 
-| Backgrounds | Price | | Substrates | Price |
-| --- | --- | --- | --- | --- |
-| Classic Blue | owned | | Sand | owned |
-| Deep Ocean | $4 | | Black Sand | $3 |
-| Coral Reef | $6 | | White Sand | $3 |
-| Lava Cave | $6 | | Gravel | $4 |
-| Sunset | $5 | | River Pebbles | $5 |
-| Night Sky | $5 | | Neon Beads | $6 |
-| | | | Volcanic Red | $4 |
-| | | | Ocean Blue | $4 |
+| Backgrounds | Price |
+| --- | --- |
+| Classic Blue | owned |
+| Deep Ocean | $4 |
+| Coral Reef | $6 |
+| Lava Cave | $6 |
+| Sunset | $5 |
+| Night Sky | $5 |

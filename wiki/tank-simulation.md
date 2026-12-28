@@ -17,8 +17,7 @@ trouble ("Your fish are getting hungry. Time to feed them!"), at most once every
   restores it, and so does a fish nibbling algae.
   **Two kinds of algae** need different care. **Green algae** comes from too much light for your plants (add
   plants or turn the light down). It grows anywhere on the glass as film and round spots, which fish, snails and shrimp all
-  graze, and about two in five new spots are soft tufts of **hair algae** on driftwood, stones, ornaments and the scenery's
-  wood and boulders instead. Fish nibble those (snails and shrimp keep to the glass), and scrubbing takes them off; each
+  graze, and about two in five new spots are soft tufts of **hair algae** on driftwood, stones and ornaments instead. Fish nibble those (snails and shrimp keep to the glass), and scrubbing takes them off; each
   counts as one algae spot. A tuft moves with the piece it grows on and leaves with it (`systems/hardGround.ts`). **Brown
   diatoms** come from overfeeding (food rotting on the gravel): a dusty tan film low on the glass that spreads fast, and
   only snails and shrimp eat it, so feed less and clean up leftovers. Which kind a new spot is depends on which

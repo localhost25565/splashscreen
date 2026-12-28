@@ -15,14 +15,14 @@ grow faster, and a Breeder Box keeps them safe from tank mates.
 
 ### Vivariums (planned)
 
-Tanks that hold a habitat, not only water. The showcase look's **Landscape** setting is stored per tank (`look.scape`), so
-it can grow from Planted / Open into kinds of habitat:
+Tanks that hold a habitat, not only water, shaped and planted by the player (see the
+[vivarium plan](vivarium-plan.md)):
 
 - **Aquascape:** all water, with chosen layouts (riverbed, forest, rock garden) instead of one.
 - **Paludarium:** part land, part water, with a shoreline for turtles, frogs and crabs.
 - **Terrarium:** dry, with humidity and heat in place of water care, and land pets.
 
-What it needs beyond scenery: a water level per tank (many systems assume a full one), land movement for pets, and care
+What it needs: a water level per tank (many systems assume a full one), land movement for pets, and care
 rules for humidity.
 
 ### Other ideas

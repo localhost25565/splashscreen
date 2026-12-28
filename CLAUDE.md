@@ -26,8 +26,8 @@
 - The tank floats in the dark (`scene/surround.ts`): no room, furniture, stand or plinth. The camera goes all the way round
   it, so models need a finished back. The old picture
   frame (`models/decor/photoFrame.ts`, `ui/photo.ts`) is unused on purpose: the owner may make it a piece of decor.
-- The scenery (`scene/scape.ts`) is dense on purpose: natural plants, wood and stone, copied as instances. It is only
-  part of the view: never let it count as an item, give oxygen, block a tool or hide something the player must reach.
+- A tank holds only what the player put there: no automatic scenery. Stones, wood, plants and substrates are bought and
+  kept in stock; reshaping, moving and reusing them is free. Nothing may sprout or move on its own round the player's layout.
 - Don't call it "stylized" or "low poly"; for references use photos of the real animal, plant or stone.
 - Movement and poses should look like the real animal: check how it behaves in life before animating it, and keep
   bodies soft and flowing (the head leads, the tail and fins follow).

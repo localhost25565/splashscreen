@@ -9,10 +9,14 @@ poop (with each poop's size), empty snail shells, the Pearl Collection and each 
 Multiplayer adds two lists to the save: the gift and trade steps already applied (`mpDone`) and copies of your pets
 waiting at the pet post office (`mpOut`), and each tank can be marked hidden from friends (`hidden`); see [Multiplayer](multiplayer.md). Your player name and its sign-in token are
 a separate key (`vivaria.player`), so Start over and Load backup keep them.
-The shaped ground is saved per tank, and the spare soil and sand for all of them. A copy of the game from before the
-Landscape tool, still open on another device, drops save fields it doesn't know, so both are kept where it leaves them
-alone: the ground as plain numbers in the tank's water readings (`env.g0`, `g1`, …; `src/scene/ground.ts`) and the
-spare amount as a `soil:` entry among the owned looks. Cloud saves and friends' visits carry both.
+The shaped ground and its layers are saved per tank, and the spare soil and substrates for all of them. A copy of the
+game from before the Landscape tool, still open on another device, drops save fields it doesn't know, so both are kept
+where it leaves them alone: the ground as plain numbers in the tank's water readings (`env.g0…`, `l0…`;
+`src/scene/ground.ts`) and the stock as entries among the owned looks. The newer stones and wood, their tilt and how
+deep they are sunk are copied there the same way. Cloud saves and friends' visits carry all of it.
+
+A save from before version 2.0.0 had automatic scenery. On loading, that scenery is gone and matching stones, wood and
+plants wait free in storage, once; every substrate you had bought comes back as a bag of it.
 
 The **Collection** (in the Tank menu) is the save's `journal` list: every look you have ever had, as
 `"species:variant"`. Each save adds whatever pets you have in any tank, escaped beside the tank or at the post office, so bought,

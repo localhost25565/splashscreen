@@ -28,11 +28,6 @@ belong to the model (`models/fish/lifeMaterial.ts`, `models/critters/skin.ts`), 
 - **Lens** (`scene/lens.ts`): the scene is drawn into a buffer with its depth, then through a lens that blurs what is out
   of focus, darkens the corners and lets the sun's shafts pass behind and in front of things. The front view only
   softens what is far behind; the close-ups of [View mode](#view-mode) use it fully.
-- **Scenery** (`scene/scape.ts`, `models/scape/`): dense planting, driftwood and boulders in fresh water, rockwork and
-  corals in salt water. It grows from a seed per tank, so a tank always looks the same, keeps an open lane through the
-  middle, steps aside for what you place, and ducks down while the Decorate, Clean or Landscape tool is out. It is part of the view,
-  not of the game: no oxygen, no item slots, nothing to eat. Pets do steer round its wood and stones. Turn it off for
-  one tank with **Tank → Equipment → Landscape → Open** (`look.scape` in the save).
 
 **The tank itself** (`scene/tankCase.ts`, `scene/waterSurface.ts`, `scene/studio.ts`) is built like a real aquarium, with no
 textures, and looks the same with the showcase look on or off:
@@ -218,7 +213,7 @@ button shows its name and key (`ui/tips.ts`).
 - **Actions:** a menu with the tools (**Feed**, **Clean**, **Decorate**, **Landscape**) in its first row, **Play** (Play mode), **Follow** and
   **View** in its second.
 - **[Tools](getting-started.md#the-tank)** work from the front: picking one brings the camera back there (tipped down on the ground for Landscape), stops its motion and resumes
-  a paused tank. A line over the bar has the foods, or **Place** and **Store** (**Remove** for a plant), and **Done** to put the tool away (so does
+  a paused tank. A line over the bar has the foods, the Landscape brushes and Substrate button, or **Place**, the tilt and sink buttons and **Store**, and **Done** to put the tool away (so does
   `Esc`). Following a pet, an angle, a motion, pausing or hiding the controls puts it away too. Scroll or pinch still zooms.
 - **Play** opens Play mode: you swim as the pet being followed, or with none followed, one the camera picks. Leaving it comes
   back to View mode (and to that pet, if it was being followed).

@@ -43,8 +43,8 @@ The **tools** are in the Actions menu: tap one to pick it up, and **Done** (or `
 | --- | --- | --- |
 | **Feed** | `1` | Tap the water to drop one pinch of flakes or a pellet. **Drag** to sprinkle a trail (one pinch about every 34 px). Every pinch costs food (when the water already holds all the food it can, a tap drops nothing and costs nothing), and what isn't eaten rots into poop, so don't overfeed. |
 | **Clean** | `2` | Drag to scrub algae off the glass and vacuum poop and empty snail shells off the gravel. |
-| **Decorate** | `3` | Drag plants and decor left/right. Drag up/down to push them back or bring them forward. Items stop at the glass. Tap a plant or decoration to select it: a bar shows **Place** (done with it) and, for a decoration, **Store**, which puts it into [storage](supplies.md#storage), or for a plant **Remove**, which takes it out for good (it asks first, and there is no refund); **swipe left or right on an empty part of the tank** to turn the selected item smoothly to any angle, or use the mouse wheel over it (5° a notch); a tap on the tank or the `R` key turns it a quick 45° step. Gear moves too: the **air bubbler** goes anywhere on the gravel (its airline and bubble stream come along), the **heater** and **chiller** slide left/right along the back glass, and the **filter** slides along the back rim (its outflow bubbles follow), as do the **protein skimmer** and **auto top-off**, and the **auto feeder** slides along the rim. The **tank light** hangs under the lid and doesn't move. Gear spots are saved. |
-| **Landscape** | `4` | Shape the ground. The view tips down to look on it. Pick **Raise**, **Dig** or **Smooth**, then hold or drag on the ground (mouse or finger). What you dig goes into your spare **soil and sand**, and raising takes it back out, so reshaping what you own is free; the chip shows what is spare and opens the Shop to [buy more](supplies.md#soil-and-sand). Pets, plants, decor, food and the scenery follow the ground. |
+| **Decorate** | `3` | Drag plants and decor left/right. Drag up/down to push them back or bring them forward. Items stop at the glass. Tap a plant or decoration to select it: a bar shows **Place** (done with it), **Lean** and **Tip** (tilt it, keys `T` and `Y`), **Sink** and **Lift** (push it into the ground or back out, `↓` and `↑`) and **Store**, which puts it into [storage](supplies.md#storage) to use again. A piece dragged onto stones or wood rests on top of them. **swipe left or right on an empty part of the tank** to turn the selected item smoothly to any angle, or use the mouse wheel over it (5° a notch); a tap on the tank or the `R` key turns it a quick 45° step. Gear moves too: the **air bubbler** goes anywhere on the gravel (its airline and bubble stream come along), the **heater** and **chiller** slide left/right along the back glass, and the **filter** slides along the back rim (its outflow bubbles follow), as do the **protein skimmer** and **auto top-off**, and the **auto feeder** slides along the rim. The **tank light** hangs under the lid and doesn't move. Gear spots are saved. |
+| **Landscape** | `4` | Shape the ground. The view tips down to look on it. Pick **Raise**, **Dig** or **Smooth**, then hold or drag on the ground (mouse or finger). The **Substrate** button opens your substrates and how much of each is spare, with a **Shop** shortcut to [buy more](supplies.md#substrates). Raising lays the chosen one; what you dig goes back into your stock, so reshaping what you own is free. Pets, plants, decor and food follow the ground. |
 
 **Play**, in the same menu, lets you be a pet ([Play mode](#play-mode)). The **Tank** menu (`E`) has a page each for your pets (**Inhabitants**), the
 **Water** (the water gauges, the filter, water conditioner and [salt water](saltwater.md) care), the **Equipment**, [Storage](supplies.md#storage), the
@@ -52,8 +52,7 @@ Collection, [My Tanks](supplies.md#more-tanks) and, when you're online, [Friends
 
 **Equipment** starts with a tile for each piece of gear (filter, lid, heater, chiller, air bubbler, auto feeder and tank light): tap one to switch it on
 or off, or **Get One** to buy it. Below are the settings of what is on, then the **Tank Style** (**Framed** with dark trim, or rimless **Glass** with
-teal-tinted glass edges) and the **Landscape** (**Planted**, or **Reef** in salt water, for scenery around your own things; **Open** for only what you
-placed; it shows with the [Showcase look](graphics-sound-ui.md#graphics-sound-and-haptics)).
+teal-tinted glass edges).
 
 ### Wallpaper mode
 
@@ -128,7 +127,7 @@ The gear opens Settings, a side panel on desktop and a full-screen page on phone
 **Display**
 
 - **Graphics:** **Auto**, **Low** or **High**, applied live (see [Graphics, sound and haptics](graphics-sound-ui.md#graphics-sound-and-haptics)).
-- **Showcase Look:** on/off switch, on to start with: darkness round the tank, sunlight with real shadows, scenery and a camera lens. Off is
+- **Showcase Look:** on/off switch, on to start with: darkness round the tank, sunlight with real shadows and a camera lens. Off is
   the plain, evenly lit tank.
 - **Reduce Motion:** on/off switch that cuts the animations: panels and banners appear at once, the floating +$ fades
   in place instead of rising, and the loading screen becomes a plain fade. Until you touch it, it follows the
