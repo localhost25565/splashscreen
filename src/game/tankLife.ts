@@ -327,7 +327,7 @@ export class TankLife {
       f.health = MathUtils.clamp(f.health + (suffering ? -drain : mend) * dt, 0, 100);
       if (!f.sick && f.health < 30) {
         f.sick = true;
-        hud.notify(`${f.name} is sick! Fix the tank, then give medicine (Tank → Pets).`, "sick", { go: { pet: f.id } });
+        hud.notify(`${f.name} is sick! Fix the tank, then give medicine (Tank → Inhabitants).`, "sick", { go: { pet: f.id } });
       } else if (f.sick && f.health > 55) {
         f.sick = false;
         f.treated = 0;

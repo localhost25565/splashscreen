@@ -90,7 +90,7 @@ Your whole saved game can live on the server too, so a phone and a laptop signed
   received on the other device isn't lost. The same check stops a pet "at the post office" from being brought home by
   mistake when another device of yours already settled its offer. As a last guard the server refuses to send a pet in
   a new offer if the same pet already left in an accepted one (a device that hasn't caught up yet).
-- **What isn't synced.** Sound, music, graphics, haptics, reduce motion, left-handed controls and the server address
+- **What isn't synced.** Sound, music, graphics, haptics, reduce motion, camera and left-handed controls and the server address
   are per device (separate `localStorage` keys), as are the player sign-in and the sync bookkeeping
   (`vivaria.cloud`: this device's revision, a fingerprint of the save at that revision, a random device id, the
   on/off choice). Hidden tanks are in the cloud save (only you can read it) but still never in the copy friends see.

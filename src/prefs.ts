@@ -1,9 +1,13 @@
-// Comfort settings saved on the device: reduced motion, the left-handed 3D layout and the wallpaper clock.
-// Each one is a class or data attribute on <html>, so CSS can react to it without any extra wiring.
+// Comfort settings saved on the device: reduced motion, the left-handed 3D layout, the wallpaper clock and how the camera
+// answers a drag. The ones CSS cares about are a class or data attribute on <html>, so it can react without any extra
+// wiring; the camera's are read as it turns (controls/glide.ts).
 const MOTION_KEY = "vivaria.motion.v1"; // "1" reduce, "0" full motion, missing = follow the device setting
-const LEFTY_KEY = "vivaria.lefty.v1"; // "1" = joystick on the right, dash and exit on the left
+const LEFTY_KEY = "vivaria.lefty.v1"; // "1" = joystick on the right, action button and exit on the left
 const CLOCK_KEY = "vivaria.wallClock.v1"; // "0" = no clock in wallpaper mode
 const CLOCK_SPOT_KEY = "vivaria.wallClockSpot.v1";
+const CAMERA_SPEED_KEY = "vivaria.cameraSpeed.v1";
+const GLIDE_KEY = "vivaria.glide.v1"; // "1" glide, "0" stop with the finger, missing = glide unless motion is reduced
+const INVERT_KEY = "vivaria.invertCamera.v1"; // "1" = the view turns against the drag
 
 /** where the wallpaper clock can sit, row by row */
 export const CLOCK_SPOTS = [
@@ -12,6 +16,10 @@ export const CLOCK_SPOTS = [
   "bottom left", "bottom center", "bottom right",
 ] as const;
 export type ClockSpot = (typeof CLOCK_SPOTS)[number];
+
+/** how fast a drag turns the camera */
+export const CAMERA_SPEEDS = ["slow", "normal", "fast"] as const;
+export type CameraSpeed = (typeof CAMERA_SPEEDS)[number];
 
 function read(key: string): string | null {
   try {
@@ -34,6 +42,9 @@ let motionPref = read(MOTION_KEY);
 let lefty = read(LEFTY_KEY) === "1";
 let wallClock = read(CLOCK_KEY) !== "0";
 let clockSpot: ClockSpot = CLOCK_SPOTS.find((p) => p === read(CLOCK_SPOT_KEY)) ?? "top center";
+let cameraSpeed: CameraSpeed = CAMERA_SPEEDS.find((v) => v === read(CAMERA_SPEED_KEY)) ?? "normal";
+let glidePref = read(GLIDE_KEY);
+let invertCamera = read(INVERT_KEY) === "1";
 
 function apply() {
   if (typeof document === "undefined") return;
@@ -77,6 +88,28 @@ export const prefs = {
     clockSpot = v;
     write(CLOCK_SPOT_KEY, v);
     apply();
+  },
+  get cameraSpeed() {
+    return cameraSpeed;
+  },
+  setCameraSpeed(v: CameraSpeed) {
+    cameraSpeed = v;
+    write(CAMERA_SPEED_KEY, v);
+  },
+  /** a quick drag keeps the view turning for a moment: the player's choice, or on unless motion is reduced */
+  get glide() {
+    return glidePref === null ? !this.reducedMotion : glidePref === "1";
+  },
+  setGlide(v: boolean) {
+    glidePref = v ? "1" : "0";
+    write(GLIDE_KEY, glidePref);
+  },
+  get invertCamera() {
+    return invertCamera;
+  },
+  setInvertCamera(v: boolean) {
+    invertCamera = v;
+    write(INVERT_KEY, v ? "1" : "0");
   },
 };
 

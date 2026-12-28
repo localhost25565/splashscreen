@@ -27,7 +27,9 @@ if (!result.success) {
 }
 
 // ---- icons (drawn in code, see scripts/icon.ts)
-for (const size of [180, 192, 512]) await Bun.write(join(OUT, `icons/icon-${size}.png`), iconPng(size));
+for (const size of [192, 512]) await Bun.write(join(OUT, `icons/icon-${size}.png`), iconPng(size));
+for (const size of [16, 32, 48]) await Bun.write(join(OUT, `icons/tab-${size}.png`), iconPng(size, "tab"));
+await Bun.write(join(OUT, "icons/ios-180.png"), iconPng(180, "ios"));
 
 // ---- web app manifest
 await Bun.write(
@@ -82,7 +84,7 @@ if (!html.includes("<i id=\"veilBoot\" hidden></i>")) throw new Error("loading s
 html = html.replace("<i id=\"veilBoot\" hidden></i>", () => `<script>${bootJs}</script>`);
 html = html.replace(
   "</head>",
-  `<link rel="manifest" href="./manifest.webmanifest"><link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png"><link rel="apple-touch-icon" href="./icons/icon-180.png"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"></head>`,
+  `<link rel="manifest" href="./manifest.webmanifest">${[16, 32, 48].map((s) => `<link rel="icon" type="image/png" sizes="${s}x${s}" href="./icons/tab-${s}.png">`).join("")}<link rel="apple-touch-icon" sizes="180x180" href="./icons/ios-180.png"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"></head>`,
 );
 await Bun.write(htmlPath, html);
 

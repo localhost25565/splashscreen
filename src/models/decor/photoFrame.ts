@@ -22,7 +22,7 @@ const col = (hex: number) => (_x: number, _y: number, _z: number, o: Color) => o
 const box = (w: number, h: number, d: number, hex: number, x: number, y: number, z: number) =>
   paint(new BoxGeometry(w, h, d), (_x, py, _z, o) => o.setHex(hex).offsetHSL(0, 0, (py / Math.max(h, 0.6)) * 0.05)).translate(x, y, z);
 
-/** The hand-drawn fish (scene/fishDoodle.ts, also on the app icon) in black ink. Centered, facing +z. */
+/** The hand-drawn fish (scene/fishDoodle.ts) in black ink. Centered, facing +z. */
 function fishDoodle(): BufferGeometry[] {
   const INK = 0x1c1a1a, S = 0.0096, LINE = 0.017;
   const [cx, cy] = DOODLE_CENTER;

@@ -7,7 +7,7 @@ interface Words {
   title: string;
   /** one sentence about it, given the pet's name */
   say: (n: string, p: Pet) => string;
-  /** how much it is worth watching (the auto tour looks for these); most of the day is 0 */
+  /** how much it is worth watching (the tour looks for these); most of the day is 0 */
   worth?: number;
   /** the field journal's line, for the moments worth keeping */
   log?: (n: string, p: Pet) => string;

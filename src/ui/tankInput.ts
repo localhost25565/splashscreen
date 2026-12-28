@@ -298,6 +298,8 @@ export class TankInput {
       if (panels.isOpen() && !rig.inPov) panels.close();
       return;
     }
+    // a touch stops a view that is still gliding from the last swipe (and is that, not a tap on what is under it)
+    const caught = host.watch.active ? host.watchCam.hold() : rig.orbitHold();
     // a second finger starts a pinch zoom (and cancels whatever the first finger was doing)
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (pointers.size === 2) {
@@ -312,10 +314,10 @@ export class TankInput {
     view.setPointerCapture(e.pointerId);
     if (host.watch.active) host.watch.shut();
     if (this.watching) {
-      Object.assign(press, { swipe: false, rotated: false, id: e.pointerId, x: e.clientX, y: e.clientY, moved: false, consumed: false, lx: e.clientX, ly: e.clientY });
+      Object.assign(press, { swipe: false, rotated: false, id: e.pointerId, x: e.clientX, y: e.clientY, moved: caught, consumed: false, lx: e.clientX, ly: e.clientY });
       return;
     }
-    Object.assign(press, { swipe: false, rotated: false, id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), moved: false, consumed: false, dragAcc: 0, lx: e.clientX, ly: e.clientY });
+    Object.assign(press, { swipe: false, rotated: false, id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), moved: caught, consumed: false, dragAcc: 0, lx: e.clientX, ly: e.clientY });
     const tool = host.toolbar.tool;
     // a snail that climbed out of the tank: tap it to put it back (Look tool only)
     const esc = tool === "look" ? escapees.pick(e.clientX, e.clientY) : null;
@@ -442,7 +444,9 @@ export class TankInput {
     clearTimeout(press.timer);
     press.id = -1;
     if (this.watching) {
-      if (e.type === "pointerup" && !press.moved && !press.consumed) host.watch.tapped(this.pickFish(e.clientX, e.clientY));
+      if (e.type !== "pointerup" || press.consumed) return;
+      if (press.moved) host.watchCam.dragEnd();
+      else host.watch.tapped(this.pickFish(e.clientX, e.clientY));
       return;
     }
     const tool = host.toolbar.tool;
@@ -458,7 +462,10 @@ export class TankInput {
       if (e.type === "pointerup" && !press.moved && !press.consumed && tool === "clean") this.tapGlass(e.clientX, e.clientY);
       return;
     }
-    if (tool === "look" && press.moved && !press.consumed && !rig.inPov) rig.orbitRelease(); // a light peek springs back, a hard drag stays
+    if (tool === "look" && press.moved && !press.consumed && !rig.inPov) {
+      if (e.type !== "pointerup") rig.orbitHold(); // (the browser took the touch away: that is no swipe)
+      rig.orbitRelease(); // a light peek springs back, a hard drag stays
+    }
     // Look tool: tap the top of the tank, by the lid, to put the lid on or take it off
     if (tool === "look" && !press.moved && !press.consumed && !rig.inPov && env.has("lid") && !host.visiting()) {
       ray.setFromCamera(this.toNdc(e.clientX, e.clientY), stage.camera);

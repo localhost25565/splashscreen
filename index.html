@@ -107,12 +107,12 @@
           <button data-tool="feed" class="tool"><i data-icon="feed"></i><span>Feed</span></button>
           <button data-tool="clean" class="tool"><i data-icon="clean"></i><span>Clean</span></button>
           <button data-tool="move" class="tool"><i data-icon="move"></i><span>Move</span></button>
-          <button id="btnTank" class="tool"><i data-icon="tank"></i><span>Tank</span></button>
+          <button id="btnTank" class="tool"><i data-icon="aquarium"></i><span>Tank</span></button>
         </nav>
         <div id="brush" class="hidden"></div>
       </div>
 
-      <!-- ===== Watch mode: a follow camera, what the pet is doing, the actions (tools, 3D mode, tour, camera angles) and the field journal (src/ui/watch.ts) ===== -->
+      <!-- ===== Watch mode: a follow camera, what the pet is doing, the actions (tools, 3D mode, following a pet, the view) and the field journal (src/ui/watch.ts) ===== -->
       <div id="watchHud" class="layer passthrough hidden">
         <header id="watchTop">
           <div id="watchTitle"><h1 id="watchName"></h1><p id="watchSize"></p></div>
@@ -156,20 +156,22 @@
               <hr />
               <button id="watchSwim"><i data-icon="joystick"></i><span>3D mode</span></button>
               <button id="watchFollow" aria-pressed="false"><i data-icon="fish"></i><span>Follow a pet</span></button>
-              <button id="watchTour" aria-pressed="false" data-tip="Auto tour" data-key="T"><i data-icon="route"></i><span>Auto tour</span></button>
-              <hr />
-              <button id="waAnglesBtn" class="wa-row" aria-controls="waAngles"><i data-icon="frame"></i><span>Camera angles</span><i class="caret" data-icon="caret"></i></button>
+              <button id="waViewBtn" aria-controls="waView"><i data-icon="frame"></i><span>View</span></button>
             </div>
-            <!-- the page behind Camera angles: its buttons come from VIEWS (src/controls/watch.ts) -->
-            <div id="waAngles" role="group" aria-label="Camera angles" hidden>
-              <button id="waBack" class="wa-row" aria-label="Back to the actions"><i class="caret" data-icon="caret"></i><span>Camera angles</span></button>
+            <!-- the page behind View: its toggles come from ANGLES and MOTIONS (src/controls/watch.ts) -->
+            <div id="waView" role="group" aria-label="View" hidden>
+              <button id="waBack" class="wa-row" aria-label="Back to the actions"><i class="caret" data-icon="caret"></i><span>View</span></button>
               <hr />
+              <p id="waAngleName">Angle</p>
+              <div id="waAngles" class="wa-toggles" role="group" aria-labelledby="waAngleName"></div>
+              <p id="waMotionName">Motion</p>
+              <div id="waMotions" class="wa-toggles" role="group" aria-labelledby="waMotionName"></div>
             </div>
           </div>
           <!-- the tank's pages: each opens its sheet at the side -->
           <div id="watchTankMenu" class="glass" role="group" aria-label="Tank" hidden>
             <div id="wtMain">
-              <button data-page="pets"><i data-icon="fish"></i><span>Pets</span></button>
+              <button data-page="pets"><i data-icon="fish"></i><span>Inhabitants</span></button>
               <button data-page="water"><i data-icon="bubbles"></i><span>Water</span></button>
               <button data-page="equipment"><i data-icon="wrench"></i><span>Equipment</span></button>
               <hr />
@@ -180,9 +182,8 @@
           </div>
           <!-- the tool in hand: its food chips or Place / Remove (#feedChooser, #rotateBar) move in here while watching -->
           <div id="watchTool" class="glass" hidden><span id="watchToolHint"></span><button id="watchToolDone">Done</button></div>
-          <div id="watchPlace"></div>
           <nav id="watchBar" class="glass" aria-label="Watch">
-            <button id="watchActionsBtn" data-tip="Actions" data-key="A" aria-expanded="false" aria-controls="watchActions"><i data-icon="actions"></i><span>Actions</span><i class="caret" data-icon="caret"></i><em id="watchTouring" class="dot" aria-label="Auto tour is on" hidden></em></button>
+            <button id="watchActionsBtn" data-tip="Actions" data-key="A" aria-expanded="false" aria-controls="watchActions"><i data-icon="actions"></i><span>Actions</span><i class="caret" data-icon="caret"></i><em id="watchTouring" class="dot" aria-label="The camera is moving by itself" hidden></em></button>
             <button id="watchTank" aria-expanded="false" aria-controls="watchTankMenu" data-tip="Tank" data-key="E"><i data-icon="aquarium"></i><span>Tank</span><i class="caret" data-icon="caret"></i></button>
             <button id="watchNotesBtn" aria-expanded="false" aria-controls="watchNotes" data-tip="Journal" data-key="J"><i data-icon="book"></i><span>Journal</span><em id="watchNew" class="dot" aria-label="Something new" hidden></em></button>
           </nav>
@@ -196,21 +197,27 @@
         <div id="watchTip" aria-hidden="true"></div>
       </div>
 
-      <!-- ===== 3D POV HUD ===== -->
-      <div id="hud3d" class="layer hidden">
-        <div id="fishCard" class="pill">
-          <b id="fcName">Fish</b><small id="fcSpecies"></small><small id="fcSci" class="sci"></small>
-          <div class="mini"><span data-icon="feed"></span><div class="bar"><i id="fcHunger"></i></div></div>
-          <div class="mini"><span data-icon="heart"></span><div class="bar"><i id="fcHappy"></i></div></div>
-        </div>
-        <button id="btnExit" class="round" aria-label="Exit 3D" data-icon="close"></button>
+      <!-- ===== 3D mode: swimming as a pet (src/ui/joystick.ts). Its top line, round buttons, hint and hover tips are dressed as
+           Watch mode's, by the same rules in styles.css ===== -->
+      <div id="hud3d" class="layer passthrough hidden">
+        <header id="povTop">
+          <div id="povTitle"><h1 id="povName"></h1><p id="povKind"></p><i id="povSci"></i></div>
+          <div id="povStats">
+            <span id="povHealth" role="group" aria-label="Health" data-tip="Health"><i data-icon="heart"></i><b data-widest="100%"></b></span>
+            <span id="povFed" role="group" aria-label="Fullness" data-tip="Fullness"><i data-icon="feed"></i><b data-widest="100%"></b></span>
+            <span id="povMood" role="group" aria-label="Happiness" data-tip="Happiness"><i data-icon="happy"></i><b data-widest="100%"></b></span>
+          </div>
+          <div id="povSwitch">
+            <button id="povPrev" class="hoop" aria-label="Previous inhabitant" data-tip="Previous inhabitant" data-key="Q"><i data-icon="caret"></i></button>
+            <button id="povNext" class="hoop" aria-label="Next inhabitant" data-tip="Next inhabitant" data-key="E"><i data-icon="caret"></i></button>
+          </div>
+          <button id="btnExit" class="hoop" aria-label="Leave 3D mode" data-tip="Leave 3D mode" data-key="Esc"><i data-icon="close"></i></button>
+        </header>
         <div id="joy"><div id="joyKnob"></div></div>
-        <div id="rightPad">
-          <button id="btnBoost" class="round big" aria-label="Boost">
-            <svg class="ring" viewBox="0 0 36 36"><circle cx="18" cy="18" r="16" class="ring-bg" /><circle cx="18" cy="18" r="16" class="ring-fg" id="boostRing" /></svg>
-            <span data-icon="boost"></span>
-          </button>
-        </div>
+        <!-- the action button: what this pet can do when the player asks (a dash) -->
+        <button id="btnAction" class="hoop" aria-label="Dash" data-tip="Dash" data-key="Space"><i data-icon="boost"></i><svg class="hold-ring" viewBox="0 0 48 48" aria-hidden="true"><circle id="actionRing" cx="24" cy="24" r="23" pathLength="1"/></svg></button>
+        <p id="povHint"><i data-icon="mouse"></i><span></span></p>
+        <div id="povTip" aria-hidden="true"></div>
       </div>
 
       <!-- ===== visiting another player's tank: look around and swim only ===== -->
@@ -249,11 +256,11 @@
 
       <!-- ===== panels ===== -->
       <div id="tankPanel" class="sheet hidden">
-        <div class="sheet-head"><button id="tankBack" class="head-back hidden" aria-label="Back to pets"></button><h2><span id="tankTitle">Tank</span><button id="tankRename" class="head-rename hidden" aria-label="Rename pet"></button> <button id="tankSwitch" class="head-switch" aria-label="My aquariums"><small id="tankName"></small></button></h2><button class="close" data-close="tankPanel" data-icon="close"></button></div>
+        <div class="sheet-head"><button id="tankBack" class="head-back hidden" aria-label="Back to inhabitants"></button><h2><span id="tankTitle">Tank</span><button id="tankRename" class="head-rename hidden" aria-label="Rename pet"></button> <button id="tankSwitch" class="head-switch" aria-label="My aquariums"><small id="tankName"></small></button></h2><button class="close" data-close="tankPanel" data-icon="close"></button></div>
         <div id="tankTabs"></div>
         <div id="gauges"></div>
         <div class="sheet-body" id="tankBody"></div>
-        <!-- a round book button at the bottom right of the Pets tab: opens the Collection (every species, found or not) -->
+        <!-- a round book button at the bottom right of the Inhabitants tab: opens the Collection (every species, found or not) -->
         <button id="tankCollection" class="sheet-fab hidden" aria-label="Collection" title="Collection"><i data-icon="book"></i></button>
       </div>
 

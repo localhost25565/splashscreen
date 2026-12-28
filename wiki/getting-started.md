@@ -5,7 +5,7 @@
 ## What the game is
 
 A mobile-friendly pet fish care game built with **Bun + Three.js only**. Every visual (fish, plants, rocks,
-castle, bubbles, food, algae, gravel, water, even the app icon) is generated in code: shapes built from geometry, with
+castle, bubbles, food, algae, gravel, water, even the logo and app icon) is generated in code: shapes built from geometry, with
 their colors and fine detail worked out on the points and in the shaders. There are **no image, texture or model files** in
 the project. The pets are realistic and as big as the real animals (see [Real sizes](real-sizes.md)).
 
@@ -26,7 +26,7 @@ Feed, Clean and Move are **toggles**: tap one to switch it on, tap it again (or 
 | **Feed** | `1` | Tap the water to drop one pinch of flakes or a pellet. **Drag** to sprinkle a trail (one pinch about every 34 px). Every pinch costs food (when the water already holds all the food it can, a tap drops nothing and costs nothing), and what isn't eaten rots into poop, so don't overfeed. Hold on a fish to swim as it. |
 | **Clean** | `2` | Drag to scrub algae off the glass and vacuum poop and empty snail shells off the gravel. |
 | **Move** | `3` | Drag plants and decor left/right. Drag up/down to push them back or bring them forward. Items stop at the glass. Tap a plant or decoration to select it: a bar shows its name, with a **Remove** button on the right: a decoration goes into [storage](supplies.md#storage), a plant is taken out for good (it asks first, and there is no refund); a tap on the tank turns the selected item a step, as do the `R` key and the mouse wheel. Gear moves too: the **air bubbler** goes anywhere on the gravel (its airline and bubble stream come along), the **heater** and **chiller** slide left/right along the back glass, and the **filter** slides along the back rim (its outflow bubbles follow), as do the **protein skimmer** and **auto top-off**, and the **auto feeder** slides along the rim. The **tank light** hangs under the lid and doesn't move. Gear spots are saved. |
-| **Tank** | `Tab` | The Tank panel, in three tabs you tap or swipe between like Supplies: **Pets** (your fish list), **Water** (the gauges, the filter, water conditioner and [salt water](saltwater.md) care) and **Equipment**, in cards: **Heat & air** (target temperature, heater, chiller, bubbler), **Feeding** (the auto feeder and its settings), **Light** (the tank light and its settings) and **Look** (the **Tank style**: **Framed** with dark trim, or rimless **Glass** with teal-tinted glass edges; and the **Landscape**: **Planted** (**Reef** in salt water) for scenery around your own things, or **Open** for only what you placed; it shows with the [Showcase look](graphics-sound-ui.md#graphics-sound-and-haptics)). The feeder's and the light's settings fold away while that switch is off. The header names the tank you're looking at. |
+| **Tank** | `Tab` | The Tank panel, in three tabs you tap or swipe between like Supplies: **Inhabitants** (your fish list), **Water** (the gauges, the filter, water conditioner and [salt water](saltwater.md) care) and **Equipment**, in cards: **Heat & air** (target temperature, heater, chiller, bubbler), **Feeding** (the auto feeder and its settings), **Light** (the tank light and its settings) and **Look** (the **Tank style**: **Framed** with dark trim, or rimless **Glass** with teal-tinted glass edges; and the **Landscape**: **Planted** (**Reef** in salt water) for scenery around your own things, or **Open** for only what you placed; it shows with the [Showcase look](graphics-sound-ui.md#graphics-sound-and-haptics)). The feeder's and the light's settings fold away while that switch is off. The header names the tank you're looking at. |
 | **Shop** (tap the allowance pill, top-right; it shows a cart while the store is open) | `S` | Opens the Pet Store (fish tanks on shelves) with a button to Supplies. |
 
 `Esc` closes any open panel.
@@ -39,7 +39,7 @@ Collection are in the **Tank** panel.
 ### Watch mode
 
 The game opens in Watch mode. Its close button (or `Esc`) goes to the normal screen, with the shop, the Inbox and your friends, and the **eye** button (or `V`) there comes back. Watch mode clears the buttons away and shows the whole tank; tap a pet and the camera follows it close up, with a card that says what it is
-doing right now. Its **Actions** menu has the Feed, Clean and Move tools, 3D mode, an auto tour and seven camera angles, and its Journal keeps your messages and what your pets have been up to. Press `Esc` to come
+doing right now. Its **Actions** menu has the Feed, Clean and Move tools, 3D mode, following a pet and the view (six camera angles, and three ways the camera can move by itself), and its Journal keeps your messages and what your pets have been up to. Press `Esc` to come
 back. Everything on its screen is described in [Watch mode](graphics-sound-ui.md#watch-mode).
 
 ### Wallpaper mode
@@ -67,7 +67,7 @@ brings you back to Watch mode.
   | --- | --- | --- |
   | red **!** | a snail climbed out of the tank | Look tool: tap the snail's own marker to put it back |
   | broken heart | a pet died | Look tool: tap it to say goodbye |
-  | sick face | a pet is sick | opens the Tank panel (medicine is in Pets) |
+  | sick face | a pet is sick | opens the Tank panel (medicine is in Inhabitants) |
   | food | a pet's hunger is under 30% | Feed tool |
   | bubbles | the water is dirty (under 40%), low on oxygen (under 30%) or the wrong temperature | opens the Tank panel |
 
@@ -111,28 +111,45 @@ pause covers every tank: your other tanks don't count paused time as time away e
 
 ### Settings
 
-The gear opens Settings, a side panel on desktop and a full-screen page on phones:
+The gear opens Settings, a side panel on desktop and a full-screen page on phones. It is sorted into titled cards:
 
-- **Music:** on/off switch and a volume slider.
-- **Sound effects:** on/off switch and a volume slider.
+**Display**
+
 - **Graphics:** **Auto**, **Low** or **High**, applied live (see [Graphics, sound and haptics](graphics-sound-ui.md#graphics-sound-and-haptics)).
 - **Showcase look:** on/off switch, on to start with: darkness round the tank, sunlight with real shadows, scenery and a camera lens. Off is
   the plain, evenly lit tank.
-- **Haptics:** on/off switch for a short vibration on feeding, buying and earning. Android browsers vibrate; on iPhone
-  (iOS 18 or later) it's a light system tick instead. On browsers that can do neither the switch is grayed out and says so.
 - **Reduce motion:** on/off switch that cuts the animations: panels and banners appear at once, the floating +$ fades
   in place instead of rising, and the loading screen becomes a plain fade. Until you touch it, it follows the
   device's own reduced-motion setting.
 - **Wallpaper clock:** on/off switch for the time and date in [wallpaper mode](#wallpaper-mode).
 - **Clock position** (while the clock is on): picks one of nine spots on the screen for it.
-- **Controls on the left** (touch screens only; the left-handed layout): moves the fish cam's joystick to the right, and the dash button,
-  close (X) button and pet card to the left.
+
+**Controls**
+
+- **Camera speed:** **Slow**, **Normal** or **Fast**: how fast the view turns when you drag it, on the normal screen, in
+  Watch mode and in the 3D fish cam. Zooming, the keys and the joystick are not affected.
+- **Glide after move/swipe:** on/off switch. After a quick move or swipe the view keeps turning for a moment, then eases to a
+  stop; touch it to stop it sooner. Off, it stops with your finger. Until you touch the switch it is on, unless motion is reduced.
+- **Invert camera:** on/off switch, off to start with: the view turns the opposite way to your drag, sideways and up and down.
+- **Haptics:** on/off switch for a short vibration on feeding, buying and earning. Android browsers vibrate; on iPhone
+  (iOS 18 or later) it's a light system tick instead. On browsers that can do neither the switch is grayed out and says so.
+- **Controls on the left** (touch screens only; the left-handed layout): moves the fish cam's joystick and the pet's name to the right,
+  and the action button and close (X) button to the left.
+
+**Sound**
+
+- **Music:** on/off switch and a volume slider.
+- **Sound effects:** on/off switch and a volume slider.
+
+**Saves and updates**
+
+- **Updates:** **Check for updates** saves your tank and reloads the game, picking up the newest version if there is one.
 - **Online** (while the multiplayer server is set up): **Sync now** and **Same game on all your devices**, and a
   **Transfer code** to sign in another device (see [Multiplayer](multiplayer.md#cloud-save-the-same-game-on-all-your-devices)).
-- **Updates:** **Check for updates** saves your tank and reloads the game, picking up the newest version if there is one.
 - **Backup:** **Save backup** downloads your whole game (every tank) as a `.json` file; **Load backup** asks you to confirm, then replaces the current game with a file you pick and reloads. A file that isn't saved-game data is refused with a message.
-- **Start over (reset save):** an in-game confirmation popup, then it wipes the tank and begins a new one with a random starter fish
-  and the beginner kit ($5.00, the Bowl). Music, sound, graphics, haptics, motion and layout settings are kept.
+
+**Start Over** (reset save), in a red card at the end: an in-game confirmation popup, then it wipes the tank and begins a new one with a random starter fish
+and the beginner kit ($5.00, the Bowl). Music, sound, graphics, haptics, motion, camera and layout settings are kept.
 
 Choices are saved on the device (`localStorage`).
 
@@ -142,7 +159,7 @@ The Tank panel's header names the tank you're looking at, in a pill with a ▾. 
 same panel listing every tank (see [More tanks](supplies.md#more-tanks)). The back arrow, or a drag to the right,
 returns to the tabs.
 
-### Tank → Pets
+### Tank → Inhabitants
 
 At the top, chips show how many pets you have, how many need care, and your medicine. Pets that need you come first
 (sick, then getting better, then hungry or unhappy, then happy ones). Each pet has a card with its picture, name,
@@ -151,15 +168,25 @@ species, a status badge (**Sick**, **Getting better**, **Hungry**, **Unhappy** o
 bars says what (for example "Wants more room: the tank is crowded").
 
 Tap a card to open that pet's **profile**: its name heads the page, with a pencil beside it to **rename** it (up to 16
-characters), and the actions below are on the profile. Under its picture, two tiles give its **Size** (its length
-now, in real-life cm, with "Grows to …" for young pets or the biggest its kind gets for grown ones; each pet's size
-comes from its seed, and guppy females are half as long again as males) and its **Age** (Fry, Tadpole or Baby, then
-Juvenile, then Adult, by how grown it is, over "Joined 3 days ago" or, for one bred in your tank, "Born 4 min ago").
-Pets from before this was kept say "With you from early on". Lengths: `config/species/lengths.ts`; the date is the
-pet's `since` in the save.
+characters), and the actions below are on the profile. Under its picture, a tile gives its **Age** (Fry, Tadpole or
+Baby, then Juvenile, then Adult, by how grown it is, beside "Joined 3 days ago" or, for one bred in your tank, "Born 4
+min ago"). Pets from before this was kept say "With you from early on". The date is the pet's `since` in the save.
 
-The **Collection** is the round 📖 book button at the bottom right of the Pets tab. It opens every species in the game: the ones you've
-had show their picture, the rest are silhouettes (see [Saving](saving.md)). Its back arrow returns to Pets.
+The profile's **Care guide** has six tiles, each with a few words under it that say why:
+
+- **Care difficulty:** Easy, Moderate, Hard or Expert.
+- **Temperament:** Peaceful, Semi-aggressive or Aggressive.
+- **Diet:** Herbivore, Omnivore, Carnivore or Filter feeder, what it eats, and whether it only takes pellets.
+- **Availability:** how easy it is to buy one in real life: Widely sold, Specialist stores, Hard to find, Restricted (by
+  law) or Hitchhiker (it comes along on plants). The game's Pet Store has its own rarity, shown in the Collection.
+- **Size:** its length now, in real-life cm, with "Grows to …" for young pets or the biggest its kind gets for grown
+  ones. Each pet's size comes from its seed, and guppy females are half as long again as males.
+- **Temperature:** the range it likes, and what the tank is now (red when that is too cold or too warm).
+
+The words are in `config/species/care.ts` and lengths in `config/species/lengths.ts`.
+
+The **Collection** is the round 📖 book button at the bottom right of the Inhabitants tab. It opens every species in the game: the ones you've
+had show their picture, the rest are silhouettes (see [Saving](saving.md)). Its back arrow returns to Inhabitants.
 
 - **Give medicine · N left** (big red button): on a sick, untreated pet when you have medicine.
 - **Buy medicine · none left**: the same spot when you have none; it opens Supplies → Food & Care.
@@ -173,18 +200,25 @@ had show their picture, the rest are silhouettes (see [Saving](saving.md)). Its 
 ### 3D fish cam
 
 - **Mobile:** left joystick (right, with Settings → Controls on the left) to swim and turn, drag the screen to look around and tilt (swim forward to rise or dive),
-  the wind button to dash (the ring shows the cooldown), the close (X) button to exit.
+  the action button to dash (its ring shows the cooldown), the close (X) button to exit.
 - **Desktop:** `W`/`S` or `↑`/`↓` swim, `A`/`D` or `←`/`→` turn, mouse drag to look and tilt, `Space`/`Shift` dash (holding the key doesn't repeat it),
-  `Esc` exit.
+  `Esc` or the close (X) button exit. A line at the bottom left says the keys.
+- **The top line** is Watch mode's: the pet's name, kind and scientific name at the left, always with its health,
+  fullness and happiness under them (red under 25% health, once it is too hungry to dash, or under 35% happy); the arrows and
+  the close button at the right.
+- **Switching inhabitants:** the arrows at the top, or `Q` and `E`, go on as the inhabitant before or after, in the order Watch mode
+  follows them; the camera glides over. The ones too tiny to control are skipped, and with nobody to switch to the arrows are
+  hidden. If Watch mode was following a pet, it comes back to the last one you were.
 - **Eating:** the pet you're playing eats any food that touches its mouth or head (a slightly bigger reach than
   the AI fish get), even when it's nearly full. Food lying on the gravel counts: swim just over it.
 
-**Look and feel.** The 3D HUD fades in while the camera swoops toward the fish (no white boxes popping in). Thin fins fade
+**Look and feel.** 3D mode has the same dark glass, honey and serif look as [Watch mode](#watch-mode), whichever screen you
+come from, and its HUD fades in while the camera swoops toward the fish. Thin fins fade
 softly when seen edge-on and have soft rims, so they never show as hard slivers. With the Showcase look one strong sun lights the tank; with it off the light is soft and even. Looking out of
 the tank there is only the water's color fading into the dark: the tank floats in darkness, with no room round it.
 
 **Dashing costs energy.** Each dash uses 6 points of the fish's hunger meter, and a fish below 35 hunger (the
-point where fish start looking for food) is too weak to dash: the dash button grays out and is disabled until you feed
+point where fish start looking for food) is too weak to dash: the action button fades, loses its ring and is disabled until you feed
 it. A dash leaves a steady stream of small soap-bubble-shaded bubbles behind the tail.
 
 While you swim as a fish, other fish may get curious and circle yours for a few seconds. Neon tetras scatter if

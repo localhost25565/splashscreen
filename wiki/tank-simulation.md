@@ -56,7 +56,7 @@ The **Pet Store is open from 8 AM to 8 PM** in-game. While it is open, the allow
 1. **Getting sick.** When a fish's health falls below 30 it turns sick: pale, listing and slower. Health drops when a
    fish is suffering (very unhappy, starving, low oxygen, filthy water or water of the wrong salinity).
 2. **Medicine.** A sick fish does **not** recover by waiting. Good care keeps it from getting worse, but it needs
-   medicine. Buy **Fish Medicine ×2** ($4) in Supplies → Food & Care, then press **Give medicine** on the fish's card in Tank → Pets.
+   medicine. Buy **Fish Medicine ×2** ($4) in Supplies → Food & Care, then press **Give medicine** on the fish's card in Tank → Inhabitants.
    Treatment lasts 45 seconds and heals fast while the water is good. At 55% health the fish is well again. Bad
    water still hurts a medicated fish.
 3. **Very weak.** If health stays at zero for 90 seconds you get a warning.

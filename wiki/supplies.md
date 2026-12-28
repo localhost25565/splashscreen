@@ -118,7 +118,7 @@ exactly as if the game had been closed (see [Saving and time away](saving.md)): 
 Pets bought in the Pet Store go into the tank you're looking at, and the parents' check-ins and payouts judge only that
 tank (an empty tank earns no allowance, even if another one is full).
 
-**Moving pets:** in **Tank → Pets**, open a pet's **More** and press **Move tank**, then pick the tank. A tank that is
+**Moving pets:** in **Tank → Inhabitants**, open a pet's **More** and press **Move tank**, then pick the tank. A tank that is
 full (its size's pet limit) can't be picked. The pet turns up in the middle of the other tank the next time you go there.
 
 ### Tank sizes and the lid
@@ -170,7 +170,8 @@ around them.
 
 - **Looking round the tank (look mode, lid off):** drag the water to swing the camera round to the side or up to the top.
   A light drag is a peek and springs back to the front view when you let go. A harder, longer drag stays where you leave
-  it (once it's past 60% of the way to the side or top limit); drag back toward the middle to return to the front. There is no separate button. The other tools, and the 3D fish cam, always start from the front.
+  it (once it's past 60% of the way to the side or top limit); drag back toward the middle to return to the front. A quick swipe glides on for a moment and stays if that takes it far enough
+  (speed, glide and direction are in [Settings](getting-started.md#settings) → Controls). There is no separate button. The other tools, and the 3D fish cam, always start from the front.
 - **Zoom:** scroll the mouse wheel (or pinch the trackpad) over the tank, or pinch with two fingers on a phone, to zoom in and out. It works with every tool except Move over an item, where the wheel turns the item (hold Ctrl to zoom there). The fish cam has its own fixed view.
 - **The Tank lid** is a $6 gear item. Once bought, **tap the top of the tank** (no tool selected) to put it on or take it off. With the lid on, the
   dark hood is on the tank and you can swing round the sides but not look down through it. With it off (or before you buy it) you get the full top view.

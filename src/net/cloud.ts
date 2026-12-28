@@ -14,7 +14,7 @@
 // switching to another copy the game asks the server for the finished offers again and applies the steps that copy
 // hasn't seen: a pet sold on one device can't come back on another, and one received there isn't lost.
 //
-// Only the save itself is synced. Sound, graphics, haptics, motion, left-handed controls and the server address are
+// Only the save itself is synced. Sound, graphics, haptics, motion, camera, left-handed controls and the server address are
 // separate keys on each device, and so is the player sign-in (vivaria.player).
 import { api, ApiError, API_BASE } from "./api";
 import { saveSummary, sanitizeSave, storedSave } from "#save";

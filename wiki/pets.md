@@ -39,7 +39,7 @@ Shrimp show stress by fading. The kuhli loach has very small fins, so its color 
 - Neglected fish turn pale and list sideways when sick.
 
 Each species has a "needs score" from 0 to 1. Unmet needs reduce happiness by up to 30%, and the score never goes below
-0.2. A pet's current complaint shows as the amber line on its card in Tank → Pets, for example "Lonely! Neon tetras need
+0.2. A pet's current complaint shows as the amber line on its card in Tank → Inhabitants, for example "Lonely! Neon tetras need
 a school of 3 or more".
 
 ## Mixed-tank rules

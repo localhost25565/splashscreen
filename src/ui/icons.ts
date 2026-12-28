@@ -69,9 +69,10 @@ const ICONS: Record<string, [Tone, string]> = {
   rotateCw: ["slate", `<path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 3.5v4.6h-4.6"/>`],
   rotateCcw: ["slate", `<path d="M4 12a8 8 0 1 0 2.6-5.9"/><path d="M4 3.5v4.6h4.6"/>`],
   wave: ["slate", `<g transform="rotate(-14 12 13)"><path d="${HAND}" ${T}/></g><path d="M3.2 6.5a5 5 0 0 1 2.5-3.2M20.2 15.5a5 5 0 0 1-1.6 3.4"/>`],
-  tank: ["slate", `<path d="${cog(8, 7.2, 9.6)}" ${T}/><circle cx="12" cy="12" r="2.8"/>`],
-  // a fishbowl: rim, round bowl, tinted water under the water line, a fish and two bubbles (the Tanks button)
-  aquarium: ["teal", `<path d="M4.6 10h14.8c.6 1.4.9 2.8.9 4 0 3.5-2.9 6.5-6.3 6.5h-4c-3.4 0-6.3-3-6.3-6.5 0-1.2.3-2.6.9-4z" ${T}/><path d="M4.5 4h15"/><path d="M7 4C5 6.2 3.7 10.4 3.7 14c0 3.5 2.9 6.5 6.3 6.5h4c3.4 0 6.3-3 6.3-6.5 0-3.6-1.3-7.8-3.3-10"/><path d="M4.6 10h14.8"/><path d="M9.6 15.6c.8-1 1.8-1.5 2.9-1.5 1.1 0 2.2.6 3.1 1.5-.9.9-2 1.5-3.1 1.5-1.1 0-2.1-.5-2.9-1.5z"/><path d="M9.6 15.6l-1.5-1.2v2.4z" ${S}/><circle cx="16.6" cy="11.9" r=".8" ${S}/><circle cx="16" cy="13.4" r=".6" ${S}/>`],
+  // a vivarium: a wide glass box under a lamp bar, with soil, a plant and a stone (the Tank button, My tanks, a pet's Home;
+  // still named aquarium, for the same reason as fish below)
+  aquarium: ["teal", `<path d="M7 3.6h10"/><rect x="2.5" y="6.5" width="19" height="14" rx="1.8" ${T}/><path d="M2.5 16.9h19v1.8a1.8 1.8 0 0 1-1.8 1.8H4.3a1.8 1.8 0 0 1-1.8-1.8z" stroke-width="1.4" ${T2}/>
+    <path d="M9 16.5c-2.7-1.3-3.5-3.9-2.5-7.2 2.8 1.7 3.7 4.2 2.5 7.2z" ${S}/><path d="M9.4 16.5c-.4-3 .9-5 3.9-6 .6 3.2-.7 5.3-3.9 6z" ${S}/><path d="M14.5 16.6a2.2 2 0 0 1 4.4 0z" ${S}/>`],
   // a square with a solid top and dashed sides and bottom (Tank style: framed vs rimless glass)
   tankStyle: ["slate", `<path d="M14 21h1"/><path d="M21 14v1"/><path d="M21 19a2 2 0 0 1-2 2"/><path d="M21 9v1"/><path d="M3 14v1"/><path d="M3 5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2"/><path d="M3 9v1"/><path d="M5 21a2 2 0 0 1-2-2"/><path d="M9 21h1"/>`],
   // two arrows trading places (switch to another tank)
@@ -82,6 +83,12 @@ const ICONS: Record<string, [Tone, string]> = {
   vibrate: ["purple", `<rect x="8" y="5" width="8" height="14" rx="2" ${T}/><path d="m2 8 2 2-2 2 2 2-2 2"/><path d="m22 8-2 2 2 2-2 2 2 2"/>`],
   // an arcade joystick (the fish cam controls setting)
   joystick: ["blue", `<path d="M21 17a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v2a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2z" ${T}/><path d="M6 15v-2"/><path d="M12 15V9"/><circle cx="12" cy="6" r="3" ${T}/>`],
+  // a screen on its foot (Settings → Display)
+  screen: ["teal", `<rect x="2.5" y="4" width="19" height="12.5" rx="2.2" ${T}/><path d="M12 16.5v3.5M8 20h8"/>`],
+  // a film camera (Settings → Camera speed)
+  camera: ["teal", `<rect x="2.5" y="7" width="12.5" height="10.5" rx="2.4" ${T}/><path d="M15 11l5.2-2.9a.8.8 0 0 1 1.3.7v7a.8.8 0 0 1-1.3.7L15 13.6z" ${T2}/>`],
+  // a dot let go of, still rolling (Settings → Glide)
+  glide: ["blue", `<circle cx="16.5" cy="12" r="4.5" ${T}/><path d="M9.3 12H4.5M10.2 7.8H7M10.2 16.2H7"/>`],
   // a dashed circle trailing a solid one: motion, toned down (the Reduce motion setting)
   calm: ["teal", `<circle cx="9" cy="12" r="6.5" stroke-dasharray="2.6 2.4"/><circle cx="15" cy="12" r="6.5" ${T}/>`],
   // two beamed notes (the Music setting)
@@ -105,8 +112,9 @@ const ICONS: Record<string, [Tone, string]> = {
   // salt water: a drop with two little salt crystals
   salt: ["teal", `<path d="M10 3.6c2.6 3.4 5.2 6.4 5.2 9.6a5.2 5.2 0 0 1-10.4 0c0-3.2 2.6-6.2 5.2-9.6z" ${T}/><rect x="15.6" y="13.6" width="4.2" height="4.2" rx=".8" transform="rotate(12 17.7 15.7)" ${T2}/><rect x="17.2" y="7.4" width="3" height="3" rx=".6" transform="rotate(-10 18.7 8.9)" ${T2}/>`],
   temp: ["red", `<path d="M10 14.4V5a2 2 0 0 1 4 0v9.4a4.2 4.2 0 1 1-4 0z" ${T}/><path d="M12 9.5v6.5"/><circle cx="12" cy="17.8" r="1.9" ${S}/>`],
-  fish: ["orange", `<path d="M21 12c-1.6 3.2-4.4 5-7.8 5-2.6 0-4.8-1.2-6.6-3L3 16.6V7.4L6.6 10c1.8-1.8 4-3 6.6-3 3.4 0 6.2 1.8 7.8 5z" ${T}/>
-    <path d="M10.4 9.4c1 1.7 1 3.5 0 5.2"/><circle cx="16.6" cy="11" r="1.05" ${S}/>`],
+  // a pet of any kind: a frog's face, at home in water and on land (still named fish: inbox messages in old saves use it)
+  fish: ["green", `<path d="M5.2 9.3a2.9 2.9 0 1 1 5-1.9c.6-.1 1.2-.1 1.8-.1s1.2 0 1.8.1a2.9 2.9 0 1 1 5 1.9c1.5 1.2 2.4 2.8 2.4 4.6 0 3.7-4 6.1-9.2 6.1s-9.2-2.4-9.2-6.1c0-1.8.9-3.4 2.4-4.6z" ${T}/>
+    <circle cx="7.3" cy="7.3" r="1.15" ${S}/><circle cx="16.7" cy="7.3" r="1.15" ${S}/><path d="M6.4 14.4c1.7.9 3.6 1.3 5.6 1.3s3.9-.4 5.6-1.3"/>`],
   gear: ["slate", `<path d="${cog(8, 6.2, 9.4)}" ${T}/><circle cx="12" cy="12" r="2.6"/>`],
   pause: ["slate", `<rect x="6.5" y="5" width="3.6" height="14" rx="1.2" ${T2}/><rect x="13.9" y="5" width="3.6" height="14" rx="1.2" ${T2}/>`],
   play: ["green", `<path d="M8 5.2v13.6a1 1 0 0 0 1.5.9l10.6-6.8a1 1 0 0 0 0-1.7L9.5 4.3a1 1 0 0 0-1.5.9z" ${T2}/>`],
@@ -114,15 +122,13 @@ const ICONS: Record<string, [Tone, string]> = {
   trash: ["red", `<path d="M4 7h16M9.5 7V4.8h5V7M6.5 7l.9 12.2a1.8 1.8 0 0 0 1.8 1.6h5.6a1.8 1.8 0 0 0 1.8-1.6L17.5 7M10.2 10.8v6M13.8 10.8v6"/>`],
   // four corners pulling apart (full screen)
   expand: ["slate", `<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" stroke-width="2.1"/>`],
-  // a small mark in a viewfinder (the Watch screen's camera angles)
+  // a small mark in a viewfinder (the Watch screen's view)
   frame: ["slate", `<path d="M4 8.5V6a2 2 0 0 1 2-2h2.5M20 8.5V6a2 2 0 0 0-2-2h-2.5M4 15.5V18a2 2 0 0 0 2 2h2.5M20 15.5V18a2 2 0 0 1-2 2h-2.5"/><circle cx="12" cy="12" r="3.4" ${T}/>`],
   // four tiles (the Watch screen's actions)
   actions: ["slate", `<rect x="4" y="4" width="6.6" height="6.6" rx="2" ${T}/><rect x="13.4" y="4" width="6.6" height="6.6" rx="2" ${T}/><rect x="4" y="13.4" width="6.6" height="6.6" rx="2" ${T}/><rect x="13.4" y="13.4" width="6.6" height="6.6" rx="2" ${T}/>`],
   caret: ["slate", `<path d="M7 14.5l5-5 5 5"/>`],
   mouse: ["slate", `<rect x="6.5" y="3" width="11" height="18" rx="5.5"/><path d="M12 7v3.5"/>`],
   drop: ["blue", `<path d="M12 3c3.2 4 6.2 7.4 6.2 11.4a6.2 6.2 0 0 1-12.4 0C5.8 10.4 8.8 7 12 3z" ${T}/><path d="M9 14.8a3 3 0 0 0 2.4 2.8"/>`],
-  // a route from one stop to the next (the auto tour)
-  route: ["slate", `<circle cx="6" cy="18" r="2.4" ${T}/><circle cx="18" cy="6" r="2.4" ${T}/><path d="M8.4 18H15a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h6.6"/>`],
   close: ["slate", `<path d="M6.5 6.5l11 11M17.5 6.5l-11 11" stroke-width="2.4"/>`],
   check: ["green", `<path d="M5 12.5l4.5 4.5L19 7.5" stroke-width="2.4"/>`],
   up: ["green", `<path d="M12 19.5V5.5M6 11.5l6-6 6 6" stroke-width="2.4"/>`],
@@ -139,6 +145,8 @@ const ICONS: Record<string, [Tone, string]> = {
     <path d="M12 21.5c-1.9 0-3.2-1.3-3.2-3.1 0-1.8 1.3-3 2.3-4.6.9 1.1 1.4 1.7 1.8 2.8.5-.8.8-1.6.9-2.6 1.2 1.2 1.9 2.6 1.9 4.2 0 1.9-1.6 3.3-3.7 3.3z" ${T2} stroke="none"/>`],
   sun: ["amber", `<circle cx="12" cy="12" r="4" ${T}/><path d="M12 3v2.2M12 18.8V21M3 12h2.2M18.8 12H21M5.6 5.6l1.6 1.6M16.8 16.8l1.6 1.6M5.6 18.4l1.6-1.6M16.8 7.2l1.6-1.6"/>`],
   moon: ["purple", `<path d="M19.5 14.2A8 8 0 0 1 9.8 4.5a8 8 0 1 0 9.7 9.7z" ${T}/>`],
+  // a dial with its needle up (how hard a pet is to keep)
+  gauge: ["purple", `<path d="M4.6 18.5a9 9 0 1 1 14.8 0z" ${T}/><path d="M12 14l3.6-4.4"/><circle cx="12" cy="14" r="1.5" ${S}/>`],
   ruler: ["green", `<path d="M3.5 12h17M7 8.5 3.5 12 7 15.5M17 8.5l3.5 3.5-3.5 3.5"/>`],
   clock: ["blue", `<circle cx="12" cy="12" r="8.5" ${T}/><path d="M12 7.2V12l3.2 2"/>`],
   bulb: ["amber", `<path d="M9 17.2v-1.6c0-1.3-.6-2.3-1.6-3.3A5.6 5.6 0 0 1 12 3a5.6 5.6 0 0 1 4.6 9.3c-1 1-1.6 2-1.6 3.3v1.6z" ${T}/><path d="M9.4 19.6h5.2M10.4 21.8h3.2M12 17v-4"/>`],
@@ -167,9 +175,9 @@ const ICONS: Record<string, [Tone, string]> = {
 };
 
 export type IconName =
- | "actions" | "frame" | "caret" | "mouse" | "drop" | "look" | "expand" | "route" | "eyeOff" | "feed" | "clean" | "move" | "wave" | "tank" | "aquarium" | "tankStyle" | "swap" | "vibrate" | "joystick" | "calm" | "music" | "cloudSync" | "database" | "alert" | "shop" | "soundOn" | "soundOff" | "flake" | "pellet" | "brine"
+ | "actions" | "frame" | "caret" | "mouse" | "drop" | "look" | "expand" | "eyeOff" | "feed" | "clean" | "move" | "wave" | "aquarium" | "tankStyle" | "swap" | "vibrate" | "screen" | "camera" | "glide" | "joystick" | "calm" | "music" | "cloudSync" | "database" | "alert" | "shop" | "soundOn" | "soundOff" | "flake" | "pellet" | "brine"
   | "heart" | "heartBroken" | "sparkle" | "bubbles" | "temp" | "fish" | "boost" | "close" | "trash" | "check" | "plant"
-  | "sprout" | "decor" | "wrench" | "pill" | "flame" | "bulb" | "sun" | "moon" | "clock" | "ruler" | "snowflake" | "swirl" | "pencil" | "info" | "happy"
+  | "sprout" | "decor" | "wrench" | "pill" | "flame" | "bulb" | "sun" | "moon" | "clock" | "gauge" | "ruler" | "snowflake" | "swirl" | "pencil" | "info" | "happy"
   | "worried" | "sick" | "warning" | "star" | "money" | "flower" | "pause" | "play" | "gear" | "rotateCw" | "rotateCcw" | "up" | "players" | "gift" | "salt" | "book" | "storage" | "pearl" | "bell";
 
 /** inline SVG markup for an icon (colored with its default tone unless the context overrides it) */

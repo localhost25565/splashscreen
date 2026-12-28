@@ -89,10 +89,10 @@ looks, each a shader in `src/ui/veilLooks.ts`, picked at random and never the sa
 - **Leaves parting:** dark leaves close over the screen, then open.
 - **Lights on:** the light goes out; a warm lamp comes on and lights the scene again.
 
-All three keep the same timing (0.95 s to cover, 1.75 s to clear). It's the first thing you see, with the game's name on it
+All three keep the same timing (0.95 s to cover, 1.75 s to clear). It's the first thing you see, with the logo on it (`src/ui/logo.ts`)
 (`veilBoot.ts` is built separately and inlined into the page, so it's up before the game has downloaded; on the dev server, which
-has no inlined script, `main.ts` puts it up first thing), and stays at least 1.7 s so the name can be read. It plays again, without
-the name, for the Pet Store doors, tank upgrades and switching tanks (in wallpaper mode a tank switch uses the ripple instead).
+has no inlined script, `main.ts` puts it up first thing), and stays at least 1.7 s so the logo can be seen. It plays again, without
+the logo, for the Pet Store doors, tank upgrades and switching tanks (in wallpaper mode a tank switch uses the ripple instead).
 Upgrades and switches rebuild the scene in place, without reloading the page. Its clock waits while the game is busy loading, so the
 movement never jumps, and it draws at a lower resolution on a device that can't keep up. Until the game has drawn its first frame the
 page background is a plain night green; the dark round the tank (`html.booted`) only comes in after. With Settings → Reduce motion on
@@ -102,14 +102,21 @@ page background is a plain night green; the dark round the tank (`html.booted`) 
 
 ## Mobile and desktop UI
 
-- Installable as a **PWA**: full screen, works offline after the first visit, home-screen icon (a round glass
-  fish bowl with the picture frame's fish doodle in it, drawn in code by `scripts/icon.ts`).
-  - iPhone / iPad: Safari → Share → Add to Home Screen.
+- Installable as a **PWA**: full screen, works offline after the first visit, home-screen icon (the logo, drawn in code
+  by `scripts/icon.ts` from the shapes in `src/ui/logo.ts`).
+  - iPhone / iPad: Safari → Share → Add to Home Screen. The icon has no background of its own, so iOS puts its own behind it. A web
+    app can't give iOS a light and a dark icon, and Apple doesn't say which background it picks (reports: white, or black in dark
+    mode), so the mark has a dark edge that holds it on white and a cream frame that holds it on black. iOS keeps the icon from the
+    day it was added: to get a new one, remove the app and add it again.
   - Android (Chrome): ⋮ → Add to Home screen / Install app.
   - Desktop Chrome / Edge: the install icon in the address bar.
 - Updates install themselves: the service worker is versioned by the build's contents. It never answers `/admin` (the server's page): an outage shows the real error, not the cached game.
 - Double-tap and pinch zoom are disabled so fast taps always go to the game.
-- The joystick and close (X) button are hidden on desktop (keyboard and mouse do the job).
+- **3D mode** (`#hud3d`, `html.swimming` while the camera is in or on its way out of the water) is dressed as [Watch mode](#watch-mode)
+  by the same rules in `styles.css`: the palette, the top line, the round buttons, the hover tips, the hint and the messages. Its own
+  are the joystick (hidden on desktop, where a line says the keys instead) and the action button (`#btnAction`: a dash, hidden for snails), whose ring fills with gold until the next one.
+  The arrows (`#povSwitch`) go on as another inhabitant: `CameraRig.switchTo()` lets the one before go and glides over.
+  The pet's health, fullness and happiness (`#povStats`) are always under its name, and messages keep clear of them (except on an upright phone, where they drop over the top line).
 - Scrollbars are thin and tinted to match the game.
 - **Toasts and the Inbox.** Toasts are banners for quick news: they drop in from the top, last 4.2 s, and at most 3
   show at once (a 4th pushes the oldest out). Anything a player shouldn't miss also goes to the **Inbox**, the bell
@@ -143,31 +150,37 @@ full screen. On phones the bar and **Front view** are icons alone, side by side.
 button shows its name and key (`ui/tips.ts`).
 
 - **Follow:** a long lens outside the front glass keeps one pet in focus and picks an angle that sees past plants, wood and
-  stones. Tap another pet, or use the arrows on the card, to change; drag to go all the way round, scroll or pinch to zoom. If the pet leaves the
-  tank or dies, the camera goes back to the whole tank. The card's × stops following and shows the whole tank.
+  stones. Tap another pet, or use the arrows on the card, to change; drag to go all the way round (a quick drag [glides on](getting-started.md#settings) for a moment), scroll or pinch to zoom. If the pet leaves the
+  tank or dies, the camera goes back to the whole tank. The card's × stops following and goes back to the tank.
 - **The card** names the pet, counts it ("Following 2 / 9") and says what it is doing. The words come from the pet's own behavior: each class reports a
   `doing` (`entities/pets/doing.ts`), and `game/activity.ts` turns it into a title and a sentence.
-- **Actions:** a menu with the tools (**Feed**, **Clean**, **Move**) in its first row, **3D mode**, **Follow a pet** and the
-  **Auto tour** in its second, and **Camera angles** below them.
-- **Tools** work as in the [normal view](getting-started.md#2d-front-view-the-normal-screen), from the front: picking one brings the camera back there, stops the tour and resumes
+- **Actions:** a menu with the tools (**Feed**, **Clean**, **Move**) in its first row, **3D mode**, **Follow a pet** and
+  **View** in its second.
+- **Tools** work as in the [normal view](getting-started.md#2d-front-view-the-normal-screen), from the front: picking one brings the camera back there, stops its motion and resumes
   a paused tank. A line over the bar has the foods, or **Place** and **Remove**, and **Done** to put the tool away (so does
-  `Esc`). Following a pet, the tour, a camera angle, pausing or hiding the controls puts it away too. Scroll or pinch still zooms.
+  `Esc`). Following a pet, an angle, a motion, pausing or hiding the controls puts it away too. Scroll or pinch still zooms.
 - **3D mode** swims as the pet being followed, or with none followed, one that can be controlled. Leaving it comes
   back to Watch mode (and to that pet, if it was being followed).
-- **Camera angles:** a page of the menu with seven views: the whole tank, left bank, right bank, open
-  water, the floor, the surface and from above (with the lid on, "from above" shows the surface instead).
+- **View:** a page of the menu with two rows of toggles, **Angle** and **Motion** (`ANGLES` and `MOTIONS` in `controls/watch.ts`). They go
+  together, and the menu stays open while you try them. Both work on the pet being followed, or on the whole tank with none followed, and
+  stay as they are when you go from one to another.
+  - **Angle:** corner, front, side, top, low or close up; one is always on. The lens fits the whole tank in from each, whatever its size
+    (close up goes in among the plants). With the lid on, top looks down only as far as the hood allows.
+  - **Motion:** one at a time, or none; tap it again to stop. **Turntable** circles once in 45 seconds, waits while you drag and
+    stops where it is. **Cinematic** sweeps slowly to either side, up and down, closer and back, with less of the picture in focus. **Tour**
+    goes from pet to pet: it moves on every 11 seconds, stays longer for special moments (courting, a hunt, guarding eggs), and every fourth
+    stop is the tank from another angle. Picking a pet yourself ends the tour; the other two carry on round that pet.
+  - A dot on Actions says the camera is moving by itself. With reduced motion the ones you pick still run.
 - **Front view:** with no pet followed, a line in the card's place says how to look round (left out on small screens). Once you have dragged, zoomed or
-  picked another view, a **Front view** button takes its place and brings the camera back.
-- **Auto tour:** moves on every 11 seconds, stays longer for special moments (courting, a hunt, guarding eggs) and stops at
-  a view now and then. A dot on Actions says it is running.
-- **Tank:** a menu like Actions, with **Pets**, **Water** and **Equipment** in its first row, and **Storage**, **Collection** and
+  picked another angle or a motion, a **Front view** button takes its place, stops the motion and brings the camera back.
+- **Tank:** a menu like Actions, with **Inhabitants**, **Water** and **Equipment** in its first row, and **Storage**, **Collection** and
   **My tanks** in its second. Each is a panel of its own (no tabs), and the button stays lit while one is open:
-  - **Pets:** population, fullness and happiness in a row over the pet cards.
+  - **Inhabitants:** population, fullness and happiness in a row over the pet cards.
   - **Water:** cleanliness, oxygen, temperature (and salinity) as dials, then water care and salt.
   - **Equipment:** a board of tiles, lit while the gear runs. Tap one to switch it; a tile for gear you don't own leads to
     Supplies → Gear. The settings of what is on come below it.
 
-  On the normal screen Pets, Water and Equipment are still the tabs of one Tank sheet.
+  On the normal screen Inhabitants, Water and Equipment are still the tabs of one Tank sheet.
 - **The sheets** (those, and Settings) show as dark glass at the side, so the tank stays in
   view. One of them, or the journal, is open at a time.
 - **Pause** makes the tank stand still, but you can still look round, follow a pet, change the view and open the sheets.
@@ -185,7 +198,7 @@ button shows its name and key (`ui/tips.ts`).
 - **Colors:** this screen has a palette of its own (`html.watching` in `styles.css`): night `#0E1819` (the glass), lagoon `#274A4C`
   (quiet buttons), moss `#4E6133` (switched on) and honey `#DB9942` (picked, and the icons). The rest of the game keeps its colors.
 - At night the darkness and the glow of fluorescent fish are lighter up close, so pets can still be made out.
-- Keys: `1` `2` `3` feed, clean, move, `←` `→` previous / next pet, `A` actions, `T` tour, `E` tank menu, `J` journal, `P` pause (on the normal screen too), `S` settings, `H` hide the controls,
+- Keys: `1` `2` `3` feed, clean, move, `←` `→` previous / next pet, `A` actions, `T` starts or stops the tour, `E` tank menu, `J` journal, `P` pause (on the normal screen too), `S` settings, `H` hide the controls,
   `F` full screen (held: wallpaper mode, like the button), `V` back to the game. `Esc` closes what is open first (a sheet, the journal, a menu, a tool), then goes back.
   `Tab` goes into the menu or panel that is open, then on from its button (`ui/tabbing.ts`).
 

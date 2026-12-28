@@ -1,4 +1,4 @@
-// Collection: every species in the game, found or not (opened from the button at the bottom of Tank → Pets). Species the player has had (bought, bred, gifted or the
+// Collection: every species in the game, found or not (opened from the button at the bottom of Tank → Inhabitants). Species the player has had (bought, bred, gifted or the
 // starters) show their picture; the rest are sand-colored silhouettes. Tap one for its page: what it is and needs, and
 // every look it comes in that has been found.
 //
@@ -34,7 +34,7 @@ export interface JournalHost {
   renderer: WebGLRenderer;
   /** write the pets the player has now into the journal (and say which species are new) */
   note(): void;
-  /** leave the list: back to where the Collection was opened from (Tank → Pets) */
+  /** leave the list: back to where the Collection was opened from (Tank → Inhabitants) */
   back(): void;
 }
 
@@ -111,7 +111,7 @@ export class Journal {
   constructor(private host: JournalHost) {
     const back = document.getElementById("journalBack")!;
     back.innerHTML = CHEV_LEFT;
-    // on a species page: back to the list; on the list: back to Tank → Pets
+    // on a species page: back to the list; on the list: back to Tank → Inhabitants
     back.addEventListener("click", () => (this.species === null ? this.host.back() : this.show(null)));
     swipeBack(this.body, () => this.species !== null, (dx) => this.show(null, dx));
   }
@@ -149,7 +149,7 @@ export class Journal {
     const page = document.createElement("div");
     page.className = "jr-page";
     document.getElementById("journalPanel")!.classList.toggle("list", this.species === null);
-    document.getElementById("journalBack")!.setAttribute("aria-label", this.species === null ? "Back to pets" : "Back to all species");
+    document.getElementById("journalBack")!.setAttribute("aria-label", this.species === null ? "Back to inhabitants" : "Back to all species");
     document.getElementById("journalCount")!.textContent = `${have.size} / ${SPECIES_IDS.length}`;
     if (this.species) this.speciesPage(page, this.species, have.get(this.species) ?? [], gen);
     else this.listPage(page, have, gen);
@@ -320,7 +320,7 @@ export class Journal {
       facts.appendChild(p);
     };
     const shelf = STORE_SECTIONS.find((s) => s.id === sectionOf(id))!.name;
-    fact("shop", `Pet Store, ${shelf} shelf · from ${fmtMoney(sp.price)}`);
+    fact("shop", `Pet Store, ${shelf} shelf · from $${fmtMoney(sp.price)}`);
     fact("temp", `Likes ${sp.tempMin}–${sp.tempMax}°C`);
     fact("aquarium", `Happy in a ${TANK_SIZES[petHappyTank(id)].gallons} gal tank or bigger`);
     fact("salt", `Lives in ${WATER_NAMES[petWater(id)]}`);

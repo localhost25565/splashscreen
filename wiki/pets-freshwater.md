@@ -192,7 +192,7 @@ the pom pom crab waves its tufts high and often, the panther crab and the crayfi
   A catch fills the hunter's hunger by 30 and shows a toast. Other crabs and crayfish are never prey, and the panther crab is a rare store delivery (70% chance).
 - **Controlling them (3D cam):** only the big ones: bamboo shrimp, vampire shrimp, mystery snail and panther crab. Tapping a tiny pet
   shows a message instead. Walk with the joystick and turn with the view. Shrimp swim when you push forward while
-  looking up, or boost with a tail flick; snails can't dash (the dash button is hidden). Controlling a pet on the glass drops it to the gravel.
+  looking up, or boost with a tail flick; snails can't dash (the action button is hidden). Controlling a pet on the glass drops it to the gravel.
 - **Store:** each has its own tank. The small ones are shown bigger than at home so you can see them.
 
 ## Duckweed growth

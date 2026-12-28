@@ -106,7 +106,7 @@ export class Hud {
     for (const [key, ic, title, warning] of defs) {
       const el = document.createElement("div");
       el.className = "gauge";
-      el.dataset.key = key; // (Watch mode shows some on Pets and some on Water: CSS)
+      el.dataset.key = key; // (Watch mode shows some on Inhabitants and some on Water: CSS)
       el.dataset.label = title; // shown above the bar in the Tank panel (CSS)
       el.setAttribute("aria-label", title);
       el.innerHTML = `<i>${icon(ic)}</i><div class="bar"><u></u></div><span></span>`;

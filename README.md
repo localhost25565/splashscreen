@@ -1,7 +1,7 @@
 # Vivaria
 
 A mobile-friendly pet fish care game built with **Bun + Three.js only**. Every visual (fish, plants, decor,
-bubbles, water, even the app icon) is generated in code. There are **no image, texture or model files**.
+bubbles, water, even the logo and app icon) is generated in code. There are **no image, texture or model files**.
 
 You're a kid looking after a fish tank: feed your fish, scrub the glass and keep the water healthy. Your parents
 drop by at random times between 8 AM and 8 PM (in-game) and pay allowance for good care, and you spend it at the Pet Store on new fish, shrimp and snails, and in Supplies on plants,
@@ -44,7 +44,7 @@ bun run server       # multiplayer server (needs DATABASE_URL; see wiki/multipla
 ## Play
 
 - With no tool on, tap a fish to swim as it. **Feed** tap or drag over the water · **Clean** drag to scrub ·
-  **Move** drag decor and gear · **Storage** (Tank → Equipment) put decor away, shared by all tanks · **Tank** your pets (Pets), the water (Water) and the gear (Equipment) · **Shop** (tap your allowance) the Pet Store (tanks on shelves) and Supplies.
+  **Move** drag decor and gear · **Storage** (Tank → Equipment) put decor away, shared by all tanks · **Tank** your pets (Inhabitants), the water (Water) and the gear (Equipment) · **Shop** (tap your allowance) the Pet Store (tanks on shelves) and Supplies.
 - Tanks come in real sizes, grown in order from Supplies → Gear: the round **5 gal Bowl** you start with, then a 15, 40
   and 125 gal tank. Each pet, plant and decor piece has a smallest tank it's sold for and a size it's happy in (smaller
   and it's cramped). Own up to four tanks (Extra Tank), switch between them in **My Aquariums** (tap the tank's name at the top of the Tank panel), and remove an empty one
@@ -52,10 +52,10 @@ bun run server       # multiplayer server (needs DATABASE_URL; see wiki/multipla
 - Banners (toasts) are quick news; the important ones (a pet sick or lost, babies, sales and gifts) also land in the
   **Inbox**, the bell at the top left, to read again later ([wiki](wiki/graphics-sound-ui.md#mobile-and-desktop-ui)).
 - Keyboard: `1`–`3` tools (press again to switch off), `S` shop, `Tab` the Tank panel, `Esc` closes panels or resumes a paused game.
-- **Watch mode**, the screen the game opens on (its close button or `Esc` goes to the normal screen, the eye button or `V` comes back): the buttons make way for the whole tank. Tap a pet to follow it close up, with a card that says what it is doing right now; drag to go all the way round the tank, scroll or pinch to zoom. The bar at the bottom has **Actions** (Feed, Clean and Move; 3D mode, follow a pet and an auto tour that looks for whatever is worth seeing; and seven camera angles), a **Tank** menu (Pets, Water, Equipment, Storage, Collection, My tanks) and a field **Journal** of what your pets have been up to. Pause and Settings are at the top right: paused, the tank stands still while you keep looking round. The buttons at the bottom right hide the controls and go full screen (hold that one for wallpaper mode). Keys: `1`–`3` tools, `←` `→` next pet, `A` actions, `T` tour, `E` tank menu, `J` journal, `P` pause, `S` settings, `H` hide, `F` full screen (hold it for wallpaper mode), `Esc` back ([wiki](wiki/graphics-sound-ui.md#watch-mode)).
+- **Watch mode**, the screen the game opens on (its close button or `Esc` goes to the normal screen, the eye button or `V` comes back): the buttons make way for the whole tank. Tap a pet to follow it close up, with a card that says what it is doing right now; drag to go all the way round the tank, scroll or pinch to zoom. The bar at the bottom has **Actions** (Feed, Clean and Move; 3D mode, follow a pet, and **View**: six camera angles, and a turntable, cinematic or tour motion), a **Tank** menu (Pets, Water, Equipment, Storage, Collection, My tanks) and a field **Journal** of what your pets have been up to. Pause and Settings are at the top right: paused, the tank stands still while you keep looking round. The buttons at the bottom right hide the controls and go full screen (hold that one for wallpaper mode). Keys: `1`–`3` tools, `←` `→` next pet, `A` actions, `T` tour, `E` tank menu, `J` journal, `P` pause, `S` settings, `H` hide, `F` full screen (hold it for wallpaper mode), `Esc` back ([wiki](wiki/graphics-sound-ui.md#watch-mode)).
 - Wallpaper mode: with the Look tool, hold the tank away from any fish. A ripple rolls across the screen, the HUD hides, the camera locks to the front view and the page goes full screen; you can still scrub. Hold again (or `Esc`) to leave. Swipe the bottom of the screen or press `A`/`D` for your other tanks, tap to knock on the glass, and the screen stays awake. Pets that need you (escaped, sick, hungry, dead) or bad water pulse as markers at the top center: tap one to go fix it. iPhone Safari can't go full screen, so there it only hides the HUD (the installed app is full screen already).
 - Picture-in-picture (desktop Chrome and Edge): press `/` and the tank floats in a small window above your other apps, still running. Click it to knock on the glass; `/`, `Esc` or the window's close button bring it back.
-- 3D fish cam: joystick on mobile (on the right with the left-handed option), `WASD` / arrows on desktop, `Space` to dash (hungry fish can't), `Esc` to exit. The HUD fades in during the swoop, thin fins fade softly edge-on, and through the glass there is only the dark round the tank.
+- 3D fish cam: joystick on mobile (on the right with the left-handed option), `WASD` / arrows on desktop, an action button or `Space` to dash (hungry fish can't), arrows at the top or `Q` / `E` to switch to another inhabitant, `Esc` to exit. The HUD fades in during the swoop, thin fins fade softly edge-on, and through the glass there is only the dark round the tank.
 - The tank floats in the dark over a faint pool of light. Drag to go all the way round it.
 
 ## Fish
@@ -111,7 +111,7 @@ also kept on the server, so every device signed in as you plays the same game. S
 every minute, it picks up newer progress from your other device, and it uploads yours soon after you do something and
 when you leave. If both devices made progress the other hasn't seen, it asks which game to keep (**Use this device** /
 **Use the other device**) and never overwrites one without asking; nothing is merged, so money and pets can't be
-doubled. Sound, graphics, haptics, motion and left-handed settings stay per device. Offline play works as before.
+doubled. Sound, graphics, haptics, motion, camera and left-handed settings stay per device. Offline play works as before.
 The server (`server/`, Bun + Postgres) runs on Render from `render.yaml`. Details, the API and hosting steps: [wiki](wiki/multiplayer.md#cloud-save-the-same-game-on-all-your-devices).
 
 ## Install as an app
@@ -176,7 +176,7 @@ src/
   audio.ts        music and sound effects, generated in code
   graphics.ts     Auto / Low / High quality and the showcase look
   haptics.ts      vibration feedback on supported phones
-  prefs.ts        reduce motion and left-handed 3D layout settings
+  prefs.ts        reduce motion, camera (speed, glide, invert) and left-handed 3D layout settings
   styles.css      HUD and panel styles
   scene/          renderer and tank, the showcase look (sun, surface detail, lens, scenery), the dark and the pool of light round the tank, backdrops and substrates, water look, light shafts and other effects, adaptive resolution
   controls/       2D / 3D camera rig, the Watch mode camera and player swim controller

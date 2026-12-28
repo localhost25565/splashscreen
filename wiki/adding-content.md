@@ -57,6 +57,8 @@ Always make pets with `createPet(save)`, never `new`: it picks the species' clas
 3. **Size:** its real adult length in centimeters in `ADULT_CM` (`species/lengths.ts`; TypeScript asks for it too), and in
    `FEMALE_X` if the females are clearly bigger or smaller (their design passes it on as `long`: see `designs/guppy.ts`). The model is scaled to it: 10 cm is one world unit. Measure a
    fish from nose to tail tip, a shrimp or crayfish without its feelers, and a snail, mussel, turtle or crab by its shell.
+   Then its **care guide** row in `CARE` (`species/care.ts`, asked for too): difficulty, temperament, diet and how easy it is
+   to buy in real life (`trade`), each with a few words that agree with its `needs`, `predator`, `nips` and the mixed-tank rules.
 4. **Model:** realistic, from photos of the real animal (see the [art style](../README.md#art-style)):
    - **A fish:** a `LifeDesign` (`src/models/fish/anatomy.ts`) in `src/models/fish/designs/`, registered in `LIFE_DESIGNS`
      (`src/models/fish/index.ts`). It describes the animal and `buildLife()` builds it: the outline of the body in body lengths

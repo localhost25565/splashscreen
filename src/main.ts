@@ -938,7 +938,7 @@ const watch: Watch = new Watch(watchCam, notes, inbox, {
     if (page === "storage") panels.openStorage();
     else if (page === "collection") openCollection();
     else if (page === "tanks") panels.openTanks();
-    else panels.openTankTab(page === "pets" ? "Pets" : page === "water" ? "Water" : "Equipment");
+    else panels.openTankTab(page === "pets" ? "Inhabitants" : page === "water" ? "Water" : "Equipment");
   },
   closeSheet: (now) => panels.close(undefined, now),
   tool: () => toolbar.tool,
@@ -1088,9 +1088,37 @@ function enterPov(f: Pet) {
   pov.enabled = true;
   rig.enter(f);
   hud.show3D(true);
-  $("fcName").textContent = f.name;
-  $("fcSpecies").textContent = petTitle(f.def.id, f.variant);
-  $("fcSci").textContent = f.def.scientific;
+  drawPov(f);
+}
+/** the inhabitants that can be swum as (or driven, for the big crawlers), in the order Watch mode follows them */
+const rideables = () => fish.filter((f) => f.rideable && !f.dead);
+/** swim on as the next inhabitant, or the one before */
+function switchPov(dir: 1 | -1) {
+  if (!pov.enabled || !rig.fish) return;
+  const list = rideables(), f = list[(list.indexOf(rig.fish) + dir + list.length) % list.length];
+  if (!f || f === rig.fish) return;
+  sound.click();
+  if (watchNext?.pet) watchNext.pet = f; // (Watch mode was following the one before: it comes back to this one)
+  rig.switchTo(f);
+  drawPov(f);
+}
+/** who the player is swimming as, and what the keys do for them */
+function drawPov(f: Pet) {
+  $("povName").textContent = f.name;
+  $("povKind").textContent = petTitle(f.def.id, f.variant);
+  $("povSci").textContent = f.def.scientific;
+  $("povHint").querySelector("span")!.textContent = `Drag to look around · WASD to ${f.swims ? "swim" : "move"}${f.canBoost ? " · Space to dash" : ""}${rideables().length > 1 ? " · Q and E to switch" : ""}`;
+  drawPovStats();
+}
+/** 3D mode's readings of the pet, as on its card. Each turns red when it is bad: weak, too hungry to dash, unhappy */
+function drawPovStats() {
+  const f = rig.fish;
+  if (!f) return;
+  $("povSwitch").hidden = rideables().length < 2; // (nobody to switch to)
+  for (const [id, v, low] of [["povHealth", f.health, 25], ["povFed", f.hunger, BOOST.minHunger], ["povMood", f.happiness, 35]] as const) {
+    $(id).querySelector("b")!.textContent = `${Math.round(v)}%`;
+    $(id).classList.toggle("low", v < low);
+  }
 }
 function exitPov() {
   if (!rig.inPov || rig.mode === "toFront") return;
@@ -1101,6 +1129,7 @@ function exitPov() {
   setTool(toolbar.tool);
 }
 pov.onExit = exitPov;
+pov.onSwitch = switchPov;
 
 // ------------------------------------------------------------------ persistence
 function save() {
@@ -1195,10 +1224,10 @@ const journal = new Journal({
     tank.pack();
     noteFinds();
   },
-  // its back arrow returns to the Tank sheet's Pets tab, where it was opened from
+  // its back arrow returns to the Tank sheet's Inhabitants tab, where it was opened from
   back: () => panels.openTank(),
 });
-/** the Collection opens from the button floating at the bottom of Tank → Pets */
+/** the Collection opens from the button floating at the bottom of Tank → Inhabitants */
 function openCollection() {
   if (store.isOpen || rig.inPov || upgrading) return;
   panels.openSheet("journalPanel");
@@ -1497,9 +1526,9 @@ initUpdates(save); // new builds switch on at start-up or when the app is backgr
 
 // ------------------------------------------------------------------ HUD refresh
 let hudTimer = 0;
-const boostRing = $("boostRing") as unknown as SVGCircleElement;
-const boostBtn = $("btnBoost");
-let lastBoostState = "";
+const actionRing = $("actionRing") as unknown as SVGCircleElement;
+const actionBtn = $("btnAction");
+let lastActionState = "";
 
 function refreshHud() {
   const e = state.env;
@@ -1529,18 +1558,14 @@ function refreshHud() {
     hud.setGauge("salt", (sg - 1) / 0.03, meter ? sgText(sg) : "?", worstSalt < 0.6 ? "bad" : worstSalt < 1 ? "warn" : "ok");
   }
   hud.setMoney(state.cents);
-  if (rig.fish) {
-    ($("fcHunger") as HTMLElement).style.width = rig.fish.hunger + "%";
-    ($("fcHappy") as HTMLElement).style.width = rig.fish.happiness + "%";
-  }
 }
 
 let lastDashNope = -99;
-function refreshBoost() {
+function refreshAction() {
   const cd = rig.boostCooldown / BOOST.cooldown;
-  boostRing.style.strokeDashoffset = String(100.5 * cd);
-  // snails can't dash: no button while playing as one
-  boostBtn.classList.toggle("hidden", rig.fish?.canBoost === false);
+  actionRing.style.strokeDashoffset = String(cd); // (the ring is 1 long: full when it can dash again)
+  // snails can't dash, and have nothing else to do: no action button while playing as one
+  actionBtn.classList.toggle("hidden", rig.fish?.canBoost === false);
   const tired = !!rig.fish && rig.fish.hunger < BOOST.minHunger;
   if (rig.boostDenied) {
     rig.boostDenied = false;
@@ -1550,14 +1575,14 @@ function refreshBoost() {
     }
     hud.toast(`${rig.fish?.name ?? "Your fish"} is too hungry to dash! Feed them first.`, "fish");
   }
-  boostBtn.toggleAttribute("disabled", tired);
-  boostBtn.classList.toggle("tired", tired);
+  actionBtn.toggleAttribute("disabled", tired);
+  actionBtn.classList.toggle("tired", tired);
   const st = rig.boostTime > 0 ? "active" : cd > 0 ? "cooling" : "ready";
-  if (st !== lastBoostState) {
+  if (st !== lastActionState) {
     if (st === "active") sound.whoosh();
-    boostBtn.classList.toggle("active", st === "active");
-    boostBtn.classList.toggle("cooling", st === "cooling");
-    lastBoostState = st;
+    actionBtn.classList.toggle("active", st === "active");
+    actionBtn.classList.toggle("cooling", st === "cooling");
+    lastActionState = st;
   }
 }
 
@@ -1621,6 +1646,7 @@ function drawNight() {
 /** place the camera, set the lens, and give the water its look from there. `dt` is 0 while the tank stands still */
 function aimCamera(dt: number, frameDt: number) {
   rig.update(dt || frameDt);
+  document.documentElement.classList.toggle("swimming", rig.inPov); // 3D mode's look, until the camera is back out of the water
   backToWatch();
   // Watch mode's camera takes over from the front view. The lens keeps the tank sharp
   watch.update(frameDt);
@@ -1792,8 +1818,8 @@ function frame() {
   tank.cleaning.update(dt, state.env.cleanliness, tank.brownShare());
   tank.shells.update(dt);
   tank.decayRemains(dt);
-  pov.poll();
-  if (!rig.inPov || rig.mode === "toFront") pov.input.boost = false;
+  pov.poll(frameDt);
+  if (!rig.inPov || rig.mode === "toFront") pov.input.action = false;
   life.update(dt, live);
 
   // bubbler + filter outflow bubbles
@@ -1843,8 +1869,9 @@ function frame() {
   if (hudTimer <= 0) {
     hudTimer = 0.25;
     if (live) refreshHud();
+    drawPovStats();
   }
-  if (rig.inPov) refreshBoost();
+  if (rig.inPov) refreshAction();
 
   saveTimer += dt;
   if (saveTimer > 8) {

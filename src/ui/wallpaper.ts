@@ -33,7 +33,7 @@ const WALL_ALERTS: Record<WallAlertId, WallAlertDef> = {
   escape: { label: "A pet climbed out of the tank", html: "!", color: "#ff5a5f", act: (h) => h.setTool("look") },
   // a pet died: tap it in the Look tool to say goodbye
   dead: { label: "A pet passed away", html: icon("heartBroken"), color: "#7d8f96", act: (h) => h.setTool("look") },
-  // sick: medicine is in Tank → Pets
+  // sick: medicine is in Tank → Inhabitants
   sick: { label: "A pet is sick", html: icon("sick"), color: "#2fc27a", act: (h) => h.openTank() },
   hungry: { label: "Your pets are hungry", html: icon("feed"), color: "#ff8a3d", act: (h) => h.setTool("feed") },
   // dirty, airless or the wrong temperature: the Water gauges are in the Tank panel

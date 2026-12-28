@@ -25,6 +25,7 @@ import {
   tankSize,
   MAX_TANKS,
   extraTankPrice,
+  CARE,
   SPECIES,
   TANK,
   TANK_SIZES,
@@ -64,7 +65,7 @@ import { icon, iconText, type IconName } from "./icons";
 import { SwipeTabs, swipeBack } from "./swipeTabs";
 import { graphics, type GfxMode } from "#graphics";
 import { haptics } from "#haptics";
-import { CLOCK_SPOTS, prefs } from "#prefs";
+import { CAMERA_SPEEDS, CLOCK_SPOTS, prefs } from "#prefs";
 import { sound } from "#audio";
 import { choicePopup, confirmPopup } from "./popups";
 
@@ -96,7 +97,7 @@ export interface PanelHost {
   /** go to another tank (saves, swaps and reloads behind the loading screen) */
   goToTank(tank: number): void;
   renameTank(tank: number, name: string): void;
-  /** open the Collection (every species, found or not; ui/journal.ts) from the Pets tab */
+  /** open the Collection (every species, found or not; ui/journal.ts) from the Inhabitants tab */
   openCollection(): void;
   rename(id: number, name: string): void;
   treat(id: number): string | null;
@@ -233,7 +234,7 @@ function showAsPage(sheet: HTMLElement, on: boolean) {
 }
 // Tank: how the water is doing, the equipment, and your pets
 const TANK_TABS: [string, IconName][] = [
-  ["Pets", "fish"],
+  ["Inhabitants", "fish"],
   ["Water", "bubbles"],
   ["Equipment", "wrench"],
 ];
@@ -256,7 +257,7 @@ export class Panels {
   private get subPage() {
     return this.profilePet !== null || (this.tanksPage && !this.solo);
   }
-  /** in Watch mode Pets, Water, Equipment and My tanks are panels of their own, each opened from the Tank menu: no tabs,
+  /** in Watch mode Inhabitants, Water, Equipment and My tanks are panels of their own, each opened from the Tank menu: no tabs,
    *  and a layout made for that one thing. Outside it they are the tabs of one Tank sheet */
   private get solo() {
     return document.documentElement.classList.contains("watching");
@@ -469,6 +470,9 @@ export class Panels {
     if (el.classList.contains("hidden")) showAsPage(el, fullPages.has(id));
     el.style.transform = el.style.width = "";
     if (el.classList.contains("hidden")) el.classList.remove("hidden");
+    // how wide this browser's scrollbar is (0 where it floats over the page): the right margin makes room for it
+    const body = el.querySelector<HTMLElement>(".sheet-body")!;
+    el.style.setProperty("--bar", `${body.offsetWidth - body.clientWidth}px`);
   }
 
   /** show a sheet whose contents another module draws (the Players sheet, ui/players.ts) */
@@ -613,7 +617,7 @@ export class Panels {
   }
 
   /** the Tank sheet open on one of its tabs */
-  openTankTab(tab: "Pets" | "Water" | "Equipment") {
+  openTankTab(tab: "Inhabitants" | "Water" | "Equipment") {
     this.tankTabs.index = TANK_TABS.findIndex(([t]) => t === tab);
     this.openTank();
     $("tankBody").scrollTop = 0;
@@ -892,12 +896,20 @@ export class Panels {
     return r;
   }
 
-  /** Settings sheet: music and sound effects, each with an on/off switch and a volume slider */
+  /** Settings sheet: titled cards (Display, Controls, Sound, Saves and updates), then Start Over in a card of its own */
   renderSettings() {
     $("settingsPanel").querySelector("h2")!.textContent = "Settings";
     const body = $("settingsBody");
     body.innerHTML = "";
-    const group = (ic: IconName, label: string, sub: string, onKey: "music" | "sfx", volKey: "musicVol" | "sfxVol") => {
+    /** where the next rows go: the open group's card */
+    let into: HTMLElement = body;
+    const group = (ic: IconName, title: string) => {
+      into = document.createElement("div");
+      into.className = "tgroup";
+      into.innerHTML = `<h4>${iconText(ic, title)}</h4>`;
+      body.appendChild(into);
+    };
+    const audioRow = (ic: IconName, label: string, sub: string, onKey: "music" | "sfx", volKey: "musicVol" | "sfxVol") => {
       const cur = sound.settings;
       const r = document.createElement("div");
       // title + switch on one line, the description under it, then a full-width volume slider
@@ -920,8 +932,9 @@ export class Panels {
       });
       v.addEventListener("input", () => sound.setPref(volKey === "musicVol" ? { musicVol: +v.value / 100 } : { sfxVol: +v.value / 100 }));
       v.addEventListener("change", () => sound.click());
-      body.appendChild(r);
+      into.appendChild(r);
     };
+    group("screen", "Display");
     // graphics quality: Low is light on phones, High adds light shafts, motes, caustics and rim-lit fish
     const gr = document.createElement("div");
     gr.className = "row stack";
@@ -956,8 +969,8 @@ export class Panels {
     }
     sync();
     this.gfxSync = () => seg.isConnected && sync();
-    body.appendChild(gr);
-    // on/off rows: haptics, reduced motion and (touch screens) the left-handed 3D layout
+    into.appendChild(gr);
+    // on/off rows. Returns what shows the switch on or off, for one that another setting can change
     const switchRow = (ic: IconName, label: string, sub: string, value: boolean, set: (on: boolean) => void, disabled = false) => {
       const h = document.createElement("div");
       h.className = "row";
@@ -977,21 +990,17 @@ export class Panels {
         show(on);
         set(on);
       });
-      body.appendChild(h);
+      into.appendChild(h);
+      return show;
     };
     switchRow("look", "Showcase look", "Darkness round the tank, sunlight with real shadows, scenery and a camera lens. Off: the plain, evenly lit tank", graphics.showcase, (on) => {
       graphics.setShowcase(on);
       sound.click();
     });
-    switchRow(
-      "vibrate",
-      "Haptics",
-      haptics.supported ? "A short buzz when you feed, buy or earn" : "This browser can't vibrate",
-      haptics.enabled,
-      (on) => haptics.set(on),
-      !haptics.supported,
-    );
-    switchRow("calm", "Reduce motion", "Fewer animations: panels and banners appear at once, and loading is a plain fade", prefs.reducedMotion, (on) => prefs.setReducedMotion(on));
+    switchRow("calm", "Reduce motion", "Fewer animations: panels and banners appear at once, and loading is a plain fade", prefs.reducedMotion, (on) => {
+      prefs.setReducedMotion(on);
+      showGlide(prefs.glide); // (until it's set by hand, the glide goes with this)
+    });
     const spot = document.createElement("div");
     spot.className = "row stack";
     spot.innerHTML = `<div><label></label><small>Where the time and date sit on the screen</small></div><div class="spot-grid" role="radiogroup" aria-label="Clock position"></div>`;
@@ -1021,18 +1030,37 @@ export class Panels {
       prefs.setWallClock(on);
       spot.hidden = !on;
     });
-    body.appendChild(spot);
+    into.appendChild(spot);
+    // how the camera answers a drag, the phone's buzz and (touch screens) the left-handed 3D layout
+    group("wave", "Controls");
+    const speed = document.createElement("div");
+    speed.className = "row stack";
+    speed.innerHTML = `<div><label></label><small>How fast the view turns when you drag it</small></div><div class="seg" role="radiogroup" aria-label="Camera speed"></div>`;
+    speed.querySelector("label")!.innerHTML = iconText("camera", "Camera speed");
+    const speeds = { slow: "Slow", normal: "Normal", fast: "Fast" };
+    radios(speed.querySelector(".seg")!, CAMERA_SPEEDS.map((v) => speeds[v]), CAMERA_SPEEDS.indexOf(prefs.cameraSpeed), (i) => {
+      prefs.setCameraSpeed(CAMERA_SPEEDS[i]);
+      sound.click();
+    });
+    into.appendChild(speed);
+    const showGlide = switchRow("glide", "Glide after move/swipe", "After a quick move or swipe the view keeps turning for a moment, then eases to a stop", prefs.glide, (on) => prefs.setGlide(on));
+    switchRow("swap", "Invert camera", "The view turns the opposite way to your drag", prefs.invertCamera, (on) => prefs.setInvertCamera(on));
+    switchRow(
+      "vibrate",
+      "Haptics",
+      haptics.supported ? "A short buzz when you feed, buy or earn" : "This browser can't vibrate",
+      haptics.enabled,
+      (on) => haptics.set(on),
+      !haptics.supported,
+    );
     if (!matchMedia("(pointer: fine)").matches) {
-      switchRow("joystick", "Controls on the left", "Fish cam: dash and exit buttons on the left, joystick on the right", prefs.leftHanded, (on) => prefs.setLeftHanded(on));
+      switchRow("joystick", "Controls on the left", "Fish cam: action and exit buttons on the left, joystick on the right", prefs.leftHanded, (on) => prefs.setLeftHanded(on));
     }
-    group("music", "Music", "Calm background tunes", "music", "musicVol");
-    group("bubbles", "Sound effects", "Splashes, coins and clicks", "sfx", "sfxVol");
-    body.appendChild(this.updateRow());
-    const sr = this.syncRow();
-    if (sr) body.appendChild(sr);
-    body.appendChild(this.dataRow());
-    const tr = this.transferRow();
-    if (tr) body.appendChild(tr);
+    group("soundOn", "Sound");
+    audioRow("music", "Music", "Calm background tunes", "music", "musicVol");
+    audioRow("bubbles", "Sound effects", "Splashes, coins and clicks", "sfx", "sfxVol");
+    group("storage", "Saves and updates");
+    for (const r of [this.updateRow(), this.syncRow(), this.dataRow(), this.transferRow()]) if (r) into.appendChild(r);
     const zone = document.createElement("div");
     zone.className = "danger-zone";
     zone.innerHTML = `<h3></h3><p>Erases all your tanks, fish, decorations, supplies, money and progress, then starts a brand new tank with the beginner kit. This can't be undone, and music, sound and graphics settings are kept.</p><button class="btn danger big"></button>`;
@@ -1573,23 +1601,23 @@ export class Panels {
     $("tankPanel").dataset.solo = !solo ? "" : pet ? "Pet" : tanks ? "Tanks" : tab;
     $("tankTabs").classList.toggle("hidden", sub || solo);
     $("tankBack").classList.toggle("hidden", !this.subPage);
-    $("tankBack").setAttribute("aria-label", pet ? "Back to pets" : "Back to the tank");
+    $("tankBack").setAttribute("aria-label", pet ? "Back to inhabitants" : "Back to the tank");
     $("tankTitle").textContent = pet ? pet.name : tanks ? (solo ? "My tanks" : "My Aquariums") : solo ? tab : "Tank";
     $("tankRename").classList.toggle("hidden", !pet);
     // the tank's name, a button that opens My Aquariums (only on the tabs)
     $("tankSwitch").classList.toggle("hidden", sub || solo);
     $("tankName").textContent = s.tanks[s.active]?.name ?? "";
     $("tankSwitch").setAttribute("aria-label", `My aquariums (now: ${s.tanks[s.active]?.name ?? ""})`);
-    // the Collection button sits at the bottom right of the Pets tab
-    $("tankCollection").classList.toggle("hidden", sub || solo || tab !== "Pets");
-    body.classList.toggle("with-fab", !sub && !solo && tab === "Pets");
+    // the Collection button sits at the bottom right of the Inhabitants tab
+    $("tankCollection").classList.toggle("hidden", sub || solo || tab !== "Inhabitants");
+    body.classList.toggle("with-fab", !sub && !solo && tab === "Inhabitants");
     if (pet) this.petProfile(body, pet);
     else if (tanks) this.tanksList(body);
     else if (tab === "Water") this.waterTab(new TankRows(body, () => this.host.onChange()));
     else if (tab === "Equipment") this.equipmentTab(new TankRows(body, () => this.host.onChange()));
     else this.petsTab(body);
-    // only the Water tab shows the gauges (in Watch mode the ones about the pets are on Pets instead)
-    if (sub || !(tab === "Water" || (solo && tab === "Pets"))) this.gaugesEl.remove();
+    // only the Water tab shows the gauges (in Watch mode the ones about the pets are on Inhabitants instead)
+    if (sub || !(tab === "Water" || (solo && tab === "Inhabitants"))) this.gaugesEl.remove();
     // a re-render (a switch, a dose of medicine) keeps the page where it was scrolled to
     const tb = $("tankBody"), y = tb.scrollTop;
     tb.replaceChildren(body);
@@ -1598,10 +1626,10 @@ export class Panels {
   }
 
   /**
-   * Open a pet's profile page at its top, sliding in from the right; or, with null, go back to the Pets list where it
+   * Open a pet's profile page at its top, sliding in from the right; or, with null, go back to the Inhabitants list where it
    * was scrolled to, sliding in from the left (`from`: how far the profile was already dragged, px, so it carries on).
    */
-  /** Back (the arrow or a drag to the right): from a pet's profile to the Pets list, from My Aquariums to the tabs */
+  /** Back (the arrow or a drag to the right): from a pet's profile to the Inhabitants list, from My Aquariums to the tabs */
   private back(from = 0) {
     if (this.tanksPage) this.showTanks(false, from);
     else this.showPet(null, from);
@@ -2028,7 +2056,7 @@ export class Panels {
     r.choice("tankStyle", "Tank style", "Dark trim around the glass, or a clean rimless look.", ["Framed", "Glass"], (s.look.frame ?? "framed") === "glass" ? 1 : 0, (i) => this.host.setFrame(styles[i]));
   }
 
-  /** Tank → Pets: a summary, then one card per pet (the ones that need you first) */
+  /** Tank → Inhabitants: a summary, then one card per pet (the ones that need you first) */
   private petsTab(body: HTMLElement) {
     const s = this.host.state;
     const pets = this.host.fishList();
@@ -2059,7 +2087,7 @@ export class Panels {
     for (const { f, st } of sorted) body.appendChild(this.petCard(f, st));
   }
 
-  /** one pet's card on Tank → Pets: its picture, name, status and stats, and medicine when it's sick. A tap opens its
+  /** one pet's card on Tank → Inhabitants: its picture, name, status and stats, and medicine when it's sick. A tap opens its
    *  profile page (swimming as it, its details, moving it). */
   private petCard(f: PetInfo, st: PetStatus) {
     const card = document.createElement("div");
@@ -2103,7 +2131,7 @@ export class Panels {
     return card;
   }
 
-  /** where the Pets list was scrolled to when a profile opened (Back returns there) */
+  /** where the Inhabitants list was scrolled to when a profile opened (Back returns there) */
   private listScroll = 0;
 
   /** medicine for a sick pet, or how far along the treatment is (the box is removed when neither applies) */
@@ -2129,8 +2157,8 @@ export class Panels {
     if (!care.childElementCount) care.remove();
   }
 
-  /** a pet's profile page: its picture and name, swimming as it, how it's doing, its look, its species and what it
-   *  needs, then the rarely used actions (moving it, giving it away) */
+  /** a pet's profile page: its picture and name, swimming as it, how it's doing, its look, its care guide, its species
+   *  and what it needs, then the rarely used actions (moving it, giving it away) */
   private petProfile(body: HTMLElement, f: PetInfo) {
     const s = this.host.state;
     const sp = SPECIES[f.species];
@@ -2161,23 +2189,14 @@ export class Panels {
     hero.querySelector(".sci")!.textContent = sp.scientific;
     body.appendChild(hero);
 
-    // ---- how big and how old: its length now (and grown), its stage of life and how long it has been yours
+    // ---- how old: its stage of life and how long it has been yours
     const grow = f.grow ?? 1;
-    const full = grownCm(f.species, f.seed, sexOf(f.species, f.variant, f.seed));
-    const facts = document.createElement("div");
-    facts.className = "pp-facts";
-    const stat = (ic: IconName, label: string, value: string, sub: string) => {
-      const t = document.createElement("div");
-      t.className = "pp-tile pp-fact";
-      t.innerHTML = `${icon(ic)}<small></small><b></b><span></span>`;
-      t.querySelector("small")!.textContent = label;
-      t.querySelector("b")!.textContent = value;
-      t.querySelector("span")!.textContent = sub;
-      facts.appendChild(t);
-    };
-    stat("ruler", "Size", cmText(full * grow), grow < 1 ? `Grows to ${cmText(full)}` : `Biggest: ${cmText(biggestCm(f.species))}`);
-    stat("clock", "Age", lifeStage(f.species, grow), sinceText(f.since, !!f.bred));
-    body.appendChild(facts);
+    const age = document.createElement("div");
+    age.className = "pp-tile pp-fact";
+    age.innerHTML = `${icon("clock")}<div><small>Age</small><b></b></div><span></span>`;
+    age.querySelector("b")!.textContent = lifeStage(f.species, grow);
+    age.querySelector("span")!.textContent = sinceText(f.since, !!f.bred);
+    body.appendChild(age);
 
     // ---- swim as them (or drive a big crawler), and medicine when they're sick
     const actions = document.createElement("div");
@@ -2247,6 +2266,31 @@ export class Panels {
       body.appendChild(look);
     }
 
+    // ---- the care guide: how hard it is to keep, how it gets on, what it eats, how easy it is to buy in real life, its length now (and
+    // grown) and the warmth it likes, next to what the tank is now (red when it's outside that range)
+    const guide = section("book", "Care guide");
+    const tiles = document.createElement("div");
+    tiles.className = "pp-look";
+    const tile = (ic: IconName, label: string, value: string, sub: string, bad = false) => {
+      const t = document.createElement("div");
+      t.className = "pp-tile pp-care" + (bad ? " bad" : "");
+      t.innerHTML = `<small>${iconText(ic, label)}</small><b></b><span></span>`;
+      t.querySelector("b")!.textContent = value;
+      t.querySelector("span")!.textContent = sub;
+      tiles.appendChild(t);
+    };
+    const facts = CARE[f.species];
+    const full = grownCm(f.species, f.seed, sexOf(f.species, f.variant, f.seed));
+    const w = s.env.temp, cold = w < sp.tempMin, hot = w > sp.tempMax;
+    tile("gauge", "Care difficulty", ...facts.difficulty);
+    tile("fish", "Temperament", ...facts.temper);
+    tile("feed", "Diet", facts.eats[0], facts.eats[1] + (sp.diet ? `. Feed it ${sp.diet === "flake" ? "flakes" : "pellets"} only` : ""));
+    tile("shop", "Availability", ...facts.trade);
+    tile("ruler", "Size", cmText(full * grow), grow < 1 ? `Grows to ${cmText(full)}` : `Biggest: ${cmText(biggestCm(f.species))}`);
+    tile("temp", "Temperature", `${sp.tempMin}–${sp.tempMax}°C`, `Tank is ${w.toFixed(1)}°C${cold ? " (too cold)" : hot ? " (too warm)" : ""}`, cold || hot);
+    guide.appendChild(tiles);
+    body.appendChild(guide);
+
     // ---- the species
     const about = section("info", "Species");
     about.insertAdjacentHTML("beforeend", `<blockquote class="pp-lore"></blockquote><p class="pp-needs"></p>`);
@@ -2254,7 +2298,7 @@ export class Panels {
     about.querySelector(".pp-needs")!.textContent = "Needs: " + sp.needs;
     body.appendChild(about);
 
-    // ---- what it likes, next to what this tank is now (red when it's outside that range)
+    // ---- the tank and water it needs, next to what this tank is now (red when it doesn't suit)
     const home = section("aquarium", "Home");
     const fact = (ic: IconName, text: string, bad: boolean) => {
       const p = document.createElement("p");
@@ -2262,8 +2306,6 @@ export class Panels {
       p.innerHTML = iconText(ic, text);
       home.appendChild(p);
     };
-    const w = s.env.temp, cold = w < sp.tempMin, hot = w > sp.tempMax;
-    fact("temp", `Likes ${sp.tempMin}–${sp.tempMax}°C · tank is ${w.toFixed(1)}°C${cold ? " (too cold)" : hot ? " (too warm)" : ""}`, cold || hot);
     const happy = petHappyTank(f.species), cramped = !tankAtLeast(happy);
     fact("aquarium", `Happy in ${TANK_SIZES[happy].gallons} gal+ · this tank is ${TANK_SIZES[tankSize()].gallons} gal${cramped ? " (cramped)" : ""}`, cramped);
     // the water it lives in, next to this tank's (shown for any tank with salt in it, and every saltwater pet)

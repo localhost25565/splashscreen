@@ -4,12 +4,13 @@
 // the same timing. Drawn by a shader on a canvas of its own, no images.
 // With "reduce motion", or without WebGL, it is a plain fade.
 import "#prefs"; // (puts the reduce-motion class on the page)
+import { stackedLogo } from "./logo";
 import { LOOKS, type Look } from "./veilLooks";
 
 /** the same for every look, seconds */
 const COVER = 0.95;
 const REVEAL = 1.75;
-/** when the game opens, it stays up at least this long, so the name can be read */
+/** when the game opens, it stays up at least this long, so the logo can be seen */
 const OPEN_MIN = 1700;
 /** the plain color for reduced motion; also the page's own before anything is drawn (index.html, styles.css) */
 const NIGHT = "#0e1819";
@@ -45,7 +46,7 @@ class Veil {
   /** covers the screen (and takes every tap) while it is in the page */
   private box = document.createElement("div");
   private canvas = document.createElement("canvas");
-  private name = document.createElement("div");
+  private logo = document.createElement("div");
   private gl = this.canvas.getContext("webgl", { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false });
   private programs = new Map<Look, WebGLProgram>();
   private ready = new Map<Look, Drawn>();
@@ -75,9 +76,8 @@ class Veil {
     this.box.setAttribute("aria-hidden", "true");
     this.box.style.cssText = "position:fixed;inset:0;z-index:60;pointer-events:auto;touch-action:none";
     this.canvas.style.cssText = "position:absolute;inset:0;width:100%;height:100%";
-    this.name.className = "veil-name";
-    this.name.innerHTML = "Vivaria<i></i>";
-    this.box.append(this.canvas, this.name);
+    this.logo.className = "veil-logo";
+    this.box.append(this.canvas, this.logo);
     const gl = this.gl;
     if (gl) {
       gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
@@ -126,7 +126,7 @@ class Veil {
   }
 
   /** put it in the page: `covered` from the first frame (a page that is loading), or about to close over the game */
-  private show(covered: boolean, named: boolean, from?: { look: Look; layout: number; held: number }) {
+  private show(covered: boolean, logo: boolean, from?: { look: Look; layout: number; held: number }) {
     this.look = from?.look ?? this.next;
     this.layout = from?.layout ?? Math.floor(Math.random() * 60);
     this.held = from?.held ?? 0;
@@ -136,8 +136,9 @@ class Veil {
     this.box.style.background = this.plain ? NIGHT : "";
     this.box.style.transition = "";
     this.box.style.opacity = this.plain && !covered ? "0" : "1";
-    this.name.hidden = !named;
-    this.name.style.opacity = this.plain ? "1" : "0";
+    if (logo && !this.logo.firstChild) this.logo.innerHTML = `${stackedLogo()}<i></i>`;
+    this.logo.hidden = !logo;
+    this.logo.style.opacity = this.plain ? "1" : "0";
     this.phase = covered ? "hold" : "cover";
     this.t = this.last = this.slow = 0;
     this.born = performance.now();
@@ -164,7 +165,7 @@ class Veil {
     await wait(280);
   }
 
-  /** start covered (the page is loading), with the game's name */
+  /** start covered (the page is loading), with the game's logo */
   open(from?: { look: Look; layout: number; held: number }) {
     this.show(true, true, from);
   }
@@ -229,13 +230,13 @@ class Veil {
     gl.uniform1f(d.at.C, this.phase === "cover" ? clamp01(this.t / COVER) : 1);
     gl.uniform1f(d.at.H, this.held);
     gl.uniform1f(d.at.V, shown);
-    gl.uniform1f(d.at.B, this.name.hidden ? 1 : smooth(this.held / 0.45));
+    gl.uniform1f(d.at.B, this.logo.hidden ? 1 : smooth(this.held / 0.45));
     gl.uniform1f(d.at.S, this.layout);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
-    if (this.name.hidden) return;
-    this.name.style.opacity = String(smooth((this.held - 0.2) / 0.6) * (1 - smooth(shown / 0.3)));
-    // the line under the name creeps on while it loads, and is full once the game is there
-    this.name.style.setProperty("--p", String(this.phase === "reveal" ? 1 : 0.9 * (1 - Math.exp(-this.held / 1.1))));
+    if (this.logo.hidden) return;
+    this.logo.style.opacity = String(smooth((this.held - 0.2) / 0.6) * (1 - smooth(shown / 0.3)));
+    // the line under the logo creeps on while it loads, and is full once the game is there
+    this.logo.style.setProperty("--p", String(this.phase === "reveal" ? 1 : 0.9 * (1 - Math.exp(-this.held / 1.1))));
   }
 
   /** see HAND_KEY */
