@@ -1216,7 +1216,7 @@ export class Panels {
           img: substrateThumb(d),
           name: d.name,
           blurb: `${d.blurb} A ${BAG_LITERS} L bag.`,
-          meta: `You have ${liters(stockOf(s, bedMaterial(d.id)))}`,
+          meta: `You have ${liters(stockOf(s, bedMaterial(d.id))).replace("None", "none")}`,
           price: d.price,
           block: null,
           buy: () => this.host.buySubstrate(d.id),

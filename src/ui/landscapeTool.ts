@@ -29,8 +29,8 @@ const RATE = 0.9;
 const EVERY = 0.045;
 const RING = 64;
 
-/** liters as shown: "0 L", "2.4 L", "31 L" */
-export const liters = (l: number) => `${l >= 10 ? Math.floor(l) : Math.floor(l * 10 + 1e-6) / 10} L`;
+/** liters as shown: "None", "2.4 L", "31 L" (under a tenth of a liter is none) */
+export const liters = (l: number) => (l + 1e-6 < 0.1 ? "None" : `${l >= 10 ? Math.floor(l) : Math.floor(l * 10 + 1e-6) / 10} L`);
 
 export class LandscapeTool {
   private mode: SculptMode = "raise";
@@ -109,7 +109,7 @@ export class LandscapeTool {
     for (const b of $("matList").querySelectorAll<HTMLButtonElement>("button")) {
       const id = b.dataset.lay as Material, have = stockOf(state, id);
       b.classList.toggle("active", id === m);
-      b.classList.toggle("none", have < 0.05);
+      b.classList.toggle("none", liters(have) === "None");
       b.setAttribute("aria-pressed", String(id === m));
       b.querySelector("b")!.textContent = liters(have);
     }
