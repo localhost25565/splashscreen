@@ -1205,7 +1205,7 @@ export class Panels {
       room.className = "shop-room" + (used >= max ? " full" : "");
       room.innerHTML = `<span>${iconText("aquarium", "Room in This Tank")}</span><b data-roll="room"></b><div class="bar"><i data-roll="roomBar"></i></div>`;
       room.querySelector("b")!.textContent = `${used} / ${max}`;
-      room.querySelector("span")!.insertAdjacentHTML("beforeend", `<small> · Stone & Wood ${hard.used} / ${hard.max}</small>`);
+      room.insertAdjacentHTML("beforeend", `<small>Stone & Wood: ${hard.used} / ${hard.max}</small>`);
       room.querySelector<HTMLElement>(".bar i")!.style.width = `${Math.min(100, (used / max) * 100)}%`;
       grid.appendChild(room);
       section("sparkle", "Substrates");

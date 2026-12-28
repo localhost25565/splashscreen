@@ -338,7 +338,7 @@ html.pip #marks, html.pip #hudPlay, html.pip #wallHint, html.pip #wallClock { vi
 
 /* popups (confirm / rename / game over): a rounded card, not a pill */
 #gameOver .pill, #confirmPopup .pill {
-  display: block; width: min(320px, calc(100% - 48px)); box-sizing: border-box; padding: 24px 22px 20px;
+  display: block; width: min(290px, calc(100% - 48px)); box-sizing: border-box; padding: 18px 18px 16px;
   border-radius: 22px; background: #fff; text-align: center; box-shadow: 0 14px 40px rgba(0, 20, 30, 0.45);
   animation: popIn 0.4s var(--spring-snappy);
 }
@@ -346,12 +346,12 @@ html.pip #marks, html.pip #hudPlay, html.pip #wallHint, html.pip #wallClock { vi
 #gameOver:not(.hidden), #confirmPopup:not(.hidden) { animation: fadeIn 0.2s linear; }
 @keyframes fadeIn { from { opacity: 0; } }
 @keyframes fadeOut { to { opacity: 0; } }
-#gameOver h2, #confirmPopup h2 { margin: 0 0 6px; font-size: 22px; }
-#gameOver p, #confirmPopup p { margin: 0 0 18px; font-size: 14px; line-height: 1.4; color: var(--muted); }
+#gameOver h2, #confirmPopup h2 { margin: 0 0 5px; font-size: 20px; }
+#gameOver p, #confirmPopup p { margin: 0 0 14px; font-size: 13.5px; line-height: 1.4; color: var(--muted); }
 #confirmPopup :is(h2, p) { overflow: hidden; text-overflow: ellipsis; } /* (they wrap; only a name too wide for a line of its own is cut) */
 #confirmPopup .actions { display: flex; gap: 10px; }
 #confirmPopup .choices { display: flex; flex-direction: column; gap: 8px; margin: 0 0 14px; }
-#confirmPopup .choice { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 14px; font-size: 15px; background: #d8f5e6; }
+#confirmPopup .choice { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 12px; font-size: 14px; background: #d8f5e6; }
 #confirmPopup .choice small { color: var(--muted); font-weight: 700; font-size: 12px; }
 #confirmPopup .choice > small { text-align: right; }
 /* the name has the room it needs first (up to a point), and what is beside it wraps */
@@ -361,8 +361,8 @@ html.pip #marks, html.pip #hudPlay, html.pip #wallHint, html.pip #wallClock { vi
 #confirmPopup .crop { display: block; height: min(300px, 40vh); aspect-ratio: 3 / 5; margin: 0 auto 12px; border-radius: 14px; touch-action: none; cursor: grab; }
 #confirmPopup .crop:active { cursor: grabbing; }
 #confirmPopup input.crop-zoom { display: block; padding: 0; border: 0; margin: 0 0 14px; touch-action: none; }
-#confirmPopup .actions .btn { flex: 1; padding: 12px 0; border-radius: 14px; font-weight: 800; }
-#gameOver .btn { width: 100%; padding: 12px 0; border-radius: 14px; font-weight: 800; }
+#confirmPopup .actions .btn { flex: 1; padding: 9px 0; border-radius: 12px; font-weight: 800; }
+#gameOver .btn { width: 100%; padding: 9px 0; border-radius: 12px; font-weight: 800; }
 
 /* fade the Play mode HUD in while the camera swoops toward the fish, instead of popping in */
 #hudPlay:not(.hidden) { animation: hudIn 0.3s linear 0.35s backwards; }
@@ -733,6 +733,7 @@ h4 + .dbg-pet { border-top: 0; }
 .shop-room { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 6px 10px; padding: 11px 14px; border-radius: 18px; background: #fff; box-shadow: 0 2px 10px rgba(0, 30, 40, 0.06); font-size: 13px; font-weight: 700; }
 .shop-room > span { display: inline-flex; align-items: center; gap: 7px; }
 .shop-room .ic { width: 18px; height: 18px; vertical-align: 0; }
+.shop-room > small { grid-column: 1 / -1; font-size: 11.5px; font-weight: 600; opacity: 0.7; }
 .shop-room b { font-size: 13px; color: var(--muted); }
 .shop-room .bar { grid-column: 1 / -1; height: 6px; border-radius: 999px; background: #e6eef0; overflow: hidden; }
 .shop-room .bar i { display: block; height: 100%; border-radius: inherit; background: var(--good); transition: width 0.4s var(--spring-smooth); }
@@ -747,6 +748,7 @@ h4 + .dbg-pet { border-top: 0; }
 .shop-card .info { flex: 1; display: flex; flex-direction: column; gap: 2px; padding: 7px 3px 0; }
 .shop-card h3 { margin: 0; font-size: 15px; line-height: 1.2; }
 .shop-card p { min-height: 0; margin-top: 2px; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 3; line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.shop-card p + .meta { margin-top: auto; }
 .shop-card .meta { margin-top: 4px; align-self: flex-start; padding: 3px 8px; border-radius: 999px; background: #c9f0dc; color: #1f8a4f; font-size: 11.5px; font-weight: 800; line-height: 1; }
 .shop-card .need { margin-top: 4px; font-size: 11.5px; font-weight: 700; color: var(--muted); }
 
@@ -1069,7 +1071,7 @@ html.reduce-motion #viewFront { animation: none; }
 #wcPrev .ic { transform: rotate(-90deg); }
 #wcNext .ic { transform: rotate(90deg); }
 #wcClose { margin-left: 5px; }
-#viewNotes header button { width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--line); display: grid; place-items: center; font-size: 24px; line-height: 1; transition: background 0.2s; }
+#viewNotes header button { width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--line); display: grid; place-items: center; font-size: 24px; line-height: 1; transition: background 0.2s; }
 #viewCard header button:hover, #viewNotes header button:hover, .wn-row:is(button):hover { background: rgba(255, 255, 255, 0.1); }
 #viewHud #wcName { font-size: 27px; font-weight: 500; line-height: 1.1; margin-bottom: -0.15em; padding-bottom: 0.15em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .wc-kind { margin: 3px 0 11px; padding-bottom: 11px; border-bottom: 1px solid var(--line); font-size: 13px; line-height: 1.45; color: var(--dim); }
@@ -1103,7 +1105,7 @@ html.reduce-motion #viewFront { animation: none; }
 }
 @media (prefers-reduced-motion: reduce) { #viewBar #viewNew { animation: none; } }
 /* the actions: tiles three to a row (the tools, then ways to watch), and the page behind View: toggles for the angle and the motion */
-:is(#viewActions, #viewTankMenu) { padding: 8px; width: min(366px, calc(100vw - 16px)); }
+:is(#viewActions, #viewTankMenu) { padding: 7px; width: min(326px, calc(100vw - 16px)); }
 :is(#vmMain, #wtMain) { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
 /* the tools are tiles two by two; Play, Follow and View sit under them in one thinner strip, clearly a lesser row */
 #viewActions:has(#vmMain:not([hidden])) { width: min(316px, calc(100vw - 16px)); padding: 7px; }
@@ -1117,11 +1119,11 @@ html.reduce-motion #viewFront { animation: none; }
 #vmMain #vmMore .ic { width: 17px; height: 17px; }
 #vmView p { margin: 4px 10px 6px; font-size: 12.5px; font-weight: 600; color: var(--dim); }
 .vm-toggles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 0 4px 8px; }
-#viewActions .vm-toggles button { justify-content: center; gap: 7px; height: 40px; padding: 0 4px; font-size: 13.5px; background: rgba(242, 237, 225, 0.055); box-shadow: inset 0 0 0 1px rgba(242, 237, 225, 0.09); }
+#viewActions .vm-toggles button { justify-content: center; gap: 7px; height: 35px; padding: 0 4px; font-size: 13.5px; background: rgba(242, 237, 225, 0.055); box-shadow: inset 0 0 0 1px rgba(242, 237, 225, 0.09); }
 #viewActions .vm-toggles .ic { flex: none; width: 20px; height: 20px; color: var(--gold); }
-:is(#viewActions, #viewTankMenu) button { display: flex; align-items: center; gap: 11px; padding: 11px 16px; border-radius: 13px; text-align: left; font-size: 14px; font-weight: 600; white-space: nowrap; transition: background 0.2s; }
-:is(#vmMain, #wtMain) button:not(.vm-row) { flex-direction: column; justify-content: center; gap: 7px; padding: 12px 4px 10px; font-size: 13.5px; }
-:is(#vmMain, #wtMain) button:not(.vm-row) .ic { width: 23px; height: 23px; }
+:is(#viewActions, #viewTankMenu) button { display: flex; align-items: center; gap: 10px; padding: 9px 14px; border-radius: 12px; text-align: left; font-size: 14px; font-weight: 600; white-space: nowrap; transition: background 0.2s; }
+:is(#vmMain, #wtMain) button:not(.vm-row) { flex-direction: column; justify-content: center; gap: 5px; padding: 9px 4px 8px; font-size: 13px; }
+:is(#vmMain, #wtMain) button:not(.vm-row) .ic { width: 21px; height: 21px; }
 :is(#viewActions, #viewTankMenu) i { display: grid; color: var(--gold); }
 :is(#viewActions, #viewTankMenu) hr { grid-column: 1 / -1; width: calc(100% - 20px); height: 1px; margin: 4px auto; border: 0; background: var(--line); }
 #viewActions .vm-row { width: 100%; }
@@ -1142,21 +1144,21 @@ html.reduce-motion #viewFront { animation: none; }
 #matButton { display: flex; align-items: center; gap: 8px; }
 #matButton img { width: 24px; height: 24px; border-radius: 50%; object-fit: cover; }
 /* a tray of round swatches, three to a row, so every substrate shows at once */
-#matMenu { position: absolute; left: 50%; bottom: calc(100% + 8px); transform: translateX(-50%); width: min(316px, calc(100vw - 24px)); max-height: calc(100vh - 210px); overflow-y: auto; scrollbar-width: none; display: flex; flex-direction: column; gap: 8px; padding: 10px; border-radius: 24px; background: rgba(14, 24, 25, 0.96); box-shadow: inset 0 0 0 1px rgba(242, 237, 225, 0.12), 0 10px 30px rgba(0, 10, 16, 0.5); }
+#matMenu { position: absolute; left: 50%; bottom: calc(100% + 8px); transform: translateX(-50%); width: min(280px, calc(100vw - 24px)); max-height: calc(100vh - 210px); overflow-y: auto; scrollbar-width: none; display: flex; flex-direction: column; gap: 6px; padding: 8px; border-radius: 20px; background: rgba(14, 24, 25, 0.96); box-shadow: inset 0 0 0 1px rgba(242, 237, 225, 0.12), 0 10px 30px rgba(0, 10, 16, 0.5); }
 html #matMenu { scrollbar-width: none; }
 html #matMenu::-webkit-scrollbar { display: none; }
 #matMenu.hidden { display: none; }
 #matList { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
-#matList button { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 2px 7px; border-radius: 16px; font-size: 12.5px; line-height: 1.25; white-space: nowrap; transition: background 0.2s; }
+#matList button { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 5px 2px; border-radius: 14px; font-size: 12px; line-height: 1.25; white-space: nowrap; transition: background 0.2s; }
 #matList button:hover { background: rgba(242, 237, 225, 0.07); }
 #matList button.active { background: rgba(219, 153, 66, 0.16); color: var(--honey); }
-#matList img { width: 46px; height: 46px; margin-bottom: 4px; border-radius: 50%; object-fit: cover; box-shadow: inset 0 0 0 1px rgba(242, 237, 225, 0.2); }
+#matList img { width: 38px; height: 38px; margin-bottom: 3px; border-radius: 50%; object-fit: cover; box-shadow: inset 0 0 0 1px rgba(242, 237, 225, 0.2); }
 #matList .active img { outline: 2px solid var(--honey); outline-offset: 2px; }
 #matList b { font-size: 11.5px; font-weight: 600; opacity: 0.65; }
 #matList .none :is(img, span, b) { opacity: 0.4; }
 #matMenu .chip { flex: none; }
 #matMenu #soilStock { display: flex; align-items: center; justify-content: center; gap: 8px; background: rgba(242, 237, 225, 0.07); }
-#viewTool :is(.chip, :where(#viewToolDone)) { height: 40px; padding: 0 14px; border-radius: 999px; background: none; color: var(--cream); box-shadow: none; font-size: 14px; font-weight: 600; transition: background 0.2s; }
+#viewTool :is(.chip, :where(#viewToolDone)) { height: 36px; padding: 0 13px; border-radius: 999px; background: none; color: var(--cream); box-shadow: none; font-size: 13.5px; font-weight: 600; transition: background 0.2s; }
 #viewTool .chip .ic { color: var(--gold); }
 #viewTool .chip.active { background: rgba(219, 153, 66, 0.2); color: var(--gold); }
 #viewTool .chip.danger, #viewTool .chip.danger .ic { color: #ecb7ae; }
@@ -1179,10 +1181,10 @@ html #matMenu::-webkit-scrollbar { display: none; }
 #viewNotes #wnTank { display: flex; white-space: pre; }
 #wnTankName { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 #wnCount { flex: none; }
-#viewHud #viewNotes h2 { font-size: 24px; font-weight: 500; line-height: 1.2; }
+#viewHud #viewNotes h2 { font-size: 21px; font-weight: 500; line-height: 1.2; }
 #viewNotes small { font-size: 12.5px; color: var(--dim); }
 #wnTabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin: 0 14px 10px; padding: 4px; border-radius: 14px; background: rgba(242, 237, 225, 0.055); box-shadow: inset 0 0 0 1px rgba(242, 237, 225, 0.09); }
-#wnTabs button { height: 36px; border-radius: 11px; font-size: 14px; font-weight: 600; color: var(--dim); transition: background 0.2s, color 0.2s; }
+#wnTabs button { height: 32px; border-radius: 11px; font-size: 13px; font-weight: 600; color: var(--dim); transition: background 0.2s, color 0.2s; }
 #wnTabs button.on { background: rgba(219, 153, 66, 0.16); box-shadow: inset 0 0 0 1px rgba(219, 153, 66, 0.45); color: var(--gold); }
 #wnUnread { display: inline-block; width: 5px; height: 5px; margin-left: 7px; border-radius: 50%; vertical-align: middle; background: #e5b765; box-shadow: 0 0 8px rgba(244, 186, 82, 0.47); }
 :is(#wnUnread, #wnClear)[hidden] { display: none !important; }
@@ -1201,10 +1203,10 @@ html #matMenu::-webkit-scrollbar { display: none; }
 #wnList .ib-empty { padding: 32px 20px; }
 #wnList { flex: 1; overflow-y: auto; padding: 0 8px 12px; overscroll-behavior: contain; }
 @media (hover: hover) { #wnList { padding-right: 0; scrollbar-gutter: stable; } } /* (the scrollbar takes the place of the margin) */
-.wn-row { display: block; width: 100%; padding: 10px 12px; border-radius: 13px; text-align: left; }
+.wn-row { display: block; width: 100%; padding: 8px 11px; border-radius: 13px; text-align: left; }
 .wn-row time { display: block; font-size: 12px; font-weight: 600; color: var(--gold); font-variant-numeric: tabular-nums; }
-.wn-row span { font-size: 14.5px; line-height: 1.45; }
-.wn-none { margin: 0; padding: 4px 12px; font-size: 14.5px; line-height: 1.5; color: var(--dim); }
+.wn-row span { font-size: 13.5px; line-height: 1.45; }
+.wn-none { margin: 0; padding: 4px 12px; font-size: 13.5px; line-height: 1.5; color: var(--dim); }
 @media (min-width: 700px) and (max-width: 900px) and (min-height: 501px) {
   /* a tablet: the readings go under the name, as on a phone, and what hangs below them starts lower */
   #viewTop { display: grid; grid-template-columns: 1fr repeat(4, auto); gap: 8px 14px; }
@@ -1538,7 +1540,8 @@ html.viewing .sheet {
 }
 html.viewing .sheet-grip { display: none; }
 html.viewing .sheet-head { cursor: default; }
-html.viewing .sheet-head h2, html.viewing #confirmPopup h2 { font: 500 24px/1.2 var(--serif); }
+html.viewing .sheet-head h2 { font: 500 24px/1.2 var(--serif); }
+html.viewing #confirmPopup h2 { font: 500 21px/1.2 var(--serif); }
 html.viewing .sheet-head h2 small { font: 600 13.5px/1.2 system-ui, sans-serif; }
 html.viewing .sheet :is(h3, h4, label, b), html.viewing #confirmPopup b { font-weight: 600; }
 /* the words' own icons are gold; the ones in buttons and tabs take the button's color */
