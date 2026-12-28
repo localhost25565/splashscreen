@@ -5,6 +5,9 @@ import type { PlayerInput } from "#controls/player";
 import { $ } from "./hud";
 import { hoverTips } from "./tips";
 
+/** how long the mouse lies still before its pointer hides (ms) */
+const POINTER_REST = 1500;
+
 export class PovControls {
   readonly input: PlayerInput = { moveX: 0, moveY: 0, lookX: 0, lookY: 0, looking: false, action: false };
   private joy = { x: 0, y: 0, id: -1 };
@@ -14,6 +17,11 @@ export class PovControls {
   private lastY = 0;
   /** a quick drag carries on for a moment after the finger lifts */
   private readonly glide = new Glide();
+  /** the mouse pointer: when it last moved (performance.now ms), where, and whether it is hidden */
+  private movedAt = 0;
+  private mouseX = 0;
+  private mouseY = 0;
+  private pointerHidden = false;
   enabled = false;
   onExit: () => void = () => {};
   /** swim on as the next inhabitant (1), or the one before (-1) */
@@ -87,6 +95,14 @@ export class PovControls {
     view.addEventListener("pointercancel", lookEnd);
     view.addEventListener("lostpointercapture", lookEnd);
 
+    // moving the mouse brings its pointer back, to reach the buttons (not a move the browser makes up when the page changes under it)
+    window.addEventListener("pointermove", (e) => {
+      if (e.pointerType !== "mouse" || (e.clientX === this.mouseX && e.clientY === this.mouseY)) return;
+      this.mouseX = e.clientX;
+      this.mouseY = e.clientY;
+      this.movedAt = performance.now();
+    });
+
     window.addEventListener("keydown", (e) => {
       if (!this.enabled) return;
       if ((e.target as HTMLElement)?.tagName === "INPUT") return;
@@ -102,6 +118,8 @@ export class PovControls {
 
   /** Merge keyboard + touch into input each frame. */
   poll(dt: number) {
+    // the pointer is out of the way while dragging to look, and once the mouse lies still
+    this.hidePointer(this.enabled && (this.lookId !== -1 || performance.now() - this.movedAt > POINTER_REST));
     const k = this.keys;
     const kx = (k.has("KeyD") || k.has("ArrowRight") ? 1 : 0) - (k.has("KeyA") || k.has("ArrowLeft") ? 1 : 0);
     const ky = (k.has("KeyW") || k.has("ArrowUp") ? 1 : 0) - (k.has("KeyS") || k.has("ArrowDown") ? 1 : 0);
@@ -117,7 +135,15 @@ export class PovControls {
     this.input.looking = this.lookId !== -1 || this.glide.going;
   }
 
+  private hidePointer(on: boolean) {
+    if (on === this.pointerHidden) return;
+    this.pointerHidden = on;
+    document.documentElement.classList.toggle("pointer-hidden", on);
+  }
+
   reset() {
+    this.movedAt = performance.now();
+    this.hidePointer(false);
     this.keys.clear();
     this.joy = { x: 0, y: 0, id: -1 };
     this.glide.stop();

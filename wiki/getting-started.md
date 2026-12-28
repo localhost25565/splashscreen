@@ -212,6 +212,7 @@ had show their picture, the rest are silhouettes (see [Saving](saving.md)).
   the action button to dash (its ring shows the cooldown), the close (X) button to exit.
 - **Desktop:** `W`/`S` or `↑`/`↓` swim, `A`/`D` or `←`/`→` turn, mouse drag to look and tilt, `Space`/`Shift` dash (holding the key doesn't repeat it),
   `Esc` or the close (X) button exit. A line at the bottom left says the keys.
+  The mouse pointer hides while you drag and when the mouse lies still; move the mouse to bring it back.
 - **The top line** is Watch mode's: the pet's name, kind and scientific name at the left, always with its health,
   fullness and happiness under them (red under 25% health, once it is too hungry to dash, or under 35% happy); the arrows and
   the close button at the right.

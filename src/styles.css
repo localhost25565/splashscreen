@@ -1183,6 +1183,8 @@ html.reduce-motion #watchFront { animation: none; }
 /* controls hidden: only the tank (a tap, H or Esc brings them back) */
 html.watch-bare #watchHud > *, html.watch-bare #watchHud::before { display: none; }
 html.watch-bare #view { cursor: none; }
+/* 3D mode: the mouse lies still or is dragging to look (ui/joystick.ts) */
+html.pointer-hidden, html.pointer-hidden * { cursor: none !important; }
 @media (max-width: 699px) {
   /* a phone: the readings go under the name, and hide and full screen stand in the corner beside the bar. The card sits above the bar,
      out of the way of the pet; the journal covers the lower part of the screen */
