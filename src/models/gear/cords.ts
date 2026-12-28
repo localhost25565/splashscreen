@@ -1,13 +1,11 @@
-// The way cords and hoses take out of the tank: up the back glass, over the rim (under the lid) and down the outside to
-// the ground behind the tank. In the Bowl: out through the opening, over the lip and down.
+// The way cords and hoses take out of the tank: up the back glass, over the rim (under the lid), down the outside and
+// in under the tank, where they end out of sight. In the Bowl: out through the opening, over the lip and down.
+// Nothing lies on the ground behind the tank: no plugs, no pump.
 import { Vector3 } from "three";
 import { TANK, bowlRadius } from "#config";
 import { CASE_BASE, paneThickness } from "#scene/tankCase";
 import { GLASS_GAP } from "#scene/waterSurface";
 import type { Route } from "./kit";
-
-/** where a cord ends up */
-const GROUND = -0.4;
 
 /** the way out for a model that stands at `pos` in the tank */
 export function wayOut(pos: Vector3): Route {
@@ -29,9 +27,11 @@ export function wayOut(pos: Vector3): Route {
       }
       out(rim + 0.01, T + 0.07 + r);
       for (const y of [T - 0.12, T - 0.5, TANK.cy + 0.4, TANK.cy - 0.1]) out(bowlRadius(y) + 0.09 + r, y);
-      put(wide * 1.7, 0.2, -2.32);
-      put(wide * 1.6, GROUND + r + 0.03, -2.5);
-      put(wide * 1.3, GROUND + r, -2.9);
+      // close round the foot, and in under it
+      const foot = bowlRadius(CASE_BASE + 0.07);
+      out(foot + 0.1 + r, CASE_BASE + 0.07);
+      out(foot - 0.05, CASE_BASE - r);
+      out(foot - 0.4, CASE_BASE - r);
       return pts.map((p) => p.sub(pos));
     }
     const glass = -TANK.d / 2 - GLASS_GAP, outer = glass - paneThickness(), top = T + 0.355 + r, down = outer - 0.12 - r;
@@ -46,8 +46,9 @@ export function wayOut(pos: Vector3): Route {
     put(a.x, T + 0.2, down);
     put(a.x, TANK.h * 0.5, down);
     put(a.x, CASE_BASE + 0.35, down);
-    put(a.x + 0.05, GROUND + r + 0.02, down - 0.2);
-    put(a.x + 0.22, GROUND + r, down - 0.75);
+    put(a.x, CASE_BASE + 0.08, down);
+    put(a.x, CASE_BASE - r, outer + 0.05);
+    put(a.x, CASE_BASE - r, glass + 0.4);
     return pts.map((p) => p.sub(pos));
   };
 }

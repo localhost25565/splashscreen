@@ -1,5 +1,5 @@
 // Watch mode, the screen the game opens on: the HUD makes way for a camera that follows one pet, a card that says what it is doing, a menu of
-// actions (Feed, Clean and Move; 3D mode, following a pet, and the view: a page with a toggle for each camera angle, and
+// actions (Feed, Clean and Decorate; 3D mode, following a pet, and the view: a page with a toggle for each camera angle, and
 // for each way the camera can move by itself, a tour that looks for whatever is worth seeing among them), and the field
 // journal. A tool works from the front view: it is put away as soon as the camera goes somewhere else.
 // Nothing in the tank changes: the pets, the clock and the needs carry on as always (or stand still, paused from here: you
@@ -56,7 +56,7 @@ export type TankPage = "pets" | "water" | "equipment" | "storage" | "collection"
 const TANK_SHEETS = ["tankPanel", "storagePanel", "journalPanel"];
 
 /** what the line over the bar says about the tool in hand (Feed shows its foods there instead) */
-const TOOL_HINT: Record<Tool, string> = { look: "", feed: "", clean: "Drag to Scrub and Vacuum", move: "Drag to Move, Tap to Turn" };
+const TOOL_HINT: Record<Tool, string> = { look: "", feed: "", clean: "Drag to Scrub and Vacuum", move: "Drag to Move, Swipe Beside It to Turn" };
 /** the tools' own controls, borrowed from the game's HUD while watching: where each goes, and what it goes in front of */
 const BORROWED = [["feedChooser", "watchTool", "watchToolDone"], ["rotateBar", "watchTool", "watchToolDone"], ["brush", "watchHud", null]] as const;
 

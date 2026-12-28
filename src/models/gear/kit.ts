@@ -198,8 +198,8 @@ export class GearMesher extends CraftMesher {
   }
 
   /** a cord or hose from `from` on its way out of the tank. Everything made so far is the piece itself (its size is
-   *  what the Move tool goes by). Returns where the cord ends */
-  lead(from: Vector3, route: Route | undefined, r: number, paint: Paint, o: { clear?: number; ribs?: number; sides?: number; plug?: boolean } = {}) {
+   *  what the Decorate tool goes by) */
+  lead(from: Vector3, route: Route | undefined, r: number, paint: Paint, o: { clear?: number; ribs?: number; sides?: number } = {}) {
     this.stop();
     const pts = route ? route(from, r) : [from, v3(from.x + 0.01, from.y + 0.13, from.z - 0.02), v3(from.x + 0.05, from.y + 0.2, from.z - 0.16), v3(from.x + 0.12, from.y + 0.02, from.z - 0.3)];
     let long = 0;
@@ -209,25 +209,11 @@ export class GearMesher extends CraftMesher {
     if (o.clear) this.clear(o.clear);
     else this.rubber();
     this.tube(line, r, o.sides ?? 8, paint);
-    const end = line[line.length - 1];
-    if (route && o.plug !== false) this.plug(end, end.clone().sub(line[line.length - 2]).normalize());
-    return end;
   }
 
   /** a rough little cube: a grain of salt */
   grain(p: Vector3, r: number, turn: number, paint: Paint) {
     this.moved(new Matrix4().makeRotationY(turn).premultiply(new Matrix4().makeRotationX(turn * 1.7)).setPosition(p), () => this.beam([v3(0, 0, -r), v3(0, 0, r)], r * 1.7, r * 1.9, Y, paint, 0.3));
-  }
-
-  /** the plug on the end of a cord, lying on the ground behind the tank */
-  private plug(at: Vector3, way: Vector3) {
-    way.y = 0;
-    way.normalize();
-    this.rubber().lathe(at.clone().addScaledVector(way, -0.02), way, [[0, 0], [0.028, 0], [0.036, 0.12], [0.075, 0.16], [0.09, 0.21], [0.09, 0.32], [0, 0.32]], 14, BLACK, 0.015);
-    for (const s of [-1, 1]) {
-      const side = v3(-way.z * 0.04 * s, 0, way.x * 0.04 * s).add(at);
-      this.metal(0.8).beam([side.clone().addScaledVector(way, 0.28), side.clone().addScaledVector(way, 0.46)], 0.012, 0.05, Y, 0xb99a5a, 0.3);
-    }
   }
 
   /** the piece itself ends here: what comes after (cords) is left out of its size */

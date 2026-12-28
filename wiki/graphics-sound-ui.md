@@ -30,7 +30,7 @@ belong to the model (`models/fish/lifeMaterial.ts`, `models/critters/skin.ts`), 
   softens what is far behind; the close-ups of [Watch mode](#watch-mode) use it fully.
 - **Scenery** (`scene/scape.ts`, `models/scape/`): dense planting, driftwood and boulders in fresh water, rockwork and
   corals in salt water. It grows from a seed per tank, so a tank always looks the same, keeps an open lane through the
-  middle, steps aside for what you place, and ducks down while the Move or Clean tool is out. It is part of the view,
+  middle, steps aside for what you place, and ducks down while the Decorate or Clean tool is out. It is part of the view,
   not of the game: no oxygen, no item slots, nothing to eat. Pets do steer round its wood and stones. Turn it off for
   one tank with **Tank → Equipment → Landscape → Open** (`look.scape` in the save).
 
@@ -215,12 +215,12 @@ button shows its name and key (`ui/tips.ts`).
   tank or dies, the camera goes back to the whole tank. The card's × stops following and goes back to the tank.
 - **The card** names the pet, counts it ("Following 2 / 9") and says what it is doing. The words come from the pet's own behavior: each class reports a
   `doing` (`entities/pets/doing.ts`), and `game/activity.ts` turns it into a title and a sentence.
-- **Actions:** a menu with the tools (**Feed**, **Clean**, **Move**) in its first row, **3D mode**, **Follow a Pet** and
+- **Actions:** a menu with the tools (**Feed**, **Clean**, **Decorate**) in its first row, **Play** (3D mode), **Follow** and
   **View** in its second.
 - **Tools** work as in the [normal view](getting-started.md#2d-front-view-the-normal-screen), from the front: picking one brings the camera back there, stops its motion and resumes
   a paused tank. A line over the bar has the foods, or **Place** and **Remove**, and **Done** to put the tool away (so does
   `Esc`). Following a pet, an angle, a motion, pausing or hiding the controls puts it away too. Scroll or pinch still zooms.
-- **3D mode** swims as the pet being followed, or with none followed, one that can be controlled. Leaving it comes
+- **Play** opens 3D mode: you swim as the pet being followed, or with none followed, one that can be controlled. Leaving it comes
   back to Watch mode (and to that pet, if it was being followed).
 - **View:** a page of the menu with toggles for the **Angle** and the **Motion** (`ANGLES` and `MOTIONS` in
   `controls/watch.ts`). They go together, and the menu stays open while you try them. An angle and a motion work on the pet being followed, or on the whole tank with none followed, and
@@ -232,7 +232,7 @@ button shows its name and key (`ui/tips.ts`).
   - **Motion:** one at a time, or none; tap it again to stop. **Turntable** circles once in 45 seconds, waits while you drag and
     stops where it is. **Cinematic** sweeps slowly to either side, up and down, closer and back, with less of the picture in focus. **Tour**
     goes from pet to pet: it moves on every 11 seconds, stays longer for special moments (courting, a hunt, guarding eggs), and every fourth
-    stop is the tank from another angle. It doesn't stay long with a pet that hides behind plants. The follow card stays away: **Follow a Pet** or a tap on a pet
+    stop is the tank from another angle. It doesn't stay long with a pet that hides behind plants. The follow card stays away: **Follow** or a tap on a pet
     ends the tour and brings it, and turning the tour off goes back to the tank. The other two motions carry on round a pet you pick.
   - **Camera Speed** (Settings → Controls) sets the pace of all three motions and of the move to another angle, also while one runs. The times above are
     for Normal: Slow takes nearly twice as long (once round in 82 seconds, a pet every 20), Fast a bit over half (26 and 6.5).

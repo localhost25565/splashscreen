@@ -106,7 +106,7 @@
         <nav id="toolbar">
           <button data-tool="feed" class="tool"><i data-icon="feed"></i><span>Feed</span></button>
           <button data-tool="clean" class="tool"><i data-icon="clean"></i><span>Clean</span></button>
-          <button data-tool="move" class="tool"><i data-icon="move"></i><span>Move</span></button>
+          <button data-tool="move" class="tool"><i data-icon="decorate"></i><span>Decorate</span></button>
           <button id="btnTank" class="tool"><i data-icon="aquarium"></i><span>Tank</span></button>
         </nav>
         <div id="brush" class="hidden"></div>
@@ -152,10 +152,10 @@
             <div id="waMain">
               <button data-tool="feed" data-tip="Feed" data-key="1"><i data-icon="feed"></i><span>Feed</span></button>
               <button data-tool="clean" data-tip="Clean" data-key="2"><i data-icon="clean"></i><span>Clean</span></button>
-              <button data-tool="move" data-tip="Move" data-key="3"><i data-icon="move"></i><span>Move</span></button>
+              <button data-tool="move" data-tip="Decorate" data-key="3"><i data-icon="decorate"></i><span>Decorate</span></button>
               <hr />
-              <button id="watchSwim"><i data-icon="joystick"></i><span>3D Mode</span></button>
-              <button id="watchFollow" aria-pressed="false"><i data-icon="fish"></i><span>Follow a Pet</span></button>
+              <button id="watchSwim"><i data-icon="gamepad"></i><span>Play</span></button>
+              <button id="watchFollow" aria-pressed="false"><i data-icon="follow"></i><span>Follow</span></button>
               <button id="waViewBtn" aria-controls="waView"><i data-icon="frame"></i><span>View</span></button>
             </div>
             <!-- the page behind View: its toggles come from ANGLES and MOTIONS (src/controls/watch.ts) -->
@@ -180,7 +180,7 @@
               <button data-page="tanks"><i data-icon="aquarium"></i><span>My Tanks</span></button>
             </div>
           </div>
-          <!-- the tool in hand: its food chips or Place / Remove (#feedChooser, #rotateBar) move in here while watching -->
+          <!-- the tool in hand: its food chips or Place / Store or Remove (#feedChooser, #rotateBar) move in here while watching -->
           <div id="watchTool" class="glass" hidden><span id="watchToolHint"></span><button id="watchToolDone">Done</button></div>
           <nav id="watchBar" class="glass" aria-label="Watch">
             <button id="watchActionsBtn" data-tip="Actions" data-key="A" aria-expanded="false" aria-controls="watchActions"><i data-icon="actions"></i><span>Actions</span><em id="watchTouring" class="dot" aria-label="The camera is moving by itself." hidden></em></button>
@@ -211,7 +211,7 @@
             <button id="povPrev" class="hoop" aria-label="Previous Inhabitant" data-tip="Previous Inhabitant" data-key="Q"><i data-icon="caret"></i></button>
             <button id="povNext" class="hoop" aria-label="Next Inhabitant" data-tip="Next Inhabitant" data-key="E"><i data-icon="caret"></i></button>
           </div>
-          <button id="btnExit" class="hoop" aria-label="Leave 3D Mode" data-tip="Leave 3D Mode" data-key="Esc"><i data-icon="close"></i></button>
+          <button id="btnExit" class="hoop" aria-label="Stop Playing" data-tip="Stop Playing" data-key="Esc"><i data-icon="close"></i></button>
         </header>
         <div id="joy"><div id="joyKnob"></div></div>
         <!-- the action button: what this pet can do when the player asks (a dash) -->

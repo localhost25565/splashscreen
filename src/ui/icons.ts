@@ -133,8 +133,12 @@ const ICONS: Record<string, [Tone, string]> = {
   angleFront: ["slate", `<rect x="3" y="6" width="18" height="12" rx="1.6" ${T}/><path d="M3 9.6h18"/>`],
   angleSide: ["slate", `<rect x="7" y="5" width="10" height="14" rx="1.6" ${T}/><path d="M7 8.8h10"/>`],
   angleTop: ["slate", `<path d="M4.8 5h14.4l1.6 9.6H3.2z" ${T2}/><path d="M3.2 14.6h17.6L19 19H5z" ${T}/>`],
-  angleLow: ["slate", `<path d="M4.8 19h14.4l1.6-9.6H3.2z" ${T2}/><path d="M3.2 9.4h17.6L19 5H5z" ${T}/>`],
+  angleLow: ["slate", `<path d="M4.4 4.6h15.2l1.2 10.8H3.2z" ${T}/><path d="M3.2 15.4h17.6L18.6 19H5.4z" ${T2}/>`],
   angleClose: ["slate", `<circle cx="10.6" cy="10.6" r="6.6" ${T}/><path d="M15.5 15.5l5 5M10.6 8v5.2M8 10.6h5.2"/>`],
+  // the actions that place things (a castle and a plant), play as a pet (a gamepad's arrows) and follow one (the path it takes)
+  decorate: ["purple", `<path d="M3.5 20.5V6h2.3v2h2.1V6h2.2v2h2.1V6h2.3v14.5z" ${T}/><path d="M7.2 20.5v-3.2a1.8 1.8 0 0 1 3.6 0v3.2"/><path d="M18 20.5c-2-2.6-2-6.2.6-9.5 2.6 3.3 2.4 7-.6 9.5z" ${T2}/><path d="M2.5 20.5h19"/>`],
+  gamepad: ["blue", `<path d="M11.146 15.854a1.207 1.207 0 0 1 1.708 0l1.56 1.56A2 2 0 0 1 15 18.828V21a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1v-2.172a2 2 0 0 1 .586-1.414zM18.828 15a2 2 0 0 1-1.414-.586l-1.56-1.56a1.207 1.207 0 0 1 0-1.708l1.56-1.56A2 2 0 0 1 18.828 9H21a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1zM6.586 14.414A2 2 0 0 1 5.172 15H3a1 1 0 0 1-1-1v-4a1 1 0 0 1 1-1h2.172a2 2 0 0 1 1.414.586l1.56 1.56a1.207 1.207 0 0 1 0 1.708zM9 3a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2.172a2 2 0 0 1-.586 1.414l-1.56 1.56a1.207 1.207 0 0 1-1.708 0l-1.56-1.56A2 2 0 0 1 9 5.172z" ${T}/>`], // (Lucide's "gamepad-directional", ISC license)
+  follow: ["green", `<path d="m10.628 11.163 3.744 2.674M16.895 13.21l2.21-4.42M5.163 15.372l2.674-3.744"/><g ${T}><circle cx="16" cy="15" r="2"/><circle cx="20" cy="7" r="2"/><circle cx="4" cy="17" r="2"/><circle cx="9" cy="10" r="2"/></g>`], // (Lucide's "graph-path", ISC license)
   // four tiles (the Watch screen's actions)
   actions: ["slate", `<rect x="4" y="4" width="6.6" height="6.6" rx="2" ${T}/><rect x="13.4" y="4" width="6.6" height="6.6" rx="2" ${T}/><rect x="4" y="13.4" width="6.6" height="6.6" rx="2" ${T}/><rect x="13.4" y="13.4" width="6.6" height="6.6" rx="2" ${T}/>`],
   caret: ["slate", `<path d="M7 14.5l5-5 5 5"/>`],
@@ -184,7 +188,7 @@ const ICONS: Record<string, [Tone, string]> = {
 };
 
 export type IconName =
- | "actions" | "frame" | "angleCorner" | "angleFront" | "angleSide" | "angleTop" | "angleLow" | "angleClose" | "caret" | "look" | "expand" | "eyeOff" | "feed" | "clean" | "move" | "wave" | "aquarium" | "tankStyle" | "swap" | "vibrate" | "screen" | "camera" | "glide" | "joystick" | "calm" | "music" | "ocean" | "rain" | "stream" | "cloudSync" | "database" | "alert" | "shop" | "soundOn" | "soundOff" | "flake" | "pellet" | "brine"
+ | "actions" | "decorate" | "gamepad" | "follow" | "frame" | "angleCorner" | "angleFront" | "angleSide" | "angleTop" | "angleLow" | "angleClose" | "caret" | "look" | "expand" | "eyeOff" | "feed" | "clean" | "move" | "wave" | "aquarium" | "tankStyle" | "swap" | "vibrate" | "screen" | "camera" | "glide" | "joystick" | "calm" | "music" | "ocean" | "rain" | "stream" | "cloudSync" | "database" | "alert" | "shop" | "soundOn" | "soundOff" | "flake" | "pellet" | "brine"
   | "heart" | "heartBroken" | "sparkle" | "bubbles" | "temp" | "fish" | "boost" | "close" | "trash" | "check" | "plant"
   | "sprout" | "decor" | "wrench" | "pill" | "flame" | "bulb" | "sun" | "moon" | "clock" | "gauge" | "ruler" | "snowflake" | "swirl" | "pencil" | "info" | "happy"
   | "worried" | "sick" | "warning" | "star" | "money" | "flower" | "pause" | "play" | "gear" | "rotateCw" | "rotateCcw" | "up" | "players" | "gift" | "salt" | "book" | "storage" | "pearl" | "bell";

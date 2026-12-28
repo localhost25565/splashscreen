@@ -64,8 +64,9 @@ export function bowlLamp(tier = 1): BufferGeometry {
     }
   });
   for (const x of [-0.11, 0.11]) m.metal(0.7).stud(v3(x, top + 0.034, POLE_Z + 0.07), Y, 0.018, STEEL, 12);
-  // (the cord comes last: it is on its way out)
-  m.lead(v3(0, top + 0.06, POLE_Z - 0.1), () => [v3(0, top + 0.06, POLE_Z - 0.1), v3(0.04, top + 0.03, POLE_Z - 0.24), v3(0.1, BASE + 0.05, POLE_Z - 0.38), v3(0.24, BASE + 0.003, POLE_Z - 0.6), v3(0.55, BASE + 0.003, POLE_Z - 0.85)], 0.026, BLACK);
+  // (the cord comes last: over the board's back edge and in under it)
+  const edge = BOARD_Z - HALF_D;
+  m.lead(v3(0, top + 0.06, POLE_Z - 0.1), () => [v3(0, top + 0.06, POLE_Z - 0.1), v3(0.04, top + 0.03, edge - 0.02), v3(0.05, BASE + 0.05, edge - 0.05), v3(0.05, BASE - 0.026, edge + 0.04), v3(0.05, BASE - 0.026, edge + 0.3)], 0.026, BLACK);
   return m.build();
 }
 

@@ -15,7 +15,7 @@
   stones with `models/decor/stone.ts`, their surface by `scene/stoneSkin.ts`; ornaments with `models/decor/craft.ts`, their
   surface by `scene/craftSkin.ts`; gear, the basking platform and the breeder box with `models/gear/kit.ts`, their surface
   (plastic, metal, clear acrylic, sponge, turf, displays) by `scene/gearSkin.ts`. Cords and hoses leave the tank by
-  `models/gear/cords.ts`: up the back glass, over the rim and down behind.
+  `models/gear/cords.ts`: up the back glass, over the rim, down behind and in under the tank (no plugs or pump on the ground).
 - The small things too: food (`models/food.ts`) and waste (`models/waste.ts`) take their surface from `scene/crumbSkin.ts`, eggs
   (`models/eggs.ts`) from `scene/eggSkin.ts`, which traces the yolk and embryo inside, and glass film and hair algae
   (`models/algae.ts`) from `scene/algaeSkin.ts`. They are instanced: keep each kind to one draw call.

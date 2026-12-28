@@ -112,7 +112,7 @@ function placeGearSpots() {
 }
 placeGearSpots();
 
-/** gear the Move tool can drag: `free` moves over the gravel, otherwise it slides left/right along the back */
+/** gear the Decorate tool can drag: `free` moves over the gravel, otherwise it slides left/right along the back */
 const MOVABLE_GEAR: Record<string, { free: boolean }> = {
   filter: { free: false },
   heater: { free: false },
@@ -123,14 +123,14 @@ const MOVABLE_GEAR: Record<string, { free: boolean }> = {
   ato: { free: false },
 };
 
-/** items turn in 45° steps: 8 directions, north to north-east and so on all the way round */
+/** a tap turns an item in 45° steps: 8 directions, north to north-east and so on all the way round */
 const ROT_STEPS = 8;
 const ROT_STEP = (Math.PI * 2) / ROT_STEPS;
 
-/** never drawn, only hit by the Move tool's ray */
+/** never drawn, only hit by the Decorate tool's ray */
 const GRAB_MAT = new MeshBasicMaterial({ visible: false });
 
-/** something the Move tool is dragging: a placed item, or a piece of gear (its saved spot) */
+/** something the Decorate tool is dragging: a placed item, or a piece of gear (its saved spot) */
 interface DragTarget {
   x: number;
   z: number;
@@ -730,7 +730,7 @@ export class ItemSystem {
     return it;
   }
 
-  // ---- drag to move (2D "Move" tool) ----
+  // ---- drag to move (2D "Decorate" tool) ----
   private plane = new Plane(new Vector3(0, 0, 1), 0);
   private hit = new Vector3();
   dragging: {
@@ -845,6 +845,31 @@ export class ItemSystem {
     it.rot = +(n * ROT_STEP).toFixed(4);
     m.rotation.y = it.rot;
     this.keepInside(it, m); // a wide piece turned side-on must not poke through the glass
+    this.refreshObstacles();
+  }
+
+  /**
+   * Turn a placed item smoothly by `angle` (radians, + = counterclockwise seen from above). `home` is where it stood when
+   * the turn began: the glass may push a wide piece in on the way round, and it goes back as soon as it fits again.
+   * Call turned() once the turn is over. Returns false for what can't turn.
+   */
+  turn(it: ItemSave, angle: number, home: { x: number; z: number }) {
+    const m = this.meshes.get(it.uid);
+    if (!m || hangsOnGlass(it.id)) return false;
+    it.rot += angle;
+    m.rotation.y = it.rot;
+    it.x = home.x;
+    it.z = home.z;
+    m.position.set(it.x, this.baseY(it), it.z);
+    this.keepInside(it, m);
+    return true;
+  }
+
+  /** a smooth turn is over: tidy the angle for the save, and let the pets swim round the piece as it stands now */
+  turned(it: ItemSave) {
+    it.rot = +MathUtils.euclideanModulo(it.rot, Math.PI * 2).toFixed(4);
+    const m = this.meshes.get(it.uid);
+    if (m) m.rotation.y = it.rot;
     this.refreshObstacles();
   }
 

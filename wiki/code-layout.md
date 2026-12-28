@@ -172,7 +172,7 @@ src/
   ui/hud.ts              gauges (shown in the Tank panel), gauge warnings, money, notification banners (tap or flick up to dismiss; notify() also keeps a copy in the Inbox), floating +$
   ui/rolling.ts          numbers that roll to their new value (roll(), and keepNumbers() for pages that are built again)
   ui/text.ts             Title Case for words that also turn up inside sentences
-  ui/toolbar.ts          the Feed / Clean / Move toggles and the food chooser
+  ui/toolbar.ts          the Feed / Clean / Decorate toggles and the food chooser
   ui/tankInput.ts        taps, drags, holds, pinches and the wheel on the tank for each tool; keyboard shortcuts
   ui/watch.ts            Watch mode: the top and bottom bars, the follow card, the actions menu (tools, 3D mode, following a pet, the view's angles and motions), field journal panel, its keys
   ui/tabbing.ts          Tab goes into the open menu, panel or popup, and focus back to its button when it closes

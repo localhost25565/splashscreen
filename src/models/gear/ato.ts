@@ -23,7 +23,7 @@ export function ato(route?: Route): BufferGeometry {
   m.plastic(0.3).lathe(v3(0.1, 0.2, 0.175), Y, [[0.024, -0.03], [0.036, -0.03], [0.036, 0.03], [0.024, 0.03]], 16, BLACK, 0.004);
   m.stop();
   m.clear(0.42).tube([v3(0.1, 0.08, 0.175), v3(0.1, 0.2, 0.175), v3(0.1, 0.3, 0.175)], 0.0215, 10, 0xb9dcea);
-  m.lead(v3(0.1, 0.295, 0.175), route, 0.0215, 0xb9dcea, { clear: 0.42, plug: false, sides: 10 });
+  m.lead(v3(0.1, 0.295, 0.175), route, 0.0215, 0xb9dcea, { clear: 0.42, sides: 10 });
   m.lead(v3(-0.1, 0.36, 0.06), route, 0.016, BLACK);
   return m.build();
 }

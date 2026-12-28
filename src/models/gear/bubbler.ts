@@ -1,7 +1,7 @@
-// Air Bubbler: a round air stone, 4 cm across, lying on the gravel, with a clear air line up and out of the tank to a
-// small air pump on the ground behind it. Origin = under the stone.
+// Air Bubbler: a round air stone, 4 cm across, lying on the gravel, with a clear air line up and out over the back
+// of the tank. Origin = under the stone.
 import type { BufferGeometry } from "three";
-import { BLACK, CHARCOAL, GEAR, GearMesher, type Route, v3 } from "./kit";
+import { CHARCOAL, GEAR, GearMesher, type Route, v3 } from "./kit";
 
 const LINE = 0xcfe6e4;
 
@@ -23,14 +23,6 @@ export function bubbler(lineH = 4.4, route?: Route): BufferGeometry {
   const top = rise[rise.length - 1];
   m.clear(0.42).tube(rise, 0.026, 10, LINE);
   if (!route) return m.build();
-  const end = m.lead(top.clone(), route, 0.026, LINE, { clear: 0.42, plug: false, sides: 10 });
-  // the pump: a rounded box on soft feet, with a dial for the air
-  const y = end.y - 0.13;
-  m.rubber();
-  for (const x of [-0.17, 0.17]) for (const z of [-0.12, -0.52]) m.lathe(v3(end.x + x, y + 0.13 - 0.03, end.z + z), v3(0, 1, 0), [[0, 0], [0.05, 0], [0.04, 0.05], [0, 0.05]], 12, BLACK);
-  m.plastic(0.4).box(v3(end.x, y + 0.14, end.z - 0.32), 0.52, 0.32, 0.66, CHARCOAL, { corner: 0.12, ease: 0.07, top: [0.86, 0.88] });
-  m.plastic(0.5).lathe(v3(end.x, y + 0.45, end.z - 0.32), v3(0, 1, 0), [[0, 0], [0.08, 0], [0.075, 0.04], [0, 0.045]], 20, 0x2f6f9a);
-  m.plastic(0.4).lathe(v3(end.x, end.y + 0.07, end.z - 0.03), v3(0, 0, 1), [[0, 0], [0.035, 0], [0.032, 0.08], [0, 0.08]], 12, BLACK);
-  m.clear(0.42).tube([end.clone(), v3(end.x, end.y + 0.03, end.z), v3(end.x, end.y + 0.07, end.z + 0.02)], 0.0255, 10, LINE);
+  m.lead(top.clone(), route, 0.026, LINE, { clear: 0.42, sides: 10 });
   return m.build();
 }

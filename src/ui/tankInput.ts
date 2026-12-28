@@ -1,5 +1,5 @@
 // Input on the tank in the 2D views: what a tap, drag, hold, pinch or wheel does with each tool (Look, Feed, Clean,
-// Move), in wallpaper mode and on a visit, and the keyboard shortcuts.
+// Decorate), in wallpaper mode and on a visit, and the keyboard shortcuts.
 import { MathUtils, Plane, Raycaster, Vector2, Vector3 } from "three";
 import { PAY, TANK, catalogById } from "#config";
 import { sound } from "#audio";
@@ -17,6 +17,7 @@ import { hangsOnGlass } from "#systems/items";
 import type { Stage } from "#scene/stage";
 import type { PetStore } from "#store/petStore";
 import { $, appSize, type Hud } from "./hud";
+import { iconText } from "./icons";
 import type { Panels } from "./panels";
 import { confirmPopup, popupOpen } from "./popups";
 import type { TankPip } from "./pip";
@@ -63,6 +64,10 @@ export interface TankInputHost {
 const BRUSH_R = 42;
 /** screen px of finger travel per pinch while dragging in feed mode */
 const FEED_STEP = 34;
+/** Decorate: how far the selected item turns per px of a sideways swipe (half a turn in about 300 px) */
+const SWIPE_TURN = 0.0105;
+/** and per notch of the mouse wheel (5°; a notch scrolls about 100) */
+const WHEEL_TURN = MathUtils.degToRad(5) / 100;
 /** how long a finger is held on a fish to swim as it (and, on the tank, the first part of the hold for wallpaper mode) */
 const HOLD_MS = 420;
 
@@ -70,7 +75,7 @@ const HOLD_MS = 420;
 const typing = (e: KeyboardEvent) => /^(INPUT|TEXTAREA|SELECT)$/.test((e.target as HTMLElement)?.tagName ?? "");
 
 export class TankInput {
-  /** Move tool: the item last tapped or dragged is "selected" for the Remove button, R key and mouse wheel */
+  /** Decorate tool: the item last tapped or dragged is "selected" for the Store / Remove button, R key and mouse wheel */
   private selected: ItemSave | null = null;
   private readonly view = $("view");
   private readonly brush = $("brush");
@@ -88,7 +93,8 @@ export class TankInput {
   private lastDrop = 0;
   /** cleaning pays in whole amounts: what has built up so far */
   private scrubAcc = 0;
-  private wheelAcc = 0;
+  /** the item being turned smoothly by a swipe or the wheel, and where it stood when the turn began */
+  private turning: { it: ItemSave; x: number; z: number } | null = null;
   private wheelTimer = 0 as unknown as ReturnType<typeof setTimeout>;
 
   constructor(private readonly host: TankInputHost) {
@@ -144,7 +150,14 @@ export class TankInput {
   select(it: ItemSave | null) {
     this.selected = it;
     $("rotateBar").classList.toggle("hidden", this.host.toolbar.tool !== "move" || !it);
-    ($("delItem") as HTMLButtonElement).disabled = !it;
+    const del = $("delItem") as HTMLButtonElement;
+    del.disabled = !it;
+    if (!it) return;
+    // decor goes into storage and can come back; a plant is gone for good
+    const keep = catalogById(it.id).kind === "decor", label = keep ? "Store" : "Remove";
+    del.classList.toggle("danger", !keep);
+    del.innerHTML = iconText(keep ? "storage" : "close", label);
+    del.setAttribute("aria-label", label);
   }
 
   /** a tap on the glass: nearby fish flick away or glance at it */
@@ -182,6 +195,32 @@ export class TankInput {
     this.select(it);
     this.stir(items.posOf(it), 7, it.id);
     haptics.buzz("buy");
+    this.host.save();
+  }
+
+  /** turn an item smoothly by `angle` (radians, + = its near side goes right), until endTurn() */
+  private turnItem(it: ItemSave, angle: number) {
+    const { items } = this.host.tank;
+    if (this.turning?.it !== it) {
+      this.endTurn();
+      this.turning = { it, x: it.x, z: it.z };
+    }
+    if (!items.turn(it, angle, this.turning!)) {
+      this.turning = null;
+      return;
+    }
+    const now = performance.now();
+    if (now - this.lastStir > 400) { // (seldom: a cloud of sand would hide what is being aimed)
+      this.lastStir = now;
+      this.stir(items.posOf(it), 1, it.id);
+    }
+  }
+
+  private endTurn() {
+    clearTimeout(this.wheelTimer);
+    if (!this.turning) return;
+    this.host.tank.items.turned(this.turning.it);
+    this.turning = null;
     this.host.save();
   }
 
@@ -306,11 +345,14 @@ export class TankInput {
       view.setPointerCapture(e.pointerId);
       clearTimeout(press.timer);
       press.consumed = true;
+      press.rotated = true; // (letting go of a pinch is no tap: it must not turn the selected item)
+      this.endTurn();
       if (items.dragging) items.endDrag();
       this.pinchDist = this.pinchGap();
       return;
     }
     if (press.id !== -1) return;
+    this.endTurn();
     view.setPointerCapture(e.pointerId);
     if (host.watch.active) host.watch.shut();
     if (this.watching) {
@@ -418,10 +460,14 @@ export class TankInput {
     // Look tool: drag the water to swing round the tank. With the lid on you can swing round the sides and peek a little
     // from above, but not look down through the hood (lid off: full top view)
     if (tool === "look" && press.moved && !press.consumed) rig.orbitBy(e.clientX - press.lx, e.clientY - press.ly, tank.env.lidActive() ? 0.3 : undefined);
+    const dx = e.clientX - press.lx;
     press.lx = e.clientX;
     press.ly = e.clientY;
     if (tool === "clean") this.scrubAt(e.clientX, e.clientY);
-    else if (tool === "move" && items.dragging && press.moved) {
+    else if (tool === "move" && !items.dragging && press.moved && !press.consumed && this.selected) {
+      // a sideways swipe on an empty spot turns the selected item: its near side goes along with the finger
+      this.turnItem(this.selected, dx * SWIPE_TURN);
+    } else if (tool === "move" && items.dragging && press.moved) {
       items.drag(this.toNdc(e.clientX, e.clientY), host.stage.camera, e.clientY);
       const now = performance.now();
       if (now - this.lastStir > 70) {
@@ -443,6 +489,7 @@ export class TankInput {
     if (e.pointerId !== press.id) return;
     clearTimeout(press.timer);
     press.id = -1;
+    this.endTurn();
     if (this.watching) {
       if (e.type !== "pointerup" || press.consumed) return;
       if (press.moved) host.watchCam.dragEnd();
@@ -508,7 +555,7 @@ export class TankInput {
     }
   }
 
-  /** mouse wheel over an item turns it, one 45° step per notch (trackpad scrolling is accumulated); otherwise it zooms */
+  /** mouse wheel over an item turns it, 5° per notch (smoothly on a trackpad); otherwise it zooms */
   private wheel(e: WheelEvent) {
     const { host } = this;
     const { rig, panels, tank } = host;
@@ -522,7 +569,8 @@ export class TankInput {
     if (host.paused() || rig.inPov || panels.isOpen() || items.dragging) return;
     const moving = host.toolbar.tool === "move" && !e.ctrlKey;
     const hit = moving ? items.pick(this.toNdc(e.clientX, e.clientY), host.stage.camera) : null;
-    const target = moving ? hit?.it ?? this.selected : null;
+    // (while the wheel keeps turning a piece it stays with that one, whatever comes under the pointer)
+    const target = moving ? this.turning?.it ?? hit?.it ?? this.selected : null;
     if (!target) {
       // otherwise the wheel (or a trackpad pinch, which arrives as ctrl + wheel) zooms the tank
       e.preventDefault();
@@ -531,14 +579,11 @@ export class TankInput {
       return;
     }
     e.preventDefault();
-    if (hit) this.select(hit.it);
-    this.wheelAcc += e.deltaMode === 0 ? e.deltaY : e.deltaY * 40;
+    if (this.press.id !== -1) return; // (a finger or button is already turning it)
+    if (target !== this.selected) this.select(target);
+    this.turnItem(target, -(e.deltaMode === 0 ? e.deltaY : e.deltaY * 40) * WHEEL_TURN);
     clearTimeout(this.wheelTimer);
-    this.wheelTimer = setTimeout(() => (this.wheelAcc = 0), 250);
-    if (Math.abs(this.wheelAcc) >= 50) {
-      this.rotateItem(target, Math.sign(this.wheelAcc));
-      this.wheelAcc = 0;
-    }
+    this.wheelTimer = setTimeout(() => this.endTurn(), 250);
   }
 
   /** keyboard shortcuts in 2D */
@@ -553,6 +598,11 @@ export class TankInput {
     }
     if (e.key === "/" && !e.repeat && !e.ctrlKey && !e.metaKey && !typing(e)) return host.openPip();
     const pauses = e.code === "KeyP" && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && !typing(e) && !popupOpen();
+    // R: the item selected with Decorate turns a step (Watch mode too)
+    if (e.code === "KeyR" && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && !typing(e) && toolbar.tool === "move" && this.selected && this.press.id === -1 && !host.paused() && !popupOpen() && !panels.isOpen()) {
+      this.endTurn();
+      return this.rotateItem(this.selected, 1);
+    }
     // (also while paused: you can still look round. An open popup, a slider or a text field keeps its own keys)
     if (host.watch.active) {
       if (!popupOpen() && !e.defaultPrevented && (e.code === "Escape" || !typing(e))) host.watch.key(e);
