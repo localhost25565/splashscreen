@@ -67,7 +67,9 @@ water level and the rest afterwards.
   alone.
 - **Salt is part of the water.** Tanks already turn salty only when salt is added. What goes is the wording and the
   split that treat fresh and salt as separate kinds. Reef animals still need salt water; land life needs fresh.
-- **Old tanks.** Their pets and items are kept. How an old tank looks once the scenery is gone is decided in phase 2.
+- **Old tanks.** Their pets and items are kept. In phase 2 an old tank goes bare and the player gets the matching stones,
+  wood and plants free in their stock. That is a one-time migration: mark it `MIGRATION (remove at version 4.0.0)`, three
+  major versions after 1.0.0, and list it under README: Temporary code to remove.
 - **The Thai micro crab is fully aquatic.** The vampire crab needs land and water.
 - **Old saves and old copies.** A game still open on an older version drops save fields it doesn't know (see `TINY_GROWN`
   in `config/tank.ts`). Phase 1 must keep sculpted ground from being lost that way, and cloud save and friends' visits
@@ -84,7 +86,7 @@ Read `CLAUDE.md` and this file first. Mark the phase in the Done column when it 
   must follow the ground.
 - **2:** `systems/items.ts` (placing, dragging), `systems/heightField.ts` (standing on shapes), `scene/look.ts` (substrates).
   Remove the automatic scenery (`scene/scape.ts`, the Landscape setting `look.scape`) and update the art style notes in
-  `CLAUDE.md` and `README.md` that describe it. Ask the owner how old tanks should look first.
+  `CLAUDE.md` and `README.md` that describe it. Old tanks: see **Old tanks** above.
 - **3:** `TANK.h` is used as the water line (about 130 uses in 32 files). Split it into tank height and a per-tank water
   level: stage, water surface, gear and cords, pet movement, the Bowl. Water shows only where the ground is below the
   level, so the surface is cut to the ground's shape.
