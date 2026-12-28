@@ -16,7 +16,8 @@ The Bowl start, earning money, Extra Tanks and size upgrades already exist and s
 
 ## Phases
 
-One phase per session. Each ends with a game that works, is shown in the preview, is checked and is committed.
+One phase per session. Each ends with a game that works, is shown in the preview, is checked and is committed and pushed to
+origin.
 Every phase session is started from the planning session, so all of them are its children: a phase session never starts
 the next one.
 Size is relative: S, M or L.
