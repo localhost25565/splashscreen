@@ -48,11 +48,11 @@ Always make pets with `createPet(save)`, never `new`: it picks the species' clas
 
 1. **Data:** a file in `src/config/species/<kind>/` exporting a `SpeciesDef`: stats, `size` (only how much it counts in the rules: who can eat whom, waste; how long it is comes in step 3), `lore`, `needs`, `variants`,
    `stock` (store range), `section` (its section of the Shop's stock, if not the default for its kind), `minTank` and `happyTank` (the smallest tank it is sold for and the smallest it is happy in, from real keeping advice; both default to the Bowl), and optionally `habitat()` (what makes it happy: gets plant count, species counts,
-   crowding and cleanliness), `finBeat`, `messy`, `curiosity`, `walks` (a swimmer that would rather walk along the bottom, like the axolotl and the musk turtle; its class extends `Walker`), `crawl` (with `sideways` for a crab) / `breeds` / `rideable` / `hunts` / `predator` (who it eats), `nips` (fin nipping: rate, damage, mood), `facts` (short card lines), `rare` (store delivery chance), `diet` (`"pellet"` for the axolotl), `water` (`"salt"` for a saltwater pet: put its file in `marine/`; it goes on the Saltwater shelf by itself), `cleaner` (a cleaner shrimp or wrasse). Looks built
+   crowding and cleanliness), `finBeat`, `messy`, `curiosity`, `walks` (a swimmer that would rather walk along the bottom, like the axolotl and the musk turtle; its class extends `Walker`), `crawl` (with `sideways` for a crab) / `breeds` / `rideable` / `hunts` / `predator` (who it eats), `nips` (fin nipping: rate, damage, mood), `facts` (short card lines), `rare` (store delivery chance), `diet` (`"pellet"` for the axolotl), `water` (`"salt"` for a saltwater pet: put its file in `marine/`; it is listed under Saltwater in the Shop by itself), `cleaner` (a cleaner shrimp or wrasse). Looks built
    from parts (like bettas) supply a `look` codec instead of relying on the variant list.
    If it bullies, hunts or unsettles other species (or is bothered by one), add a rule to `RULES` in
    `config/species/interactions.ts`, and keep its `needs` / `lore` text in step with it.
-2. **Register:** add the id to `SpeciesId` (`species/types.ts`) and list it in `SPECIES` (`species/index.ts`).
+2. **Register:** add the id to `SpeciesId` (`species/types.ts`) and list it in `SPECIES` (`species/index.ts`). Give it a Shop group in `AISLE_OF` (`config/store.ts`).
    TypeScript then flags anything still missing.
 3. **Size:** its real adult length in centimeters in `ADULT_CM` (`species/lengths.ts`; TypeScript asks for it too), and in
    `FEMALE_X` if the females are clearly bigger or smaller (their design passes it on as `long`: see `designs/guppy.ts`). The model is scaled to it: 10 cm is one world unit. Measure a

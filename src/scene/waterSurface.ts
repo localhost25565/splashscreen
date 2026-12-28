@@ -44,7 +44,7 @@ export const surfaceLook = {
   /** the gravel's color, mirrored in the underside */
   bed: { value: new Color(0xd8bc82) },
   sunDir: { value: new Vector3(0, -1, 0) },
-  /** 1 when the camera is in the water (the fish cam) */
+  /** 1 when the camera is in the water (Play mode) */
   inside: { value: 0 },
 };
 

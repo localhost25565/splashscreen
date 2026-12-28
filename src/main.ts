@@ -62,7 +62,7 @@ import { choicePopup, popupOpen } from "./ui/popups";
 import { veilBoot, veilOpen, veilWipe } from "./ui/veil";
 import { holdUpdatesWhile, initUpdates } from "./update";
 import { Noclip } from "./controls/noclip";
-import { PovControls } from "./ui/joystick";
+import { PlayControls } from "./ui/joystick";
 import { preventZoom } from "./ui/noZoom";
 import { hydrateIcons, type IconName } from "./ui/icons";
 import { initSound, sound } from "./audio";
@@ -82,8 +82,8 @@ import { titleCase } from "./ui/text";
 import { Toolbar, type Tool } from "./ui/toolbar";
 import { TankInput } from "./ui/tankInput";
 import { WALL_IDLE_FPS, Wallpaper, type WallAlerts } from "./ui/wallpaper";
-import { Watch } from "./ui/watch";
-import { WatchCam } from "./controls/watch";
+import { ViewMode } from "./ui/viewMode";
+import { ViewCam } from "./controls/viewMode";
 import { FieldNotes } from "./game/fieldNotes";
 import { Tank } from "./game/tank";
 import { TankLife } from "./game/tankLife";
@@ -191,14 +191,14 @@ hud.where = () => (visit ? null : { tank: state.active, name: state.tanks[state.
 const notes = new FieldNotes(() => ({ tank: state.active, name: state.tanks[state.active]?.name ?? "Tank" }));
 hud.onNews = (msg, pet) => { if (!visit) notes.news(msg, [...fish, ...corpses], pet); };
 const rig = new CameraRig(stage);
-/** Watch mode's camera: the whole tank, or a pet followed from outside the glass (it takes over from the rig's front view,
+/** View mode's camera: the whole tank, or a pet followed from outside the glass (it takes over from the rig's front view,
  *  which a visit uses) */
-const watchCam = new WatchCam(stage, rig, function* () {
+const viewCam = new ViewCam(stage, rig, function* () {
   yield* scape.cover;
   for (const o of items.footprints()) yield { x: o.x, z: o.z, r: o.r * 0.8, y0: o.hangs ? TANK.h - o.h : 0, y1: o.hangs ? TANK.h : TANK.sand + o.h };
-  for (const f of fish) if (f.def.pearls && f !== watchCam.pet) yield { x: f.pos.x, z: f.pos.z, r: f.model.total * 0.5, y0: 0, y1: f.pos.y + f.model.up };
+  for (const f of fish) if (f.def.pearls && f !== viewCam.pet) yield { x: f.pos.x, z: f.pos.z, r: f.model.total * 0.5, y0: 0, y1: f.pos.y + f.model.up };
 });
-const pov = new PovControls(view);
+const playControls = new PlayControls(view);
 // debug: a free-fly camera (switched on from the debug panel) to look around the tank
 const noclip = new Noclip(stage, view);
 
@@ -216,7 +216,7 @@ const life = new TankLife(tank, {
   hud,
   camera,
   rig,
-  pov,
+  playControls,
   visiting: () => !!visit,
   earn,
   save: () => save(),
@@ -312,7 +312,7 @@ const debugHost: DebugHost = {
   },
   noclip: () => noclip.enabled,
   setNoclip(on) {
-    stepOutOfWatch();
+    stepOutOfViewMode();
     noclip.setEnabled(on);
   },
   checkinNow() { state.checkinAt = state.time; },
@@ -334,7 +334,7 @@ const debugHost: DebugHost = {
   removePet(f) {
     const i = fish.indexOf(f);
     if (i < 0) return;
-    if (watchCam.pet === f) watchCam.tank();
+    if (viewCam.pet === f) viewCam.tank();
     f.dispose();
     fish.splice(i, 1);
     save();
@@ -342,18 +342,18 @@ const debugHost: DebugHost = {
   restyle(f, variant, seed) {
     const i = fish.indexOf(f);
     if (i < 0) return;
-    const followed = watchCam.pet === f;
+    const followed = viewCam.pet === f;
     const as = { ...f.toSave(), variant, seed };
     f.dispose();
     fish.splice(i, 1);
     const now = tank.spawn(as);
     fish.splice(i, 0, fish.pop()!); // (it keeps its place in the list)
-    if (followed) watchCam.follow(now);
+    if (followed) viewCam.follow(now);
     save();
   },
-  watchPet(f) {
+  viewPet(f) {
     panels.close();
-    watch.tapped(f);
+    viewMode.tapped(f);
   },
   breedNow: () => life.breedNow(),
   canCarry(f) {
@@ -372,7 +372,7 @@ const debugHost: DebugHost = {
     setTankSize(size);
     for (const it of state.items) keepInTank(it, TANK.sand, 0.5);
     rebuildActiveTank();
-    backToWatch();
+    backToViewMode();
   },
   exportSave() {
     save();
@@ -548,7 +548,7 @@ const panels: Panels = new Panels({
     if (TANK_UPGRADES[id]) {
       if (paused) setPaused(false);
       rebuildActiveTank();
-      backToWatch();
+      backToViewMode();
       panels.openShop();
     }
     return null;
@@ -620,7 +620,7 @@ const panels: Panels = new Panels({
   },
   swimAs(id) {
     const f = fish.find((x) => x.id === id);
-    if (f) enterPov(f);
+    if (f) enterPlay(f);
   },
   sellPet(id, cents) {
     const i = fish.findIndex((x) => x.id === id);
@@ -675,7 +675,7 @@ const panels: Panels = new Panels({
   removeTank(i) {
     const t = state.tanks[i];
     if (!t || state.tanks.length < 2) return "You need at least one tank.";
-    if (upgrading || resetting || rig.inPov || visit) return "Try again in a moment.";
+    if (upgrading || resetting || rig.inPlay || visit) return "Try again in a moment.";
     if (this.tankPets(i) > 0) return `Move or sell the pets in ${t.name} first.`;
     const name = t.name;
     const drop = () => {
@@ -858,7 +858,7 @@ function behindVeil(rebuild: () => void) {
   void veilWipe(rebuild).finally(() => (upgrading = false));
 }
 
-new SettingsButton(panels, { busy: () => rig.inPov, debug: new DebugPanel(panels, debugHost), visiting: () => !!visit, toast: (msg) => hud.toast(msg), makeRoom: () => watch.makeRoom() });
+new SettingsButton(panels, { busy: () => rig.inPlay, debug: new DebugPanel(panels, debugHost), visiting: () => !!visit, toast: (msg) => hud.toast(msg), makeRoom: () => viewMode.makeRoom() });
 const checkin = new ParentsCheckin(tank, { hud, earn, save: () => save() });
 const feeder = new AutoFeeder(tank, { toast: (msg, ic) => hud.notify(msg, ic, { go: "supplies" }), stockChanged: () => updateFoodChips() });
 
@@ -867,7 +867,7 @@ const toolbar = new Toolbar((t) => {
   input.select(null);
   if (t !== "look") rig.orbitReset(); // the other tools work from the front
   scape.setDucked((t === "clean" || t === "move") && !wallpaper.active); // cleaning and moving need to reach the gravel
-  watch.toolSet(t);
+  viewMode.toolSet(t);
 });
 const setTool = (t: Tool) => toolbar.set(t);
 /** the Breeder Box: a small fish or its fry fits (shrimp, snails, crawlers and big fish don't); a few grown ones at once */
@@ -888,7 +888,7 @@ updateFoodChips();
 // ------------------------------------------------------------------ wallpaper mode (ui/wallpaper.ts)
 const wallpaper: Wallpaper = new Wallpaper(view, screenRipple, {
   state,
-  canEnter: () => !rig.inPov && !paused && !panels.isOpen() && !visit && !watch.active,
+  canEnter: () => !rig.inPlay && !paused && !panels.isOpen() && !visit && !viewMode.active,
   tool: () => toolbar.tool,
   setTool,
   resetView() {
@@ -900,7 +900,7 @@ const wallpaper: Wallpaper = new Wallpaper(view, screenRipple, {
   openTank: (tab) => panels.openTankTab(tab),
   alerts: wallAlerts,
 });
-// ------------------------------------------------------------------ Watch mode (ui/watch.ts)
+// ------------------------------------------------------------------ View mode (ui/viewMode.ts)
 /** the game is over: the way to start again covers the tank */
 let over = false;
 /** where the buttons on the journal's messages go */
@@ -908,16 +908,16 @@ const inboxHost: Omit<InboxHost, "openPet"> = {
   activeTank: () => state.active,
   petName: (id) => fish.find((f) => f.id === id && !f.dead)?.name ?? null,
   openSupplies() {
-    watch.makeRoom();
+    viewMode.makeRoom();
     panels.openShop("food");
   },
   openFriends() {
-    watch.makeRoom();
+    viewMode.makeRoom();
     playersUi.open();
   },
 };
-const watch: Watch = new Watch(watchCam, notes, inbox, inboxHost, {
-  canEnter: () => !rig.inPov && !visit && !upgrading && !resetting && !over && !wallpaper.active && !noclip.enabled && !tankPip.isOpen,
+const viewMode: ViewMode = new ViewMode(viewCam, notes, inbox, inboxHost, {
+  canEnter: () => !rig.inPlay && !visit && !upgrading && !resetting && !over && !wallpaper.active && !noclip.enabled && !tankPip.isOpen,
   clear() {
     panels.close();
     setTool("look");
@@ -944,7 +944,7 @@ const watch: Watch = new Watch(watchCam, notes, inbox, inboxHost, {
   closeSheet: (now) => panels.close(undefined, now),
   tool: () => toolbar.tool,
   setTool,
-  swim: (p) => enterPov(p),
+  swim: (p) => enterPlay(p),
   wallpaper(from, x, y) {
     if (paused) setPaused(false); // a wallpaper moves
     wallpaper.enter(x, y, from);
@@ -952,19 +952,19 @@ const watch: Watch = new Watch(watchCam, notes, inbox, inboxHost, {
     window.addEventListener("pointerup", () => wallpaper.fingerUp(), { once: true, capture: true });
   },
 });
-/** Watch mode is the game's screen. What has to leave it (3D mode, a visit, another tank, picture-in-picture, the free
+/** View mode is the game's screen. What has to leave it (Play mode, a visit, another tank, picture-in-picture, the free
  *  camera) comes back to it, and to the pet that was followed where there is one, as soon as nothing is in the way. */
-let watchNext: Pet | null = null;
-/** leave Watch mode for something that comes back to it */
-function stepOutOfWatch(pet: Pet | null = null) {
-  if (watch.active) watchNext = pet;
-  watch.exit(true);
+let viewNext: Pet | null = null;
+/** leave View mode for something that comes back to it */
+function stepOutOfViewMode(pet: Pet | null = null) {
+  if (viewMode.active) viewNext = pet;
+  viewMode.exit(true);
 }
-function backToWatch() {
-  if (!watch.canEnter()) return;
-  const pet = watchNext;
-  watchNext = null;
-  watch.enter(pet && !pet.dead && fish.includes(pet) ? pet : undefined);
+function backToViewMode() {
+  if (!viewMode.canEnter()) return;
+  const pet = viewNext;
+  viewNext = null;
+  viewMode.enter(pet && !pet.dead && fish.includes(pet) ? pet : undefined);
 }
 /** what needs the player while the HUD is hidden in wallpaper mode */
 function wallAlerts(): WallAlerts {
@@ -1035,8 +1035,8 @@ const input: TankInput = new TankInput({
   toolbar,
   wallpaper,
   pip: tankPip,
-  watch,
-  watchCam,
+  viewMode,
+  viewCam,
   paused: () => paused,
   setPaused,
   visiting: () => !!visit,
@@ -1044,7 +1044,7 @@ const input: TankInput = new TankInput({
   save: () => save(),
   foodChanged: () => updateFoodChips(),
   storeDecor,
-  enterPov: (f) => enterPov(f),
+  enterPlay: (f) => enterPlay(f),
   tapShellfish,
   openPip: () => openPip(),
   leaveVisit: () => leaveVisit(),
@@ -1052,9 +1052,9 @@ const input: TankInput = new TankInput({
 setTool("look");
 
 function openPip() {
-  if (!pipSupported() || rig.inPov || paused || noclip.enabled || upgrading || resetting) return;
+  if (!pipSupported() || rig.inPlay || paused || noclip.enabled || upgrading || resetting) return;
   wallpaper.exit();
-  stepOutOfWatch();
+  stepOutOfViewMode();
   panels.close();
   setTool("look");
   rig.orbitReset();
@@ -1062,64 +1062,64 @@ function openPip() {
   void tankPip.open(PIP_W, PIP_H);
 }
 
-// ------------------------------------------------------------------ POV mode
-function enterPov(f: Pet) {
-  if (rig.inPov) return;
+// ------------------------------------------------------------------ Play mode
+function enterPlay(f: Pet) {
+  if (rig.inPlay) return;
   if (!f.rideable) {
     hud.toast(`${f.name} is too tiny to control. Try a bamboo or vampire shrimp, or a mystery snail! 🦐🐌`);
     return;
   }
   if (paused) setPaused(false); // (picked from the tank's panel in a paused tank)
   panels.close();
-  const turned = watch.active ? watchCam.turned : null;
-  stepOutOfWatch(watchCam.pet === f ? f : null); // (back to following it, if that is what it was)
+  const turned = viewMode.active ? viewCam.turned : null;
+  stepOutOfViewMode(viewCam.pet === f ? f : null); // (back to following it, if that is what it was)
   if (turned !== null) rig.orbitFrom(turned); // (swoop in from the side the camera was on)
-  pov.reset();
-  pov.enabled = true;
+  playControls.reset();
+  playControls.enabled = true;
   rig.enter(f);
   hud.show3D(true);
-  drawPov(f);
+  drawPlay(f);
 }
-/** the inhabitants that can be swum as (or driven, for the big crawlers), in the order Watch mode follows them */
+/** the inhabitants that can be swum as (or driven, for the big crawlers), in the order View mode follows them */
 const rideables = () => fish.filter((f) => f.rideable && !f.dead);
 /** swim on as the next inhabitant, or the one before */
-function switchPov(dir: 1 | -1) {
-  if (!pov.enabled || !rig.fish) return;
+function switchPlay(dir: 1 | -1) {
+  if (!playControls.enabled || !rig.fish) return;
   const list = rideables(), f = list[(list.indexOf(rig.fish) + dir + list.length) % list.length];
   if (!f || f === rig.fish) return;
   sound.click();
-  if (watchNext) watchNext = f; // (Watch mode was following the one before: it comes back to this one)
+  if (viewNext) viewNext = f; // (View mode was following the one before: it comes back to this one)
   rig.switchTo(f);
-  drawPov(f);
+  drawPlay(f);
 }
 /** who the player is swimming as, and what the keys do for them */
-function drawPov(f: Pet) {
-  $("povName").textContent = f.name;
-  $("povKind").textContent = petTitle(f.def.id, f.variant);
-  $("povSci").textContent = f.def.scientific;
-  $("povHint").textContent = `Drag to Look Around · WASD to ${f.swims ? "Swim" : "Move"}${f.canBoost ? " · Space to Dash" : ""}${rideables().length > 1 ? " · Q and E to Switch" : ""}`;
-  drawPovStats();
+function drawPlay(f: Pet) {
+  $("playName").textContent = f.name;
+  $("playKind").textContent = petTitle(f.def.id, f.variant);
+  $("playSci").textContent = f.def.scientific;
+  $("playHint").textContent = `Drag to Look Around · WASD to ${f.swims ? "Swim" : "Move"}${f.canBoost ? " · Space to Dash" : ""}${rideables().length > 1 ? " · Q and E to Switch" : ""}`;
+  drawPlayStats();
 }
-/** 3D mode's readings of the pet, as on its card. Each turns red when it is bad: weak, too hungry to dash, unhappy */
-function drawPovStats() {
+/** Play mode's readings of the pet, as on its card. Each turns red when it is bad: weak, too hungry to dash, unhappy */
+function drawPlayStats() {
   const f = rig.fish;
   if (!f) return;
-  $("povSwitch").hidden = rideables().length < 2; // (nobody to switch to)
-  for (const [id, v, low] of [["povHealth", f.health, 25], ["povFed", f.hunger, BOOST.minHunger], ["povMood", f.happiness, 35]] as const) {
+  $("playSwitch").hidden = rideables().length < 2; // (nobody to switch to)
+  for (const [id, v, low] of [["playHealth", f.health, 25], ["playFed", f.hunger, BOOST.minHunger], ["playMood", f.happiness, 35]] as const) {
     roll($(id).querySelector("b")!, `${Math.round(v)}%`);
     $(id).classList.toggle("low", v < low);
   }
 }
-function exitPov() {
-  if (!rig.inPov || rig.mode === "toFront") return;
-  pov.enabled = false;
-  pov.reset();
+function exitPlay() {
+  if (!rig.inPlay || rig.mode === "toFront") return;
+  playControls.enabled = false;
+  playControls.reset();
   rig.exit();
   hud.show3D(false);
   setTool(toolbar.tool);
 }
-pov.onExit = exitPov;
-pov.onSwitch = switchPov;
+playControls.onExit = exitPlay;
+playControls.onSwitch = switchPlay;
 
 // ------------------------------------------------------------------ persistence
 function save() {
@@ -1140,7 +1140,7 @@ function otherTanksAlive() {
 }
 /** switch to another tank: save, swap and rebuild the scene behind the bubbles (or, in wallpaper mode, a ripple) */
 function goToTank(i: number, via: "bubbles" | "ripple" = "bubbles", at?: { x: number; y: number }) {
-  if (i === state.active || !state.tanks[i] || upgrading || resetting || rig.inPov || visit) return;
+  if (i === state.active || !state.tanks[i] || upgrading || resetting || rig.inPlay || visit) return;
   if (paused) setPaused(false); // (picked in a paused tank: the paused time ends here for every tank)
   save();
   panels.close();
@@ -1172,7 +1172,7 @@ function rebuildActiveTank() {
   // ---- clear the old tank
   if (items.dragging) items.endDrag();
   input.select(null);
-  stepOutOfWatch();
+  stepOutOfViewMode();
   notes.reset();
   tank.clear();
   escapees.clear();
@@ -1218,7 +1218,7 @@ const journal = new Journal({
 });
 /** the Collection opens from the Tank menu */
 function openCollection() {
-  if (rig.inPov || upgrading) return;
+  if (rig.inPlay || upgrading) return;
   panels.openSheet("journalPanel");
   journal.opened();
 }
@@ -1257,7 +1257,7 @@ function ownRoom(i: number, min: TankSize = "tiny", water?: WaterKind) {
 }
 
 const mpHost: MpHost = {
-  busy: () => upgrading || resetting || rig.inPov,
+  busy: () => upgrading || resetting || rig.inPlay,
   tanks() {
     save(); // packs the tank on screen (or, on a visit, your waiting game) into the tank list
     return own().tanks.filter((t) => !t.hidden); // hidden tanks never leave the device
@@ -1398,7 +1398,7 @@ const cloud: CloudSync = new CloudSync({
     location.reload();
   },
   // (nor while the tank is a wallpaper or floats in its own window: a reload would end either; it waits until then)
-  quiet: () => !visit && !upgrading && !resetting && !rig.inPov && !wallpaper.active && !tankPip.isOpen,
+  quiet: () => !visit && !upgrading && !resetting && !rig.inPlay && !wallpaper.active && !tankPip.isOpen,
   ask: askCloud,
   changed: () => panels.refreshSync(),
 });
@@ -1431,7 +1431,7 @@ function askCloud(c: Conflict): boolean {
 /** Show one of another player's tanks. The first time, your own game is saved and set aside until you leave. */
 function visitTank(player: VisitedPlayer, i: number) {
   const t = player.tanks[i];
-  if (!t || upgrading || resetting || rig.inPov) return;
+  if (!t || upgrading || resetting || rig.inPlay) return;
   if (paused) setPaused(false);
   wallpaper.exit();
   panels.close();
@@ -1476,7 +1476,7 @@ function restoreHome() {
 /** Go home: your own game comes back exactly as you left it (time away on a visit counts like a pause). */
 function leaveVisit() {
   if (!visit || upgrading) return;
-  if (rig.inPov) return exitPov();
+  if (rig.inPlay) return exitPlay();
   panels.close();
   behindVeil(restoreHome);
 }
@@ -1615,19 +1615,19 @@ let glowStrength = 0;
 const dusk = { room: 1, tank: 0 };
 /** lay the night over the picture (the tank's outline on screen follows the camera, so also while paused) */
 function drawNight() {
-  // (up close with Watch mode's camera your eyes get used to the dark: the night is a good deal less deep)
+  // (up close with View mode's camera your eyes get used to the dark: the night is a good deal less deep)
   // (and the showcase look, dark all round, keeps its nights lighter too, so the tank can still be read)
-  const used = (1 - 0.42 * watchCam.blend) * (graphics.showcase ? 0.72 : 1), tintLit = 1 - (1 - dusk.tank) * used;
+  const used = (1 - 0.42 * viewCam.blend) * (graphics.showcase ? 0.72 : 1), tintLit = 1 - (1 - dusk.tank) * used;
   return nightTint.update(state.time, dusk.room * used, tintLit, tintLit > 0.004 ? outliner.outline() : null);
 }
 /** place the camera, set the lens, and give the water its look from there. `dt` is 0 while the tank stands still */
 function aimCamera(dt: number, frameDt: number) {
   rig.update(dt || frameDt);
-  document.documentElement.classList.toggle("swimming", rig.inPov); // 3D mode's look, until the camera is back out of the water
-  backToWatch();
-  // Watch mode's camera takes over from the front view. The lens keeps the tank sharp
-  watch.update(frameDt);
-  const seen = noclip.enabled || rig.inPov ? null : watchCam.update(frameDt);
+  document.documentElement.classList.toggle("in-play", rig.inPlay); // Play mode's look, until the camera is back out of the water
+  backToViewMode();
+  // View mode's camera takes over from the front view. The lens keeps the tank sharp
+  viewMode.update(frameDt);
+  const seen = noclip.enabled || rig.inPlay ? null : viewCam.update(frameDt);
   const swung = Math.abs(Math.sin(rig.orbitYaw));
   shot.focus = seen?.focus ?? rig.frontDist;
   shot.range = seen?.range ?? 0.4 + (TANK.d / 2) * (1 - swung) + (TANK.w / 2) * swung + (TANK.h / 2) * Math.min(1, rig.orbitPitch);
@@ -1639,7 +1639,7 @@ function aimCamera(dt: number, frameDt: number) {
     brownShare: tank.brownShare(),
     night: nightAmount(state.time),
     blend: rig.blend,
-    frontDist: seen ? watchCam.frontDist : rig.frontDist,
+    frontDist: seen ? viewCam.frontDist : rig.frontDist,
     noclip: noclip.enabled,
     showcase: graphics.showcase,
   });
@@ -1738,7 +1738,7 @@ function frame() {
   const dn = drawNight();
   // fluorescent fish glow in the dark: a glow above the night tint (a white Tank Light, when it shines, already lights
   // them; under blue light the fish themselves fluoresce, so the glow is fainter)
-  glowStrength = nightAmount(state.time) * MathUtils.lerp(1 - tankLit, 0.45, fluo) * (1 - 0.55 * watchCam.blend); // (close up it is a halo, so the fish itself still shows)
+  glowStrength = nightAmount(state.time) * MathUtils.lerp(1 - tankLit, 0.45, fluo) * (1 - 0.55 * viewCam.blend); // (close up it is a halo, so the fish itself still shows)
   if (dn === "dusk" && live) {
     hud.toast("Night falls over the tank. Sweet dreams, fish!", "star");
     notes.add("Night fell over the tank.");
@@ -1750,8 +1750,8 @@ function frame() {
   tank.cleaning.update(dt, state.env.cleanliness, tank.brownShare());
   tank.shells.update(dt);
   tank.decayRemains(dt);
-  pov.poll(frameDt);
-  if (!rig.inPov || rig.mode === "toFront") pov.input.action = false;
+  playControls.poll(frameDt);
+  if (!rig.inPlay || rig.mode === "toFront") playControls.input.action = false;
   life.update(dt, live);
 
   // bubbler + filter outflow bubbles
@@ -1787,7 +1787,7 @@ function frame() {
   if (live && !over && !fish.length && !corpses.length && !escapees.count && state.cents < CHEAPEST_PET && !otherTanksAlive()) {
     over = true;
     wallpaper.exit();
-    watch.exit();
+    viewMode.exit();
     $("gameOver").classList.remove("hidden");
   }
 
@@ -1802,9 +1802,9 @@ function frame() {
   if (hudTimer <= 0) {
     hudTimer = 0.25;
     if (live) refreshHud();
-    drawPovStats();
+    drawPlayStats();
   }
-  if (rig.inPov) refreshAction();
+  if (rig.inPlay) refreshAction();
 
   saveTimer += dt;
   if (saveTimer > 8) {
@@ -1829,8 +1829,8 @@ if (process.env.NODE_ENV !== "production") {
     state,
     fish,
     rig,
-    enterPov,
-    exitPov,
+    enterPlay,
+    exitPlay,
     noclip,
     setTool,
     food: tank.food,
@@ -1845,11 +1845,11 @@ if (process.env.NODE_ENV !== "production") {
     letEscape: (f: Parameters<Escapees["letEscape"]>[0]) => escapees.letEscape(f),
     floorHeight,
     camera,
-    enterWallpaper: (x?: number, y?: number) => watch.toWallpaper(x, y),
+    enterWallpaper: (x?: number, y?: number) => viewMode.toWallpaper(x, y),
     exitWallpaper: (x?: number, y?: number) => wallpaper.exit(x, y),
     goToTank,
-    watch,
-    watchCam,
+    viewMode,
+    viewCam,
     notes,
     /** ms per frame for the drawing alone, `n` frames back to back (for checks: the frame rate depends on the window) */
     drawTime(n = 40) {

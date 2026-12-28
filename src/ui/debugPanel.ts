@@ -56,8 +56,8 @@ export interface DebugHost {
   removePet(f: Pet): void;
   /** the same pet with another look or pattern */
   restyle(f: Pet, variant: string, seed: number): void;
-  /** Watch mode, following this pet */
-  watchPet(f: Pet): void;
+  /** View mode, following this pet */
+  viewPet(f: Pet): void;
   breedNow(): void;
   /** can this one carry young? */
   canCarry(f: Pet): boolean;
@@ -545,7 +545,7 @@ export class DebugPanel {
     parts.addEventListener("change", () => this.render());
     if (parts.childElementCount) this.into.append(parts);
     this.buttons(
-      ["Watch", () => h.watchPet(f)],
+      ["View", () => h.viewPet(f)],
       ["Heal", this.act(() => this.heal(f))],
       ["Make Sick", this.act(() => this.sicken(f))],
       ["New Pattern", () => { h.restyle(f, f.variant, randomSeed()); this.render(); }],

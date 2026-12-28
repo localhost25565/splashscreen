@@ -13,7 +13,7 @@ import { substrateById } from "#scene/look";
 import { isRestTime } from "#systems/daynight";
 import { fmtMoney, type Hud } from "#ui/hud";
 import type { IconName } from "#ui/icons";
-import type { PovControls } from "#ui/joystick";
+import type { PlayControls } from "#ui/joystick";
 import { nameList, unusedName } from "./names";
 import type { Tank } from "./tank";
 
@@ -23,7 +23,7 @@ export interface TankLifeHost {
   camera: Camera;
   /** the camera rig and controls: the pet the player is swimming as is theirs to steer */
   rig: CameraRig;
-  pov: PovControls;
+  playControls: PlayControls;
   /** another player's tank is on screen: its pets swim, rest and animate, but nothing in it changes, earns or saves */
   visiting(): boolean;
   earn(cents: number, why: string | null, at: Vector3 | null, sx?: number, sy?: number, ic?: IconName): void;
@@ -239,7 +239,7 @@ export class TankLife {
   private updatePets(dt: number) {
     const { tank, world, schoolSum, hungerHinted, fwd, mouth } = this;
     const { state, env, fish, corpses, food, bubbles, ripples } = tank;
-    const { hud, rig, pov } = this.host;
+    const { hud, rig, playControls } = this.host;
     const visiting = this.host.visiting();
     for (const s of schoolSum.values()) s.x = s.y = s.z = s.n = 0;
     for (const f of fish) {
@@ -247,7 +247,7 @@ export class TankLife {
       s.x += f.pos.x; s.y += f.pos.y; s.z += f.pos.z; s.n++;
     }
     world.night = isRestTime(state.time); // in-game 9pm–7am
-    world.player = rig.inPov && rig.fish && !rig.fish.dead ? rig.fish : null;
+    world.player = rig.inPlay && rig.fish && !rig.fish.dead ? rig.fish : null;
     const inp = tank.envInputs();
     const ratio = env.crowd(inp);
     const crowdScore = ratio <= 1 ? 1 : Math.max(0, 1 - (ratio - 1) * 1.5);
@@ -264,9 +264,9 @@ export class TankLife {
     const dying: Pet[] = [];
     const hungryNow: string[] = [];
     for (const f of fish) {
-      const controlled = rig.fish === f && (rig.mode === "pov" || rig.mode === "toPov");
+      const controlled = rig.fish === f && (rig.mode === "play" || rig.mode === "toPlay");
       if (controlled) {
-        rig.drive(pov.input, world, (x, y, z) => bubbles.emit(x, y, z, 0.03, 0.07, 0.25));
+        rig.drive(playControls.input, world, (x, y, z) => bubbles.emit(x, y, z, 0.03, 0.07, 0.25));
         f.sleeping = false; // the pet you play is wide awake
       } else f.think(world);
       f.updateSleep(dt);

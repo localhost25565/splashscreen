@@ -177,7 +177,7 @@ export function silhouetteThumb(renderer: WebGLRenderer, species: SpeciesId, var
   return url;
 }
 
-/** `clear`: nothing behind it (the Shop in Watch mode, on dark glass) */
+/** `clear`: nothing behind it (the Shop in View mode, on dark glass) */
 export function itemThumb(renderer: WebGLRenderer, id: string, clear = false): Thumb {
   const bowlLight = TANK.round && id.startsWith("light"); // the bowl's Tank Light is its own desk lamp
   const key = "item:" + id + (bowlLight ? ":bowl" : "") + (clear ? ":clear" : "");

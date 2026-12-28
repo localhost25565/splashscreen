@@ -4,10 +4,10 @@
 
 ## The tank simulation
 
-The six gauges (cleanliness, oxygen, temperature, population, hunger and happiness), plus a salinity gauge in a salt tank
-or with saltwater pets, live at the top of the **Water** tab in the **Tank**
-panel. They aren't on the main screen: instead a **warning notification** appears when one slips into trouble ("Your fish
-are getting hungry. Time to feed them!"), at most once every 90 seconds per gauge.
+The six gauges are in the **Tank** menu: cleanliness, oxygen and temperature (plus salinity in a salt tank or with
+saltwater pets) on the **Water** page, and population, fullness and happiness on the **Inhabitants** page. The line at the
+top of the screen shows only the temperature and cleanliness. A **warning notification** appears when a gauge slips into
+trouble ("Your fish are getting hungry. Time to feed them!"), at most once every 90 seconds per gauge.
 
 - **Cleanliness** drains from fish waste (bioload), poop on the gravel and rotting food, and faster when overcrowded
   or when a dead fish is still in the tank. What the animals and leftovers put in is diluted by the tank's capacity
@@ -51,7 +51,7 @@ The tank has its own day/night cycle: 20 minutes in all.
 | Dawn | 1.5 minutes | 4:12 AM to 6 AM |
 
 Dusk fades the blue night tint in and dawn fades it out. At night the tint covers the 3D view (the
-buttons and gauges stay bright; glow tetras [glow through it](pets-freshwater.md#glow-and-shimmer)), and a notification announces dusk and dawn. The top-left **clock** shows the in-game time: the 20-minute cycle is a 24-hour day, so
+buttons and gauges stay bright; glow tetras [glow through it](pets-freshwater.md#glow-and-shimmer)), and a notification announces dusk and dawn. The **clock** in the top line shows the in-game time: the 20-minute cycle is a 24-hour day, so
 an in-game hour takes 50 seconds. The cycle runs off the saved play time, so it continues where you
 left off, a new game starts in daytime, and it stops while paused.
 

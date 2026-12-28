@@ -4,7 +4,7 @@
 
 ## Money (allowance)
 
-Money is shown in the pill in the top-right, which also opens the Shop. Ways to earn:
+Your balance is in the line at the top of the screen; tap it to open the Shop. Ways to earn:
 
 | Source | Pay |
 | --- | --- |

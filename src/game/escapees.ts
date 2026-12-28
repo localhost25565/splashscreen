@@ -184,7 +184,7 @@ export class Escapees {
     const { pv } = this;
     for (const e of this.list) {
       pv.set(e.spot.x, e.spot.y + 0.5, e.spot.z).project(this.host.camera);
-      const off = this.host.rig.inPov;
+      const off = this.host.rig.inPlay;
       e.mark.style.display = off ? "none" : "";
       let sx = (pv.x * 0.5 + 0.5) * appSize.w, sy = (-pv.y * 0.5 + 0.5) * appSize.h;
       if (pv.z > 1) { sx = appSize.w - sx; sy = appSize.h - sy; } // behind the camera: mirror it so it still points the right way

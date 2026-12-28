@@ -1,5 +1,5 @@
-// The watching camera: a long lens outside the glass that follows one pet, or takes in the tank (Watch mode,
-// ui/watch.ts). It looks from one of six angles, and may move by itself while it does. It runs after the camera rig and
+// The View mode camera: a long lens outside the glass that follows one pet, or takes in the tank (View mode,
+// ui/viewMode.ts). It looks from one of six angles, and may move by itself while it does. It runs after the camera rig and
 // takes over from the front view, easing over and back again. A drag swings it all the way round the tank.
 import { MathUtils, Vector3 } from "three";
 import { TANK } from "#config";
@@ -22,7 +22,7 @@ export const ANGLES = [
   { id: "close", name: "Close Up", icon: "angleClose", yaw: 0, pitch: 0.03, near: 1 }, // the middle of the tank
 ] as const;
 export type AngleId = (typeof ANGLES)[number]["id"];
-/** how it moves by itself, one at a time or not at all (the tour's stops are picked by ui/watch.ts) */
+/** how it moves by itself, one at a time or not at all (the tour's stops are picked by ui/viewMode.ts) */
 export const MOTIONS = [
   { id: "turntable", name: "Turntable", note: "Circles slowly, all the way round." },
   { id: "cinematic", name: "Cinematic", note: "Slow sweeps, closer and back." },
@@ -65,7 +65,7 @@ function clearOf(p: Vector3, dir: Vector3) {
   return Math.max(0, Math.min(out(dir.x, p.x, TANK.w / 2 + CLEAR), out(dir.z, p.z, TANK.d / 2 + CLEAR), top));
 }
 
-export class WatchCam {
+export class ViewCam {
   /** the pet being followed, or null for the tank */
   pet: Pet | null = null;
   /** the angle the player picked, and one the tour borrows for a stop at the tank */
@@ -80,7 +80,7 @@ export class WatchCam {
   /** hold the whole-tank view still (a tool is in hand, and works on what is under the finger) */
   steady = false;
   private on = false;
-  /** 0 the ordinary front view .. 1 the watching camera */
+  /** 0 the ordinary front view .. 1 the View mode camera */
   private k = 0;
   // the shot as it is now: each eases toward what the subject asks for
   private readonly look = new Vector3();

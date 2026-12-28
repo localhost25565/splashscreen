@@ -83,7 +83,7 @@ const ICONS: Record<string, [Tone, string]> = {
   swap: ["slate", `<path d="M8 3 4 7l4 4"/><path d="M4 7h16"/><path d="m16 21 4-4-4-4"/><path d="M20 17H4"/>`],
   // a phone buzzing (the Haptics setting)
   vibrate: ["purple", `<rect x="8" y="5" width="8" height="14" rx="2" ${T}/><path d="m2 8 2 2-2 2 2 2-2 2"/><path d="m22 8-2 2 2 2-2 2 2 2"/>`],
-  // an arcade joystick (the fish cam controls setting)
+  // an arcade joystick (Play mode controls setting)
   joystick: ["blue", `<path d="M21 17a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v2a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2z" ${T}/><path d="M6 15v-2"/><path d="M12 15V9"/><circle cx="12" cy="6" r="3" ${T}/>`],
   // a screen on its foot (Settings → Display)
   screen: ["teal", `<rect x="2.5" y="4" width="19" height="12.5" rx="2.2" ${T}/><path d="M12 16.5v3.5M8 20h8"/>`],

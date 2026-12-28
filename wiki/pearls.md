@@ -20,7 +20,7 @@ Harvested pearls go into the **Pearl Collection** in Storage, where you keep the
 ## Harvesting
 
 1. When a pearl is ready it shows in the open shell and **twinkles** now and then.
-2. Use the **Look** tool and tap the shellfish (or long-press it) while its shell is **open**.
+2. With no tool in hand, tap the shellfish (or long-press it) while its shell is **open**.
 3. The shell gapes, the pearl rises out of it with a shimmer, and it goes straight to the Pearl Collection, with a toast
    showing its size, luster and value.
 
@@ -42,7 +42,7 @@ clear up like a snail's (it opens out, nacre up).
 
 ## The Pearl Collection
 
-Storage (Tank → Equipment) has a **Pearl Collection** section, shared by all your tanks. Each pearl shows its color,
+Storage (Tank → Storage) has a **Pearl Collection** section, shared by all your tanks. Each pearl shows its color,
 shape, size, luster, which pet grew it and what it's worth. **Sell** one, or **Sell All** at once (it asks first). The
 collection holds up to 200 pearls; past that, the oldest is sold for you.
 

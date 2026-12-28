@@ -21,7 +21,7 @@ multiplayer server can be reached, you can also add friends, look at their tanks
     this tab when an offer is waiting.
 - **Friends are one-way**, like following: adding someone puts them on your list and shows you on their "Added You"
   list until they add you back. Adding someone is also how you let them in: only players you added can see your
-  tanks and frame picture and send you offers. So you can see the tanks of the players who added you, and a friend
+  tanks and send you offers. So you can see the tanks of the players who added you, and a friend
   who hasn't added you back shows "Hasn't added you back yet" until they do. There is no list of everyone, and a
   stranger who adds you by name sees nothing of yours: not your tanks or pets, nor whether or when you were online. **Remove from friends** is at the bottom of a friend's page.
 - **Hiding a tank.** In My Tanks, each tank has a **Friends Can See It** / **Hidden from Friends** switch. A hidden

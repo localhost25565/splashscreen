@@ -94,7 +94,7 @@ export interface Stage {
   haze: Mesh;
   /** the haze's least strength (0..1) however near the glass: set it from how dirty the water is */
   hazeMin: { value: number };
-  /** opaque side panels of the tank, hidden in POV so the view out through the glass is clear */
+  /** opaque side panels of the tank, hidden in Play mode so the view out through the glass is clear */
   sidePanels: Object3D[];
   /** the tank size changed (setTankSize): rebuild the tank, in place, and refit the camera.
    *  The look (background, substrate, frame) has to be set again after. */
@@ -456,7 +456,7 @@ export function createStage(container: HTMLElement): Stage {
     const water = new Mesh(bowlWall(FOOT, H, -0.01, 24, 56), bowlWaterMat);
     water.onBeforeRender = () => (bowlWaterMat.opacity = sideWaterMat.opacity * 0.6);
     root.add(water);
-    const sidePanels: Object3D[] = [glass, water]; // hidden from inside the water (fish cam), so the view out is clean
+    const sidePanels: Object3D[] = [glass, water]; // hidden from inside the water (Play mode), so the view out is clean
 
     // ---- gravel: a round bed out to the glass, bending with the same procedural floor as the tanks
     const bedR = (a: number) => {
@@ -507,7 +507,7 @@ export function createStage(container: HTMLElement): Stage {
     murkTop.renderOrder = 6;
     murk.add(murkTop);
     root.add(murk);
-    // the water haze seen from inside (fish cam): the wall and the underside of the surface, facing in
+    // the water haze seen from inside (Play mode): the wall and the underside of the surface, facing in
     const haze = new Mesh(bowlWall(FOOT, H - 0.06, -0.05, 16, 48), hazeMat);
     const hazeTop = new Mesh(disc(() => bowlRadius(H - 0.06) - 0.05, 4, 40, () => 0), hazeMat);
     hazeTop.position.y = H - 0.06;

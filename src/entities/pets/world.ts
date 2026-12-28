@@ -117,7 +117,7 @@ export interface PetWorld {
   schoolCenter(species: SpeciesId, out: Vector3): number;
   /** after dark fish rest by plants */
   night: boolean;
-  /** the pet the player is swimming as in 3D mode (others get curious about it) */
+  /** the pet the player is swimming as in Play mode (others get curious about it) */
   player: Pet | null;
   /** nearest grown algae spot within range (position written to out) */
   nearestAlgae(p: Vector3, out: Vector3): boolean;

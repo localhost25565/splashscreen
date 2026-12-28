@@ -83,7 +83,7 @@ export class RippleSystem {
       uniforms: { uTime: { value: 0 }, uHalf: { value: [TANK.w / 2 - 0.01, TANK.d / 2 - 0.01] }, uRound: { value: TANK.round ? bowlRadius(TANK.h) - 0.01 : 0 } },
       transparent: true,
       depthWrite: false,
-      side: DoubleSide, // seen from below too, in the fish cam
+      side: DoubleSide, // seen from below too, in Play mode
     });
     this.mesh = new InstancedMesh(g, this.mat, this.max);
     this.mesh.count = 0;

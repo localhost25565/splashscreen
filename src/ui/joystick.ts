@@ -1,4 +1,4 @@
-// Virtual joystick + action button (a dash) + keyboard + drag-look for 3D POV mode, and switching to another inhabitant.
+// Virtual joystick + action button (a dash) + keyboard + drag-look for Play mode, and switching to another inhabitant.
 // Swimming up/down: drag the view (finger or mouse) to tilt, then swim forward.
 import { Glide } from "#controls/glide";
 import type { PlayerInput } from "#controls/player";
@@ -8,7 +8,7 @@ import { hoverTips } from "./tips";
 /** how long the mouse lies still before its pointer hides (ms) */
 const POINTER_REST = 1500;
 
-export class PovControls {
+export class PlayControls {
   readonly input: PlayerInput = { moveX: 0, moveY: 0, lookX: 0, lookY: 0, looking: false, action: false };
   private joy = { x: 0, y: 0, id: -1 };
   private keys = new Set<string>();
@@ -62,10 +62,10 @@ export class PovControls {
     base.addEventListener("pointercancel", end);
 
     $("btnAction").addEventListener("pointerdown", (e) => { e.preventDefault(); this.input.action = true; });
-    $("povPrev").addEventListener("click", () => this.onSwitch(-1));
-    $("povNext").addEventListener("click", () => this.onSwitch(1));
+    $("playPrev").addEventListener("click", () => this.onSwitch(-1));
+    $("playNext").addEventListener("click", () => this.onSwitch(1));
     $("btnExit").addEventListener("click", () => this.onExit());
-    hoverTips($("hud3d"), $("povTip"));
+    hoverTips($("hudPlay"), $("playTip"));
 
     // drag anywhere on the 3D view to look around
     view.addEventListener("pointerdown", (e) => {

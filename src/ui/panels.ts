@@ -308,7 +308,7 @@ export class Panels {
     let pid = -1, wide = false, x0 = 0, y0 = 0, d = 0, t0 = 0, w0 = 0, panelW = 0, pageW = 0, onGrip = false, moved = false;
     sheet.addEventListener("pointerdown", (e) => {
       if (pid !== -1 || e.button !== 0) return;
-      if (side.matches && document.documentElement.classList.contains("watching")) return; // (over your own tank it has one size and place)
+      if (side.matches && document.documentElement.classList.contains("viewing")) return; // (over your own tank it has one size and place)
       const t = e.target as HTMLElement;
       onGrip = t === grip;
       if (!onGrip && (!t.closest(".sheet-head") || t.closest("button"))) return;
@@ -862,11 +862,11 @@ export class Panels {
       spot.hidden = !on;
     });
     into.appendChild(spot);
-    // how the camera answers a drag, the phone's buzz and (touch screens) the left-handed 3D layout
+    // how the camera answers a drag, the phone's buzz and (touch screens) the left-handed Play mode layout
     group("wave", "Controls");
     const speed = document.createElement("div");
     speed.className = "row stack";
-    speed.innerHTML = `<div><label></label><small>How fast the view turns when you drag it, and how fast it moves by itself in Watch mode.</small></div><div class="seg" role="radiogroup" aria-label="Camera Speed"></div>`;
+    speed.innerHTML = `<div><label></label><small>How fast the view turns when you drag it, and how fast it moves by itself in View mode.</small></div><div class="seg" role="radiogroup" aria-label="Camera Speed"></div>`;
     speed.querySelector("label")!.innerHTML = iconText("camera", "Camera Speed");
     const speeds = { slow: "Slow", normal: "Normal", fast: "Fast" };
     radios(speed.querySelector(".seg")!, CAMERA_SPEEDS.map((v) => speeds[v]), CAMERA_SPEEDS.indexOf(prefs.cameraSpeed), (i) => {
@@ -885,7 +885,7 @@ export class Panels {
       !haptics.supported,
     );
     if (!matchMedia("(pointer: fine)").matches) {
-      switchRow("joystick", "Controls on the Left", "Fish cam: action and exit buttons on the left, joystick on the right.", prefs.leftHanded, (on) => prefs.setLeftHanded(on));
+      switchRow("joystick", "Controls on the Left", "Play mode: action and exit buttons on the left, joystick on the right.", prefs.leftHanded, (on) => prefs.setLeftHanded(on));
     }
     group("soundOn", "Sound");
     // what plays behind the game (only shown while the music is on)

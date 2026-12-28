@@ -19,7 +19,7 @@ empty and you can't afford even the cheapest pet, it's [game over](economy.md#ga
 
 ### The tank
 
-The game opens on your whole tank ([Watch mode](graphics-sound-ui.md#watch-mode) describes everything on the screen). A line at the top has the
+The game opens on your whole tank ([View mode](graphics-sound-ui.md#view-mode) describes everything on the screen). A line at the top has the
 tank's name, the [in-game clock](tank-simulation.md#day-and-night), the temperature and cleanliness, your balance (which opens the **Shop**), **Pause**
 and **Settings**. The bar at the bottom has **Actions**, **Tank** and **Journal**.
 
@@ -45,8 +45,8 @@ The **tools** are in the Actions menu: tap one to pick it up, and **Done** (or `
 | **Clean** | `2` | Drag to scrub algae off the glass and vacuum poop and empty snail shells off the gravel. |
 | **Decorate** | `3` | Drag plants and decor left/right. Drag up/down to push them back or bring them forward. Items stop at the glass. Tap a plant or decoration to select it: a bar shows **Place** (done with it) and, for a decoration, **Store**, which puts it into [storage](supplies.md#storage), or for a plant **Remove**, which takes it out for good (it asks first, and there is no refund); **swipe left or right on an empty part of the tank** to turn the selected item smoothly to any angle, or use the mouse wheel over it (5° a notch); a tap on the tank or the `R` key turns it a quick 45° step. Gear moves too: the **air bubbler** goes anywhere on the gravel (its airline and bubble stream come along), the **heater** and **chiller** slide left/right along the back glass, and the **filter** slides along the back rim (its outflow bubbles follow), as do the **protein skimmer** and **auto top-off**, and the **auto feeder** slides along the rim. The **tank light** hangs under the lid and doesn't move. Gear spots are saved. |
 
-**Play**, in the same menu, lets you be a pet ([3D mode](#3d-fish-cam)). The **Tank** menu (`E`) has a page each for your pets (**Inhabitants**), the
-**Water** (the gauges, the filter, water conditioner and [salt water](saltwater.md) care), the **Equipment**, [Storage](supplies.md#storage), the
+**Play**, in the same menu, lets you be a pet ([Play mode](#play-mode)). The **Tank** menu (`E`) has a page each for your pets (**Inhabitants**), the
+**Water** (the water gauges, the filter, water conditioner and [salt water](saltwater.md) care), the **Equipment**, [Storage](supplies.md#storage), the
 Collection, [My Tanks](supplies.md#more-tanks) and, when you're online, [Friends](multiplayer.md). `Esc` closes whatever is open.
 
 **Equipment** starts with a tile for each piece of gear (filter, lid, heater, chiller, air bubbler, auto feeder and tank light): tap one to switch it on
@@ -105,7 +105,7 @@ shows "Your Tank Is in Its Own Window" in its place. The camera goes back to the
 - In the window the tank is only watched: a **click knocks on the glass**. There are no tools, HUD or markers.
 - **`/`** or **`Esc`** (in the window), **`/`** or a click on the page, or the window's own close button bring the
   tank back to the page.
-- It isn't offered in the fish cam, while paused or while a tank is switching.
+- It isn't offered in Play mode, while paused or while a tank is switching.
 - It uses the Document Picture-in-Picture API, which only Chromium browsers on desktop have (Chrome and Edge, and the app
   installed from them). Elsewhere `/` does nothing.
 - A new build isn't switched on while the tank is in the window (it would reload the page and close it); it waits until
@@ -138,14 +138,14 @@ The gear opens Settings, a side panel on desktop and a full-screen page on phone
 **Controls**
 
 - **Camera Speed:** **Slow**, **Normal** or **Fast**: how fast the view turns when you drag it, on your tank, on a
-  visit and in the 3D fish cam. It also sets the pace of the [motions](graphics-sound-ui.md#watch-mode) (turntable, cinematic
+  visit and in Play mode. It also sets the pace of the [motions](graphics-sound-ui.md#view-mode) (turntable, cinematic
   and tour) and of the move to another angle. Zooming, the keys and the joystick are not affected.
 - **Glide After Move/Swipe:** on/off switch. After a quick move or swipe the view keeps turning for a moment, then eases to a
   stop; touch it to stop it sooner. Off, it stops with your finger. Until you touch the switch it is on, unless motion is reduced.
 - **Invert Camera:** on/off switch, off to start with: the view turns the opposite way to your drag, sideways and up and down.
 - **Haptics:** on/off switch for a short vibration on feeding, buying and earning. Android browsers vibrate; on iPhone
   (iOS 18 or later) it's a light system tick instead. On browsers that can do neither the switch is grayed out and says so.
-- **Controls on the Left** (touch screens only; the left-handed layout): moves the fish cam's joystick and the pet's name to the right,
+- **Controls on the Left** (touch screens only; the left-handed layout): moves Play mode's joystick and the pet's name to the right,
   and the action button and close (X) button to the left.
 
 **Sound**
@@ -200,29 +200,29 @@ had show their picture, the rest are silhouettes (see [Saving](saving.md)).
 - **Give Medicine · N Left** (big red button): on a sick, untreated pet when you have medicine.
 - **Buy Medicine · None Left**: the same spot when you have none; it opens Shop → Food & Care.
 - **Medicine Working**: once treated, a blue bar fills as the pet heals. Keep the water clean meanwhile.
-- **Swim as {name}** (or **Control {name}** for the big shrimp and snails): enter 3D mode as that pet. Baby pets
+- **Swim as {name}** (or **Control {name}** for the big shrimp and snails): enter Play mode as that pet. Baby pets
   that are too small show "Too Tiny to Control".
 - **More** (or tap the picture): opens the details: scientific name, the species' traits and what it needs, plus
   **Rename**, **Move {name}** (to another tank, when you have more than one) and **Sell** (to the Shop, for a
   [price](economy.md#selling-pets) that goes by its health, happiness and size). **Less** closes them.
 
-### 3D fish cam
+### Play mode
 
 - **Mobile:** left joystick (right, with Settings → Controls on the Left) to swim and turn, drag the screen to look around and tilt (swim forward to rise or dive),
   the action button to dash (its ring shows the cooldown), the close (X) button to exit.
 - **Desktop:** `W`/`S` or `↑`/`↓` swim, `A`/`D` or `←`/`→` turn, mouse drag to look and tilt, `Space`/`Shift` dash (holding the key doesn't repeat it),
   `Esc` or the close (X) button exit. A line at the bottom left says the keys.
   The mouse pointer hides while you drag and when the mouse lies still; move the mouse to bring it back.
-- **The top line** is Watch mode's: the pet's name, kind and scientific name at the left, always with its health,
+- **The top line** is View mode's: the pet's name, kind and scientific name at the left, always with its health,
   fullness and happiness under them (red under 25% health, once it is too hungry to dash, or under 35% happy); the arrows and
   the close button at the right.
-- **Switching inhabitants:** the arrows at the top, or `Q` and `E`, go on as the inhabitant before or after, in the order Watch mode
+- **Switching inhabitants:** the arrows at the top, or `Q` and `E`, go on as the inhabitant before or after, in the order View mode
   follows them; the camera glides over. The ones too tiny to control are skipped, and with nobody to switch to the arrows are
-  hidden. If Watch mode was following a pet, it comes back to the last one you were.
+  hidden. If View mode was following a pet, it comes back to the last one you were.
 - **Eating:** the pet you're playing eats any food that touches its mouth or head (a slightly bigger reach than
   the AI fish get), even when it's nearly full. Food lying on the gravel counts: swim just over it.
 
-**Look and feel.** 3D mode has the same dark glass, honey and serif look as [Watch mode](graphics-sound-ui.md#watch-mode), whichever screen you
+**Look and feel.** Play mode has the same dark glass, honey and serif look as [View mode](graphics-sound-ui.md#view-mode), whichever screen you
 come from, and its HUD fades in while the camera swoops toward the fish. Thin fins fade
 softly when seen edge-on and have soft rims, so they never show as hard slivers. With the Showcase look one strong sun lights the tank; with it off the light is soft and even. Looking out of
 the tank there is only the water's color fading into the dark: the tank floats in darkness, with no room round it.

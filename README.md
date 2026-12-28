@@ -45,7 +45,7 @@ bun run server       # multiplayer server (needs DATABASE_URL; see wiki/multipla
 ## Play
 
 - The game opens on your tank. **Tap a pet** to follow it close up, with a card that says what it is doing right now; drag to go all the way round the tank, scroll or pinch to zoom. A tap also puts back a snail that climbed out, takes out a pet that died, harvests a ready pearl and replants a dug-up plant.
-- **Actions** has the tools (**Feed** tap or drag over the water · **Clean** drag to scrub · **Decorate** drag decor and gear), 3D mode, following a pet, and **View**: six camera angles, and a turntable, cinematic or tour motion.
+- **Actions** has the tools (**Feed** tap or drag over the water · **Clean** drag to scrub · **Decorate** drag decor and gear), Play mode, following a pet, and **View**: six camera angles, and a turntable, cinematic or tour motion.
 - **Tank** has your pets (Inhabitants), the Water, the Equipment (a tile switches each piece of gear, the lid included), Storage (decor put away, shared by all tanks), the Collection, My Tanks and, online, Friends. **Journal** has your messages and what your pets have been up to.
 - The balance at the top opens the **Shop**: pets, food and care, decor and gear. Pause and Settings are beside it: paused, the tank stands still while you keep looking round. The buttons at the bottom right hide the controls and go full screen.
 - Tanks come in real sizes, grown in order from Shop → Gear: the round **5 gal Bowl** you start with, then a 15, 40
@@ -54,15 +54,15 @@ bun run server       # multiplayer server (needs DATABASE_URL; see wiki/multipla
   there by typing its name ([wiki](wiki/supplies.md#more-tanks)).
 - Banners (toasts) are quick news; the important ones (a pet sick or lost, babies, sales and gifts) also land in the
   **Journal**, to read again later ([wiki](wiki/graphics-sound-ui.md#mobile-and-desktop-ui)).
-- Keyboard: `1`–`3` tools, `←` `→` next pet, `A` actions, `E` tank menu, `J` journal, `B` shop, `P` pause, `S` settings, `H` hide the controls, `F` full screen (hold it for wallpaper mode), `Esc` closes what is open ([wiki](wiki/graphics-sound-ui.md#watch-mode)).
+- Keyboard: `1`–`3` tools, `←` `→` next pet, `A` actions, `E` tank menu, `J` journal, `B` shop, `P` pause, `S` settings, `H` hide the controls, `F` full screen (hold it for wallpaper mode), `Esc` closes what is open ([wiki](wiki/graphics-sound-ui.md#view-mode)).
 - Wallpaper mode: hold the full screen button (or `F`). A ripple rolls across the screen, the HUD hides, the camera locks to the front view and the page goes full screen; you can still scrub. Hold the tank (or `Esc`) to leave. Swipe the bottom of the screen or press `A`/`D` for your other tanks, tap to knock on the glass, and the screen stays awake. Pets that need you (escaped, sick, hungry, dead) or bad water pulse as markers at the top center: tap one to go fix it. iPhone Safari can't go full screen, so there it only hides the HUD (the installed app is full screen already).
 - Picture-in-picture (desktop Chrome and Edge): press `/` and the tank floats in a small window above your other apps, still running. Click it to knock on the glass; `/`, `Esc` or the window's close button bring it back.
-- 3D fish cam: joystick on mobile (on the right with the left-handed option), `WASD` / arrows on desktop, an action button or `Space` to dash (hungry fish can't), arrows at the top or `Q` / `E` to switch to another inhabitant, `Esc` to exit. The HUD fades in during the swoop, thin fins fade softly edge-on, and through the glass there is only the dark round the tank.
+- Play mode: joystick on mobile (on the right with the left-handed option), `WASD` / arrows on desktop, an action button or `Space` to dash (hungry fish can't), arrows at the top or `Q` / `E` to switch to another inhabitant, `Esc` to exit. The HUD fades in during the swoop, thin fins fade softly edge-on, and through the glass there is only the dark round the tank.
 - The tank floats in the dark over a faint pool of light. Drag to go all the way round it.
 
 ## Fish
 
-Betta (males and females: a male builds a bubble nest and guards the eggs), Fancy Guppy (males and females that breed, with fry that mix both parents' looks), Neon Tetra, Glow Tetra (six glow colors), Tiger Barb, Fancy Goldfish, Kuhli Loach, Silver Dollar, Bala Shark, African Dwarf Frog, the Common Musk Turtle (a bottom-walker that rarely leaves the water) and the rare Axolotl, Freshwater Angelfish, Silver Arowana, Black Arowana, Asian Arowana, Red Piranha and Flowerhorn (these sit on the store's Rare & Unique shelf), each with its own look, behavior and needs (see the
+Betta (males and females: a male builds a bubble nest and guards the eggs), Fancy Guppy (males and females that breed, with fry that mix both parents' looks), Neon Tetra, Glow Tetra (six glow colors), Tiger Barb, Fancy Goldfish, Kuhli Loach, Silver Dollar, Bala Shark, African Dwarf Frog, the Common Musk Turtle (a bottom-walker that rarely leaves the water) and the rare Axolotl, Freshwater Angelfish, Silver Arowana, Black Arowana, Asian Arowana, Red Piranha and Flowerhorn, each with its own look, behavior and needs (see the
 [species table](wiki/pets-freshwater.md#species-behavior-and-needs)). The kuhli loach is a shy, eel-like bottom dweller that wants
 friends and plants to hide in. Water surface ripples, food (crinkled flakes and rough pellets, no
 two alike), see-through eggs with a growing embryo, and algae are generated in code like everything else.
@@ -179,16 +179,16 @@ src/
   soundscapes/    the music and nature sounds to pick from: Calm (generated in code) and recordings of Ocean, Rain, Stream, Quiet Night and Fire
   graphics.ts     Auto / Low / High quality and the showcase look
   haptics.ts      vibration feedback on supported phones
-  prefs.ts        reduce motion, camera (speed, glide, invert) and left-handed 3D layout settings
+  prefs.ts        reduce motion, camera (speed, glide, invert) and left-handed Play mode layout settings
   styles.css      HUD and panel styles
   scene/          renderer and tank, the showcase look (sun, surface detail, lens, scenery), the dark and the pool of light round the tank, backdrops and substrates, water look, light shafts and other effects, adaptive resolution
-  controls/       2D / 3D camera rig, the Watch mode camera and player swim controller
+  controls/       2D / 3D camera rig, the View mode camera and player swim controller
   entities/pets/  the pet classes: Pet → Fish / Critter (Shrimp, Snail) → species with their own habits
   systems/        water simulation, day/night, food and bubbles, surface ripples, cleaning, snail shells, placed items
   models/         procedural fish (designs and rigs), shrimp and snails, plants, decor and gear, scenery
   store/          the Shop's random stock of pets
   net/            multiplayer: server calls, check-ins, gifts and trades, cloud save sync
-  ui/             Watch mode (the game's screen), panels, the Shop, tools, tank input, wallpaper mode, SVG icons, 3D controls, thumbnails, loader, Friends sheet
+  ui/             View mode (the game's screen), panels, the Shop, tools, tank input, wallpaper mode, SVG icons, Play mode controls, thumbnails, loader, Friends sheet
 ```
 
 The full file-by-file layout and how to add a species or shop item are in the [wiki](wiki/code-layout.md).
@@ -208,4 +208,4 @@ Landscape → Open).
 
 ### Auto graphics & haptics
 
-Graphics defaults to **Auto**: phones start on Low, everything else on High, and if High can't hold the frame rate even at the lowest resolution the game drops to Low and remembers it (picking Auto again resets that). **Haptics** (Settings) gives a short vibration on feeding, buying and earning; Android vibrates, iPhone (iOS 18+) gets a light system tick, and elsewhere the switch is grayed out. Settings also has **Reduce Motion** (follows the device setting until changed) and, on touch screens, **Left-handed 3D controls**.
+Graphics defaults to **Auto**: phones start on Low, everything else on High, and if High can't hold the frame rate even at the lowest resolution the game drops to Low and remembers it (picking Auto again resets that). **Haptics** (Settings) gives a short vibration on feeding, buying and earning; Android vibrates, iPhone (iOS 18+) gets a light system tick, and elsewhere the switch is grayed out. Settings also has **Reduce Motion** (follows the device setting until changed) and, on touch screens, **Left-handed Play mode controls**.

@@ -5,15 +5,14 @@
 ## Supplies
 
 Beside [Pets](pet-store.md), the Shop has three tabs, in this order: **Food & Care** (food, medicine, water conditioner and salt mix), **Decor** (sections for plants,
-decorations, backdrops and substrates) and **Gear**. They sit side by side in one fixed row (icon over a label)
-that always fits the screen. Tap a tab, or **swipe the items left or right** to move to the next one: the dark highlight follows your
+decorations, backdrops and substrates) and **Gear**. They share one row of tabs with Pets at the top of the
+Shop. Tap a tab, or **swipe the items left or right** to move to the next one: the highlight follows your
 finger and the new page slides in from that side. The first time the Shop opens on a device, the items nudge
 sideways with a "Swipe to Switch Tabs" tip. Plants show their scientific name on the card.
 
-Each card shows the item on a backdrop tinted by kind (peach food, mint care, green plants, lavender decor, steel
-gear), a "You Have N" tag on food and care, an "Owned" / "In Use" tag on things you have, and a green price-tag
+Each card shows the item's picture, a "You Have N" tag on food and care, an "Owned" / "In Use" tag on things you have, and a price
 button. If you can't afford it, the button grays out and the card says how much more you need. Buying pops the card
-and dips the money pill. Food & Care is split into Food and Care; Decor starts with a "Room in This Tank" bar
+and dips the balance. Food & Care is split into Food and Care; Decor starts with a "Room in This Tank" bar
 (plants + decor used of the tank's limit); Gear lists what's **For Sale** first and shrinks gear you already own to
 slim rows under **Already Yours**. Every section heading shows how many items it holds; tap it to fold the section shut
 (the chevron turns sideways) and tap again to open it. Folded sections are remembered on the device.
@@ -105,7 +104,7 @@ lists a card for every tank: its size, pets and plants & decor against
 the size's limits, and when you last visited it. Tap a tank's card to go to it, or its pencil to **rename** it
 (up to 16 characters; new tanks are called Tank 2, Tank 3, …). The loading screen covers the switch while the scene is
 rebuilt for that tank (no page reload; in wallpaper mode a ripple covers it instead). Switching doesn't work inside
-the fish cam.
+Play mode.
 
 **Removing a tank.** With more than one tank, each card has a red trash can. A tank that still has pets (in the water, or a
 snail escaped from the tank) can't be removed: move them to another tank or sell them first. Otherwise a popup
@@ -171,9 +170,9 @@ around them.
 - **Looking round the tank:** drag to go all the way round it, and up to look in from above, lid or not. The view stays where you leave it, and **Front View** brings
   it back. A quick swipe glides on for a moment (speed, glide and direction are in [Settings](getting-started.md#settings) → Controls). The tools always start
   from the front. On a visit a light drag is only a peek, which springs back when you let go.
-- **Zoom:** scroll the mouse wheel (or pinch the trackpad) over the tank, or pinch with two fingers on a phone, to zoom in and out. It works with every tool except Decorate over an item, where the wheel turns the item (hold Ctrl to zoom there). The fish cam has its own fixed view.
+- **Zoom:** scroll the mouse wheel (or pinch the trackpad) over the tank, or pinch with two fingers on a phone, to zoom in and out. It works with every tool except Decorate over an item, where the wheel turns the item (hold Ctrl to zoom there). Play mode has its own fixed view.
 - **The Tank lid** is a $6 gear item. Once bought, its tile in **Tank → Equipment** puts it on or takes it off. With the lid on, the
-  dark hood is on the tank and you can swing round the sides but not look down through it. With it off (or before you buy it) you get the full top view. ([Watch mode](graphics-sound-ui.md#watch-mode) has no such limit: from above, you see the hood.)
+  dark hood is on the tank and you can swing round the sides but not look down through it. With it off (or before you buy it) you get the full top view. ([View mode](graphics-sound-ui.md#view-mode) has no such limit: from above, you see the hood.)
 - **Escaping snails:** with the lid off, nerite and mystery snails (the ones that really climb out of open tanks) may go over
   the top, about 6% per 20 seconds each, or 12% when the water is under 50% clean, and the octopus twice as often (babies, sick snails and the one you're
   controlling stay put). The snail turns up on the ground beside the tank with a red "!" over it. **Tap it**

@@ -20,8 +20,8 @@ import type { Panels } from "./panels";
 import { confirmPopup, popupOpen } from "./popups";
 import type { TankPip } from "./pip";
 import type { Toolbar } from "./toolbar";
-import type { Watch } from "./watch";
-import type { WatchCam } from "#controls/watch";
+import type { ViewMode } from "./viewMode";
+import type { ViewCam } from "#controls/viewMode";
 import { WALL_EXIT_MS, WALL_SWIPE_ZONE, type Wallpaper } from "./wallpaper";
 
 export interface TankInputHost {
@@ -35,9 +35,9 @@ export interface TankInputHost {
   toolbar: Toolbar;
   wallpaper: Wallpaper;
   pip: TankPip;
-  /** Watch mode, and the camera it steers */
-  watch: Watch;
-  watchCam: WatchCam;
+  /** View mode, and the camera it steers */
+  viewMode: ViewMode;
+  viewCam: ViewCam;
   paused(): boolean;
   setPaused(p: boolean): void;
   /** another player's tank is on screen: look, tap the glass and swim as a pet, nothing more */
@@ -48,7 +48,7 @@ export interface TankInputHost {
   foodChanged(): void;
   /** put a piece of decor away in the storage */
   storeDecor(uid: number): void;
-  enterPov(f: Pet): void;
+  enterPlay(f: Pet): void;
   /** a tap on a pearl oyster or mussel: harvest its pearl if it's ready and the shell is open (else it clamps shut) */
   tapShellfish(f: Pet, sx: number, sy: number): void;
   openPip(): void;
@@ -132,10 +132,10 @@ export class TankInput {
     return this.press.id !== -1;
   }
 
-  /** Watch mode with no tool in hand: gestures steer its camera, and a tap tends to
+  /** View mode with no tool in hand: gestures steer its camera, and a tap tends to
    *  what needs a hand, or picks a pet to follow */
-  private get watching() {
-    return this.host.watch.active && this.host.toolbar.tool === "look";
+  private get viewing() {
+    return this.host.viewMode.active && this.host.toolbar.tool === "look";
   }
 
   /** the tank was rebuilt at another size: the glass moved */
@@ -323,12 +323,12 @@ export class TankInput {
     return Math.abs(hit.x) <= TANK.w / 2 + 0.2 && hit.y >= -0.3 && hit.y <= TANK.h + TANK.head;
   }
 
-  /** a tap in Watch mode (`f`: the pet under it) */
+  /** a tap in View mode (`f`: the pet under it) */
   private tapped(x: number, y: number, f: Pet | null) {
     const { host } = this;
-    if (host.watch.wake()) return; // (the controls were hidden: the tap brings them back)
+    if (host.viewMode.wake()) return; // (the controls were hidden: the tap brings them back)
     if (this.tend(x, y, f)) return;
-    if (f) host.watch.tapped(f);
+    if (f) host.viewMode.tapped(f);
     else if (!host.paused() && host.stage.camera.position.z > TANK.d / 2 && this.onTank(x, y)) this.tapGlass(x, y);
   }
 
@@ -362,12 +362,12 @@ export class TankInput {
     const { rig, panels, wallpaper, tank } = host;
     const { items } = tank;
     const camera = host.stage.camera;
-    if (rig.inPov || panels.isOpen()) {
-      if (panels.isOpen() && !rig.inPov) panels.close();
+    if (rig.inPlay || panels.isOpen()) {
+      if (panels.isOpen() && !rig.inPlay) panels.close();
       return;
     }
     // a touch stops a view that is still gliding from the last swipe (and is that, not a tap on what is under it)
-    const caught = host.watch.active ? host.watchCam.hold() : rig.orbitHold();
+    const caught = host.viewMode.active ? host.viewCam.hold() : rig.orbitHold();
     // a second finger starts a pinch zoom (and cancels whatever the first finger was doing)
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (pointers.size === 2) {
@@ -383,8 +383,8 @@ export class TankInput {
     if (press.id !== -1) return;
     this.endTurn();
     view.setPointerCapture(e.pointerId);
-    if (host.watch.active) host.watch.shut();
-    if (this.watching) {
+    if (host.viewMode.active) host.viewMode.shut();
+    if (this.viewing) {
       Object.assign(press, { swipe: false, rotated: false, id: e.pointerId, x: e.clientX, y: e.clientY, moved: caught, consumed: false, lx: e.clientX, ly: e.clientY });
       return;
     }
@@ -425,7 +425,7 @@ export class TankInput {
         if (!f || f.dead) return;
         press.consumed = true;
         if (f.def.pearls) host.tapShellfish(f, press.x, press.y);
-        else host.enterPov(f);
+        else host.enterPlay(f);
       }, HOLD_MS);
     }
   }
@@ -434,20 +434,20 @@ export class TankInput {
     const { press, pointers, host } = this;
     const { rig, wallpaper, tank } = host;
     const { items } = tank;
-    if (rig.inPov) return;
+    if (rig.inPlay) return;
     const tool = host.toolbar.tool;
     if (pointers.has(e.pointerId)) pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (pointers.size >= 2) {
       // pinch: fingers apart zoom in, together zoom out
       const d = this.pinchGap();
-      if (this.pinchDist > 8 && d > 8 && !wallpaper.active) (host.watch.active ? host.watchCam : rig).zoomBy(this.pinchDist / d); // wallpaper mode stays on the front view
+      if (this.pinchDist > 8 && d > 8 && !wallpaper.active) (host.viewMode.active ? host.viewCam : rig).zoomBy(this.pinchDist / d); // wallpaper mode stays on the front view
       this.pinchDist = d;
       return;
     }
-    if (this.watching) {
+    if (this.viewing) {
       if (e.pointerId !== press.id || press.consumed) return;
       if (Math.hypot(e.clientX - press.x, e.clientY - press.y) > 10) press.moved = true;
-      if (press.moved) host.watchCam.dragBy(e.clientX - press.lx, e.clientY - press.ly);
+      if (press.moved) host.viewCam.dragBy(e.clientX - press.lx, e.clientY - press.ly);
       press.lx = e.clientX;
       press.ly = e.clientY;
       return;
@@ -502,9 +502,9 @@ export class TankInput {
     clearTimeout(press.timer);
     press.id = -1;
     this.endTurn();
-    if (this.watching) {
+    if (this.viewing) {
       if (e.type !== "pointerup" || press.consumed) return;
-      if (press.moved) host.watchCam.dragEnd();
+      if (press.moved) host.viewCam.dragEnd();
       else this.tapped(e.clientX, e.clientY, this.pickFish(e.clientX, e.clientY));
       return;
     }
@@ -521,7 +521,7 @@ export class TankInput {
       if (e.type === "pointerup" && !press.moved && !press.consumed && tool === "clean") this.tapGlass(e.clientX, e.clientY);
       return;
     }
-    if (tool === "look" && press.moved && !press.consumed && !rig.inPov) {
+    if (tool === "look" && press.moved && !press.consumed && !rig.inPlay) {
       if (e.type !== "pointerup") rig.orbitHold(); // (the browser took the touch away: that is no swipe)
       rig.orbitRelease(); // a light peek springs back, a hard drag stays
     }
@@ -533,14 +533,14 @@ export class TankInput {
       else if (dragged) host.save();
       return;
     }
-    if (press.consumed || press.moved || rig.inPov) return;
+    if (press.consumed || press.moved || rig.inPlay) return;
     if (tool === "look") {
       if (!host.visiting()) return;
       const f = this.pickFish(e.clientX, e.clientY);
       if (!f) this.tapGlass(e.clientX, e.clientY);
       else if (f.dead) return;
       else if (f.def.pearls) host.tapShellfish(f, e.clientX, e.clientY);
-      else host.enterPov(f);
+      else host.enterPlay(f);
     } else if (tool === "feed" && e.type === "pointerup") {
       this.dropFood(e.clientX, e.clientY);
     }
@@ -552,12 +552,12 @@ export class TankInput {
     const { rig, panels, tank } = host;
     const { items } = tank;
     if (host.wallpaper.active) return void e.preventDefault(); // no zooming in wallpaper mode
-    if (this.watching) {
+    if (this.viewing) {
       e.preventDefault();
-      host.watchCam.zoomBy(Math.exp((e.deltaMode === 0 ? e.deltaY : e.deltaY * 40) * (e.ctrlKey ? 0.01 : 0.0015)));
+      host.viewCam.zoomBy(Math.exp((e.deltaMode === 0 ? e.deltaY : e.deltaY * 40) * (e.ctrlKey ? 0.01 : 0.0015)));
       return;
     }
-    if (rig.inPov || panels.isOpen() || items.dragging) return;
+    if (rig.inPlay || panels.isOpen() || items.dragging) return;
     const moving = host.toolbar.tool === "move" && !e.ctrlKey;
     const hit = moving ? items.pick(this.toNdc(e.clientX, e.clientY), host.stage.camera) : null;
     // (while the wheel keeps turning a piece it stays with that one, whatever comes under the pointer)
@@ -566,7 +566,7 @@ export class TankInput {
       // otherwise the wheel (or a trackpad pinch, which arrives as ctrl + wheel) zooms the tank
       e.preventDefault();
       const dy = e.deltaMode === 0 ? e.deltaY : e.deltaY * 40;
-      (host.watch.active ? host.watchCam : rig).zoomBy(Math.exp(dy * (e.ctrlKey ? 0.01 : 0.0015)));
+      (host.viewMode.active ? host.viewCam : rig).zoomBy(Math.exp(dy * (e.ctrlKey ? 0.01 : 0.0015)));
       return;
     }
     e.preventDefault();
@@ -594,8 +594,8 @@ export class TankInput {
       return this.rotateItem(this.selected, 1);
     }
     // (also while paused: you can still look round. An open popup, a slider or a text field keeps its own keys)
-    if (host.watch.active) {
-      if (!popupOpen() && !e.defaultPrevented && (e.code === "Escape" || !typing(e))) host.watch.key(e);
+    if (host.viewMode.active) {
+      if (!popupOpen() && !e.defaultPrevented && (e.code === "Escape" || !typing(e))) host.viewMode.key(e);
       return;
     }
     if (wallpaper.active) {
@@ -606,7 +606,7 @@ export class TankInput {
       return;
     }
     // a visit has no tools, shop or tank sheets: Esc closes a sheet, or goes home
-    if (e.code !== "Escape" || !host.visiting() || host.rig.inPov || typing(e)) return;
+    if (e.code !== "Escape" || !host.visiting() || host.rig.inPlay || typing(e)) return;
     if (panels.isOpen()) panels.close();
     else host.leaveVisit();
   }

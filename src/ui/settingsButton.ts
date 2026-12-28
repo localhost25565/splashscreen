@@ -23,7 +23,7 @@ export interface SettingsButtonHost {
   /** in someone else's tank: nothing in it may change */
   visiting(): boolean;
   toast(msg: string): void;
-  /** a sheet is about to open: whatever is in its place goes away (Watch mode's journal and actions) */
+  /** a sheet is about to open: whatever is in its place goes away (View mode's journal and actions) */
   makeRoom(): void;
 }
 
@@ -32,7 +32,7 @@ export class SettingsButton {
   private holdTimer = 0;
   private heldOpen = false;
   private tapTimer = 0;
-  private readonly btn = $("watchSettings");
+  private readonly btn = $("viewSettings");
 
   constructor(private readonly panels: Panels, private readonly host: SettingsButtonHost) {
     try { this.setDebugMode(sessionStorage.getItem(DEBUG_KEY) === "1"); } catch { /* private mode */ }

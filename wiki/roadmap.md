@@ -36,7 +36,7 @@ rules for humidity.
 - **Goals and achievements:** for example "tank clean for 10 minutes", "5 happy fish", "first baby fish", with
   allowance bonuses or decor as rewards.
 - **Random events:** a power cut makes the heater drop.
-- **Screenshot mode:** a clean, UI-free camera with a photo button. Partly built: [Watch mode](graphics-sound-ui.md#watch-mode)
+- **Screenshot mode:** a clean, UI-free camera with a photo button. Partly built: [View mode](graphics-sound-ui.md#view-mode)
   can hide its controls; the photo button is missing.
 - **A fish journal:** each fish gets stats, a birthday and a favorite food, plus a memorial list for fish that have died.
   Partly built: a pet's profile shows its size and age ("Joined 3 Days Ago", "Born 4 min ago"), and the Collection lists

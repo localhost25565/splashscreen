@@ -59,7 +59,7 @@ export interface WallpaperHost {
   alerts(): WallAlerts;
 }
 
-/** the Watch mode it was started from, which the player gets back when they leave: `full` if it was in full screen, and
+/** the View mode it was started from, which the player gets back when they leave: `full` if it was in full screen, and
  *  `plain` to come back to the whole tank instead of the pet that was followed */
 export interface WallpaperFrom { full: boolean; back(plain: boolean): void }
 

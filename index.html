@@ -76,20 +76,20 @@
       <div id="marks" class="layer passthrough"></div>
       <div id="brush" class="hidden"></div>
 
-      <!-- ===== Watch mode, the game's screen: a follow camera, what the pet is doing, the actions (tools, 3D mode, following a pet, the view), the tank's pages and the field journal (src/ui/watch.ts) ===== -->
-      <div id="watchHud" class="layer passthrough hidden">
-        <header id="watchTop">
-          <div id="watchTitle"><h1 id="watchName"></h1><p id="watchSize"></p></div>
-          <div id="watchStats">
-            <span id="wsTime" role="group" aria-label="Time of Day" data-tip="Time of Day"><b data-widest="10:00 AM"></b></span>
-            <span id="wsTemp" role="group" aria-label="Water Temperature" data-tip="Water Temperature"><b data-widest="20.0 °C"></b></span>
-            <span id="wsClean" role="group" aria-label="How Clean the Water Is" data-tip="How Clean the Water Is"><b data-widest="100% Clean"></b></span>
+      <!-- ===== View mode, the game's screen: a follow camera, what the pet is doing, the actions (tools, Play mode, following a pet, the view), the tank's pages and the field journal (src/ui/viewMode.ts) ===== -->
+      <div id="viewHud" class="layer passthrough hidden">
+        <header id="viewTop">
+          <div id="viewTitle"><h1 id="viewName"></h1><p id="viewSize"></p></div>
+          <div id="viewStats">
+            <span id="vmTime" role="group" aria-label="Time of Day" data-tip="Time of Day"><b data-widest="10:00 AM"></b></span>
+            <span id="vmTemp" role="group" aria-label="Water Temperature" data-tip="Water Temperature"><b data-widest="20.0 °C"></b></span>
+            <span id="vmClean" role="group" aria-label="How Clean the Water Is" data-tip="How Clean the Water Is"><b data-widest="100% Clean"></b></span>
           </div>
-          <button id="watchShop" aria-label="Shop" data-tip="Shop" data-key="B" data-note="Pets, food, decor and gear." aria-expanded="false" aria-controls="shop"><b></b><i data-icon="shop"></i></button>
-          <button id="watchPause" class="hoop" aria-label="Pause" data-tip="Pause" data-key="P"></button>
-          <button id="watchSettings" class="hoop" aria-label="Settings" data-tip="Settings" data-key="S" aria-expanded="false" aria-controls="settingsPanel"><i data-icon="gear"></i></button>
+          <button id="viewShop" aria-label="Shop" data-tip="Shop" data-key="B" data-note="Pets, food, decor and gear." aria-expanded="false" aria-controls="shop"><b></b><i data-icon="shop"></i></button>
+          <button id="viewPause" class="hoop" aria-label="Pause" data-tip="Pause" data-key="P"></button>
+          <button id="viewSettings" class="hoop" aria-label="Settings" data-tip="Settings" data-key="S" aria-expanded="false" aria-controls="settingsPanel"><i data-icon="gear"></i></button>
         </header>
-        <section id="watchCard" class="glass" hidden>
+        <section id="viewCard" class="glass" hidden>
           <header>
             <small>Following <b id="wcCount"></b></small>
             <button id="wcPrev" aria-label="Previous Pet" data-icon="caret"></button>
@@ -103,7 +103,7 @@
             <p id="wcText"></p>
           </div>
         </section>
-        <section id="watchNotes" class="glass" aria-label="Journal" hidden>
+        <section id="viewNotes" class="glass" aria-label="Journal" hidden>
           <header><div><h2>Journal</h2><small id="wnTank"><span id="wnTankName"></span><span id="wnCount"></span></small></div><button id="wnClear" aria-label="Delete All Messages" data-tip="Delete All Messages" data-icon="trash" hidden></button><button id="wnClose" aria-label="Close the Journal" data-icon="close"></button></header>
           <div id="wnTabs" role="tablist" aria-label="Journal">
             <button id="wnMessagesTab" role="tab" aria-controls="wnList">Messages<em id="wnUnread" aria-label="Unread" hidden></em></button>
@@ -111,29 +111,29 @@
           </div>
           <div id="wnList" role="tabpanel"></div>
         </section>
-        <div id="watchDock">
-          <div id="watchActions" class="glass" role="group" aria-label="Actions" hidden>
-            <div id="waMain">
+        <div id="viewDock">
+          <div id="viewActions" class="glass" role="group" aria-label="Actions" hidden>
+            <div id="vmMain">
               <button data-tool="feed" data-tip="Feed" data-key="1"><i data-icon="feed"></i><span>Feed</span></button>
               <button data-tool="clean" data-tip="Clean" data-key="2"><i data-icon="clean"></i><span>Clean</span></button>
               <button data-tool="move" data-tip="Decorate" data-key="3"><i data-icon="decorate"></i><span>Decorate</span></button>
               <hr />
-              <button id="watchSwim"><i data-icon="gamepad"></i><span>Play</span></button>
-              <button id="watchFollow" aria-pressed="false"><i data-icon="follow"></i><span>Follow</span></button>
-              <button id="waViewBtn" aria-controls="waView"><i data-icon="frame"></i><span>View</span></button>
+              <button id="viewSwim"><i data-icon="gamepad"></i><span>Play</span></button>
+              <button id="viewFollow" aria-pressed="false"><i data-icon="follow"></i><span>Follow</span></button>
+              <button id="vmViewBtn" aria-controls="vmView"><i data-icon="frame"></i><span>View</span></button>
             </div>
-            <!-- the page behind View: its toggles come from ANGLES and MOTIONS (src/controls/watch.ts) -->
-            <div id="waView" role="group" aria-label="View" hidden>
-              <button id="waBack" class="wa-row" aria-label="Back to the Actions"><i class="caret" data-icon="caret"></i><span>View</span></button>
+            <!-- the page behind View: its toggles come from ANGLES and MOTIONS (src/controls/viewMode.ts) -->
+            <div id="vmView" role="group" aria-label="View" hidden>
+              <button id="vmBack" class="vm-row" aria-label="Back to the Actions"><i class="caret" data-icon="caret"></i><span>View</span></button>
               <hr />
-              <p id="waAngleName">Angle</p>
-              <div id="waAngles" class="wa-toggles" role="group" aria-labelledby="waAngleName"></div>
-              <p id="waMotionName">Motion</p>
-              <div id="waMotions" class="wa-toggles" role="group" aria-labelledby="waMotionName"></div>
+              <p id="vmAngleName">Angle</p>
+              <div id="vmAngles" class="vm-toggles" role="group" aria-labelledby="vmAngleName"></div>
+              <p id="vmMotionName">Motion</p>
+              <div id="vmMotions" class="vm-toggles" role="group" aria-labelledby="vmMotionName"></div>
             </div>
           </div>
           <!-- the tank's pages: each opens its sheet at the side -->
-          <div id="watchTankMenu" class="glass" role="group" aria-label="Tank" hidden>
+          <div id="viewTankMenu" class="glass" role="group" aria-label="Tank" hidden>
             <div id="wtMain">
               <button data-page="pets"><i data-icon="fish"></i><span>Inhabitants</span></button>
               <button data-page="water"><i data-icon="bubbles"></i><span>Water</span></button>
@@ -144,12 +144,12 @@
               <button data-page="tanks"><i data-icon="aquarium"></i><span>My Tanks</span></button>
               <hr />
               <!-- (only while the server can be reached: ui/players.ts) -->
-              <button id="watchFriends" class="wa-row" data-page="friends" hidden><i data-icon="players"></i><span>Friends</span><b id="playersBadge" class="badge hidden"></b></button>
+              <button id="viewFriends" class="vm-row" data-page="friends" hidden><i data-icon="players"></i><span>Friends</span><b id="playersBadge" class="badge hidden"></b></button>
             </div>
           </div>
           <!-- the tool in hand -->
-          <div id="watchTool" class="glass" hidden>
-            <span id="watchToolHint"></span>
+          <div id="viewTool" class="glass" hidden>
+            <span id="viewToolHint"></span>
             <div id="feedChooser" class="chooser hidden">
               <button data-food="flake" class="chip active"><i data-icon="flake"></i> Flakes <b id="flakeCount">0</b></button>
               <button data-food="pellet" class="chip"><i data-icon="pellet"></i> Pellets <b id="pelletCount">0</b></button>
@@ -159,44 +159,44 @@
               <button id="placeItem" class="chip" aria-label="Place"><i data-icon="check"></i> Place</button>
               <button id="delItem" class="chip danger" aria-label="Remove"><i data-icon="close"></i> Remove</button>
             </div>
-            <button id="watchToolDone">Done</button>
+            <button id="viewToolDone">Done</button>
           </div>
-          <nav id="watchBar" class="glass" aria-label="Watch">
-            <button id="watchActionsBtn" data-tip="Actions" data-key="A" aria-expanded="false" aria-controls="watchActions"><i data-icon="actions"></i><span>Actions</span><em id="watchTouring" class="dot" aria-label="The camera is moving by itself." hidden></em></button>
-            <button id="watchTank" aria-expanded="false" aria-controls="watchTankMenu" data-tip="Tank" data-key="E"><i data-icon="aquarium"></i><span>Tank</span><em id="watchTankNew" class="dot" aria-label="Something New in Friends" hidden></em></button>
-            <button id="watchNotesBtn" aria-expanded="false" aria-controls="watchNotes" data-tip="Journal" data-key="J"><i data-icon="book"></i><span>Journal</span><em id="watchNew" class="dot" aria-label="Something New" hidden></em></button>
+          <nav id="viewBar" class="glass" aria-label="View">
+            <button id="viewActionsBtn" data-tip="Actions" data-key="A" aria-expanded="false" aria-controls="viewActions"><i data-icon="actions"></i><span>Actions</span><em id="viewTouring" class="dot" aria-label="The camera is moving by itself." hidden></em></button>
+            <button id="viewTank" aria-expanded="false" aria-controls="viewTankMenu" data-tip="Tank" data-key="E"><i data-icon="aquarium"></i><span>Tank</span><em id="viewTankNew" class="dot" aria-label="Something New in Friends" hidden></em></button>
+            <button id="viewNotesBtn" aria-expanded="false" aria-controls="viewNotes" data-tip="Journal" data-key="J"><i data-icon="book"></i><span>Journal</span><em id="viewNew" class="dot" aria-label="Something New" hidden></em></button>
           </nav>
         </div>
-        <p id="watchHint"></p>
-        <button id="watchFront" aria-label="Back to the Front View" data-tip="Back to the Front View" hidden><i data-icon="up"></i><span>Front<em> View</em></span></button>
-        <div id="watchCorner">
-          <button id="watchHide" class="bare" aria-label="Hide the Controls" data-tip="Hide the Controls" data-key="H"><i data-icon="look"></i><span>Hide</span></button>
-          <button id="watchFull" class="hoop" aria-label="Full Screen. Hold for Wallpaper Mode" data-tip="Full Screen" data-key="F" data-note="Hold for wallpaper mode."><i data-icon="expand"></i><svg class="hold-ring" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="23" pathLength="1"/></svg></button>
+        <p id="viewHint"></p>
+        <button id="viewFront" aria-label="Back to the Front View" data-tip="Back to the Front View" hidden><i data-icon="up"></i><span>Front<em> View</em></span></button>
+        <div id="viewCorner">
+          <button id="viewHide" class="bare" aria-label="Hide the Controls" data-tip="Hide the Controls" data-key="H"><i data-icon="look"></i><span>Hide</span></button>
+          <button id="viewFull" class="hoop" aria-label="Full Screen. Hold for Wallpaper Mode" data-tip="Full Screen" data-key="F" data-note="Hold for wallpaper mode."><i data-icon="expand"></i><svg class="hold-ring" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="23" pathLength="1"/></svg></button>
         </div>
-        <div id="watchTip" aria-hidden="true"></div>
+        <div id="viewTip" aria-hidden="true"></div>
       </div>
 
-      <!-- ===== 3D mode: swimming as a pet (src/ui/joystick.ts). Its top line, round buttons, hint and hover tips are dressed as
-           Watch mode's, by the same rules in styles.css ===== -->
-      <div id="hud3d" class="layer passthrough hidden">
-        <header id="povTop">
-          <div id="povTitle"><h1 id="povName"></h1><p id="povKind"></p><i id="povSci"></i></div>
-          <div id="povStats">
-            <span id="povHealth" role="group" aria-label="Health"><small aria-hidden="true">Health</small><b data-widest="100%"></b></span>
-            <span id="povFed" role="group" aria-label="Fullness"><small aria-hidden="true">Fullness</small><b data-widest="100%"></b></span>
-            <span id="povMood" role="group" aria-label="Happiness"><small aria-hidden="true">Happiness</small><b data-widest="100%"></b></span>
+      <!-- ===== Play mode: swimming as a pet (src/ui/joystick.ts). Its top line, round buttons, hint and hover tips are dressed as
+           View mode's, by the same rules in styles.css ===== -->
+      <div id="hudPlay" class="layer passthrough hidden">
+        <header id="playTop">
+          <div id="playTitle"><h1 id="playName"></h1><p id="playKind"></p><i id="playSci"></i></div>
+          <div id="playStats">
+            <span id="playHealth" role="group" aria-label="Health"><small aria-hidden="true">Health</small><b data-widest="100%"></b></span>
+            <span id="playFed" role="group" aria-label="Fullness"><small aria-hidden="true">Fullness</small><b data-widest="100%"></b></span>
+            <span id="playMood" role="group" aria-label="Happiness"><small aria-hidden="true">Happiness</small><b data-widest="100%"></b></span>
           </div>
-          <div id="povSwitch">
-            <button id="povPrev" class="hoop" aria-label="Previous Inhabitant" data-tip="Previous Inhabitant" data-key="Q"><i data-icon="caret"></i></button>
-            <button id="povNext" class="hoop" aria-label="Next Inhabitant" data-tip="Next Inhabitant" data-key="E"><i data-icon="caret"></i></button>
+          <div id="playSwitch">
+            <button id="playPrev" class="hoop" aria-label="Previous Inhabitant" data-tip="Previous Inhabitant" data-key="Q"><i data-icon="caret"></i></button>
+            <button id="playNext" class="hoop" aria-label="Next Inhabitant" data-tip="Next Inhabitant" data-key="E"><i data-icon="caret"></i></button>
           </div>
           <button id="btnExit" class="hoop" aria-label="Stop Playing" data-tip="Stop Playing" data-key="Esc"><i data-icon="close"></i></button>
         </header>
         <div id="joy"><div id="joyKnob"></div></div>
         <!-- the action button: what this pet can do when the player asks (a dash) -->
         <button id="btnAction" class="hoop" aria-label="Dash" data-tip="Dash" data-key="Space"><i data-icon="boost"></i><span>Dash</span><svg class="hold-ring" viewBox="0 0 48 48" aria-hidden="true"><circle id="actionRing" cx="24" cy="24" r="23" pathLength="1"/></svg></button>
-        <p id="povHint"></p>
-        <div id="povTip" aria-hidden="true"></div>
+        <p id="playHint"></p>
+        <div id="playTip" aria-hidden="true"></div>
       </div>
 
       <!-- ===== visiting another player's tank: look around and swim only ===== -->

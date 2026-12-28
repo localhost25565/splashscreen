@@ -1,4 +1,4 @@
-// Camera rig (2D front view <-> 3D fish POV) and the player swim controller.
+// Camera rig (2D front view <-> 3D fish Play mode) and the player swim controller.
 import { Euler, MathUtils, Quaternion, Vector3 } from "three";
 import { TANK, keepInTank } from "#config";
 import type { Pet, PetWorld } from "#entities/pets";
@@ -34,8 +34,8 @@ const ZOOM = { min: 0.3, max: 1.5 };
 const ORBIT = { maxPitch: 1.35, stayYaw: 0.75, stayPitch: 0.6 * 1.35 };
 
 export class CameraRig {
-  mode: "front" | "toPov" | "pov" | "toFront" = "front";
-  t = 0; // 0 front .. 1 pov
+  mode: "front" | "toPlay" | "play" | "toFront" = "front";
+  t = 0; // 0 front .. 1 Play mode
   fish: Pet | null = null;
   yaw = 0;
   pitch = 0;
@@ -68,7 +68,7 @@ export class CameraRig {
 
   constructor(private stage: Stage) {}
 
-  get inPov() {
+  get inPlay() {
     return this.mode !== "front";
   }
 
@@ -148,9 +148,9 @@ export class CameraRig {
   enter(f: Pet) {
     this.take(f);
     this.over = 0;
-    this.mode = "toPov";
+    this.mode = "toPlay";
     this.orbitReset(); // swoop in from wherever the camera is: it eases back to the front as it goes
-    this.povPose(this.smoothCam, this.smoothLook);
+    this.playPose(this.smoothCam, this.smoothLook);
   }
 
   /** swim on as another pet: the one before is let go, and the camera glides over to this one */
@@ -178,7 +178,7 @@ export class CameraRig {
   }
 
   /** Over-the-shoulder pose behind the controlled fish. */
-  private povPose(pos: Vector3, look: Vector3) {
+  private playPose(pos: Vector3, look: Vector3) {
     const f = this.fish!;
     _fwd.set(Math.sin(this.yaw) * Math.cos(this.pitch), Math.sin(this.pitch), Math.cos(this.yaw) * Math.cos(this.pitch));
     const near = f.room, back = 0.15 + 0.65 * near + f.model.total * 1.3;
@@ -195,7 +195,7 @@ export class CameraRig {
   boostDenied = false;
   private trailAcc = 0;
 
-  /** Player swimming. Called instead of fish.think() while in POV. */
+  /** Player swimming. Called instead of fish.think() while in Play mode. */
   drive(inp: PlayerInput, w: PetWorld, emitBubble: (x: number, y: number, z: number) => void) {
     const f = this.fish!;
     const dt = w.dt;
@@ -223,7 +223,7 @@ export class CameraRig {
 
     // shrimp & snails crawl (or hop-swim) instead of swimming freely
     if (!f.swims) {
-      f.povCrawl(inp.moveY, this.yaw, this.pitch, this.boostTime > 0 ? BOOST.mult : 1, w);
+      f.playCrawl(inp.moveY, this.yaw, this.pitch, this.boostTime > 0 ? BOOST.mult : 1, w);
       if (this.boostTime > 0) {
         _a.copy(f.pos).addScaledVector(_fwd.set(Math.sin(this.yaw), 0, Math.cos(this.yaw)), -f.model.total * 0.6);
         _a.y += 0.05;
@@ -260,9 +260,9 @@ export class CameraRig {
   update(dt: number) {
     const cam = this.stage.camera;
     const fr = this.stage.front;
-    if (this.mode === "toPov") {
+    if (this.mode === "toPlay") {
       this.t = Math.min(1, this.t + dt / 0.9);
-      if (this.t >= 1) this.mode = "pov";
+      if (this.t >= 1) this.mode = "play";
     } else if (this.mode === "toFront") {
       this.t = Math.max(0, this.t - dt / 0.8);
       if (this.t <= 0) {
@@ -290,7 +290,7 @@ export class CameraRig {
       cam.updateProjectionMatrix();
       return;
     }
-    this.povPose(_a, _b);
+    this.playPose(_a, _b);
     this.over = Math.max(0, this.over - dt / 0.8);
     const keep = dt * (1 - 0.85 * this.over);
     this.smoothCam.lerp(_a, Math.min(1, keep * 6));
@@ -302,14 +302,14 @@ export class CameraRig {
     cam.position.copy(_camPos);
     // the fish-cam fov is vertical: on a tall phone screen that would be a narrow, zoomed-in slice, so widen it
     // until the horizontal view matches a desktop window (capped so it does not fish-eye)
-    const povFov = Math.min(100, 2 * MathUtils.radToDeg(Math.atan(Math.tan(MathUtils.degToRad(34)) * Math.max(1, 1.5 / cam.aspect))));
-    cam.fov = MathUtils.lerp(this.frontFov, povFov + (this.boostTime > 0 ? 8 : 0), s);
+    const playFov = Math.min(100, 2 * MathUtils.radToDeg(Math.atan(Math.tan(MathUtils.degToRad(34)) * Math.max(1, 1.5 / cam.aspect))));
+    cam.fov = MathUtils.lerp(this.frontFov, playFov + (this.boostTime > 0 ? 8 : 0), s);
     cam.near = MathUtils.lerp(1, 0.05, s);
     cam.lookAt(this.lookPos);
     cam.updateProjectionMatrix();
   }
 
-  /** 0..1 how far into POV we are (for fog / HUD fades) */
+  /** 0..1 how far into Play mode we are (for fog / HUD fades) */
   get blend() {
     const t = this.t;
     return t * t * (3 - 2 * t);

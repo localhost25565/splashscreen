@@ -1,4 +1,4 @@
-// Heads-up display: money, environment gauges, toasts, floating "+$" text, showing and hiding 3D mode's layer.
+// Heads-up display: money, environment gauges, toasts, floating "+$" text, showing and hiding Play mode's layer.
 import { prefs } from "#prefs";
 import { sound } from "#audio";
 import { Camera, Vector3 } from "three";
@@ -246,6 +246,6 @@ export class Hud {
   }
 
   show3D(on: boolean) {
-    $("hud3d").classList.toggle("hidden", !on);
+    $("hudPlay").classList.toggle("hidden", !on);
   }
 }

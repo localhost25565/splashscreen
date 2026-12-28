@@ -64,7 +64,7 @@ Follow this when adding or reshaping a pet. Each rule comes from a fault the own
   rings with the third `bodyRes` value. Blotches and freckles: `valueNoise()`, never `hash3(Math.floor(…))`, which
   paints square cells.
 - Keep small details small: thin stripes, faint freckles, tiny barbels. Large pale bits read as fangs or breaks.
-- Spend triangles where they show (silhouettes, close-ups in Watch mode), not where they don't: phones render a whole
+- Spend triangles where they show (silhouettes, close-ups in View mode), not where they don't: phones render a whole
   tank of these.
 
 **Movement and mood**

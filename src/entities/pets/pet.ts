@@ -336,7 +336,7 @@ export abstract class Pet {
     this.fade(dt);
   }
   /** player control for crawlers (see Critter); swimmers use CameraRig.drive */
-  povCrawl(_moveY: number, _yaw: number, _pitch: number, _boost: number, _w: PetWorld) {}
+  playCrawl(_moveY: number, _yaw: number, _pitch: number, _boost: number, _w: PetWorld) {}
   /** something happened at (x, z) on the surface (food landed) */
   notice(_x: number, _z: number) {}
   /** a finger tapped the front glass at `at` */

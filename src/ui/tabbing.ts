@@ -1,4 +1,4 @@
-// Tab follows what is open. In the page the menus and panels of Watch mode come before or far from the button that opens
+// Tab follows what is open. In the page the menus and panels of View mode come before or far from the button that opens
 // them, so the browser's own order would pass them by: here an open one counts as coming right after its button, and the
 // first Tab after it opens goes straight into it. A popup keeps Tab to itself until it is answered. Closing one from the
 // keyboard gives focus back to its button (or to what was in focus before the popup).
@@ -20,11 +20,11 @@ let beforePopup: HTMLElement | null = null;
 /** what is open right now, the topmost first */
 function open(): Layer | null {
   if (popupOpen()) return { el: byId("confirmPopup")!, opener: beforePopup, popup: true };
-  if (!document.documentElement.classList.contains("watching")) return null;
+  if (!document.documentElement.classList.contains("viewing")) return null;
   const sheet = document.querySelector<HTMLElement>(".sheet:not(.hidden):not(.closing)");
-  if (sheet) return { el: sheet, opener: byId(sheet.id === "settingsPanel" || sheet.id === "debugPanel" ? "watchSettings" : sheet.id === "shop" ? "watchShop" : "watchTank") };
+  if (sheet) return { el: sheet, opener: byId(sheet.id === "settingsPanel" || sheet.id === "debugPanel" ? "viewSettings" : sheet.id === "shop" ? "viewShop" : "viewTank") };
   // (the tool line, with its foods, is opened from the actions)
-  for (const [id, by] of [["watchActions", "watchActionsBtn"], ["watchTankMenu", "watchTank"], ["watchNotes", "watchNotesBtn"], ["watchTool", "watchActionsBtn"]]) {
+  for (const [id, by] of [["viewActions", "viewActionsBtn"], ["viewTankMenu", "viewTank"], ["viewNotes", "viewNotesBtn"], ["viewTool", "viewActionsBtn"]]) {
     const el = byId(id)!;
     if (!el.hidden && shown(el)) return { el, opener: byId(by) };
   }
@@ -48,7 +48,7 @@ export function followOpen() {
     last = layer.el;
     let order = items;
     if (!layer.popup) {
-      order = inside(byId("watchHud")!).filter((x) => !layer.el.contains(x));
+      order = inside(byId("viewHud")!).filter((x) => !layer.el.contains(x));
       order.splice(order.indexOf(layer.opener!) + 1, 0, ...items);
     }
     const focus = document.activeElement as HTMLElement | null;
@@ -75,7 +75,7 @@ export function followOpen() {
       if (now?.popup && !was?.popup) beforePopup = focus;
       if (!was || now?.el === was.el || !was.el.contains(focus)) return;
       // (gone for good, not making way for another; a popup sits over what it goes back to)
-      if ((!now || was.popup || now.el.id === "watchTool") && was.opener?.isConnected && shown(was.opener)) was.opener.focus({ preventScroll: true });
+      if ((!now || was.popup || now.el.id === "viewTool") && was.opener?.isConnected && shown(was.opener)) was.opener.focus({ preventScroll: true });
     });
   };
 

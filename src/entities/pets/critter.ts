@@ -691,7 +691,7 @@ export abstract class Critter extends Pet {
 
   // ------------------------------------------------------------ player control (big shrimp & snails)
   /** `boost` is the speed multiplier (1 normally, more while boosting) */
-  override povCrawl(moveY: number, yaw: number, pitch: number, boost: number, w: PetWorld) {
+  override playCrawl(moveY: number, yaw: number, pitch: number, boost: number, w: PetWorld) {
     const was = this.mode;
     _was.copy(this.pos);
     this.steer(moveY, yaw, pitch, boost, w);

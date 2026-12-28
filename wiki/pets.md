@@ -73,7 +73,7 @@ fry; turtle: snails, small shrimp and fry; puffer: snails and any shrimp; lionfi
   ripples on the water surface (`systems/ripples.ts`). Each splash is a soft wave packet drawn in a shader: a bright
   crest with a faint shadow just inside it, then a few wavelets ringing down behind, spreading fast at first and then
   slowing as it fades. The ripples ride the same rolling waves as the surface, stop at the glass and bounce back off it
-  as fainter mirrored rings, and show from below too in the fish cam.
+  as fainter mirrored rings, and show from below too in Play mode.
 - **Food variety:** flakes are thin, crinkled scraps with torn edges, pellets are rough and speckled, and baby brine shrimp
   are tiny swimming nauplii. Every piece gets its own outline, size and shade (flakes vary more than pellets), picked from
   its random seed, so a pinch of food never looks like identical copies (`models/food.ts`, `scene/crumbSkin.ts`).
@@ -112,7 +112,7 @@ and a parent rests afterwards. Grown young can be sold
 | **Turtle eggs** (`deck`) | Musk turtle: only on a Basking Platform (without one she drops the eggs in the water, where they can't hatch). They hatch after 10 minutes |
 | **Berried females** (`berried`) | Cherry, crystal and ghost shrimp and dwarf crayfish: a pair mates, and she carries her eggs under her tail until they hatch (see [Shrimp & snails](pets-freshwater.md#shrimp--snails)) |
 | **Clones** | Ramshorn, trumpet and pond snails just add babies when the tank is dirty |
-| **Doesn't breed** | Arowanas (mouthbrooders that need ponds), bala shark (farm-bred with hormones), amano, bamboo and vampire shrimp and the freshwater crabs (larvae need brackish water or the sea), and the open-water spawners: tangs, butterflyfish, wrasse, Moorish idol, Japanese angelfish, mandarin, puffer, lionfish, flounder, peppermint shrimp, scarlet hermit crab, mantis shrimp and sea stars (the blue bat star too); the octopus (one clutch, then the mother dies), the pearl oyster and the freshwater mussels (their larvae need open water or a fish's gills) |
+| **Doesn't breed** | Arowanas (mouthbrooders that need ponds), bala shark (farm-bred with hormones), amano, bamboo and vampire shrimp and the freshwater crabs (larvae need brackish water or the sea), and the open-water spawners: tangs, butterflyfish, wrasse, Moorish idol, Japanese angelfish, mandarin, puffer, lionfish, flounder, cleaner shrimp, reef lobster, scarlet hermit crab, mantis shrimp and sea stars (the blue bat star too); the octopus (one clutch, then the mother dies), the pearl oyster and the freshwater mussels (their larvae need open water or a fish's gills) |
 
 - **Sex:** guppies and bettas carry it in the look; every other species that pairs gets it from its seed (`seedSex`),
   shown on the pet card.

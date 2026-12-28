@@ -169,7 +169,7 @@ export class Scape {
   private ducked = false;
   /** wood and boulders, for pets to swim round */
   readonly obstacles: Obstacle[] = [];
-  /** everything tall enough to hide a pet from the watching camera (controls/watch.ts) */
+  /** everything tall enough to hide a pet from the View mode camera (controls/viewMode.ts) */
   cover: readonly Cover[] = [];
 
   constructor(scene: Scene) {

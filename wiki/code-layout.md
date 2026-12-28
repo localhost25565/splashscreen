@@ -30,7 +30,7 @@ scripts/build.ts         production build + PWA manifest, icons and service work
 scripts/icon.ts          the logo → PNG: app icon, iOS icon (no background of its own) and favicon
 src/
   main.ts                bootstrap and main loop: builds the scene, the tank and the UI and wires them together; earning money, the
-                         Shop / Tank / debug panel actions, saving, POV mode, picture-in-picture, switching tanks and moving
+                         Shop / Tank / debug panel actions, saving, Play mode, picture-in-picture, switching tanks and moving
                          pets, multiplayer visits (someone else's tank on screen, your game set aside) and pets arriving or leaving
   game/                  the rules of the game, on the tank on screen
     tank.ts              Tank: the tank on screen: its state and water, the pets (and the dead), the systems in its water,
@@ -43,7 +43,7 @@ src/
     checkin.ts           the parents' check-in: allowance for a well-kept tank, or a little help
     offline.ts           catching a tank up on the time it was away
     activity.ts          what a pet is doing, in words: the follow card's title and sentence, and the field journal's line
-    fieldNotes.ts        FieldNotes: the field journal (Watch mode), kept on this device
+    fieldNotes.ts        FieldNotes: the field journal (View mode), kept on this device
     pearls.ts            the Pearl Collection: collecting a harvested pearl, its price, selling pearls
     names.ts             pet names: "A, B and C" in messages, a free name for a new pet
   dev/gallery/          the dev-only model gallery (`bun run gallery`, http://localhost:3001; never shipped): every pet with its looks, an
@@ -79,7 +79,7 @@ src/
   graphics.ts            Auto / Low / High quality switch, and the showcase look's on/off
   haptics.ts             vibration feedback on supported phones (a system tick on iPhone)
   update.ts              seamless updates: registers the service worker; a new build waits, then switches on at start-up or when the app is backgrounded (saves first), never mid-play (also while paused or shopping)
-  prefs.ts               comfort settings: reduce motion, the left-handed 3D layout, the wallpaper clock, and the camera's speed, glide and direction
+  prefs.ts               comfort settings: reduce motion, the left-handed Play mode layout, the wallpaper clock, and the camera's speed, glide and direction
   styles.css             HUD and panel styles
   net/api.ts             multiplayer server calls (where the server is: ?server=, or MP_SERVER_URL at build time; neither = offline only)
   net/multiplayer.ts     player name, check-ins, tank uploads, gifts and trades applied once each (mpDone / mpOut in the save), admin gifts (`applyGifts` / `receiveGift`)
@@ -151,8 +151,8 @@ src/
     shrimp.ts · snail.ts what differs between shrimp and snails (remains, dash, withdrawing into the shell)
     species/             Betta · Guppy · Tetra (also glow tetras) · SilverDollar · Goldfish · DwarfFrog · walker.ts (Walker: swimmers that would rather walk) · Axolotl · MuskTurtle · Clownfish · RoyalGramma · Blenny · Mandarin · grazer.ts (BlueTang and Butterflyfish: they stop with the snout at a plant or the rock and peck) · PorcupinePuffer · Lionfish · Seahorse · CleanerWrasse · Flounder · SeaStar · PygmyOctopus · Bivalve (gaping, clamping shut, growing pearls, harvest): each species' own habits
   controls/player.ts     2D↔3D camera rig + player swim controller + the action button's dash (costs hunger; none for snails), switching to another inhabitant
-  controls/watch.ts      Watch mode's camera: follows a pet or rests on a view, finds an angle past plants and stones, what is in focus
-  controls/glide.ts      how a drag turns every camera: speed and direction (Settings → Controls), and the glide after a quick one; the speed also paces Watch mode's motions
+  controls/viewMode.ts      View mode's camera: follows a pet or rests on a view, finds an angle past plants and stones, what is in focus
+  controls/glide.ts      how a drag turns every camera: speed and direction (Settings → Controls), and the glide after a quick one; the speed also paces View mode's motions
   controls/noclip.ts     debug free-fly camera, switched on from the hidden Debug panel
   systems/environment.ts water simulation
   systems/daynight.ts    20-minute day/night cycle (day 10, dusk 1.5, night 7, dawn 1.5), night tint, in-game clock, parents' visit schedule
@@ -174,19 +174,19 @@ src/
   ui/text.ts             Title Case for words that also turn up inside sentences
   ui/toolbar.ts          the Feed / Clean / Decorate toggles and the food chooser
   ui/tankInput.ts        taps, drags, holds, pinches and the wheel on the tank for each tool; keyboard shortcuts
-  ui/watch.ts            Watch mode: the top and bottom bars, the follow card, the actions menu (tools, 3D mode, following a pet, the view's angles and motions), field journal panel, its keys
+  ui/viewMode.ts            View mode: the top and bottom bars, the follow card, the actions menu (tools, Play mode, following a pet, the view's angles and motions), field journal panel, its keys
   ui/tabbing.ts          Tab goes into the open menu, panel or popup, and focus back to its button when it closes
-  ui/tips.ts             Watch and 3D mode's hover tips: a button's name, key and what else it does (data-tip, data-key, data-note)
+  ui/tips.ts             View and Play mode's hover tips: a button's name, key and what else it does (data-tip, data-key, data-note)
   ui/wallpaper.ts        wallpaper mode: full screen, the clock, alerts, swiping between tanks, keeping the screen awake, 30 fps when idle
-  ui/settingsButton.ts   the Settings buttons (the HUD's and Watch mode's), and the hidden debug mode behind them (hold 4 s, then double tap or press Ctrl)
+  ui/settingsButton.ts   the Settings buttons (the HUD's and View mode's), and the hidden debug mode behind them (hold 4 s, then double tap or press Ctrl)
   ui/icons.ts            SVG icon set, soft duotone (all UI icons; no emoji)
   ui/panels.ts           the Shop's sheet, the Tank menu's pages (Inhabitants cards, Water gauges, Equipment), My Tanks (every tank: go, rename, remove) + Settings (graphics, sound, updates, start over); Storage's Pearl Collection
   ui/debugPanel.ts       the hidden Debug panel, live tabs: Game (performance, time, speed, money, free-fly camera, snapshot), Water (every reading, with Hold), Pets (each pet's
                          needs, growth, young and look), Spawn (any pet and look) and Items (tank size, plants and decor, supplies, gear); main.ts `debugHost` does the work
-  ui/petShop.ts          the Shop page's Pets in Watch mode: the species in stock by group, and one species' own page with the very pets for sale
+  ui/petShop.ts          the Shop page's Pets in View mode: the species in stock by group, and one species' own page with the very pets for sale
   ui/popups.ts           in-game popup cards, used instead of the browser's confirm and prompt boxes
   ui/swipeTabs.ts        tab row with a sliding highlight + swipe between pages (the Shop, Friends, the debug panel)
-  ui/joystick.ts         3D controls (joystick, buttons, keyboard, drag-look)
+  ui/joystick.ts         Play mode controls (joystick, buttons, keyboard, drag-look)
   ui/thumbs.ts           shop thumbnails rendered from the real models, and sand-colored silhouettes of them (Collection)
   ui/thumbStore.ts       where those pictures are kept: in memory, and in the published game on the device (IndexedDB, per version)
   ui/journal.ts          Collection (from the Tank menu): every species, found (its picture) or not (a silhouette), by section, with a page

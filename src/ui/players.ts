@@ -100,7 +100,7 @@ export class PlayersUi {
   }
 
   private badges() {
-    $("watchFriends").hidden = !this.mp.online;
+    $("viewFriends").hidden = !this.mp.online;
     const offers = this.mp.incoming.length, adds = this.mp.addedYou;
     const set = (id: string, n: number) => {
       const b = $(id);
@@ -108,7 +108,7 @@ export class PlayersUi {
       b.classList.toggle("hidden", !n);
     };
     set("playersBadge", offers + adds);
-    $("watchTankNew").hidden = !(this.mp.online && offers + adds);
+    $("viewTankNew").hidden = !(this.mp.online && offers + adds);
     set("offersBadge", offers);
     set("friendsBadge", adds);
   }

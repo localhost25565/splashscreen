@@ -1,4 +1,4 @@
-// Comfort settings saved on the device: reduced motion, the left-handed 3D layout, the wallpaper clock
+// Comfort settings saved on the device: reduced motion, the left-handed Play mode layout, the wallpaper clock
 // and how the camera answers a drag. The ones CSS cares about are a class or data attribute on <html>, so it can react without any extra
 // wiring; the camera's are read as it turns (controls/glide.ts).
 const MOTION_KEY = "vivaria.motion.v1"; // "1" reduce, "0" full motion, missing = follow the device setting
@@ -17,7 +17,7 @@ export const CLOCK_SPOTS = [
 ] as const;
 export type ClockSpot = (typeof CLOCK_SPOTS)[number];
 
-/** how fast a drag turns the camera, and how fast it moves by itself in Watch mode */
+/** how fast a drag turns the camera, and how fast it moves by itself in View mode */
 export const CAMERA_SPEEDS = ["slow", "normal", "fast"] as const;
 export type CameraSpeed = (typeof CAMERA_SPEEDS)[number];
 

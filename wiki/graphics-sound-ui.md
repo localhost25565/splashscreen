@@ -27,7 +27,7 @@ belong to the model (`models/fish/lifeMaterial.ts`, `models/critters/skin.ts`), 
   gravel, light through the leaves and the surface's moving light net on everything. No texture files.
 - **Lens** (`scene/lens.ts`): the scene is drawn into a buffer with its depth, then through a lens that blurs what is out
   of focus, darkens the corners and lets the sun's shafts pass behind and in front of things. The front view only
-  softens what is far behind; the close-ups of [Watch mode](#watch-mode) use it fully.
+  softens what is far behind; the close-ups of [View mode](#view-mode) use it fully.
 - **Scenery** (`scene/scape.ts`, `models/scape/`): dense planting, driftwood and boulders in fresh water, rockwork and
   corals in salt water. It grows from a seed per tank, so a tank always looks the same, keeps an open lane through the
   middle, steps aside for what you place, and ducks down while the Decorate or Clean tool is out. It is part of the view,
@@ -49,7 +49,7 @@ textures, and looks the same with the showcase look on or off:
   same formula for floating plants, and the ripples ride it too). It climbs the glass by 3 mm all the way round. From above it is clear and
   mirrors more toward the far side; from below it is a rippling silver mirror, with a round window of light overhead when
   you are in the water. Above the line are faint, broken mineral marks. The line stays at the same height: evaporation
-  shows on the Water tab, not in the tank.
+  shows in Tank → Water, not in the tank.
 
 **The Bowl** (`buildBowl` in `scene/stage.ts`, `createBowlGlass()` in `scene/tankCase.ts`) is a lathe of the ball its glass is part of
 (`bowlRadius()` in `config/tank.ts`). Its shader works out how much glass each line of sight runs through, which gives blown glass its double
@@ -66,7 +66,7 @@ plain one, and the water's own color from inside the tank.
 
 **Dirty water** shows from every view. From outside the tank, a green algae film lies inside the front and side panes
 and under the water line, and each side pane carries a sheet of the water's color; they stay while the camera swoops
-in and give way only once it is in the water. In the fish cam the glass is lined on the inside with a **water haze**:
+in and give way only once it is in the water. In Play mode the glass is lined on the inside with a **water haze**:
 the water's color, as thick as the water fog is at that distance and never thinner than the dirt allows, so the
 view out through the glass is clear in clean water, misty when it's dirty and nearly hidden when it's filthy.
 
@@ -161,15 +161,15 @@ not re-encoded.
   - Desktop Chrome / Edge: the install icon in the address bar.
 - Updates install themselves: the service worker is versioned by the build's contents. It never answers `/admin` (the server's page): an outage shows the real error, not the cached game.
 - Double-tap and pinch zoom are disabled so fast taps always go to the game.
-- **3D mode** (`#hud3d`, `html.swimming` while the camera is in or on its way out of the water) is dressed as [Watch mode](#watch-mode)
+- **Play mode** (`#hudPlay`, `html.in-play` while the camera is in or on its way out of the water) is dressed as [View mode](#view-mode)
   by the same rules in `styles.css`: the palette, the top line, the round buttons, the hover tips, the hint and the messages. Its own
   are the joystick (hidden on desktop, where a line says the keys instead) and the action button (`#btnAction`: a dash, hidden for snails), whose ring fills with gold until the next one.
-  The arrows (`#povSwitch`) go on as another inhabitant: `CameraRig.switchTo()` lets the one before go and glides over.
-  The pet's health, fullness and happiness (`#povStats`) are always under its name, and messages keep clear of them (except on an upright phone, where they drop over the top line).
+  The arrows (`#playSwitch`) go on as another inhabitant: `CameraRig.switchTo()` lets the one before go and glides over.
+  The pet's health, fullness and happiness (`#playStats`) are always under its name, and messages keep clear of them (except on an upright phone, where they drop over the top line).
 - Scrollbars are thin and tinted to match the game.
 - **Toasts and messages.** Toasts are banners for quick news: they drop in from the top, last 4.2 s, and at most 3
   show at once (a 4th pushes the oldest out). Anything a player shouldn't miss also goes to the
-  **Messages** page of the [journal](#watch-mode), whose button shows a gold dot while there are unread ones: deaths, sickness and weakness, pets caught or
+  **Messages** page of the [journal](#view-mode), whose button shows a gold dot while there are unread ones: deaths, sickness and weakness, pets caught or
   nipped, escapes, plants dug up, duckweed, babies, eggs and the Breeder Box, the water turning salty, fresh or brackish,
   gauge warnings, pearls, new Collection finds, the time-away summary, the auto feeder running empty, and friends' news
   (offers waiting for you, gifts, sales, trades, pets coming home). Dad's check-in and anything you did yourself
@@ -197,10 +197,10 @@ not re-encoded.
   the number or the bar's fill with `data-roll="a name"`: `keepNumbers()` carries it over from the old page. A roll takes 0.38 s, less than a
   minute of the game's clock (0.5 s). With Reduce Motion on, the new number is simply there.
 
-### Watch mode
+### View mode
 
-This is the game's screen: it opens on it, and 3D mode, a visit, wallpaper mode, picture-in-picture and switching tanks all come back to it. The tank
-belongs to a watching camera (`controls/watch.ts`, `ui/watch.ts`). It starts on the front view, and follows a pet only once you pick one.
+This is the game's screen: it opens on it, and Play mode, a visit, wallpaper mode, picture-in-picture and switching tanks all come back to it. The tank
+belongs to a View mode camera (`controls/viewMode.ts`, `ui/viewMode.ts`). It starts on the front view, and follows a pet only once you pick one.
 
 **On screen:** the tank's name and size at the top left; the time, temperature and cleanliness (red when it's low) at
 the top right, with the balance (the **Shop**), **Pause** and **Settings**; **Actions**, **Tank** and **Journal** in the bar at
@@ -215,15 +215,15 @@ button shows its name and key (`ui/tips.ts`).
   to before a pet is followed, and a tap on bare glass knocks ([the list](getting-started.md#the-tank)).
 - **The card** names the pet, counts it ("Following 2 / 9") and says what it is doing. The words come from the pet's own behavior: each class reports a
   `doing` (`entities/pets/doing.ts`), and `game/activity.ts` turns it into a title and a sentence.
-- **Actions:** a menu with the tools (**Feed**, **Clean**, **Decorate**) in its first row, **Play** (3D mode), **Follow** and
+- **Actions:** a menu with the tools (**Feed**, **Clean**, **Decorate**) in its first row, **Play** (Play mode), **Follow** and
   **View** in its second.
 - **[Tools](getting-started.md#the-tank)** work from the front: picking one brings the camera back there, stops its motion and resumes
   a paused tank. A line over the bar has the foods, or **Place** and **Store** (**Remove** for a plant), and **Done** to put the tool away (so does
   `Esc`). Following a pet, an angle, a motion, pausing or hiding the controls puts it away too. Scroll or pinch still zooms.
-- **Play** opens 3D mode: you swim as the pet being followed, or with none followed, one that can be controlled. Leaving it comes
-  back to Watch mode (and to that pet, if it was being followed).
+- **Play** opens Play mode: you swim as the pet being followed, or with none followed, one that can be controlled. Leaving it comes
+  back to View mode (and to that pet, if it was being followed).
 - **View:** a page of the menu with toggles for the **Angle** and the **Motion** (`ANGLES` and `MOTIONS` in
-  `controls/watch.ts`). They go together, and the menu stays open while you try them. An angle and a motion work on the pet being followed, or on the whole tank with none followed, and
+  `controls/viewMode.ts`). They go together, and the menu stays open while you try them. An angle and a motion work on the pet being followed, or on the whole tank with none followed, and
   stay as they are when you go from one to another.
   - **Angle**, one of them always on: **Corner** (from the right, about level with the water, with both the front and the side in view; the longer the tank, the further round), **Front**, **Side**,
     **Top** (almost straight down into the tank), **Low** (from the front, looking up at it) and **Close Up** (the middle of the
@@ -250,12 +250,13 @@ button shows its name and key (`ui/tips.ts`).
   - **Equipment:** a board of tiles (the lid among them), lit while the gear runs. Tap one to switch it; a tile for gear you don't own leads to
     Shop → Gear. The settings of what is on come below it.
 - **The sheets** (those, and Settings) show as dark glass at the side, so the tank stays in
-  view. One of them, or the journal, is open at a time.
+  view. One of them, or the journal, is open at a time, and opening the Actions or
+  Tank menu closes the journal.
 - **Pause** makes the tank stand still, but you can still look round, follow a pet, change the view and open the sheets.
 - **Hide the Controls** leaves only the tank; a tap, `H` or `Esc` brings them back.
 - **Full Screen:** tap the button to go full screen, or **hold** it for [wallpaper mode](getting-started.md#wallpaper-mode):
   its border fills with gold as you hold, and letting go early cancels.
-  Leaving wallpaper mode brings you back to Watch mode and the same pet (unless you left by tapping a marker). Where a page can't go full screen (iPhone Safari), a tap
+  Leaving wallpaper mode brings you back to View mode and the same pet (unless you left by tapping a marker). Where a page can't go full screen (iPhone Safari), a tap
   starts wallpaper mode.
 - **Field journal** (`game/fieldNotes.ts`): what pets were seen doing and the tank's news, newest first, per tank. Kept on
   this device only (`vivaria.fieldNotes.v1`, the newest 160), like the messages. A gold dot on Journal means there are unread messages or new notes: a soft halo pulses out of it every two seconds until you open the journal (it stays still with reduced motion);
@@ -265,11 +266,11 @@ button shows its name and key (`ui/tips.ts`).
   kind of message), saves room there isn't, or backs up an action (**Give Medicine**, **Sell**), and it has a word beside it
   unless everybody knows it: close, back, pause, settings, delete, rename, full screen. Headings, settings, readings and notes are
   words alone. The sheets are shared with a visit, which keeps their icons; `styles.css` hides them
-  here (the rule under "the words' own icons are gold"). In 3D mode, health, fullness and happiness are words too.
-- **Colors:** this screen has a palette of its own (`html.watching` in `styles.css`): night `#0E1819` (the glass), a faint tint of cream
+  here (the rule under "the words' own icons are gold"). In Play mode, health, fullness and happiness are words too.
+- **Colors:** this screen has a palette of its own (`html.viewing` in `styles.css`): night `#0E1819` (the glass), a faint tint of cream
   `#F2EDE1` (quiet buttons), moss `#4E6133` (switched on) and honey `#DB9942` (picked, and the icons). The rest of the game keeps its colors.
 - At night the darkness and the glow of fluorescent fish are lighter up close, so pets can still be made out.
-- Keys: `1` `2` `3` feed, clean, move, `←` `→` previous / next pet, `A` actions, `E` tank menu, `J` journal, `P` pause, `S` settings, `B` shop, `H` hide the controls,
+- Keys: `1` `2` `3` feed, clean, decorate, `←` `→` previous / next pet, `A` actions, `E` tank menu, `J` journal, `P` pause, `S` settings, `B` shop, `H` hide the controls,
   `F` full screen (held: wallpaper mode, like the button). `Esc` closes what is open: a sheet, the journal, a menu, a tool.
   `Tab` goes into the menu or panel that is open, then on from its button (`ui/tabbing.ts`).
 
@@ -290,9 +291,6 @@ button shows its name and key (`ui/tips.ts`).
   vertices move after they are built (the fish swim wave, critter joints, the axolotl's tail) get bounds grown once to
   cover the movement (`padBounds` in `models/geo.ts`). Instanced effects (bubbles, flakes, algae…) spread over the
   whole tank and stay unculled.
-- In the store, whole tanks off screen are skipped, their fish updates included. While the store or pause is open the
-  home tank is simulated only about 5 times a second; the shader clock still advances every frame so the plants sway
-  smoothly.
 - High-quality shadows are redrawn every frame, but no more than about 60 times a second, so a 120 or 144 Hz screen
   doesn't draw every pet into the shadow map twice as often.
 - Bubbles use a small fresnel shader (clear center, bright rim, glints) and ease toward a size-based rise speed.

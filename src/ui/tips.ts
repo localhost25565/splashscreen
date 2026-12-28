@@ -1,4 +1,4 @@
-// Watch mode's and 3D mode's hover tips, in place of the browser's own: a small glass label with what a button is called, its key, and
+// View mode's and Play mode's hover tips, in place of the browser's own: a small glass label with what a button is called, its key, and
 // a second line for what else it does. An element asks for one with `data-tip`, and optionally `data-key` and `data-note`.
 // For a mouse and for keyboard focus only: a finger would cover it, and holding a button means something of its own.
 

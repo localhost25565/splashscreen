@@ -5,7 +5,7 @@ For setup and hosting, see the [README](../README.md).
 
 | Page | What's in it |
 | --- | --- |
-| [Getting started and controls](getting-started.md) | What the game is, taps and tools, pause, settings, the Tank menu, 3D fish cam, panels |
+| [Getting started and controls](getting-started.md) | What the game is, taps and tools, pause, settings, the Tank menu, Play mode, panels |
 | [Money, selling pets and game over](economy.md) | Allowance sources, selling pearls and pets, parent check-ins, game over |
 | [The tank simulation](tank-simulation.md) | The six gauges, day and night, sickness and medicine, decor collision, duckweed shading |
 | [Pets](pets.md) | What all pets share: tank size, body language, needs, mixed-tank rules, [everyday behavior and night rest](pets.md#everyday-behavior-and-night-rest) |
@@ -18,7 +18,7 @@ For setup and hosting, see the [README](../README.md).
 | [Supplies](supplies.md) | Plants, decor, gear, food, [more tanks](supplies.md#more-tanks), tank sizes and the lid, backgrounds and substrates |
 | [Saving and time away](saving.md) | What is saved, time-away catch-up |
 | [Multiplayer](multiplayer.md) | Player names, visiting other players' tanks, gifts and trades, the admin page, the server and hosting it on Render |
-| [Graphics, sound, UI and technical notes](graphics-sound-ui.md) | Quality modes, the showcase look, [Watch mode](graphics-sound-ui.md#watch-mode), audio, haptics, loading screen, PWA, performance, hosting |
+| [Graphics, sound, UI and technical notes](graphics-sound-ui.md) | Quality modes, the showcase look, [View mode](graphics-sound-ui.md#view-mode), audio, haptics, loading screen, PWA, performance, hosting |
 | [Project layout](code-layout.md) | File-by-file map of the source |
 | [Adding content](adding-content.md) | Pet classes, adding a pet, other content |
 | [Roadmap](roadmap.md) | Planned and parked ideas |
