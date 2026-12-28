@@ -79,7 +79,7 @@ fry; turtle: snails, small shrimp and fry; puffer: snails and any shrimp; lionfi
   its random seed, so a pinch of food never looks like identical copies (`models/food.ts`, `scene/crumbSkin.ts`).
 - **Bubbler play:** fish dart around the stream when the air bubbler is running.
 - **Night rest:** between 9 PM and 7 AM on the [in-game clock](tank-simulation.md#day-and-night) pets settle down (the blue tint fades
-  in from 4 PM and is full by 6 PM).
+  in from 6 PM and is full by 7:48 PM).
   - **Fish** swim at a quarter speed to a resting spot and drift around it: among the leaves of the nearest plant;
     with no plants, low down behind the nearest decor (or beside it, when it's against the back glass); with no
     plants or decor, just over the gravel near where they are.

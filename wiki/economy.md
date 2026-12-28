@@ -40,8 +40,8 @@ none. Overcrowding cuts the payout. Only living fish count
 toward the check-in, and an empty tank earns no allowance. With several tanks, only the tank you're looking at is judged.
 
 Mom or Dad drop by at random times, but only while they're up: **8 AM to 8 PM** on the in-game clock. Each visit
-comes 1 to 3½ in-game hours (30 to 105 seconds) after the last, so about 5 to 6 visits a day, never at night. A
-visit that would land after 8 PM moves to between 8 and 9:30 the next morning. There is no countdown:
+comes 30 to 105 seconds after the last, so about 9 visits a day, never at night. A
+visit that would land after 8 PM moves to between 8 and 9 the next morning. There is no countdown:
 a visit comes as a surprise. Pausing stops the wait, like the clock.
 
 ### Selling pets

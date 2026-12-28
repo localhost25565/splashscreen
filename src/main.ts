@@ -42,7 +42,7 @@ import { CameraRig, BOOST } from "./controls/player";
 import { BEAM, createStage, floorHeight } from "./scene/stage";
 import { timeUniform } from "./scene/materials";
 import { matShade, blueLight, Environment } from "./systems/environment";
-import { NightTint, clockInfo, gameHour, isShopOpen, nextCheckinTime, nightAmount, DAY_SECONDS, NIGHT_SECONDS } from "./systems/daynight";
+import { NightTint, clockInfo, gameHour, isShopOpen, nextCheckinTime, nightAmount, CYCLE } from "./systems/daynight";
 import { TankFx } from "./scene/fx";
 import { haptics } from "./haptics";
 import { graphics } from "./graphics";
@@ -301,7 +301,6 @@ const debugHost: DebugHost = {
   addMoney(cents) { state.cents += cents; save(); },
   setHour(hour) {
     // jump forward to the next time the clock reads this hour, so timers never run backward
-    const CYCLE = DAY_SECONDS + NIGHT_SECONDS;
     const cycle = state.time - (((state.time % CYCLE) + CYCLE) % CYCLE);
     let t = cycle + (((hour - 6 + 24) % 24) / 24) * CYCLE;
     if (t < state.time) t += CYCLE;

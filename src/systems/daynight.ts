@@ -1,28 +1,32 @@
-// Day/night cycle: 6 minutes of day, then 6 minutes of night, with a 1-minute dusk and dawn.
+// Day/night cycle, 20 minutes in all: 10 minutes of day, a 1.5-minute dusk, 7 minutes of night and a 1.5-minute dawn.
 // Driven by the saved play-time counter, so the cycle carries on where you left off.
-export const DAY_SECONDS = 360;
-export const NIGHT_SECONDS = 360;
-const FADE = 60;
-const CYCLE = DAY_SECONDS + NIGHT_SECONDS;
+const DAY_SECONDS = 600;
+const DUSK_SECONDS = 90;
+const NIGHT_SECONDS = 420;
+const DAWN_SECONDS = 90;
+const NIGHT_FROM = DAY_SECONDS + DUSK_SECONDS;
+const DAWN_FROM = NIGHT_FROM + NIGHT_SECONDS;
+/** real seconds in one in-game day */
+export const CYCLE = DAWN_FROM + DAWN_SECONDS;
 
 const smooth = (x: number) => x * x * (3 - 2 * x);
 
 /** 0 = full daylight, 1 = deep night. */
 export function nightAmount(time: number): number {
   const t = ((time % CYCLE) + CYCLE) % CYCLE;
-  if (t < DAY_SECONDS - FADE) return 0;
-  if (t < DAY_SECONDS) return smooth((t - (DAY_SECONDS - FADE)) / FADE); // dusk
-  if (t < CYCLE - FADE) return 1;
-  return 1 - smooth((t - (CYCLE - FADE)) / FADE); // dawn
+  if (t < DAY_SECONDS) return 0;
+  if (t < NIGHT_FROM) return smooth((t - DAY_SECONDS) / DUSK_SECONDS);
+  if (t < DAWN_FROM) return 1;
+  return 1 - smooth((t - DAWN_FROM) / DAWN_SECONDS);
 }
 
-/** In-game clock: the day runs 6 AM to 6 PM, the night 6 PM to 6 AM. */
+/** In-game clock: full day from 6 AM to 6 PM, dusk until 7:48 PM, night until 4:12 AM, then dawn. `night` turns with the dusk and dawn messages. */
 export function clockInfo(time: number): { text: string; night: boolean } {
   const t = ((time % CYCLE) + CYCLE) % CYCLE;
   const mins = Math.floor(((6 + (t / CYCLE) * 24) % 24) * 60);
   const h = Math.floor(mins / 60), m = mins % 60;
   const h12 = h % 12 === 0 ? 12 : h % 12;
-  return { text: `${h12}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`, night: t >= DAY_SECONDS };
+  return { text: `${h12}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`, night: nightAmount(time) > 0.5 };
 }
 
 /** In-game hour of day, 0..24 (the clock starts at 6 AM). */
@@ -44,13 +48,14 @@ export const GAME_HOUR = CYCLE / 24;
 export const CHECKIN_FROM = 8;
 export const CHECKIN_TO = 20;
 
-/** When the parents next look in: 1 to 3.5 in-game hours from `now`, moved into the 8 AM-8 PM window (about 5 visits a day). */
+/** When the parents next look in: 30 to 105 seconds from `now`, moved into the 8 AM-8 PM window (about 9 visits a day).
+ *  In real seconds, not in-game hours, so the allowance per minute played doesn't hang on how long a day is. */
 export function nextCheckinTime(now: number): number {
-  let t = now + GAME_HOUR * (1 + Math.random() * 2.5);
+  let t = now + 30 + Math.random() * 75;
   const h = gameHour(t);
   if (h < CHECKIN_FROM || h >= CHECKIN_TO) {
-    // after hours: the first visit of the next day comes some time between 8 and 9:30 AM
-    t += ((CHECKIN_FROM - h + 24) % 24) * GAME_HOUR + Math.random() * 1.5 * GAME_HOUR;
+    // after hours: the first visit of the next day comes within 45 seconds of 8 AM
+    t += ((CHECKIN_FROM - h + 24) % 24) * GAME_HOUR + Math.random() * 45;
   }
   return t;
 }

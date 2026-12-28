@@ -41,10 +41,18 @@ Limits depend on the [tank size](supplies.md#tank-sizes-and-the-lid): 5 gal Bowl
 
 ## Day and night
 
-The tank has its own day/night cycle: **6 minutes of day, then 6 minutes of night**. The last minute of each
-period is a dusk (or dawn) that fades the blue night tint in (or out): 4 to 6 PM and 4 to 6 AM on the clock. At night the tint covers the 3D view (the
-buttons and gauges stay bright; glow tetras [glow through it](pets-freshwater.md#glow-and-shimmer)), and a notification announces dusk and dawn. The top-left **clock** shows the in-game time: the 12-minute cycle is a 24-hour day, with
-day from 6 AM to 6 PM and night from 6 PM to 6 AM. The cycle runs off the saved play time, so it continues where you
+The tank has its own day/night cycle: 20 minutes in all.
+
+| Part | Lasts | On the clock |
+| --- | --- | --- |
+| Day | 10 minutes | 6 AM to 6 PM |
+| Dusk | 1.5 minutes | 6 PM to 7:48 PM |
+| Night | 7 minutes | 7:48 PM to 4:12 AM |
+| Dawn | 1.5 minutes | 4:12 AM to 6 AM |
+
+Dusk fades the blue night tint in and dawn fades it out. At night the tint covers the 3D view (the
+buttons and gauges stay bright; glow tetras [glow through it](pets-freshwater.md#glow-and-shimmer)), and a notification announces dusk and dawn. The top-left **clock** shows the in-game time: the 20-minute cycle is a 24-hour day, so
+an in-game hour takes 50 seconds. The cycle runs off the saved play time, so it continues where you
 left off, a new game starts in daytime, and it stops while paused.
 
 What is round the tank is always dark, by day and by night: only the light on the tank follows the clock.

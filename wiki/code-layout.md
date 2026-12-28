@@ -155,7 +155,7 @@ src/
   controls/glide.ts      how a drag turns every camera: speed and direction (Settings → Controls), and the glide after a quick one; the speed also paces Watch mode's motions
   controls/noclip.ts     debug free-fly camera, switched on from the hidden Debug panel
   systems/environment.ts water simulation
-  systems/daynight.ts    6-minute day / 6-minute night cycle, night tint, in-game clock, parents' visit schedule
+  systems/daynight.ts    20-minute day/night cycle (day 10, dusk 1.5, night 7, dawn 1.5), night tint, in-game clock, parents' visit schedule
   systems/particles.ts   food + bubble instanced pools (food is saved)
   systems/cleaning.ts    algae (glass film and hair algae) + waste, scrubbing, nibbling
   systems/hardGround.ts  finds places on wood and stone for hair algae, and keeps a tuft on its piece as it moves

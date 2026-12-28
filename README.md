@@ -8,7 +8,7 @@ You're a kid looking after a fish tank: feed your fish, scrub the glass and keep
 drop by at random times between 8 AM and 8 PM (in-game) and pay allowance for good care, and you spend it at the Pet Store on new fish, shrimp and snails, and in Supplies on plants,
 decor, tank backgrounds, substrates, gear, food and medicine.
 Neglected pets get sick, and can die: a dead snail leaves its empty shell to scrub up, and a dead shrimp quietly fouls the water.
-The tank has a day/night cycle (6 minutes each); at night pets rest among the plants, behind decor or tucked into a corner
+The tank has a 20-minute day/night cycle (10 minutes of day, 7 of night, with a dusk and a dawn between); at night pets rest among the plants, behind decor or tucked into a corner
 (snails pull into their shells). You start with one
 random fish (a betta or a guppy) in an empty round 5 gal Bowl, with no filter (the Lv 1 filter is your first gear to buy). Lose every fish and can't afford another, and it's game over.
 

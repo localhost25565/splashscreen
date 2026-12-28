@@ -790,7 +790,7 @@ export class Panels {
     const say = (m: string | null) => m && this.host.toast(m);
     section("Money", [["+$1", () => d.addMoney(100)], ["+$10", () => d.addMoney(1000)], ["+$100", () => d.addMoney(10000)], ["+$1000", () => d.addMoney(100000)]]);
     section("Time of Day", [
-      ["Morning 6 AM", () => d.setHour(6)], ["Noon 12 PM", () => d.setHour(12)], ["Dusk 5 PM", () => d.setHour(17)],
+      ["Morning 6 AM", () => d.setHour(6)], ["Noon 12 PM", () => d.setHour(12)], ["Dusk 7 PM", () => d.setHour(19)],
       ["Night 10 PM", () => d.setHour(22)], ["Dawn 5 AM", () => d.setHour(5)], ["Parent Check-In Now", () => d.checkinNow()],
     ]);
     const fly = document.createElement("button");
