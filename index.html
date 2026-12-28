@@ -151,6 +151,20 @@
               <button id="viewFriends" class="vm-row" data-page="friends" hidden><i data-icon="players"></i><span>Friends</span><b id="playersBadge" class="badge hidden"></b></button>
             </div>
           </div>
+          <!-- Landscape's sand and water: down the right side on a computer (styles.css) -->
+          <div id="landSide" class="glass hidden">
+            <button id="matButton" class="chip" aria-haspopup="true" aria-expanded="false" data-tip="Choose the Substrate"><img id="matSwatch" alt=""> <span id="matName">Sand</span> <b id="matCount">0 L</b></button>
+            <div id="matMenu" class="hidden" aria-label="Substrates">
+              <div id="matList"></div>
+              <button id="soilStock" class="chip"><i data-icon="shop"></i> Shop</button>
+            </div>
+            <button id="waterButton" class="chip" aria-haspopup="true" aria-expanded="false" data-tip="Set the Water Level"><i data-icon="stream"></i> Water <b id="waterCount">Full</b></button>
+            <div id="waterMenu" class="hidden" aria-label="Water Level">
+              <p>Water Level <b id="waterShare">Full</b></p>
+              <input id="waterRange" type="range" min="0" max="100" step="1" aria-label="Water Level">
+              <div><button id="waterDrain" class="chip">Drain</button><button id="waterFill" class="chip">Fill</button></div>
+            </div>
+          </div>
           <!-- the tool in hand -->
           <div id="viewTool" class="glass" hidden>
             <span id="viewToolHint"></span>
@@ -163,16 +177,12 @@
               <button data-sculpt="raise" class="chip active" aria-pressed="true">Raise</button>
               <button data-sculpt="dig" class="chip" aria-pressed="false">Dig</button>
               <button data-sculpt="smooth" class="chip" aria-pressed="false">Smooth</button>
-              <button id="matButton" class="chip" aria-haspopup="true" aria-expanded="false" data-tip="Choose the Substrate"><img id="matSwatch" alt=""> <span id="matName">Sand</span> <b id="matCount">0 L</b></button>
-              <div id="matMenu" class="hidden" aria-label="Substrates">
-                <div id="matList"></div>
-                <button id="soilStock" class="chip"><i data-icon="shop"></i> Shop</button>
-              </div>
-              <button id="waterButton" class="chip" aria-haspopup="true" aria-expanded="false" data-tip="Set the Water Level"><i data-icon="stream"></i> Water <b id="waterCount">Full</b></button>
-              <div id="waterMenu" class="hidden" aria-label="Water Level">
-                <p>Water Level <b id="waterShare">Full</b></p>
-                <input id="waterRange" type="range" min="0" max="100" step="1" aria-label="Water Level">
-                <div><button id="waterDrain" class="chip">Drain</button><button id="waterFill" class="chip">Fill</button></div>
+              <button id="brushButton" class="chip" aria-haspopup="true" aria-expanded="false" data-tip="Brush Size and Strength">Brush</button>
+              <div id="brushMenu" class="hidden" aria-label="Brush">
+                <p>Size <b id="brushSizeShare"></b></p>
+                <input id="brushSize" type="range" min="50" max="250" step="10" aria-label="Brush Size">
+                <p>Strength <b id="brushPowerShare"></b></p>
+                <input id="brushPower" type="range" min="1" max="5" step="1" aria-label="Brush Strength">
               </div>
             </div>
             <div id="rotateBar" class="chooser hidden">

@@ -84,7 +84,7 @@ export class TankInput {
   private readonly glassPlane = new Plane(new Vector3(0, 0, 1), -TANK.d / 2);
   private readonly hit = new Vector3();
   /** the finger (or mouse button) the current gesture follows */
-  private readonly press = { swipe: false, rotated: false, id: -1, x: 0, y: 0, t: 0, moved: false, dragAcc: 0, lx: 0, ly: 0, timer: 0 as unknown as ReturnType<typeof setTimeout>, consumed: false };
+  private readonly press = { swipe: false, turn: false, rotated: false, id: -1, x: 0, y: 0, t: 0, moved: false, dragAcc: 0, lx: 0, ly: 0, timer: 0 as unknown as ReturnType<typeof setTimeout>, consumed: false };
   private readonly pointers = new Map<number, { x: number; y: number }>();
   private pinchDist = 0;
   private lastStir = 0;
@@ -411,7 +411,9 @@ export class TankInput {
         }, WALL_EXIT_MS);
       }
     } else if (tool === "land") {
-      host.landscape.start(e.clientX, e.clientY);
+      // on the ground it shapes; beside the tank, or with the right button, a drag turns the view
+      press.turn = e.button !== 0 || !host.landscape.onGround(e.clientX, e.clientY);
+      if (!press.turn) host.landscape.start(e.clientX, e.clientY);
     } else if (tool === "move") {
       if (items.beginDrag(this.toNdc(e.clientX, e.clientY), camera, e.clientY)) {
         press.consumed = true;
@@ -457,7 +459,15 @@ export class TankInput {
       press.ly = e.clientY;
       return;
     }
-    if (tool === "land") return host.landscape.move(e.clientX, e.clientY);
+    if (tool === "land") {
+      if (e.pointerId !== press.id || !press.turn) return host.landscape.move(e.clientX, e.clientY);
+      const dx = e.clientX - press.lx, dy = e.clientY - press.ly;
+      if (host.viewMode.active) host.viewCam.dragBy(dx, dy);
+      else rig.orbitBy(dx, dy, tank.env.lidActive() ? 0.3 : undefined);
+      press.lx = e.clientX;
+      press.ly = e.clientY;
+      return;
+    }
     if (e.pointerId === press.id && press.swipe) {
       if (Math.hypot(e.clientX - press.x, e.clientY - press.y) > 10) press.moved = true;
       return; // a tank swipe: no scrubbing
@@ -532,6 +542,10 @@ export class TankInput {
       rig.orbitRelease(); // a light peek springs back, a hard drag stays
     }
     if (tool === "land") {
+      if (press.turn) {
+        if (host.viewMode.active) host.viewCam.dragEnd();
+        else rig.orbitRelease();
+      }
       host.landscape.end();
       if (e.pointerType !== "mouse") host.landscape.hide();
       return;

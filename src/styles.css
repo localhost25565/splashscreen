@@ -1144,17 +1144,17 @@ html.reduce-motion #viewFront { animation: none; }
 #viewTool { position: relative; }
 #matButton, #waterButton { display: flex; align-items: center; gap: 8px; }
 /* the water's pop-up: its level, a slider and the two ends */
-#waterMenu { position: absolute; left: 50%; bottom: calc(100% + 8px); transform: translateX(-50%); width: min(260px, calc(100vw - 24px)); display: flex; flex-direction: column; gap: 8px; padding: 10px; border-radius: 20px; background: rgba(14, 24, 25, 0.96); box-shadow: inset 0 0 0 1px rgba(242, 237, 225, 0.12), 0 10px 30px rgba(0, 10, 16, 0.5); }
-#waterMenu.hidden { display: none; }
-#waterMenu p { display: flex; justify-content: space-between; margin: 0; padding: 2px 6px 0; }
-#waterMenu input[type="range"] { width: 100%; margin: 0; }
-#waterMenu div { display: flex; gap: 6px; }
-#viewTool #waterMenu .chip { flex: 1; background: rgba(242, 237, 225, 0.07); }
-#waterMenu input[type="range"]::-webkit-slider-runnable-track { height: 5px; background: linear-gradient(to right, var(--gold) var(--fill, 50%), rgba(242, 237, 225, 0.2) var(--fill, 50%)); }
-#waterMenu input[type="range"]::-moz-range-track { height: 5px; background: rgba(242, 237, 225, 0.2); }
-#waterMenu input[type="range"]::-moz-range-progress { height: 5px; background: var(--gold); }
-#waterMenu input[type="range"]::-webkit-slider-thumb { width: 20px; height: 20px; margin-top: -7.5px; border: 0; background: var(--cream); }
-#waterMenu input[type="range"]::-moz-range-thumb { border: 0; background: var(--cream); }
+:is(#waterMenu, #brushMenu) { position: absolute; left: 50%; bottom: calc(100% + 8px); transform: translateX(-50%); width: min(260px, calc(100vw - 24px)); display: flex; flex-direction: column; gap: 8px; padding: 10px; border-radius: 20px; background: rgba(14, 24, 25, 0.96); box-shadow: inset 0 0 0 1px rgba(242, 237, 225, 0.12), 0 10px 30px rgba(0, 10, 16, 0.5); }
+:is(#waterMenu, #brushMenu).hidden { display: none; }
+:is(#waterMenu, #brushMenu) p { display: flex; justify-content: space-between; margin: 0; padding: 2px 6px 0; }
+:is(#waterMenu, #brushMenu) input[type="range"] { width: 100%; margin: 0; }
+:is(#waterMenu, #brushMenu) div { display: flex; gap: 6px; }
+#landSide #waterMenu .chip { flex: 1; background: rgba(242, 237, 225, 0.07); }
+:is(#waterMenu, #brushMenu) input[type="range"]::-webkit-slider-runnable-track { height: 5px; background: linear-gradient(to right, var(--gold) var(--fill, 50%), rgba(242, 237, 225, 0.2) var(--fill, 50%)); }
+:is(#waterMenu, #brushMenu) input[type="range"]::-moz-range-track { height: 5px; background: rgba(242, 237, 225, 0.2); }
+:is(#waterMenu, #brushMenu) input[type="range"]::-moz-range-progress { height: 5px; background: var(--gold); }
+:is(#waterMenu, #brushMenu) input[type="range"]::-webkit-slider-thumb { width: 20px; height: 20px; margin-top: -7.5px; border: 0; background: var(--cream); }
+:is(#waterMenu, #brushMenu) input[type="range"]::-moz-range-thumb { border: 0; background: var(--cream); }
 #matButton img { width: 24px; height: 24px; border-radius: 50%; object-fit: cover; }
 /* a tray of round swatches, three to a row, so every substrate shows at once */
 #matMenu { position: absolute; left: 50%; bottom: calc(100% + 8px); transform: translateX(-50%); width: min(280px, calc(100vw - 24px)); max-height: calc(100vh - 210px); overflow-y: auto; scrollbar-width: none; display: flex; flex-direction: column; gap: 6px; padding: 8px; border-radius: 20px; background: rgba(14, 24, 25, 0.96); box-shadow: inset 0 0 0 1px rgba(242, 237, 225, 0.12), 0 10px 30px rgba(0, 10, 16, 0.5); }
@@ -1171,31 +1171,33 @@ html #matMenu::-webkit-scrollbar { display: none; }
 #matList .none :is(img, span, b) { opacity: 0.4; }
 #matMenu .chip { flex: none; }
 #matMenu #soilStock { display: flex; align-items: center; justify-content: center; gap: 8px; background: rgba(242, 237, 225, 0.07); }
-#viewTool :is(.chip, :where(#viewToolDone)) { height: 36px; padding: 0 13px; border-radius: 999px; background: none; color: var(--cream); box-shadow: none; font-size: 13.5px; font-weight: 600; transition: background 0.2s; }
-#viewTool .chip .ic { color: var(--gold); }
-#viewTool .chip.active { background: rgba(219, 153, 66, 0.2); color: var(--gold); }
+:is(#viewTool, #landSide) :is(.chip, :where(#viewToolDone)) { height: 36px; padding: 0 13px; border-radius: 999px; background: none; color: var(--cream); box-shadow: none; font-size: 13.5px; font-weight: 600; transition: background 0.2s; }
+:is(#viewTool, #landSide) .chip .ic { color: var(--gold); }
+:is(#viewTool, #landSide) .chip.active { background: rgba(219, 153, 66, 0.2); color: var(--gold); }
 #viewTool .chip.danger, #viewTool .chip.danger .ic { color: #ecb7ae; }
 #viewTool #viewToolDone { background: rgba(242, 237, 225, 0.07); box-shadow: inset 0 0 0 1px rgba(242, 237, 225, 0.09); }
-#viewTool :is(.chip:not(.active), #viewToolDone):hover { background: rgba(242, 237, 225, 0.13); }
+:is(#viewTool, #landSide) :is(.chip:not(.active), #viewToolDone):hover { background: rgba(242, 237, 225, 0.13); }
 #viewToolHint { padding: 0 10px 0 14px; color: var(--dim); white-space: nowrap; }
 /* (no room for the card beside the open menu) */
 @media (max-width: 1180px) { #viewHud:has(:is(#viewActions, #viewTankMenu):not([hidden])) #viewCard { display: none; } }
 /* (the menu takes its place while open; the way back to the front stays clear of it) */
 #viewHud:has(:is(#viewActions, #viewTankMenu):not([hidden])) #viewTool { display: none; }
 @media (max-width: 1060px) and (min-height: 501px) { #viewHud:has(#viewTool:not([hidden])) #viewFront { bottom: calc(142px + var(--safe-b)); } }
+@media (max-width: 699px) and (min-height: 501px) { #viewHud:has(#landSide:not(.hidden)) #viewFront { bottom: calc(198px + var(--safe-b)); } }
 @media (max-width: 479px) { #viewTool #feedChooser .ic { display: none; } #viewTool #feedChooser .chip { padding: 0 9px; font-size: 13px; } }
 /* (with a piece selected, Place finishes it: Done is back after that) */
 #viewToolHint:empty, #viewTool:has(#rotateBar:not(.hidden)) :is(#viewToolHint, #viewToolDone) { display: none; }
-/* Landscape: where there is width for it, its tools stand down the right side, clear of the bar and the ground; their
-   pop-ups open to the left. (The dock is centered and moved with a transform, so the side is measured from its middle.) */
+/* Landscape's sand and water: a line of their own over the tools, or, where there is width for it, down the right side,
+   clear of the bar and the ground, their pop-ups opening to the left. (The dock is centered and moved with a transform, so
+   the side is measured from its middle.) */
+#landSide { position: relative; display: flex; align-items: center; gap: 4px; padding: 5px; border-radius: 25px; }
+#landSide.hidden { display: none; }
+#viewHud:has(:is(#viewActions, #viewTankMenu):not([hidden])) #landSide { display: none; }
 @media (min-width: 700px) and (min-height: 501px) {
-  #viewDock #viewTool:has(#landChooser:not(.hidden)) { position: absolute; left: calc(50% + 50vw - 16px - var(--safe-r)); bottom: calc(50vh - 22px); translate: -100% 50%; flex-direction: column; align-items: stretch; width: max-content; }
-  #viewTool #landChooser { flex-direction: column; flex-wrap: nowrap; align-items: stretch; }
-  #viewTool #landChooser > .chip { justify-content: flex-start; text-align: left; }
-  #viewTool #landChooser :is(#matMenu, #waterMenu) { left: auto; right: calc(100% + 12px); top: 50%; bottom: auto; transform: translateY(-50%); }
-  #viewTool #matMenu { max-height: calc(100vh - 210px); }
-  #viewHud:has(#viewNotes:not([hidden])) #viewTool:has(#landChooser:not(.hidden)) { display: none; }
-  #viewHud:has(#viewTool:not([hidden]) #landChooser:not(.hidden)) #viewFront { bottom: calc(86px + var(--safe-b)); }
+  #landSide { position: absolute; left: calc(50% + 50vw - 16px - var(--safe-r)); bottom: calc(50vh - 22px); translate: -100% 50%; flex-direction: column; align-items: stretch; width: max-content; }
+  #landSide > .chip { justify-content: flex-start; }
+  #landSide :is(#matMenu, #waterMenu) { left: auto; right: calc(100% + 12px); top: 50%; bottom: auto; transform: translateY(-50%); }
+  #viewHud:has(#viewNotes:not([hidden])) #landSide { display: none; }
 }
 #viewNotes { background: rgba(14, 24, 25, 0.8); -webkit-backdrop-filter: blur(18px) saturate(1.3); backdrop-filter: blur(18px) saturate(1.3); position: absolute; right: calc(var(--edge) + var(--safe-r)); top: calc(104px + var(--safe-t)); bottom: calc(104px + var(--safe-b)); width: min(430px, calc(100% - 36px)); display: flex; flex-direction: column; overflow: hidden; }
 #viewNotes[hidden] { display: none; }
@@ -1315,7 +1317,7 @@ html.pointer-hidden, html.pointer-hidden * { cursor: none !important; }
   #viewActions .vm-toggles .ic { width: 17px; height: 17px; }
   :is(#viewActions, #viewTankMenu) button { padding: 8px 12px; }
   :is(#vmMain, #wtMain) button:not(.vm-row) { padding: 7px 4px 6px; gap: 4px; }
-  #viewTool :is(.chip, #viewToolDone) { height: 34px; }
+  :is(#viewTool, #landSide) :is(.chip, #viewToolDone) { height: 34px; }
   #viewNotes { top: calc(56px + var(--safe-t)); right: calc(var(--edge) + var(--safe-r)); bottom: calc(60px + var(--safe-b)); left: auto; width: 350px; }
 }
 /* phones: the bar's buttons and Front view have their word under the icon, small, which leaves room for Front view beside the

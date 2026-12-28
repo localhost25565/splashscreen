@@ -231,7 +231,7 @@ export class CleaningSystem {
   nearestAlgae(p: Vector3, out: Vector3, range: number): boolean {
     let best = -1, bd = range * range;
     for (let i = 0; i < this.algae; i++) {
-      if (this.ag[i] < 0.5 || this.at[i] === BROWN) continue; // fish leave the brown film to snails and shrimp
+      if (this.ag[i] < 0.5 || this.at[i] === BROWN || this.dry(i)) continue; // fish leave the brown film to snails and shrimp
       const d2 = (this.ax[i] - p.x) ** 2 + (this.ay[i] - p.y) ** 2 + (this.az[i] - p.z) ** 2;
       if (d2 < bd) { bd = d2; best = i; }
     }
@@ -244,7 +244,7 @@ export class CleaningSystem {
   nibbleAlgae(p: Vector3, r: number, out: Vector3): boolean {
     let best = -1, bd = r * r;
     for (let i = 0; i < this.algae; i++) {
-      if (this.at[i] === BROWN) continue;
+      if (this.at[i] === BROWN || this.dry(i)) continue;
       const d2 = (this.ax[i] - p.x) ** 2 + (this.ay[i] - p.y) ** 2 + (this.az[i] - p.z) ** 2;
       if (d2 < bd) { bd = d2; best = i; }
     }
@@ -289,20 +289,42 @@ export class CleaningSystem {
     while (n-- > 0 && this.algae < this.maxAlgae) this.spawnAlgae(true, brownShare);
   }
 
+  /** the lowest the middle of film i can sit with the whole patch clear of the ground */
+  private lowest(i: number) {
+    const x = this.ax[i], z = this.az[i], reach = this.as[i] * Math.max(this.aa[i], 1 / this.aa[i]);
+    // (the way the pane runs here: along the bowl's curve, or a tank's wall)
+    const d = Math.hypot(x, z) || 1;
+    const dx = TANK.round ? -z / d : this.aw[i] < 2 ? 1 : 0, dz = TANK.round ? x / d : this.aw[i] < 2 ? 0 : 1;
+    return reach + Math.max(floorHeight(x, z), floorHeight(x + dx * reach, z + dz * reach), floorHeight(x - dx * reach, z - dz * reach));
+  }
+
+  /** film where there is no water for it (the tank drained, or the ground heaped that high): out of sight until there is */
+  private dry(i: number) {
+    return this.at[i] !== HAIRY && this.lowest(i) > TANK.level - 0.05;
+  }
+
   /**
    * Keep spot i on its own pane of the tank as it is now: saved spots come back at the positions they had, which were
    * on the glass of whatever size the tank was then. After an upgrade (or from an older save) they would hang in the
-   * water, so each one is pressed back onto its pane and kept inside it and below the water line.
+   * water, so each one is pressed back onto its pane and kept inside it, under the water line and clear of the ground.
    */
   private onGlass(i: number) {
     const hw = TANK.w / 2, hd = TANK.d / 2, e = 0.02, w = this.aw[i];
     const clamp = (v: number, lim: number) => Math.max(-lim, Math.min(lim, v));
+    // (with no water for it, it keeps its height until there is)
+    const height = () => {
+      const low = this.lowest(i);
+      if (low <= TANK.level - 0.05) this.ay[i] = Math.max(low, Math.min(TANK.level - 0.2, this.ay[i]));
+    };
     if (TANK.round) {
       // the bowl: pressed back onto the curve at its height (it keeps its angle round the bowl)
-      this.ay[i] = Math.min(TANK.level - 0.2, Math.max(TANK.sand + 0.15, this.ay[i]));
-      const r = bowlRadius(this.ay[i]) - e, d = Math.hypot(this.ax[i], this.az[i]) || 1;
-      this.ax[i] *= r / d;
-      this.az[i] *= r / d;
+      // (twice: moving out along the curve changes what ground is under it)
+      for (let k = 0; k < 2; k++) {
+        height();
+        const r = bowlRadius(this.ay[i]) - e, d = Math.hypot(this.ax[i], this.az[i]) || 1;
+        this.ax[i] *= r / d;
+        this.az[i] *= r / d;
+      }
       return;
     }
     if (w < 2) {
@@ -312,7 +334,7 @@ export class CleaningSystem {
       this.ax[i] = w === 2 ? -hw + e : hw - e;
       this.az[i] = clamp(this.az[i], hd - 0.2);
     }
-    this.ay[i] = Math.min(TANK.level - 0.2, Math.max(TANK.sand + 0.15, this.ay[i]));
+    height();
   }
 
   /** Put saved algae back exactly as it was (same spots, sizes and growth). */
@@ -401,18 +423,11 @@ export class CleaningSystem {
     this.draw();
   }
 
-  /** the ground changed shape: waste lying on it moves with it, and glass film it now covers is moved up */
+  /** the ground or the water level changed: waste lying on the ground moves with it, and glass film stays clear of it */
   settle() {
     for (let i = 0; i < this.waste; i++) if (this.wset[i]) this.wy[i] = floorHeight(this.wx[i], this.wz[i]) + 0.025;
-    for (let i = 0; i < this.algae; i++) {
-      if (this.at[i] === HAIRY) continue;
-      const above = floorHeight(this.ax[i], this.az[i]) + 0.12;
-      if (this.ay[i] >= above && this.ay[i] <= TANK.level - 0.1) continue;
-      this.ay[i] = Math.max(above, this.ay[i]);
-      this.onGlass(i);
-    }
     this.dirty = true;
-    this.draw();
+    this.draw(); // (which keeps the film on the glass: onGlass)
   }
 
   /** put everything that changed on screen */
@@ -434,6 +449,7 @@ export class CleaningSystem {
         continue;
       }
       this.onGlass(i);
+      if (this.dry(i)) continue;
       const k = this.as[i] * (0.4 + 0.6 * g), brown = this.at[i] === BROWN;
       _s.set(k * this.aa[i], k / this.aa[i], 1);
       _p.set(this.ax[i], this.ay[i], this.az[i]);
@@ -476,7 +492,7 @@ export class CleaningSystem {
     const w = wall > 0 ? 0 : 1;
     let best = maxDist * maxDist, found = -1;
     for (let i = 0; i < this.algae; i++) {
-      if (this.aw[i] !== w || this.ag[i] < 0.3 || this.at[i] === HAIRY) continue;
+      if (this.aw[i] !== w || this.ag[i] < 0.3 || this.at[i] === HAIRY || this.dry(i)) continue;
       const d2 = (this.ax[i] - p.x) ** 2 + (this.ay[i] - p.y) ** 2;
       if (d2 < best) {
         best = d2;
@@ -491,7 +507,7 @@ export class CleaningSystem {
   /** a snail or shrimp scrapes algae off the glass: removes one spot within r (in the glass plane) */
   eatAlgae(p: Vector3, r: number): boolean {
     for (let i = this.algae - 1; i >= 0; i--) {
-      if (this.aw[i] > 1 || this.ag[i] < 0.15 || this.at[i] === HAIRY) continue;
+      if (this.aw[i] > 1 || this.ag[i] < 0.15 || this.at[i] === HAIRY || this.dry(i)) continue;
       if ((this.ax[i] - p.x) ** 2 + (this.ay[i] - p.y) ** 2 < r * r && Math.abs(this.az[i] - p.z) < 0.3) {
         this.removeAlgae(i);
         return true;
@@ -508,7 +524,7 @@ export class CleaningSystem {
     let algae = 0, waste = 0, algaeK = 0, wasteK = 0;
     const r2 = radius * radius;
     for (let i = this.algae - 1; i >= 0; i--) {
-      if (this.ag[i] < 0.15) continue;
+      if (this.ag[i] < 0.15 || this.dry(i)) continue;
       _v.set(this.ax[i], this.ay[i], this.az[i]).project(camera);
       const sx = (_v.x * 0.5 + 0.5) * w, sy = (-_v.y * 0.5 + 0.5) * h;
       const rr = radius + this.as[i] * 40;

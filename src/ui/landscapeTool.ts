@@ -31,6 +31,18 @@ const RATE = 0.9;
 /** the bed is refitted at most this often (s) */
 const EVERY = 0.045;
 const RING = 64;
+/** what each step of the Strength slider multiplies the rate by */
+const POWER = [0.5, 1, 2, 3, 4.5];
+/** the brush as the player set it: its size (percent) and strength (step), kept on this device */
+const BRUSH_KEY = "vivaria.brush.v1";
+function savedBrush(): { size: number; power: number } {
+  try {
+    const b = JSON.parse(localStorage.getItem(BRUSH_KEY) ?? "{}");
+    return { size: MathUtils.clamp(+b.size || 100, 50, 250), power: MathUtils.clamp(Math.round(+b.power || 3), 1, POWER.length) };
+  } catch {
+    return { size: 100, power: 3 };
+  }
+}
 
 /** liters as shown: "None", "2.4 L", "31 L" (under a tenth of a liter is none) */
 export const liters = (l: number) => (l + 1e-6 < 0.1 ? "None" : `${l >= 10 ? Math.floor(l) : Math.floor(l * 10 + 1e-6) / 10} L`);
@@ -48,6 +60,7 @@ export class LandscapeTool {
   private readonly point = new Vector3();
   /** where on the screen the brush is */
   private readonly screen = { x: 0, y: 0 };
+  private readonly brush = savedBrush();
   private stroke = false;
   private changed = false;
   private warned = false;
@@ -105,7 +118,25 @@ export class LandscapeTool {
       const at = e.target as Element;
       if (!at.closest?.("#matMenu, #matButton")) this.menu(false);
       if (!at.closest?.("#waterMenu, #waterButton")) this.waterMenu(false);
+      if (!at.closest?.("#brushMenu, #brushButton")) this.brushMenu(false);
     });
+    $("brushButton").addEventListener("click", () => this.brushMenu($("brushMenu").classList.contains("hidden")));
+    for (const [id, key] of [["brushSize", "size"], ["brushPower", "power"]] as const) {
+      const input = $<HTMLInputElement>(id);
+      input.value = String(this.brush[key]);
+      input.addEventListener("input", () => {
+        this.brush[key] = +input.value;
+        this.showBrush();
+      });
+      input.addEventListener("change", () => {
+        try {
+          localStorage.setItem(BRUSH_KEY, JSON.stringify(this.brush));
+        } catch {
+          /* private mode */
+        }
+      });
+    }
+    this.showBrush();
     $("waterButton").addEventListener("click", () => this.waterMenu($("waterMenu").classList.contains("hidden")));
     const range = $<HTMLInputElement>("waterRange");
     range.addEventListener("input", () => this.setWater(+range.value / 100));
@@ -119,6 +150,20 @@ export class LandscapeTool {
         host.shaped();
         host.save();
       });
+  }
+
+  private showBrush() {
+    $("brushSizeShare").textContent = `${this.brush.size}%`;
+    $("brushPowerShare").textContent = `${this.brush.power} of ${POWER.length}`;
+    for (const id of ["brushSize", "brushPower"]) {
+      const r = $<HTMLInputElement>(id);
+      r.style.setProperty("--fill", `${((+r.value - +r.min) / (+r.max - +r.min)) * 100}%`);
+    }
+  }
+
+  private brushMenu(open: boolean) {
+    $("brushMenu").classList.toggle("hidden", !open);
+    $("brushButton").setAttribute("aria-expanded", String(open));
   }
 
   private swatch(id: string) {
@@ -187,8 +232,10 @@ export class LandscapeTool {
 
   setOn(on: boolean) {
     $("landChooser").classList.toggle("hidden", !on);
+    $("landSide").classList.toggle("hidden", !on);
     this.menu(false);
     this.waterMenu(false);
+    this.brushMenu(false);
     if (on) {
       this.refresh();
       this.showWater();
@@ -196,10 +243,14 @@ export class LandscapeTool {
   }
 
   private get radius() {
-    return MathUtils.clamp(TANK.w * 0.11, 0.45, 1.1);
+    return (MathUtils.clamp(TANK.w * 0.11, 0.45, 1.1) * this.brush.size) / 100;
   }
 
   /** the spot on the ground under screen point (x, y), or null */
+  onGround(x: number, y: number) {
+    return !!this.spot(x, y);
+  }
+
   private spot(x: number, y: number): Vector3 | null {
     const { stage } = this.host;
     this.ray.setFromCamera(this.ndc.set((x / appSize.w) * 2 - 1, -(y / appSize.h) * 2 + 1), stage.camera);
@@ -229,6 +280,7 @@ export class LandscapeTool {
   start(x: number, y: number) {
     this.menu(false);
     this.waterMenu(false);
+    this.brushMenu(false);
     Object.assign(this.screen, { x, y });
     this.stroke = true;
     this.changed = this.warned = false;
@@ -260,7 +312,7 @@ export class LandscapeTool {
       }
       return this.drawRing(at);
     }
-    const added = sculpt(at.x, at.z, this.radius, this.mode, RATE * Math.min(dt, 0.1), material ?? "sand", spare, state.tank ?? "tiny", bedMaterial(state.look.substrate));
+    const added = sculpt(at.x, at.z, this.radius, this.mode, RATE * POWER[this.brush.power - 1] * Math.min(dt, 0.1), material ?? "sand", spare, state.tank ?? "tiny", bedMaterial(state.look.substrate));
     for (const m of MATERIALS) if (added[m]) setStock(state, m, stockOf(state, m) - added[m]);
     saveGround(state.env);
     this.changed = true;
