@@ -460,10 +460,6 @@ export abstract class Pet {
   /** on its way out of a hollow hideout (set by avoid) */
   protected leaving = false;
 
-  /** going right up to the scenery just now (a fish after food): it stops only at the solid part, it doesn't keep its distance */
-  protected get closeIn() {
-    return false;
-  }
 
   /** Steer `desired` away from the glass, the floor, the surface and decor. */
   avoid(w: PetWorld, desired: Vector3, speed: number) {
@@ -487,7 +483,7 @@ export abstract class Pet {
     if (p.y < lo) desired.y = Math.max(desired.y, 0) + speed * Math.min(1.5, (lo - p.y) / (0.3 * near));
     if (p.y > hi) desired.y = Math.min(desired.y, 0) - speed * Math.min(1.5, (p.y - hi) / (0.3 * near));
     for (const o of w.obstacles) {
-      if (this.ignores(o) || isUnder(o, p, this.radius) || (o.scenery && this.closeIn)) continue;
+      if (this.ignores(o) || isUnder(o, p, this.radius)) continue;
       if (o.hollow) {
         const h = o.hollow;
         if (inDoorway(o, p.x, p.z, p.y, this.radius) || inRoom(o, p.x, p.z, p.y)) {

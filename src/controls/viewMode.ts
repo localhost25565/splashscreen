@@ -4,11 +4,19 @@
 import { MathUtils, Vector3 } from "three";
 import { TANK } from "#config";
 import type { Pet } from "#entities/pets";
-import type { Cover } from "#scene/scape";
 import type { Stage } from "#scene/stage";
 import { prefs } from "#prefs";
 import { Glide, cameraPace, dragGain } from "./glide";
 import type { CameraRig } from "./player";
+
+/** something a camera can't see through: a column of leaves, wood or stone */
+export interface Cover {
+  x: number;
+  z: number;
+  r: number;
+  y0: number;
+  y1: number;
+}
 
 /** where the camera stands, in the order the View page lists them: how far round from the front, how high it looks from,
  *  and for the tank how near (parts of the front view's distance: nearer, the tank stands taller and its lines run

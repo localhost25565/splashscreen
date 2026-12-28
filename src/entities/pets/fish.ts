@@ -114,9 +114,6 @@ export class Fish extends Pet {
     return this.rush > 0 || this.fleeT > 0;
   }
 
-  protected override get closeIn() {
-    return this.feeding;
-  }
 
   /** frightened by something outside: it stays in its hideout until the fright is over */
   protected override hidesIn(o: Obstacle) {

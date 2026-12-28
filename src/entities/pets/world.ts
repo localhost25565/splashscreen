@@ -14,8 +14,6 @@ export interface Obstacle {
   base: number;
   /** low enough for snails and shrimp to climb onto (they walk over it instead of round it) */
   walk?: boolean;
-  /** part of the scenery (scene/scape.ts), not something the player placed: pets swim round it, but nothing is laid on it */
-  scenery?: boolean;
   /** part of a live rock: a pet that sits on the rock goes by its real shape instead (`standAt`) */
   rock?: boolean;
   /** hollow decor: the room inside (world center, radius, height) and its doorway (direction, half-width, height) */

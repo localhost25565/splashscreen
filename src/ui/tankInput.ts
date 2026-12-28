@@ -16,10 +16,9 @@ import { substrateById } from "#scene/look";
 import { hangsOnGlass } from "#systems/items";
 import type { Stage } from "#scene/stage";
 import { $, appSize, type Hud } from "./hud";
-import { iconText } from "./icons";
 import type { LandscapeTool } from "./landscapeTool";
 import type { Panels } from "./panels";
-import { confirmPopup, popupOpen } from "./popups";
+import { popupOpen } from "./popups";
 import type { TankPip } from "./pip";
 import type { Toolbar } from "./toolbar";
 import type { ViewMode } from "./viewMode";
@@ -75,6 +74,7 @@ const typing = (e: KeyboardEvent) => /^(INPUT|TEXTAREA|SELECT)$/.test((e.target 
 export class TankInput {
   /** Decorate tool: the item last tapped or dragged is "selected" for the Store / Remove button, R key and mouse wheel */
   private selected: ItemSave | null = null;
+  private adjustButtons: HTMLButtonElement[] = [];
   private readonly view = $("view");
   private readonly brush = $("brush");
   private readonly ndc = new Vector2();
@@ -101,24 +101,13 @@ export class TankInput {
     $("delItem").addEventListener("click", () => {
       const it = this.selected;
       if (!it) return;
-      const { name, kind } = catalogById(it.id);
-      // decor isn't lost: it goes into storage, so there's nothing to confirm
-      if (kind === "decor") {
-        this.stir(tank.items.posOf(it), 6, it.id);
-        host.storeDecor(it.uid);
-        this.select(null);
-        return;
-      }
-      confirmPopup(`Remove ${name}?`, "It will be taken out of the tank for good (no refund).", "Remove", () => {
-        if (this.selected !== it) return;
-        this.stir(tank.items.posOf(it), 6, it.id);
-        tank.items.remove(it.uid);
-        this.select(null);
-        tank.refreshPlants();
-        haptics.buzz("buy");
-        host.save();
-      });
+      // nothing is lost: it goes into storage, so there's nothing to confirm
+      this.stir(tank.items.posOf(it), 6, it.id);
+      host.storeDecor(it.uid);
+      this.select(null);
     });
+    this.adjustButtons = [...document.querySelectorAll<HTMLButtonElement>("[data-adjust]")];
+    for (const b of this.adjustButtons) b.addEventListener("click", () => this.adjust(b.dataset.adjust as "tx" | "tz" | "sink", Number(b.dataset.step)));
     const view = this.view;
     view.addEventListener("pointerdown", (e) => this.down(e));
     view.addEventListener("pointermove", (e) => this.move(e));
@@ -152,12 +141,21 @@ export class TankInput {
     $("rotateBar").classList.toggle("hidden", this.host.toolbar.tool !== "move" || !it);
     const del = $("delItem") as HTMLButtonElement;
     del.disabled = !it;
+    // (what floats or hangs on the glass can't be tipped or sunk)
+    const fixed = !it || hangsOnGlass(it.id) || !!catalogById(it.id).floating;
+    for (const b of this.adjustButtons) b.classList.toggle("hidden", fixed);
+  }
+
+  /** lean, tip or sink the selected item by a step */
+  private adjust(what: "tx" | "tz" | "sink", steps: number) {
+    const it = this.selected;
     if (!it) return;
-    // decor goes into storage and can come back; a plant is gone for good
-    const keep = catalogById(it.id).kind === "decor", label = keep ? "Store" : "Remove";
-    del.classList.toggle("danger", !keep);
-    del.innerHTML = iconText(keep ? "storage" : "close", label);
-    del.setAttribute("aria-label", label);
+    this.endTurn();
+    const { items } = this.host.tank;
+    if (!items.adjust(it, what, steps)) return;
+    this.stir(items.posOf(it), 3, it.id);
+    haptics.buzz("tap");
+    this.host.save();
   }
 
   /** a tap on the glass: nearby fish flick away or glance at it */
@@ -605,6 +603,12 @@ export class TankInput {
     if (e.code === "KeyR" && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && !typing(e) && toolbar.tool === "move" && this.selected && this.press.id === -1 && !host.paused() && !popupOpen() && !panels.isOpen()) {
       this.endTurn();
       return this.rotateItem(this.selected, 1);
+    }
+    // T and Y: the selected item leans and tips a step; the down and up arrows sink it and lift it
+    const change = ({ KeyT: ["tz", 1], KeyY: ["tx", 1], ArrowDown: ["sink", 1], ArrowUp: ["sink", -1] } as const)[e.code as "KeyT"];
+    if (change && !e.ctrlKey && !e.metaKey && !e.altKey && !typing(e) && toolbar.tool === "move" && this.selected && this.press.id === -1 && !host.paused() && !popupOpen() && !panels.isOpen()) {
+      e.preventDefault();
+      return this.adjust(change[0], change[1]);
     }
     // (also while paused: you can still look round. An open popup, a slider or a text field keeps its own keys)
     if (host.viewMode.active) {

@@ -1,5 +1,5 @@
 // Renderer, camera, lights, tank frame, gravel floor, water surface and fog.
-import { floorHeight, floorSlope } from "./ground";
+import { floorHeight, floorSlope, groundTop, layerOrder, MATERIALS, strata } from "./ground";
 import { BackSide, PCFShadowMap, SpotLight, BoxGeometry, BufferAttribute, BufferGeometry, Color, Float32BufferAttribute, LatheGeometry, Vector2, DirectionalLight, DoubleSide, Fog, Group, HemisphereLight, MathUtils, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PerspectiveCamera, PlaneGeometry, SRGBColorSpace, Scene, Vector3, WebGLRenderer } from "three";
 import { BOWL_FOOT, TANK, bowlRadius, bowlRim } from "#config";
 import { lidOn } from "#models/gear/lid";
@@ -8,7 +8,7 @@ import { bedMat, craftMat, floorMat, decorMat, gearMat, gearClearMat, glowMat, g
 import { detail, netStrength, waterLine } from "./surfaceDetail";
 import { CASE_BASE, CASE_MATERIALS, createBowlGlass, createPanes, createTrim, edgeMat, paneThickness, setBed, setCase } from "./tankCase";
 import { GLASS_GAP, createSurface, createWaterline, surfaceLook } from "./waterSurface";
-import { backgroundTexture, skirtColor, substrateById, substrateColor } from "./look";
+import { backgroundTexture, layerDef, skirtColor, substrateById, substrateColor } from "./look";
 import { createDarkness, createGround } from "./surround";
 import { graphics } from "#graphics";
 
@@ -244,6 +244,7 @@ export function createStage(container: HTMLElement): Stage {
   const backdropMat = new MeshStandardMaterial({ map: backdropTex, emissiveMap: backdropTex, emissive: 0xffffff, color: 0x000000, roughness: 1, metalness: 0 });
   const backTint = new Color();
   const topFlags = new WeakMap<BufferGeometry, Uint8Array>();
+  const _mix = new Color();
   const _col = new Color();
   function recolor(geo: BufferGeometry, fn: (x: number, y: number, z: number, o: Color) => void) {
     const pos = geo.getAttribute("position") as BufferAttribute;
@@ -256,6 +257,52 @@ export function createStage(container: HTMLElement): Stage {
     col.needsUpdate = true;
   }
 
+
+  /**
+   * The bed seen through the glass: a band from `foot` up to the ground, in strips, one for each layer of it (ground.ts),
+   * `segs` columns along. `col` says where column j is: its top (x, z), the ground point it shows (wx, wz) and, where the
+   * wall curves, its foot (bx, bz) and the height (ty) of its top. `zero` is the height the mesh itself sits at.
+   */
+  function strip(segs: number, col: (j: number, u: number) => { x: number; z: number; wx: number; wz: number; bx?: number; bz?: number; ty?: number }, foot: number, zero: number) {
+    const ROWS = MATERIALS.length + 1, pos: number[] = [], nor: number[] = [], mats: number[] = [], tops: number[] = [], layers: [number, number][] = [];
+    // each column is built on its own, in one order of layers, so where the order changes the colors don't smear
+    for (let j = 0; j < segs; j++) {
+      const a = col(j, j / segs), b = col(j + 1, (j + 1) / segs), order = layerOrder((a.wx + b.wx) / 2, (a.wz + b.wz) / 2);
+      const quad = [a, b].map((c) => {
+        strata(c.wx, c.wz, order, layers);
+        const top = c.ty ?? floorHeight(c.wx, c.wz);
+        let y0 = foot;
+        return layers.slice(0, ROWS).map(([m, up], l) => {
+          const y1 = l === ROWS - 1 ? top : Math.max(y0, Math.min(top, up));
+          const ends = [y0, y1].map((y) => {
+            const k = c.bx === undefined ? 1 : Math.max(0, Math.min(1, (y - foot) / Math.max(0.01, top - foot)));
+            return [c.bx === undefined ? c.x : c.bx + (c.x - c.bx) * k, y - zero, c.bz === undefined ? c.z : c.bz + (c.z - c.bz) * k];
+          });
+          y0 = y1;
+          return { m, ends };
+        });
+      });
+      // (facing out: along +z for a flat wall, from the middle for the bowl's; set by hand, as a layer may be flat)
+      const n = a.bx === undefined ? [0, 0, 1] : [(a.x + b.x) / 2, 0, (a.z + b.z) / 2];
+      const len = Math.hypot(n[0], n[2]) || 1;
+      for (let l = 0; l < ROWS; l++) {
+        const corner = (side: number, end: number) => {
+          pos.push(...quad[side][l].ends[end]);
+          nor.push(n[0] / len, 0, n[2] / len);
+          mats.push(quad[side][l].m);
+          tops.push(end);
+        };
+        corner(0, 0), corner(1, 0), corner(0, 1), corner(0, 1), corner(1, 0), corner(1, 1);
+      }
+    }
+    const g = new BufferGeometry();
+    g.setAttribute("position", new Float32BufferAttribute(pos, 3));
+    g.setAttribute("aMat", new Float32BufferAttribute(mats, 1));
+    g.setAttribute("aTop", new Float32BufferAttribute(tops, 1));
+    const out = paint(g, (_x, _y, _z, o) => o.setHex(0xffffff), false);
+    out.setAttribute("normal", new Float32BufferAttribute(nor, 3));
+    return out;
+  }
 
   // ---- everything sized to the tank: the ground under it and the tank itself. Built into one group so a new tank
   // size can replace it in place (see rebuild).
@@ -300,21 +347,6 @@ export function createStage(container: HTMLElement): Stage {
     // ---- gravel floor (undulating plane with pebble-tinted vertices, shaped by the ground: ground.ts) ----
     // the bed goes down to the glass floor: skirt height and the world y of its center
     const FLOOR = CASE_BASE + paneThickness(), SK = TANK.sand + 0.1 - FLOOR, SKY = SK / 2 + FLOOR;
-    // skirt tops follow the gravel surface at the glass, so no gap (or lip) shows beside the bed when the frame is hidden
-    function shapeTop(g: BufferGeometry, edge: (x: number) => number) {
-      const pos = g.getAttribute("position") as BufferAttribute;
-      const top = new Uint8Array(pos.count);
-      for (let i = 0; i < pos.count; i++) {
-        const y = pos.getY(i), at = edge(pos.getX(i)) - SKY;
-        if (y > 0.001) {
-          top[i] = 1;
-          pos.setY(i, at);
-        } else if (y > -0.001) pos.setY(i, Math.max(-SK / 2, Math.min(0, at - 0.01))); // (the middle row stays under a dug edge)
-      }
-      topFlags.set(g, top);
-      pos.needsUpdate = true;
-      return g;
-    }
     const white = (g: BufferGeometry, smooth = true) => paint(g, (_x, _y, _z, o) => o.setHex(0xffffff), smooth);
     /** the floor, and the skirts that make the bed a solid layer through the front, side and back glass */
     function bed() {
@@ -322,11 +354,17 @@ export function createStage(container: HTMLElement): Stage {
       fg.rotateX(-Math.PI / 2);
       const fp = fg.getAttribute("position") as BufferAttribute;
       for (let i = 0; i < fp.count; i++) fp.setY(i, floorHeight(fp.getX(i), fp.getZ(i)));
+      // the skirt tops follow the gravel surface at the glass, so no gap (or lip) shows beside the bed with the frame hidden
+      const skirt = (width: number, segs: number, at: (x: number) => [number, number]) =>
+        strip(segs, (j, u) => {
+          const x = (u - 0.5) * width, [wx, wz] = at(x);
+          return { x, z: 0, wx, wz };
+        }, FLOOR, SKY);
       return [
         white(fg),
-        shapeTop(white(new PlaneGeometry(W + 0.02, SK, 80, 2)), (x) => floorHeight(x, D / 2)),
-        ...[-1, 1].map((sx) => shapeTop(white(new PlaneGeometry(D, SK, 40, 2)), (x) => floorHeight((sx * W) / 2, sx > 0 ? -x : x))),
-        shapeTop(white(new PlaneGeometry(W + 0.02, SK, 80, 2)), (x) => floorHeight(-x, -D / 2)),
+        skirt(W + 0.02, 80, (x) => [x, D / 2]),
+        ...[-1, 1].map((sx) => skirt(D, 40, (x) => [(sx * W) / 2, sx > 0 ? -x : x])),
+        skirt(W + 0.02, 80, (x) => [-x, -D / 2]),
       ];
     }
     const [floor, skirt, ...sideSkirts] = bed();
@@ -354,7 +392,6 @@ export function createStage(container: HTMLElement): Stage {
     underMesh.rotation.x = Math.PI / 2;
     underMesh.position.y = FLOOR;
     root.add(underMesh);
-    sideSkirts.push(under);
     // ---- water surface (waterSurface.ts)
     const surface = createSurface();
     root.add(surface);
@@ -465,22 +502,11 @@ export function createStage(container: HTMLElement): Stage {
     /** the floor, and the bed's side seen through the curved glass: a band from the foot up to the gravel's edge */
     function bed() {
       const floor = paint(disc(bedR, 22, 72, floorHeight), (_x, _y, _z, o) => o.setHex(0xffffff), true);
-      const skirtPos: number[] = [], skirtIdx: number[] = [];
-      const SEG = 72;
-      for (let s = 0; s <= SEG; s++) {
-        const a = (s / SEG) * Math.PI * 2, top = bedR(a);
-        const ty = floorHeight(Math.sin(a) * top, Math.cos(a) * top), bot = bowlRadius(FOOT) - 0.008;
-        skirtPos.push(Math.sin(a) * bot, FOOT, Math.cos(a) * bot, Math.sin(a) * (top + 0.002), ty, Math.cos(a) * (top + 0.002));
-        if (s < SEG) skirtIdx.push(s * 2, s * 2 + 2, s * 2 + 1, s * 2 + 1, s * 2 + 2, s * 2 + 3);
-      }
-      const sk = new BufferGeometry();
-      sk.setAttribute("position", new Float32BufferAttribute(skirtPos, 3));
-      sk.setIndex(skirtIdx);
-      const skirt = paint(sk, (_x, _y, _z, o) => o.setHex(0xffffff), true);
-      const skPos = skirt.getAttribute("position") as BufferAttribute;
-      const top = new Uint8Array(skPos.count);
-      for (let i = 0; i < skPos.count; i++) top[i] = skPos.getY(i) > FOOT + 0.001 ? 1 : 0;
-      topFlags.set(skirt, top);
+      const bot = bowlRadius(FOOT) - 0.008;
+      const skirt = strip(72, (_j, u) => {
+        const a = u * Math.PI * 2, top = bedR(a);
+        return { x: Math.sin(a) * (top + 0.002), z: Math.cos(a) * (top + 0.002), wx: Math.sin(a) * top, wz: Math.cos(a) * top, bx: Math.sin(a) * bot, bz: Math.cos(a) * bot, ty: floorHeight(Math.sin(a) * top, Math.cos(a) * top) };
+      }, FOOT, 0);
       return [floor, skirt];
     }
     const [floor, skirt] = bed();
@@ -641,8 +667,30 @@ export function createStage(container: HTMLElement): Stage {
       substrate = id;
       setBed(_col.setHex(def.skirtTop));
       const [floor, ...skirts] = t.bedMeshes.map((m) => m.geometry);
-      recolor(floor, (x, _y, z, o) => substrateColor(def, x, z, o));
-      for (const g of [...skirts, t.under]) recolor(g, (x, y, _z, o) => skirtColor(def, x, y > 0, o));
+      // the floor takes the color of whatever lies on top, blending over one grid cell where two materials meet
+      recolor(floor, (x, _y, z, o) => {
+        let share = 0;
+        o.setRGB(0, 0, 0);
+        for (const [m, w] of groundTop(x, z)) {
+          substrateColor(m < 0 ? def : layerDef(MATERIALS[m]), x, z, _mix);
+          o.r += _mix.r * w;
+          o.g += _mix.g * w;
+          o.b += _mix.b * w;
+          share += w;
+        }
+        if (share > 0) o.multiplyScalar(1 / share);
+      });
+      // the sides: each layer in its own color, the starting bed at the bottom
+      for (const g of skirts) {
+        const pos = g.getAttribute("position"), mat = g.getAttribute("aMat"), top = g.getAttribute("aTop"), col = g.getAttribute("color") as BufferAttribute;
+        for (let i = 0; i < pos.count; i++) {
+          const m = mat.getX(i);
+          skirtColor(m < 0 ? def : layerDef(MATERIALS[m]), pos.getX(i) + pos.getZ(i), top.getX(i) > 0.5, _col);
+          col.setXYZ(i, _col.r, _col.g, _col.b);
+        }
+        col.needsUpdate = true;
+      }
+      recolor(t.under, (x, y, _z, o) => skirtColor(def, x, y > 0, o));
     },
     reshape() {
       t.bed().forEach((g, i) => {

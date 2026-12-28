@@ -161,11 +161,19 @@
               <button data-sculpt="raise" class="chip active" aria-pressed="true">Raise</button>
               <button data-sculpt="dig" class="chip" aria-pressed="false">Dig</button>
               <button data-sculpt="smooth" class="chip" aria-pressed="false">Smooth</button>
-              <button id="soilStock" class="chip" data-tip="Spare Soil &amp; Sand: Buy More"><i data-icon="shop"></i> <b id="soilCount">0 L</b></button>
+              <button id="matButton" class="chip" aria-haspopup="true" aria-expanded="false" data-tip="Choose the Substrate"><img id="matSwatch" alt=""> <span id="matName">Sand</span> <b id="matCount">0 L</b></button>
+              <div id="matMenu" class="hidden" aria-label="Substrates">
+                <div id="matList"></div>
+                <button id="soilStock" class="chip"><i data-icon="shop"></i> Shop</button>
+              </div>
             </div>
             <div id="rotateBar" class="chooser hidden">
               <button id="placeItem" class="chip" aria-label="Place"><i data-icon="check"></i> Place</button>
-              <button id="delItem" class="chip danger" aria-label="Remove"><i data-icon="close"></i> Remove</button>
+              <button data-adjust="tz" data-step="1" class="chip" data-tip="Lean It Over" data-key="T">Lean</button>
+              <button data-adjust="tx" data-step="1" class="chip" data-tip="Tip It Forward or Back" data-key="Y">Tip</button>
+              <button data-adjust="sink" data-step="1" class="chip" data-tip="Push It Into the Ground" data-key="↓">Sink</button>
+              <button data-adjust="sink" data-step="-1" class="chip" data-tip="Pull It Back Up" data-key="↑">Lift</button>
+              <button id="delItem" class="chip" aria-label="Store"><i data-icon="storage"></i> Store</button>
             </div>
             <button id="viewToolDone">Done</button>
           </div>

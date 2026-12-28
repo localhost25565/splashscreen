@@ -17,6 +17,7 @@ import {
   itemMinTank,
   itemWater,
   maxItems,
+  tankFull,
   maxPets,
   normalizeVariant,
   pearlFacts,
@@ -42,7 +43,7 @@ import type { Bivalve, Pet } from "./entities/pets";
 import { collectPearl, pearlPrice, removePearls } from "./game/pearls";
 import { CameraRig, BOOST } from "./controls/player";
 import { BEAM, createStage, floorHeight } from "./scene/stage";
-import { bedExtra, loadGround, regrowGround } from "./scene/ground";
+import { bedExtra, loadGround, regrowGround, MATERIALS, bedMaterial } from "./scene/ground";
 import { LandscapeTool } from "./ui/landscapeTool";
 import { timeUniform } from "./scene/materials";
 import { matShade, blueLight, Environment } from "./systems/environment";
@@ -50,13 +51,13 @@ import { NightTint, clockInfo, isShopOpen, nextCheckinTime, nightAmount, CYCLE }
 import { TankFx } from "./scene/fx";
 import { haptics } from "./haptics";
 import { graphics } from "./graphics";
-import { cleanFish, clearState, defaultState, exportSave, grownOnLoad, importSave, loadState, newTank, noteJournal, putSave, skipPausedTime, switchTank, writeState, setSoil, soilStock, SOIL_BAGS, type FishSave, type GameState, type TankSave } from "./save";
+import { cleanFish, clearState, defaultState, exportSave, grownOnLoad, importSave, loadState, newTank, noteJournal, putSave, skipPausedTime, switchTank, writeState, setStock, stockOf, gaveScenery, type FishSave, type GameState, type TankSave } from "./save";
 import { CloudSync, noteSave, type Conflict } from "./net/cloud";
 import { $, Hud, fitApp, fmtMoney, sizeFrom, watchViewport, type GaugeLevel } from "./ui/hud";
 import { TankPip, pipSupported } from "./ui/pip";
 import { FishGlow, type Glower } from "./systems/fishGlow";
 import { fishFx } from "./models/fish/swimMaterial";
-import { backgroundById, substrateById } from "./scene/look";
+import { BAG_LITERS, backgroundById, layerDef, substrateById } from "./scene/look";
 import { DebugPanel, type DebugHost, type HeldKey } from "./ui/debugPanel";
 import { Panels } from "./ui/panels";
 import { Journal } from "./ui/journal";
@@ -76,7 +77,6 @@ import { Inbox, type InboxHost } from "./ui/inbox";
 import { TankOutliner } from "./scene/tankOutline";
 import { WaterLook } from "./scene/waterLook";
 import { Lens, type LensSettings } from "./scene/lens";
-import { Scape } from "./scene/scape";
 import { AdaptiveResolution } from "./scene/adaptiveResolution";
 import { SettingsButton } from "./ui/settingsButton";
 import { roll } from "./ui/rolling";
@@ -197,7 +197,6 @@ const rig = new CameraRig(stage);
 /** View mode's camera: the whole tank, or a pet followed from outside the glass (it takes over from the rig's front view,
  *  which a visit uses) */
 const viewCam = new ViewCam(stage, rig, function* () {
-  yield* scape.cover;
   for (const o of items.footprints()) yield { x: o.x, z: o.z, r: o.r * 0.8, y0: o.hangs ? TANK.h - o.h : 0, y1: o.hangs ? TANK.h : floorHeight(o.x, o.z) + o.h };
   for (const f of fish) if (f.def.pearls && f !== viewCam.pet) yield { x: f.pos.x, z: f.pos.z, r: f.model.total * 0.5, y0: 0, y1: f.pos.y + f.model.up };
 });
@@ -234,35 +233,16 @@ function loadWorld() {
 }
 loadWorld();
 
-/** the scenery round the player's own things (part of the showcase look; the tank's Landscape choice) */
-const scape = new Scape(scene);
-/** what the scenery leaves room for: placed items, and pearl oysters and mussels, which sit in the bed to be tapped */
-const keepClear = () => [...items.footprints(), ...fish.filter((f) => f.def.pearls).map((f) => ({ x: f.pos.x, z: f.pos.z, r: Math.max(0.35, f.model.length * 0.42), h: Math.max(0.8, f.model.up) }))];
-/** counts the times the ground was reshaped (the scenery is stood on it again) */
-let groundShape = 0;
-let scapeKey = "";
-function buildScape() {
-  const style = graphics.showcase ? state.look.scape ?? "lush" : "open";
-  // (the same tank again only needs to make room for what is in it now)
-  const key = [style, env.water, state.active, state.tank, graphics.quality, groundShape].join();
-  if (key !== scapeKey) scape.build(style, env.water, state.active, keepClear());
-  scapeKey = key;
-  items.refreshObstacles();
-}
-items.onLayout = () => {
-  scape.refresh(keepClear());
-  items.scenery = scape.obstacles;
-  tank.cleaning.setGround([...items.hardPieces(), ...scape.hardPieces()]); // (what hair algae can grow on)
-};
-graphics.onShowcase(() => buildScape());
-graphics.onChange(() => buildScape());
+/** hair algae grows on the wood and stone as they now stand */
+const growOn = () => tank.cleaning.setGround(items.hardPieces());
+items.onLayout = growOn;
+items.refreshObstacles();
 
 /** a toast about the water's new kind (salt mix went in, or water changes took it out) */
 function syncWater() {
   const changed = tank.syncWater();
   if (!changed) return;
   const { water: w, wilt } = changed;
-  buildScape(); // planted in fresh water, a reef in salt
   if (w === "salt") hud.notify(`The water is salty now (SG ${sgText(env.salinity)}): it's a saltwater tank.${wilt ? " Freshwater plants wilt in it." : ""}`, "star");
   else if (w === "fresh") hud.notify(`${state.tanks[state.active]?.name ?? "The tank"} is fresh water again.${wilt ? " Saltwater plants and corals wilt in it." : ""}`, "star");
   else hud.notify("The water is brackish: too salty for freshwater pets, not salty enough for saltwater ones.", "worried");
@@ -432,7 +412,7 @@ const apiFailure = (e: unknown, fallback: string) => (e instanceof ApiError ? (e
 /** put a piece of the tank's decor away in the stand (shared by all tanks) */
 function storeDecor(uid: number) {
   const it = state.items.find((i) => i.uid === uid);
-  if (visit || !it || catalogById(it.id).kind !== "decor") return;
+  if (visit || !it) return;
   items.remove(uid);
   (state.storage ??= {})[it.id] = (state.storage[it.id] ?? 0) + 1;
   tank.refreshPlants();
@@ -483,7 +463,7 @@ function placeBlock(id: string): string | null {
   if (!tankAtLeast(itemMinTank(c))) return titleCase(`Needs ${tankOrBigger(itemMinTank(c))}`);
   const water = itemWater(c);
   if (water && water !== env.water) return titleCase(`Needs ${WATER_TANK[water]}`);
-  if (state.items.length >= maxItems()) return "No Room";
+  if (tankFull(id, state.items)) return "No Room";
   return null;
 }
 
@@ -688,7 +668,10 @@ const panels: Panels = new Panels({
     const name = t.name;
     const drop = () => {
       // (the tank on screen was already switched away from: i is never the active one here)
-      setSoil(state, soilStock(state) + Math.max(0, bedExtra(t.env, t.tank))); // (what was heaped up in it isn't thrown out)
+      // what was heaped up, planted and placed in it isn't thrown out
+      const heaped = bedExtra(t.env, t.tank, bedMaterial(t.look.substrate));
+      for (const m of MATERIALS) setStock(state, m, stockOf(state, m) + Math.max(0, heaped[m]));
+      for (const it of t.items) (state.storage ??= {})[it.id] = (state.storage[it.id] ?? 0) + 1;
       state.tanks.splice(i, 1);
       notes.tankRemoved(i);
       if (state.active > i) state.active--;
@@ -814,44 +797,34 @@ const panels: Panels = new Panels({
     return null;
   },
   resetGame: () => restartGame(),
-  buySoil(id) {
-    const bag = SOIL_BAGS.find((b) => b.id === id)!;
-    if (state.cents < bag.price) return sound.nope(), "Not Enough";
-    state.cents -= bag.price;
-    setSoil(state, soilStock(state) + bag.liters);
+  buySubstrate(id) {
+    const def = layerDef(id), m = bedMaterial(def.id);
+    if (state.cents < def.price) return sound.nope(), "Not Enough";
+    state.cents -= def.price;
+    setStock(state, m, stockOf(state, m) + BAG_LITERS);
     landscape.refresh();
     buyFeedback();
-    hud.toast(`Bought ${bag.liters} L of soil and sand!`, "check");
+    hud.toast(`Bought ${BAG_LITERS} L of ${def.name}!`, "check");
     save();
     return null;
   },
-  buyLook(kind, id) {
-    const def = kind === "background" ? backgroundById(id) : substrateById(id);
+  buyLook(id) {
+    const def = backgroundById(id);
     if (state.cents < def.price) return "Not Enough";
     state.cents -= def.price;
-    state.look.owned.push((kind === "background" ? "bg:" : "sub:") + id);
-    this.setLook(kind, id);
+    state.look.owned.push("bg:" + id);
+    this.setLook(id);
     hud.toast(`Bought ${def.name}!`);
     return null;
   },
-  setLook(kind, id) {
-    if (kind === "background") {
-      state.look.background = id;
-      stage.setBackground(id);
-    } else {
-      state.look.substrate = id;
-      stage.setSubstrate(id);
-    }
+  setLook(id) {
+    state.look.background = id;
+    stage.setBackground(id);
     save();
   },
   setFrame(style) {
     state.look.frame = style;
     stage.setFrame(style);
-    save();
-  },
-  setScape(style) {
-    state.look.scape = style;
-    buildScape();
     save();
   },
   onChange: () => save(),
@@ -891,16 +864,14 @@ const landscape = new LandscapeTool({
   hud,
   save: () => save(),
   shaped() {
-    groundShape++;
     items.rebuildGear();
-    buildScape();
+    items.refreshObstacles();
   },
   openShop: () => panels.openShop("decor"),
 });
 const toolbar = new Toolbar((t) => {
   input.select(null);
   if (t !== "look") rig.orbitReset(); // the other tools work from the front
-  scape.setDucked((t === "clean" || t === "move" || t === "land") && !wallpaper.active);
   landscape.setOn(t === "land"); // cleaning and moving need to reach the gravel
   viewMode.toolSet(t);
 });
@@ -1229,7 +1200,7 @@ function rebuildActiveTank() {
   items.rebuild();
   // ---- the new tank's world, as a page load would build it
   loadWorld();
-  buildScape();
+  items.refreshObstacles();
   updateFoodChips();
   lampK = env.lightK(state.time);
   lastLid = env.lidActive();
@@ -1833,7 +1804,6 @@ function frame() {
 
   aimCamera(dt, frameDt);
   if (live) notes.update(dt, fish);
-  scape.update(dt);
   // the sun's shafts: gone at night, lost in murky water, and faint while the Tank Light's own beam shines
   shot.sun.power = 0.3 * (1 - 0.92 * nightAmount(state.time)) * (1 - 0.6 * Math.min(1, lampK)) * Math.pow(state.env.cleanliness / 100, 0.8) * (1 - 0.8 * waterLook.fromAbove);
   fx.update(dt, state.time, fish, { lamp: Math.min(1.3, lampK * lampShown), color: lampColor, night: nightAmount(state.time) * (1 - tankLit), dirt: Math.pow(1 - state.env.cleanliness / 100, 1.3) });
@@ -1934,6 +1904,8 @@ requestAnimationFrame(() => {
       const from = cloud.takeLoaded();
       if (from) setTimeout(() => hud.toast(`Picked up your game from ${from}.`, "cloudSync"), 700);
       // MIGRATION (remove after 2027-01-01, see README: Temporary code to remove):
+      // MIGRATION (remove at version 4.0.0, see README: Temporary code to remove): say where the scenery went
+      if (gaveScenery) hud.notify("The automatic scenery is gone, so everything in your tank is yours to move. Matching stones, wood and plants are waiting free in Tank → Storage.", "storage");
       // a save from before the Bowl: its Tiny Tank was made a Small Tank (save.ts loadState). Say so once.
       if (grownOnLoad.length) {
         const which = grownOnLoad.length === 1 ? `Your Tiny Tank "${grownOnLoad[0]}" is` : `Your ${grownOnLoad.length} Tiny Tanks are`;

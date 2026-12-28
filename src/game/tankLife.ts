@@ -858,7 +858,7 @@ export class TankLife {
       let best: (typeof w.obstacles)[number] | null = null, bd = 1e9;
       for (const o of w.obstacles) {
         const d2 = (o.x - p.x) ** 2 + (o.z - p.z) ** 2;
-        if (d2 < bd && o.h > 0.25 && !o.scenery) { bd = d2; best = o; }
+        if (d2 < bd && o.h > 0.25) { bd = d2; best = o; }
       }
       if (!best) return false;
       const hw = best.hollow;

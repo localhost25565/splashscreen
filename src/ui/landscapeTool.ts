@@ -1,12 +1,12 @@
-// The Landscape tool: hold or drag on the ground to raise, dig or smooth it (scene/ground.ts). Soil and sand come out of
-// the player's stock and go back into it; reshaping what they own is free. Input arrives from tankInput.ts.
+// The Landscape tool: hold or drag on the ground to raise, dig or smooth it (scene/ground.ts). Raising lays soil or
+// another substrate from the player's stock and digging puts it back; reshaping what they own is free. Input arrives from tankInput.ts.
 import { BufferAttribute, BufferGeometry, LineBasicMaterial, LineLoop, MathUtils, Plane, Raycaster, Vector2, Vector3, type Scene } from "three";
 import { TANK, keepInTank } from "#config";
 import { sound } from "#audio";
 import type { Tank } from "#game/tank";
-import { setSoil, soilStock, type GameState } from "#save";
-import { floorHeight, saveGround, sculpt, type SculptMode } from "#scene/ground";
-import { substrateById } from "#scene/look";
+import { setStock, stockOf, type GameState } from "#save";
+import { bedMaterial, floorHeight, MATERIALS, saveGround, sculpt, type Material, type SculptMode } from "#scene/ground";
+import { LAYABLE, layerDef, substrateThumb } from "#scene/look";
 import type { Stage } from "#scene/stage";
 import { $, appSize, type Hud } from "./hud";
 
@@ -19,7 +19,7 @@ export interface LandscapeHost {
   save(): void;
   /** a stroke is over: fit what was built round the old ground to the new */
   shaped(): void;
-  /** the Shop's page with the bags of soil and sand */
+  /** the Shop's page with the substrates */
   openShop(): void;
 }
 
@@ -34,6 +34,9 @@ export const liters = (l: number) => `${l >= 10 ? Math.floor(l) : Math.floor(l *
 
 export class LandscapeTool {
   private mode: SculptMode = "raise";
+  private material: Material = "sand";
+  /** each substrate's picture, drawn once */
+  private readonly swatches = new Map<string, string>();
   private readonly ring: LineLoop;
   private readonly ray = new Raycaster();
   private readonly ndc = new Vector2();
@@ -65,16 +68,63 @@ export class LandscapeTool {
         });
       }),
     );
-    $("soilStock").addEventListener("click", () => host.openShop());
+    for (const def of LAYABLE) {
+      const b = document.createElement("button");
+      b.className = "chip";
+      b.dataset.lay = def.id;
+      b.innerHTML = `<img alt=""><span></span><b></b>`;
+      b.querySelector("img")!.src = this.swatch(def.id);
+      b.querySelector("span")!.textContent = def.name;
+      b.addEventListener("click", () => {
+        this.material = def.id as Material;
+        // (picking what to lay means laying it)
+        document.querySelector<HTMLButtonElement>('[data-sculpt="raise"]')!.click();
+        this.menu(false);
+        this.refresh();
+      });
+      $("matList").appendChild(b);
+    }
+    $("matButton").addEventListener("click", () => this.menu($("matMenu").classList.contains("hidden")));
+    $("soilStock").addEventListener("click", () => {
+      this.menu(false);
+      host.openShop();
+    });
+    // a tap anywhere else puts the pop-up away
+    window.addEventListener("pointerdown", (e) => {
+      if (!(e.target as Element).closest?.("#matMenu, #matButton")) this.menu(false);
+    });
   }
 
-  /** the stock on its chip */
+  private swatch(id: string) {
+    let url = this.swatches.get(id);
+    if (!url) this.swatches.set(id, (url = substrateThumb(layerDef(id))));
+    return url;
+  }
+
+  /** the Substrate button (what is laid now, and how much is left) and the pop-up's list */
   refresh() {
-    $("soilCount").textContent = liters(soilStock(this.host.state));
+    const { state } = this.host, m = this.material;
+    $<HTMLImageElement>("matSwatch").src = this.swatch(m);
+    $("matName").textContent = layerDef(m).name;
+    $("matCount").textContent = liters(stockOf(state, m));
+    for (const b of $("matList").querySelectorAll<HTMLButtonElement>("button")) {
+      const id = b.dataset.lay as Material, have = stockOf(state, id);
+      b.classList.toggle("active", id === m);
+      b.classList.toggle("none", have < 0.05);
+      b.setAttribute("aria-pressed", String(id === m));
+      b.querySelector("b")!.textContent = liters(have);
+    }
+  }
+
+  private menu(open: boolean) {
+    $("matMenu").classList.toggle("hidden", !open);
+    $("matButton").setAttribute("aria-expanded", String(open));
+    if (open) this.refresh();
   }
 
   setOn(on: boolean) {
     $("landChooser").classList.toggle("hidden", !on);
+    this.menu(false);
     if (on) this.refresh();
     else this.cancel();
   }
@@ -111,6 +161,7 @@ export class LandscapeTool {
   }
 
   start(x: number, y: number) {
+    this.menu(false);
     Object.assign(this.screen, { x, y });
     this.stroke = true;
     this.changed = this.warned = false;
@@ -133,17 +184,17 @@ export class LandscapeTool {
     const { stage, tank, state, hud } = this.host;
     const at = this.spot(this.screen.x, this.screen.y);
     if (!at) return this.drawRing(null);
-    const spare = soilStock(state);
+    const material = this.material, spare = stockOf(state, material);
     if (this.mode === "raise" && spare < 0.005) {
       if (!this.warned) {
         this.warned = true;
         sound.nope();
-        hud.toast("No soil or sand to spare. Buy a bag in the Shop, or dig some up elsewhere.", "shop");
+        hud.toast(`No ${layerDef(material).name} to spare. Buy a bag in the Shop, or dig some up elsewhere.`, "shop");
       }
       return this.drawRing(at);
     }
-    const added = sculpt(at.x, at.z, this.radius, this.mode, RATE * Math.min(dt, 0.1), spare, state.tank ?? "tiny");
-    setSoil(state, spare - added);
+    const added = sculpt(at.x, at.z, this.radius, this.mode, RATE * Math.min(dt, 0.1), material, spare, state.tank ?? "tiny", bedMaterial(state.look.substrate));
+    for (const m of MATERIALS) if (added[m]) setStock(state, m, stockOf(state, m) - added[m]);
     saveGround(state.env);
     this.changed = true;
     stage.reshape();
@@ -152,7 +203,7 @@ export class LandscapeTool {
     this.drawRing(at);
     if ((this.dust += dt) > 0.25) {
       this.dust = 0;
-      tank.silt.setColor(substrateById(state.look.substrate).a);
+      tank.silt.setColor(layerDef(material).a);
       tank.silt.emit(at.x, floorHeight(at.x, at.z) + 0.05, at.z, 3, 0.25, this.radius * 0.5, 0.6);
     }
   };

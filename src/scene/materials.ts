@@ -10,8 +10,6 @@ import { addStone } from "./stoneSkin";
 import { addDetail, withDetail } from "./surfaceDetail";
 
 export const timeUniform = { value: 0 };
-/** how tall the scenery's plants stand (scene/scape.ts): 1 = grown, near 0 = ducked down out of the way of a tool */
-export const scapeStand = { value: 1 };
 
 /** Vertex-colored material used by rocks and decor (hard or smooth edges come from each geometry's normals), with a
  *  pitted, worn surface in the showcase look (see surfaceDetail.ts). */
@@ -93,9 +91,8 @@ export const plantMat = new MeshStandardMaterial({
 /** the sway, shared by both plant materials */
 function addSway(shader: WebGLProgramParametersWithUniforms) {
   shader.uniforms.uTime = timeUniform;
-  shader.uniforms.uStand = scapeStand;
   shader.vertexShader = shader.vertexShader
-    .replace("#include <common>", "#include <common>\nuniform float uTime;\nuniform float uStand;\nattribute float aRoot;")
+    .replace("#include <common>", "#include <common>\nuniform float uTime;\nattribute float aRoot;")
     .replace(
       "#include <begin_vertex>",
       `#include <begin_vertex>
@@ -109,10 +106,7 @@ function addSway(shader: WebGLProgramParametersWithUniforms) {
       float ph = ip.x * 1.7 + ip.z * 2.3;
       float k = h * h * 0.06;
       transformed.x += sin(uTime * 1.3 + ph + h * 0.9) * k;
-      transformed.z += cos(uTime * 1.1 + ph * 1.3 + h * 0.7) * k * 0.6;
-      #ifdef USE_INSTANCING
-        transformed *= vec3(0.5 + 0.5 * uStand, uStand, 0.5 + 0.5 * uStand);
-      #endif`,
+      transformed.z += cos(uTime * 1.1 + ph * 1.3 + h * 0.7) * k * 0.6;`,
     );
 }
 plantMat.onBeforeCompile = (shader) => {

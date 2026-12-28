@@ -30,14 +30,14 @@ import type { HardPiece } from "./hardGround";
 import { HeightField } from "./heightField";
 
 const geoCache = new Map<string, BufferGeometry>();
-function geometryFor(id: string) {
+function geometryFor(id: string, shape = 0) {
   // the platform's height follows the tank, and Vallisneria grows no taller than the water is deep
   const room = id === "grass" ? Math.min(3.2, TANK.h - TANK.sand - 0.15) : 0; // (0.15: the gravel lies higher at the back)
-  const key = id === "basking" ? `${id}@${TANK.h}:${TANK.w}` : room ? `${id}@${room.toFixed(2)}` : id;
+  const key = id === "basking" ? `${id}@${TANK.h}:${TANK.w}` : room ? `${id}@${room.toFixed(2)}` : `${id}#${shape}`;
   let g = geoCache.get(key);
   if (!g) {
     const c = catalogById(id);
-    g = room ? vallisneria(room) : c.kind === "plant" ? plantGeometry(id) : c.kind === "decor" ? decorGeometry(id) : gearGeometry(id);
+    g = room ? vallisneria(room) : c.kind === "plant" ? plantGeometry(id) : c.kind === "decor" ? decorGeometry(id, shape) : gearGeometry(id);
     g.computeBoundingSphere();
     geoCache.set(key, g);
   }
@@ -70,8 +70,8 @@ function bodyOf(g: BufferGeometry): Box3 {
 }
 
 /** Fresh mesh for a catalog item (used by the tank and by shop thumbnails). */
-export function meshFor(id: string): Mesh<BufferGeometry, Material | Material[]> {
-  const c = catalogById(id), g = geometryFor(id);
+export function meshFor(id: string, shape = 0): Mesh<BufferGeometry, Material | Material[]> {
+  const c = catalogById(id), g = geometryFor(id, shape);
   if (g.getAttribute("aGear")) return gearMesh(g);
   return new Mesh(g, c.kind === "plant" ? plantSkin(g) : id === "glowrocks" ? glowMat : decorSkin(g));
 }
@@ -130,6 +130,13 @@ const ROT_STEP = (Math.PI * 2) / ROT_STEPS;
 /** never drawn, only hit by the Decorate tool's ray */
 const GRAB_MAT = new MeshBasicMaterial({ visible: false });
 
+/** how far a piece can be tipped or leaned over (radians), and the step a tap takes */
+export const MAX_TILT = Math.PI / 4;
+export const TILT_STEP = Math.PI / 12;
+export const SINK_STEP = 0.1;
+/** how deep a piece can be pushed into the ground */
+export const maxSink = (id: string) => Math.min(1.2, (catalogById(id).height ?? 1) * 0.8);
+
 /** something the Decorate tool is dragging: a placed item, or a piece of gear (its saved spot) */
 interface DragTarget {
   x: number;
@@ -181,8 +188,6 @@ function bubblerInBowl(p: { x: number; z: number }) {
 export class ItemSystem {
   readonly group = new Group();
   readonly obstacles: Obstacle[] = [];
-  /** the scenery's wood and boulders (scene/scape.ts), after `onLayout` had it step aside for the items */
-  scenery: Obstacle[] = [];
   /** runs whenever items were placed, moved, turned or taken out */
   onLayout: (() => void) | null = null;
   private meshes = new Map<number, Mesh>();
@@ -190,6 +195,8 @@ export class ItemSystem {
   private ray = new Raycaster();
   /** the live rocks' top surfaces, worked out when a pet first wants to sit on one */
   private tops = new WeakMap<BufferGeometry, HeightField>();
+  /** the tops of the stones and wood other things rest on, in the tank's space, as they last stood */
+  private supports = new WeakMap<Mesh, { key: string; field: HeightField; top: number }>();
 
   constructor(private s: GameState) {
     this.rebuild();
@@ -225,15 +232,63 @@ export class ItemSystem {
   /** where an item's mesh origin sits: on the gravel, or at the water line for floating plants */
   private baseY(it: ItemSave) {
     if (catalogById(it.id).floating || hangsOnGlass(it.id)) return TANK.h;
-    return floorHeight(it.x, it.z) - 0.05 + (it.up ? 0.22 : 0);
+    return this.standY(it) + (it.up ? 0.22 : 0);
+  }
+
+  /** where a piece's foot is: on the ground, or on the stones and wood placed before it, pushed in by its sink */
+  private standY(it: ItemSave) {
+    const ground = floorHeight(it.x, it.z) - 0.05;
+    return ground + this.stackLift(it, ground) - (it.sink ?? 0);
+  }
+
+  /**
+   * How far `it` is held up off the ground by the stones and wood under its middle. Only pieces earlier in the list hold
+   * it, so what was moved last lies on top and nothing has to be saved for it.
+   */
+  private stackLift(it: ItemSave, ground: number) {
+    const r = (catalogById(it.id).radius ?? 0.4) * 0.35;
+    let top = ground;
+    for (const o of this.s.items) {
+      if (o === it) break;
+      if (!catalogById(o.id).hard) continue;
+      const reach = (catalogById(o.id).radius ?? 0.5) * 1.5 + r;
+      if ((o.x - it.x) ** 2 + (o.z - it.z) ** 2 > reach * reach) continue;
+      const m = this.meshes.get(o.uid);
+      if (!m) continue;
+      const s = this.supportOf(m);
+      for (let k = 0; k < 7; k++) {
+        const a = (k * Math.PI) / 3, d = k < 6 ? r : 0;
+        top = Math.max(top, s.field.at(it.x + Math.sin(a) * d, it.z + Math.cos(a) * d, ground));
+      }
+    }
+    // (a little overlap settles it in; a stone barely showing above the gravel lifts nothing)
+    return top > ground + 0.15 ? top - ground - 0.07 : 0;
+  }
+
+  /** the top of a placed mesh in the tank's space */
+  private supportOf(m: Mesh) {
+    m.updateMatrix();
+    const key = m.geometry.id + ":" + m.matrix.elements.map((v) => v.toFixed(3)).join();
+    let s = this.supports.get(m);
+    if (!s || s.key !== key) {
+      const g = m.geometry.clone().applyMatrix4(m.matrix);
+      g.computeBoundingBox();
+      this.supports.set(m, (s = { key, field: new HeightField(g), top: g.boundingBox!.max.y }));
+      g.dispose();
+    }
+    return s;
+  }
+
+  /** stand a mesh as its item is saved: turned, tipped and leaned (and laid over when dug up) */
+  private pose(it: ItemSave, m: Mesh) {
+    m.rotation.set(it.tx ?? 0, it.rot, (it.tz ?? 0) + (it.up ? 1.35 : 0), "YXZ");
   }
 
   private addMesh(it: ItemSave) {
     if (hangsOnGlass(it.id)) { const side = glassSide(it.x); it.x = GLASS_X(side); it.rot = side > 0 ? Math.PI : 0; } // hangs on an end glass, facing in
-    const m = meshFor(it.id);
+    const m = meshFor(it.id, it.uid % 3);
+    this.pose(it, m);
     m.position.set(it.x, this.baseY(it), it.z);
-    m.rotation.order = "YXZ";
-    m.rotation.y = it.rot;
     m.userData.uid = it.uid;
     m.userData.floating = !!catalogById(it.id).floating || hangsOnGlass(it.id); // these ride at the water line
     m.userData.glass = hangsOnGlass(it.id); // hangs on an end glass: it only slides along it
@@ -256,7 +311,7 @@ export class ItemSystem {
 
   /** lay an uprooted plant over and lift it off the gravel; an upright one stands normally */
   private poseUproot(it: ItemSave, m: Mesh) {
-    m.rotation.z = it.up ? 1.35 : 0;
+    this.pose(it, m);
     m.position.y = this.baseY(it);
   }
 
@@ -281,9 +336,9 @@ export class ItemSystem {
 
   /** the ground is being reshaped: keep what stands on it on it (rebuildGear and refreshObstacles once it is done) */
   settle() {
-    for (const it of this.s.items) {
+    for (const it of this.s.items) { // (in order: what holds a piece up is settled before it)
       const m = this.meshes.get(it.uid);
-      if (m) m.position.y = this.baseY(it);
+      if (m && !m.userData.floating) m.position.y = this.baseY(it);
     }
     for (const [key, m] of this.gearMeshes) if (key === "bubbler") m.position.y = floorHeight(m.position.x, m.position.z) - 0.04;
   }
@@ -390,7 +445,7 @@ export class ItemSystem {
       const parts = hangsOnGlass(it.id) ? [] : c.parts ?? (c.kind === "decor" ? [{ x: 0, z: 0, r: c.radius ?? 0.4, h: c.height ?? 1 }] : []); // fish swim through grass & ferns
       if (!parts.length || (it.up && c.kind === "plant")) continue;
       const cs = Math.cos(it.rot), sn = Math.sin(it.rot);
-      const base = floorHeight(it.x, it.z) - 0.05;
+      const base = this.meshes.get(it.uid)?.position.y ?? floorHeight(it.x, it.z) - 0.05;
       let hide: Obstacle | undefined;
       parts.forEach((pt, i) => {
         // turn each part with the item (same convention as mesh.rotation.y)
@@ -418,7 +473,6 @@ export class ItemSystem {
       });
     }
     this.onLayout?.();
-    this.obstacles.push(...this.scenery);
   }
 
   /** the top of a live rock's model at (x, z), or `under` where it isn't */
@@ -475,7 +529,7 @@ export class ItemSystem {
       if (d2 < bd) { bd = d2; best = it; }
     }
     if (!best) return false;
-    out.set(best.x, floorHeight(best.x, best.z) + 0.6, best.z);
+    out.set(best.x, (this.meshes.get(best.uid)?.position.y ?? floorHeight(best.x, best.z)) + 0.65, best.z);
     return true;
   }
 
@@ -495,7 +549,7 @@ export class ItemSystem {
     if (!best) return false;
     const c = catalogById(best.id);
     const h = c.height ?? 0.6;
-    out.set(best.x, floorHeight(best.x, best.z) + (what === "rock" ? 0.25 : h * 0.85), best.z);
+    out.set(best.x, (this.meshes.get(best.uid)?.position.y ?? floorHeight(best.x, best.z)) + (what === "rock" ? 0.3 : h * 0.85 + 0.05), best.z);
     if (what === "rock") out.z += c.radius ?? 0.5; // in front of the ledge, low down
     return true;
   }
@@ -623,7 +677,7 @@ export class ItemSystem {
       if (!m) continue;
       const size = it.size ?? 1;
       const next = Math.min(1.6, size + (dt / 360) * rate);
-      if (next >= 1 && size < 1 && !born && this.floaters().length < maxRafts && this.s.items.length < maxItems) {
+      if (next >= 1 && size < 1 && !born && this.floaters().length < maxRafts && this.s.items.filter((i) => !catalogById(i.id).hard).length < maxItems) {
         // bud: parent shrinks back a bit, a small new raft appears beside it
         const a = Math.random() * Math.PI * 2;
         const bud = keepInTank({ x: it.x + Math.cos(a) * 0.9, z: it.z + Math.sin(a) * 0.7 }, TANK.h, 0.55);
@@ -732,7 +786,7 @@ export class ItemSystem {
 
   add(id: string) {
     const c = catalogById(id);
-    const spot = this.freeSpot(c.radius ?? 0.4);
+    const spot = this.freeSpot(c.radius ?? 0.4); // (on the stones already there, if it must)
     const it: ItemSave = { uid: this.s.nextId++, id, x: +spot.x.toFixed(2), z: +spot.z.toFixed(2), rot: +(Math.random() * 6.28).toFixed(2) };
     if (hangsOnGlass(id)) { const side = Math.random() < 0.5 ? -1 : 1; it.x = GLASS_X(side); it.rot = side > 0 ? Math.PI : 0; it.z = +((Math.random() - 0.5) * (TANK.d - 1.8)).toFixed(2); }
     this.s.items.push(it);
@@ -834,8 +888,41 @@ export class ItemSystem {
     d.it.z = MathUtils.clamp(d.startZ + (screenY - d.startY) * 0.012, -TANK.d / 2 - e.z0 + pad, TANK.d / 2 - e.z1 - pad);
     if (TANK.round) fitInBowl(d.it, reach, d.mesh.userData.floating ? TANK.h : TANK.sand, d.mesh.userData.floating ? TANK.h : TANK.sand + (e.y1 - e.y0));
     if (d.gear && TANK.round) bubblerInBowl(d.it);
+    if (!d.gear && !d.mesh.userData.floating) this.raise(d.it as ItemSave);
     if (d.gear) d.mesh.position.set(d.it.x, floorHeight(d.it.x, d.it.z) - 0.04, d.it.z); // the bubbler stone
-    else d.mesh.position.set(d.it.x, d.mesh.userData.floating ? TANK.h : floorHeight(d.it.x, d.it.z) - 0.05 + (d.it.up ? 0.22 : 0), d.it.z);
+    else {
+      d.mesh.position.set(d.it.x, d.mesh.userData.floating ? TANK.h : this.baseY(d.it as ItemSave), d.it.z);
+      this.settle();
+    }
+  }
+
+  /** the piece being moved goes to the top of the pile: it rests on whatever it is dragged over */
+  private raise(it: ItemSave) {
+    const i = this.s.items.indexOf(it);
+    if (i < 0 || i === this.s.items.length - 1) return;
+    this.s.items.splice(i, 1);
+    this.s.items.push(it);
+    this.settle(); // (what rested on it comes down)
+  }
+
+  /** tip, lean or sink a placed piece by one step: a tilt goes round to the other side past its limit */
+  adjust(it: ItemSave, what: "tx" | "tz" | "sink", steps: number) {
+    const m = this.meshes.get(it.uid);
+    if (!m || hangsOnGlass(it.id) || catalogById(it.id).floating) return false;
+    if (what === "sink") {
+      const v = MathUtils.clamp((it.sink ?? 0) + steps * SINK_STEP, 0, maxSink(it.id));
+      if (Math.abs(v - (it.sink ?? 0)) < 1e-6) return false;
+      it.sink = +v.toFixed(2) || undefined;
+    } else {
+      const n = Math.round(MAX_TILT / TILT_STEP), span = 2 * n + 1;
+      const k = MathUtils.euclideanModulo(Math.round((it[what] ?? 0) / TILT_STEP) + steps + n, span) - n;
+      it[what] = +(k * TILT_STEP).toFixed(4) || undefined;
+    }
+    this.pose(it, m);
+    this.keepInside(it, m);
+    this.settle();
+    this.refreshObstacles();
+    return true;
   }
 
   endDrag() {
@@ -845,6 +932,7 @@ export class ItemSystem {
     it.z = +it.z.toFixed(2);
     this.dragging = null;
     if (gear) this.rebuildGear(); // its cord finds a new way out
+    this.settle();
     this.refreshObstacles();
   }
 
@@ -856,6 +944,7 @@ export class ItemSystem {
     it.rot = +(n * ROT_STEP).toFixed(4);
     m.rotation.y = it.rot;
     this.keepInside(it, m); // a wide piece turned side-on must not poke through the glass
+    this.settle();
     this.refreshObstacles();
   }
 
@@ -881,6 +970,7 @@ export class ItemSystem {
     it.rot = +MathUtils.euclideanModulo(it.rot, Math.PI * 2).toFixed(4);
     const m = this.meshes.get(it.uid);
     if (m) m.rotation.y = it.rot;
+    this.settle();
     this.refreshObstacles();
   }
 
@@ -927,6 +1017,7 @@ export class ItemSystem {
     this.s.items.splice(i, 1);
     this.meshes.get(uid)?.removeFromParent();
     this.meshes.delete(uid);
+    this.settle(); // (what rested on it comes down)
     this.refreshObstacles();
   }
 

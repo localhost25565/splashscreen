@@ -273,22 +273,32 @@ export interface SubstrateDef {
   grain?: number;
   skirtTop: number;
   skirtBottom: number;
+  /** a bag of it (BAG_LITERS) */
   price: number;
   blurb: string;
 }
 
 export const SUBSTRATES: SubstrateDef[] = [
-  { id: "sand", name: "Sand", price: 0, blurb: "Soft natural sand.", a: 0xe8d3a2, b: 0xc9a978, accent: 0xa7c1c4, skirtTop: 0xd6bb88, skirtBottom: 0xae8c5e },
+  { id: "sand", name: "Sand", price: 200, blurb: "Soft natural sand.", a: 0xe8d3a2, b: 0xc9a978, accent: 0xa7c1c4, skirtTop: 0xd6bb88, skirtBottom: 0xae8c5e },
   { id: "black", name: "Black Sand", price: 300, blurb: "Dark sand that makes colors pop.", a: 0x2b2b30, b: 0x141418, accent: 0x4a4a55, speck: [0x5a5a66, 0x3a3a44], speckAmt: 0.5, grain: 12, skirtTop: 0x2a2a2e, skirtBottom: 0x111114 },
   { id: "white", name: "White Sand", price: 300, blurb: "Bright white sand.", a: 0xf4efe3, b: 0xdcd5c4, accent: 0xcfe3ea, skirtTop: 0xeae4d4, skirtBottom: 0xc9c1ae },
-  { id: "gravel", name: "Gravel", price: 400, blurb: "Mixed brown gravel.", a: 0x9a8268, b: 0x6e5a48, accent: 0xb9b2a3, speck: [0xd9cfc0, 0x4a3d32, 0xa08a6f, 0x7d8080, 0xb59a74], speckAmt: 0.85, grain: 11, skirtTop: 0x8a7560, skirtBottom: 0x5b4a3b },
-  { id: "river", name: "River Pebbles", price: 500, blurb: "Smooth river stones.", a: 0x7d8a8c, b: 0x5c6a6e, accent: 0x9bb0b0, speck: [0xa8b4b0, 0x6b6460, 0xc9bfae, 0x4f5d63, 0x8a9a8e, 0xb08f70], speckAmt: 0.9, grain: 4.5, skirtTop: 0x76827f, skirtBottom: 0x4c5a5c },
-  { id: "neon", name: "Neon Beads", price: 600, blurb: "Glowing pink, blue and green beads.", a: 0x303050, b: 0x20203a, accent: 0x6060a0, speck: [0xff4fa3, 0x35d6ff, 0x7dff5a, 0xffe14a, 0xb06bff], speckAmt: 1, grain: 14, skirtTop: 0x9a5fd0, skirtBottom: 0x4a68c0 },
-  { id: "volcanic", name: "Volcanic Red", price: 400, blurb: "Deep red volcanic sand.", a: 0x8f2a1c, b: 0x5a1610, accent: 0xff7a3a, speck: [0x2a0f0c, 0xc0402a, 0x6a1c12], speckAmt: 0.6, grain: 9, skirtTop: 0x7a2418, skirtBottom: 0x3e0f0b },
-  { id: "blue", name: "Ocean Blue", price: 400, blurb: "Ocean blue sand.", a: 0x2f6fb8, b: 0x1a4a8a, accent: 0x7fc8ff, speck: [0x5fb0f0, 0x153e78], speckAmt: 0.4, grain: 9, skirtTop: 0x2a64a8, skirtBottom: 0x153f78 },
+  { id: "gravel", name: "Gravel", price: 300, blurb: "Mixed brown gravel.", a: 0x9a8268, b: 0x6e5a48, accent: 0xb9b2a3, speck: [0xd9cfc0, 0x4a3d32, 0xa08a6f, 0x7d8080, 0xb59a74], speckAmt: 0.85, grain: 11, skirtTop: 0x8a7560, skirtBottom: 0x5b4a3b },
+  { id: "river", name: "River Pebbles", price: 350, blurb: "Smooth river stones.", a: 0x7d8a8c, b: 0x5c6a6e, accent: 0x9bb0b0, speck: [0xa8b4b0, 0x6b6460, 0xc9bfae, 0x4f5d63, 0x8a9a8e, 0xb08f70], speckAmt: 0.9, grain: 4.5, skirtTop: 0x76827f, skirtBottom: 0x4c5a5c },
+  { id: "neon", name: "Neon Beads", price: 400, blurb: "Glowing pink, blue and green beads.", a: 0x303050, b: 0x20203a, accent: 0x6060a0, speck: [0xff4fa3, 0x35d6ff, 0x7dff5a, 0xffe14a, 0xb06bff], speckAmt: 1, grain: 14, skirtTop: 0x9a5fd0, skirtBottom: 0x4a68c0 },
+  { id: "volcanic", name: "Volcanic Red", price: 350, blurb: "Deep red volcanic sand.", a: 0x8f2a1c, b: 0x5a1610, accent: 0xff7a3a, speck: [0x2a0f0c, 0xc0402a, 0x6a1c12], speckAmt: 0.6, grain: 9, skirtTop: 0x7a2418, skirtBottom: 0x3e0f0b },
+  { id: "blue", name: "Ocean Blue", price: 350, blurb: "Ocean blue sand.", a: 0x2f6fb8, b: 0x1a4a8a, accent: 0x7fc8ff, speck: [0x5fb0f0, 0x153e78], speckAmt: 0.4, grain: 9, skirtTop: 0x2a64a8, skirtBottom: 0x153f78 },
 ];
 
 export const substrateById = (id: string) => SUBSTRATES.find((s) => s.id === id) ?? SUBSTRATES[0];
+
+/** potting soil for planted layers (never a tank's starting bed) */
+const SOIL: SubstrateDef = { id: "soil", name: "Soil", price: 300, blurb: "Dark planting soil.", a: 0x4a3222, b: 0x2c1d14, accent: 0x6b4c32, speck: [0x1c120c, 0x6a4a30, 0x3a2718, 0x8a6a48], speckAmt: 0.75, grain: 13, skirtTop: 0x66482f, skirtBottom: 0x4a3220 };
+
+/** substrates are sold and kept by the bag */
+export const BAG_LITERS = 5;
+/** everything the Landscape tool can lay */
+export const LAYABLE: SubstrateDef[] = [SOIL, ...SUBSTRATES];
+export const layerDef = (id: string) => (id === "soil" ? SOIL : substrateById(id));
 
 const hash = (x: number, z: number) => {
   const s = Math.sin(x * 127.1 + z * 311.7) * 43758.5453;

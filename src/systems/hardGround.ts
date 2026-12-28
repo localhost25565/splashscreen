@@ -1,4 +1,4 @@
-// The hard things in the tank that hair algae can take hold of: placed wood, stone and ornaments, and the scenery's own.
+// The hard things in the tank that hair algae can take hold of: placed wood, stone and ornaments.
 // Finds spots on their real surface, and finds a spot again that a saved game only knows by its place in the tank.
 import { MathUtils, Matrix4, Vector3, type BufferAttribute, type BufferGeometry } from "three";
 import { TANK, bowlRadius } from "#config";
@@ -34,9 +34,7 @@ function fits(p: Vector3, up: number) {
 export function findHold(pieces: readonly HardPiece[], rnd: () => number = Math.random): Hold | null {
   if (!pieces.length) return null;
   for (let tries = 0; tries < 5; tries++) {
-    // (half of what would land in the scenery at the back tries again, so the player's own wood and stone get their share)
-    let piece = pieces[Math.floor(rnd() * pieces.length)];
-    if (!piece.key.startsWith("item") && rnd() < 0.5) piece = pieces[Math.floor(rnd() * pieces.length)];
+    const piece = pieces[Math.floor(rnd() * pieces.length)];
     const { geo, matrix } = piece;
     const pos = geo.getAttribute("position") as BufferAttribute, nor = geo.getAttribute("normal") as BufferAttribute | undefined, ix = geo.index;
     if (!nor) continue;

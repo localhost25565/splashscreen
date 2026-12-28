@@ -12,6 +12,7 @@ import { castle } from "./decor/castle";
 import { clayPot } from "./decor/clayPot";
 import { driftwood } from "./decor/driftwood";
 import { glowPebbles, whitePebbles, pebbleRocks } from "./decor/pebbleRocks";
+import { branch, dragon, dragonSmall, slate, slateSmall } from "./decor/scapeStone";
 import { pineappleHouse } from "./decor/pineappleHouse";
 import { pirateShip } from "./decor/pirateShip";
 import { shipwreck } from "./decor/shipwreck";
@@ -41,7 +42,7 @@ import { skimmer } from "./gear/skimmer";
 import { ato } from "./gear/ato";
 import { hydrometer, refractometer } from "./gear/saltMeter";
 
-type Builder = () => BufferGeometry;
+type Builder = (shape?: number) => BufferGeometry;
 
 /** keyed by catalog id (see config/catalog.ts CATALOG) */
 export const PLANT_MODELS: Record<string, Builder> = {
@@ -56,6 +57,11 @@ export const PLANT_MODELS: Record<string, Builder> = {
 };
 
 export const DECOR_MODELS: Record<string, Builder> = {
+  slate: (s = 0) => slate(s),
+  slatesmall: (s = 0) => slateSmall(s),
+  dragon: (s = 0) => dragon(s),
+  dragonsmall: (s = 0) => dragonSmall(s),
+  branch: (s = 0) => branch(s),
   rocks: pebbleRocks,
   whiterocks: whitePebbles,
   glowrocks: glowPebbles,
@@ -97,10 +103,10 @@ export const GEAR_MODELS: Record<string, Builder> = {
   refractometer,
 };
 
-function build(table: Record<string, Builder>, kind: string, id: string) {
+function build(table: Record<string, Builder>, kind: string, id: string, shape?: number) {
   const b = table[id];
   if (!b) throw new Error(`No ${kind} model for "${id}"`);
-  return b();
+  return b(shape);
 }
 
 /** A plant's model. Every one carries `aRoot`, the height each vertex sways about (plantMat): 0 (from the gravel up)
@@ -110,5 +116,5 @@ export function plantGeometry(id: string) {
   if (!g.getAttribute("aRoot")) g.setAttribute("aRoot", new BufferAttribute(new Float32Array(g.getAttribute("position").count), 1));
   return g;
 }
-export const decorGeometry = (id: string) => build(DECOR_MODELS, "decor", id);
+export const decorGeometry = (id: string, shape = 0) => build(DECOR_MODELS, "decor", id, shape);
 export const gearGeometry = (id: string) => build(GEAR_MODELS, "gear", id);

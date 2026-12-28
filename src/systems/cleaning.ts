@@ -117,7 +117,7 @@ export class CleaningSystem {
   }
 
   /**
-   * The wood and stone in the tank, whenever things were placed, moved or taken out or the scenery was laid out. Tufts keep
+   * The wood and stone in the tank, whenever things were placed, moved or taken out. Tufts keep
    * their hold on what is still there; those on a piece the player took out went with it, others find a new place.
    */
   setGround(pieces: HardPiece[]) {

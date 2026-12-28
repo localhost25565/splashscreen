@@ -12,6 +12,8 @@ import {
   MOON_LEVELS,
   LIGHT_WHITE,
   maxItems,
+  roomFor,
+  tankFull,
   tankAtLeast,
   tankLabel,
   sizeAtLeast,
@@ -53,10 +55,11 @@ import {
   type SpeciesId,
   type WaterKind,
 } from "#config";
-import { SOIL_BAGS, soilStock, type GameState } from "#save";
+import { stockOf, type GameState } from "#save";
 import { $, fmtMoney, inhabitants } from "./hud";
 import { BEAM_RANGE, lightBarLength } from "#scene/stage";
-import { BACKGROUNDS, SUBSTRATES, backgroundTexture, substrateById, substrateThumb } from "#scene/look";
+import { BACKGROUNDS, BAG_LITERS, LAYABLE, backgroundTexture, substrateThumb } from "#scene/look";
+import { bedMaterial } from "#scene/ground";
 import { liters } from "./landscapeTool";
 import { fishThumb, showItem, showThumb, type Thumb } from "./thumbs";
 import { icon, iconLine, iconText, type IconName } from "./icons";
@@ -152,13 +155,11 @@ export interface PanelHost {
   exportSave(): string;
   /** replace the saved game with imported text and reload; returns an error message, or null */
   importSave(raw: string): string | null;
-  setLook(kind: "background" | "substrate", id: string): void;
-  buyLook(kind: "background" | "substrate", id: string): string | null;
-  /** a bag of soil and sand for the Landscape tool; returns why not, or null */
-  buySoil(id: string): string | null;
+  setLook(id: string): void;
+  buyLook(id: string): string | null;
+  /** a bag of soil or substrate for the Landscape tool; returns why not, or null */
+  buySubstrate(id: string): string | null;
   setFrame(style: "framed" | "glass"): void;
-  /** fill the tank with scenery around the player's things, or leave it open */
-  setScape(style: "lush" | "open"): void;
   onChange(): void;
 }
 
@@ -459,7 +460,7 @@ export class Panels {
     const s = this.host.state;
     const grid = document.createElement("div");
     grid.className = "grid shop-grid";
-    const used = s.items.length, max = maxItems();
+    const { used, max } = roomFor(s.items);
     const room = document.createElement("div");
     room.className = "shop-room" + (used >= max ? " full" : "");
     room.innerHTML = `<span>${iconText("aquarium", "Room in This Tank")}</span><b data-roll="room"></b><div class="bar"><i data-roll="roomBar"></i></div>`;
@@ -508,7 +509,7 @@ export class Panels {
       });
       return el;
     };
-    const decor = CATALOG.filter((c) => c.kind === "decor");
+    const decor = CATALOG.filter((c) => c.kind === "decor" || c.kind === "plant");
     const stored = decor.flatMap((c) => {
       const n = s.storage?.[c.id] ?? 0;
       return n ? [card(c, n, "Put in Tank", this.host.placeBlock(c.id), () => {
@@ -616,7 +617,7 @@ export class Panels {
       const here = i === s.active;
       // the tank you're looking at is live: its pets and items are the running ones, not the saved copy
       const pets = here ? this.host.fishList().length : t.fish.filter((f) => !f.dead).length;
-      const items = here ? s.items.length : t.items.length;
+      const items = roomFor(here ? s.items : t.items).used;
       const size = TANK_SIZES[here ? s.tank ?? "tiny" : t.tank];
       const away = Math.max(0, Math.round((Date.now() - t.savedAt) / 60000));
       const card = document.createElement("div");
@@ -827,7 +828,7 @@ export class Panels {
       into.appendChild(h);
       return show;
     };
-    switchRow("look", "Showcase Look", "Darkness round the tank, sunlight with real shadows, scenery and a camera lens. Off: the plain, evenly lit tank.", graphics.showcase, (on) => {
+    switchRow("look", "Showcase Look", "Darkness round the tank, sunlight with real shadows, and a camera lens. Off: the plain, evenly lit tank.", graphics.showcase, (on) => {
       graphics.setShowcase(on);
       sound.click();
     });
@@ -1149,26 +1150,23 @@ export class Panels {
     const items = (list: CatalogItem[]) => {
       for (const c of list) into.appendChild(this.itemCard(c));
     };
-    const looks = (bg: boolean) => {
-      for (const d of bg ? BACKGROUNDS : SUBSTRATES) {
-        const key = (bg ? "bg:" : "sub:") + d.id;
+    const looks = () => {
+      for (const d of BACKGROUNDS) {
+        const key = "bg:" + d.id;
         const owned = s.look.owned.includes(key);
         // a bowl is clear all round: backdrops can be bought (for a box tank) but not put up in it
-        const inUse = (bg ? s.look.background : s.look.substrate) === d.id && !(bg && TANK.round);
-        const noBack = bg && TANK.round;
-        const img = bg ? (backgroundTexture(d.id).image as HTMLCanvasElement).toDataURL() : substrateThumb(d as (typeof SUBSTRATES)[number]);
-        const kind = bg ? "background" : "substrate";
+        const inUse = s.look.background === d.id && !TANK.round;
         const el = this.card({
           key,
           tone: "look",
-          img,
+          img: (backgroundTexture(d.id).image as HTMLCanvasElement).toDataURL(),
           name: d.name,
           blurb: d.blurb,
           price: d.price,
-          block: inUse ? "In Use" : noBack && owned ? "Not for a Bowl" : null,
+          block: inUse ? "In Use" : TANK.round && owned ? "Not for a Bowl" : null,
           ribbon: inUse ? "In Use" : owned ? "Owned" : undefined,
-          action: owned && !inUse && !noBack ? "Use" : undefined,
-          buy: () => (owned ? (this.host.setLook(kind, d.id), null) : this.host.buyLook(kind, d.id)),
+          action: owned && !inUse && !TANK.round ? "Use" : undefined,
+          buy: () => (owned ? (this.host.setLook(d.id), null) : this.host.buyLook(d.id)),
         });
         el.classList.add("look");
         into.appendChild(el);
@@ -1202,25 +1200,26 @@ export class Panels {
         into.append(...have);
       }
     } else {
-      const used = s.items.length;
+      const { used, max } = roomFor(s.items), hard = roomFor(s.items, true);
       const room = document.createElement("div");
-      room.className = "shop-room" + (used >= maxItems() ? " full" : "");
+      room.className = "shop-room" + (used >= max ? " full" : "");
       room.innerHTML = `<span>${iconText("aquarium", "Room in This Tank")}</span><b data-roll="room"></b><div class="bar"><i data-roll="roomBar"></i></div>`;
-      room.querySelector("b")!.textContent = `${used} / ${maxItems()}`;
-      room.querySelector<HTMLElement>(".bar i")!.style.width = `${Math.min(100, (used / maxItems()) * 100)}%`;
+      room.querySelector("b")!.textContent = `${used} / ${max}`;
+      room.querySelector("span")!.insertAdjacentHTML("beforeend", `<small> · Stone & Wood ${hard.used} / ${hard.max}</small>`);
+      room.querySelector<HTMLElement>(".bar i")!.style.width = `${Math.min(100, (used / max) * 100)}%`;
       grid.appendChild(room);
-      section("sparkle", "Soil & Sand");
-      for (const b of SOIL_BAGS) {
+      section("sparkle", "Substrates");
+      for (const d of LAYABLE) {
         const el = this.card({
-          key: b.id,
+          key: "sub:" + d.id,
           tone: "look",
-          img: substrateThumb(substrateById(s.look.substrate)),
-          name: b.name,
-          blurb: `${b.liters} L for the Landscape tool. Reshaping is free.`,
-          meta: `You have ${liters(soilStock(s))} spare`,
-          price: b.price,
+          img: substrateThumb(d),
+          name: d.name,
+          blurb: `${d.blurb} A ${BAG_LITERS} L bag.`,
+          meta: `You have ${liters(stockOf(s, bedMaterial(d.id)))}`,
+          price: d.price,
           block: null,
-          buy: () => this.host.buySoil(b.id),
+          buy: () => this.host.buySubstrate(d.id),
         });
         el.classList.add("look");
         into.appendChild(el);
@@ -1237,9 +1236,7 @@ export class Panels {
         note.textContent = "A round bowl has no back panel, so it takes no backdrop. Backdrops you buy go up in a Small Tank or bigger.";
         into.appendChild(note);
       }
-      looks(true);
-      section("sparkle", "Substrates");
-      looks(false);
+      looks();
     }
     counts();
     this.fillShop(grid);
@@ -1274,7 +1271,7 @@ export class Panels {
     else if (c.requires && !s.gear.includes(c.requires)) block = "Needs " + catalogById(c.requires).name;
     else if (!tankAtLeast(itemMinTank(c))) block = titleCase(`Needs ${tankOrBigger(itemMinTank(c))}`);
     else if ((c.kind === "plant" || c.kind === "decor") && itemWater(c) && itemWater(c) !== tankWater()) block = titleCase(`Needs ${WATER_TANK[itemWater(c)!]}`);
-    else if ((c.kind === "plant" || c.kind === "decor") && s.items.length >= maxItems()) block = "No Room";
+    else if ((c.kind === "plant" || c.kind === "decor") && tankFull(c.id, s.items)) block = "No Room";
     let meta: string | undefined;
     let have: number | undefined;
     if (c.kind === "plant") meta = `+${(c.o2! * 60).toFixed(0)} O₂/min`;
@@ -1878,18 +1875,6 @@ export class Panels {
   private styleRows(r: TankRows) {
     const s = this.host.state;
     r.group();
-    const salt = waterKind(sgOf(s.env.salt ?? 0, s.env.evap ?? 0)) === "salt";
-    const scapes = ["lush", "open"] as const;
-    r.choice(
-      "plant",
-      "Landscape",
-      graphics.showcase
-        ? `Scenery that fills in around your own ${salt ? "corals and decor" : "plants and decor"}, or only what you placed. It's just for looks.`
-        : "Scenery around your own things. It shows with the Showcase Look (Settings).",
-      [salt ? "Reef" : "Planted", "Open"],
-      s.look.scape === "open" ? 1 : 0,
-      (i) => this.host.setScape(scapes[i]),
-    );
     if (TANK.round) {
       // a bowl is one piece of glass: no trim to show or hide (the tank keeps its setting for when it's swapped)
       const br = r.row(`<div><label></label><small>A round bowl is one piece of glass, with no frame to choose. Framed or rimless comes with the Small Tank and up.</small></div>`);
