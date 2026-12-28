@@ -1057,26 +1057,26 @@ html.reduce-motion #viewFront { animation: none; }
 @media (max-width: 1060px) { #viewHint { display: none; } #viewCorner .bare { flex-direction: column; gap: 3px; width: 48px; padding: 0; border-radius: 16px; font-size: 11px; line-height: 1; } }
 #viewHud h2, #viewHud h3 { margin: 0; font-family: var(--serif); font-weight: 600; }
 /* bottom left, level with the bar where the window is wide enough for both, else above it */
-#viewCard { position: absolute; left: calc(var(--edge) + var(--safe-l)); bottom: calc(100px + var(--safe-b)); width: min(360px, calc(100% - 36px)); padding: 18px 24px 24px; }
+#viewCard { position: absolute; left: calc(var(--edge) + var(--safe-l)); bottom: calc(100px + var(--safe-b)); width: min(310px, calc(100% - 36px)); padding: 13px 18px 18px; }
 @media (min-width: 1240px) { #viewCard { bottom: calc(22px + var(--safe-b)); } }
 #viewHud:has(#viewCard:not([hidden])) #viewHint { display: none; }
-#viewCard header { display: flex; align-items: center; gap: 7px; margin: 0 -4px 14px 0; }
+#viewCard header { display: flex; align-items: center; gap: 6px; margin: 0 -4px 8px 0; }
 #viewCard header small { flex: 1; display: flex; align-items: center; gap: 11px; color: var(--gold); font-size: 12px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; font-variant-numeric: tabular-nums; white-space: nowrap; }
 #viewCard header small::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
 #viewCard header small b { color: var(--cream); font-weight: 600; letter-spacing: 0.06em; }
-#viewCard header button { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; border: 1px solid var(--line); transition: background 0.2s; }
+#viewCard header button { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; border: 1px solid var(--line); transition: background 0.2s; }
 #viewCard header .ic { width: 16px; height: 16px; }
 #wcPrev .ic { transform: rotate(-90deg); }
 #wcNext .ic { transform: rotate(90deg); }
 #wcClose { margin-left: 5px; }
 #viewNotes header button { width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--line); display: grid; place-items: center; font-size: 24px; line-height: 1; transition: background 0.2s; }
 #viewCard header button:hover, #viewNotes header button:hover, .wn-row:is(button):hover { background: rgba(255, 255, 255, 0.1); }
-#viewHud #wcName { font-size: 33px; font-weight: 500; line-height: 1.1; margin-bottom: -0.15em; padding-bottom: 0.15em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.wc-kind { margin: 5px 0 17px; padding-bottom: 17px; border-bottom: 1px solid var(--line); font-size: 14px; line-height: 1.45; color: var(--dim); }
-.wc-kind i { display: block; font: italic 17px/1.35 var(--serif); }
-#viewHud #wcDoing { font-family: inherit; font-size: 16.5px; font-weight: 500; line-height: 1.35; color: var(--gold); }
-#wcText { margin: 4px 0 0; font-size: 14.5px; line-height: 1.5; min-height: 3em; }
-#viewHud #wcPlay { display: block; width: 100%; margin-top: 14px; padding: 10px 14px; border-radius: 999px; background: var(--gold); color: var(--night); font-weight: 700; font-size: 14.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: background 0.2s; }
+#viewHud #wcName { font-size: 27px; font-weight: 500; line-height: 1.1; margin-bottom: -0.15em; padding-bottom: 0.15em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wc-kind { margin: 3px 0 11px; padding-bottom: 11px; border-bottom: 1px solid var(--line); font-size: 13px; line-height: 1.45; color: var(--dim); }
+.wc-kind i { display: block; font: italic 15px/1.35 var(--serif); }
+#viewHud #wcDoing { font-family: inherit; font-size: 15px; font-weight: 500; line-height: 1.35; color: var(--gold); }
+#wcText { margin: 3px 0 0; font-size: 13.5px; line-height: 1.5; min-height: 3em; }
+#viewHud #wcPlay { display: block; width: 100%; margin-top: 10px; padding: 8px 14px; border-radius: 999px; background: var(--gold); color: var(--night); font-weight: 700; font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: background 0.2s; }
 #viewHud #wcPlay:hover { background: #e6ad62; }
 #viewDock { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(22px + var(--safe-b)); display: grid; justify-items: center; gap: 10px; max-width: calc(100vw - 16px); }
 #viewBar { display: flex; align-items: center; padding: 6px; border-radius: 999px; }
@@ -1105,10 +1105,16 @@ html.reduce-motion #viewFront { animation: none; }
 /* the actions: tiles three to a row (the tools, then ways to watch), and the page behind View: toggles for the angle and the motion */
 :is(#viewActions, #viewTankMenu) { padding: 8px; width: min(366px, calc(100vw - 16px)); }
 :is(#vmMain, #wtMain) { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
-/* the tools sit two by two (looking after the tank, then shaping it), over the three below */
-#vmMain { grid-template-columns: repeat(6, 1fr); }
-#vmMain > [data-tool] { grid-column: span 3; }
-#vmMain > button:not([data-tool]) { grid-column: span 2; }
+/* the tools are tiles two by two; Play, Follow and View sit under them in one thinner strip, clearly a lesser row */
+#viewActions:has(#vmMain:not([hidden])) { width: min(316px, calc(100vw - 16px)); padding: 7px; }
+#vmMain { grid-template-columns: repeat(2, 1fr); gap: 6px; }
+#vmMain button[data-tool] { background: rgba(242, 237, 225, 0.065); border-radius: 14px; gap: 5px; padding: 10px 4px 9px; font-size: 13.5px; }
+#vmMain button[data-tool] .ic { width: 22px; height: 22px; }
+#vmMain button[data-tool]:hover { background: rgba(242, 237, 225, 0.13); }
+#vmMain button[data-tool]:is(.on, .active) { background: rgba(219, 153, 66, 0.2); }
+#vmMore { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, 1fr); margin-top: 2px; padding: 3px; border-radius: 999px; box-shadow: inset 0 0 0 1px var(--line); }
+#vmMain #vmMore button { flex-direction: row; justify-content: center; gap: 6px; height: 32px; padding: 0 4px; border-radius: 999px; font-size: 13px; }
+#vmMain #vmMore .ic { width: 17px; height: 17px; }
 #vmView p { margin: 4px 10px 6px; font-size: 12.5px; font-weight: 600; color: var(--dim); }
 .vm-toggles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 0 4px 8px; }
 #viewActions .vm-toggles button { justify-content: center; gap: 7px; height: 40px; padding: 0 4px; font-size: 13.5px; background: rgba(242, 237, 225, 0.055); box-shadow: inset 0 0 0 1px rgba(242, 237, 225, 0.09); }
