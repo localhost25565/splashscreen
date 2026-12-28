@@ -1020,6 +1020,12 @@ html[data-clock="bottom center"]:not(.no-wall-clock) #wallHint { bottom: calc(56
 .spot-grid button::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #9fb4ba; }
 .spot-grid button.on { background: #fff; box-shadow: 0 2px 8px rgba(0, 30, 40, 0.18); }
 .spot-grid button.on::before { width: 22px; border-radius: 4px; background: var(--ink); }
+/* the soundscapes: a tile each, with its picture and name */
+.scape-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 4px; background: #e6eef0; border-radius: 14px; }
+.scape-grid button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; min-height: 68px; padding: 8px 2px; border-radius: 11px; font-size: 12px; font-weight: 700; line-height: 1.15; text-align: center; color: var(--muted); transition: background 0.2s ease, color 0.2s ease, box-shadow 0.2s ease; }
+.scape-grid button .ic { width: 24px; height: 24px; vertical-align: 0; }
+.scape-grid button.on { background: #fff; color: var(--ink); box-shadow: 0 2px 8px rgba(0, 30, 40, 0.18); }
+
 /* ---------- multiplayer (src/ui/players.ts) ---------- */
 /* the Friends button sits under the allowance pill while the server can be reached; the badge counts offers for you */
 #btnPlayers { position: absolute; right: calc(10px + var(--safe-r)); top: calc(60px + var(--safe-t)); width: 56px; height: 44px; border-radius: 22px; z-index: 1; pointer-events: auto; box-shadow: 0 4px 14px rgba(0, 20, 30, 0.25); }
@@ -1664,12 +1670,12 @@ html.watching .sheet :is(.close, .head-back, .head-clear, .head-switch):hover { 
 html.watching .sheet .head-switch { background: var(--soft); color: var(--dim); }
 html.watching .sheet .sheet-fab { background: #16272a; color: var(--gold); box-shadow: 0 6px 18px rgba(14, 24, 25, 0.5), inset 0 0 0 1px var(--gold); }
 /* tabs and switches: the chosen one is gold */
-html.watching .sheet :is(.tabs, .seg, .spot-grid) { background: var(--soft); }
+html.watching .sheet :is(.tabs, .seg, .spot-grid, .scape-grid) { background: var(--soft); }
 html.watching .sheet .tab { color: var(--dim); font-weight: 600; }
 html.watching .sheet .tab.active { color: var(--gold); }
 html.watching .sheet .tab-ink { background: rgba(219, 153, 66, 0.2); }
-html.watching .sheet .seg button { font-weight: 600; }
-html.watching .sheet :is(.seg, .spot-grid) button.on { background: rgba(219, 153, 66, 0.2); color: var(--gold); box-shadow: none; }
+html.watching .sheet :is(.seg, .scape-grid) button { font-weight: 600; }
+html.watching .sheet :is(.seg, .spot-grid, .scape-grid) button.on { background: rgba(219, 153, 66, 0.2); color: var(--gold); box-shadow: none; }
 html.watching .sheet .spot-grid button::before { background: var(--dim); }
 html.watching .sheet .spot-grid button.on::before { background: var(--gold); }
 html.watching .sheet .toggle { background: rgba(242, 237, 225, 0.24); }

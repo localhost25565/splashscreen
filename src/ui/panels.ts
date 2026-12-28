@@ -70,6 +70,7 @@ import { graphics, type GfxMode } from "#graphics";
 import { haptics } from "#haptics";
 import { CAMERA_SPEEDS, CLOCK_SPOTS, prefs } from "#prefs";
 import { sound } from "#audio";
+import { SOUNDSCAPE_IDS, SOUNDSCAPES } from "#soundscapes";
 import { choicePopup, confirmPopup } from "./popups";
 
 export interface PanelHost {
@@ -916,7 +917,7 @@ export class Panels {
       into.innerHTML = `<h4>${iconText(ic, title)}</h4>`;
       body.appendChild(into);
     };
-    const audioRow = (ic: IconName, label: string, sub: string, onKey: "music" | "sfx", volKey: "musicVol" | "sfxVol") => {
+    const audioRow = (ic: IconName, label: string, sub: string, onKey: "music" | "sfx", volKey: "musicVol" | "sfxVol", switched?: (on: boolean) => void) => {
       const cur = sound.settings;
       const r = document.createElement("div");
       // title + switch on one line, the description under it, then a full-width volume slider
@@ -936,6 +937,7 @@ export class Panels {
         v.disabled = !on;
         sound.unlock();
         sound.setPref(onKey === "music" ? { music: on } : { sfx: on });
+        switched?.(on);
       });
       v.addEventListener("input", () => sound.setPref(volKey === "musicVol" ? { musicVol: +v.value / 100 } : { sfxVol: +v.value / 100 }));
       v.addEventListener("change", () => sound.click());
@@ -1064,7 +1066,32 @@ export class Panels {
       switchRow("joystick", "Controls on the Left", "Fish cam: action and exit buttons on the left, joystick on the right.", prefs.leftHanded, (on) => prefs.setLeftHanded(on));
     }
     group("soundOn", "Sound");
-    audioRow("music", "Music", "Calm background tunes.", "music", "musicVol");
+    // what plays behind the game (only shown while the music is on)
+    const scapes = document.createElement("div");
+    scapes.className = "row stack";
+    scapes.innerHTML = `<div><label></label><small></small></div><div class="scape-grid" role="radiogroup" aria-label="Soundscape"></div>`;
+    scapes.querySelector("label")!.innerHTML = iconText("sprout", "Soundscape");
+    scapes.hidden = !sound.settings.music;
+    const tiles = scapes.querySelector(".scape-grid")!;
+    const syncScapes = () => {
+      const id = sound.settings.soundscape;
+      scapes.querySelector("small")!.textContent = SOUNDSCAPES[id].about;
+      markRadios(tiles, SOUNDSCAPE_IDS.indexOf(id));
+    };
+    for (const id of SOUNDSCAPE_IDS) {
+      const b = document.createElement("button");
+      b.setAttribute("role", "radio");
+      b.innerHTML = `${icon(SOUNDSCAPES[id].icon)}<span>${SOUNDSCAPES[id].name}</span>`;
+      b.addEventListener("click", () => {
+        sound.unlock();
+        sound.setPref({ soundscape: id });
+        syncScapes();
+      });
+      tiles.appendChild(b);
+    }
+    syncScapes();
+    audioRow("music", "Music", "Soft music or nature sounds in the background.", "music", "musicVol", (on) => (scapes.hidden = !on));
+    into.appendChild(scapes);
     audioRow("bubbles", "Sound Effects", "Splashes, coins and clicks.", "sfx", "sfxVol");
     group("storage", "Saves and Updates");
     for (const r of [this.updateRow(), this.syncRow(), this.dataRow(), this.transferRow()]) if (r) into.appendChild(r);

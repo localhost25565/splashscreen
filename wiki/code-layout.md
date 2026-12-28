@@ -26,7 +26,7 @@ admin/                   the admin page at /admin: index.ts (sign-in, player lis
 Dockerfile, render.yaml  the multiplayer server (and the admin page) as a Render Blueprint (web service + Postgres)
 .dockerignore            keeps the Docker build context to server/, admin/, src/config, package.json and bun.lock
 netlify.toml             Netlify build and cache settings, MP_SERVER_URL, and the /admin pass-through to the server (the service worker in `scripts/build.ts` skips `/admin` too)
-scripts/build.ts         production build + PWA manifest, icons and service worker
+scripts/build.ts         production build + PWA manifest, icons and service worker (which keeps a recorded soundscape once it has been played)
 scripts/icon.ts          the logo → PNG: app icon, iOS icon (no background of its own) and favicon
 src/
   main.ts                bootstrap and main loop: builds the scene, the tank and the UI and wires them together; earning money, the
@@ -49,7 +49,13 @@ src/
   dev/gallery/          the dev-only model gallery (`bun run gallery`, http://localhost:3001; never shipped): every pet with its looks, an
                          Age picker (newborn, young, grown), moods and animations (including the breeding ones: pregnant or berried,
                          spawning, guarding, eggs developing and hatching), plus every plant and decor piece
-  audio.ts               music and sound effects (wallpaper mode's splash in and drain out too), generated in code; recovers when the phone pauses audio (calls, lock screen, other apps)
+  audio.ts               sound effects (wallpaper mode's splash in and drain out too), generated in code, volumes and the chosen soundscape; recovers when the phone pauses audio (calls, lock screen, other apps)
+  soundscapes/           what plays in the background (see graphics-sound-ui.md#soundscapes)
+    index.ts             the SOUNDSCAPES list (name, icon, line, loudness) and SoundscapePlayer, which prepares one bit by bit and crossfades to it
+    kit.ts               the Stage a soundscape plays on, and the tools Calm is made with
+    calm.ts              the piano and strings piece, generated in code: its chords and melodies, the instruments and how it is put together
+    recording.ts         plays a recording: fetches it, joins its best stretches into a loop without a seam, holds back sudden peaks
+    recordings/          the sound files of Ocean, Rain, Stream, Quiet Night and Fire (where they come from: graphics-sound-ui.md#sources)
   config/                game data, split by topic; `import … from "./config"` gets all of it (index.ts re-exports)
     tank.ts              tank sizes and the water volume (the active tank's size; setTankSize changes it in place)
     water.ts             salinity: SG ranges for fresh / brackish / salt, salt mix and evaporation numbers, the active tank's water

@@ -74,11 +74,11 @@ view out through the glass is clear in clean water, misty when it's dirty and ne
 one shared `BEAM` (position, aim and cone angle). The Lv 2 light's **Position** and **Beam Width** settings move it live
 ([Supplies](supplies.md)).
 
-**Sound** (`src/audio.ts`) is synthesized with Web Audio, with no audio files. A calm generative aquarium music loop plays on its own bus, and
-short effects (click, bubble, plop, pop, scrub, coin, buy, "nope", whoosh, welcome, notify, delivery, and a watery plunge with spreading ripple rings when wallpaper mode starts and a
+**Sound** (`src/audio.ts`) uses Web Audio. The chosen [soundscape](#soundscapes) plays on its own bus, and
+short effects made in code (click, bubble, plop, pop, scrub, coin, buy, "nope", whoosh, welcome, notify, delivery, and a watery plunge with spreading ripple rings when wallpaper mode starts and a
 draining glug with one last big bubble when it ends) on another; the filter and bubbler add a
 quiet ambient loop. Music and effects each have an on/off switch and volume. Browsers only allow audio after a tap, so it wakes on the first
-gesture, and it rebuilds itself if the phone suspends audio (calls, lock screen, other apps).
+gesture, and it rebuilds itself if the phone suspends audio (calls, lock screen, other apps). It stops while the tab is hidden.
 
 **Haptics** (`src/haptics.ts`) buzz briefly for taps, coins, purchases and refusals, on browsers that support `navigator.vibrate`.
 On iPhone (iOS 18+) each buzz instead clicks a hidden switch-style checkbox, which gives a single light system tick.
@@ -101,9 +101,57 @@ page background is a plain night green; the dark round the tank (`html.booted`) 
 
 ---
 
+### Soundscapes
+
+Settings → Sound → **Soundscape** picks what plays in the background. The choice is kept on the device (in `vivaria.sound`).
+
+| Name | What you hear | Good for |
+|---|---|---|
+| **Calm** (default) | An original, very slow waltz for felt piano and strings, with long rests | Winding down |
+| **Ocean** | Gentle waves washing over a sandy beach | Falling asleep |
+| **Rain** | Light rain dripping on fallen leaves | Blocking street noise |
+| **Stream** | A gentle stream over stones | Studying, covering voices |
+| **Quiet Night** | One cricket in still night air | Light sleepers |
+| **Fire** | A campfire, crackling and popping | Getting cozy |
+
+How they work (`src/soundscapes/`):
+
+- **Calm** (`calm.ts`) is made in code, written down as chords and melodies. Each time round it takes another order of sections and
+  another key, leaves notes out and shifts the timing. The strings only swell fully once in most rounds, near the end.
+- **The others are real recordings** (`recording.ts`, files in `recordings/`, about 6 MB in all). One is only downloaded when it is first
+  picked, and the service worker keeps it from then on, so it also plays offline. Without a connection, what is playing carries on (or Calm
+  fills in) and the game tries again every 15 seconds.
+- **Loops without a seam.** `parts` are the stretches that are played. Each melts into the next over 2.5 to 4 seconds, and the last into
+  the first, at an even loudness. The ends were picked to match in tone and loudness, for Quiet Night in the rhythm of the chirps too.
+- **Trimmed.** Left out: distant traffic in Rain, a few loud splashes in Stream, a click and a passing car in Quiet Night. `low` takes out rumble,
+  `hum` a steady tone, and `peak` holds back sudden drops and pops so nothing startles.
+- **Wide.** Rain was recorded with a single microphone, so it plays twice, half a loop apart, one towards each ear.
+- **Same loudness.** `level` in `index.ts` brings all six to about -28 LUFS, measured over a whole loop through the game's own volume
+  chain. After changing one, measure it again and set its `level`.
+- **No stutter.** They are prepared in steps of a few milliseconds (generators that `yield`). The one playing carries on until the new one is
+  ready, then they crossfade.
+
+To add a recording, put the file in `recordings/`, add it to `SOUNDSCAPES` in `index.ts` with a name, icon, line, `parts` and `level`, and list
+it below. Only use sounds whose license allows it.
+
+#### Sources
+
+| Soundscape | Recording | By | Recorded | Part used | License |
+|---|---|---|---|---|---|
+| **Calm** | Original piece, made in code for this game (`calm.ts`) | Vivaria | | | |
+| **Ocean** | [Waves On The Beach (Sand Wash)](https://freesound.org/people/ralph.whitehead/sounds/470648/) | ralph.whitehead | Gylly Beach, Falmouth, UK | 0:01.5 to 1:06.1 | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| **Rain** | [LightRainOctober31st2015](https://freesound.org/people/kvgarlic/sounds/328142/) | kvgarlic | A leaf-covered front yard | 0:10 to 0:28.5 and 0:41 to 1:03.5 | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| **Stream** | [Gentle Stream Natural Stream Sound](https://freesound.org/people/BurghRecords/sounds/446019/) | BurghRecords | Duns, Scotland | 0:01.5 to 0:15.2 and 0:24.6 to 0:59 | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| **Quiet Night** | [Cricket sound](https://freesound.org/people/bolkmar/sounds/401952/) | bolkmar | At night | 0:03.5 to 0:27.2 | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| **Fire** | [Campfire 01](https://freesound.org/people/HECKFRICKER/sounds/729395/) | HECKFRICKER | A campfire in a car's tire rim | 0:22.1 to 1:25.7 | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+
+All five come from [Freesound](https://freesound.org). CC0 means free to use, change and share, also in something you sell, without having to
+credit anyone; they are listed here to say thanks and to keep track. The files are Freesound's high-quality MP3 previews, cut to the part used and
+not re-encoded.
+
 ## Mobile and desktop UI
 
-- Installable as a **PWA**: full screen, works offline after the first visit, home-screen icon (the logo, drawn in code
+- Installable as a **PWA**: full screen, works offline after the first visit (a recorded soundscape once it has been played), home-screen icon (the logo, drawn in code
   by `scripts/icon.ts` from the shapes in `src/ui/logo.ts`).
   - iPhone / iPad: Safari → Share → Add to Home Screen. The icon has no background of its own, so iOS puts its own behind it. A web
     app can't give iOS a light and a dark icon, and Apple doesn't say which background it picks (reports: white, or black in dark

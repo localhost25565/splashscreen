@@ -93,6 +93,10 @@ const ICONS: Record<string, [Tone, string]> = {
   calm: ["teal", `<circle cx="9" cy="12" r="6.5" stroke-dasharray="2.6 2.4"/><circle cx="15" cy="12" r="6.5" ${T}/>`],
   // two beamed notes (the Music setting)
   music: ["purple", `<path d="M21 16V3a1 1 0 0 0-1.28-.96l-10 2.917a1 1 0 0 0-.72.96V19"/><path d="M21 6 9 9.5"/><circle cx="18" cy="16" r="3" ${T}/><circle cx="6" cy="19" r="3" ${T}/>`],
+  // the soundscapes (Settings → Soundscape): a curling wave, a rain cloud, water round stones
+  ocean: ["blue", `<path d="M2.5 17c3.2-.2 4.4-2.4 5.4-5 1.4-3.7 4-6.5 8-6.5 3 0 5.1 1.8 5.6 4.2-1.7-1.2-4-1.1-5.2.4-1.6 1.9-.6 4.9 1.7 6.1 1.1.6 2.3.8 3.5.8z" ${T}/><path d="M2.5 20.7c1.6-1 3.1-1 4.7 0s3.1 1 4.7 0 3.1-1 4.7 0 3.1 1 4.9 0"/>`],
+  rain: ["blue", `<path d="M7.2 14a4 4 0 0 1-.5-7.96 5.6 5.6 0 0 1 10.7 1.12A3.45 3.45 0 0 1 17 14z" ${T}/><path d="M8.2 17.2l-1 3M12.6 17.2l-1 3M17 17.2l-1 3"/>`],
+  stream: ["teal", `<path d="M3.4 10.2c.2-2.8 1.9-4.6 4.4-4.6s4.3 1.8 4.6 4.6z" ${T2}/><path d="M14.4 12.6c.2-1.9 1.4-3 3.1-3s3 1.1 3.2 3z" ${T2}/><path d="M2.6 14.6c2-1.4 3.8-1.4 5.8 0s3.8 1.4 5.8 0 3.8-1.4 5.8 0M4.6 19c1.8-1.3 3.4-1.3 5.2 0s3.4 1.3 5.2 0 3-1.3 4.6-.2"/>`],
   // a cloud with arrows going round (Settings → Updates)
   cloudSync: ["blue", `<path d="M20.996 15.251A4.5 4.5 0 0 0 17.495 8h-1.79a7 7 0 1 0-12.709 5.607"/><path d="m17 18-1.535 1.605a5 5 0 0 1-8-1.5"/><path d="M17 22v-4h-4"/><path d="M7 10v4h4"/><path d="m7 14 1.535-1.605a5 5 0 0 1 8 1.5"/>`],
   // a database drum (Settings → Backup)
@@ -180,7 +184,7 @@ const ICONS: Record<string, [Tone, string]> = {
 };
 
 export type IconName =
- | "actions" | "frame" | "angleCorner" | "angleFront" | "angleSide" | "angleTop" | "angleLow" | "angleClose" | "caret" | "look" | "expand" | "eyeOff" | "feed" | "clean" | "move" | "wave" | "aquarium" | "tankStyle" | "swap" | "vibrate" | "screen" | "camera" | "glide" | "joystick" | "calm" | "music" | "cloudSync" | "database" | "alert" | "shop" | "soundOn" | "soundOff" | "flake" | "pellet" | "brine"
+ | "actions" | "frame" | "angleCorner" | "angleFront" | "angleSide" | "angleTop" | "angleLow" | "angleClose" | "caret" | "look" | "expand" | "eyeOff" | "feed" | "clean" | "move" | "wave" | "aquarium" | "tankStyle" | "swap" | "vibrate" | "screen" | "camera" | "glide" | "joystick" | "calm" | "music" | "ocean" | "rain" | "stream" | "cloudSync" | "database" | "alert" | "shop" | "soundOn" | "soundOff" | "flake" | "pellet" | "brine"
   | "heart" | "heartBroken" | "sparkle" | "bubbles" | "temp" | "fish" | "boost" | "close" | "trash" | "check" | "plant"
   | "sprout" | "decor" | "wrench" | "pill" | "flame" | "bulb" | "sun" | "moon" | "clock" | "gauge" | "ruler" | "snowflake" | "swirl" | "pencil" | "info" | "happy"
   | "worried" | "sick" | "warning" | "star" | "money" | "flower" | "pause" | "play" | "gear" | "rotateCw" | "rotateCcw" | "up" | "players" | "gift" | "salt" | "book" | "storage" | "pearl" | "bell";

@@ -139,7 +139,10 @@ The gear opens Settings, a side panel on desktop and a full-screen page on phone
 
 **Sound**
 
-- **Music:** on/off switch and a volume slider.
+- **Music:** on/off switch and a volume slider, for whichever soundscape is chosen.
+- **Soundscape** (while Music is on): what plays in the background. **Calm** (piano and strings) is the one you start with. **Ocean**, **Rain**,
+  **Stream**, **Quiet Night** and **Fire** are real recordings, downloaded the first time you pick them. A line above the tiles says what the
+  chosen one is good for ([what each one sounds like](graphics-sound-ui.md#soundscapes), [where they come from](graphics-sound-ui.md#sources)).
 - **Sound Effects:** on/off switch and a volume slider.
 
 **Saves and Updates**

@@ -1,7 +1,8 @@
 # Vivaria
 
 A mobile-friendly pet fish care game built with **Bun + Three.js only**. Every visual (fish, plants, decor,
-bubbles, water, even the logo and app icon) is generated in code. There are **no image, texture or model files**.
+bubbles, water, even the logo and app icon) is generated in code. There are **no image, texture or model files**. The sound
+effects and the music are made in code too; the nature sounds are real recordings ([sources](wiki/graphics-sound-ui.md#sources)).
 
 You're a kid looking after a fish tank: feed your fish, scrub the glass and keep the water healthy. Your parents
 drop by at random times between 8 AM and 8 PM (in-game) and pay allowance for good care, and you spend it at the Pet Store on new fish, shrimp and snails, and in Supplies on plants,
@@ -116,7 +117,7 @@ The server (`server/`, Bun + Postgres) runs on Render from `render.yaml`. Detail
 
 ## Install as an app
 
-The built game is a PWA that runs full screen and works offline after the first visit.
+The built game is a PWA that runs full screen and works offline after the first visit (nature sounds once you have played them).
 **Settings → Check for Updates** saves and reloads the game to pick up a new version.
 iPhone: Safari → Share → **Add to Home Screen**. Android: Chrome ⋮ → **Install app**.
 Desktop Chrome / Edge: the install icon in the address bar.
@@ -173,7 +174,8 @@ src/
   game/           the rules: the tank on screen, pet life (needs, babies, hunts), check-ins, the feeder, escaped snails, the field journal
   config/         tank sizes, one data file per species (stats, looks, needs), real pet lengths, store, shop catalog, payouts
   save.ts         localStorage saves
-  audio.ts        music and sound effects, generated in code
+  audio.ts        sound effects, generated in code, and the switch between soundscapes
+  soundscapes/    the music and nature sounds to pick from: Calm (generated in code) and recordings of Ocean, Rain, Stream, Quiet Night and Fire
   graphics.ts     Auto / Low / High quality and the showcase look
   haptics.ts      vibration feedback on supported phones
   prefs.ts        reduce motion, camera (speed, glide, invert) and left-handed 3D layout settings

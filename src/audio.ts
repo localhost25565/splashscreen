@@ -1,9 +1,11 @@
-// Sound: tiny synthesized effects + a calm generative "aquarium" music loop (Web Audio, no asset files).
+// Sound: tiny effects made in code with Web Audio, and the music or nature sounds behind them (soundscapes/).
 // Browsers only allow audio after a tap, so everything wakes up on the first user gesture.
+import { isSoundscape, SoundscapePlayer, type SoundscapeId } from "#soundscapes";
+
 const KEY = "vivaria.sound";
 
-type Pref = { music: boolean; sfx: boolean; musicVol: number; sfxVol: number };
-const DEFAULTS: Pref = { music: true, sfx: true, musicVol: 1, sfxVol: 1 };
+type Pref = { music: boolean; sfx: boolean; musicVol: number; sfxVol: number; soundscape: SoundscapeId };
+const DEFAULTS: Pref = { music: true, sfx: true, musicVol: 1, sfxVol: 1, soundscape: "calm" };
 function loadPref(): Pref {
   try {
     const v = JSON.parse(localStorage.getItem(KEY) ?? "{}") ?? {};
@@ -14,6 +16,7 @@ function loadPref(): Pref {
       sfx: typeof v.sfx === "boolean" ? v.sfx : DEFAULTS.sfx,
       musicVol: vol(v.musicVol, DEFAULTS.musicVol),
       sfxVol: vol(v.sfxVol, DEFAULTS.sfxVol),
+      soundscape: isSoundscape(v.soundscape) ? v.soundscape : DEFAULTS.soundscape,
     };
   } catch {
     return { ...DEFAULTS };
@@ -28,8 +31,8 @@ class AudioEngine {
   private noise!: AudioBuffer;
   private pref = loadPref();
   private timer = 0;
-  private nextBar = 0;
-  private bar = 0;
+  /** what plays behind the effects: music, rain, waves… */
+  private player: SoundscapePlayer | null = null;
   private last = new Map<string, number>();
   /** last time the "is it really playing?" check ran (performance.now ms) */
   private checkedAt = 0;
@@ -53,12 +56,12 @@ class AudioEngine {
       this.sfxBus = ctx.createGain();
       this.musicBus.connect(this.master);
       this.sfxBus.connect(this.master);
+      this.player = new SoundscapePlayer(ctx, this.musicBus);
       this.applyPref();
       const n = (this.noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate));
       const d = n.getChannelData(0);
       for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-      this.nextBar = ctx.currentTime + 0.2;
-      this.timer = window.setInterval(() => this.schedule(), 400);
+      this.timer = window.setInterval(() => ctx.state === "running" && this.player?.tick(), 400);
       // the browser or OS can pause the audio (phone call, lock screen, another app's sound, a backgrounded tab).
       // Try to get it back right away; on phones that may need the next tap, which calls unlock() again.
       ctx.onstatechange = () => {
@@ -91,6 +94,7 @@ class AudioEngine {
   /** drop the audio context (a new one is made on the next unlock) */
   private rebuild() {
     clearInterval(this.timer);
+    this.player = null;
     this.amb = null;
     this.ambOn = { filter: false, bubbler: false };
     const old = this.ctx;
@@ -122,7 +126,7 @@ class AudioEngine {
     return { ...this.pref };
   }
 
-  /** change music / sound-effect settings (on/off and 0..1 volume), save and apply them */
+  /** change music / sound-effect settings (on/off, 0..1 volume, which soundscape), save and apply them */
   setPref(p: Partial<Pref>) {
     Object.assign(this.pref, p);
     try {
@@ -138,77 +142,7 @@ class AudioEngine {
     const t = this.ctx.currentTime;
     this.musicBus.gain.setTargetAtTime(this.pref.music ? 0.16 * this.pref.musicVol : 0, t, 0.3);
     this.sfxBus.gain.setTargetAtTime(this.pref.sfx ? 0.5 * this.pref.sfxVol : 0, t, 0.05);
-  }
-
-  // ------------------------------------------------------------ music
-  // A slow, soft chord pad (Cmaj7 → Am7 → Fmaj7 → G6) with sparse pentatonic plinks on top.
-  private static CHORDS = [
-    [48, 55, 59, 64],
-    [45, 52, 60, 64],
-    [41, 48, 57, 64],
-    [43, 50, 59, 64],
-  ];
-  private static SCALE = [72, 74, 76, 79, 81, 84];
-  private static BAR = 8; // seconds per chord
-
-  private schedule() {
-    const ctx = this.ctx!;
-    if (ctx.state !== "running") return;
-    // after a pause the clock may have moved on: start from now instead of cramming in every missed bar at once
-    if (this.nextBar < ctx.currentTime) this.nextBar = ctx.currentTime + 0.1;
-    if (!this.pref.music) {
-      this.nextBar = Math.max(this.nextBar, ctx.currentTime + 0.2);
-      return;
-    }
-    while (this.nextBar < ctx.currentTime + 1.2) {
-      const chord = AudioEngine.CHORDS[this.bar % AudioEngine.CHORDS.length];
-      for (const n of chord) this.pad(n, this.nextBar, AudioEngine.BAR + 1.5);
-      const plinks = 2 + Math.floor(Math.random() * 3);
-      for (let i = 0; i < plinks; i++) {
-        const when = this.nextBar + 0.5 + Math.random() * (AudioEngine.BAR - 1.5);
-        const note = AudioEngine.SCALE[Math.floor(Math.random() * AudioEngine.SCALE.length)];
-        this.plink(note, when);
-      }
-      this.nextBar += AudioEngine.BAR;
-      this.bar++;
-    }
-  }
-
-  private static hz = (m: number) => 440 * Math.pow(2, (m - 69) / 12);
-
-  private pad(note: number, t: number, dur: number) {
-    const ctx = this.ctx!;
-    const g = ctx.createGain();
-    const lp = ctx.createBiquadFilter();
-    lp.type = "lowpass";
-    lp.frequency.value = 900;
-    g.gain.setValueAtTime(0, t);
-    g.gain.linearRampToValueAtTime(0.16, t + 2.5);
-    g.gain.linearRampToValueAtTime(0.0001, t + dur);
-    g.connect(lp).connect(this.musicBus);
-    for (const det of [-5, 5]) {
-      const o = ctx.createOscillator();
-      o.type = "triangle";
-      o.frequency.value = AudioEngine.hz(note);
-      o.detune.value = det;
-      o.connect(g);
-      o.start(t);
-      o.stop(t + dur + 0.1);
-    }
-  }
-
-  private plink(note: number, t: number) {
-    const ctx = this.ctx!;
-    const o = ctx.createOscillator();
-    const g = ctx.createGain();
-    o.type = "sine";
-    o.frequency.value = AudioEngine.hz(note);
-    g.gain.setValueAtTime(0, t);
-    g.gain.linearRampToValueAtTime(0.22, t + 0.01);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + 2.2);
-    o.connect(g).connect(this.musicBus);
-    o.start(t);
-    o.stop(t + 2.3);
+    this.player?.play(this.pref.music ? this.pref.soundscape : null);
   }
 
   // ------------------------------------------------------------ effects
