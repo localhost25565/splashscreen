@@ -416,7 +416,7 @@ const STORABLE_IDS = ITEM_IDS;
 /** the pieces such a copy drops altogether (their place in this list is saved: only add to the end) */
 const NEW_PIECES = ["", "slate", "slatesmall", "dragon", "dragonsmall", "branch"];
 /** plants a copy from before Living Plants drops (saved apart, as "g" and the item's number; only add to the end) */
-const NEW_PLANTS = ["hairgrass", "rotala", "fittonia", "cushionmoss"];
+const NEW_PLANTS = ["hairgrass", "rotala", "fittonia", "cushionmoss", "bromeliad"];
 /** what such a copy drops from the storage */
 const mirrored = (id: string) => NEW_PIECES.includes(id) || CATALOG.some((c) => c.id === id && c.kind === "plant");
 

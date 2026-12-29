@@ -37,6 +37,7 @@ sizes say Upgrade from the start, since they grow the tank you already have. The
 | | Rotala (*Rotala rotundifolia*) | $4 | Slim stems with small round leaves, rosy at the tips, +O₂. Water or land; cut it for cuttings |
 | | Nerve Plant (*Fittonia albivenis*) | $4.50 | A low plant with a net of pink veins, +O₂. **Land only** |
 | | Cushion Moss (*Leucobryum glaucum*) | $3 | A plump pale green mound for dry ground and stone, +O₂. **Land only**; it spreads |
+| | Bromeliad (*Neoregelia*) | $6 | A rosette of glossy leaves round a water-holding cup, red at the heart, +O₂. **Land only**; a grown one puts out pups |
 | | Pebble Rocks | $2 | A cozy rock pile |
 | | White Pebbles | $2.50 | Smooth white stones |
 | | Glow Pebbles | $6 | Pale green stones that glow in the dark (brightest with the Tank Light off; drawn above the night tint like glow tetras) |

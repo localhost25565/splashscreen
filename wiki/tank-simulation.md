@@ -51,7 +51,7 @@ A plant you store keeps its size when you plant it again.
 | Lives | Plants | In trouble when |
 |---|---|---|
 | Under water | Vallisneria, Duckweed, Caulerpa | the water is under 3 cm deep over its foot (duckweed: 1.5 cm) |
-| On land | Nerve Plant, Cushion Moss | its foot is more than 1.2 cm under water |
+| On land | Nerve Plant, Cushion Moss, Bromeliad | its foot is more than 1.2 cm under water |
 | Water or land | Java Fern, Sword Plant, Java Moss, Anubias, Dwarf Hairgrass, Rotala | never |
 | Leaves above water | Lucky Bamboo | its foot is more than 10 cm under water (less while it is young) |
 
@@ -65,7 +65,7 @@ it built up. **No plant dies while the game is closed.** A dead plant stays unti
 **Cutting back:** select a plant with Decorate and press **Trim** or **Cut** (key `C`). It shrinks back; a plant of 1.05 or
 more gives 1 cutting, 1.3 or more gives 2. Cuttings go into storage (Tank → Storage → Put in Tank).
 
-**Spreading:** a full-grown Vallisneria, Java Moss, Dwarf Hairgrass, Cushion Moss or Caulerpa puts out a young one beside
+**Spreading:** a full-grown Vallisneria, Java Moss, Dwarf Hairgrass, Cushion Moss, Bromeliad or Caulerpa puts out a young one beside
 it now and then, only where it can live, while the tank has room, and up to 6 of a kind. Move, cut or store it like any other.
 
 ## Day and night

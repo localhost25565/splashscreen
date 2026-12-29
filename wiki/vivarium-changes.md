@@ -58,7 +58,7 @@ A plain summary of the vivarium work so far, on the `vivarium` branch. The plan 
 ## Phase 5: Living Plants
 - Plants start young and grow. Some spread when full-grown.
 - Trim or cut them in Decorate; cuttings go to storage.
-- New: Dwarf Hairgrass, Rotala, Nerve Plant and Cushion Moss.
+- New: Dwarf Hairgrass, Rotala, Nerve Plant, Cushion Moss and Bromeliad.
 - Plants live under water, on land or either; Lucky Bamboo needs its leaves above the water. In the wrong place they yellow, brown and, after 15 minutes of play, die.
 - A stored plant keeps its size.
 - See [Living plants](tank-simulation.md#living-plants).
