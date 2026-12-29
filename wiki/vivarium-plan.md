@@ -73,7 +73,7 @@ water level and the rest afterwards.
 - **Salt is part of the water.** Tanks already turn salty only when salt is added. What goes is the wording and the
   split that treat fresh and salt as separate kinds. Reef animals still need salt water; land life needs fresh.
 - **Old tanks.** Their pets and items are kept. In phase 2 an old tank goes bare and the player gets the matching stones,
-  wood and plants free in their stock. (That one-time conversion was removed in December 2026, at the owner's request.)
+  wood and plants free in their stock. That is a one-time migration: mark it `MIGRATION (remove at version 4.0.0)`, the game is 2.0.0 from Phase 2, and list it under README: Temporary code to remove.
 - **The Thai micro crab is fully aquatic.** The vampire crab needs land and water.
 - **Old saves and old copies.** A game still open on an older version drops save fields it doesn't know. Phase 1 must keep sculpted ground from being lost that way, and cloud save and friends' visits
   must carry it.

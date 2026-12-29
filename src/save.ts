@@ -5,8 +5,10 @@
 // wait in `tanks`. On disk (version 2) the tank fields live only inside `tanks`; writeState packs the active tank in.
 import type { EggSave } from "#systems/eggs";
 import { isPhoto } from "./ui/photo";
-import { type Material } from "#scene/ground";
-import { CATALOG, EVAP_MAX, PEARLS_MAX, PEARL_OVERGROW, isPearlColor, isPearlShape, type PearlGrowth, type PearlSave, FISH_NAMES, MAX_TANKS, SALT_MAX, SPECIES, TANK_SIZES, normalizeVariant, type SpeciesId, type TankSize } from "./config";
+import { rng } from "#models/geo";
+import { MATERIALS, type Material } from "#scene/ground";
+import { BAG_LITERS } from "#scene/look";
+import { CATALOG, EVAP_MAX, PEARLS_MAX, PEARL_OVERGROW, isPearlColor, isPearlShape, type PearlGrowth, type PearlSave, FISH_NAMES, MAX_TANKS, SALT_MAX, SPECIES, TANK_SIZES, normalizeVariant, sgOf, waterKind, type SpeciesId, type TankSize } from "./config";
 
 export interface FishSave {
   id: number;
@@ -76,7 +78,7 @@ export interface TankSave {
   gearV?: number;
   env: GameState["env"];
   escaped?: GameState["escaped"];
-  look: { background: string; substrate: string; frame?: "framed" | "glass" };
+  look: { background: string; substrate: string; frame?: "framed" | "glass"; scape?: "lush" | "open" };
   /** epoch ms this tank was last running: time away is counted per tank */
   savedAt: number;
   /** kept off the server: friends can't see or visit it */
@@ -190,7 +192,7 @@ export interface GameState {
   /** snails that climbed out of an open tank: waiting beside the tank to be tapped back in, or they dry out */
   escaped?: { s: FishSave; /** seconds before it dries out */ left: number; x: number; z: number; face: number }[];
   /** tank look: back-panel background + substrate color ids (see scene/look.ts) */
-  look: { background: string; substrate: string; /** "glass" = rimless, no frame (older saves: framed) */ frame?: "framed" | "glass"; /** owned look ids, "bg:ocean" / "sub:black" */ owned: string[] };
+  look: { background: string; substrate: string; /** "glass" = rimless, no frame (older saves: framed) */ frame?: "framed" | "glass"; /** how it is landscaped (scene/scape.ts): "open" = no scenery, only what the player placed; unset = lush */ scape?: "lush" | "open"; /** owned look ids, "bg:ocean" / "sub:black" */ owned: string[] };
   /** the last midnight that was paid for (systems/daynight.ts `midnights`): one payout a day */
   paidDay?: number;
   nextId: number;
@@ -293,7 +295,7 @@ export function defaultState(): GameState {
     food: { flake: 25, pellet: 3, brine: 0 },
     medicine: 1,
     env: freshEnv(),
-    look: { background: "classic", substrate: "sand", owned: ["bg:classic", "sub:sand"] },
+    look: { background: "classic", substrate: "sand", owned: ["bg:classic", "sub:sand", SCAPE_GIVEN] }, // MIGRATION (remove at version 4.0.0): SCAPE_GIVEN, a new game never had scenery
     nextId: 10,
     time: 0,
     savedAt: Date.now(),
@@ -494,6 +496,39 @@ function restoreStock(s: GameState) {
   }
 }
 
+// MIGRATION (remove at version 4.0.0, see README: Temporary code to remove):
+// the automatic scenery is gone. A tank saved while it was there goes bare, and the player gets matching stones, wood and
+// plants in the storage, once (the mark in the owned looks says so).
+const SCAPE_GIVEN = "scape:given";
+/** true when this load gave the player that stock (main.ts says so once) */
+export let gaveScenery = false;
+function giveScenery(s: GameState) {
+  gaveScenery = false;
+  if (s.look.owned.includes(SCAPE_GIVEN)) return;
+  s.tanks.forEach((t, i) => {
+    if (t.look.scape === "open") return;
+    const n = { tiny: 1, small: 2, medium: 3, large: 5 }[t.tank];
+    const salt = waterKind(sgOf(t.env.salt ?? 0, t.env.evap ?? 0)) === "salt";
+    // (the scenery picked slate or dragon stone by the tank's place in the list: the same stone is given)
+    const r = rng(i * 7919 + 13);
+    r();
+    r();
+    const rock = r() < 0.5 ? "slate" : "dragon";
+    const kit: Record<string, number> = salt
+      ? { liverock: n + 1, staghorn: n, mushroom: n, caulerpa: n * 2 }
+      : { [rock]: n, [`${rock}small`]: n + 1, branch: Math.ceil(n / 2), fern: n, anubias: n + 1, moss: n + 1, ...(t.tank === "tiny" ? {} : { grass: n + 1, sword: n }) };
+    for (const [id, k] of Object.entries(kit)) (s.storage ??= {})[id] = Math.min(9999, (s.storage[id] ?? 0) + k);
+    gaveScenery = true;
+  });
+  for (const t of s.tanks) delete t.look.scape;
+  // substrates were bought once to cover the floor; now they are bags: each one bought comes back as a bag
+  for (const x of [...s.look.owned]) {
+    const m = MATERIALS.find((id) => x === `sub:${id}`);
+    if (m && m !== "sand") setStock(s, m, stockOf(s, m) + BAG_LITERS);
+  }
+  s.look.owned.push(SCAPE_GIVEN);
+}
+
 export function cleanFish(f: unknown): FishSave | null {
   if (!isObj(f) || typeof f.species !== "string" || !Object.prototype.hasOwnProperty.call(SPECIES, f.species)) return null;
   const species = f.species as SpeciesId;
@@ -627,7 +662,7 @@ function cleanTank(t: unknown, i: number): TankSave | null {
     gearV: typeof t.gearV === "number" ? int(t.gearV, 2, 0, 10) : undefined,
     env: cleanEnv(t.env) as GameState["env"],
     escaped: Array.isArray(t.escaped) ? cleanEscaped(t.escaped) : undefined,
-    look: { background: str(isObj(t.look) ? t.look.background : "", "classic", 32), substrate: str(isObj(t.look) ? t.look.substrate : "", "sand", 32), frame: isObj(t.look) && t.look.frame === "glass" ? "glass" : isObj(t.look) && t.look.frame === "framed" ? "framed" : undefined },
+    look: { background: str(isObj(t.look) ? t.look.background : "", "classic", 32), substrate: str(isObj(t.look) ? t.look.substrate : "", "sand", 32), frame: isObj(t.look) && t.look.frame === "glass" ? "glass" : isObj(t.look) && t.look.frame === "framed" ? "framed" : undefined, scape: isObj(t.look) && t.look.scape === "open" ? "open" : undefined },
     savedAt: num(t.savedAt, Date.now(), 0, Date.now()),
     hidden: t.hidden === true ? true : undefined,
   };
@@ -728,6 +763,7 @@ export function loadState(): GameState {
     for (const t of s.tanks) fixTank(t, dt);
     for (const t of s.tanks) restorePieces(t);
     restoreStock(s);
+    giveScenery(s);
     s.active = Math.min(Math.max(0, s.active | 0), s.tanks.length - 1);
     // a game saved while paused stays paused; the tanks on the shelf skip the paused time when it resumes
     // (saves from before pausedAt counted the pause from the last save)

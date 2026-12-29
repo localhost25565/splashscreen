@@ -139,6 +139,17 @@ The multiplayer server (the API, plus the [admin page](wiki/multiplayer.md#admin
 database), at `https://splashscreen-5tu0.onrender.com`; `netlify.toml` and the GitHub Pages workflow point their builds there with
 `MP_SERVER_URL` (see [wiki](wiki/multiplayer.md#hosting-the-server-on-render)).
 
+## Temporary code to remove
+
+**At version 4.0.0, remove the automatic scenery migration.** Version 2.0.0 removed the automatic scenery and made
+substrates something you buy by the bag. A save from before gets matching stones, wood and plants free in storage, and a
+bag of each substrate it had bought, once. Each piece is marked `MIGRATION (remove at version 4.0.0)`:
+
+- `src/save.ts`: `SCAPE_GIVEN`, `gaveScenery`, `giveScenery()` and its call, `SCAPE_GIVEN` in `defaultState`'s owned
+  looks, and `scape` in a tank's `look`.
+- `src/main.ts`: the one-time "automatic scenery is gone" message.
+- `wiki/saving.md`: the paragraph on saves from before version 2.0.0.
+
 ## Project layout
 
 ```
