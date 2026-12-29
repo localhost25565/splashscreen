@@ -120,6 +120,9 @@ src/
   models/eggs.ts         egg clutches as each kind lays them: scattered eggs, clutches, a betta's bubble nest
   models/food.ts         a flake, a pellet and a few baby brine shrimp
   models/waste.ts        droppings (four shapes) and mulm, the heap that rotted food leaves
+  config/crew.ts         springtails and isopods: size, price, humidity, appetite, breeding
+  models/crew.ts         the two of them and the dead leaf, legs marked for walking (surface: scene/crewSkin.ts)
+  systems/crew.ts        the cleanup crew: instanced animals on the land, eating, breeding, leaf fall
   models/algae.ts        a patch of film for the glass and a tuft of hair algae
   models/fish/           index.ts (assembly, registries) · the lifelike fish: anatomy.ts (LifeDesign: outline, gill cover, mouth, eyes, fins held up by rays; `buildLife`) and
                          lifeMaterial.ts (scales, silver, fin rays, crisp marks and eyes per pixel, glow, shimmer) ·

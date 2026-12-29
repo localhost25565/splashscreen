@@ -1,4 +1,7 @@
 // Shop/fish-list thumbnails rendered from the real procedural models (no image files).
+import type { CrewId } from "#config/crew";
+import { CREW_GEO } from "#models/crew";
+import { isopodMat, springtailMat } from "#scene/crewSkin";
 import { Box3, BoxGeometry, CircleGeometry, Color, CylinderGeometry, DirectionalLight, DoubleSide, Group, HemisphereLight, IcosahedronGeometry, MathUtils, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PerspectiveCamera, Scene, SkinnedMesh, Sphere, SphereGeometry, SRGBColorSpace, WebGLRenderer, WebGLRenderTarget, Vector3 } from "three";
 import { catalogById, fryShade, SPECIES, lookAtAge, TANK, type SpeciesId } from "#config";
 import { buildFish, releaseFish, type FishModel } from "#models/fish";
@@ -315,6 +318,20 @@ function drawSome() {
   else if (performance.now() - t0 > 30) setTimeout(() => requestAnimationFrame(drawSome), 80);
   else requestAnimationFrame(drawSome);
 }
+
+/** the Shop's picture of one of the cleanup crew, seen from above and to the side */
+export function crewThumb(renderer: WebGLRenderer, id: CrewId): Thumb {
+  const key = "crew:" + id;
+  let url: Thumb | undefined = cachedThumb(key);
+  if (!url) {
+    if (!scene) setup();
+    const m = new Mesh(CREW_GEO[id], id === "isopod" ? isopodMat : springtailMat);
+    m.rotation.set(0.75, -0.55, 0, "XYZ");
+    url = snap(key, renderer, m, false, 4); // (shared geometry and material: nothing to free)
+  }
+  return url;
+}
+export const showCrew = (img: HTMLImageElement, renderer: WebGLRenderer, id: CrewId) => lazy(img, "crew:" + id, () => crewThumb(renderer, id));
 
 export const showItem = (img: HTMLImageElement, renderer: WebGLRenderer, id: string, big = false) =>
   lazy(img, itemKey(id, big), () => itemThumb(renderer, id, big));

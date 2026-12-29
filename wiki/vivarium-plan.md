@@ -18,8 +18,8 @@ The Bowl start, earning money, Extra Tanks and size upgrades already exist and s
 
 One phase per session. Each ends with a game that works, is shown in the preview, is checked and is committed and pushed to
 origin.
-Every phase session is started from the planning session, so all of them are its children: a phase session never starts
-the next one.
+Phases 1 to 6 were each a child of the planning session; later phases may be top-level sessions of their own. A phase
+session never starts the next one.
 Size is relative: S, M or L.
 
 | # | Phase | What you get | Size | Done |
@@ -30,7 +30,7 @@ Size is relative: S, M or L.
 | 4 | Flowing Water | Pump, waterfall and fountain: water runs down the land and back into the pool. | M | Yes |
 | 5 | Living Plants | Plants grow and spread; trim grass, cut stems, move and replant. Land plants and moss. | L | Yes |
 | 6 | Land and Shore | Humidity, walking on land, the vampire crab; the Thai micro crab in the water. | M | Yes |
-| 7 | Cleanup Crew | Springtails and isopods that breed and eat waste and dead leaves. | M | |
+| 7 | Cleanup Crew | Springtails and isopods that breed and eat waste and dead leaves. | M | Yes |
 | 8 | Poison Dart Frog | The frog, which hunts springtails and needs warmth and humidity. | M | |
 | 9 | Ant Colony | Queen, workers, tunnels in the soil. Alone, or sharing a bigger tank. | L | |
 | 10 | Ecosystem | Waste feeds plants, plants clean water and air. A Balance reading; a balanced tank needs little care. | M | |

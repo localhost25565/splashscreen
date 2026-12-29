@@ -377,6 +377,11 @@ export class TankInput {
       sound.scrub();
       this.host.save();
     }
+    // dead leaves sweep up too
+    if (tank.crew.scrub(x, y, BRUSH_R, camera, appSize.w, appSize.h)) {
+      sound.scrub();
+      this.host.save();
+    }
     const sk = items.skim(x, y, BRUSH_R, camera, appSize.w, appSize.h);
     if (sk.touched) {
       tank.refreshPlants();
@@ -423,7 +428,10 @@ export class TankInput {
     const { host } = this;
     if (host.viewMode.wake()) return; // (the controls were hidden: the tap brings them back)
     if (this.tend(x, y, f)) return;
-    if (f) host.viewMode.tapped(f);
+    if (f) return host.viewMode.tapped(f);
+    // a tap on a springtail or an isopod looks at it closely
+    const bug = host.tank.crew.pick(x, y, 22, host.stage.camera, appSize.w, appSize.h);
+    if (bug) host.viewMode.peek(bug.pos, bug.id);
     else if (!host.paused() && host.stage.camera.position.z > TANK.d / 2 && this.onTank(x, y)) this.tapGlass(x, y);
   }
 

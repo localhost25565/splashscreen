@@ -1,4 +1,7 @@
 // The Shop (its Pets page is ui/petShop.ts), the Tank sheets, Storage and Settings.
+import { CREW, CREW_IDS, type CrewId } from "#config/crew";
+import { CREW_TROUBLE, type CrewTrouble } from "#systems/crew";
+import { showCrew } from "./thumbs";
 import { inMyUnit, rangeText, tempText } from "./temperature";
 import { habitatName } from "#systems/plants";
 import { GEAR_NAMES, isAway, setAway, type GearKey } from "#systems/gearAway";
@@ -162,6 +165,12 @@ export interface PanelHost {
   buyLook(id: string): string | null;
   /** a bag of soil or substrate for the Landscape tool; returns why not, or null */
   buySubstrate(id: string): string | null;
+  /** a culture of springtails or isopods; returns why not, or null */
+  buyCrew(id: CrewId): string | null;
+  /** how many the tank on screen holds, and what is wrong for them */
+  crew(id: CrewId): { count: number; trouble: CrewTrouble };
+  /** close in on one of them */
+  lookAtCrew(id: CrewId): void;
   setFrame(style: "framed" | "glass"): void;
   onChange(): void;
   /** gear that was turned off is in the tank again */
@@ -1123,7 +1132,11 @@ export class Panels {
     $("shopTitle").textContent = pet ?? "Shop";
     $("shopBack").classList.toggle("hidden", !pet);
     $("shopTabs").classList.toggle("hidden", !!pet);
-    if (this.tab === "pets") return this.fillShop(this.petShop.render());
+    if (this.tab === "pets") {
+      const page = this.petShop.render();
+      if (!pet) page.append(this.crewShelf());
+      return this.fillShop(page);
+    }
     const grid = document.createElement("div");
     grid.className = "grid shop-grid";
     /** where the next cards go: the open section's own grid */
@@ -1257,6 +1270,52 @@ export class Panels {
     if (this.justBought) {
       grid.querySelector<HTMLElement>(`[data-key="${CSS.escape(this.justBought)}"]`)?.classList.add("bought");
       this.justBought = null;
+    }
+  }
+
+  /** springtails and isopods, under the pets */
+  private crewShelf() {
+    const sec = document.createElement("section");
+    sec.className = "ps-aisle";
+    const h = document.createElement("h3");
+    h.textContent = "Cleanup Crew";
+    const grid = document.createElement("div");
+    grid.className = "shop-sec-grid";
+    for (const id of CREW_IDS) {
+      const c = CREW[id], { count, trouble } = this.host.crew(id);
+      grid.appendChild(this.card({
+        key: "crew:" + id,
+        tone: "look",
+        img: (el) => showCrew(el, this.host.renderer, id),
+        name: c.plural,
+        scientific: c.scientific,
+        blurb: c.blurb,
+        meta: `${c.culture} to a culture · You have ${count}`,
+        price: c.price,
+        block: trouble === "salt" ? "Needs Fresh Water" : trouble === "land" ? "Needs Dry Land" : count >= c.max ? "Enough Already" : null,
+        buy: () => this.host.buyCrew(id),
+      }));
+    }
+    sec.append(h, grid);
+    return sec;
+  }
+
+  /** the cleanup crew's rows under the pets on Tank → Inhabitants */
+  private crewRows(body: HTMLElement) {
+    for (const id of CREW_IDS) {
+      const { count, trouble } = this.host.crew(id);
+      if (!count) continue;
+      const row = document.createElement("div");
+      row.className = "crew-row" + (trouble ? " warn" : "");
+      const text = document.createElement("div"), name = document.createElement("b"), note = document.createElement("small"), look = document.createElement("button");
+      name.textContent = `${CREW[id].plural} · ${count}`;
+      note.textContent = trouble ? `They ${CREW_TROUBLE[trouble].is}. ${CREW_TROUBLE[trouble].fix}` : "Cleaning up and breeding.";
+      look.className = "btn";
+      look.textContent = "Look Closer";
+      look.addEventListener("click", () => this.host.lookAtCrew(id));
+      text.append(name, note);
+      row.append(text, look);
+      body.appendChild(row);
     }
   }
 
@@ -1951,6 +2010,7 @@ export class Panels {
     }
     if (pets.length) body.appendChild(this.gaugesEl); // how they are doing together
     for (const { f, st } of sorted) body.appendChild(this.petCard(f, st));
+    this.crewRows(body);
   }
 
   /** one pet's card on Tank → Inhabitants: its picture, name, status and stats, and medicine when it's sick. A tap opens its

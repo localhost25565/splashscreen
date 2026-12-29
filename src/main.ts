@@ -1,5 +1,6 @@
 // Vivaria: pet vivarium game. Bootstrap + main loop: builds the scene, the tank and the UI, wires them to each
 // other, handles input, and runs the frame loop. The rules of the game live in game/ (see wiki/code-layout.md).
+import { CREW } from "#config/crew";
 import { tempText } from "#ui/temperature";
 import { TROUBLE_TEXT, troubleAt } from "#systems/plants";
 import { Box3, Color, MathUtils, MeshBasicMaterial, Vector3 } from "three";
@@ -820,6 +821,28 @@ const panels: Panels = new Panels({
     save();
     return null;
   },
+  buyCrew(id) {
+    const c = CREW[id], crew = tank.crew;
+    const trouble = crew.trouble(id, env.humidity);
+    if (visit) return "Not Here";
+    if (trouble === "salt") return sound.nope(), "Needs Fresh Water";
+    if (trouble === "land") return sound.nope(), "Needs Dry Land";
+    if (crew.count(id) >= c.max) return sound.nope(), "Enough Already";
+    if (state.cents < c.price) return sound.nope(), "Not Enough";
+    state.cents -= c.price;
+    crew.add(id);
+    buyFeedback();
+    hud.toast(`${c.plural} are in!${trouble ? " Their air is too dry: put the lid on." : ""}`, "check");
+    save();
+    return null;
+  },
+  crew: (id) => ({ count: tank.crew.count(id), trouble: tank.crew.trouble(id, env.humidity) }),
+  lookAtCrew(id) {
+    const at = tank.crew.find(id);
+    if (!at) return;
+    panels.close();
+    viewMode.peek(at, id);
+  },
   buyLook(id) {
     const def = backgroundById(id);
     if (state.cents < def.price) return "Not Enough";
@@ -965,6 +988,7 @@ const viewMode: ViewMode = new ViewMode(viewCam, notes, inbox, inboxHost, {
     rig.zoomReset();
   },
   pets: () => fish,
+  toast: (msg) => hud.toast(msg),
   tank: () => ({ index: state.active, name: state.tanks[state.active]?.name ?? "Tank" }),
   lidOn: () => lidShown(),
   readout: () => ({ clock: clockInfo(state.time), temp: state.env.temp, clean: state.env.cleanliness, cents: state.cents, size: TANK_SIZES[state.tank ?? "tiny"].name }),
@@ -1801,6 +1825,7 @@ function frame() {
   tank.food.update(dt, state.time);
   tank.cleaning.update(dt, state.env.cleanliness, tank.brownShare());
   tank.shells.update(dt);
+  tank.crew.update(dt);
   tank.decayRemains(dt);
   playControls.poll(frameDt);
   if (!rig.inPlay || rig.mode === "toFront") playControls.input.action = false;
@@ -1834,6 +1859,9 @@ function frame() {
   if (live) {
     life.growDuckweed(dt);
     life.growPlants(dt);
+    const news = tank.crew.live(dt, env.humidity);
+    for (const msg of news) hud.notify(msg, "sprout");
+    if (news.length) save();
   }
   sound.setAmbience(!!fp, (!!bp && env.bubblerActive()) || flowing);
   tank.silt.update(dt);
@@ -1894,6 +1922,7 @@ if (process.env.NODE_ENV !== "production") {
     setTool,
     food: tank.food,
     cleaning: tank.cleaning,
+    crew: tank.crew,
     shells: tank.shells,
     eggs: tank.eggs,
     life,

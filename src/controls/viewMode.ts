@@ -47,7 +47,7 @@ export interface Focus {
 }
 
 /** how low and how high a drag can take the camera, and how far a zoom can */
-const DRAG = { down: -0.16, up: 1.35, zoomIn: 0.45, zoomOut: 2.6 };
+const DRAG = { down: -0.16, up: 1.35, zoomIn: 0.45, zoomOut: 2.6, peekIn: 0.22 };
 /** clearance between the glass and the camera */
 const CLEAR = 0.85;
 /** a pet is watched from less high up than the tank: from right above, the rim, its bars and the light would cover it. With the
@@ -76,6 +76,8 @@ function clearOf(p: Vector3, dir: Vector3) {
 export class ViewCam {
   /** the pet being followed, or null for the tank */
   pet: Pet | null = null;
+  /** something tiny looked at closely (one of the cleanup crew), or null */
+  peekAt: Vector3 | null = null;
   /** the angle the player picked, and one the tour borrows for a stop at the tank */
   angle: AngleId = "front";
   private borrowed: AngleId | null = null;
@@ -139,6 +141,7 @@ export class ViewCam {
   follow(p: Pet) {
     if (p !== this.pet) this.reframe();
     this.pet = p;
+    this.peekAt = null;
     this.borrowed = null;
     this.start();
   }
@@ -146,6 +149,7 @@ export class ViewCam {
   tank(from: AngleId | null = null) {
     this.reframe();
     this.pet = null;
+    this.peekAt = null;
     this.borrowed = from;
     this.start();
   }
@@ -175,7 +179,7 @@ export class ViewCam {
   }
   /** a motion, the player's drag or zoom, or another angle has taken it away from there */
   get away() {
-    return !!this.pet || !!this.motion || this.from !== "front" || Math.abs(this.dragYaw) > 0.03 || Math.abs(this.dragPitch) > 0.03 || Math.abs(this.zoom - 1) > 0.03;
+    return !!this.pet || !!this.peekAt || !!this.motion || this.from !== "front" || Math.abs(this.dragYaw) > 0.03 || Math.abs(this.dragPitch) > 0.03 || Math.abs(this.zoom - 1) > 0.03;
   }
   private start() {
     if (!this.active) {
@@ -193,6 +197,14 @@ export class ViewCam {
     this.covered = false;
     this.unwind = true;
   }
+  /** close in on `at`, something a few millimeters long, and stay with it as it moves */
+  peek(at: Vector3) {
+    this.reframe();
+    this.pet = null;
+    this.borrowed = null;
+    this.peekAt = at;
+    this.start();
+  }
   /** back to the front view: eased, or at once when the tank itself is about to change */
   stop(now = false) {
     this.on = false;
@@ -200,6 +212,7 @@ export class ViewCam {
     if (now) {
       this.k = 0;
       this.pet = null;
+      this.peekAt = null;
     }
   }
 
@@ -231,7 +244,7 @@ export class ViewCam {
     return this.yaw * this.blend;
   }
   zoomBy(f: number) {
-    this.zoom = MathUtils.clamp(this.zoom * f, DRAG.zoomIn, DRAG.zoomOut);
+    this.zoom = MathUtils.clamp(this.zoom * f, this.peekAt ? DRAG.peekIn : DRAG.zoomIn, DRAG.zoomOut);
   }
 
   /** how high it looks from, at the angle it has */
@@ -268,6 +281,11 @@ export class ViewCam {
   private want() {
     const aspect = Math.max(0.3, this.stage.camera.aspect), H = TANK.h, W = TANK.w, D = TANK.d, S = TANK.sand;
     const p = this.pet, from = this.from, close = from === "close";
+    if (this.peekAt) {
+      // a long lens: about 7 cm from top to bottom, looking down on the ground
+      _look.copy(this.peekAt);
+      return { yaw: 0, pitch: 0.7, span: 0.7, dist: 2.6, range: 0.14, blur: 0.5 };
+    }
     if (p) {
       const size = p.model.total;
       // near the bottom the camera looks down a little, near the surface it comes level
@@ -351,7 +369,7 @@ export class ViewCam {
     if (this.on && this.motion === "cinematic") this.film += cameraPace() * dt;
     this.k = MathUtils.clamp(this.k + ((this.on ? 1 : -1) * dt) / (calm ? 0.01 : 1.1), 0, 1);
     const cam = this.stage.camera;
-    const whole = !this.pet && this.from === "front";
+    const whole = !this.pet && !this.peekAt && this.from === "front";
     const p = this.pet;
     if (p && (this.asideAt -= dt) <= 0) {
       this.asideAt = 1.4;
@@ -387,7 +405,7 @@ export class ViewCam {
     cam.near = MathUtils.lerp(1, 0.25, s);
     cam.lookAt(_look);
     cam.updateProjectionMatrix();
-    if (this.k === 0) this.pet = null;
+    if (this.k === 0) this.pet = this.peekAt = null;
     cam.getWorldDirection(_dir);
     return { focus: Math.max(0.3, _p.subVectors(_look, cam.position).dot(_dir)), range: MathUtils.lerp(TANK.d / 2 + 0.4, this.range, s), blur: MathUtils.lerp(0.2, this.blur, s) };
   }
@@ -418,7 +436,7 @@ export class ViewCam {
     }
     if (prefs.reducedMotion && this.look.distanceToSquared(_look) > 1) this.look.copy(_look); // a cut instead of a sweep
     // (the camera speed sets how soon it is at a new angle; a pet it follows never gets away from it)
-    const pace = cameraPace(), on = this.pet ? 3.2 * Math.max(1, pace) : 1.8 * pace;
+    const pace = cameraPace(), on = this.pet || this.peekAt ? 3.2 * Math.max(1, pace) : 1.8 * pace;
     this.look.lerp(_look, 1 - Math.exp(-on * dt));
     const k = 1 - Math.exp(-2.4 * pace * dt), q = 1 - Math.exp(-6 * dt);
     this.hand = Math.max(0, this.hand - dt * 0.8);

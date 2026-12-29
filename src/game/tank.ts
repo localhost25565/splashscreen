@@ -6,6 +6,7 @@ import { catalogById, itemWater, keepInTank, setTankWater, TANK, type WaterKind 
 import { createPet, type Pet } from "#entities/pets";
 import type { FishSave, GameState } from "#save";
 import { castShadows, floorHeight } from "#scene/stage";
+import { CrewSystem } from "#systems/crew";
 import { CleaningSystem, ROT } from "#systems/cleaning";
 import type { EnvInputs, Environment } from "#systems/environment";
 import { ItemSystem } from "#systems/items";
@@ -34,6 +35,7 @@ export class Tank {
   /** empty shells left by snails that died: scrub them up like waste */
   readonly shells: ShellSystem;
   /** clutches of eggs laid in the tank (game/tankLife.ts hatches them) */
+  readonly crew: CrewSystem;
   readonly eggs: EggSystem;
   /** the plants' (and corals') oxygen and counts, cached: refreshPlants() whenever the items change */
   plants: PlantStats;
@@ -61,7 +63,8 @@ export class Tank {
     const cleaning = (this.cleaning = new CleaningSystem());
     const shells = (this.shells = new ShellSystem());
     const eggs = (this.eggs = new EggSystem());
-    scene.add(items.group, food.group, bubbles.mesh, ripples.mesh, silt.mesh, cleaning.group, shells.group, eggs.group);
+    const crew = (this.crew = new CrewSystem(state, items, cleaning));
+    scene.add(crew.group, items.group, food.group, bubbles.mesh, ripples.mesh, silt.mesh, cleaning.group, shells.group, eggs.group);
     food.onRot = (x, z) => cleaning.addWaste(x, floorHeight(x, z) + 0.05, z, ROT);
     this.plants = env.plantO2(state.items);
   }
@@ -200,6 +203,7 @@ export class Tank {
     this.cleaning.clear();
     this.shells.clear();
     this.eggs.clear();
+    this.crew.clear();
   }
 
   /** write the live pets, waste, algae, shells and food back into the state, ready to save */

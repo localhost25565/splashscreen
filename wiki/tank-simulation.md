@@ -125,3 +125,16 @@ Decor and the sword plant are blocked by several tight circles that follow the m
 ### Duckweed rides the waves and shades the tank
 
 Floating rafts bob, tilt and drift with the rippling water surface (`surfaceWave` in `scene/stage.ts`, applied by `ItemSystem.updateFloaters`). Once they cover more than about one raft's worth of the surface they also **shade the tank** (`matShade` in `systems/environment.ts`, up to 60% at about 4 rafts): the Tank Light's beam, glow and light shafts weaken, the light's oxygen bonus for plants shrinks, and plants make up to about 20% less oxygen. Skim the surface with the Clean tool to bring the light back.
+
+## The cleanup crew
+
+**Springtails** (*Folsomia candida*, 2 mm) and **Powder Orange Isopods** (*Porcellionides pruinosus*, 11 mm) live on the
+dry land as colonies. Buy them in the Shop, under the pets: 20 springtails for $3, 6 isopods for $5. One tank holds up
+to 150 springtails and 30 isopods, and they need dry land and fresh water.
+
+- **What they eat:** droppings and rotted food on the land, dead leaves and dead land plants. Living plants out of the
+  water drop an old leaf now and then; the Clean tool sweeps leaves up too.
+- **Breeding:** they multiply while their air is damp, more with more to eat and more land.
+- **Trouble:** in dry air (springtails below 70%, isopods below 60%), with no dry land or with salt water, a colony dies
+  slowly, over many minutes, with a warning first. Nothing happens to them while the game is closed.
+- **Seeing them:** tap one, or use **Look Closer** in Tank → Inhabitants, then zoom. **Front View** goes back.

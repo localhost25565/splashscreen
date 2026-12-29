@@ -370,6 +370,22 @@ export class CleaningSystem {
     this.dirty = true;
   }
 
+  /** where settled waste lies on dry ground, for the cleanup crew (indices hold until a piece is removed) */
+  landWaste(): { i: number; x: number; z: number }[] {
+    const out: { i: number; x: number; z: number }[] = [];
+    for (let i = 0; i < this.waste; i++) if (this.wset[i] && floorHeight(this.wx[i], this.wz[i]) > TANK.level - 0.02) out.push({ i, x: this.wx[i], z: this.wz[i] });
+    return out;
+  }
+
+  /** the cleanup crew ate some of piece `i`: it shrinks, and at last is gone */
+  nibble(i: number, amount: number) {
+    const was = this.wk[i], left = was - amount;
+    if (left < 0.15) return this.removeWaste(i);
+    this.wk[i] = left;
+    this.ws[i] *= Math.sqrt(left / was);
+    this.dirty = true;
+  }
+
   private removeWaste(i: number) {
     const j = --this.waste;
     this.wx[i] = this.wx[j]; this.wy[i] = this.wy[j]; this.wz[i] = this.wz[j];

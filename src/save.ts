@@ -169,6 +169,10 @@ export interface GameState {
     eggs?: EggSave[];
     /** food in the water or on the gravel (see FoodSystem.toSave) */
     food?: number[];
+    /** the cleanup crew: how many springtails, isopods (systems/crew.ts) */
+    crew?: number[];
+    /** dead leaves lying about, flattened: x, z, how much is left 0..1, turn */
+    litter?: number[];
     /** seconds left for each shrimp that died: its remains break down unseen, fouling the water (algae grows) */
     decay?: number[];
   };
@@ -630,7 +634,7 @@ function cleanEnv(e: unknown): GameState["env"] | undefined {
     } else if (typeof v === "boolean") out[k] = v;
     else if (k === "feederFood") out[k] = v === "pellet" ? "pellet" : "flake";
     else if (k === "lightSchedule") out[k] = v === "night" ? "night" : "day";
-    else if (["waste", "wasteK", "algae", "food", "decay"].includes(k)) {
+    else if (["waste", "wasteK", "algae", "food", "decay", "crew", "litter"].includes(k)) {
       const a = nums(v, 2000);
       if (a) out[k] = a;
     } else if (k === "eggs") {

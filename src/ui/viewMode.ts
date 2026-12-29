@@ -12,6 +12,8 @@
 // as dark glass (styles.css) and kept to the side, so the tank stays in view.
 import { tempText } from "./temperature";
 import { petTitle } from "#config";
+import { CREW, type CrewId } from "#config/crew";
+import type { Vector3 } from "three";
 import { sound } from "#audio";
 import type { Doing, Pet } from "#entities/pets";
 import { cameraPace } from "#controls/glide";
@@ -35,6 +37,7 @@ export interface ViewModeHost {
   pets(): readonly Pet[];
   tank(): { index: number; name: string };
   lidOn(): boolean;
+  toast(msg: string): void;
   /** what the top of the screen says about the tank */
   readout(): { clock: { text: string; night: boolean }; temp: number; clean: number; cents: number; size: string };
   paused(): boolean;
@@ -336,6 +339,16 @@ export class ViewMode {
     if (!this.hidden) return false;
     this.setHidden(false);
     return true;
+  }
+  /** the player looked closely at one of the cleanup crew */
+  peek(at: Vector3, id: CrewId) {
+    this.shut();
+    sound.click();
+    this.endTour();
+    this.showTank();
+    this.cam.peek(at);
+    this.drawCard();
+    this.host.toast(`${CREW[id].plural} · ${CREW[id].cm < 1 ? `${CREW[id].cm * 10} mm` : `${CREW[id].cm} cm`} · Zoom for a Closer Look`);
   }
   /** the player chose a pet by tapping it */
   tapped(p: Pet) {

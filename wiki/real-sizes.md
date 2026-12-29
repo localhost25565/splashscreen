@@ -171,4 +171,7 @@ In millimeters. Every piece has a size of its own.
 | Mystery snail egg | 2–4 | 3.5 |
 | Nerite egg | 1–2 | 2 |
 | Dropping | goes by the pet | a tetra's a few, an arowana's about 20 |
+| Springtail | 1.5–3 | 2.2 |
+| Powder orange isopod | 8–12 | 11 |
+| Dead leaf | 20–40 | 20–28 |
 | Hair algae | threads 5–50 long | tufts 10–30 tall |

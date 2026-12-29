@@ -66,6 +66,8 @@ A plain summary of the vivarium work so far, on the `vivarium` branch. The plan 
 ## Phase 6: Land and Shore
 - Humidity, set by the lid, the water, plants and falling water. Read it in Tank → Water.
 - **Vampire Crab** ($9, Small Tank up): walks on land, stones and wood and dips into the water.
+- **Cleanup crew** (Phase 7): springtails ($3) and isopods ($5) eat droppings, dead leaves and dead plants on the land,
+  and breed there.
 - **Thai Micro Crab** ($3.50): tiny and fully aquatic.
 - A badly set up tank warns first; land pets get sick slowly, never while the game is closed.
 - Nerve Plant and Cushion Moss wilt in very dry air.
