@@ -36,6 +36,7 @@ Size is relative: S, M or L.
 | 10 | Ecosystem | Waste feeds plants, plants clean water and air. A Balance reading; a balanced tank needs little care. | M | |
 | 11 | More Tanks | New shapes and sizes (tall terrarium, cube, shallow riparium), prices and unlocks. | M | |
 | 12 | Ready-Made Pictures | Shop and list pictures of pets and items are made ahead of time and come with the game, so they no longer stutter the first time they show. | S | |
+| 13 | Hose and Ponds | A hose that pours and siphons where you point; each hollow keeps its own water. | L | |
 
 Phases 1 to 4 are the landscaping and water and come first, since everything after stands on them.
 
@@ -99,3 +100,4 @@ Read `CLAUDE.md` and this file first. Mark the phase in the Done column when it 
 - **12:** `ui/thumbs.ts` draws each picture from its model, `ui/thumbStore.ts` keeps it, `scripts/build.ts` builds the game.
   A build step draws the pictures and saves them as small image files, redone whenever a model changes (the download gets
   a little bigger). Pictures of one-of-a-kind pets (their own seed) can't all be made ahead and stay drawn in the game.
+- **13:** replaces the Water Level's one level per tank with water per hollow (water surface, fish movement, saving, flowing water). Changes the owner's earlier pond rule: a raised pond keeps its water, as a lined pond does in life.
