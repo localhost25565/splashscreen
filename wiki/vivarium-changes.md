@@ -1,9 +1,9 @@
-# What changed: Phases 1 to 4 and the adjustments
+# What changed: Phases 1 to 9 and the adjustments
 
 [← Wiki index](README.md)
 
 A plain summary of the vivarium work so far, on the `vivarium` branch. The plan itself is in
-[vivarium-plan.md](vivarium-plan.md). Last updated 2026-12-28.
+[vivarium-plan.md](vivarium-plan.md). Last updated 2026-12-30.
 
 ## Phase 1: Sculpt the Soil
 - A **Landscape** tool: raise, dig and smooth the ground with the soil and sand you own.

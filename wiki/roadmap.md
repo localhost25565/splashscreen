@@ -13,17 +13,14 @@ Every pet now breeds the way it does in life or says why it can't (see [Breeding
 shrimp and crayfish carry their eggs under the tail, and pest snails just multiply. Baby Brine Shrimp makes the young
 grow faster, and a Breeder Box keeps them safe from tank mates.
 
-### Vivariums (planned)
+### Vivariums (in progress)
 
 Tanks that hold a habitat, not only water, shaped and planted by the player (see the
 [vivarium plan](vivarium-plan.md)):
 
-- **Aquascape:** all water, with chosen layouts (riverbed, forest, rock garden) instead of one.
-- **Paludarium:** part land, part water, with a shoreline for turtles, frogs and crabs.
-- **Terrarium:** dry, with humidity and heat in place of water care, and land pets.
-
-What it needs: a water level per tank (many systems assume a full one), land movement for pets, and care
-rules for humidity.
+Built so far (Phases 1 to 9, see [what changed](vivarium-changes.md)): shaping the ground, stones and wood, a water
+level for each tank, flowing water, living plants, humidity and land pets, a cleanup crew, the poison dart frog and ant
+colonies. The plan lists what is left, such as the ecosystem balance and more tank shapes.
 
 ### Other ideas
 

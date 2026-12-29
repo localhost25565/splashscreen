@@ -52,6 +52,8 @@ Your pets live in the water, so it never drains below what the biggest of them n
 
 **Flowing water:** buy a **Water Pump** (Shop → Gear), then a **Waterfall** or a **Fountain**, and lower the water so there is land for it. Drag each into place with **Decorate**: the pump goes in the pool, the waterfall on ground or stones above it. The water runs downhill over whatever you shaped and follows the water level. The pump's switch is in **Tank → Equipment**.
 
+**Ants:** a colony bought in the Shop is looked after from **Tank → Inhabitants**, where you feed it ([the ant colonies](tank-simulation.md#the-ant-colonies)).
+
 **Play**, in the same menu, lets you be a pet ([Play mode](#play-mode)). The **Tank** menu (`E`) has a page each for your pets (**Inhabitants**), the
 **Water** (the water gauges, the filter, water conditioner and [salt water](saltwater.md) care), the **Equipment**, [Storage](supplies.md#storage), the
 Collection, [My Tanks](supplies.md#more-tanks) and, when you're online, [Friends](multiplayer.md). `Esc` closes whatever is open.

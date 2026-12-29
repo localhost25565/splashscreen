@@ -136,6 +136,7 @@ src/
                          glowTetra.ts, tigerBarb.ts, fancyGoldfish.ts, kuhliLoach.ts, silverDollar.ts, balaShark.ts, angelfish.ts, arowana.ts (silver, black and Asian), piranha.ts, flowerhorn.ts (+ finPaint.ts: ways to paint fins), clownfish.ts,
                          damselfish.ts, royalGramma.ts, blenny.ts, cleanerWrasse.ts, mandarin.ts (male and female), yellowTang.ts, blueTang.ts,
                          butterflyfish.ts, moorishIdol.ts, japaneseAngel.ts, porcupinePuffer.ts (spines, and the ball it swells into), lionfish.ts (fins of free rays), flounder.ts (laid on its side by rigs/flounder.ts)
+                         The saltwater fish add their spines, cirri and tentacles with marineParts.ts.
     rigs/                hand-built models with their own animation: dwarfFrog.ts, dartFrog.ts (posed by entities/pets/species/dartFrog.ts), axolotl.ts, muskTurtle.ts (each one skin over bones: hide.ts), seahorse.ts (the same, with a tail that follows a curve and winds round a stem), flounder.ts (a LifeDesign lying flat: fin fringe, camouflage, sand on its back) (+ kit.ts)
   models/critters/       shrimp, snail, crab & crayfish models: kit.ts (blobs, limbs, spiral shell loft) · loft.ts (their shapes: skins stretched over rings, claws, legs, hair fans, bristles, long feelers, fluff) ·
                          skin.ts (what each part is made of and its markings, per pixel; the frog, axolotl, turtle and seahorse use it too. An animal's shader holds only what it is made of (`skinKinds`, `skinKey`), so the first one drawn doesn't freeze the game for long) · freshwaterShrimp.ts (all six) · shrimp.ts (the saltwater cleaner shrimp) ·
@@ -186,6 +187,7 @@ src/
   ui/hud.ts              gauges (shown in the Tank panel), gauge warnings, money, notification banners (tap or flick up to dismiss; notify() also keeps a copy in the journal), floating +$
   ui/rolling.ts          numbers that roll to their new value (roll(), and keepNumbers() for pages that are built again)
   ui/text.ts             Title Case for words that also turn up inside sentences
+  ui/temperature.ts      temperatures shown in Celsius or Fahrenheit, as picked in Settings
   ui/toolbar.ts          the Feed / Clean / Decorate / Landscape toggles and the food chooser
   ui/landscapeTool.ts    the Landscape tool: the brush ring, raising, digging and smoothing, the Substrate and Water pop-ups
   ui/tankInput.ts        taps, drags, holds, pinches and the wheel on the tank for each tool; keyboard shortcuts

@@ -1,6 +1,6 @@
 # Vivaria
 
-A mobile-friendly pet fish care game built with **Bun + Three.js only**. Every visual (fish, plants, decor,
+A mobile-friendly pet care game, growing from fish tanks into vivariums, built with **Bun + Three.js only**. Every visual (fish, plants, decor,
 bubbles, water, even the logo and app icon) is generated in code. There are **no image, texture or model files**. The sound
 effects and the music are made in code too; the nature sounds are real recordings ([sources](wiki/graphics-sound-ui.md#sources)).
 
@@ -54,7 +54,7 @@ bun run server       # multiplayer server (needs DATABASE_URL; see wiki/multipla
   there by typing its name ([wiki](wiki/supplies.md#more-tanks)).
 - Banners (toasts) are quick news; the important ones (a pet sick or lost, babies, sales and gifts) also land in the
   **Journal**, to read again later ([wiki](wiki/graphics-sound-ui.md#mobile-and-desktop-ui)).
-- Keyboard: `1`–`3` tools, `←` `→` next pet, `A` actions, `E` tank menu, `J` journal, `B` shop, `P` pause, `S` settings, `H` hide the controls, `Space` front view, `F` full screen (hold it for wallpaper mode), `Esc` closes what is open ([wiki](wiki/graphics-sound-ui.md#view-mode)).
+- Keyboard: `1`–`4` tools, `←` `→` next pet, `A` actions, `E` tank menu, `J` journal, `B` shop, `P` pause, `S` settings, `H` hide the controls, `Space` front view, `F` full screen (hold it for wallpaper mode), `Esc` closes what is open ([wiki](wiki/graphics-sound-ui.md#view-mode)).
 - Wallpaper mode: hold the full screen button (or `F`). A ripple rolls across the screen, the HUD hides, the camera locks to the front view and the page goes full screen; you can still scrub. Hold the tank (or `Esc`) to leave. Swipe the bottom of the screen or press `A`/`D` for your other tanks, tap to knock on the glass, and the screen stays awake. Pets that need you (escaped, sick, hungry, dead) or bad water pulse as markers at the top center: tap one to go fix it. iPhone Safari can't go full screen, so there it only hides the HUD (the installed app is full screen already).
 - Picture-in-picture (desktop Chrome and Edge): press `/` and the tank floats in a small window above your other apps, still running. Click it to knock on the glass; `/`, `Esc` or the window's close button bring it back.
 - Play mode: joystick on mobile (on the right with the left-handed option), `WASD` / arrows on desktop, an action button or `Space` to dash (hungry fish can't), arrows at the top or `Q` / `E` to switch to another inhabitant, `Esc` to exit. The HUD fades in during the swoop, thin fins fade softly edge-on, and through the glass there is only the dark round the tank.
@@ -83,7 +83,12 @@ Mystery, Ramshorn, Malaysian Trumpet, Assassin, Bladder & Pond), plus the Pom Po
 breed (or get hunted by assassin snails), and every one of them can be
 played in Play mode. Full details are in [the wiki](wiki/pets.md).
 
-A **Poison Dart Frog** walks and hops on the land of a warm, very humid tank and hunts its springtails.
+## Land
+
+Lower the water and shape the ground to make shores and dry land. Plant it with land plants and moss, and keep the air
+humid. A **Poison Dart Frog** walks and hops on the land of a warm, very humid tank and hunts its springtails, the
+Vampire Crab lives there too, springtails and isopods clean up, and an **ant colony** digs its nest behind the front
+glass ([land and shore](wiki/tank-simulation.md#land-and-shore), [ants](wiki/tank-simulation.md#the-ant-colonies)).
 
 ## Saltwater
 
