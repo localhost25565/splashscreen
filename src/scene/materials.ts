@@ -103,7 +103,7 @@ export const plantMat = new MeshStandardMaterial({
   side: DoubleSide,
 });
 /** the sway, shared by both plant materials */
-function addSway(shader: WebGLProgramParametersWithUniforms) {
+function addSway(shader: WebGLProgramParametersWithUniforms, amp = 0.06) {
   shader.uniforms.uTime = timeUniform;
   shader.vertexShader = shader.vertexShader
     .replace("#include <common>", "#include <common>\nuniform float uTime;\nattribute float aRoot;")
@@ -118,7 +118,7 @@ function addSway(shader: WebGLProgramParametersWithUniforms) {
         vec3 ip = modelMatrix[3].xyz;
       #endif
       float ph = ip.x * 1.7 + ip.z * 2.3;
-      float k = h * h * 0.06;
+      float k = h * h * ${amp.toFixed(3)};
       transformed.x += sin(uTime * 1.3 + ph + h * 0.9) * k;
       transformed.z += cos(uTime * 1.1 + ph * 1.3 + h * 0.7) * k * 0.6;`,
     );
@@ -139,6 +139,29 @@ leafMat.onBeforeCompile = (shader) => {
 leafMat.customProgramCacheKey = () => "leafVeins";
 /** the material a plant model is made for */
 export const plantSkin = (g: BufferGeometry) => (g.getAttribute("aVein") ? leafMat : plantMat);
+
+/** what a plant's color is multiplied by as it suffers: yellowing, browning, dead */
+const WILT = [0xffffff, 0xf2e08c, 0xc99a58, 0x6e5238];
+const looks = new Map<string, MeshStandardMaterial>();
+/** plantSkin as this plant stands now: `wilt` 0 healthy .. 3 dead, and `still` out of the water (it barely stirs) */
+export function plantLook(g: BufferGeometry, wilt: number, still: boolean): MeshStandardMaterial {
+  const base = plantSkin(g);
+  if (!wilt && !still) return base;
+  const key = `${base === leafMat ? "leaf" : "plant"}${wilt}${still ? "s" : ""}`;
+  let m = looks.get(key);
+  if (!m) {
+    m = base.clone();
+    m.color.setHex(WILT[wilt]);
+    m.onBeforeCompile = (shader) => {
+      addSway(shader, still ? 0.008 : 0.06);
+      addDetail(shader, "leaf", timeUniform);
+      if (base === leafMat) addVeins(shader);
+    };
+    m.customProgramCacheKey = () => `${base === leafMat ? "leafVeins" : "plantSway"}${still ? "Still" : ""}`;
+    looks.set(key, m);
+  }
+  return m;
+}
 
 /** the floor's underside, on the glass: faces down only, so it isn't seen through a spot dug bare */
 export const underMat = withDetail(new MeshStandardMaterial({ vertexColors: true, roughness: 0.95 }), "floor", timeUniform);

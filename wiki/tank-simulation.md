@@ -38,6 +38,33 @@ trouble ("Your fish are getting hungry. Time to feed them!"), at most once every
 
 Limits depend on the [tank size](supplies.md#tank-sizes-and-the-lid): 5 gal Bowl **5 pets / 3 plants + decor**, 15 gal Small **15 / 8**, 40 gal Medium **30 / 16**, 125 gal Large **50 / 28** (pets are fish, shrimp and snails together; gear is separate).
 
+## Living plants
+
+A plant bought, taken out of storage or grown from a cutting starts young (0.7 of its usual size) and grows to 1.35 in about
+25 minutes of play, faster in clean water under the Tank Light. A bigger plant makes more oxygen (up to 1.3×). While you're
+away it grows at a quarter of the pace, up to an hour.
+
+**Where it lives**
+
+| Lives | Plants | In trouble when |
+|---|---|---|
+| Under water | Vallisneria, Duckweed, Caulerpa | the water is under 3 cm deep over its foot (duckweed: 1.5 cm) |
+| On land | Nerve Plant, Cushion Moss | its foot is more than 1.2 cm under water |
+| Water or land | Java Fern, Sword Plant, Java Moss, Anubias, Lucky Bamboo, Dwarf Hairgrass, Rotala | never |
+
+The wrong kind of water (salt for a freshwater plant, fresh for Caulerpa) is trouble too. Stones and wood count: a land
+plant on a stone that stands out of the water is dry.
+
+A plant in trouble turns yellow, then brown, and dies after **15 minutes of play**. You are warned after 20 seconds and
+again after 10 minutes, and at once when you buy or place one where it can't live. Trouble wears off four times as fast as
+it built up. **No plant dies while the game is closed.** A dead plant stays until you clear it away (Decorate → Clear Away).
+
+**Cutting back:** select a plant with Decorate and press **Trim** or **Cut** (key `C`). It shrinks back; a plant of 1.05 or
+more gives 1 cutting, 1.3 or more gives 2. Cuttings go into storage (Tank → Storage → Put in Tank).
+
+**Spreading:** a full-grown Vallisneria, Java Moss, Dwarf Hairgrass, Cushion Moss or Caulerpa puts out a young one beside
+it now and then, only where it can live, while the tank has room, and up to 6 of a kind. Move, cut or store it like any other.
+
 ## Day and night
 
 The tank has its own day/night cycle: 20 minutes in all.

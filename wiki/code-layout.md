@@ -134,7 +134,7 @@ src/
                          nerite.ts · freshwaterSnail.ts (mystery, ramshorn, trumpet, assassin and bladder snails) · coil.ts (their coiled shells) · snail.ts (empty shells) · crab.ts (pom pom and panther) · crayfish.ts · lobster.ts · mantis.ts · hermit.ts (with its overgrown snail shell) · seaStar.ts (Nardoa, and the tube feet and mouth of both stars) · batStar.ts · octopus.ts (its own material: arms posed in the shader, skin moods, ink) · bivalve.ts (pearl oyster: leafy valves, nacre, mantle, byssus, empty shell) · mussel.ts (swan and sail mussel: shell, siphons, foot) · pearl.ts (the pearl in the gape, its twinkle and harvest) ·
                          index.ts (assembly + leg / feeler / claw / pincer / tail / eye / club-strike / star-arm animation)
   models/scape/          shapes behind the newer stones and wood: hardscape.ts (driftwood roots, boulders) · mesher.ts
-  models/plants/         vallisneria.ts · javaFern.ts · swordPlant.ts · javaMoss.ts · anubias.ts · duckweed.ts · caulerpa.ts · luckyBamboo.ts (+ blade.ts, the leaf builder)
+  models/plants/         vallisneria.ts · javaFern.ts · swordPlant.ts · javaMoss.ts · anubias.ts · duckweed.ts · caulerpa.ts · luckyBamboo.ts · hairgrass.ts · rotala.ts · fittonia.ts · cushionMoss.ts (+ blade.ts, the leaf builder)
   models/decor/          pebbleRocks.ts · stoneArch.ts · castle.ts · driftwood.ts · treasureChest.ts ·
                          shipwreck.ts · clayPot.ts · sunkenStatue.ts · baskingPlatform.ts · pirateShip.ts · pineappleHouse.ts · blackSeiryu.ts · breederBox.ts (+ kit.ts, masonry.ts: the castle's stonework, stone by stone; stone.ts: the stones; scapeStone.ts: slate, dragon stone and spider wood; craft.ts: beams, boards, spars, sails and coins; hull.ts: the lines of both ships)
   models/gear/           bubbler.ts · waterPump.ts · waterfall.ts · fountain.ts · heater.ts · chiller.ts · filter.ts · light.ts (Lv 1–3 looks) · bowlLamp.ts (the Bowl's desk lamp, Lv 1–3) · feeder.ts · lid.ts · saltMeter.ts · skimmer.ts · ato.ts (+ kit.ts: `GearMesher`, with molded boxes, turned parts, suction cups, coils, cords and clear acrylic; cords.ts: the way cords and hoses take out of the tank; tankPicture.ts: the tank sizes' pictures, in clear glass, saltBucket.ts: the Reef Salt Mix tub's picture)
@@ -164,6 +164,7 @@ src/
   systems/ripples.ts     surface ripples: food landing, gulps, bubble pops (instanced shader wave packets that ride the surface and bounce off the glass)
   systems/eggs.ts        egg clutches in the tank: where they were laid, how far along they are, how many are left
   systems/shells.ts      empty shells left by snails that died: sink, save, scrub for coins
+  systems/plants.ts      living plants: where each can live, growth, trouble and cuttings
   systems/items.ts       placing plants/decor/gear, obstacles, drag-to-move (decor and gear), uprooting
   scene/substrateSkin.ts each substrate's grains, pebbles and beads, per pixel on the bed
   scene/substratePieces.ts  the pebbles, beads and chips as real instanced solids on the bed and at the glass

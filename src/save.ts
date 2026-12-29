@@ -49,8 +49,12 @@ export interface FishSave {
 export interface ItemSave {
   /** a goldfish dug this plant up: no oxygen until replanted */
   up?: boolean;
-  /** floating plants (duckweed): how big the raft has grown, 0.2 .. 1.6 (missing = 1) */
+  /** plants: how big it has grown, 0.2 .. 1.6 (missing = 1) */
   size?: number;
+  /** plants: seconds of trouble built up where it can't live (systems/plants.ts); at PLANT_DIES it dies */
+  ill?: number;
+  /** a plant that died: it stays until the player clears it away */
+  dead?: true;
   uid: number;
   id: string; // catalog id
   x: number;
@@ -394,6 +398,8 @@ const STORABLE_IDS = ITEM_IDS;
 // It keeps every number in a tank's env and every short string in the owned looks, so both are kept there too.
 /** the pieces such a copy drops altogether (their place in this list is saved: only add to the end) */
 const NEW_PIECES = ["", "slate", "slatesmall", "dragon", "dragonsmall", "branch"];
+/** plants a copy from before Living Plants drops (saved apart, as "g" and the item's number; only add to the end) */
+const NEW_PLANTS = ["hairgrass", "rotala", "fittonia", "cushionmoss"];
 /** what such a copy drops from the storage */
 const mirrored = (id: string) => NEW_PIECES.includes(id) || CATALOG.some((c) => c.id === id && c.kind === "plant");
 
@@ -420,7 +426,11 @@ function packPiece(it: ItemSave) {
 /** write the pieces' poses into the tank's env (under "p" and the item's number) */
 function keepPieces(env: GameState["env"], items: ItemSave[]) {
   const e = env as Record<string, unknown>;
-  for (const k of Object.keys(e)) if (/^p\d+$/.test(k)) delete e[k];
+  for (const k of Object.keys(e)) if (/^[pg]\d+$/.test(k)) delete e[k];
+  for (const it of items) {
+    const q = (v: number) => Math.min(4095, Math.max(0, Math.round((v + 50) / 0.025)));
+    if (NEW_PLANTS.includes(it.id)) e[`g${it.uid}`] = NEW_PLANTS.indexOf(it.id) + 16 * (q(it.x) + 4096 * q(it.z));
+  }
   for (const it of items) if (NEW_PIECES.includes(it.id) || it.tx || it.tz || it.sink) e[`p${it.uid}`] = packPiece(it);
 }
 
@@ -428,6 +438,10 @@ function keepPieces(env: GameState["env"], items: ItemSave[]) {
 function restorePieces(t: TankSave) {
   const have = new Map(t.items.map((i) => [i.uid, i]));
   for (const [k, v] of Object.entries(t.env)) {
+    if (/^g\d+$/.test(k) && typeof v === "number" && v >= 0 && !have.has(+k.slice(1))) {
+      const id = NEW_PLANTS[v % 16], at = Math.floor(v / 16);
+      if (id) t.items.push({ uid: +k.slice(1), id, x: +((at % 4096) * 0.025 - 50).toFixed(2), z: +((Math.floor(at / 4096) % 4096) * 0.025 - 50).toFixed(2), rot: 0 });
+    }
     if (!/^p\d+$/.test(k) || typeof v !== "number" || !(v >= 0)) continue;
     let rest = Math.floor(v);
     const next = (size: number) => {
@@ -562,6 +576,8 @@ function cleanItem(it: unknown): ItemSave | null {
   if (typeof it.tz === "number" && it.tz) out.tz = num(it.tz, 0, -0.8, 0.8);
   if (typeof it.sink === "number" && it.sink > 0) out.sink = num(it.sink, 0, 0, 1.2);
   if (typeof it.size === "number") out.size = num(it.size, 1, 0.2, 1.6);
+  if (typeof it.ill === "number" && it.ill > 0) out.ill = num(it.ill, 0, 0, 900);
+  if (it.dead === true) out.dead = true;
   return out;
 }
 

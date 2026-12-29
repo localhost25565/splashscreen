@@ -1,5 +1,6 @@
 // Vivaria: pet vivarium game. Bootstrap + main loop: builds the scene, the tank and the UI, wires them to each
 // other, handles input, and runs the frame loop. The rules of the game live in game/ (see wiki/code-layout.md).
+import { TROUBLE_TEXT, troubleAt } from "#systems/plants";
 import { Box3, Color, MathUtils, MeshBasicMaterial, Vector3 } from "three";
 import {
   LIGHT_MOON,
@@ -52,7 +53,7 @@ import { NightTint, clockInfo, isShopOpen, nextCheckinTime, nightAmount, CYCLE }
 import { TankFx } from "./scene/fx";
 import { haptics } from "./haptics";
 import { graphics } from "./graphics";
-import { cleanFish, clearState, defaultState, exportSave, grownOnLoad, importSave, loadState, newTank, noteJournal, putSave, skipPausedTime, switchTank, writeState, setStock, stockOf, gaveScenery, type FishSave, type GameState, type TankSave } from "./save";
+import { cleanFish, clearState, defaultState, exportSave, grownOnLoad, importSave, loadState, newTank, noteJournal, putSave, skipPausedTime, switchTank, writeState, setStock, stockOf, gaveScenery, type FishSave, type GameState, type ItemSave, type TankSave } from "./save";
 import { CloudSync, noteSave, type Conflict } from "./net/cloud";
 import { $, Hud, fitApp, fmtMoney, sizeFrom, watchViewport, type GaugeLevel } from "./ui/hud";
 import { TankPip, pipSupported } from "./ui/pip";
@@ -416,10 +417,10 @@ function storeDecor(uid: number) {
   const it = state.items.find((i) => i.uid === uid);
   if (visit || !it) return;
   items.remove(uid);
-  (state.storage ??= {})[it.id] = (state.storage[it.id] ?? 0) + 1;
+  if (!it.dead) (state.storage ??= {})[it.id] = (state.storage[it.id] ?? 0) + 1; // (a dead plant is thrown away)
   tank.refreshPlants();
   haptics.buzz("buy");
-  hud.toast(`${catalogById(it.id).name} is in storage: Tank → Storage.`, "storage");
+  hud.toast(it.dead ? "Cleared away." : `${catalogById(it.id).name} is in storage: Tank → Storage.`, "storage");
   save();
 }
 
@@ -459,6 +460,14 @@ function sellPearls(ids: number[]) {
   save();
 }
 
+/** a plant just put in where it can't live: say so at once, while it's easy to fix */
+function warnNewPlant(it: ItemSave) {
+  const c = catalogById(it.id);
+  if (c.kind !== "plant") return;
+  const trouble = troubleAt(c, items.plantFoot(it));
+  if (trouble) hud.notify(`Your ${c.name} ${TROUBLE_TEXT[trouble].is}. ${TROUBLE_TEXT[trouble].fix}`, "warning");
+}
+
 /** why a piece of stored decor can't go into the tank on screen (the same rules as buying it), or null */
 function placeBlock(id: string): string | null {
   const c = catalogById(id);
@@ -480,7 +489,7 @@ const panels: Panels = new Panels({
     if (block) return sound.nope(), block;
     if (n > 1) state.storage![id] = n - 1;
     else delete state.storage![id];
-    items.add(id);
+    warnNewPlant(items.add(id));
     tank.refreshPlants();
     haptics.buzz("buy");
     save();
@@ -529,7 +538,7 @@ const panels: Panels = new Panels({
       // (under a full tank neither has anywhere to run)
       if ((id === "waterfall" || id === "fountain") && TANK.level > TANK.h * 0.6) hud.toast("Lower the water to see it run: Landscape → Water.", "swirl");
     } else {
-      items.add(id);
+      warnNewPlant(items.add(id));
       tank.refreshPlants();
     }
     buyFeedback();
@@ -1818,7 +1827,10 @@ function frame() {
   feeder.update(dt, live, world.night);
   tank.bubbles.update(dt, state.time);
   tank.ripples.update(dt, state.time);
-  if (live) life.growDuckweed(dt);
+  if (live) {
+    life.growDuckweed(dt);
+    life.growPlants(dt);
+  }
   sound.setAmbience(!!fp, (!!bp && env.bubblerActive()) || flowing);
   tank.silt.update(dt);
   items.updateFloaters(state.time); // duckweed rides the same waves

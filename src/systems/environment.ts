@@ -1,4 +1,5 @@
 // Tank water simulation: cleanliness, oxygen, temperature, salinity and population pressure.
+import { PLANT_WARNS } from "./plants";
 import { isAway } from "./gearAway";
 import { LIGHT_LEVELS, MOON_LEVELS, LIGHT_WHITE, TANK_SIZES, tankSize, catalogById, gearFits, itemHappyTank, tankAtLeast, waterFits, sgOf, waterKind, salinityScore, EVAP_MAX, EVAP_RATE, SALT_DOSE, SALT_MAX, SG_RANGE, type SpeciesDef } from "#config";
 import { nightAmount } from "./daynight";
@@ -315,13 +316,14 @@ export class Environment {
    * corals, anemones and pieces of live rock there are. A plant in the wrong water (a freshwater plant in a reef)
    * wilts: it makes nothing and doesn't count.
    */
-  plantO2(items: { id: string; up?: boolean; size?: number }[]) {
+  plantO2(items: { id: string; up?: boolean; size?: number; ill?: number; dead?: true }[]) {
     let o = 0, n = 0, reefO2 = 0, corals = 0, anemones = 0, rock = 0;
     for (const it of items) {
       const c = catalogById(it.id);
       if (!waterFits(c)) continue;
-      if (c.kind === "plant" && !it.up) {
-        o += (c.o2 ?? 0) * (c.floating ? Math.min(1.3, it.size ?? 1) : 1);
+      if (c.kind === "plant" && !it.up && !it.dead) {
+        // a bigger plant makes more, a wilting one little
+        o += (c.o2 ?? 0) * Math.min(1.3, it.size ?? 1) * ((it.ill ?? 0) >= PLANT_WARNS[0] ? 0.3 : 1);
         n++;
       } else if (c.reef) {
         reefO2 += c.o2 ?? 0;

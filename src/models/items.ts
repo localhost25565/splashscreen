@@ -1,5 +1,5 @@
 // Plant / decor / gear model registry. Each model lives in its own file:
-//   plants/  vallisneria · javaFern · swordPlant · javaMoss · anubias · luckyBamboo · duckweed
+//   plants/  vallisneria · javaFern · swordPlant · javaMoss · anubias · luckyBamboo · duckweed · hairgrass · rotala · fittonia · cushionMoss · caulerpa
 //   decor/   pebbleRocks (+ white and glow pebbles) · stoneArch · castle · driftwood · treasureChest · shipwreck · clayPot · sunkenStatue · baskingPlatform · breederBox · pirateShip · pineappleHouse · blackSeiryu
 //   reef/    liveRock · anemone · mushroomCoral · staghornCoral (salt water only)
 //   gear/    bubbler · waterPump · waterfall · fountain · heater · chiller · filter · light · feeder · tankPicture (the tank sizes in the Shop and My Tanks) · skimmer · ato · saltMeter
@@ -30,6 +30,10 @@ import { heater } from "./gear/heater";
 import { lid } from "./gear/lid";
 import { light } from "./gear/light";
 import { anubias } from "./plants/anubias";
+import { cushionMoss } from "./plants/cushionMoss";
+import { fittonia } from "./plants/fittonia";
+import { hairgrass } from "./plants/hairgrass";
+import { rotala } from "./plants/rotala";
 import { duckweed } from "./plants/duckweed";
 import { javaFern } from "./plants/javaFern";
 import { javaMoss } from "./plants/javaMoss";
@@ -57,6 +61,10 @@ export const PLANT_MODELS: Record<string, Builder> = {
   bamboo: luckyBamboo,
   duckweed,
   caulerpa,
+  hairgrass,
+  rotala,
+  fittonia,
+  cushionmoss: cushionMoss,
 };
 
 export const DECOR_MODELS: Record<string, Builder> = {

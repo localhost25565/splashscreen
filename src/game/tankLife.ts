@@ -1,5 +1,7 @@
 // Life in the tank, tick by tick: what each pet sees of the tank (PetWorld), its needs, eating, health, sickness and
 // dying of neglect; babies, assassin snails, predators and cleaners; and duckweed spreading over the surface.
+import { GROW_RATE, isPlant, PLANT_DIES, PLANT_FULL, PLANT_WARNS, TROUBLE_TEXT, troubleAt, wiltOf } from "#systems/plants";
+import { tankFull } from "#config";
 import { MathUtils, Vector3, type Camera } from "three";
 import { HUNGER_PACE, PAY, pearlMm, pearlTitle, SG_RANGE, SPECIES, TANK, WATER_NAMES, bowlRadius, catalogById, crossLooks, keepInTank, maxItems, maxPets, mixedTank, petHappyTank, randomSeed, sgText, sizeFromSeed, tankOrBigger, tankSize, tankSteps, type EggSite, type FoodType, type SpeciesId, type WaterKind } from "#config";
 import type { Bivalve, Pet, PetWorld } from "#entities/pets";
@@ -1090,6 +1092,60 @@ export class TankLife {
       this.host.save();
     }
   }
+
+  /** plants grow, spread and suffer (systems/plants.ts), a step a second */
+  growPlants(dt: number) {
+    if ((this.plantClock += dt) < 1) return;
+    const step = this.plantClock;
+    this.plantClock = 0;
+    const { tank } = this;
+    const { state, env, items, hud } = { ...tank, hud: this.host.hud };
+    const rate = GROW_RATE * (0.5 + 0.5 * (state.env.cleanliness / 100)) * (1 + 0.4 * env.lightPower * env.lightK(state.time));
+    let changed = false;
+    for (const it of [...state.items]) {
+      if (!isPlant(it) || it.dead) continue;
+      const c = catalogById(it.id), trouble = troubleAt(c, items.plantFoot(it)), was = it.ill ?? 0, look = wiltOf(it);
+      if (trouble) {
+        it.ill = Math.min(PLANT_DIES, was + step);
+        const key = `${it.uid}:${it.ill >= PLANT_WARNS[1] ? 2 : 1}`;
+        if (it.ill >= PLANT_DIES) {
+          it.dead = true;
+          delete it.ill;
+          changed = true;
+          hud.notify(`Your ${c.name} died. Clear it away in Decorate.`, "warning");
+        } else if (it.ill >= PLANT_WARNS[0] && !this.plantWarned.has(key)) {
+          this.plantWarned.add(key);
+          const t = TROUBLE_TEXT[trouble], mins = Math.max(1, Math.round((PLANT_DIES - it.ill) / 60));
+          hud.notify(`Your ${c.name} ${t.is}. ${t.fix} It has about ${mins} min.`, "warning");
+        }
+      } else {
+        if (was) {
+          it.ill = was - step * 4 > 0 ? was - step * 4 : undefined;
+          if (!it.ill) for (const n of [1, 2]) this.plantWarned.delete(`${it.uid}:${n}`);
+        }
+        if (!it.up && !c.floating && !was) {
+          const size = it.size ?? 1;
+          if (size < PLANT_FULL) {
+            it.size = +Math.min(PLANT_FULL, size + rate * step).toFixed(4);
+            items.dress(it);
+          } else if (c.spreads && Math.random() < step / 120 && !tankFull(it.id, state.items) && state.items.filter((o) => o.id === it.id).length < 6 && items.spread(it)) {
+            changed = true;
+            hud.notify(`Your ${c.name} put out a young plant.`, "sprout");
+          }
+        }
+      }
+      items.dress(it); // (the water may have risen over it or left it dry)
+      if (wiltOf(it) !== look) {
+        changed = true;
+      }
+    }
+    // growth and trouble feed the oxygen total
+    if (changed || Math.random() < 0.1) tank.refreshPlants();
+    if (changed) this.host.save();
+  }
+
+  private plantClock = 0;
+  private readonly plantWarned = new Set<string>();
 
   /** duckweed grows faster in clean, lit water, buds new rafts, and smothers the surface when left alone */
   growDuckweed(dt: number) {

@@ -12,7 +12,8 @@ import { caulerpaGrips } from "#models/plants/caulerpa";
 import { raft } from "#models/plants/duckweed";
 import { vallisneria } from "#models/plants/vallisneria";
 import { staghornGrips } from "#models/reef/staghornCoral";
-import { decorSkin, GEAR_SKIN, gearMat, glowMat, plantSkin } from "#scene/materials";
+import { decorSkin, GEAR_SKIN, gearMat, glowMat, plantLook, plantSkin } from "#scene/materials";
+import { canTrim, cuttingsOf, isPlant, PLANT_CUT, PLANT_FULL, PLANT_YOUNG, troubleAt, wiltOf } from "./plants";
 import { castShadows, floorHeight, lightBarLength } from "#scene/stage";
 import { surfaceWave } from "#scene/waterSurface";
 import { light, lightFace } from "#models/gear/light";
@@ -323,6 +324,7 @@ export class ItemSystem {
     m.userData.glass = hangsOnGlass(it.id); // hangs on an end glass: it only slides along it
     this.poseUproot(it, m);
     this.applySize(it, m);
+    this.dress(it);
     if (!hangsOnGlass(it.id)) this.keepInside(it, m); // a save from a tank of another shape (the sizes changed) may sit past the glass
     castShadows(m);
     this.group.add(m);
@@ -348,7 +350,7 @@ export class ItemSystem {
   uprootNear(p: Vector3, r: number): ItemSave | null {
     let best: ItemSave | null = null, bd = r * r;
     for (const it of this.s.items) {
-      if (it.up || catalogById(it.id).kind !== "plant" || catalogById(it.id).floating) continue;
+      if (it.up || it.dead || catalogById(it.id).kind !== "plant" || catalogById(it.id).floating) continue;
       const d2 = (it.x - p.x) ** 2 + (it.z - p.z) ** 2;
       if (d2 < bd) { bd = d2; best = it; }
     }
@@ -368,6 +370,7 @@ export class ItemSystem {
     for (const it of this.s.items) { // (in order: what holds a piece up is settled before it)
       const m = this.meshes.get(it.uid);
       if (m) m.position.y = this.baseY(it);
+      this.dress(it);
     }
     this.placeFlow();
   }
@@ -726,8 +729,62 @@ export class ItemSystem {
   }
 
   private applySize(it: ItemSave, m: Mesh) {
-    if (!catalogById(it.id).floating) return;
-    m.geometry = raft(it.size ?? 1); // more or fewer leaves, each still its real size
+    const c = catalogById(it.id);
+    if (c.kind !== "plant") return;
+    if (c.floating) {
+      m.geometry = raft(it.size ?? 1); // more or fewer leaves, each still its real size
+      return;
+    }
+    const s = it.size ?? 1, g = m.geometry;
+    if (!g.boundingBox) g.computeBoundingBox();
+    // a big one spreads out, but stays under the rim (Vallisneria's leaves already fill the water: they get no taller)
+    const room = TANK.h + TANK.head - floorHeight(it.x, it.z);
+    const tall = it.id === "grass" ? Math.min(1, s) : Math.min(s, Math.max(0.5, room / g.boundingBox!.max.y));
+    m.scale.set(s, tall * (it.dead ? 0.6 : 1), s); // (a dead one slumps)
+  }
+
+  /** where a plant's foot is */
+  plantFoot(it: ItemSave) {
+    return catalogById(it.id).floating ? floorHeight(it.x, it.z) : this.standY(it) + 0.05;
+  }
+
+  /** show a plant as it now stands: its size, how it is faring, and whether it is out of the water */
+  dress(it: ItemSave) {
+    const m = this.meshes.get(it.uid);
+    if (!m || !isPlant(it)) return;
+    this.applySize(it, m);
+    const c = catalogById(it.id);
+    m.material = plantLook(m.geometry, wiltOf(it), !c.floating && TANK.level - this.plantFoot(it) < 0.1);
+  }
+
+  /** cut a grown plant back: returns how many cuttings came off it (they go into the storage), or null if it is too small */
+  trim(it: ItemSave): number | null {
+    if (!canTrim(it)) return null;
+    const n = cuttingsOf(it.size ?? 1);
+    it.size = PLANT_CUT;
+    this.dress(it);
+    this.settle();
+    return n;
+  }
+
+  /** a full-grown plant puts a young one out beside it, where it can live; null when there is nowhere */
+  spread(it: ItemSave): ItemSave | null {
+    const c = catalogById(it.id), r = c.radius ?? 0.4;
+    for (let k = 0; k < 16; k++) {
+      const a = Math.random() * Math.PI * 2, d = r * (1.2 + Math.random());
+      const at = keepInTank({ x: it.x + Math.cos(a) * d, z: it.z + Math.sin(a) * d }, TANK.sand, r + 0.05);
+      if (Math.hypot(at.x - it.x, at.z - it.z) < r * 0.8) continue; // (the glass pushed it back onto its parent)
+      if (troubleAt(c, floorHeight(at.x, at.z))) continue;
+      if (this.s.items.some((o) => o !== it && Math.hypot(o.x - at.x, o.z - at.z) < (catalogById(o.id).radius ?? 0.4) * 0.6)) continue;
+      const born: ItemSave = { uid: this.s.nextId++, id: it.id, x: +at.x.toFixed(2), z: +at.z.toFixed(2), rot: +(Math.random() * 6.28).toFixed(2), size: 0.45 };
+      this.s.items.push(born);
+      this.addMesh(born);
+      it.size = PLANT_FULL - 0.35;
+      this.dress(it);
+      this.refreshObstacles();
+      return born;
+    }
+    return null;
   }
 
   private floaters() {
@@ -857,16 +914,17 @@ export class ItemSystem {
   }
 
   /** Find a free floor spot for a new item. */
-  freeSpot(radius: number): { x: number; z: number } {
-    let best = { x: 0, z: 0 }, bestScore = -1;
-    for (let k = 0; k < 40; k++) {
+  freeSpot(radius: number, suits?: (x: number, z: number) => boolean): { x: number; z: number } {
+    let best = { x: 0, z: 0 }, bestScore = -Infinity;
+    for (let k = 0; k < (suits ? 120 : 40); k++) {
       let x = (Math.random() - 0.5) * (TANK.w - 1.2);
-      let z = -TANK.d / 2 + 0.6 + Math.random() * (TANK.d * 0.6);
+      let z = -TANK.d / 2 + 0.6 + Math.random() * (suits && k >= 40 ? TANK.d - 1.2 : TANK.d * 0.6); // (land may only be at the front)
       if (TANK.round) ({ x, z } = randomInTank({ x, z }, TANK.sand, radius + 0.15)); // anywhere on the bowl's round bed
       let minD = 99;
       for (const it of this.s.items) minD = Math.min(minD, Math.hypot(it.x - x, it.z - z) - (catalogById(it.id).radius ?? 0.4));
-      if (minD - radius > bestScore) {
-        bestScore = minD - radius;
+      const score = minD - radius + (suits?.(x, z) ? 1000 : 0);
+      if (score > bestScore) {
+        bestScore = score;
         best = { x, z };
       }
     }
@@ -875,8 +933,10 @@ export class ItemSystem {
 
   add(id: string) {
     const c = catalogById(id);
-    const spot = this.freeSpot(c.radius ?? 0.4); // (on the stones already there, if it must)
+    // (on the stones already there, if it must; a plant where it can live, if there is such a place)
+    const spot = this.freeSpot(c.radius ?? 0.4, c.kind === "plant" && !c.floating ? (x, z) => !troubleAt(c, floorHeight(x, z)) : undefined);
     const it: ItemSave = { uid: this.s.nextId++, id, x: +spot.x.toFixed(2), z: +spot.z.toFixed(2), rot: +(Math.random() * 6.28).toFixed(2) };
+    if (c.kind === "plant" && !c.floating) it.size = PLANT_YOUNG;
     if (hangsOnGlass(id)) { const side = Math.random() < 0.5 ? -1 : 1; it.x = GLASS_X(side); it.rot = side > 0 ? Math.PI : 0; it.z = +((Math.random() - 0.5) * (TANK.d - 1.8)).toFixed(2); }
     this.s.items.push(it);
     this.addMesh(it);

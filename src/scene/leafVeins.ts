@@ -23,6 +23,8 @@ export const VEIN = {
   MAT: 7,
   /** a smooth alga: a soft gloss, a faint darker band down the middle */
   ALGA: 8,
+  /** Nerve plant: a fine net of pale pink veins over a dark green leaf */
+  NET: 9,
 } as const;
 
 const PARS = /* glsl */ `
@@ -67,6 +69,15 @@ if (lfIs(7.0)) {
   vec2 g = vVein.xy;
   float a = abs(sin(g.x * 170.0 + g.y * 60.0 + 2.5 * sin(g.y * 41.0))), b = abs(sin(g.y * 190.0 - g.x * 75.0 + 2.5 * sin(g.x * 37.0))), c = abs(sin((g.x + g.y) * 120.0 + 3.0 * sin((g.x - g.y) * 29.0)));
   diffuseColor.rgb *= 0.25 + 1.5 * pow(max(max(a, b), c), 6.0) * a * b;
+} else if (lfIs(9.0)) {
+  float e = abs(vVein.y), d = e * vVein.z, s = vVein.x;
+  float rib = 1.0 - smoothstep(0.004, 0.012, d);
+  float q = s * 13.0 - d * 9.0 + step(0.0, vVein.y) * 0.5 + 0.15 * sin(d * 70.0);
+  float side = (1.0 - smoothstep(0.06, 0.16, abs(fract(q) - 0.5))) * (1.0 - smoothstep(0.75, 0.95, e));
+  float mesh = 1.0 - smoothstep(0.02, 0.22, abs(sin(s * 150.0 + 2.0 * sin(d * 120.0)) * sin(d * 170.0 + 2.0 * sin(s * 90.0))));
+  float fine = 1.0 - smoothstep(0.004, 0.02, lfFar);
+  float net = max(max(rib, side * (0.35 + 0.65 * fine)), 0.6 * mesh * fine);
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.78, 0.42, 0.45), net);
 } else if (vVein.w > 0.5) {
   if (lfIs(4.0)) {
     // the tiny leaves of a moss branch: rows of points on both sides, leaning toward its tip

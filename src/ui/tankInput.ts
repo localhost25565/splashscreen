@@ -15,6 +15,7 @@ import type { ItemSave } from "#save";
 import { touched } from "#models/touch";
 import { substrateById } from "#scene/look";
 import { hangsOnGlass } from "#systems/items";
+import { canTrim, isPlant, TROUBLE_TEXT, troubleAt } from "#systems/plants";
 import type { Stage } from "#scene/stage";
 import { $, appSize, type Hud } from "./hud";
 import type { LandscapeTool } from "./landscapeTool";
@@ -111,6 +112,7 @@ export class TankInput {
       host.storeDecor(it.uid);
       this.select(null);
     });
+    $("trimItem").addEventListener("click", () => this.trim());
     $("gearOff").addEventListener("click", () => {
       if (this.gear) this.turnOff(this.gear);
     });
@@ -153,9 +155,45 @@ export class TankInput {
     $("gearOff").classList.toggle("hidden", !gear);
     const del = $("delItem") as HTMLButtonElement;
     del.disabled = !it;
+    $("delLabel").textContent = it?.dead ? "Clear Away" : "Store";
+    del.setAttribute("aria-label", $("delLabel").textContent!);
+    const c = it ? catalogById(it.id) : null;
+    const trim = $("trimItem") as HTMLButtonElement;
+    trim.classList.toggle("hidden", !c?.trim || !!it!.dead);
+    if (c?.trim) {
+      trim.textContent = c.trim;
+      trim.disabled = !canTrim(it!);
+    }
     // (what floats or hangs on the glass can't be tipped or sunk)
     const fixed = !it || hangsOnGlass(it.id) || !!catalogById(it.id).floating;
     for (const b of this.adjustButtons) b.classList.toggle("hidden", fixed);
+  }
+
+  /** cut the selected plant back: what comes off goes into the storage */
+  private trim() {
+    const it = this.selected;
+    if (!it) return;
+    this.endTurn();
+    const { tank, hud } = this.host;
+    const state = tank.state, c = catalogById(it.id);
+    const n = tank.items.trim(it);
+    if (n === null) return;
+    if (n) (state.storage ??= {})[it.id] = (state.storage?.[it.id] ?? 0) + n;
+    tank.refreshPlants();
+    this.stir(tank.items.posOf(it), 4, it.id);
+    sound.scrub();
+    haptics.buzz("tap");
+    hud.toast(n ? `${n} ${c.name} ${n === 1 ? "cutting is" : "cuttings are"} in storage: Tank → Storage.` : "Trimmed. Let it grow bigger to get cuttings.", "sprout");
+    this.select(it);
+    this.host.save();
+  }
+
+  /** say what is wrong with a plant that was just picked */
+  private checkPlant(it: ItemSave) {
+    if (!isPlant(it)) return;
+    const c = catalogById(it.id), trouble = it.dead ? null : troubleAt(c, this.host.tank.items.plantFoot(it));
+    if (it.dead) this.host.hud.toast(`This ${c.name} died.`, "warning");
+    else if (trouble) this.host.hud.toast(`${c.name} ${TROUBLE_TEXT[trouble].is}. ${TROUBLE_TEXT[trouble].fix}`, "warning");
   }
 
   /** take a piece of gear out of the tank and turn it off (Tank → Equipment puts it back) */
@@ -460,6 +498,7 @@ export class TankInput {
         else {
           // the first touch only selects a plant or decoration (no turn yet); taps after that turn it
           press.rotated = this.selected !== d.it; // this press just selected it: its release must not turn it
+          if (press.rotated) this.checkPlant(d.it as ItemSave);
           this.select(d.it as ItemSave);
         }
       } else press.turn = (!this.selected && !this.gear) || !this.overTank(e.clientX, e.clientY);
@@ -664,6 +703,8 @@ export class TankInput {
       e.preventDefault();
       return this.adjust(change[0], change[1]);
     }
+    // C: the selected plant is cut back
+    if (e.code === "KeyC" && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && !typing(e) && toolbar.tool === "move" && this.selected && this.press.id === -1 && !host.paused() && !popupOpen() && !panels.isOpen()) return this.trim();
     // (also while paused: you can still look round. An open popup, a slider or a text field keeps its own keys)
     if (host.viewMode.active) {
       if (!popupOpen() && !e.defaultPrevented && (e.code === "Escape" || !typing(e))) host.viewMode.key(e);

@@ -33,6 +33,10 @@ sizes say Upgrade from the start, since they grow the tank you already have. The
 | | Anubias (*Anubias barteri*) | $4.50 | Thick, dark, heart-shaped leaves on a creeping stem, the new ones bright green, +O₂. Crawlers climb about on its low leaves |
 | | Lucky Bamboo (*Dracaena sanderiana*) | $4.50 | Three stiff, jointed canes cut to stepped heights, with leafy side shoots and red-orange water roots, +O₂. The canes stand still in the current; only the leaves stir. Pets swim around the canes, not through them |
 | | Duckweed (*Lemna minor*) | $2.50 | A raft of tiny leaves, each with a hair-thin root, floating on the surface, +O₂. It floats at the water line (drag it sideways with the Decorate tool), so fish can't dig it up. It **grows and spreads** (see below). Silver dollars love to nibble it (it never gets chewed loose), and with no standing plant in the tank fish sleep under it at night and bettas blow their bubble nest beneath it |
+| | Dwarf Hairgrass (*Eleocharis acicularis*) | $3.50 | Tufts of hair-thin grass joined by runners, +O₂. Water or land; it spreads into a lawn |
+| | Rotala (*Rotala rotundifolia*) | $4 | Slim stems with small round leaves, rosy at the tips, +O₂. Water or land; cut it for cuttings |
+| | Nerve Plant (*Fittonia albivenis*) | $4.50 | A low plant with a net of pink veins, +O₂. **Land only** |
+| | Cushion Moss (*Leucobryum glaucum*) | $3 | A plump pale green mound for dry ground and stone, +O₂. **Land only**; it spreads |
 | | Pebble Rocks | $2 | A cozy rock pile |
 | | White Pebbles | $2.50 | Smooth white stones |
 | | Glow Pebbles | $6 | Pale green stones that glow in the dark (brightest with the Tank Light off; drawn above the night tint like glow tetras) |
@@ -129,7 +133,11 @@ tank (an empty tank earns no allowance, even if another one is full).
 **Moving pets:** in **Tank → Inhabitants**, open a pet's **profile** and press **Move {name}**, then pick the tank. A tank that is
 full (its size's pet limit) can't be picked. The pet turns up in the middle of the other tank the next time you go there.
 
-### Tank sizes and the lid
+### Living plants
+
+See [Living plants](tank-simulation.md#living-plants) for how they grow and what they need. Each card says where the plant lives: **Under Water**, **On Land** or **Water or Land**.
+
+## Tank sizes and the lid
 
 Each size is a real tank, built to scale (one world unit is 10 cm), and holds its real gallons of water:
 

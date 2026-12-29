@@ -1,5 +1,6 @@
 // Time away: when a tank is loaded after a break, what happened to it while nobody was looking.
-import { EVAP_MAX, EVAP_RATE, PEARL_OVERGROW, SPECIES } from "#config";
+import { catalogById, EVAP_MAX, EVAP_RATE, PEARL_OVERGROW, SPECIES } from "#config";
+import { GROW_RATE, PLANT_FULL } from "#systems/plants";
 import type { GameState } from "#save";
 import type { Environment } from "#systems/environment";
 import type { IconName } from "#ui/icons";
@@ -37,6 +38,12 @@ export function catchUpOffline(state: GameState, env: Environment): { msg: strin
     }
     if (f.rest) f.rest = Math.max(0, f.rest - away) || undefined;
     if (f.brood && !f.sick) f.brood.t = Math.min(1, f.brood.t + away / (b?.gestation ?? 240));
+  }
+
+  // plants grew, slowly; none that was in trouble got any worse (or better)
+  for (const it of state.items) {
+    const c = catalogById(it.id), size = it.size ?? 1;
+    if (c.kind === "plant" && !c.floating && !it.up && !it.dead && !it.ill && size < PLANT_FULL) it.size = +Math.min(PLANT_FULL, size + away * GROW_RATE * 0.25).toFixed(4);
   }
 
   // pearls kept growing in the oysters and mussels, at the pace the care they had when you left allows (new ones start

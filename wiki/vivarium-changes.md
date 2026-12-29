@@ -55,10 +55,18 @@ A plain summary of the vivarium work so far, on the `vivarium` branch. The plan 
 ### Shop
 - Less lag: substrate pictures are drawn once, and slow pet and item pictures no longer draw back to back.
 
+## Phase 5: Living Plants
+- Plants start young and grow. Some spread when full-grown.
+- Trim or cut them in Decorate; cuttings go to storage.
+- New: Dwarf Hairgrass, Rotala, Nerve Plant and Cushion Moss.
+- Plants live under water, on land or either. In the wrong place they yellow, brown and, after 15 minutes of play, die.
+- See [Living plants](tank-simulation.md#living-plants).
+
 ## Not checked yet
 - Nothing here has been tried on a real phone, including how the 3D pebbles run on one.
 - The last Shop change passes the type check but was not timed again.
+- Living plants were not tried by touch on a real phone, over cloud save or on a friend's visit.
 
 ## What is next
-Phase 5 (Living Plants) has not been started. Phase 12 (Ready-Made Pictures) was added to the plan to end the picture
+Phase 6 (Land and Shore) is next. Phase 12 (Ready-Made Pictures) was added to the plan to end the picture
 stutter.
