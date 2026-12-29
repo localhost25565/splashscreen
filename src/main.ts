@@ -54,7 +54,7 @@ import { NightTint, clockInfo, isShopOpen, nextCheckinTime, nightAmount, CYCLE }
 import { TankFx } from "./scene/fx";
 import { haptics } from "./haptics";
 import { graphics } from "./graphics";
-import { cleanFish, clearState, defaultState, exportSave, grownOnLoad, importSave, loadState, newTank, noteJournal, putSave, skipPausedTime, switchTank, writeState, setStock, stockOf, gaveScenery, type FishSave, type GameState, type ItemSave, type TankSave } from "./save";
+import { cleanFish, clearState, defaultState, exportSave, grownOnLoad, importSave, loadState, newTank, noteJournal, putSave, skipPausedTime, switchTank, writeState, setStock, stockOf, gaveScenery, type FishSave, putInStorage, takeFromStorage, type GameState, type ItemSave, type TankSave } from "./save";
 import { CloudSync, noteSave, type Conflict } from "./net/cloud";
 import { $, Hud, fitApp, fmtMoney, sizeFrom, watchViewport, type GaugeLevel } from "./ui/hud";
 import { TankPip, pipSupported } from "./ui/pip";
@@ -418,7 +418,7 @@ function storeDecor(uid: number) {
   const it = state.items.find((i) => i.uid === uid);
   if (visit || !it) return;
   items.remove(uid);
-  if (!it.dead) (state.storage ??= {})[it.id] = (state.storage[it.id] ?? 0) + 1; // (a dead plant is thrown away)
+  if (!it.dead) putInStorage(state, it); // (a dead plant is thrown away)
   tank.refreshPlants();
   haptics.buzz("buy");
   hud.toast(it.dead ? "Cleared away." : `${catalogById(it.id).name} is in storage: Tank → Storage.`, "storage");
@@ -465,7 +465,7 @@ function sellPearls(ids: number[]) {
 function warnNewPlant(it: ItemSave) {
   const c = catalogById(it.id);
   if (c.kind !== "plant") return;
-  const trouble = troubleAt(c, items.plantFoot(it));
+  const trouble = troubleAt(c, items.plantFoot(it), it.size);
   if (trouble) hud.notify(`Your ${c.name} ${TROUBLE_TEXT[trouble].is}. ${TROUBLE_TEXT[trouble].fix}`, "warning");
 }
 
@@ -488,9 +488,7 @@ const panels: Panels = new Panels({
     if (visit || n < 1) return "Not in Storage";
     const block = placeBlock(id);
     if (block) return sound.nope(), block;
-    if (n > 1) state.storage![id] = n - 1;
-    else delete state.storage![id];
-    warnNewPlant(items.add(id));
+    warnNewPlant(items.add(id, takeFromStorage(state, id)));
     tank.refreshPlants();
     haptics.buzz("buy");
     save();
@@ -685,7 +683,7 @@ const panels: Panels = new Panels({
       // what was heaped up, planted and placed in it isn't thrown out
       const heaped = bedExtra(t.env, t.tank, bedMaterial(t.look.substrate));
       for (const m of MATERIALS) setStock(state, m, stockOf(state, m) + Math.max(0, heaped[m]));
-      for (const it of t.items) (state.storage ??= {})[it.id] = (state.storage[it.id] ?? 0) + 1;
+      for (const it of t.items) if (!it.dead) putInStorage(state, it);
       state.tanks.splice(i, 1);
       notes.tankRemoved(i);
       if (state.active > i) state.active--;

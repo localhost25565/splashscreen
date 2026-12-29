@@ -40,9 +40,11 @@ Limits depend on the [tank size](supplies.md#tank-sizes-and-the-lid): 5 gal Bowl
 
 ## Living plants
 
-A plant bought, taken out of storage or grown from a cutting starts young (0.7 of its usual size) and grows to 1.35 in about
+A plant bought or grown from a cutting starts young (0.7 of its usual size) and grows to 1.35 in about
 25 minutes of play, faster in clean water under the Tank Light. A bigger plant makes more oxygen (up to 1.3×). While you're
 away it grows at a quarter of the pace, up to an hour.
+
+A plant you store keeps its size when you plant it again.
 
 **Where it lives**
 
@@ -50,7 +52,8 @@ away it grows at a quarter of the pace, up to an hour.
 |---|---|---|
 | Under water | Vallisneria, Duckweed, Caulerpa | the water is under 3 cm deep over its foot (duckweed: 1.5 cm) |
 | On land | Nerve Plant, Cushion Moss | its foot is more than 1.2 cm under water |
-| Water or land | Java Fern, Sword Plant, Java Moss, Anubias, Lucky Bamboo, Dwarf Hairgrass, Rotala | never |
+| Water or land | Java Fern, Sword Plant, Java Moss, Anubias, Dwarf Hairgrass, Rotala | never |
+| Leaves above water | Lucky Bamboo | its foot is more than 10 cm under water (less while it is young) |
 
 The wrong kind of water (salt for a freshwater plant, fresh for Caulerpa) is trouble too. Stones and wood count: a land
 plant on a stone that stands out of the water is dry.

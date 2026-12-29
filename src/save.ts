@@ -174,6 +174,9 @@ export interface GameState {
   pearls?: PearlSave[];
   /** decor put away in the storage, shared by all tanks: catalog id -> how many */
   storage?: Record<string, number>;
+  /** how big the stored whole plants had grown, the last one put away at the end: catalog id -> sizes. Cuttings have
+   *  none, so a kind may have fewer sizes here than it has in `storage` */
+  storedSizes?: Record<string, number[]>;
   /** snails that climbed out of an open tank: waiting beside the tank to be tapped back in, or they dry out */
   escaped?: { s: FishSave; /** seconds before it dries out */ left: number; x: number; z: number; face: number }[];
   /** tank look: back-panel background + substrate color ids (see scene/look.ts) */
@@ -290,6 +293,20 @@ export function defaultState(): GameState {
     savedAt: Date.now(),
     stats: { earned: 0, fed: 0, scrubbed: 0 },
   };
+}
+
+/** put a plant or decor piece away in the storage; a plant is remembered at its size */
+export function putInStorage(s: GameState, it: ItemSave) {
+  (s.storage ??= {})[it.id] = (s.storage[it.id] ?? 0) + 1;
+  if (CATALOG.some((c) => c.id === it.id && c.kind === "plant")) ((s.storedSizes ??= {})[it.id] ??= []).push(it.size ?? 1);
+}
+
+/** take one out of the storage: the size it was put away at (a whole plant goes before a cutting), if it has one */
+export function takeFromStorage(s: GameState, id: string): number | undefined {
+  const n = s.storage?.[id] ?? 0;
+  if (n > 1) s.storage![id] = n - 1;
+  else delete s.storage?.[id];
+  return s.storedSizes?.[id]?.pop();
 }
 
 /** the active tank's flat fields, packed into a TankSave */
@@ -699,6 +716,14 @@ export function sanitizeSave(raw: unknown): any | null {
       if (n) stored[id] = n;
     }
     out.storage = stored;
+  }
+  if (isObj(raw.storedSizes)) {
+    const sizes: Record<string, number[]> = {};
+    for (const id of STORABLE_IDS) {
+      const n = nums(raw.storedSizes[id], 200);
+      if (n?.length) sizes[id] = n.map((v) => Math.min(1.6, Math.max(0.2, v)));
+    }
+    out.storedSizes = sizes;
   }
   if (Array.isArray(raw.pearls)) out.pearls = list(raw.pearls, cleanPearl, PEARLS_MAX);
   if (Array.isArray(raw.mpDone)) out.mpDone = raw.mpDone.filter((x): x is string => typeof x === "string" && x.length < 80).slice(-MP_DONE_MAX);

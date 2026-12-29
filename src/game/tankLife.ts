@@ -1104,7 +1104,7 @@ export class TankLife {
     let changed = false;
     for (const it of [...state.items]) {
       if (!isPlant(it) || it.dead) continue;
-      const c = catalogById(it.id), trouble = troubleAt(c, items.plantFoot(it)), was = it.ill ?? 0, look = wiltOf(it);
+      const c = catalogById(it.id), trouble = troubleAt(c, items.plantFoot(it), it.size), was = it.ill ?? 0, look = wiltOf(it);
       if (trouble) {
         it.ill = Math.min(PLANT_DIES, was + step);
         const key = `${it.uid}:${it.ill >= PLANT_WARNS[1] ? 2 : 1}`;

@@ -931,12 +931,14 @@ export class ItemSystem {
     return best;
   }
 
-  add(id: string) {
+  /** put a new one in; `size`: how big a plant out of the storage had grown (else it starts young) */
+  add(id: string, size?: number) {
     const c = catalogById(id);
     // (on the stones already there, if it must; a plant where it can live, if there is such a place)
     const spot = this.freeSpot(c.radius ?? 0.4, c.kind === "plant" && !c.floating ? (x, z) => !troubleAt(c, floorHeight(x, z)) : undefined);
     const it: ItemSave = { uid: this.s.nextId++, id, x: +spot.x.toFixed(2), z: +spot.z.toFixed(2), rot: +(Math.random() * 6.28).toFixed(2) };
-    if (c.kind === "plant" && !c.floating) it.size = PLANT_YOUNG;
+    if (c.kind === "plant" && !c.floating) it.size = size ?? PLANT_YOUNG;
+    else if (size !== undefined) it.size = size;
     if (hangsOnGlass(id)) { const side = Math.random() < 0.5 ? -1 : 1; it.x = GLASS_X(side); it.rot = side > 0 ? Math.PI : 0; it.z = +((Math.random() - 0.5) * (TANK.d - 1.8)).toFixed(2); }
     this.s.items.push(it);
     this.addMesh(it);

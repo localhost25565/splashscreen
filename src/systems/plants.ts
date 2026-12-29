@@ -23,13 +23,14 @@ export const isPlant = (it: ItemSave) => catalogById(it.id).kind === "plant";
 
 /** why a plant can't live where its foot is (y), or null when it can */
 export type Trouble = "dry" | "drowning" | "salt" | "fresh";
-export function troubleAt(c: CatalogItem, footY: number): Trouble | null {
+export function troubleAt(c: CatalogItem, footY: number, size = 1): Trouble | null {
   if (!waterFits(c)) return c.water === "salt" ? "fresh" : "salt";
   const depth = TANK.level - footY;
   const habitat = c.habitat ?? "water";
   if (c.floating) return depth < 0.15 ? "dry" : null;
   if (habitat === "water") return depth < 0.3 ? "dry" : null;
   if (habitat === "land") return depth > 0.12 ? "drowning" : null;
+  if (habitat === "shore") return depth > size ? "drowning" : null; // (10 cm at full size: any deeper and the leaves are under)
   return null;
 }
 
@@ -39,13 +40,13 @@ export const wiltOf = (it: ItemSave) => (it.dead ? 3 : (it.ill ?? 0) >= PLANT_WA
 /** what the player is told to do about it */
 export const TROUBLE_TEXT: Record<Trouble, { is: string; fix: string }> = {
   dry: { is: "is drying out", fix: "Move it under the water, or raise the water." },
-  drowning: { is: "is drowning", fix: "Move it onto dry ground, or lower the water." },
+  drowning: { is: "is drowning", fix: "Move it higher, or lower the water." },
   salt: { is: "can't take salt water", fix: "Store it, or change the water until it's fresh." },
   fresh: { is: "needs salt water", fix: "Store it, or add salt mix." },
 };
 
 /** where a kind of plant lives, for its Shop card */
-export const habitatName = (c: CatalogItem) => (c.habitat === "land" ? "On Land" : c.habitat === "both" ? "Water or Land" : "Under Water");
+export const habitatName = (c: CatalogItem) => (c.habitat === "land" ? "On Land" : c.habitat === "shore" ? "Leaves Above Water" : c.habitat === "both" ? "Water or Land" : "Under Water");
 
 /** how many cuttings a plant of this size gives when it's cut back */
 export const cuttingsOf = (size: number) => (size >= 1.3 ? 2 : size >= 1.05 ? 1 : 0);

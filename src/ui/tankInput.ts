@@ -191,7 +191,7 @@ export class TankInput {
   /** say what is wrong with a plant that was just picked */
   private checkPlant(it: ItemSave) {
     if (!isPlant(it)) return;
-    const c = catalogById(it.id), trouble = it.dead ? null : troubleAt(c, this.host.tank.items.plantFoot(it));
+    const c = catalogById(it.id), trouble = it.dead ? null : troubleAt(c, this.host.tank.items.plantFoot(it), it.size);
     if (it.dead) this.host.hud.toast(`This ${c.name} died.`, "warning");
     else if (trouble) this.host.hud.toast(`${c.name} ${TROUBLE_TEXT[trouble].is}. ${TROUBLE_TEXT[trouble].fix}`, "warning");
   }

@@ -48,6 +48,8 @@ water level and the rest afterwards.
 
 - Ponds work as in real life: ground above the water level is dry, and a hollow fills once the level reaches it.
 - Water gets the right amount of physics for this game, no more.
+- Plants and animals follow real life (where they live, on land or in water, what they need) until the owner says
+  otherwise.
 - Ants are not strictly kept apart.
 - The owner mainly plays on a computer, and every phase must also be responsive and work well by touch on a phone.
 - Animals can die in a badly set up tank, never instantly: clear warnings come first, with time to fix it.

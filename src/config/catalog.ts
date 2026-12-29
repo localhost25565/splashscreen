@@ -17,8 +17,9 @@ export interface CatalogItem {
   blurb: string;
   /** plant oxygen production per second */
   o2?: number;
-  /** where a plant does well: under the water (the default), on land above it, or either */
-  habitat?: "water" | "land" | "both";
+  /** where a plant does well: under the water (the default), on land above it, either, or "shore": roots wet or dry,
+   *  leaves above the water */
+  habitat?: "water" | "land" | "both" | "shore";
   /** what cutting a grown plant back is called on its button (every rooted plant has one) */
   trim?: "Trim" | "Cut";
   /** a full-grown plant puts out young ones beside it, while there is room */
@@ -96,7 +97,7 @@ export const CATALOG: CatalogItem[] = [
   { id: "sword", kind: "plant", habitat: "both", trim: "Trim", name: "Sword Plant", scientific: "Echinodorus bleheri", price: 500, blurb: "Big broad leaves. ++O₂", o2: 0.26, radius: 0.55, height: 1.5, parts: [{ x: 0, z: 0, r: 0.2, h: 1.1 }], minTank: "small", happyTank: "medium" },
   { id: "moss", kind: "plant", habitat: "both", trim: "Trim", spreads: true, name: "Java Moss Carpet", scientific: "Taxiphyllum barbieri", price: 350, blurb: "A soft green mat for the floor. +O₂", o2: 0.12, radius: 0.6, height: 0.2, parts: [{ x: 0, z: 0, r: 0.62, h: 0.19, walk: true }], soft: true },
   { id: "anubias", kind: "plant", habitat: "both", trim: "Cut", name: "Anubias", scientific: "Anubias barteri", price: 450, blurb: "Thick, dark, rounded leaves. +O₂", o2: 0.18, radius: 0.45, height: 1.1, parts: [{ x: 0, z: 0, r: 0.52, h: 0.4, walk: true }], soft: true },
-  { id: "bamboo", kind: "plant", habitat: "both", trim: "Cut", name: "Lucky Bamboo", scientific: "Dracaena sanderiana", price: 450, blurb: "Stiff jointed canes with leafy tops and red roots. +O₂", o2: 0.14, radius: 0.4, height: 2.45, parts: [{ x: 0, z: -0.04, r: 0.11, h: 2.45 }, { x: 0.19, z: 0.09, r: 0.1, h: 1.85 }, { x: -0.14, z: 0.13, r: 0.1, h: 1.3 }], minTank: "small", happyTank: "small" },
+  { id: "bamboo", kind: "plant", habitat: "shore", trim: "Cut", name: "Lucky Bamboo", scientific: "Dracaena sanderiana", price: 450, blurb: "Stiff jointed canes with leafy tops and red roots. Keep its leaves above the water. +O₂", o2: 0.14, radius: 0.4, height: 2.45, parts: [{ x: 0, z: -0.04, r: 0.11, h: 2.45 }, { x: 0.19, z: 0.09, r: 0.1, h: 1.85 }, { x: -0.14, z: 0.13, r: 0.1, h: 1.3 }], minTank: "small", happyTank: "small" },
   { id: "duckweed", kind: "plant", name: "Duckweed", scientific: "Lemna minor", price: 250, blurb: "Tiny leaves floating on the surface. +O₂", o2: 0.1, radius: 0.5, height: 0.05, floating: true },
   { id: "hairgrass", kind: "plant", habitat: "both", trim: "Trim", spreads: true, name: "Dwarf Hairgrass", scientific: "Eleocharis acicularis", price: 350, blurb: "A tuft of fine grass that creeps into a lawn, under water or on wet land. +O₂", o2: 0.1, radius: 0.35, height: 0.6, soft: true },
   { id: "rotala", kind: "plant", habitat: "both", trim: "Cut", name: "Rotala", scientific: "Rotala rotundifolia", price: 400, blurb: "Slim stems with small round leaves, rosy at the tips. Cut the stems and plant the cuttings. +O₂", o2: 0.2, radius: 0.4, height: 1.6 },
