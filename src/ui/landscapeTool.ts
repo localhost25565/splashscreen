@@ -103,7 +103,6 @@ export class LandscapeTool {
         this.material = id;
         // (picking what to lay means laying it)
         document.querySelector<HTMLButtonElement>('[data-sculpt="raise"]')!.click();
-        this.menu(false);
         this.refresh();
       });
       $("matList").appendChild(b);
@@ -113,6 +112,11 @@ export class LandscapeTool {
       this.menu(false);
       host.openShop();
     });
+    for (const b of document.querySelectorAll("#landSide .side-close"))
+      b.addEventListener("click", () => {
+        this.menu(false);
+        this.waterMenu(false);
+      });
     // a tap anywhere else puts the pop-up away
     window.addEventListener("pointerdown", (e) => {
       const at = e.target as Element;
@@ -178,7 +182,7 @@ export class LandscapeTool {
     if (this.material && liters(stockOf(state, this.material)) === "None") this.material = null;
     const m = this.material;
     $("matSwatch").hidden = $("matCount").hidden = !m;
-    $("matName").textContent = m ? layerDef(m).name : "Choose Substrate";
+    $("matName").textContent = m ? layerDef(m).name : "Substrate";
     if (m) {
       $<HTMLImageElement>("matSwatch").src = this.swatch(m);
       $("matCount").textContent = liters(stockOf(state, m));
