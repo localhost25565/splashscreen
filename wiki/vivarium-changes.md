@@ -70,7 +70,8 @@ A plain summary of the vivarium work so far, on the `vivarium` branch. The plan 
   and breed there.
 - **Midnight payout:** the parents' check-ins are gone. Once a day, at 12 AM in-game, you're paid by how clean the tank
   is and how happy and healthy its pets are: up to $25 plus $1.50 or so per pet, $100 at most.
-- **Substrate and Water:** a button on the left side of the screen and one on the right, each opening its own panel.
+- **Substrate and Water:** one button at the side of the screen opens one panel with both, which you hide when you like
+  (on a phone it hides by itself as you work).
 - **Thai Micro Crab** ($3.50): tiny and fully aquatic.
 - A badly set up tank warns first; land pets get sick slowly, never while the game is closed.
 - Nerve Plant and Cushion Moss wilt in very dry air.

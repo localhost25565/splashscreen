@@ -151,22 +151,19 @@
               <button id="viewFriends" class="vm-row" data-page="friends" hidden><i data-icon="players"></i><span>Friends</span><b id="playersBadge" class="badge hidden"></b></button>
             </div>
           </div>
-          <!-- Landscape's substrate and water: a button on each side of the screen, each with its own panel (styles.css) -->
+          <!-- Landscape's substrate and water: one button at the side of the screen, with one panel for both (styles.css) -->
           <div id="landSide" class="hidden">
-            <div class="side left glass">
-            <button id="matButton" class="chip" aria-haspopup="true" aria-expanded="false" data-tip="Choose the Substrate"><i data-icon="sparkle"></i><img id="matSwatch" alt=""> <span id="matName">Sand</span> <b id="matCount">0 L</b></button>
-            <div id="matMenu" class="hidden" aria-label="Substrates">
+            <div class="side right glass">
+            <button id="matButton" class="chip" aria-haspopup="true" aria-expanded="false" data-tip="Substrate and Water Level"><i data-icon="stream"></i><img id="matSwatch" alt=""> <span>Substrate &amp; Water</span></button>
+            <div id="matMenu" class="hidden" aria-label="Substrate and Water Level">
               <p>Substrate <button class="side-close" aria-label="Hide">×</button></p>
               <div id="matList"></div>
               <button id="soilStock" class="chip"><i data-icon="shop"></i> Shop</button>
-            </div>
-            </div>
-            <div class="side right glass">
-            <button id="waterButton" class="chip" aria-haspopup="true" aria-expanded="false" data-tip="Set the Water Level"><i data-icon="stream"></i> Water <b id="waterCount">Full</b></button>
-            <div id="waterMenu" class="hidden" aria-label="Water Level">
-              <p>Water Level <span><b id="waterShare">Full</b> <button class="side-close" aria-label="Hide">×</button></span></p>
-              <input id="waterRange" type="range" min="0" max="100" step="1" aria-label="Water Level">
-              <div><button id="waterDrain" class="chip">Drain</button><button id="waterFill" class="chip">Fill</button></div>
+              <div id="waterMenu">
+                <p>Water Level <b id="waterShare">Full</b></p>
+                <input id="waterRange" type="range" min="0" max="100" step="1" aria-label="Water Level">
+                <div><button id="waterDrain" class="chip">Drain</button><button id="waterFill" class="chip">Fill</button></div>
+              </div>
             </div>
             </div>
           </div>

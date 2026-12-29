@@ -104,6 +104,7 @@ export class LandscapeTool {
         // (picking what to lay means laying it)
         document.querySelector<HTMLButtonElement>('[data-sculpt="raise"]')!.click();
         this.refresh();
+        this.tuck();
       });
       $("matList").appendChild(b);
     }
@@ -112,16 +113,10 @@ export class LandscapeTool {
       this.menu(false);
       host.openShop();
     });
-    for (const b of document.querySelectorAll("#landSide .side-close"))
-      b.addEventListener("click", () => {
-        this.menu(false);
-        this.waterMenu(false);
-      });
-    // a tap anywhere else puts the pop-up away
+    document.querySelector("#landSide .side-close")!.addEventListener("click", () => this.menu(false));
+    // a tap anywhere else puts the brush's pop-up away (the Substrate & Water panel stays while you work: × or its button; on a phone see tuck())
     window.addEventListener("pointerdown", (e) => {
       const at = e.target as Element;
-      if (!at.closest?.("#matMenu, #matButton")) this.menu(false);
-      if (!at.closest?.("#waterMenu, #waterButton")) this.waterMenu(false);
       if (!at.closest?.("#brushMenu, #brushButton")) this.brushMenu(false);
     });
     $("brushButton").addEventListener("click", () => this.brushMenu($("brushMenu").classList.contains("hidden")));
@@ -141,7 +136,6 @@ export class LandscapeTool {
       });
     }
     this.showBrush();
-    $("waterButton").addEventListener("click", () => this.waterMenu($("waterMenu").classList.contains("hidden")));
     const range = $<HTMLInputElement>("waterRange");
     range.addEventListener("input", () => this.setWater(+range.value / 100));
     range.addEventListener("change", () => {
@@ -176,17 +170,13 @@ export class LandscapeTool {
     return url;
   }
 
-  /** the Substrate button (what is laid now, and how much is left) and the pop-up's list. Run out, and it lets go */
+  /** the side button (with what is laid now) and its panel's list of substrates. Run out, and it lets go */
   refresh() {
     const { state } = this.host;
     if (this.material && liters(stockOf(state, this.material)) === "None") this.material = null;
     const m = this.material;
-    $("matSwatch").hidden = $("matCount").hidden = !m;
-    $("matName").textContent = m ? layerDef(m).name : "Substrate";
-    if (m) {
-      $<HTMLImageElement>("matSwatch").src = this.swatch(m);
-      $("matCount").textContent = liters(stockOf(state, m));
-    }
+    $("matSwatch").hidden = !m;
+    if (m) $<HTMLImageElement>("matSwatch").src = this.swatch(m);
     for (const b of $("matList").querySelectorAll<HTMLButtonElement>("button")) {
       const id = b.dataset.lay as Material, have = stockOf(state, id);
       b.classList.toggle("active", id === m);
@@ -215,35 +205,29 @@ export class LandscapeTool {
 
   private showWater() {
     const share = shareOf(TANK.level), text = share >= 0.995 ? "Full" : share <= 0.005 ? "Dry" : `${Math.round(share * 100)}%`;
-    $("waterCount").textContent = $("waterShare").textContent = text;
+    $("waterShare").textContent = text;
     const range = $<HTMLInputElement>("waterRange");
     range.value = String(Math.round(share * 100));
     range.style.setProperty("--fill", `${share * 100}%`);
   }
 
-  private waterMenu(open: boolean) {
-    $("waterMenu").classList.toggle("hidden", !open);
-    $("waterButton").setAttribute("aria-expanded", String(open));
-    this.warnedWater = false;
-    if (open) this.showWater();
-  }
-
   private menu(open: boolean) {
     $("matMenu").classList.toggle("hidden", !open);
     $("matButton").setAttribute("aria-expanded", String(open));
-    if (open) this.refresh();
+    this.warnedWater = false;
+    if (open) {
+      this.refresh();
+      this.showWater();
+    }
   }
 
   setOn(on: boolean) {
     $("landChooser").classList.toggle("hidden", !on);
     $("landSide").classList.toggle("hidden", !on);
     this.menu(false);
-    this.waterMenu(false);
     this.brushMenu(false);
-    if (on) {
-      this.refresh();
-      this.showWater();
-    } else this.cancel();
+    if (on) this.refresh();
+    else this.cancel();
   }
 
   private get radius() {
@@ -281,9 +265,13 @@ export class LandscapeTool {
     pos.needsUpdate = true;
   }
 
+  /** a phone has no room to work beside the panel: it puts itself away once you've picked, or touch the tank */
+  private tuck() {
+    if (matchMedia("(max-width: 699px), (max-height: 500px)").matches) this.menu(false);
+  }
+
   start(x: number, y: number) {
-    this.menu(false);
-    this.waterMenu(false);
+    this.tuck();
     this.brushMenu(false);
     Object.assign(this.screen, { x, y });
     this.stroke = true;
