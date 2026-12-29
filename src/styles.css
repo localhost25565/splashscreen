@@ -1206,16 +1206,27 @@ html #matMenu::-webkit-scrollbar { display: none; }
 #landSide #waterMenu .chip { justify-content: center; }
 #landSide .side > .chip .ic { width: 24px; height: 24px; }
 #landSide #matButton img { width: 30px; height: 30px; }
-#landSide #matMenu { left: auto; right: calc(100% + 10px); bottom: auto; top: 50%; transform: translateY(-50%); width: min(280px, calc(100vw - 112px)); }
-#landSide #waterMenu { position: static; transform: none; width: auto; padding: 8px 2px 2px; border-radius: 0; background: none; box-shadow: none; border-top: 1px solid rgba(242, 237, 225, 0.12); }
-#landSide #matMenu p { display: flex; justify-content: space-between; align-items: center; margin: 0; padding: 0 0 0 8px; }
-#landSide .side-close { width: 30px; height: 30px; padding: 0; border: 0; border-radius: 50%; background: rgba(242, 237, 225, 0.09); color: var(--cream); font-size: 20px; line-height: 1; cursor: pointer; }
-/* (a phone: it stands in the button's place, narrow, so there is still ground to work on beside it) */
+/* the panel opens over its button, like a drawer from the side; both tabs share one place, so it keeps its height */
+#landSide .side:has([aria-expanded="true"]) > .chip { visibility: hidden; }
+#landSide #matMenu { left: auto; right: 0; bottom: auto; top: 50%; transform: translateY(-50%); width: min(300px, calc(100vw - 24px)); }
+#landSide .side-head { display: flex; align-items: center; gap: 6px; }
+#landSide [role="tablist"] { flex: 1; display: flex; gap: 2px; padding: 3px; border-radius: 999px; background: rgba(242, 237, 225, 0.07); }
+#landSide [role="tab"] { flex: 1; height: 30px; padding: 0 6px; border: 0; border-radius: 999px; background: none; color: var(--cream); opacity: 0.65; font: inherit; font-size: 12px; white-space: nowrap; cursor: pointer; }
+#landSide [role="tab"][aria-selected="true"] { background: rgba(242, 237, 225, 0.14); color: var(--gold); opacity: 1; }
+#landSide .side-close { flex: none; display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 50%; background: rgba(242, 237, 225, 0.09); color: var(--cream); cursor: pointer; }
+#landSide .side-close svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
+#landSide .side-body { display: grid; }
+#landSide .side-body > div { grid-area: 1 / 1; min-width: 0; }
+#landSide .side-body > .off { visibility: hidden; }
+#landSide #subPane { display: flex; flex-direction: column; gap: 8px; }
+#landSide #waterMenu { position: static; transform: none; width: auto; padding: 8px 2px 0; border-radius: 0; background: none; box-shadow: none; }
+#landSide #waterMenu p { display: flex; justify-content: space-between; margin: 0; padding: 0 6px; }
+/* (a phone: narrower, so some of the tank still shows beside it) */
 @media (max-width: 699px) {
-  #landSide #matMenu { right: 0; width: 176px; gap: 4px; }
+  #landSide #matMenu { width: 230px; }
   #landSide #matList { gap: 2px; }
   #landSide #matList button { padding: 3px 0; font-size: 10px; white-space: normal; text-align: center; }
-  #landSide #matList img { width: 30px; height: 30px; }
+  #landSide #matList img { width: 32px; height: 32px; }
   #landSide #matList b { font-size: 10px; }
 }
 #viewHud:has(:is(#viewActions, #viewTankMenu):not([hidden])) #landSide { display: none; }

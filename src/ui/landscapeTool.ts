@@ -114,7 +114,9 @@ export class LandscapeTool {
       host.openShop();
     });
     document.querySelector("#landSide .side-close")!.addEventListener("click", () => this.menu(false));
-    // a tap anywhere else puts the brush's pop-up away (the Substrate & Water panel stays while you work: × or its button; on a phone see tuck())
+    $("subTab").addEventListener("click", () => this.tab(false));
+    $("waterTab").addEventListener("click", () => this.tab(true));
+    // a tap anywhere else puts the brush's pop-up away (the Substrate & Water drawer stays while you work: ×; on a phone see tuck())
     window.addEventListener("pointerdown", (e) => {
       const at = e.target as Element;
       if (!at.closest?.("#brushMenu, #brushButton")) this.brushMenu(false);
@@ -209,6 +211,14 @@ export class LandscapeTool {
     const range = $<HTMLInputElement>("waterRange");
     range.value = String(Math.round(share * 100));
     range.style.setProperty("--fill", `${share * 100}%`);
+  }
+
+  /** which of the panel's two tabs shows */
+  private tab(water: boolean) {
+    $("subTab").setAttribute("aria-selected", String(!water));
+    $("waterTab").setAttribute("aria-selected", String(water));
+    $("subPane").classList.toggle("off", water);
+    $("waterMenu").classList.toggle("off", !water);
   }
 
   private menu(open: boolean) {

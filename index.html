@@ -156,13 +156,23 @@
             <div class="side right glass">
             <button id="matButton" class="chip" aria-haspopup="true" aria-expanded="false" data-tip="Substrate and Water Level"><i data-icon="stream"></i><img id="matSwatch" alt=""> <span>Substrate &amp; Water</span></button>
             <div id="matMenu" class="hidden" aria-label="Substrate and Water Level">
-              <p>Substrate <button class="side-close" aria-label="Hide">×</button></p>
-              <div id="matList"></div>
-              <button id="soilStock" class="chip"><i data-icon="shop"></i> Shop</button>
-              <div id="waterMenu">
-                <p>Water Level <b id="waterShare">Full</b></p>
-                <input id="waterRange" type="range" min="0" max="100" step="1" aria-label="Water Level">
-                <div><button id="waterDrain" class="chip">Drain</button><button id="waterFill" class="chip">Fill</button></div>
+              <div class="side-head">
+                <div role="tablist">
+                  <button id="subTab" role="tab" aria-selected="true" aria-controls="subPane">Substrate</button>
+                  <button id="waterTab" role="tab" aria-selected="false" aria-controls="waterMenu">Water Level</button>
+                </div>
+                <button class="side-close" aria-label="Hide"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+              </div>
+              <div class="side-body">
+                <div id="subPane" role="tabpanel" aria-labelledby="subTab">
+                  <div id="matList"></div>
+                  <button id="soilStock" class="chip"><i data-icon="shop"></i> Shop</button>
+                </div>
+                <div id="waterMenu" class="off" role="tabpanel" aria-labelledby="waterTab">
+                  <p>Level <b id="waterShare">Full</b></p>
+                  <input id="waterRange" type="range" min="0" max="100" step="1" aria-label="Water Level">
+                  <div><button id="waterDrain" class="chip">Drain</button><button id="waterFill" class="chip">Fill</button></div>
+                </div>
               </div>
             </div>
             </div>
