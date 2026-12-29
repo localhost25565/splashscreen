@@ -19,6 +19,7 @@ import { piranha } from "./designs/piranha";
 import { balaShark } from "./designs/balaShark";
 import { flowerhornDesign } from "./designs/flowerhorn";
 import { buildDwarfFrog } from "./rigs/dwarfFrog";
+import { buildDartFrog, type FrogPose } from "./rigs/dartFrog";
 import { buildAxolotl } from "./rigs/axolotl";
 import { buildMuskTurtle } from "./rigs/muskTurtle";
 import { buildSeahorse } from "./rigs/seahorse";
@@ -85,6 +86,7 @@ const LIFE_DESIGNS: Partial<Record<SpeciesId, (variant?: string, seed?: number) 
 /** species with a hand-built rig instead of a design (own parts and animation; see dwarfFrog.ts) */
 const CUSTOM_MODELS: Partial<Record<SpeciesId, (seed?: number, variant?: string) => FishModel>> = {
   dwarf: buildDwarfFrog,
+  dartFrog: buildDartFrog,
   axolotl: buildAxolotl,
   musk: buildMuskTurtle,
   seahorse: buildSeahorse,
@@ -119,6 +121,8 @@ export interface FishModel {
   trail?: number;
   /** a rigid shell: only a tap right on it counts (touch.ts) */
   solid?: boolean;
+  /** a dart frog: how it is to be posed (rigs/dartFrog.ts), read by `animate` */
+  frog?: FrogPose;
   /** shrimp & snails: legs, feelers and head (dt, how busy walking 0..1, how much swimming 0..1) */
   /** `tuck` 0..1: a snail withdrawing into its shell */
   animate?: (dt: number, move: number, swim: number, tuck?: number) => void;
@@ -317,8 +321,8 @@ function lifeGeometry(d: LifeDesign): Built {
 export function buildFish(species: SpeciesId, variant?: string, seed?: number): FishModel {
   // whatever the caller has (a saved or imported value included) becomes a look the models know
   variant = normalizeVariant(species, variant);
-  if (SPECIES[species].kind !== "fish") return buildCritter(species, variant, seed);
   const custom = CUSTOM_MODELS[species];
+  if (!custom && SPECIES[species].kind !== "fish") return buildCritter(species, variant, seed);
   if (custom) {
     const m = custom(seed, variant);
     ownsParts.add(m);

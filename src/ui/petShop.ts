@@ -22,7 +22,7 @@ export interface PetShopHost {
   /** pets are only sold in the daytime (8 AM to 8 PM) */
   storeOpen(): boolean;
   petCount(): number;
-  envInfo(): { capacity: number; bioload: number };
+  envInfo(): { capacity: number; bioload: number; land: number };
   /** a pet moves into the tank and is paid for; why not, or null */
   buyPet(species: SpeciesId, variant: string, seed: number, price: number): string | null;
   toast(msg: string): void;
@@ -196,9 +196,12 @@ export class PetShop {
 
   /** what it wouldn't like about this tank, though it can live here */
   private worries(id: SpeciesId): string[] {
-    const sp = SPECIES[id], t = this.host.state.env.temp, happy = petHappyTank(id), { capacity, bioload } = this.host.envInfo(), out: string[] = [];
-    if (t < sp.tempMin) out.push(`The water is too cold for it: it likes ${rangeText(sp.tempMin, sp.tempMax)}.`);
-    if (t > sp.tempMax) out.push(`The water is too warm for it: it likes ${rangeText(sp.tempMin, sp.tempMax)}.`);
+    const sp = SPECIES[id], t = this.host.state.env.temp, happy = petHappyTank(id), { capacity, bioload, land } = this.host.envInfo(), out: string[] = [];
+    const where = sp.kind === "frog" ? "air" : "water";
+    if (sp.kind === "frog" && land < 0.02) out.push("It has no dry land here: lower the water or build up a bank first.");
+    if (sp.climate && (this.host.state.env.humidity ?? 100) < sp.climate.humidity) out.push("The air is too dry for it here: a lid and plants keep it damp.");
+    if (t < sp.tempMin) out.push(`The ${where} is too cold for it: it likes ${rangeText(sp.tempMin, sp.tempMax)}.`);
+    if (t > sp.tempMax) out.push(`The ${where} is too warm for it: it likes ${rangeText(sp.tempMin, sp.tempMax)}.`);
     if (!tankAtLeast(happy)) out.push(`It would feel cramped here: it is happiest in ${TANK_SIZES[happy].gallons} gal or more.`);
     if (bioload + sp.bioload > capacity) out.push("The tank would be overcrowded. Add plants or a better filter first.");
     return out;

@@ -11,6 +11,7 @@ import { isopodMat, leafMat, springtailMat } from "#scene/crewSkin";
 import { floorHeight, floorSlope } from "#scene/stage";
 import type { CleaningSystem } from "./cleaning";
 import type { ItemSystem } from "./items";
+import type { Prey } from "#entities/pets/world";
 
 /** something to eat, on dry ground */
 interface Spot {
@@ -46,6 +47,8 @@ const PACE: Record<CrewId, { speed: number; rest: [number, number]; roam: number
 
 const _m = new Matrix4(), _q = new Quaternion(), _tilt = new Quaternion(), _s = new Vector3(), _n = new Vector3(), _p = new Vector3();
 const UP = new Vector3(0, 1, 0);
+/** springtails that are always out of a frog's sight, down in the soil */
+const HIDDEN = 5;
 const between = (a: number, b: number) => a + Math.random() * (b - a);
 
 function instances(geo: BufferGeometry, mat: Material, max: number) {
@@ -338,6 +341,25 @@ export class CrewSystem {
       }
     }
     return n;
+  }
+
+  /** A springtail a frog can see within `maxD` of p: one of the few nearest, and none when only a handful are left (they
+   *  keep down in the soil, so a colony is never hunted out). */
+  prey(p: Vector3, maxD: number): Prey | null {
+    const list = this.bugs.springtail;
+    if (this.count("springtail") <= HIDDEN) return null;
+    const near = list.filter((b) => b.pos.distanceToSquared(p) < maxD * maxD).sort((a, b) => a.pos.distanceToSquared(p) - b.pos.distanceToSquared(p));
+    const b = near[Math.floor(Math.random() * Math.min(3, near.length))];
+    return b ? { pos: b.pos, alive: () => list.includes(b) } : null;
+  }
+
+  /** eaten: one fewer in the colony. False if it is already gone */
+  eaten(prey: Prey): boolean {
+    const list = this.bugs.springtail, i = list.findIndex((b) => b.pos === prey.pos);
+    if (i < 0) return false;
+    list.splice(i, 1);
+    this.set("springtail", this.count("springtail") - 1);
+    return true;
   }
 
   /** where one of a colony is (it moves as the animal does), for a close look */

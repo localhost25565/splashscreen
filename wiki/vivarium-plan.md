@@ -31,7 +31,7 @@ Size is relative: S, M or L.
 | 5 | Living Plants | Plants grow and spread; trim grass, cut stems, move and replant. Land plants and moss. | L | Yes |
 | 6 | Land and Shore | Humidity, walking on land, the vampire crab; the Thai micro crab in the water. | M | Yes |
 | 7 | Cleanup Crew | Springtails and isopods that breed and eat waste and dead leaves. | M | Yes |
-| 8 | Poison Dart Frog | The frog, which hunts springtails and needs warmth and humidity. | M | |
+| 8 | Poison Dart Frog | The frog, which hunts springtails and needs warmth and humidity. | M | Yes |
 | 9 | Ant Colony | Queen, workers, tunnels in the soil. Alone, or sharing a bigger tank. | L | |
 | 10 | Ecosystem | Waste feeds plants, plants clean water and air. A Balance reading; a balanced tank needs little care. | M | |
 | 11 | More Tanks | New shapes and sizes (tall terrarium, cube, shallow riparium), prices and unlocks. | M | |

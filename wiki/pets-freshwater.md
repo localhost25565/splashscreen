@@ -164,6 +164,9 @@ the pom pom crab waves its tufts high and often, the panther crab and the crayfi
   shrimp take short swims, or swim up to floating food. New pets plop in from the top and sink to the gravel.
 - **Crabs walk sideways:** the pom pom and panther crabs lead with whichever side is nearer to where they are going, change
   course without turning round and come up beside their food (`sideways` in their `crawl` data). The crayfish walks forward.
+- **The dart frog:** the Poison Dart Frog walks, hops and hunts springtails on the land (see
+  [Land and shore](tank-simulation.md#land-and-shore)). It is on the Shop's amphibian shelf in three looks: Azure $25,
+  Cobalt $28, Citronella $30; 15 gal or more, 22–27 °C.
 - **The land crab:** the vampire crab walks over the shaped ground, stones and wood, mostly above the water, and
   goes into the shallows to wet its gills; one under deep water heads for land. It is about by day and night, and doesn't
   climb the glass or swim. Females carry their eggs under the folded tail; the young are tiny crabs.

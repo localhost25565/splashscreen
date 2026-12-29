@@ -11,6 +11,7 @@ export const vampireCrab: SpeciesDef = {
   variants: [{ id: "violet", name: "Violet" }],
   stock: [2, 4],
   land: true,
+  climate: { humidity: 65, pool: true },
   crawl: { speed: 0.11, turn: 5, climb: 0, hop: 0, tidy: 0.001, graze: 0.06, bask: true, sideways: true },
   predator: { chance: 0.12, shrimp: "baby" },
   breeds: { when: "clean", max: 8, need: 2, style: "berried", berry: 0xd9a24a, gestation: 420, brood: [2, 4], grows: 600, born: 0.25, chance: 0.15, clean: 70 },

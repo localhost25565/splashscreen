@@ -85,6 +85,21 @@ function seek(pet: any, rate: number, offset: number, phase: number) {
   pet.model.animate(MathUtils.euclideanModulo(at - now, period), 0, 0, 0);
 }
 
+// ------------------------------------------------------------ frogs
+
+export function frogActions(pet: any): Action[] {
+  const add = (id: string, label: string, duration: number, update: (c: Ctx) => void, more?: Partial<Action>): Action => ({ id, group: "Movement", label, duration, update, ...more });
+  return [
+    add("sit", "Sit and look about (throat pumping)", 6, () => {}),
+    add("walk", "Walk", 6, (c) => { c.drive.speed = 0.22; }),
+    add("hop", "Hop", 1.2, (c) => { if (c.t < c.dt * 1.5) pet.hopT = 0.001; }, { restart: true }),
+    add("strike", "Toe tap and tongue strike", 2.2, (c) => { if (c.t < c.dt * 1.5) { pet.strike = 0; pet.model.frog.reach = 0.3; } }, { restart: true }),
+    add("sleep", "Sleep", 6, (c) => { c.pet.sleeping = true; }),
+    add("swim", "Paddle (out of its depth)", 6, () => { pet.afloat = true; }),
+    add("die", "Die", 6, (c) => { if (!c.pet.dead) c.pet.die(); }, { fatal: true }),
+  ];
+}
+
 // ------------------------------------------------------------ swimmers
 
 export function fishActions(pet: any): Action[] {

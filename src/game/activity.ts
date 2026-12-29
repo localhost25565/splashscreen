@@ -19,11 +19,14 @@ const WORDS: Record<Doing, Words> = {
   // ---- any pet
   ridden: { title: "Swimming with You", say: (n) => `You are steering ${n}.` },
   ill: { title: "Feeling Unwell", say: (n) => `${n} is sick: fins held close, colors faded, moving as little as possible.`, worth: 1 },
+  stalk: { title: "Hunting", say: (n) => `${n} has spotted a springtail: it creeps up, patters a toe and flicks out its tongue.`, worth: 5, log: (n) => `${n} hunted springtails.` },
+  leap: { title: "Hopping", say: (n) => `${n} hops across the ground.`, worth: 3 },
+  watch: { title: "Looking Around", say: (n) => `${n} sits up and watches for anything small that moves.`, worth: 1 },
   sleep: { title: "Asleep", say: (n, p) => (swims(p) ? `${n} is resting for the night, barely moving a fin.` : `${n} has settled down to sleep.`) },
   feed: { title: "Going for Food", say: (n) => `${n} has found something to eat and is heading straight for it.`, worth: 3 },
   beg: { title: "Waiting to Be Fed", say: (n) => `${n} is hungry and hangs near the surface, where food usually appears.`, worth: 2 },
   gasp: { title: "Gasping at the Surface", say: (n) => `There is too little oxygen in the water, so ${n} is breathing at the surface.`, worth: 3, log: (n) => `${n} went up to the surface, short of oxygen.` },
-  wander: { title: "Exploring", say: (n, p) => (swims(p) ? `${n} is cruising around the tank, seeing what there is to see.` : `${n} is on the move across the bottom.`) },
+  wander: { title: "Exploring", say: (n, p) => (swims(p) ? `${n} is cruising around the tank, seeing what there is to see.` : `${n} is on the move across the ${p.def.kind === "frog" ? "ground" : "bottom"}.`) },
   // ---- fish
   flee: { title: "Startled", say: (n) => `Something gave ${n} a fright, and it is darting for safety.`, worth: 2 },
   fight: { title: "Chasing a Rival", say: (n) => `${n} is driving another fish out of its space.`, worth: 5, log: (n) => `${n} chased a tank mate away.` },

@@ -65,6 +65,7 @@ young ones of 50–60 cm.
 | Panther Crab (shell; was measured with legs) | 5 | 7.9 | **5** | done |
 | Vampire Crab (shell) | 1.6 | — | **1.6** | done |
 | Thai Micro Crab (shell) | 1 | — | **1** | done |
+| Poison Dart Frog (snout to vent) | 4.5 | — | **4.5** | done |
 
 ## Snails and mussels
 

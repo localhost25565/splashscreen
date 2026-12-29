@@ -13,7 +13,7 @@ const ADULT_CM: Record<SpeciesId, number> = {
   betta: 6.5, guppy: 3.5, tetra: 3.5, glow: 5.5, barb: 6, goldfish: 15, kuhli: 9, silver: 15, dwarf: 6, axolotl: 23,
   musk: 11, angel: 15, arowana: 60, asianArowana: 50, blackArowana: 55, piranha: 30, bala: 30, flowerhorn: 30,
   cherry: 3, amano: 5, bamboo: 7, vampire: 13, ghost: 4, crystal: 3,
-  pompom: 2, panther: 5, crayfish: 4, vampireCrab: 1.6, microCrab: 1,
+  pompom: 2, panther: 5, crayfish: 4, vampireCrab: 1.6, microCrab: 1, dartFrog: 4.5,
   nerite: 2.5, mystery: 5, ramshorn: 2.5, mts: 2.5, assassin: 2.5, pond: 2,
   clown: 8, gramma: 7.5, damsel: 8, blenny: 10, tang: 25, butterfly: 18, puffer: 30, seahorse: 15, lionfish: 30,
   wrasse: 10, lysmata: 5, nardoa: 15, patiria: 10, mantis: 10, enoplometopus: 15, flounder: 30,

@@ -379,6 +379,8 @@ function addFish(species: SpeciesId, variant: string, seed: number, price: numbe
     if (fish.length >= maxPets()) return sound.nope(), "Tank Full";
     if (!tankAtLeast(petMinTank(species))) return sound.nope(), `Needs ${tankOrBigger(petMinTank(species))}`;
     if (petWater(species) !== env.water) return sound.nope(), `Needs ${WATER_TANK[petWater(species)]}`;
+    // a frog is put straight onto the ground: there has to be some out of the water
+    if (SPECIES[species].kind === "frog" && items.shares().land < 0.02) return sound.nope(), "Needs Dry Land";
   } else if (fish.length >= 100) return sound.nope(), "A save holds 100 pets at most."; // (save.ts drops the rest)
   if (state.cents < price) return sound.nope(), "Not Enough";
   state.cents -= price;
@@ -735,7 +737,7 @@ const panels: Panels = new Panels({
   },
   envInfo: () => {
     const inp = tank.envInputs();
-    return { capacity: env.capacity(inp.plantCount), bioload: inp.bioload, filter: env.filterLevel, plants: inp.plantCount };
+    return { capacity: env.capacity(inp.plantCount), bioload: inp.bioload, filter: env.filterLevel, plants: inp.plantCount, land: items.shares().land };
   },
   lightInfo: () => {
     const plants = tank.envInputs().plantCount;

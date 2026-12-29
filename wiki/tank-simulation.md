@@ -80,6 +80,17 @@ water. The Bowl takes no lid.
 drop (about 10 minutes or more until it is sick). They never force the water to stay up. **Nothing dies while the game is
 closed.**
 
+**The Poison Dart Frog** (*Dendrobates tinctorius*) lives on the land too and needs no pool. It wants dry ground, air of
+at least 70% (80% to be content) and 22 to 27 °C: with no land, air under 70%, or more than a degree outside that range,
+the same warning comes first, then after a minute its health slowly drops. It can only be bought or moved in when there
+is dry land. It is a poor swimmer: in deep water it paddles for the nearest dry spot.
+
+- **Hunting:** it eats nothing from the Shop, only the [springtails](#the-cleanup-crew). It walks up to one, taps a toe,
+  and flicks out its tongue. It always leaves the last few, hidden in the soil, so the colony can grow back. When there
+  aren't enough and it is hungry, a message says to add a culture.
+- **Its day:** it sits and watches, walks, hops up onto stones and wood, and sleeps at night by a plant.
+- **Breeding:** it doesn't breed yet.
+
 **Dry air:** the Nerve Plant and Cushion Moss wilt above water in air under 55%, on the same clock as other plant trouble.
 
 ## Day and night

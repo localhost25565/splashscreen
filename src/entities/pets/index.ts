@@ -36,6 +36,7 @@ import { SeaStar } from "./species/seaStar";
 import { Flounder } from "./species/flounder";
 import { PygmyOctopus } from "./species/pygmyOctopus";
 import { Bivalve } from "./species/bivalve";
+import { DartFrog } from "./species/dartFrog";
 
 type PetClass = new (s: FishSave) => Pet;
 
@@ -44,6 +45,7 @@ const KIND_CLASSES: Record<PetKind, PetClass> = {
   fish: Fish,
   shrimp: Shrimp,
   snail: Snail,
+  frog: DartFrog,
 };
 
 /** Species with habits of their own. */

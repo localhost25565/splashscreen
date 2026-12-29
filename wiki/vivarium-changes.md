@@ -77,6 +77,12 @@ A plain summary of the vivarium work so far, on the `vivarium` branch. The plan 
 - Nerve Plant and Cushion Moss wilt in very dry air.
 - See [Land and shore](tank-simulation.md#land-and-shore).
 
+## Phase 8: Poison Dart Frog
+- **Poison Dart Frog** ($25 and up, Small Tank up): Azure, Citronella or Cobalt, at real size (about 4.5 cm).
+- It hunts the springtails, hops, sleeps at night, and can be played.
+- Needs dry land, warm and very humid air; a warning comes before any harm.
+- See [Land and shore](tank-simulation.md#land-and-shore).
+
 ## Temperature unit
 - **Settings → Temperature Unit** switches between Celsius and Fahrenheit.
 
@@ -84,8 +90,10 @@ A plain summary of the vivarium work so far, on the `vivarium` branch. The plan 
 - Nothing here has been tried on a real phone, including how the 3D pebbles run on one.
 - The last Shop change passes the type check but was not timed again.
 - Living plants were not tried by touch on a real phone, over cloud save or on a friend's visit.
-- Land pets were not tried on a real phone, over cloud save, on a friend's visit, in Play mode or through breeding.
+- Land pets were not tried on a real phone, over cloud save, on a friend's visit or through breeding.
+- The dart frog was tried on a phone-sized screen only. Its death in the tank, and it swimming in deep water, were not
+  watched in the game.
 
 ## What is next
-Phase 7 (Cleanup Crew) is next. Phase 12 (Ready-Made Pictures) was added to the plan to end the picture
+Phase 9 is next (see [the plan](vivarium-plan.md)). Phase 12 (Ready-Made Pictures) was added to the plan to end the picture
 stutter.

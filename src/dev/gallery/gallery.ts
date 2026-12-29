@@ -10,7 +10,7 @@ import { buildEggs, disposeEggs, showEggs, type EggModel } from "#models/eggs";
 import { timeUniform } from "#scene/materials";
 import { meshFor } from "#systems/items";
 import { tankPicture } from "#models/gear/tankPicture";
-import { JOINT_NAMES, calm, critterActions, fishActions, floorY, jointKinds, moodsFor, type Action, type Drive, type Mood } from "./animations";
+import { JOINT_NAMES, calm, critterActions, fishActions, frogActions, floorY, jointKinds, moodsFor, type Action, type Drive, type Mood } from "./animations";
 
 // a roomy box tank (not the round bowl a fresh save starts with), so nothing is clamped by glass
 setTankSize("medium");
@@ -81,7 +81,7 @@ let radius = 1;
 const center = new Vector3();
 let time = 0;
 
-const world = { dt: 0, time: 0, temp: 25, oxygen: 100, obstacles: [], floorAt: () => TANK.sand, standAt: () => TANK.sand, breederBox: () => false } as unknown as PetWorld;
+const world = { dt: 0, time: 0, temp: 25, oxygen: 100, obstacles: [], floorAt: () => TANK.sand, standAt: () => TANK.sand, landAt: () => TANK.level, breederBox: () => false } as unknown as PetWorld;
 
 function makePet(id: SpeciesId) {
   pet?.dispose();
@@ -117,7 +117,9 @@ function select(next: Entry, keepLook = false) {
     const m = pet.model;
     radius = Math.max(m.total, m.up + m.down, 0.1) * 0.62;
     center.set(0, (m.up - m.down) / 2, 0);
-    if (pet.def.kind === "fish") {
+    if (pet.def.kind === "frog") {
+      actions = frogActions(pet);
+    } else if (pet.def.kind === "fish") {
       actions = fishActions(pet);
     } else {
       actions = critterActions(pet, jointKinds(pet));
@@ -146,7 +148,7 @@ function placeGrid() {
   }
   gridCell = Math.max(0.05, radius / 3);
   grid = new GridHelper(gridCell * 24, 24, 0x5b8f9c, 0x7fb3c0);
-  const y = entry.kind === "pet" ? (pet.def.kind === "fish" ? -pet.model.down - radius * 0.15 : 0) : new Box3().setFromObject(item!).min.y;
+  const y = entry.kind === "pet" ? (pet.def.kind === "fish" ? -pet.model.down - radius * 0.15 : pet.def.kind === "frog" ? -pet.model.down : 0) : new Box3().setFromObject(item!).min.y;
   grid.position.y = y - 0.002;
   grid.visible = $<HTMLInputElement>("grid").checked;
   scene.add(grid);
@@ -259,7 +261,7 @@ function stepPet(dt: number) {
     const y = Math.min(radius, pet.deadFor * 0.28 * radius);
     pet.pos.set(0, TANK.h / 2, 0);
     pet.updateDead(world);
-    pet.pos.set(0, y, 0);
+    pet.pos.set(0, pet.def.kind === "frog" ? 0 : y, 0); // a frog lies on the ground
     return;
   }
 
@@ -271,7 +273,19 @@ function stepPet(dt: number) {
   pet.updateSleep(dt);
   pet.updateMood(dt);
 
-  if (pet.def.kind === "fish") {
+  if (pet.def.kind === "frog") {
+    pet.hd = yaw;
+    if (pet.hopT > 0 && (pet.hopT += dt / 0.34) >= 1) pet.hopT = 0;
+    if (pet.strike > 1.5) pet.strike = -1; // (tick runs the strike on)
+    pet.was.set(0, 0, 0);
+    pet.pos.set(Math.sin(yaw) * drive.speed * dt, 0, Math.cos(yaw) * drive.speed * dt);
+    scroll.x += pet.pos.x;
+    scroll.z += pet.pos.z;
+    pet.tick(dt);
+    pet.pos.set(0, pet.hopT > 0 ? Math.sin(Math.PI * pet.hopT) * 0.1 : 0, 0);
+    pet.orient(dt, null);
+    pet.afloat = false;
+  } else if (pet.def.kind === "fish") {
     const speed = drive.speed * pet.stroke(dt) * vigor * (pet.sleeping ? 0.25 : 1);
     const k = Math.sqrt(1 - drive.climb * drive.climb);
     pet.vel.set(Math.sin(yaw) * speed * k, speed * drive.climb, Math.cos(yaw) * speed * k);

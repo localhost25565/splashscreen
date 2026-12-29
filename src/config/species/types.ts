@@ -11,10 +11,10 @@ export type SpeciesId =
   | "pompom" | "panther" | "crayfish" | "vampireCrab" | "microCrab"
   | "nerite" | "mystery" | "ramshorn" | "mts" | "assassin" | "pond"
   | "clown" | "gramma" | "damsel" | "blenny" | "tang" | "butterfly" | "puffer" | "seahorse" | "lionfish" | "wrasse" | "lysmata" | "nardoa" | "patiria" | "mantis" | "enoplometopus" | "flounder" | "yellowTang" | "idol" | "japaneseAngel" | "mandarin" | "scarletHermit" | "octopus" | "akoya"
-  | "swanMussel" | "triangleMussel";
+  | "swanMussel" | "triangleMussel" | "dartFrog";
 
-/** fish swim; shrimp and snails crawl on the gravel and the glass (shrimp also hop-swim) */
-export type PetKind = "fish" | "shrimp" | "snail";
+/** fish swim; shrimp and snails crawl on the gravel and the glass (shrimp also hop-swim); frogs walk and hop on land */
+export type PetKind = "fish" | "shrimp" | "snail" | "frog";
 
 /** Which section of the Shop's stock it is in: `rare` is for unique and rare pets. */
 export type StoreSection = "fish" | "invertebrates" | "rare" | "saltwater";
@@ -240,6 +240,11 @@ export interface SpeciesDef {
   crawl?: CrawlDef;
   /** a crawler that lives on land and goes in and out of the water (the vampire crab): it needs both, and damp air */
   land?: true;
+  /** a land pet: the driest air (percent) it can bear; `pool`: it needs water to dip into too; `warmth`: cold or heat
+   *  (outside tempMin..tempMax by a degree) wears it down */
+  climate?: { humidity: number; pool?: true; warmth?: true };
+  /** it only eats what it hunts itself among the cleanup crew, never food from the Shop */
+  prey?: "springtail";
   /** a swimmer that would rather walk along the bottom (the axolotl, the musk turtle) */
   walks?: boolean;
   breeds?: BreedDef;

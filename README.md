@@ -83,6 +83,8 @@ Mystery, Ramshorn, Malaysian Trumpet, Assassin, Bladder & Pond), plus the Pom Po
 breed (or get hunted by assassin snails), and every one of them can be
 played in Play mode. Full details are in [the wiki](wiki/pets.md).
 
+A **Poison Dart Frog** walks and hops on the land of a warm, very humid tank and hunts its springtails.
+
 ## Saltwater
 
 Pour reef salt mix into any tank to turn it into a saltwater reef: watch the salinity (hydrometer, refractometer), top

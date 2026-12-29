@@ -120,7 +120,7 @@ export interface PanelHost {
   topOff(): void;
   /** swap half the water for fresh water (halves the salt) */
   waterChange(): void;
-  envInfo(): { capacity: number; bioload: number; filter: number; plants: number };
+  envInfo(): { capacity: number; bioload: number; filter: number; plants: number; land: number };
   /** Tank Light: how well plants use its color (1 = white), and how many more plants it wants than the tank has */
   lightInfo(): { spectrum: number; excess: number; wants: number; plants: number };
   resetGame(): void;

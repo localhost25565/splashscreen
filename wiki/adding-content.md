@@ -25,6 +25,7 @@ Pet                     stats, saving, model, swimming physics, death        (en
 │                       PorcupinePuffer · Lionfish · Seahorse · CleanerWrasse · Flounder
 │                       (Yellow Tang uses BlueTang, Moorish Idol and Japanese Angelfish Butterflyfish)
 │   (Kuhli Loach, Tiger Barb, Bala Shark, Angelfish, Silver, Black and Asian Arowana, Red Piranha, Flowerhorn and Damselfish use plain Fish)
+├─ DartFrog             kind "frog": walks and hops on land, hunts the cleanup crew
 └─ Critter              crawling on gravel and glass (crabs sideways), hop-swims
     ├─ Shrimp           kind "shrimp": dissolves when it dies (crabs and crayfish too)
     │   └─ PygmyOctopus nocturnal, dens under live rock, jets and inks when startled, skin moods
@@ -47,7 +48,7 @@ Always make pets with `createPet(save)`, never `new`: it picks the species' clas
 ### Adding a new pet
 
 1. **Data:** a file in `src/config/species/<kind>/` exporting a `SpeciesDef`: stats, `size` (only how much it counts in the rules: who can eat whom, waste; how long it is comes in step 3), `lore`, `needs`, `variants`,
-   `stock` (store range), `section` (its section of the Shop's stock, if not the default for its kind), `minTank` and `happyTank` (the smallest tank it is sold for and the smallest it is happy in, from real keeping advice; both default to the Bowl), and optionally `habitat()` (what makes it happy: gets plant count, species counts,
+   `stock` (store range), `section` (its section of the Shop's stock, if not the default for its kind), `minTank` and `happyTank` (the smallest tank it is sold for and the smallest it is happy in, from real keeping advice; both default to the Bowl), for a land pet `land` and `climate` (the humidity, pool and warmth it must have, with a warning before harm) and `prey` (it hunts the cleanup crew and takes no food from the Shop), and optionally `habitat()` (what makes it happy: gets plant count, species counts,
    crowding and cleanliness), `finBeat`, `messy`, `curiosity`, `walks` (a swimmer that would rather walk along the bottom, like the axolotl and the musk turtle; its class extends `Walker`), `crawl` (with `sideways` for a crab) / `breeds` / `rideable` / `hunts` / `predator` (who it eats), `nips` (fin nipping: rate, damage, mood), `facts` (short card lines), `rare` (store delivery chance), `diet` (`"pellet"` for the axolotl), `water` (`"salt"` for a saltwater pet: put its file in `marine/`; it is listed under Saltwater in the Shop by itself), `cleaner` (a cleaner shrimp or wrasse). Looks built
    from parts (like bettas) supply a `look` codec instead of relying on the variant list.
    If it bullies, hunts or unsettles other species (or is bothered by one), add a rule to `RULES` in

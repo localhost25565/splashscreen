@@ -101,6 +101,12 @@ export interface Hold {
   out: Vector3;
 }
 
+/** Something small a frog hunts: it moves about, and may be gone again (`alive`). */
+export interface Prey {
+  pos: Vector3;
+  alive(): boolean;
+}
+
 /** The tank as a pet sees it, rebuilt by the game each frame. */
 export interface PetWorld {
   temp: number;
@@ -113,6 +119,10 @@ export interface PetWorld {
   standAt(x: number, z: number): number;
   /** what a pet that lives on land walks on: the ground, and the real tops of the stones and wood */
   landAt(x: number, z: number): number;
+  /** a springtail within `maxD` of p that it could catch (one of the nearest), or null */
+  prey(p: Vector3, maxD: number): Prey | null;
+  /** eat it; false if it got away */
+  catchPrey(prey: Prey): boolean;
   /** a fairly level spot on top of the nearest live rock (picked at random), or false when there is none */
   perch(p: Vector3, out: Vector3): boolean;
   /** nearest food position within range, or null */

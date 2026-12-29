@@ -62,11 +62,13 @@ const _alongB = new Vector3();
 /** cleanliness below which the water itself wears pets down */
 const FILTHY = 25;
 
-type LandTrouble = "drowning" | "dry" | "arid";
-const LAND_WARNINGS: Record<LandTrouble, string> = {
-  drowning: "Your land crab can't get out of the water! Lower the water or build land above it. You have a few minutes.",
-  dry: "Your land crab has no water to dip into. Raise the water or dig a pool. You have a few minutes.",
-  arid: "The air is too dry for your land crab. Put the lid on, or add water and plants. You have a few minutes.",
+type LandTrouble = "drowning" | "dry" | "arid" | "cold" | "hot";
+const LAND_WARNINGS: Record<LandTrouble, (who: string) => string> = {
+  drowning: (who) => `${who} can't get out of the water! Lower the water or build land above it. You have a few minutes.`,
+  dry: (who) => `${who} has no water to dip into. Raise the water or dig a pool. You have a few minutes.`,
+  arid: (who) => `The air is too dry for ${who}. Put the lid on, or add water and plants. You have a few minutes.`,
+  cold: (who) => `It's too cold for ${who}. Turn on a heater. You have a few minutes.`,
+  hot: (who) => `It's too hot for ${who}. Turn down the heater, or take the lid off for a while. You have a few minutes.`,
 };
 
 export class TankLife {
@@ -86,7 +88,7 @@ export class TankLife {
   private coverWarned = false;
   /** how long each land pet has been badly off (pet id -> seconds), and the troubles already warned about */
   private readonly landSecs = new Map<number, number>();
-  private readonly landWarned = new Set<LandTrouble>();
+  private readonly landWarned = new Set<string>();
   private readonly nib = new Vector3();
   private readonly fwd = new Vector3();
   private readonly mouth = new Vector3();
@@ -107,6 +109,9 @@ export class TankLife {
       floorAt: (x, z) => items.surfaceAt(x, z),
       standAt: (x, z) => items.surfaceAt(x, z, true),
       landAt: (x, z) => items.landAt(x, z),
+      prey: (p, maxD) => tank.crew.prey(p, maxD),
+      // (on a visit the frogs only look as if they hunt)
+      catchPrey: (prey) => !host.visiting() && tank.crew.eaten(prey),
       perch: (p, out) => items.perch(p, out),
       breederBox: (out) => items.breederBox(out),
       nearestFood: (p, out, diet, young) => food.nearest(p, out, 7, false, diet, young),
@@ -279,7 +284,8 @@ export class TankLife {
 
     const dying: Pet[] = [];
     const shares = tank.items.shares();
-    const troubles = new Set<LandTrouble>();
+    const troubles = new Map<LandTrouble, string[]>();
+    const huntless: string[] = [];
     const hungryNow: string[] = [];
     for (const f of fish) {
       const controlled = rig.fish === f && (rig.mode === "play" || rig.mode === "toPlay");
@@ -298,7 +304,8 @@ export class TankLife {
 
       // eating
       // (the pet you're playing gulps anything that touches its mouth or head, even when nearly full)
-      if (f.hunger < (controlled ? 100 : 97)) {
+      // (a hunter of the cleanup crew takes nothing from the Shop)
+      if (f.hunger < (controlled ? 100 : 97) && !f.def.prey) {
         fwd.set(0, 0, 1).applyQuaternion(f.model.root.quaternion);
         mouth.copy(f.pos).addScaledVector(fwd, f.model.noseZ * 0.92);
         const r = Math.max(0.12, Math.min(f.model.length * 0.35, 0.3 + f.model.length * 0.08));
@@ -338,12 +345,15 @@ export class TankLife {
       if (salty < 0.5) drain += 0.12 * (1 - salty / 0.5);
       if (this.filthyFor(f)) drain += 0.02 + (1 - e.cleanliness / FILTHY) * 0.04;
       if (f.happiness < 30) drain += 0.03 + ((30 - f.happiness) / 30) * 0.04;
-      // a land pet with no dry ground, no water or air too dry: a minute's warning before it starts to hurt
-      const stuck: LandTrouble | null = !f.onLand ? null : shares.land < 0.008 ? "drowning" : shares.water < 0.03 ? "dry" : env.humidity < 65 ? "arid" : null;
+      // a land pet with no dry ground, no water or air too dry (or, a frog, too cold or hot): a minute's warning before
+      // it starts to hurt
+      const need = f.onLand ? f.def.climate : undefined;
+      const stuck: LandTrouble | null = !need ? null : shares.land < 0.008 ? "drowning" : need.pool && shares.water < 0.03 ? "dry" : env.humidity < need.humidity ? "arid"
+        : need.warmth && e.temp < f.def.tempMin - 1 ? "cold" : need.warmth && e.temp > f.def.tempMax + 1 ? "hot" : null;
       if (stuck) {
         const secs = (this.landSecs.get(f.id) ?? 0) + dt;
         this.landSecs.set(f.id, secs);
-        if (secs > 5) troubles.add(stuck);
+        if (secs > 5) (troubles.get(stuck) ?? troubles.set(stuck, []).get(stuck)!).push(f.name);
         if (secs > 60) drain += stuck === "drowning" ? 0.1 : 0.05;
       } else this.landSecs.delete(f.id);
       const suffering = drain > 0;
@@ -363,7 +373,7 @@ export class TankLife {
       // a friendly heads-up long before hunger can hurt
       if (f.hunger < 30 && !f.dead && !hungerHinted.has(f.id)) {
         hungerHinted.add(f.id);
-        hungryNow.push(f.name);
+        (f.def.prey ? huntless : hungryNow).push(f.name);
       } else if (f.hunger > 55) hungerHinted.delete(f.id);
 
       // neglect: zero health for a long stretch (with a warning first) is fatal
@@ -371,7 +381,7 @@ export class TankLife {
         f.critical += dt;
         if (f.critical > 90 && !f.warned) {
           f.warned = true;
-          hud.notify(`${f.name} is very weak! Feed them and fix the water, quick!`, "warning", { go: { pet: f.id } });
+          hud.notify(f.def.prey ? `${f.name} is very weak! Add springtails and check the air and warmth, quick!` : `${f.name} is very weak! Feed them and fix the water, quick!`, "warning", { go: { pet: f.id } });
         }
         if (f.critical > 240) dying.push(f);
       } else {
@@ -396,14 +406,21 @@ export class TankLife {
     }
 
     if (!visiting) {
-      for (const t of troubles)
+      for (const [t, names] of troubles)
         if (!this.landWarned.has(t)) {
           this.landWarned.add(t);
-          hud.notify(LAND_WARNINGS[t], "warning");
+          hud.notify(LAND_WARNINGS[t](nameList(names)), "warning");
         }
-      if (!this.landSecs.size) this.landWarned.clear();
+      // (a pet that has left the tank doesn't count: the next one in trouble is warned about again)
+      if (!fish.some((f) => this.landSecs.has(f.id))) {
+        this.landSecs.clear();
+        this.landWarned.clear();
+      }
     }
 
+    if (!visiting && huntless.length) {
+      hud.notify(`${nameList(huntless)} ${huntless.length === 1 ? "is" : "are"} getting hungry. There aren't enough springtails: add a culture from the Shop.`, "feed");
+    }
     if (!visiting && hungryNow.length) {
       hud.notify(`${nameList(hungryNow)} ${hungryNow.length === 1 ? "is" : "are"} getting hungry. Drop in a pinch of food!`, "feed");
     }
