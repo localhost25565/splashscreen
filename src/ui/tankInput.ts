@@ -3,7 +3,7 @@
 // with none, in wallpaper mode and on a visit, and the keyboard shortcuts.
 import { setAway, type GearKey } from "#systems/gearAway";
 import { Box3, MathUtils, Plane, Raycaster, Vector2, Vector3 } from "three";
-import { PAY, TANK, catalogById, keepInTank } from "#config";
+import { PAY, TANK, bowlRim, catalogById, keepInTank } from "#config";
 import { sound } from "#audio";
 import type { CameraRig } from "#controls/player";
 import type { Bivalve, Pet } from "#entities/pets";
@@ -327,7 +327,10 @@ export class TankInput {
     // looking down into the tank, the pinch goes in where the click is on the water; from the front, a click can't say
     // how far back, so that is left to chance
     let aimed = false;
-    if (this.host.stage.camera.getWorldDirection(this.look).y < -AIM_TILT && ray.ray.intersectPlane(this.surface.set(UP, -TANK.level), hit)) {
+    const above = this.host.stage.camera.getWorldDirection(this.look).y < -AIM_TILT;
+    // a bowl is narrower at the top than the water: from above, only a click through its opening gets food in
+    if (above && TANK.round && ray.ray.intersectPlane(this.surface.set(UP, -(TANK.h + TANK.head)), hit) && Math.hypot(hit.x, hit.z) > bowlRim()) return;
+    if (above && ray.ray.intersectPlane(this.surface.set(UP, -TANK.level), hit)) {
       const at = keepInTank({ x: hit.x, z: hit.z }, TANK.level, 0);
       aimed = Math.hypot(at.x - hit.x, at.z - hit.z) < 1e-6;
     }
@@ -344,10 +347,16 @@ export class TankInput {
     state.food[foodType]--;
     sound.plop();
     this.host.foodChanged();
-    const dz = aimed ? hit.z : (Math.random() - 0.3) * TANK.d * 0.5;
-    tank.food.drop(foodType, hit.x, dz, aimed);
-    tank.ripples.emit(hit.x, dz, 0.6, 0.5);
-    for (const f of tank.fish) f.notice(hit.x, dz); // nearby fish drift over to look, even when not hungry
+    let dx = hit.x, dz = aimed ? hit.z : (Math.random() - 0.3) * TANK.d * 0.5;
+    if (TANK.round && !aimed) {
+      // (left to chance, it still falls in through the opening)
+      const k = Math.min(1, (bowlRim() * 0.8) / Math.hypot(dx, dz));
+      dx *= k;
+      dz *= k;
+    }
+    tank.food.drop(foodType, dx, dz, aimed || TANK.round);
+    tank.ripples.emit(dx, dz, 0.6, 0.5);
+    for (const f of tank.fish) f.notice(dx, dz); // nearby fish drift over to look, even when not hungry
   }
 
   /** cleaning pays out in whole amounts: once a few cents have built up */
