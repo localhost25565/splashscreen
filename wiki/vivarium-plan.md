@@ -37,6 +37,7 @@ Size is relative: S, M or L.
 | 11 | More Tanks | New shapes and sizes (tall terrarium, cube, shallow riparium), prices and unlocks. | M | |
 | 12 | Ready-Made Pictures | Shop and list pictures of pets and items are made ahead of time and come with the game, so they no longer stutter the first time they show. | S | |
 | 13 | Hose and Ponds | A hose that pours and siphons where you point; each hollow keeps its own water. | L | |
+| 14 | Drag Handles | Arrows on a tank to change its height and width; rings to turn a decoration and a handle to resize it. | M | |
 
 Phases 1 to 4 are the landscaping and water and come first, since everything after stands on them.
 
@@ -114,3 +115,15 @@ have a hose that adds water and siphons it away, to control which areas get wate
 2. **Hose with separate ponds:** each hollow keeps the water put in it. This gives the area control asked for, but it is
    a large change to the water surface, fish movement and saving (and flowing water). In life a raised pond needs a
    liner, or the water soaks down through the soil. It changes the earlier pond rule under **Owner's choices**.
+
+## Drag handles (Phase 14)
+
+**What the owner asked for (December 2026):** as in 3D modeling tools. Changing how tanks upgrade: white arrows on the tank
+that you drag to change its size. For decorations: tap one, and rings turn it and a handle resizes it. The owner saw a
+sketch of each and said "something like that". Not to be built until this phase.
+
+**Still to ask:**
+
+- Tank: the owner named height and width; the sketch also showed a depth arrow.
+- What a bigger tank costs, since this changes how tanks upgrade.
+- How far a decoration may be resized, as everything else is as big as in life.
