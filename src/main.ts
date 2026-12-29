@@ -1584,6 +1584,11 @@ function refreshHud() {
   hud.setGauge("mood", happy / n / 100, `${Math.round(happy / n)}%`, lvl(happy / n, 35, 55));
   // salinity: only for a tank with salt in it (or saltwater pets in fresh water); a hydrometer reads the number
   const salty = (e.salt ?? 0) > 0 || fish.some((f) => petWater(f.def.id) !== "fresh");
+  // the air's damp matters to what lives above the water
+  const onLand = fish.some((f) => f.onLand), humidPlants = state.items.some((it) => !it.up && !!catalogById(it.id).humid);
+  hud.showGauge("humid", onLand || humidPlants || TANK.level < TANK.h * 0.97);
+  const damp = env.humidity, least = onLand ? 75 : humidPlants ? 55 : 0;
+  hud.setGauge("humid", damp / 100, `${Math.round(damp)}%`, damp >= least ? "ok" : onLand && damp < 65 ? "bad" : "warn");
   hud.showGauge("salt", salty);
   if (salty) {
     let worstSalt = 1;

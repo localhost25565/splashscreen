@@ -8,7 +8,7 @@ import type { PearlDef } from "#config/pearls";
 export type SpeciesId =
   | "betta" | "guppy" | "tetra" | "glow" | "barb" | "goldfish" | "kuhli" | "silver" | "dwarf" | "axolotl" | "musk" | "angel" | "arowana" | "asianArowana" | "blackArowana" | "piranha" | "bala" | "flowerhorn"
   | "cherry" | "amano" | "bamboo" | "vampire" | "ghost" | "crystal"
-  | "pompom" | "panther" | "crayfish"
+  | "pompom" | "panther" | "crayfish" | "vampireCrab" | "microCrab"
   | "nerite" | "mystery" | "ramshorn" | "mts" | "assassin" | "pond"
   | "clown" | "gramma" | "damsel" | "blenny" | "tang" | "butterfly" | "puffer" | "seahorse" | "lionfish" | "wrasse" | "lysmata" | "nardoa" | "patiria" | "mantis" | "enoplometopus" | "flounder" | "yellowTang" | "idol" | "japaneseAngel" | "mandarin" | "scarletHermit" | "octopus" | "akoya"
   | "swanMussel" | "triangleMussel";
@@ -155,6 +155,12 @@ export interface HabitatContext {
   anemones: number;
   /** pieces of live rock (caves and ledges to hide under) */
   rock: number;
+  /** how much of the tank's floor is dry ground, stone or wood above the water, 0..1 */
+  land: number;
+  /** how much of it is under water, 0..1 */
+  water: number;
+  /** how damp the air above is, percent */
+  humidity: number;
 }
 
 /** How well the tank suits a pet: `need` 0..1 (1 = all good) and why, if not. */
@@ -232,6 +238,8 @@ export interface SpeciesDef {
   cleaner?: boolean;
   /** shrimp & snails only */
   crawl?: CrawlDef;
+  /** a crawler that lives on land and goes in and out of the water (the vampire crab): it needs both, and damp air */
+  land?: true;
   /** a swimmer that would rather walk along the bottom (the axolotl, the musk turtle) */
   walks?: boolean;
   breeds?: BreedDef;

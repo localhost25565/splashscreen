@@ -40,7 +40,7 @@ export class Tank {
   /** the water kind the scene was last set up for (syncWater notices when salt mix or a water change turns it) */
   private water: WaterKind;
   private lastPop = 0;
-  private readonly envIn: EnvInputs = { bioload: 0, fishCount: 0, plantO2: 0, plantCount: 0, wasteCount: 0, rottingFood: 0, deadFish: 0, surfaceCover: 0, reefO2: 0 };
+  private readonly envIn: EnvInputs = { bioload: 0, fishCount: 0, plantO2: 0, plantCount: 0, wasteCount: 0, rottingFood: 0, deadFish: 0, surfaceCover: 0, reefO2: 0, wetShare: 0 };
 
   constructor(readonly state: GameState, readonly env: Environment, readonly scene: Scene) {
     setTankWater(env.water); // before the gear is set up: salt-water gear only works in a salty tank
@@ -95,6 +95,7 @@ export class Tank {
     envIn.fishCount = this.fish.length;
     envIn.plantO2 = plants.o2;
     envIn.plantCount = plants.count;
+    envIn.wetShare = this.items.shares().water;
     envIn.reefO2 = plants.reefO2;
     envIn.surfaceCover = this.items.surfaceCover();
     envIn.wasteCount = this.cleaning.waste + this.shells.count * 2; // a shell fouls the water like a couple of poops

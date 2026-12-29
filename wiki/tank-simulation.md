@@ -68,6 +68,20 @@ more gives 1 cutting, 1.3 or more gives 2. Cuttings go into storage (Tank → St
 **Spreading:** a full-grown Vallisneria, Java Moss, Dwarf Hairgrass, Cushion Moss, Bromeliad or Caulerpa puts out a young one beside
 it now and then, only where it can live, while the tank has room, and up to 6 of a kind. Move, cut or store it like any other.
 
+## Land and shore
+
+**Humidity** is how damp the air above the water is (Tank → Water; shown when the water is below full or something lives
+on land). It drifts toward what the tank gives in about a minute. With the lid on: 74%, up to 18 more for open water, 4
+for plants and 4 for a running waterfall or fountain. Open: 50%, plus up to 12 for water, 5 for plants and 10 for falling
+water. The Bowl takes no lid.
+
+**Land pets** (the vampire crab) need dry ground, stone or wood above the water, water to dip into, and air of at least
+75% to be content. With no land, no water or air under 65%, a warning comes first and after a minute health starts to
+drop (about 10 minutes or more until it is sick). They never force the water to stay up. **Nothing dies while the game is
+closed.**
+
+**Dry air:** the Nerve Plant and Cushion Moss wilt above water in air under 55%, on the same clock as other plant trouble.
+
 ## Day and night
 
 The tank has its own day/night cycle: 20 minutes in all.

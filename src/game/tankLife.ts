@@ -37,6 +37,7 @@ const BREED_EVERY = 25, HUNT_EVERY = 40;
 /** seconds a livebearer mother rests after a brood before she can carry another */
 /** what the first young of a species are like, when it isn't just "their colors come in" */
 const YOUNG_NOTE: Partial<Record<SpeciesId, string>> = {
+  vampireCrab: "The babies are tiny copies of their parents, walking from the start. Give them land and hiding places.",
   cherry: "The shrimplets are tiny copies of their parents, each taking one parent's color. Moss and plants keep them safe.",
   crystal: "The shrimplets are tiny copies of their parents. Crystals are fussy: keep the water spotless while they grow.",
   ghost: "The shrimplets are tiny and glass-clear.",
@@ -61,6 +62,13 @@ const _alongB = new Vector3();
 /** cleanliness below which the water itself wears pets down */
 const FILTHY = 25;
 
+type LandTrouble = "drowning" | "dry" | "arid";
+const LAND_WARNINGS: Record<LandTrouble, string> = {
+  drowning: "Your land crab can't get out of the water! Lower the water or build land above it. You have a few minutes.",
+  dry: "Your land crab has no water to dip into. Raise the water or dig a pool. You have a few minutes.",
+  arid: "The air is too dry for your land crab. Put the lid on, or add water and plants. You have a few minutes.",
+};
+
 export class TankLife {
   /** what the pets can see and do in the tank (dt, time, temp, oxygen are set by the frame loop each frame) */
   readonly world: PetWorld;
@@ -76,6 +84,9 @@ export class TankLife {
   /** algae grazed off since the last little payout */
   private grazeAcc = 0;
   private coverWarned = false;
+  /** how long each land pet has been badly off (pet id -> seconds), and the troubles already warned about */
+  private readonly landSecs = new Map<number, number>();
+  private readonly landWarned = new Set<LandTrouble>();
   private readonly nib = new Vector3();
   private readonly fwd = new Vector3();
   private readonly mouth = new Vector3();
@@ -95,6 +106,7 @@ export class TankLife {
       obstacles: items.obstacles,
       floorAt: (x, z) => items.surfaceAt(x, z),
       standAt: (x, z) => items.surfaceAt(x, z, true),
+      landAt: (x, z) => items.landAt(x, z),
       perch: (p, out) => items.perch(p, out),
       breederBox: (out) => items.breederBox(out),
       nearestFood: (p, out, diet, young) => food.nearest(p, out, 7, false, diet, young),
@@ -200,6 +212,8 @@ export class TankLife {
   /** a new tank was loaded: hunger hints start afresh */
   reset() {
     this.hungerHinted.clear();
+    this.landSecs.clear();
+    this.landWarned.clear();
   }
 
   /** One tick for every pet, then the tank's own events. `live` is false on a visit: needs, babies and hunts stand still. */
@@ -264,6 +278,8 @@ export class TankLife {
     const o2Score = MathUtils.clamp((e.oxygen - 15) / 45, 0, 1);
 
     const dying: Pet[] = [];
+    const shares = tank.items.shares();
+    const troubles = new Set<LandTrouble>();
     const hungryNow: string[] = [];
     for (const f of fish) {
       const controlled = rig.fish === f && (rig.mode === "play" || rig.mode === "toPlay");
@@ -322,6 +338,14 @@ export class TankLife {
       if (salty < 0.5) drain += 0.12 * (1 - salty / 0.5);
       if (this.filthyFor(f)) drain += 0.02 + (1 - e.cleanliness / FILTHY) * 0.04;
       if (f.happiness < 30) drain += 0.03 + ((30 - f.happiness) / 30) * 0.04;
+      // a land pet with no dry ground, no water or air too dry: a minute's warning before it starts to hurt
+      const stuck: LandTrouble | null = !f.onLand ? null : shares.land < 0.008 ? "drowning" : shares.water < 0.03 ? "dry" : env.humidity < 65 ? "arid" : null;
+      if (stuck) {
+        const secs = (this.landSecs.get(f.id) ?? 0) + dt;
+        this.landSecs.set(f.id, secs);
+        if (secs > 5) troubles.add(stuck);
+        if (secs > 60) drain += stuck === "drowning" ? 0.1 : 0.05;
+      } else this.landSecs.delete(f.id);
       const suffering = drain > 0;
       // a sick fish heals slowly in good care, and quickly with medicine
       const mend = f.sick ? (f.treated > 0 ? 0.8 : 0.05) : 0.25;
@@ -369,6 +393,15 @@ export class TankLife {
       }
       // idle bubbles
       if (f.breathesBubbles && Math.random() < dt * 0.08) bubbles.emit(f.pos.x, f.pos.y + 0.05, f.pos.z, 0.03, 0.02, 0.5);
+    }
+
+    if (!visiting) {
+      for (const t of troubles)
+        if (!this.landWarned.has(t)) {
+          this.landWarned.add(t);
+          hud.notify(LAND_WARNINGS[t], "warning");
+        }
+      if (!this.landSecs.size) this.landWarned.clear();
     }
 
     if (!visiting && hungryNow.length) {
@@ -419,7 +452,7 @@ export class TankLife {
   /** What each species needs from the tank (plants, friends, space, no bullies) → f.need 0..1 and a note for the info card. */
   private speciesNeeds(f: Pet, count: Record<SpeciesId, number>, males: Record<SpeciesId, number>, crowd: number, salty = 1) {
     const { state, plants } = this.tank;
-    const r = f.def.habitat?.({ count, males, me: f.sex ?? undefined, plants: plants.count, crowd, cleanliness: state.env.cleanliness, corals: plants.corals, anemones: plants.anemones, rock: plants.rock }) ?? { need: 1, note: null };
+    const r = f.def.habitat?.({ count, males, me: f.sex ?? undefined, plants: plants.count, crowd, cleanliness: state.env.cleanliness, corals: plants.corals, anemones: plants.anemones, rock: plants.rock, ...this.tank.items.shares(), humidity: this.tank.env.humidity }) ?? { need: 1, note: null };
     const mix = mixedTank(f.def, count); // bullies and hunters in the same tank (config/species/interactions.ts)
     // a tank smaller than it's happy in: cramped, more so for each size it is short of
     const short = tankSteps(tankSize(), petHappyTank(f.def.id));
@@ -1104,7 +1137,7 @@ export class TankLife {
     let changed = false;
     for (const it of [...state.items]) {
       if (!isPlant(it) || it.dead) continue;
-      const c = catalogById(it.id), trouble = troubleAt(c, items.plantFoot(it), it.size), was = it.ill ?? 0, look = wiltOf(it);
+      const c = catalogById(it.id), trouble = troubleAt(c, items.plantFoot(it), it.size, env.humidity), was = it.ill ?? 0, look = wiltOf(it);
       if (trouble) {
         it.ill = Math.min(PLANT_DIES, was + step);
         const key = `${it.uid}:${it.ill >= PLANT_WARNS[1] ? 2 : 1}`;

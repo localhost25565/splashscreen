@@ -500,7 +500,10 @@ export class ItemSystem {
   }
 
   /** the rounded tops crawling pets can walk up onto (see surfaceAt) */
-  private surface: { x: number; z: number; r: number; h: number; base: number; rock?: boolean }[] = [];
+  private surface: { x: number; z: number; r: number; h: number; base: number; rock?: boolean; hard?: boolean }[] = [];
+  /** the real tops of the stones and wood, for land pets to climb */
+  private climb: HeightField[] = [];
+  private shared = { at: -1e9, land: 0, water: 0 };
 
   /** the ground (and, for what hangs on the glass, the surface) each placed item takes up: the scenery stays clear of it */
   footprints(): { x: number; z: number; r: number; h: number; hangs?: boolean }[] {
@@ -539,10 +542,11 @@ export class ItemSystem {
       parts.forEach((pt, i) => {
         // turn each part with the item (same convention as mesh.rotation.y)
         const x = it.x + pt.x * cs + pt.z * sn, z = it.z - pt.x * sn + pt.z * cs;
-        if (pt.walk) this.surface.push({ x, z, r: pt.r, h: pt.h, base, rock: it.id === "liverock" });
+        if (pt.walk) this.surface.push({ x, z, r: pt.r, h: pt.h, base, rock: it.id === "liverock", hard: c.hard });
         if (c.soft) return;
         const o: Obstacle = { x, z, r: pt.r, h: pt.h, base: base + 0.05, walk: pt.walk };
         if (it.id === "liverock") o.rock = true;
+        if (c.hard) o.hard = true;
         const hw = c.hollow;
         if (hw && i === 0 && !it.up) {
           const dlx = Math.sin(hw.door), dlz = Math.cos(hw.door);
@@ -563,6 +567,12 @@ export class ItemSystem {
     }
     const fall = this.gearMeshes.get("waterfall");
     if (fall) this.obstacles.push({ x: fall.position.x, z: fall.position.z, r: 0.4, h: 0.7, base: fall.position.y + 0.05 });
+    this.climb.length = 0;
+    for (const it of this.s.items) {
+      const m = catalogById(it.id).hard && !it.up ? this.meshes.get(it.uid) : undefined;
+      if (m) this.climb.push(this.supportOf(m).field);
+    }
+    this.shared.at = -1e9;
     this.placeFlow();
     this.onLayout?.();
   }
@@ -610,6 +620,42 @@ export class ItemSystem {
       y = Math.max(y, s.base + s.h * k * k * (3 - 2 * k));
     }
     return y;
+  }
+
+  /** what a land pet walks on: the ground, moss and low plants, and the real tops of the stones and wood */
+  landAt(x: number, z: number): number {
+    const floor = floorHeight(x, z);
+    let y = floor;
+    for (const s of this.surface) {
+      if (s.hard) continue;
+      const d2 = (x - s.x) ** 2 + (z - s.z) ** 2;
+      if (d2 >= s.r * s.r) continue;
+      const k = Math.min(1, (1 - Math.sqrt(d2) / s.r) / 0.5);
+      y = Math.max(y, s.base + s.h * k * k * (3 - 2 * k));
+    }
+    for (const f of this.climb) y = Math.max(y, f.at(x, z, floor));
+    return y;
+  }
+
+  /** how much of the floor is dry land (ground, stone or wood above the water, or a Basking Platform) and how much is
+   *  under water, 0..1 each; worked out again at most once a second */
+  shares(): { land: number; water: number } {
+    const now = performance.now(), c = this.shared;
+    if (now - c.at < 1000) return c;
+    let land = 0, water = 0, n = 0;
+    for (let i = 0; i < 24; i++)
+      for (let k = 0; k < 12; k++) {
+        const x = ((i + 0.5) / 24 - 0.5) * TANK.w, z = ((k + 0.5) / 12 - 0.5) * TANK.d;
+        if (TANK.round && Math.hypot(x, z) > bowlRadius(TANK.sand) - 0.05) continue;
+        n++;
+        if (this.landAt(x, z) > TANK.level - 0.02) land++;
+        else if (TANK.level - floorHeight(x, z) > 0.1) water++;
+      }
+    c.at = now;
+    c.land = land / n;
+    c.water = water / n;
+    if (this.s.items.some((it) => it.id === "basking")) c.land = Math.max(c.land, 0.15);
+    return c;
   }
 
   /** Nearest plant to p (a resting spot among its leaves); writes it to `out`. */

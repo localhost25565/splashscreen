@@ -16,6 +16,8 @@ export interface Obstacle {
   walk?: boolean;
   /** part of a live rock: a pet that sits on the rock goes by its real shape instead (`standAt`) */
   rock?: boolean;
+  /** a stone or wood: a land pet climbs over its real shape instead of going round */
+  hard?: boolean;
   /** hollow decor: the room inside (world center, radius, height) and its doorway (direction, half-width, height) */
   hollow?: { x: number; z: number; r: number; h: number; dx: number; dz: number; w: number; dh: number };
   /** the upper part of this hollow decor (the pineapple's leaves): it stands on the roof, so a pet inside passes under it */
@@ -109,6 +111,8 @@ export interface PetWorld {
   floorAt(x: number, z: number): number;
   /** like floorAt, with the live rock's real shape: what a pet that sits on it stands on */
   standAt(x: number, z: number): number;
+  /** what a pet that lives on land walks on: the ground, and the real tops of the stones and wood */
+  landAt(x: number, z: number): number;
   /** a fairly level spot on top of the nearest live rock (picked at random), or false when there is none */
   perch(p: Vector3, out: Vector3): boolean;
   /** nearest food position within range, or null */

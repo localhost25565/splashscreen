@@ -29,7 +29,7 @@ Size is relative: S, M or L.
 | 3 | Water Level | Set each tank's water from full to dry. A dug hollow stays dry until the water level reaches it. Fish stay in the water. | L | Yes |
 | 4 | Flowing Water | Pump, waterfall and fountain: water runs down the land and back into the pool. | M | Yes |
 | 5 | Living Plants | Plants grow and spread; trim grass, cut stems, move and replant. Land plants and moss. | L | Yes |
-| 6 | Land and Shore | Humidity, walking on land, the vampire crab; the Thai micro crab in the water. | M | |
+| 6 | Land and Shore | Humidity, walking on land, the vampire crab; the Thai micro crab in the water. | M | Yes |
 | 7 | Cleanup Crew | Springtails and isopods that breed and eat waste and dead leaves. | M | |
 | 8 | Poison Dart Frog | The frog, which hunts springtails and needs warmth and humidity. | M | |
 | 9 | Ant Colony | Queen, workers, tunnels in the soil. Alone, or sharing a bigger tank. | L | |

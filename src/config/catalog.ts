@@ -20,6 +20,8 @@ export interface CatalogItem {
   /** where a plant does well: under the water (the default), on land above it, either, or "shore": roots wet or dry,
    *  leaves above the water */
   habitat?: "water" | "land" | "both" | "shore";
+  /** a land plant that dries out in air less humid than this (percent) */
+  humid?: number;
   /** what cutting a grown plant back is called on its button (every rooted plant has one) */
   trim?: "Trim" | "Cut";
   /** a full-grown plant puts out young ones beside it, while there is room */
@@ -101,8 +103,8 @@ export const CATALOG: CatalogItem[] = [
   { id: "duckweed", kind: "plant", name: "Duckweed", scientific: "Lemna minor", price: 250, blurb: "Tiny leaves floating on the surface. +O₂", o2: 0.1, radius: 0.5, height: 0.05, floating: true },
   { id: "hairgrass", kind: "plant", habitat: "both", trim: "Trim", spreads: true, name: "Dwarf Hairgrass", scientific: "Eleocharis acicularis", price: 350, blurb: "A tuft of fine grass that creeps into a lawn, under water or on wet land. +O₂", o2: 0.1, radius: 0.35, height: 0.6, soft: true },
   { id: "rotala", kind: "plant", habitat: "both", trim: "Cut", name: "Rotala", scientific: "Rotala rotundifolia", price: 400, blurb: "Slim stems with small round leaves, rosy at the tips. Cut the stems and plant the cuttings. +O₂", o2: 0.2, radius: 0.4, height: 1.6 },
-  { id: "fittonia", kind: "plant", habitat: "land", trim: "Cut", name: "Nerve Plant", scientific: "Fittonia albivenis", price: 450, blurb: "A low land plant with a net of pink veins. Keep it above the water. +O₂", o2: 0.14, radius: 0.45, height: 0.7 },
-  { id: "cushionmoss", kind: "plant", habitat: "land", trim: "Trim", spreads: true, name: "Cushion Moss", scientific: "Leucobryum glaucum", price: 300, blurb: "A plump, pale green mound for land and stone. Keep it above the water. +O₂", o2: 0.08, radius: 0.4, height: 0.3, soft: true, parts: [{ x: 0, z: 0, r: 0.38, h: 0.26, walk: true }] },
+  { id: "fittonia", kind: "plant", habitat: "land", humid: 55, trim: "Cut", name: "Nerve Plant", scientific: "Fittonia albivenis", price: 450, blurb: "A low land plant with a net of pink veins. Keep it above the water. +O₂", o2: 0.14, radius: 0.45, height: 0.7 },
+  { id: "cushionmoss", kind: "plant", habitat: "land", humid: 55, trim: "Trim", spreads: true, name: "Cushion Moss", scientific: "Leucobryum glaucum", price: 300, blurb: "A plump, pale green mound for land and stone. Keep it above the water. +O₂", o2: 0.08, radius: 0.4, height: 0.3, soft: true, parts: [{ x: 0, z: 0, r: 0.38, h: 0.26, walk: true }] },
   { id: "bromeliad", kind: "plant", habitat: "land", trim: "Cut", spreads: true, name: "Bromeliad", scientific: "Neoregelia", price: 600, blurb: "A rosette of glossy leaves round a cup that holds water, red at the heart. A grown one puts out pups. Keep it above the water. +O₂", o2: 0.14, radius: 0.55, height: 0.8 },
   { id: "slate", kind: "decor", hard: true, name: "Slate Stone", price: 350, blurb: "A big gray stone with mossy ledges.", radius: 0.6, height: 0.8, parts: [{ x: 0, z: 0, r: 0.5, h: 0.7, walk: true }] },
   { id: "slatesmall", kind: "decor", hard: true, name: "Small Slate Stone", price: 150, blurb: "A gray stone to build with.", radius: 0.35, height: 0.45, parts: [{ x: 0, z: 0, r: 0.3, h: 0.4, walk: true }] },
@@ -142,7 +144,7 @@ export const CATALOG: CatalogItem[] = [
   { id: "feeder", kind: "gear", name: "Auto Feeder Lv 1", price: 1500, blurb: "Feeds on a timer you set: a pinch for every 3 hungry fish, and you pick the food: flakes or pellets. Uses your stock.", unique: true, minTank: "small" },
   { id: "feeder2", kind: "gear", name: "Auto Feeder Lv 2", price: 2000, blurb: "Adds portion control: choose how many pinches it drops each time.", unique: true, requires: "feeder", minTank: "small" },
   { id: "feeder3", kind: "gear", name: "Auto Feeder Lv 3", price: 3000, blurb: "Adds a hunger sensor: when a fish begs at the top of the tank, it dispenses food right away.", unique: true, requires: "feeder2", minTank: "small" },
-  { id: "lid", kind: "gear", name: "Tank Lid", price: 600, blurb: "Keeps snails from climbing out and holds the heat in. Put it on or take it off in Tank → Equipment. Off lets you look in from the side and top.", unique: true, minTank: "small" },
+  { id: "lid", kind: "gear", name: "Tank Lid", price: 600, blurb: "Keeps snails from climbing out and holds the heat and damp in. Put it on or take it off in Tank → Equipment. Off lets you look in from the side and top.", unique: true, minTank: "small" },
   { id: "tankS", kind: "gear", name: "Small Tank · 15 gal", price: 2500, blurb: "Moves the Bowl you're looking at into a proper 15 gallon tank: 15 pets, 8 plants and decor, and room for schooling fish, a lid and the bigger gear. Your pets and gear come along.", unique: true },
   { id: "tankM", kind: "gear", name: "Medium Tank · 40 gal", price: 7500, blurb: "A 40 gallon tank: 30 pets, 16 plants and decor, and room for turtles, axolotls and angelfish. Your pets and gear come along. Needs the Small Tank.", unique: true, requires: "tankS" },
   { id: "tankL", kind: "gear", name: "Large Tank · 125 gal", price: 25000, blurb: "A six-foot, 125 gallon show tank: 50 pets, 28 plants and decor, and the only home big enough for the arowanas. Your pets and gear come along. Needs the Medium Tank.", unique: true, requires: "tankM" },

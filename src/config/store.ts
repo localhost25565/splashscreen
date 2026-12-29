@@ -59,7 +59,7 @@ export const AISLE_OF: Record<SpeciesId, AisleId> = {
   angel: "cichlids", flowerhorn: "cichlids",
   arowana: "arowanas", asianArowana: "arowanas", blackArowana: "arowanas", piranha: "arowanas",
   cherry: "shrimp", amano: "shrimp", bamboo: "shrimp", vampire: "shrimp", ghost: "shrimp", crystal: "shrimp",
-  pompom: "crabs", panther: "crabs", crayfish: "crabs",
+  pompom: "crabs", panther: "crabs", crayfish: "crabs", vampireCrab: "crabs", microCrab: "crabs",
   nerite: "snails", mystery: "snails", ramshorn: "snails", mts: "snails", assassin: "snails", pond: "snails", swanMussel: "snails", triangleMussel: "snails",
   musk: "herps", axolotl: "herps", dwarf: "herps",
   clown: "clowns", damsel: "clowns",

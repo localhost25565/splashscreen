@@ -137,6 +137,8 @@ export interface GameState {
     evap?: number;
     /** how high the water stands, as a share of a full tank (missing = full; scene/water.ts) */
     level?: number;
+    /** how damp the air above the water is, percent (missing: worked out when the tank runs) */
+    humidity?: number;
     heaterOn: boolean;
     chillerOn: boolean;
     lightOn: boolean;
@@ -605,6 +607,7 @@ const ENV_RANGES: Record<string, readonly [min: number, max: number]> = {
   salt: [0, SALT_MAX],
   evap: [0, EVAP_MAX],
   level: [0, 1],
+  humidity: [0, 100],
 };
 /** settings that pick one of a few levels: whole numbers in range (the game looks some of them up by index, so 1.5
  *  or 7 from an edited save or a stranger's tank would crash it) */

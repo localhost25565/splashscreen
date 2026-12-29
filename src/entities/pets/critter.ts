@@ -76,6 +76,7 @@ export abstract class Critter extends Pet {
       else if (this.pos.z < backZ(this.pos.x, this.pos.y) + 0.25) this.mode = "back";
       else this.mode = "swim"; // dropped in from the top: plops to the gravel
     }
+    if (this.def.land) this.mode = "floor";
     if (this.mode === "swim") this.swimLeft = 0;
     this.hd = this.mode === "front" || this.mode === "back" ? PI / 2 : this.hd;
     this.clampToTank();
@@ -186,7 +187,7 @@ export abstract class Critter extends Pet {
 
   // ------------------------------------------------------------ placement
   private floorAt(w: PetWorld | null, x: number, z: number) {
-    return w ? w.floorAt(x, z) : floorHeight(x, z);
+    return !w ? floorHeight(x, z) : this.def.land ? w.landAt(x, z) : w.floorAt(x, z);
   }
 
   /** x of the end glass the deck hangs on (feet rest on it) */
@@ -199,7 +200,7 @@ export abstract class Critter extends Pet {
     const m = this.wallMargin;
     // the water keeps it in: off a pane over dry ground it drops to the floor, and walking it stops at the shore
     if ((this.mode === "front" || this.mode === "back" || this.mode === "wall") && !wet(p.x, p.z, draft(this.model))) this.mode = "floor";
-    if ((this.mode === "floor" || this.mode === "swim") && keepWet(p, draft(this.model))) this.stuck += 0.05;
+    if (!this.def.land && (this.mode === "floor" || this.mode === "swim") && keepWet(p, draft(this.model))) this.stuck += 0.05;
     if (this.mode !== "wall" && this.mode !== "deck" && this.mode !== "front" && this.mode !== "back") p.x = MathUtils.clamp(p.x, -TANK.w / 2 + m, TANK.w / 2 - m);
     const edge = TANK.d / 2 - m;
     const fl = this.floorAt(w ?? null, p.x, p.z);
@@ -207,7 +208,9 @@ export abstract class Critter extends Pet {
       case "floor":
         p.z = MathUtils.clamp(p.z, -edge, edge);
         keepInTank(p, this.floorAt(w ?? null, p.x, p.z), m); // (the bowl: inside its circle at the gravel)
-        p.y = this.floorAt(w ?? null, p.x, p.z) + 0.01;
+        // (a land pet walks up and down stones and wood rather than popping onto them)
+        if (this.def.land && w) p.y += MathUtils.clamp(this.floorAt(w, p.x, p.z) + 0.01 - p.y, -1.2 * w.dt, 1.2 * w.dt);
+        else p.y = this.floorAt(w ?? null, p.x, p.z) + 0.01;
         break;
       case "front":
       case "back": {
@@ -239,6 +242,7 @@ export abstract class Critter extends Pet {
     const p = this.pos, pr = this.model.length * 0.3;
     for (const o of w.obstacles) {
       if (this.mode === "swim" && p.y > o.base + o.h + 0.1) continue;
+      if (this.def.land && (o.hard || o.walk)) continue; // climbs over it
       if (o.walk && this.mode === "floor") continue; // crawls up over it (the floor rises under it)
       if (isUnder(o, p, pr) || (o.hollow && hollowCollide(o, p, pr))) continue;
       const dx = p.x - o.x, dz = p.z - o.z;
@@ -268,6 +272,7 @@ export abstract class Critter extends Pet {
         const e = 0.15;
         const h = (x: number, z: number) => this.floorAt(w, x, z);
         _n.set(-(h(p.x + e, p.z) - h(p.x - e, p.z)) / (2 * e), 1, -(h(p.x, p.z + e) - h(p.x, p.z - e)) / (2 * e)).normalize();
+        if (_n.y < 0.5) _n.setY(0.5).normalize(); // (at the foot of a stone's steep side)
       }
       _f.set(Math.sin(this.hd), 0, Math.cos(this.hd));
     } else {
@@ -312,11 +317,16 @@ export abstract class Critter extends Pet {
     if (this.mode !== "floor") return;
     const w = this.pw;
     // a day out: up the end glass onto a Basking Platform
-    if (allowHop && c.bask && w && !w.night && this.hunger > 60 && Math.random() < 0.12 && w.baskingDeck(this.pos, this.deck)) {
+    const under = !!this.def.land && !!w && TANK.level - w.landAt(this.pos.x, this.pos.z) > 0.15;
+    if (allowHop && c.bask && w && (!w.night || this.def.land) && this.hunger > 60 && Math.random() < (under ? 0.6 : 0.12) && w.baskingDeck(this.pos, this.deck)) {
       this.baskSign = this.deck.z0 > 0 ? -1 : 1;
       this.goal.set(this.glassX() + this.deck.dir * this.wallMargin, 0, MathUtils.clamp(this.deck.z0 + this.baskSign * (this.deck.hw + 0.12), -edge, edge));
       this.task = "bask";
       this.stuck = 0;
+      return;
+    }
+    if (this.def.land && w) {
+      this.landGoal(w, under);
       return;
     }
     const r = Math.random();
@@ -342,6 +352,21 @@ export abstract class Critter extends Pet {
       if (TANK.round) randomInTank(this.goal, floorHeight(this.goal.x, this.goal.z), Math.max(0.5, this.wallMargin));
       this.task = "wander";
     }
+    this.stuck = 0;
+  }
+
+  /** A land pet's next spot: mostly dry ground, stone or wood, now and then the shallows to wet its gills. One under
+   *  deep water heads for land. */
+  private landGoal(w: PetWorld, under: boolean) {
+    const soak = Math.random() < (under ? 0.1 : 0.3), m = this.wallMargin;
+    for (let i = 0; i < 40; i++) {
+      const x = rand(-1, 1) * (TANK.w / 2 - m), z = rand(-1, 1) * (TANK.d / 2 - m);
+      this.goal.set(x, 0, z);
+      keepInTank(this.goal, TANK.sand, m);
+      const depth = TANK.level - w.landAt(this.goal.x, this.goal.z);
+      if (soak ? depth > 0.02 && depth < 0.3 : depth < 0) break;
+    }
+    this.task = "wander";
     this.stuck = 0;
   }
 
@@ -422,7 +447,8 @@ export abstract class Critter extends Pet {
     this.scan -= dt;
     // night (9 PM-7 AM): off the glass, no swimming about, slow down and tuck in somewhere quiet. Only real hunger wakes them.
     // (a nocturnal one does all that by day instead)
-    const night = (this.nocturnal ? !w.night : w.night) && !this.sick;
+    // (a land crab is about at dusk and through the night as well as by day, so it never tucks in)
+    const night = !this.def.land && (this.nocturnal ? !w.night : w.night) && !this.sick;
     const hungry = night ? 40 : 75;
 
     if (this.mode === "swim") {

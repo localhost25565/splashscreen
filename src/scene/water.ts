@@ -19,6 +19,8 @@ export const shareOf = (level: number) => (level >= LOW * TANK.h ? level / TANK.
 /** the part of a pet that says how much water it needs */
 export interface Swimmer {
   model: { up: number; down: number; radius: number };
+  /** lives on land too: the water needn't be deep enough for it */
+  onLand?: boolean;
 }
 /** how deep the water has to be for a pet to live in it */
 export const draft = (m: Swimmer["model"]) => Math.max(0.4, m.up + m.down + 0.12);
@@ -41,7 +43,8 @@ function findDeep(r: number) {
 }
 
 /** the lowest water line these pets can live with (the glass floor: it can run dry) */
-export function waterNeed(pets: readonly Swimmer[]) {
+export function waterNeed(all: readonly Swimmer[]) {
+  const pets = all.filter((p) => !p.onLand);
   findDeep(Math.min(0.6, Math.max(0.1, ...pets.map((p) => p.model.radius))));
   if (!pets.length) return glassFloor();
   return Math.min(TANK.h, deep.y + Math.max(...pets.map((p) => draft(p.model))));

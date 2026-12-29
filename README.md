@@ -79,7 +79,7 @@ Box keeps a pregnant fish and her fry safe from tank mates. Pets that can't bree
 ## Shrimp & snails
 
 Besides fish, the Shop sells freshwater shrimp (Cherry, Amano, Bamboo, Vampire, Ghost, Crystal in red or black) and snails (Nerite,
-Mystery, Ramshorn, Malaysian Trumpet, Assassin, Bladder & Pond), plus the Pom Pom Crab, Panther Crab and Dwarf Crayfish, which hunt now and then. The Swan Mussel and Triangle Sail Mussel plough the gravel and grow pearls ([pearls](wiki/pearls.md)). They crawl on the gravel and the glass, clean algae,
+Mystery, Ramshorn, Malaysian Trumpet, Assassin, Bladder & Pond), plus the Pom Pom Crab, Panther Crab and Dwarf Crayfish, which hunt now and then, the tiny Thai Micro Crab and the Vampire Crab, which lives on land and goes into the water. The Swan Mussel and Triangle Sail Mussel plough the gravel and grow pearls ([pearls](wiki/pearls.md)). They crawl on the gravel and the glass, clean algae,
 breed (or get hunted by assassin snails), and every one of them can be
 played in Play mode. Full details are in [the wiki](wiki/pets.md).
 

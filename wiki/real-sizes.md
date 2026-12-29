@@ -63,6 +63,8 @@ young ones of 50–60 cm.
 | Dwarf Crayfish | 4 | 5.8 | **4** | done |
 | Freshwater Pom Pom Crab (shell; was measured with legs) | 2 | 3.2 | **2** | done |
 | Panther Crab (shell; was measured with legs) | 5 | 7.9 | **5** | done |
+| Vampire Crab (shell) | 1.6 | — | **1.6** | done |
+| Thai Micro Crab (shell) | 1 | — | **1** | done |
 
 ## Snails and mussels
 

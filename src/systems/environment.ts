@@ -17,6 +17,8 @@ export interface EnvInputs {
   surfaceCover?: number;
   /** O₂ the corals and anemones make in full light (they need the Tank Light; see plantO2) */
   reefO2?: number;
+  /** how much of the floor is under water, 0..1 (for the humidity) */
+  wetShare?: number;
 }
 
 /** a level setting as a whole number in lo..hi (`def` when unset or not a number): some are used as array indexes */
@@ -249,6 +251,17 @@ export class Environment {
     return inp.bioload / this.capacity(inp.plantCount);
   }
 
+  /** where the air's humidity is heading (percent): a lid holds the damp in; open water, plants and falling water
+   *  add to it */
+  humidityTarget(inp: EnvInputs) {
+    const wet = inp.wetShare ?? 0, green = Math.min(1, inp.plantCount / 3), flow = this.flowActive();
+    return this.lidActive() ? Math.min(98, 74 + 18 * Math.min(1, wet * 2.5) + 4 * green + (flow ? 4 : 0)) : 50 + 12 * wet + 5 * green + (flow ? 10 : 0);
+  }
+
+  get humidity() {
+    return this.e.humidity ?? 70;
+  }
+
   update(dt: number, t: number, inp: EnvInputs) {
     const e = this.e;
     const ratio = this.crowd(inp);
@@ -260,6 +273,10 @@ export class Environment {
     if (this.heaterActive()) e.temp += Math.min(0.06 * dt, e.targetTemp - e.temp);
     if (this.chillerActive()) e.temp -= Math.min(0.06 * dt, e.temp - e.targetTemp);
     e.temp = Math.max(14, Math.min(34, e.temp));
+
+    // ---- humidity ----
+    const damp = this.humidityTarget(inp);
+    e.humidity = e.humidity === undefined ? damp : e.humidity + (damp - e.humidity) * Math.min(1, dt / 45);
 
     // ---- salinity ----
     // salty water evaporates and leaves its salt behind, so the salinity creeps up until it is topped off; a lid holds

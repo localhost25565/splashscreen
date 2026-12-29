@@ -86,6 +86,7 @@ export class Hud {
       ["clean", "sparkle", "Cleanliness", "The water is getting dirty. Scrub the glass and pick up poop!"],
       ["o2", "bubbles", "Oxygen", "Oxygen is running low. Add plants or an air bubbler."],
       ["temp", "temp", "Temperature", "The water temperature isn't right for your fish."],
+      ["humid", "bubbles", "Humidity", "The air is too dry for what lives on land. Put the lid on, or add water and plants."],
       ["pop", "fish", "Population", "The tank is overcrowded. Add plants or a filter, or sell a fish."],
       ["food", "feed", "Fullness", "Your fish are getting hungry. Time to feed them!"],
       ["mood", "heart", "Happiness", "Your fish are unhappy. Check the Tank panel for what they need."],

@@ -4,9 +4,9 @@
 // claws lift from the shoulder (4) and their upper finger opens and shuts (5).
 //   +Z = forward, +Y = up, +X = the animal's right; the origin is on the ground under the middle of the shell.
 import { BufferGeometry, Color, MathUtils } from "three";
-import { blob, joint, lerpColor, limb, pair, tube, type V3 } from "./kit";
+import { blob, eggCluster, joint, lerpColor, limb, pair, tube, type V3 } from "./kit";
 import type { CritterParts } from "./index";
-import { carapace, fuzz, jointed, loft } from "./loft";
+import { bristles, carapace, fuzz, jointed, loft, type Bristle } from "./loft";
 import { CRUST, PATTERN, WET_EYE, fuse, made } from "./skin";
 
 const { lerp, smoothstep } = MathUtils;
@@ -39,9 +39,29 @@ interface Crab {
   /** how grainy the shell is */
   grain: number;
   pom?: [number, number];
+  /** the back half of the shell in another color */
+  rear?: number;
+  /** eyes colored, with a dark pupil (else dark all over) */
+  iris?: number;
+  /** eggs a berried female carries under her folded tail */
+  eggs?: boolean;
+  /** fine hairs along the legs */
+  hairy?: boolean;
 }
 
 const CRABS: Record<string, Crab> = {
+  // violet in front and on the legs, cream over the back half, a squarish shell and yellow eyes set wide
+  vampireCrab: {
+    shell: 0x4a2a63, back: 0x341b4a, belly: 0xc9c4c0, leg: 0x452659, knee: 0x2f1840, claw: 0x6b3d78, tip: 0xe4c9a8, mark: 0x6a4a86, pattern: [PATTERN.marble, 7],
+    deep: 0.47, high: 0.36, top: 0.21, under: 0.16, square: 3.8, teeth: 2, eyes: [0.33, 0.048], claws: [0.82, 0.92], legs: [1.05, 1.15], grain: 0.4,
+    rear: 0xe8ddb8, iris: 0xffcf1f, eggs: true,
+  },
+  // small, rounded, pale and grainy, on very long thin legs fringed with hair that catches crumbs
+  microCrab: {
+    shell: 0xb5a78a, back: 0x9d8d70, belly: 0xd8cdb4, leg: 0xb3a487, knee: 0x8b7a5e, claw: 0xc3b598, tip: 0xded3bc, mark: 0x6e5f47, pattern: [PATTERN.specks, 9],
+    deep: 0.5, high: 0.5, top: 0.16, under: 0.13, square: 2.1, teeth: 2, eyes: [0.2, 0.05], claws: [0.7, 0.7], legs: [1.65, 0.75], grain: 0.8,
+    hairy: true,
+  },
   panther: {
     shell: 0xd3ae72, back: 0xc79a5a, belly: 0xe9d6b0, leg: 0xcfa468, knee: 0xb98a50, claw: 0xdcba84, tip: 0xefe2c6, mark: 0x3a1d10, pattern: [PATTERN.spots, 9.5],
     deep: 0.4, high: 0.35, top: 0.19, under: 0.15, square: 2.5, teeth: 3, eyes: [0.19, 0.036], claws: [0.86, 1.16], legs: [1.12, 1], grain: 0.25,
@@ -83,6 +103,7 @@ export function buildCrab(species: string): CritterParts {
     paint: (x, y, z, rim, o) => {
       lerpColor(L.shell, y > 0 ? L.back : L.belly, y > 0 ? smoothstep(y, 0.2, 0.9) : smoothstep(-y, 0, 0.35), o);
       if (y > 0) o.multiplyScalar(1 + relief(x, z) * 18); // darker down in the furrows
+      if (L.rear !== undefined && y > -0.02) o.lerp(_c.setHex(L.rear), 1 - smoothstep(z + 0.05 * Math.cos(x * 9), -0.02, 0.1));
       o.lerp(_c.setHex(L.belly), rim * 0.3 * smoothstep(-y, -0.2, 0.2));
     },
   }));
@@ -103,7 +124,10 @@ export function buildCrab(species: string): CritterParts {
   // eyes on short stalks, standing up out of their sockets
   body.push(...pair((s) => {
     const root: V3 = [s * eyeX * 0.9, cy + 0.02, front - 0.05], top: V3 = [s * eyeX * 1.04, cy + 0.075, front + 0.028];
-    return [...made([limb(root, top, eyeR * 0.72, eyeR * 0.86, L.leg, 8)], CRUST, 0.2), ...made([blob([top[0], top[1] + eyeR * 0.5, top[2] + eyeR * 0.2], [eyeR, eyeR * 1.12, eyeR], 0x0d0a09, [0, 0, 0], [14, 10])], WET_EYE)];
+    return [...made([limb(root, top, eyeR * 0.72, eyeR * 0.86, L.leg, 8)], CRUST, 0.2), ...made([
+      blob([top[0], top[1] + eyeR * 0.5, top[2] + eyeR * 0.2], [eyeR, eyeR * 1.12, eyeR], L.iris ?? 0x0d0a09, [0, 0, 0], [14, 10]),
+      ...(L.iris !== undefined ? [blob([top[0] + s * eyeR * 0.15, top[1] + eyeR * 0.55, top[2] + eyeR * 1.04], [eyeR * 0.32, eyeR * 0.5, eyeR * 0.2], 0x140c06, [0, s * 0.15, 0], [10, 8])] : []),
+    ], WET_EYE)];
   }));
 
   const shell = fuse(body);
@@ -151,9 +175,21 @@ export function buildCrab(species: string): CritterParts {
       const out = (d: number) => s * (0.36 + d * k * long), at = (t: number) => lerp(z, foot * 1.05, t);
       const pts: V3[] = [[s * 0.33, cy - 0.07, z], [out(0.36), cy + 0.09, at(0.42)], [out(0.5), cy + 0.055, at(0.6)], [out(0.68), cy * 0.42, at(0.84)], [out(0.78), 0.006, at(1)]];
       const r: [number, number][] = [[0.034, 0.05], [0.03, 0.05], [0.027, 0.036], [0.021, 0.027], [0.0045, 0.006]];
-      legs.push(...joint([jointed(pts, r.map(([a, b]) => [a * thick, b * thick]), { leg: L.leg, knee: L.knee, belly: L.belly, tip: L.tip }, { kind: CRUST, thin: L.grain, up: [0, 1, 0], radial: 12, rings: 4, marked: true })], 12, 0.33, cy - 0.07, ((i + (s > 0 ? 0 : 1)) % 2) * Math.PI + i * 0.35));
+      const limbs = [jointed(pts, r.map(([a, b]) => [a * thick, b * thick]), { leg: L.leg, knee: L.knee, belly: L.belly, tip: L.tip }, { kind: CRUST, thin: L.grain, up: [0, 1, 0], radial: 12, rings: 4, marked: true })];
+      if (L.hairy) {
+        const hairs: Bristle[] = [];
+        for (let k = 1; k < 4; k++)
+          for (let j = 0; j < 9; j++) {
+            const t = j / 9, a = pts[k], b = pts[k + 1];
+            hairs.push({ at: [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)], dir: [s * 0.25, j % 2 ? 0.7 : -0.5, j % 3 ? 0.8 : -0.8], len: 0.055 + 0.03 * (j % 3) });
+          }
+        limbs.push(bristles(hairs, 0.0045, L.knee, L.tip));
+      }
+      legs.push(...joint(limbs, 12, 0.33, cy - 0.07, ((i + (s > 0 ? 0 : 1)) % 2) * Math.PI + i * 0.35));
     }
   });
   // pom pom crabs wave their tufts about a lot; panthers just shift their big claws
-  return { body: fuse([shell, ...arms, ...legs]), core, span: 1, hip: [0, 0.15, 0], claw: [sy, sz, L.pom ? 0.42 : 0.16, L.pom ? 1.6 : 0.6], mark: L.mark, pattern: L.pattern };
+  // eggs packed round the folded tail
+  const berry = L.eggs ? fuse(made(eggCluster([0, 1, 2].map((i) => ({ at: [0, floor - 0.035, 0.02 - i * 0.1] as V3, spread: 0.17 - i * 0.02, n: 7 })), 0.038), CRUST, 0.2)) : undefined;
+  return { body: fuse([shell, ...arms, ...legs]), berry, core, span: 1, hip: [0, 0.15, 0], claw: [sy, sz, L.pom ? 0.42 : 0.16, L.pom ? 1.6 : 0.6], mark: L.mark, pattern: L.pattern };
 }

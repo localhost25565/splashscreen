@@ -70,7 +70,7 @@ src/
                          batStar.ts · yellowTang.ts · moorishIdol.ts · japaneseAngel.ts · mandarin.ts · scarletHermit.ts · akoya.ts (the pearl oyster)
       shrimp/            cherry · amano · bamboo · vampire · ghost · crystal
       snails/            nerite · mystery · ramshorn · trumpet · assassin · pond
-      crabs/             pompom · panther · crayfish (kind "shrimp", with `predator` data)
+      crabs/             pompom · panther · vampireCrab · microCrab · crayfish (kind "shrimp", with `predator` data)
       bivalves/          swanMussel · triangleMussel (kind "snail", with `pearls` data)
     pearls.ts            pearls: colors, shapes, luster, starting one, its size and value
     store.ts             the Shop's pets: restocking, sections and groups (stock ranges come from each species)
@@ -131,7 +131,7 @@ src/
     rigs/                hand-built models with their own animation: dwarfFrog.ts, axolotl.ts, muskTurtle.ts (each one skin over bones: hide.ts), seahorse.ts (the same, with a tail that follows a curve and winds round a stem), flounder.ts (a LifeDesign lying flat: fin fringe, camouflage, sand on its back) (+ kit.ts)
   models/critters/       shrimp, snail, crab & crayfish models: kit.ts (blobs, limbs, spiral shell loft) · loft.ts (their shapes: skins stretched over rings, claws, legs, hair fans, bristles, long feelers, fluff) ·
                          skin.ts (what each part is made of and its markings, per pixel; the frog, axolotl, turtle and seahorse use it too. An animal's shader holds only what it is made of (`skinKinds`, `skinKey`), so the first one drawn doesn't freeze the game for long) · freshwaterShrimp.ts (all six) · shrimp.ts (the saltwater cleaner shrimp) ·
-                         nerite.ts · freshwaterSnail.ts (mystery, ramshorn, trumpet, assassin and bladder snails) · coil.ts (their coiled shells) · snail.ts (empty shells) · crab.ts (pom pom and panther) · crayfish.ts · lobster.ts · mantis.ts · hermit.ts (with its overgrown snail shell) · seaStar.ts (Nardoa, and the tube feet and mouth of both stars) · batStar.ts · octopus.ts (its own material: arms posed in the shader, skin moods, ink) · bivalve.ts (pearl oyster: leafy valves, nacre, mantle, byssus, empty shell) · mussel.ts (swan and sail mussel: shell, siphons, foot) · pearl.ts (the pearl in the gape, its twinkle and harvest) ·
+                         nerite.ts · freshwaterSnail.ts (mystery, ramshorn, trumpet, assassin and bladder snails) · coil.ts (their coiled shells) · snail.ts (empty shells) · crab.ts (pom pom, panther, vampire and Thai micro) · crayfish.ts · lobster.ts · mantis.ts · hermit.ts (with its overgrown snail shell) · seaStar.ts (Nardoa, and the tube feet and mouth of both stars) · batStar.ts · octopus.ts (its own material: arms posed in the shader, skin moods, ink) · bivalve.ts (pearl oyster: leafy valves, nacre, mantle, byssus, empty shell) · mussel.ts (swan and sail mussel: shell, siphons, foot) · pearl.ts (the pearl in the gape, its twinkle and harvest) ·
                          index.ts (assembly + leg / feeler / claw / pincer / tail / eye / club-strike / star-arm animation)
   models/scape/          shapes behind the newer stones and wood: hardscape.ts (driftwood roots, boulders) · mesher.ts
   models/plants/         vallisneria.ts · javaFern.ts · swordPlant.ts · javaMoss.ts · anubias.ts · duckweed.ts · caulerpa.ts · luckyBamboo.ts · hairgrass.ts · rotala.ts · fittonia.ts · cushionMoss.ts · bromeliad.ts (+ blade.ts, the leaf builder)

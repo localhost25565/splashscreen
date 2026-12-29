@@ -40,6 +40,8 @@ import { ghost } from "./shrimp/ghost";
 import { crystal } from "./shrimp/crystal";
 import { pompom } from "./crabs/pompom";
 import { panther } from "./crabs/panther";
+import { vampireCrab } from "./crabs/vampireCrab";
+import { microCrab } from "./crabs/microCrab";
 import { crayfish } from "./crabs/crayfish";
 import { nerite } from "./snails/nerite";
 import { mystery } from "./snails/mystery";
@@ -81,7 +83,7 @@ export const SPECIES: Record<SpeciesId, SpeciesDef> = {
   // snails
   nerite, mystery, ramshorn, mts, assassin, pond,
   // crabs and crayfish
-  pompom, panther, crayfish,
+  pompom, panther, crayfish, vampireCrab, microCrab,
   // freshwater mussels (they grow pearls)
   swanMussel, triangleMussel,
   // saltwater (their own store shelf)

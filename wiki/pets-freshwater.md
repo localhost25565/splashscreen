@@ -154,6 +154,8 @@ the pom pom crab waves its tufts high and often, the panther crab and the crayfi
 | Bladder & Pond Snail | *Physa & Lymnaea spp.* | $0.80 | 18–26 °C | 0.25 | Thin honey shell |
 | Freshwater Pom Pom Crab | *Ptychognathus barbatus* | $7 | 22–28 °C | 0.25 | Small, mottled olive-brown, with a tuft of fluff on each claw that it waves about. Peaceful with fast fish; may grab slow fry or very small shrimp |
 | Panther Crab | *Parathelphusa pantherina* | $14 | 22–28 °C | 0.6 | Big, cream with dark leopard spots, semi-aggressive. Eats snails, shrimp and slow or bottom-dwelling fish. |
+| Vampire Crab | *Geosesarma dennerle* | $9 | 22–28 °C | 0.25 | A land crab: violet in front, cream behind, yellow eyes, 1.6 cm. Needs land, water and damp air. Sold for the Small Tank up. See [Land and shore](tank-simulation.md#land-and-shore) |
+| Thai Micro Crab | *Limnopilos naiyanetri* | $3.50 | 22–28 °C | 0.1 | Fully aquatic, 1 cm, sandy, on long hairy legs. Shy (wants 2 plants), peaceful, easily eaten. Doesn't breed |
 | Dwarf Crayfish | *Cambarellus species* | $9 (+) | 18–26 °C | 0.35 | Orange (+$0.50), Brown / Tan, Chocolate (+$0.50), Blue (+$1.50, rare); striped or marbled. May nip slow long-finned fish or baby shrimp. Breeds in a clean tank |
 | Swan Mussel | *Anodonta cygnea* | $14 (+) | 14–24 °C | 0.6 | Olive or Amber (+$1.50). A big pond mussel standing front end down in the gravel, siphons showing; now and then ploughs slowly about on its pale foot (reach, anchor, pull). Grows small baroque pearls ([pearls](pearls.md)) |
 | Triangle Sail Mussel | *Hyriopsis cumingii* | $22 (+) | 18–28 °C | 0.8 | Brown or Jade (+$2), a tall sail along its back. Medium tank. Rare. Grows big pink, peach and lavender pearls ([pearls](pearls.md)) |
@@ -162,6 +164,9 @@ the pom pom crab waves its tufts high and often, the panther crab and the crayfi
   shrimp take short swims, or swim up to floating food. New pets plop in from the top and sink to the gravel.
 - **Crabs walk sideways:** the pom pom and panther crabs lead with whichever side is nearer to where they are going, change
   course without turning round and come up beside their food (`sideways` in their `crawl` data). The crayfish walks forward.
+- **The land crab:** the vampire crab walks over the shaped ground, stones and wood, mostly above the water, and
+  goes into the shallows to wet its gills; one under deep water heads for land. It is about by day and night, and doesn't
+  climb the glass or swim. Females carry their eggs under the folded tail; the young are tiny crabs.
 - **Basking Platform:** pom pom and panther crabs, dwarf crayfish and mystery and nerite snails sometimes climb the end glass beside a platform, step onto its deck and wander there for 25 to 50 seconds before climbing back down. They only go by day and when not hungry.
 - **Clean-up crew:** they scrape algae off the glass (cleanliness goes up), eat leftover food on the gravel, and give a
   little free cleaning by grazing (it counts for less the bigger the tank's capacity). Grazing also keeps their hunger from running out in a healthy tank.

@@ -74,7 +74,7 @@ function cached(species: SpeciesId, variant: string): Cached {
   let c = cache.get(key);
   if (c) return c;
   const parts =
-    species === "pompom" || species === "panther" ? buildCrab(species)
+    species === "pompom" || species === "panther" || species === "vampireCrab" || species === "microCrab" ? buildCrab(species)
     : species === "crayfish" ? buildCrayfish(variant)
     : species === "nardoa" ? buildSeaStar(variant)
     : species === "patiria" ? buildBatStar(variant)

@@ -22,14 +22,14 @@ export const PLANT_WARNS = [20, 600];
 export const isPlant = (it: ItemSave) => catalogById(it.id).kind === "plant";
 
 /** why a plant can't live where its foot is (y), or null when it can */
-export type Trouble = "dry" | "drowning" | "salt" | "fresh";
-export function troubleAt(c: CatalogItem, footY: number, size = 1): Trouble | null {
+export type Trouble = "dry" | "drowning" | "parched" | "salt" | "fresh";
+export function troubleAt(c: CatalogItem, footY: number, size = 1, humidity = 100): Trouble | null {
   if (!waterFits(c)) return c.water === "salt" ? "fresh" : "salt";
   const depth = TANK.level - footY;
   const habitat = c.habitat ?? "water";
   if (c.floating) return depth < 0.15 ? "dry" : null;
   if (habitat === "water") return depth < 0.3 ? "dry" : null;
-  if (habitat === "land") return depth > 0.12 ? "drowning" : null;
+  if (habitat === "land") return depth > 0.12 ? "drowning" : c.humid && humidity < c.humid ? "parched" : null;
   if (habitat === "shore") return depth > size ? "drowning" : null; // (10 cm at full size: any deeper and the leaves are under)
   return null;
 }
@@ -41,6 +41,7 @@ export const wiltOf = (it: ItemSave) => (it.dead ? 3 : (it.ill ?? 0) >= PLANT_WA
 export const TROUBLE_TEXT: Record<Trouble, { is: string; fix: string }> = {
   dry: { is: "is drying out", fix: "Move it under the water, or raise the water." },
   drowning: { is: "is drowning", fix: "Move it higher, or lower the water." },
+  parched: { is: "is wilting in dry air", fix: "Put the lid on, or add water and more plants." },
   salt: { is: "can't take salt water", fix: "Store it, or change the water until it's fresh." },
   fresh: { is: "needs salt water", fix: "Store it, or add salt mix." },
 };

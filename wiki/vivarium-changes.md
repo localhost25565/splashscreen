@@ -63,6 +63,14 @@ A plain summary of the vivarium work so far, on the `vivarium` branch. The plan 
 - A stored plant keeps its size.
 - See [Living plants](tank-simulation.md#living-plants).
 
+## Phase 6: Land and Shore
+- Humidity, set by the lid, the water, plants and falling water. Read it in Tank → Water.
+- **Vampire Crab** ($9, Small Tank up): walks on land, stones and wood and dips into the water.
+- **Thai Micro Crab** ($3.50): tiny and fully aquatic.
+- A badly set up tank warns first; land pets get sick slowly, never while the game is closed.
+- Nerve Plant and Cushion Moss wilt in very dry air.
+- See [Land and shore](tank-simulation.md#land-and-shore).
+
 ## Temperature unit
 - **Settings → Temperature Unit** switches between Celsius and Fahrenheit.
 
@@ -70,7 +78,8 @@ A plain summary of the vivarium work so far, on the `vivarium` branch. The plan 
 - Nothing here has been tried on a real phone, including how the 3D pebbles run on one.
 - The last Shop change passes the type check but was not timed again.
 - Living plants were not tried by touch on a real phone, over cloud save or on a friend's visit.
+- Land pets were not tried on a real phone, over cloud save, on a friend's visit, in Play mode or through breeding.
 
 ## What is next
-Phase 6 (Land and Shore) is next. Phase 12 (Ready-Made Pictures) was added to the plan to end the picture
+Phase 7 (Cleanup Crew) is next. Phase 12 (Ready-Made Pictures) was added to the plan to end the picture
 stutter.
