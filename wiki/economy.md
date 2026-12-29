@@ -2,7 +2,7 @@
 
 [← Wiki index](README.md)
 
-## Money (allowance)
+## Money
 
 Your balance is in the line at the top of the screen; tap it to open the Shop. Ways to earn:
 
@@ -17,7 +17,7 @@ Your balance is in the line at the top of the screen; tap it to open the Shop. W
 | Skimming duckweed | $0.08 per full raft's worth skimmed off (paid in small steps as you brush) |
 | Selling a **pearl** from the Pearl Collection in Storage ([pearls](pearls.md)) | about $1–$5 for a small mussel pearl, $25–$40 for a fine round oyster pearl; big, rare-colored ones more |
 | Selling a **pet** to the Shop ([selling pets](#selling-pets)) | up to 80% of its store price, by its health and happiness; one you bred, up to 50% ([breeding for money](#breeding-for-money)) |
-| **Parent check-in** at random times between 8 AM and 8 PM in-game | up to $1.80, plus $0.05–$0.30 for each healthy pet you bought (bigger pets count more), $8.00 at most |
+| **Midnight payout**, once a day as the in-game clock passes 12 AM | up to $25, plus $0.75–$4.50 for each healthy pet you bought (bigger pets count more), $100 at most |
 
 Poop follows the pet: how much it dirties the water goes by the species' `size` times its own 0.85–1.15× variation, and
 how big it looks by the pet's real length, so an arowana leaves a big one and a tetra a tiny one. Uneaten rotted food leaves small poop. Bigger poop and bigger algae spots also give
@@ -26,25 +26,21 @@ back more cleanliness when scrubbed.
 Algae your pets eat pays far less than scrubbing it yourself, and it can't be farmed: new algae only grows as the
 tank gets dirtier, and every spot eaten makes it a little cleaner.
 
-A bigger, healthy tank earns more: the most a visit can pay is $1.80 plus an amount for each pet in the tank that you
-bought and that isn't sick (babies bred at home don't count), up to $8.00. Each pet adds $0.10 for every 0.5 of
-bioload it has, at least $0.05 and at most $0.30: a snail or a cherry shrimp adds $0.05, a guppy $0.12, a goldfish or an
-arowana $0.30. Since a tank only holds so much bioload, a tank full of cheap snails earns far less than one stocked with
-fish, and a bigger tank (which holds more) earns more. A full Medium Tank brings about $3.50–$4 a visit and a full
-Large Tank about $6–$7. The score then decides how much of that you get. Feeding pays back less than the food costs, so it can't be farmed.
+A bigger, healthy tank earns more: a perfect tank is paid $25 plus an amount for each pet in it that you
+bought and that isn't sick (babies bred at home don't count), up to $100. Each pet adds $1.50 for every 0.5 of
+bioload it has, at least $0.75 and at most $4.50: a snail or a cherry shrimp adds $0.75, a guppy about $1.80, a
+goldfish or an arowana $4.50. A tank only holds so much bioload, so a tank full of cheap snails earns far less than one
+stocked with fish, and a bigger tank earns more. Feeding pays back less than the food costs, so it can't be farmed.
 
-The check-in score combines cleanliness, oxygen, temperature comfort, fish happiness and hunger. Below roughly 45%
-the parent says the tank "needs some love" and pays nothing, but
-leaves a little help: a dose of medicine if a pet is sick and you have none, otherwise a water conditioner if you have
-none. Overcrowding cuts the payout. Only living fish count
-toward the check-in, and an empty tank earns no allowance. With several tanks, only the tank you're looking at is judged.
+How much of that you get depends on the score: cleanliness, pet happiness and pet health, a third each. Below 45%
+nothing is paid, but you're left a little help: a dose of medicine if a pet is sick and you have none, otherwise a water
+conditioner if you have none. Overcrowding cuts the payout. Only living pets count, and an empty tank earns nothing.
 
-Mom or Dad drop by at random times, but only while they're up: **8 AM to 8 PM** on the in-game clock. Each visit
-comes 30 to 105 seconds after the last, so about 9 visits a day, never at night. A
-visit that would land after 8 PM moves to between 8 and 9 the next morning. There is no countdown:
-a visit comes as a surprise. Pausing stops the wait, like the clock.
+The payout comes **once per in-game day**, while you're playing, as the clock passes 12 AM, for the tank you're looking
+at. Switching tanks or reloading never pays the same day twice. A day is 20 minutes of play, and nothing passes while
+the game is closed or paused.
 
-### Selling pets
+## Selling pets
 
 **Sell** at the end of a pet's profile sells it to the Shop. The button shows the price, and a popup asks before
 the pet goes:
@@ -73,7 +69,7 @@ You can sell to a friend for a price of your own instead: see [Multiplayer](mult
 ### Breeding for money
 
 Raising young to sell is a real way to earn. With ideal care, one species kept to breed, and every young pet sold once
-it is grown, the best earners bring about this much (the allowance is roughly $1–$3 a minute, by the tank's size):
+it is grown, the best earners bring about this much (the midnight payout works out to roughly $1–$5 a minute of play, by how full the tank is):
 
 | Species | A grown one sells for | Per minute, at best |
 | --- | --- | --- |
@@ -87,7 +83,7 @@ it is grown, the best earners bring about this much (the allowance is roughly $1
 
 Selling them newborn brings only a fifth to a half of that. What keeps it in check: each species has a cap on how many live in
 one tank, parents rest between broods, tank mates eat eggs and fry without plants to hide in, and young take 5 to 15
-minutes to grow. Bred pets don't add to the parents' allowance.
+minutes to grow. Bred pets don't add to the midnight payout.
 
 ### Game over
 

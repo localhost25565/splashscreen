@@ -29,11 +29,11 @@ export const PAY = {
   waste: 10,
   shell: 20, // an empty snail shell scrubbed off the gravel
   duckweed: 8, // per full raft's worth of duckweed skimmed off (small, so growing it to skim isn't a money printer)
-  checkinBase: 180, // the parents' allowance for a tank...
-  checkinPerPet: 10, // ...plus this per healthy pet in it that you bought, weighted by the pet's bioload (see checkinWeight)...
-  checkinMax: 800, // ...up to this (about a full Large Tank)
+  payoutBase: 2500, // the midnight payout for a well-kept tank...
+  payoutPerPet: 150, // ...plus this per healthy pet in it that you bought, weighted by the pet's bioload (see payoutWeight)...
+  payoutMax: 10000, // ...up to this
   sellShare: 0.8, // what the Shop pays for a pet in perfect shape, as a share of its store price (under 1, so buying and returning pets isn't free)
-  sellBredShare: 0.5, // same, for pets bred in your own tank: a well-kept breeding pair earns about as much as the allowance
+  sellBredShare: 0.5, // same, for pets bred in your own tank: a well-kept breeding pair earns about as much as the midnight payout
 };
 
 /**
@@ -48,8 +48,8 @@ export function petSellPrice(p: { species: SpeciesId; variant: string; bred?: bo
 }
 
 /**
- * How much one bought pet adds to the allowance, in units of PAY.checkinPerPet: its bioload over 0.5, from 0.5 to 3.
+ * How much one bought pet adds to the midnight payout, in units of PAY.payoutPerPet: its bioload over 0.5, from 0.5 to 3.
  * A big fish counts for more than a snail, so stocking up on the cheapest pets isn't the best way to earn, and since
- * bioload is capped by the tank's capacity, the allowance grows with the tank.
+ * bioload is capped by the tank's capacity, the payout grows with the tank.
  */
-export const checkinWeight = (bioload: number) => Math.min(3, Math.max(0.5, bioload / 0.5));
+export const payoutWeight = (bioload: number) => Math.min(3, Math.max(0.5, bioload / 0.5));

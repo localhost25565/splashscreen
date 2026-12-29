@@ -68,6 +68,8 @@ A plain summary of the vivarium work so far, on the `vivarium` branch. The plan 
 - **Vampire Crab** ($9, Small Tank up): walks on land, stones and wood and dips into the water.
 - **Cleanup crew** (Phase 7): springtails ($3) and isopods ($5) eat droppings, dead leaves and dead plants on the land,
   and breed there.
+- **Midnight payout:** the parents' check-ins are gone. Once a day, at 12 AM in-game, you're paid by how clean the tank
+  is and how happy and healthy its pets are: up to $25 plus $1.50 or so per pet, $100 at most.
 - **Thai Micro Crab** ($3.50): tiny and fully aquatic.
 - A badly set up tank warns first; land pets get sick slowly, never while the game is closed.
 - Nerve Plant and Cushion Moss wilt in very dry air.

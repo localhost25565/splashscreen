@@ -40,7 +40,7 @@ src/
                          sickness and dying of neglect; babies, assassin snails, predators (crabs), cleaners; duckweed spreading
     escapees.ts          snails (and the octopus) that climb out of an open tank onto the ground beside it (and their "!" markers)
     feeder.ts            the auto feeder (timer, amount, hunger sensor)
-    checkin.ts           the parents' check-in: allowance for a well-kept tank, or a little help
+    payout.ts            the midnight payout for a well-kept tank, or a little help
     offline.ts           catching a tank up on the time it was away
     activity.ts          what a pet is doing, in words: the follow card's title and sentence, and the field journal's line
     fieldNotes.ts        FieldNotes: the field journal (View mode), kept on this device
@@ -159,7 +159,7 @@ src/
   controls/glide.ts      how a drag turns every camera: speed and direction (Settings → Controls), and the glide after a quick one; the speed also paces View mode's motions
   controls/noclip.ts     debug free-fly camera, switched on from the hidden Debug panel
   systems/environment.ts water simulation
-  systems/daynight.ts    20-minute day/night cycle (day 10, dusk 1.5, night 7, dawn 1.5), night tint, in-game clock, parents' visit schedule
+  systems/daynight.ts    20-minute day/night cycle (day 10, dusk 1.5, night 7, dawn 1.5), night tint, in-game clock
   systems/particles.ts   food + bubble instanced pools (food is saved)
   systems/cleaning.ts    algae (glass film and hair algae) + waste, scrubbing, nibbling
   systems/hardGround.ts  finds places on wood and stone for hair algae, and keeps a tuft on its piece as it moves

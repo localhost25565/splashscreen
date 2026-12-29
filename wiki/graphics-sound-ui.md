@@ -167,7 +167,7 @@ not re-encoded.
   **Messages** page of the [journal](#view-mode), whose button shows a gold dot while there are unread ones: deaths, sickness and weakness, pets caught or
   nipped, escapes, plants dug up, duckweed, babies, eggs and the Breeder Box, the water turning salty, fresh or brackish,
   gauge warnings, pearls, new Collection finds, the time-away summary, the auto feeder running empty, and friends' news
-  (offers waiting for you, gifts, sales, trades, pets coming home). Dad's check-in and anything you did yourself
+  (offers waiting for you, gifts, sales, trades, pets coming home). The midnight payout and anything you did yourself
   ("Bought it!", "Replanted!", medicine given) stay toasts only.
   - Newest first, each with its icon, how long ago, and (once messages come from more than one tank) the tank's name.
     The same message again while unread becomes one line with a count (×3). Opening the page marks everything read;

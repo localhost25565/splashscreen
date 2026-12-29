@@ -3,7 +3,7 @@
 //   species/     every pet species (one file each), their looks and the registry
 //   store.ts     the Shop's pets: restocking and groups
 //   catalog.ts   the Shop's catalog and Tank Light settings
-//   economy.ts   allowance, hunger pace and pet names
+//   economy.ts   payouts, hunger pace and pet names
 //   water.ts     salt water: salinity, water kinds and what lives in each
 //   pearls.ts    pearls: how the oyster and mussels grow them, and what they are worth
 export * from "./tank";

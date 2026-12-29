@@ -128,8 +128,8 @@ seeing a removed tank right away.
 
 **Only the tank you're looking at runs.** The others wait on the shelf and count **time away** from when you left them,
 exactly as if the game had been closed (see [Saving and time away](saving.md)): capped at an hour, and no pet dies.
-Pets bought in the Shop go into the tank you're looking at, and the parents' check-ins and payouts judge only that
-tank (an empty tank earns no allowance, even if another one is full).
+Pets bought in the Shop go into the tank you're looking at, and the midnight payout judges only that
+tank (an empty tank earns nothing, even if another one is full).
 
 **Moving pets:** in **Tank → Inhabitants**, open a pet's **profile** and press **Move {name}**, then pick the tank. A tank that is
 full (its size's pet limit) can't be picked. The pet turns up in the middle of the other tank the next time you go there.
@@ -151,8 +151,9 @@ Each size is a real tank, built to scale (one world unit is 10 cm), and holds it
 
 A new game starts with the **Bowl** and **no lid**. The sizes are bought in order in Shop → Gear, as one-time
 upgrades for the tank you're looking at: **Small $25 → Medium $75 → Large $250**. Upgrading is the game's long-term
-goal: allowance and chores bring in roughly $1 a minute in the Bowl and more as you keep more pets, so Small takes
-about half an hour, then Medium about an hour and Large about two more, not counting what you spend on pets.
+goal: the midnight payout and chores bring in roughly $1.50 a minute in the Bowl and more as you keep more pets, so
+Small takes about 20 minutes, then Medium under an hour and Large about an hour and a half more, not counting what you
+spend on pets.
 
 **What fits where.** Pets, plants and decor each have a smallest tank they're sold for, and a (sometimes bigger) tank
 they're happy or roomy in; the Shop's cards show both ("15 gal+, happiest in 40 gal+").

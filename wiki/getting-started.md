@@ -9,8 +9,8 @@ castle, bubbles, food, algae, gravel, water, even the logo and app icon) is gene
 their colors and fine detail worked out on the points and in the shaders. There are **no image, texture or model files** in
 the project. The pets are realistic and as big as the real animals (see [Real sizes](real-sizes.md)).
 
-You're a kid looking after a fish tank. Feed your fish, scrub the glass and keep the water healthy. Your parents
-drop by at random times during the day (8 AM to 8 PM in-game) and pay allowance for good care. Spend it at the Shop on new fish, shrimp and snails, or on
+You're a kid looking after a fish tank. Feed your fish, scrub the glass and keep the water healthy. At midnight
+(in-game) you're paid for good care. Spend it at the Shop on new fish, shrimp and snails, or on
 plants, decor, tank backgrounds, substrates, gear, food and medicine. Neglect has consequences: pets
 get sick, and if it goes on long enough they can die. A new game starts with **one random fish** (a betta or a guppy, the original fish that are happy in a bowl) in an empty 5 gal **Bowl** with **no filter**, **no lid** and $5.00, so every plant, decor piece and bit of gear (the Lv 1 filter included) is something you buy. If your tank is
 empty and you can't afford even the cheapest pet, it's [game over](economy.md#game-over).
@@ -120,7 +120,7 @@ shows "Your Tank Is in Its Own Window" in its place. The camera goes back to the
 
 ### Pause
 
-The pause button (or `P`) freezes the whole game: fish, hunger, water, food and the check-in timer. The tank
+The pause button (or `P`) freezes the whole game: fish, hunger, water, food and the day's clock. The tank
 stands still, but you can go on looking round it, follow a pet and open its pages; press `P` or the button again to resume. Picking up a tool, starting 3D
 mode or helping a pet resumes it too. Pause is saved: a game closed while paused reopens paused, and the
 time it was closed doesn't count against the tank (no [time-away](saving.md#saving-and-time-away) catch-up). The

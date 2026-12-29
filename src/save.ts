@@ -187,11 +187,8 @@ export interface GameState {
   escaped?: { s: FishSave; /** seconds before it dries out */ left: number; x: number; z: number; face: number }[];
   /** tank look: back-panel background + substrate color ids (see scene/look.ts) */
   look: { background: string; substrate: string; /** "glass" = rimless, no frame (older saves: framed) */ frame?: "framed" | "glass"; /** how it is landscaped (scene/scape.ts): "open" = no scenery, only what the player placed; unset = lush */ scape?: "lush" | "open"; /** owned look ids, "bg:ocean" / "sub:black" */ owned: string[] };
-  /** legacy (before random check-ins): seconds until the next one */
-  checkinTimer?: number;
-  /** play time (state.time) of the next parents' check-in, and of the last one (for the ring) */
-  checkinAt?: number;
-  checkinFrom?: number;
+  /** the last midnight that was paid for (systems/daynight.ts `midnights`): one payout a day */
+  paidDay?: number;
   nextId: number;
   time: number; // play seconds
   savedAt: number; // epoch ms
@@ -743,7 +740,7 @@ export function sanitizeSave(raw: unknown): any | null {
   if (Array.isArray(raw.journal)) {
     out.journal = [...new Set(raw.journal.filter((x): x is string => typeof x === "string" && x.length < 80 && journalEntry(x) !== null).map((x) => (x === "blackArowana:black" ? "blackArowana:charcoal" : x)))].slice(0, JOURNAL_MAX); // MIGRATION (remove after 2027-04-01): the map
   }
-  for (const k of ["checkinAt", "checkinFrom", "checkinTimer"]) if (typeof raw[k] === "number" && Number.isFinite(raw[k])) out[k] = raw[k];
+  for (const k of ["paidDay"]) if (typeof raw[k] === "number" && Number.isFinite(raw[k])) out[k] = raw[k];
   if (Array.isArray(raw.store)) {
     out.store = list(raw.store, (t) => (isObj(t) && (t.species = oldSpecies(t.species), true) && typeof t.species === "string" && Object.prototype.hasOwnProperty.call(SPECIES, t.species) ? { species: t.species as SpeciesId, restockAt: num(t.restockAt, 0, 0, 1e14), fish: list(t.fish, (f) => (isObj(f) && !isAsianArowana(t.species, f.variant) ? { variant: normalizeVariant(t.species as SpeciesId, (f.variant = oldBlackArowana(t.species, oldVariant(t.species, f.variant)), typeof f.variant === "string" ? f.variant : undefined)), seed: num(f.seed, 0) } : null), 50) } : null), 50);
   }

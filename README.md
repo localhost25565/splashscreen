@@ -4,8 +4,8 @@ A mobile-friendly pet fish care game built with **Bun + Three.js only**. Every v
 bubbles, water, even the logo and app icon) is generated in code. There are **no image, texture or model files**. The sound
 effects and the music are made in code too; the nature sounds are real recordings ([sources](wiki/graphics-sound-ui.md#sources)).
 
-You're a kid looking after a fish tank: feed your fish, scrub the glass and keep the water healthy. Your parents
-drop by at random times between 8 AM and 8 PM (in-game) and pay allowance for good care, and you spend it at the Shop on new fish, shrimp and snails, plants,
+You're a kid looking after a fish tank: feed your fish, scrub the glass and keep the water healthy. At midnight
+(in-game) you're paid for good care, and you spend it at the Shop on new fish, shrimp and snails, plants,
 decor, tank backgrounds, substrates, gear, food and medicine.
 Neglected pets get sick, and can die: a dead snail leaves its empty shell to scrub up, and a dead shrimp quietly fouls the water.
 The tank has a 20-minute day/night cycle (10 minutes of day, 7 of night, with a dusk and a dawn between); at night pets rest among the plants, behind decor or tucked into a corner
@@ -181,7 +181,7 @@ admin/            the admin page at /admin, served by that server (can be delete
 scripts/          production build (PWA manifest, icons, service worker) and the icon generator
 src/
   main.ts         bootstrap: builds the scene, tank and UI, wires them together, runs the main loop
-  game/           the rules: the tank on screen, pet life (needs, babies, hunts), check-ins, the feeder, escaped snails, the field journal
+  game/           the rules: the tank on screen, pet life (needs, babies, hunts), the midnight payout, the feeder, escaped snails, the field journal
   config/         tank sizes, one data file per species (stats, looks, needs), real pet lengths, store, shop catalog, payouts
   save.ts         localStorage saves
   audio.ts        sound effects, generated in code, and the switch between soundscapes

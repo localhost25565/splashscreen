@@ -44,21 +44,8 @@ export function isRestTime(time: number): boolean {
 /** real seconds per in-game hour */
 export const GAME_HOUR = CYCLE / 24;
 
-/** Parents drop by at random times, only while they're up and about: 8 AM to 8 PM in-game. */
-export const CHECKIN_FROM = 8;
-export const CHECKIN_TO = 20;
-
-/** When the parents next look in: 30 to 105 seconds from `now`, moved into the 8 AM-8 PM window (about 9 visits a day).
- *  In real seconds, not in-game hours, so the allowance per minute played doesn't hang on how long a day is. */
-export function nextCheckinTime(now: number): number {
-  let t = now + 30 + Math.random() * 75;
-  const h = gameHour(t);
-  if (h < CHECKIN_FROM || h >= CHECKIN_TO) {
-    // after hours: the first visit of the next day comes within 45 seconds of 8 AM
-    t += ((CHECKIN_FROM - h + 24) % 24) * GAME_HOUR + Math.random() * 45;
-  }
-  return t;
-}
+/** how many times the in-game clock has passed 12 AM since the game began (it starts at 6 AM) */
+export const midnights = (time: number) => Math.floor(time / CYCLE + 6 / 24);
 
 export const SHOP_OPEN_HOUR = 8;
 export const SHOP_CLOSE_HOUR = 20;

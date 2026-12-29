@@ -51,7 +51,7 @@ import { LandscapeTool } from "./ui/landscapeTool";
 import { fillWater } from "./scene/water";
 import { timeUniform } from "./scene/materials";
 import { matShade, blueLight, Environment } from "./systems/environment";
-import { NightTint, clockInfo, isShopOpen, nextCheckinTime, nightAmount, CYCLE } from "./systems/daynight";
+import { NightTint, clockInfo, isShopOpen, midnights, nightAmount, CYCLE } from "./systems/daynight";
 import { TankFx } from "./scene/fx";
 import { haptics } from "./haptics";
 import { graphics } from "./graphics";
@@ -96,7 +96,7 @@ import { TankLife } from "./game/tankLife";
 import { ESCAPE_URGENT, Escapees } from "./game/escapees";
 import { filterOutflow } from "#models/gear/filter";
 import { AutoFeeder } from "./game/feeder";
-import { ParentsCheckin } from "./game/checkin";
+import { MidnightPayout } from "./game/payout";
 import { catchUpOffline } from "./game/offline";
 import { unusedName } from "./game/names";
 
@@ -296,8 +296,6 @@ const debugHost: DebugHost = {
     let t = cycle + (((hour - 6 + 24) % 24) / 24) * CYCLE;
     if (t < state.time) t += CYCLE;
     state.time = t;
-    state.checkinFrom = t;
-    state.checkinAt = nextCheckinTime(t);
     save();
   },
   noclip: () => noclip.enabled,
@@ -305,7 +303,7 @@ const debugHost: DebugHost = {
     stepOutOfViewMode();
     noclip.setEnabled(on);
   },
-  checkinNow() { state.checkinAt = state.time; },
+  payoutNow() { state.paidDay = midnights(state.time) - 1; },
   speed: () => debugSpeed,
   setSpeed(k) { debugSpeed = k; },
   spawn({ species, variant, seed, name, count, baby, force }) {
@@ -891,7 +889,7 @@ function behindVeil(rebuild: () => void) {
 }
 
 new SettingsButton(panels, { busy: () => rig.inPlay, debug: new DebugPanel(panels, debugHost), visiting: () => !!visit, toast: (msg) => hud.toast(msg), makeRoom: () => viewMode.makeRoom() });
-const checkin = new ParentsCheckin(tank, { hud, earn, save: () => save() });
+const payout = new MidnightPayout(tank, { hud, earn, save: () => save() });
 const feeder = new AutoFeeder(tank, { toast: (msg, ic) => hud.notify(msg, ic, { go: "supplies" }), stockChanged: () => updateFoodChips() });
 
 // ------------------------------------------------------------------ tools & input
@@ -1868,8 +1866,8 @@ function frame() {
   items.updateFloaters(state.time); // duckweed rides the same waves
   if (graphics.high || ((surfTick = !surfTick))) stage.updateSurface(state.time); // Low: ripple at half rate
 
-  // parents' check-in: random visits between 8 AM and 8 PM in-game
-  if (live) checkin.update();
+  // the day's money, as the clock passes 12 AM
+  if (live) payout.update();
 
   // game over: nothing alive, the dead cleared out, and too little money for even the cheapest fish
   if (live && !over && !fish.length && !corpses.length && !escapees.count && state.cents < CHEAPEST_PET && !otherTanksAlive()) {

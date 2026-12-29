@@ -31,7 +31,7 @@ trouble ("Your fish are getting hungry. Time to feed them!"), at most once every
   fish slow. Hot makes them jittery and stressed, and uses more oxygen. Each species has its own comfort range.
 - **Population** is total fish bioload against capacity. Capacity is `4 + 2.5 × (filter level − 1) + 0.5 × plants`, or `3 + 0.5 × plants` with no filter
   (up to 8 plants count), times the tank size's capacity (Bowl 0.5×, Small 0.7×, Medium 1×, Large 2.6×), less about
-  15% for each plant or decor piece too big to sit comfortably in the tank (half at most). Overcrowding speeds up dirt, drains oxygen, lowers happiness and cuts allowance.
+  15% for each plant or decor piece too big to sit comfortably in the tank (half at most). Overcrowding speeds up dirt, drains oxygen, lowers happiness and cuts the midnight payout.
 - **Salinity** (salt water only): see [Saltwater](saltwater.md). Live rock and a protein skimmer add capacity there.
 - **Food** that isn't eaten sinks, rots on the gravel and turns into waste: a small heap of mulm, where a pet leaves a
   curled dropping.
@@ -116,7 +116,7 @@ The **Shop sells pets from 8 AM to 8 PM** in-game; outside those hours you can s
    [empty shell](pets-freshwater.md#shrimp--snails) on the gravel to scrub up, and a shrimp simply vanishes (see below).
 5. **Goodbye.** Tap the dead fish to remove it. Dead fish are saved with the tank.
 6. **Neglect has a price.** A dead fish makes the cleanliness drain much faster (algae blooms) and, after about
-   90 seconds, drops waste. Dead fish don't count toward population or check-ins.
+   90 seconds, drops waste. Dead fish don't count toward population or the midnight payout.
 
 ### Decor collision and crawling surfaces
 

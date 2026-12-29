@@ -44,7 +44,7 @@ export interface DebugHost {
   sample(on: boolean): { fps: number; calls: number; triangles: number; ratio: number } | null;
   /** jump forward to the next time the in-game clock reads this hour (0..24) */
   setHour(hour: number): void;
-  checkinNow(): void;
+  payoutNow(): void;
   /** free-fly camera: fly through the walls and tank */
   noclip(): boolean;
   setNoclip(on: boolean): void;
@@ -380,7 +380,7 @@ export class DebugPanel {
     this.group("Money");
     this.counter("Balance", () => +fmtMoney(state.cents).replace(/,/g, ""), (v) => (state.cents = Math.round(v * 100)), 10, "$");
     const pay = (d: number) => this.act(() => (state.cents += d * 100));
-    this.buttons(["+$100", pay(100)], ["+$1,000", pay(1000)], ["Parent Check-In Now", () => h.checkinNow()]);
+    this.buttons(["+$100", pay(100)], ["+$1,000", pay(1000)], ["Midnight Payout Now", () => h.payoutNow()]);
 
     this.group("Camera");
     this.toggle("Free-Fly Camera", () => h.noclip(), (on) => {
