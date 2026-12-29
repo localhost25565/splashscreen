@@ -62,6 +62,16 @@ Collection, [My Tanks](supplies.md#more-tanks) and, when you're online, [Friends
 or off, or **Get One** to buy it. Below are the settings of what is on, then the **Tank Style** (**Framed** with dark trim, or rimless **Glass** with
 teal-tinted glass edges).
 
+### Undo and redo
+
+**Undo** and **Redo** stand at the left side while Decorate or Landscape is in hand (`Ctrl`/`Cmd`+`Z` and `Ctrl`/`Cmd`+`Shift`+`Z` on a keyboard).
+
+- One step is one brush stroke, one change of the water level, or one piece placed, moved, turned, tilted, sunk, stored, trimmed or cut. Moving gear and **Turn Off** count too.
+- Soil, substrates, stored pieces and cuttings go back where they came from, so nothing is made or lost. Shop purchases are not undone.
+- Only the layout goes back. Plants keep what they grew, and pets, water readings, ants' nests and the clock are left alone. A pet standing where ground comes back is lifted onto it.
+- A step that is no longer possible (the plant died, its cuttings were used, no room is left) is skipped with a message, and nothing changes.
+- The last 100 steps are kept for the tank on screen, for this visit: another tank, a bigger one or a reload starts afresh.
+
 ### Wallpaper mode
 
 **Hold the full screen button** at the bottom right (or `F`) until its border has filled with gold to turn the game into a live

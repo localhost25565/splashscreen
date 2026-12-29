@@ -36,6 +36,8 @@ src/
     tank.ts              Tank: the tank on screen: its state and water, the pets (and the dead), the systems in its water,
                          plant stats, what the water simulation is told each tick, dead snails' shells and shrimps' remains,
                          loading it from the save and packing it back
+    layout.ts            Layout: undo and redo for the Landscape and Decorate tools: what each step changed in the ground, pieces
+                         and stock (this visit only, not saved)
     tankLife.ts          TankLife: each tick of pet life: what a pet sees of the tank (PetWorld), needs, eating, health,
                          sickness and dying of neglect; babies, assassin snails, predators (crabs), cleaners; duckweed spreading
     escapees.ts          snails (and the octopus) that climb out of an open tank onto the ground beside it (and their "!" markers)

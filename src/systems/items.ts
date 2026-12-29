@@ -172,6 +172,9 @@ interface DragTarget {
   up?: boolean;
 }
 
+/** where a placed piece stands and how it is turned, tipped and sunk */
+export type Pose = Pick<ItemSave, "x" | "z" | "rot" | "tx" | "tz" | "sink">;
+
 const _up = new Vector3(0, 1, 0);
 const _n = new Vector3();
 const _spot = new Vector3();
@@ -1003,7 +1006,7 @@ export class ItemSystem {
     startY: number;
     ext: { x0: number; x1: number; z0: number; z1: number; y0: number; y1: number };
     /** gear: its key, and whether it may leave the back glass */
-    gear?: { key: string; free: boolean };
+    gear?: { key: string; free: boolean; /** its saved spot before (none: it stood where it comes), and where it stood */ was?: { x: number; z: number }; x: number; z: number };
   } | null = null;
 
   pick(ndc: Vector2, camera: Camera) {
@@ -1035,13 +1038,14 @@ export class ItemSystem {
     if (!p && !useGear) return false;
     const mesh = useGear ? g.mesh : p!.mesh;
     let it: DragTarget;
+    const spot = useGear ? this.s.gearPos?.[g.key] : undefined, was = spot && { ...spot };
     if (useGear) {
       this.s.gearPos ??= {};
       it = this.s.gearPos[g.key] ??= { x: mesh.position.x, z: mesh.position.z };
       it.x = mesh.position.x;
       it.z = mesh.position.z;
     } else it = p!.it;
-    this.dragging = { it, mesh, startX: it.x, startZ: it.z, startAcross: ndc.x, startY: screenY, ext: this.extents(mesh), gear: useGear ? { key: g.key, free: MOVABLE_GEAR[g.key].free } : undefined };
+    this.dragging = { it, mesh, startX: it.x, startZ: it.z, startAcross: ndc.x, startY: screenY, ext: this.extents(mesh), gear: useGear ? { key: g.key, free: MOVABLE_GEAR[g.key].free, was, x: it.x, z: it.z } : undefined };
     return true;
   }
 
@@ -1207,6 +1211,68 @@ export class ItemSystem {
   /** where a placed item stands (its mesh position), or null */
   posOf(it: ItemSave) {
     return this.meshes.get(it.uid)?.position ?? null;
+  }
+
+  /** how a piece stands, for putting it back that way (game/layout.ts) */
+  static poseOf(it: ItemSave): Pose {
+    return { x: it.x, z: it.z, rot: it.rot, tx: it.tx, tz: it.tz, sink: it.sink };
+  }
+  /** the pile's order: what lies later rests on what is before it */
+  order() {
+    return this.s.items.map((i) => i.uid);
+  }
+
+  /** stand a placed piece as it stood before, at its old place in the pile */
+  repose(it: ItemSave, pose: Pose, order: readonly number[]) {
+    const m = this.meshes.get(it.uid);
+    if (!m) return;
+    Object.assign(it, pose);
+    for (const k of ["tx", "tz", "sink"] as const) if (it[k] === undefined) delete it[k];
+    this.slot(it, order);
+    this.pose(it, m);
+    m.position.set(it.x, this.baseY(it), it.z);
+    this.settle();
+    this.refreshObstacles();
+  }
+
+  /** put back a piece that was taken out, exactly as it was */
+  putBack(it: ItemSave, order: readonly number[]) {
+    const { x, z, rot } = it;
+    this.s.items.push(it);
+    this.slot(it, order);
+    this.addMesh(it);
+    // (the glass is no reason to nudge it: it stood here)
+    Object.assign(it, { x, z, rot });
+    const m = this.meshes.get(it.uid)!;
+    this.pose(it, m);
+    m.position.set(x, this.baseY(it), z);
+    this.settle();
+    this.refreshObstacles();
+  }
+
+  /** move an item to its place in `order`, a list of uids: right after the nearest one before it that is still here */
+  private slot(it: ItemSave, order: readonly number[]) {
+    const list = this.s.items, at = order.indexOf(it.uid);
+    if (at < 0) return;
+    list.splice(list.indexOf(it), 1);
+    const here = (uid: number) => list.findIndex((o) => o.uid === uid);
+    for (let k = at - 1; k >= 0; k--) {
+      const i = here(order[k]);
+      if (i >= 0) return void list.splice(i + 1, 0, it);
+    }
+    for (let k = at + 1; k < order.length; k++) {
+      const i = here(order[k]);
+      if (i >= 0) return void list.splice(i, 0, it);
+    }
+    list.push(it);
+  }
+
+  /** give a cut plant its leaves back (or cut it again) */
+  resize(it: ItemSave, size: number | undefined) {
+    if (size === undefined) delete it.size;
+    else it.size = size;
+    this.dress(it);
+    this.settle();
   }
 
   /** Remove a placed item (returns it) */

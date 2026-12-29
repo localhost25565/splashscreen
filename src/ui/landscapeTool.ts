@@ -4,6 +4,7 @@ import { BufferAttribute, BufferGeometry, LineBasicMaterial, LineLoop, MathUtils
 import { TANK, keepInTank } from "#config";
 import { shareOf, waterNeed } from "#scene/water";
 import { sound } from "#audio";
+import type { GroundWas, Layout } from "#game/layout";
 import type { Tank } from "#game/tank";
 import { setStock, stockOf, type GameState } from "#save";
 import { bedMaterial, floorHeight, MATERIALS, saveGround, sculpt, type Material, type SculptMode } from "#scene/ground";
@@ -17,6 +18,8 @@ export interface LandscapeHost {
   tank: Tank;
   scene: Scene;
   hud: Hud;
+  /** each stroke and each change of the water level is a step to undo */
+  layout: Layout;
   save(): void;
   /** a stroke is over: fit what was built round the old ground to the new */
   shaped(): void;
@@ -31,6 +34,7 @@ const RATE = 0.9;
 /** the bed is refitted at most this often (s) */
 const EVERY = 0.045;
 const RING = 64;
+const STROKES: Record<SculptMode, string> = { raise: "Raise", dig: "Dig", smooth: "Smooth" };
 /** what each step of the Strength slider multiplies the rate by */
 const POWER = [0.5, 1, 2, 3, 4.5];
 /** the brush as the player set it: its size (percent) and strength (step), kept on this device */
@@ -62,6 +66,11 @@ export class LandscapeTool {
   private readonly screen = { x: 0, y: 0 };
   private readonly brush = savedBrush();
   private stroke = false;
+  /** the ground and stock as the stroke began, and what it does */
+  private was: GroundWas | null = null;
+  private did = "";
+  /** the saved water level before the slider was touched, while it is being set */
+  private levelWas: { level?: number } | null = null;
   private changed = false;
   private warned = false;
   private warnedWater = false;
@@ -140,15 +149,11 @@ export class LandscapeTool {
     this.showBrush();
     const range = $<HTMLInputElement>("waterRange");
     range.addEventListener("input", () => this.setWater(+range.value / 100));
-    range.addEventListener("change", () => {
-      host.shaped();
-      host.save();
-    });
+    range.addEventListener("change", () => this.waterSet());
     for (const [id, share] of [["waterDrain", 0], ["waterFill", 1]] as const)
       $(id).addEventListener("click", () => {
         this.setWater(share);
-        host.shaped();
-        host.save();
+        this.waterSet();
       });
   }
 
@@ -200,9 +205,32 @@ export class LandscapeTool {
       }
       share = least;
     } else this.warnedWater = false;
+    this.levelWas ??= { level: state.env.level };
     state.env.level = +share.toFixed(3);
     this.host.fitWater();
     this.showWater();
+  }
+
+  /** the slider is let go, or a button set the level */
+  private waterSet() {
+    const was = this.levelWas;
+    this.levelWas = null;
+    this.host.shaped();
+    if (was) this.host.layout.leveled(was.level);
+    this.host.save();
+  }
+
+  /** nothing may be half done when a step is undone or redone */
+  finish() {
+    this.end();
+    if (this.levelWas) this.waterSet();
+  }
+
+  /** a step was undone or redone: show the stock and the water as they are now */
+  sync() {
+    this.refresh();
+    this.showWater();
+    this.ring.visible = false;
   }
 
   private showWater() {
@@ -285,6 +313,8 @@ export class LandscapeTool {
     this.brushMenu(false);
     Object.assign(this.screen, { x, y });
     this.stroke = true;
+    this.was = this.host.layout.groundWas();
+    this.did = STROKES[this.mode];
     this.changed = this.warned = false;
     this.last = performance.now() - EVERY * 1000;
     this.tick();
@@ -336,6 +366,7 @@ export class LandscapeTool {
     this.stroke = false;
     if (!this.changed) return;
     this.host.shaped();
+    if (this.was) this.host.layout.shaped(this.did, this.was);
     this.host.save();
   }
 
@@ -345,7 +376,7 @@ export class LandscapeTool {
 
   /** the tool is put away, or the tank is about to change */
   cancel() {
-    this.end();
+    this.finish();
     this.ring.visible = false;
   }
 }

@@ -1,7 +1,8 @@
 // Input on the tank from outside it: what a tap, drag, hold, pinch or wheel does with each tool (Feed, Clean, Decorate,
 // Landscape) or
 // with none, in wallpaper mode and on a visit, and the keyboard shortcuts.
-import { setAway, type GearKey } from "#systems/gearAway";
+import type { GearKey } from "#systems/gearAway";
+import type { Layout, PoseWas } from "#game/layout";
 import { Box3, MathUtils, Plane, Raycaster, Vector2, Vector3 } from "three";
 import { PAY, TANK, bowlRim, catalogById, keepInTank } from "#config";
 import { sound } from "#audio";
@@ -39,6 +40,8 @@ export interface TankInputHost {
   panels: Panels;
   toolbar: Toolbar;
   landscape: LandscapeTool;
+  /** what the player did to the layout, to undo and redo */
+  layout: Layout;
   wallpaper: Wallpaper;
   pip: TankPip;
   /** View mode, and the camera it steers */
@@ -103,7 +106,9 @@ export class TankInput {
   /** cleaning pays in whole amounts: what has built up so far */
   private scrubAcc = 0;
   /** the item being turned smoothly by a swipe or the wheel, and where it stood when the turn began */
-  private turning: { it: ItemSave; x: number; z: number } | null = null;
+  private turning: { it: ItemSave; x: number; z: number; was: PoseWas } | null = null;
+  /** how the piece being dragged stood before */
+  private dragWas: PoseWas | null = null;
   private wheelTimer = 0 as unknown as ReturnType<typeof setTimeout>;
 
   constructor(private readonly host: TankInputHost) {
@@ -117,6 +122,8 @@ export class TankInput {
       host.storeDecor(it.uid);
       this.select(null);
     });
+    $("undoBtn").addEventListener("click", () => this.step(true));
+    $("redoBtn").addEventListener("click", () => this.step(false));
     $("trimItem").addEventListener("click", () => this.trim());
     $("gearOff").addEventListener("click", () => {
       if (this.gear) this.turnOff(this.gear);
@@ -180,10 +187,9 @@ export class TankInput {
     if (!it) return;
     this.endTurn();
     const { tank, hud } = this.host;
-    const state = tank.state, c = catalogById(it.id);
-    const n = tank.items.trim(it);
+    const c = catalogById(it.id);
+    const n = this.host.layout.trim(it);
     if (n === null) return;
-    if (n) (state.storage ??= {})[it.id] = (state.storage?.[it.id] ?? 0) + n;
     tank.refreshPlants();
     this.stir(tank.items.posOf(it), 4, it.id);
     sound.scrub();
@@ -203,10 +209,7 @@ export class TankInput {
 
   /** take a piece of gear out of the tank and turn it off (Tank → Equipment puts it back) */
   private turnOff(key: GearKey) {
-    const { tank } = this.host;
-    setAway(tank.state.env, key, true);
-    tank.items.rebuildGear();
-    tank.items.refreshObstacles();
+    this.host.layout.turnOff(key);
     sound.click();
     haptics.buzz("tap");
     this.select(null);
@@ -218,11 +221,44 @@ export class TankInput {
     const it = this.selected;
     if (!it) return;
     this.endTurn();
-    const { items } = this.host.tank;
+    const { items } = this.host.tank, was = this.host.layout.poseWas(it);
     if (!items.adjust(it, what, steps)) return;
+    this.host.layout.posed(what === "tz" ? "Lean" : what === "tx" ? "Tip" : steps > 0 ? "Sink" : "Lift", was);
     this.stir(items.posOf(it), 3, it.id);
     haptics.buzz("tap");
     this.host.save();
+  }
+
+  /** undo the last thing done to the layout, or redo it (the buttons, Ctrl+Z and Ctrl+Shift+Z) */
+  private step(back: boolean) {
+    const { host } = this;
+    if (this.press.id !== -1 || host.visiting()) return; // (a finger or button is still at it)
+    this.endTurn();
+    host.landscape.finish();
+    const { next } = host.layout;
+    if (!(back ? next.undo : next.redo)) return;
+    const why = host.layout.step(back), it = this.selected;
+    host.landscape.sync();
+    // (the piece in hand may be gone, or be another size)
+    if (it) this.select(host.tank.state.items.includes(it) ? it : null);
+    if (why) {
+      sound.nope();
+      host.hud.toast(why, "warning");
+    } else {
+      sound.click();
+      haptics.buzz("tap");
+    }
+    host.save();
+  }
+
+  /** let go of what is being dragged */
+  private endDrag() {
+    const { tank, layout } = this.host, d = tank.items.dragging, was = this.dragWas;
+    this.dragWas = null;
+    if (!d) return;
+    tank.items.endDrag();
+    if (was) layout.posed("Move", was);
+    else if (d.gear && Math.hypot(d.it.x - d.gear.x, d.it.z - d.gear.z) > 0.01) layout.gearMoved(d.gear.key, d.gear.was, d.it);
   }
 
   /** a tap on the glass: nearby fish flick away or glance at it */
@@ -264,7 +300,9 @@ export class TankInput {
   /** turn an item by 45° steps (+1 = clockwise from above) */
   private rotateItem(it: ItemSave, steps: number) {
     const { items } = this.host.tank;
+    const was = this.host.layout.poseWas(it);
     items.rotate(it, steps);
+    this.host.layout.posed("Turn", was);
     this.select(it);
     this.stir(items.posOf(it), 7, it.id);
     haptics.buzz("buy");
@@ -276,7 +314,7 @@ export class TankInput {
     const { items } = this.host.tank;
     if (this.turning?.it !== it) {
       this.endTurn();
-      this.turning = { it, x: it.x, z: it.z };
+      this.turning = { it, x: it.x, z: it.z, was: this.host.layout.poseWas(it) };
     }
     if (!items.turn(it, angle, this.turning!)) {
       this.turning = null;
@@ -293,6 +331,7 @@ export class TankInput {
     clearTimeout(this.wheelTimer);
     if (!this.turning) return;
     this.host.tank.items.turned(this.turning.it);
+    this.host.layout.posed("Turn", this.turning.was);
     this.turning = null;
     this.host.save();
   }
@@ -483,7 +522,7 @@ export class TankInput {
       press.consumed = true;
       press.rotated = true; // (letting go of a pinch is no tap: it must not turn the selected item)
       this.endTurn();
-      if (items.dragging) items.endDrag();
+      this.endDrag();
       host.landscape.cancel();
       this.pinchDist = this.pinchGap();
       return;
@@ -529,6 +568,7 @@ export class TankInput {
       else if (items.beginDrag(this.toNdc(e.clientX, e.clientY), camera, e.clientY)) {
         press.consumed = true;
         const d = items.dragging!;
+        this.dragWas = d.gear ? null : host.layout.poseWas(d.it as ItemSave);
         if (d.gear) this.select(null, d.mesh.userData.gear as GearKey);
         else {
           // the first touch only selects a plant or decoration (no turn yet); taps after that turn it
@@ -666,7 +706,7 @@ export class TankInput {
     }
     if (tool === "move") {
       const dragged = items.dragging;
-      if (dragged) items.endDrag();
+      this.endDrag();
       // a tap anywhere in the tank (on an item or not) turns the selected item one step clockwise
       if (!press.moved && !press.rotated && this.selected && !dragged?.gear) this.rotateItem(this.selected, 1);
       else if (dragged) host.save();
@@ -727,6 +767,16 @@ export class TankInput {
       return; // the page only says where the tank went
     }
     if (e.key === "/" && !e.repeat && !e.ctrlKey && !e.metaKey && !typing(e)) return host.openPip();
+    // Ctrl or Cmd + Z: undo with Landscape or Decorate in hand; with Shift (or Ctrl + Y), redo. By the letter, which sits
+    // elsewhere on other keyboards. (A slider that was just set keeps the focus: it has no undo of its own.)
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && (toolbar.tool === "move" || toolbar.tool === "land") && (!typing(e) || (e.target as HTMLInputElement).type === "range") && !popupOpen() && !panels.isOpen()) {
+      const letter = /^[a-z]$/i.test(e.key) ? e.key.toLowerCase() : e.code.replace(/^Key/, "").toLowerCase();
+      if (letter === "z" || (letter === "y" && !e.shiftKey)) {
+        e.preventDefault();
+        if (!host.paused()) this.step(letter === "z" && !e.shiftKey);
+        return;
+      }
+    }
     // R: the item selected with Decorate turns a step
     if (e.code === "KeyR" && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && !typing(e) && toolbar.tool === "move" && this.selected && this.press.id === -1 && !host.paused() && !popupOpen() && !panels.isOpen()) {
       this.endTurn();

@@ -215,6 +215,7 @@ button shows its name and key (`ui/tips.ts`).
 - **[Tools](getting-started.md#the-tank)** work from the front: picking one brings the camera back there (tipped down on the ground for Landscape), stops its motion and resumes
   a paused tank. A line over the bar has the foods, the Landscape brushes and the Substrate and Water buttons, or **Place**, the tilt and sink buttons and **Store**, and **Done** to put the tool away (so does
   `Esc`). Following a pet, an angle, a motion, pausing or hiding the controls puts it away too. Scroll or pinch still zooms.
+  Decorate and Landscape also have [**Undo** and **Redo**](getting-started.md#undo-and-redo) at the left side.
 - **Play** opens Play mode: you swim as the pet being followed, or with none followed, one the camera picks. Leaving it comes
   back to View mode (and to that pet, if it was being followed).
 - **View:** a page of the menu with toggles for the **Angle** and the **Motion** (`ANGLES` and `MOTIONS` in
@@ -265,7 +266,7 @@ button shows its name and key (`ui/tips.ts`).
 - **Colors:** this screen has a palette of its own (`html.viewing` in `styles.css`): night `#0E1819` (the glass), a faint tint of cream
   `#F2EDE1` (quiet buttons), moss `#4E6133` (switched on) and honey `#DB9942` (picked, and the icons). The rest of the game keeps its colors.
 - At night the darkness and the glow of fluorescent fish are lighter up close, so pets can still be made out.
-- Keys: `1` `2` `3` `4` feed, clean, decorate, landscape, `←` `→` previous / next pet, `A` actions, `E` tank menu, `J` journal, `P` pause, `S` settings, `B` shop, `H` hide the controls, `Space` front view (while the button shows),
+- Keys: `1` `2` `3` `4` feed, clean, decorate, landscape, `Ctrl`/`Cmd`+`Z` undo and `Ctrl`/`Cmd`+`Shift`+`Z` (or `Ctrl`+`Y`) redo with one of the last two in hand, `←` `→` previous / next pet, `A` actions, `E` tank menu, `J` journal, `P` pause, `S` settings, `B` shop, `H` hide the controls, `Space` front view (while the button shows),
   `F` full screen (held: wallpaper mode, like the button). `Esc` closes what is open: a sheet, the journal, a menu, a tool.
   `Tab` goes into the menu or panel that is open, then on from its button (`ui/tabbing.ts`).
 

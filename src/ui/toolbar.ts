@@ -25,6 +25,7 @@ export class Toolbar {
     document.querySelectorAll<HTMLButtonElement>("[data-tool]").forEach((b) => b.classList.toggle("active", b.dataset.tool === t));
     $("feedChooser").classList.toggle("hidden", t !== "feed");
     $("brush").classList.toggle("hidden", t !== "clean");
+    $("undoBar").classList.toggle("hidden", t !== "move" && t !== "land");
     this.onSet(t);
   }
 

@@ -1208,6 +1208,14 @@ html #matMenu::-webkit-scrollbar { display: none; }
 #landSide #waterMenu .chip { justify-content: center; }
 #landSide .side > .chip .ic { width: 24px; height: 24px; }
 #landSide #matButton img { width: 30px; height: 30px; }
+/* undo and redo, at the other side: two square buttons one over the other */
+#undoBar { position: absolute; left: calc(50% - 50vw + 10px + var(--safe-l)); bottom: calc(68vh + 6px); translate: 0 50%; display: flex; flex-direction: column; gap: 2px; padding: 5px; border-radius: 22px; }
+#undoBar.hidden { display: none; }
+#undoBar .chip { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; width: 56px; height: 56px; padding: 0; border-radius: 17px; background: none; box-shadow: none; color: var(--cream); font-size: 12px; font-weight: 600; line-height: 1.2; transition: background 0.2s, opacity 0.2s; }
+#undoBar .chip .ic { width: 22px; height: 22px; color: var(--gold); }
+#undoBar .chip:not(:disabled):hover { background: rgba(242, 237, 225, 0.13); }
+#undoBar .chip:disabled { opacity: 0.38; pointer-events: none; }
+#viewHud:has(:is(#viewActions, #viewTankMenu):not([hidden])) #undoBar { display: none; }
 /* the panel opens over its button, like a drawer from the side; both tabs share one place, so it keeps its height */
 #landSide .side:has([aria-expanded="true"]) > .chip { visibility: hidden; }
 #landSide #matMenu { left: auto; right: 0; bottom: auto; top: 0; transform: none; width: min(300px, calc(100vw - 24px)); }

@@ -147,6 +147,8 @@ const ICONS: Record<string, [Tone, string]> = {
   caret: ["slate", `<path d="M7 14.5l5-5 5 5"/>`],
   close: ["slate", `<path d="M6.5 6.5l11 11M17.5 6.5l-11 11" stroke-width="2.4"/>`],
   check: ["green", `<path d="M5 12.5l4.5 4.5L19 7.5" stroke-width="2.4"/>`],
+  undo: ["slate", `<path d="M8.5 4.5L4 9l4.5 4.5M4.5 9h9.2a5.6 5.6 0 0 1 0 11.2H9" stroke-width="2.1"/>`],
+  redo: ["slate", `<path d="M15.5 4.5L20 9l-4.5 4.5M19.5 9h-9.2a5.6 5.6 0 0 0 0 11.2H15" stroke-width="2.1"/>`],
   up: ["green", `<path d="M12 19.5V5.5M6 11.5l6-6 6 6" stroke-width="2.4"/>`],
   plant: ["green", `<path d="M12 21C10.6 15.4 8 11 3.8 8.2c.3 5.6 3 10.2 8.2 12.8z" ${T}/><path d="M12 21c3.6-1.8 6.6-5.4 7.8-10.6-4.6 1.6-7.2 5.6-7.8 10.6z" ${T}/>
     <path d="M12 21c-1.8-5.2-1.4-11 0-17.6 1.6 6.6 2 12.4 0 17.6z" ${T2}/>`],
@@ -195,7 +197,7 @@ export type IconName =
  | "actions" | "decorate" | "gamepad" | "follow" | "frame" | "angleCorner" | "angleFront" | "angleSide" | "angleTop" | "angleLow" | "angleClose" | "caret" | "look" | "expand" | "eyeOff" | "feed" | "clean" | "move" | "wave" | "aquarium" | "lid" | "tankStyle" | "swap" | "vibrate" | "screen" | "camera" | "glide" | "joystick" | "calm" | "music" | "ocean" | "rain" | "stream" | "cloudSync" | "database" | "alert" | "shop" | "soundOn" | "soundOff" | "flake" | "pellet" | "brine"
   | "heart" | "heartBroken" | "sparkle" | "bubbles" | "temp" | "fish" | "boost" | "close" | "trash" | "check" | "plant"
   | "sprout" | "decor" | "wrench" | "pill" | "flame" | "bulb" | "sun" | "moon" | "clock" | "gauge" | "ruler" | "snowflake" | "swirl" | "pencil" | "info" | "happy"
-  | "worried" | "sick" | "warning" | "star" | "money" | "flower" | "pause" | "play" | "gear" | "rotateCw" | "rotateCcw" | "up" | "players" | "gift" | "salt" | "book" | "storage" | "shell" | "pearl" | "bell";
+  | "worried" | "sick" | "warning" | "star" | "money" | "flower" | "pause" | "play" | "gear" | "rotateCw" | "rotateCcw" | "undo" | "redo" | "up" | "players" | "gift" | "salt" | "book" | "storage" | "shell" | "pearl" | "bell";
 
 /** inline SVG markup for an icon (colored with its default tone unless the context overrides it) */
 export function icon(name: IconName, cls = "") {

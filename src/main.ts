@@ -49,7 +49,8 @@ import type { Bivalve, Pet } from "./entities/pets";
 import { collectPearl, pearlPrice, removePearls } from "./game/pearls";
 import { CameraRig, BOOST } from "./controls/player";
 import { BEAM, createStage, floorHeight } from "./scene/stage";
-import { bedExtra, loadGround, regrowGround, MATERIALS, bedMaterial } from "./scene/ground";
+import { bedExtra, loadGround, regrowGround, saveGround, MATERIALS, bedMaterial } from "./scene/ground";
+import { Layout } from "./game/layout";
 import { LandscapeTool } from "./ui/landscapeTool";
 import { fillWater } from "./scene/water";
 import { timeUniform } from "./scene/materials";
@@ -58,7 +59,7 @@ import { NightTint, clockInfo, isShopOpen, midnights, nightAmount, CYCLE } from 
 import { TankFx } from "./scene/fx";
 import { haptics } from "./haptics";
 import { graphics } from "./graphics";
-import { cleanFish, clearState, defaultState, exportSave, importSave, loadState, newTank, noteJournal, putSave, skipPausedTime, switchTank, writeState, setStock, stockOf, gaveScenery, type FishSave, putInStorage, takeFromStorage, type GameState, type ItemSave, type TankSave } from "./save";
+import { cleanFish, clearState, defaultState, exportSave, importSave, loadState, newTank, noteJournal, putSave, skipPausedTime, switchTank, writeState, setStock, stockOf, gaveScenery, type FishSave, putInStorage, type GameState, type ItemSave, type TankSave } from "./save";
 import { CloudSync, noteSave, type Conflict } from "./net/cloud";
 import { $, Hud, fitApp, fmtMoney, sizeFrom, watchViewport, type GaugeLevel } from "./ui/hud";
 import { TankPip, pipSupported } from "./ui/pip";
@@ -420,12 +421,40 @@ function addFish(species: SpeciesId, variant: string, seed: number, price: numbe
 /** what an online call's failure says to the player */
 const apiFailure = (e: unknown, fallback: string) => (e instanceof ApiError ? (e.status === 0 ? "Can't reach the server right now." : e.message) : fallback);
 
+/** what the player did to the layout with Landscape and Decorate, to undo and redo */
+const isMac = /Mac|iPhone|iPad/.test(navigator.userAgent);
+const layout = new Layout({
+  state,
+  items,
+  placeBlock: (id, stood) => placeBlock(id, stood),
+  refit(what) {
+    if (what === "pieces") return tank.refreshPlants();
+    if (what === "ground") {
+      saveGround(state.env);
+      stage.reshape();
+      tank.settle();
+    }
+    if (what !== "gear") fitWater();
+    items.rebuildGear();
+    items.refreshObstacles();
+  },
+  changed() {
+    const { undo, redo } = layout.next;
+    for (const [id, name, what, key] of [["undoBtn", "Undo", undo, isMac ? "⌘Z" : "Ctrl Z"], ["redoBtn", "Redo", redo, isMac ? "⇧⌘Z" : "Ctrl Shift Z"]] as const) {
+      const b = $<HTMLButtonElement>(id);
+      b.disabled = !what;
+      b.dataset.tip = what ? `${name}: ${what}` : name;
+      b.dataset.key = key;
+      b.setAttribute("aria-label", b.dataset.tip);
+    }
+  },
+});
+
 /** put a piece of the tank's decor away in the stand (shared by all tanks) */
 function storeDecor(uid: number) {
   const it = state.items.find((i) => i.uid === uid);
   if (visit || !it) return;
-  items.remove(uid);
-  if (!it.dead) putInStorage(state, it); // (a dead plant is thrown away)
+  layout.store(it); // (a dead plant is thrown away)
   tank.refreshPlants();
   haptics.buzz("buy");
   hud.toast(it.dead ? "Cleared away." : `${catalogById(it.id).name} is in storage: Tank → Storage.`, "storage");
@@ -476,10 +505,11 @@ function warnNewPlant(it: ItemSave) {
   if (trouble) hud.notify(`Your ${c.name} ${TROUBLE_TEXT[trouble].is}. ${TROUBLE_TEXT[trouble].fix}`, "warning");
 }
 
-/** why a piece of stored decor can't go into the tank on screen (the same rules as buying it), or null */
-function placeBlock(id: string): string | null {
+/** why a piece of stored decor can't go into the tank on screen (the same rules as buying it), or null; `stood`: it stood
+ *  in this very tank before, so the tank is big enough */
+function placeBlock(id: string, stood = false): string | null {
   const c = catalogById(id);
-  if (!tankAtLeast(itemMinTank(c))) return titleCase(`Needs ${tankOrBigger(itemMinTank(c))}`);
+  if (!stood && !tankAtLeast(itemMinTank(c))) return titleCase(`Needs ${tankOrBigger(itemMinTank(c))}`);
   const water = itemWater(c);
   if (water && water !== env.water) return titleCase(`Needs ${WATER_TANK[water]}`);
   if (tankFull(id, state.items)) return "No Room";
@@ -489,13 +519,13 @@ function placeBlock(id: string): string | null {
 const panels: Panels = new Panels({
   state,
   renderer,
-  placeBlock,
+  placeBlock: (id) => placeBlock(id),
   placeStored(id) {
     const n = state.storage?.[id] ?? 0;
     if (visit || n < 1) return "Not in Storage";
     const block = placeBlock(id);
     if (block) return sound.nope(), block;
-    warnNewPlant(items.add(id, takeFromStorage(state, id)));
+    warnNewPlant(layout.place(id));
     tank.refreshPlants();
     haptics.buzz("buy");
     save();
@@ -947,6 +977,7 @@ const landscape = new LandscapeTool({
   tank,
   scene,
   hud,
+  layout,
   save: () => save(),
   shaped() {
     fitWater();
@@ -1144,6 +1175,7 @@ const input: TankInput = new TankInput({
   panels,
   toolbar,
   landscape,
+  layout,
   wallpaper,
   pip: tankPip,
   viewMode,
@@ -1285,6 +1317,7 @@ function rebuildActiveTank() {
   // ---- clear the old tank
   landscape.cancel();
   if (items.dragging) items.endDrag();
+  layout.clear();
   input.select(null);
   stepOutOfViewMode();
   notes.reset();
@@ -1987,6 +2020,7 @@ if (process.env.NODE_ENV !== "production") {
     exitPlay,
     noclip,
     setTool,
+    layout,
     food: tank.food,
     cleaning: tank.cleaning,
     crew: tank.crew,

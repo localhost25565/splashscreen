@@ -98,6 +98,12 @@ A plain summary of the vivarium work so far, on the `vivarium` branch. The plan 
 - A tank without plants still gets dirty at the pace it always did.
 - See [The ecosystem](tank-simulation.md#the-ecosystem).
 
+## Undo and Redo
+- **Undo** and **Redo** buttons in Decorate and Landscape, and `Ctrl`/`Cmd`+`Z`, `Ctrl`/`Cmd`+`Shift`+`Z`.
+- They cover brush strokes, the water level, and every piece placed, moved, turned, stored or cut. Soil and stored pieces
+  go back too, so nothing is made or lost.
+- See [Undo and redo](getting-started.md#undo-and-redo).
+
 ## Temperature unit
 - **Settings → Temperature Unit** switches between Celsius and Fahrenheit.
 
@@ -112,6 +118,7 @@ A plain summary of the vivarium work so far, on the `vivarium` branch. The plan 
   through a real long session.
 - The ecosystem was tried at high speed and on a phone-sized screen, not on a real phone, over cloud save or through a real
   long session. A 125 gal tank was checked by numbers only.
+- Undo and Redo were tried with touch on a phone-sized screen, not on a real phone.
 
 ## What is next
 Phase 11 is next (see [the plan](vivarium-plan.md)). Phase 12 (Ready-Made Pictures) was added to the plan to end the picture

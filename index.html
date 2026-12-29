@@ -177,6 +177,11 @@
             </div>
             </div>
           </div>
+          <!-- Landscape and Decorate: undo and redo, at the other side of the screen (src/game/layout.ts) -->
+          <div id="undoBar" class="glass hidden" role="group" aria-label="Undo and Redo">
+            <button id="undoBtn" class="chip" data-tip="Undo" data-key="Ctrl Z" aria-label="Undo" disabled><i data-icon="undo"></i><span>Undo</span></button>
+            <button id="redoBtn" class="chip" data-tip="Redo" data-key="Ctrl Shift Z" aria-label="Redo" disabled><i data-icon="redo"></i><span>Redo</span></button>
+          </div>
           <!-- the tool in hand -->
           <div id="viewTool" class="glass" hidden>
             <span id="viewToolHint"></span>

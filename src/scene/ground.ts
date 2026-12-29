@@ -140,6 +140,36 @@ export function loadGround(env: Env) {
 
 export const saveGround = (env: Env) => write(env, bed);
 
+/** the ground of the tank on screen as it is now, to compare with later (game/layout.ts) */
+export type GroundCopy = Bed;
+const copyLayers = (l: Layer[]) => l.map((x) => ({ ...x }));
+export const copyGround = (): GroundCopy => ({ lift: bed.lift.slice(), layers: bed.layers.map(copyLayers) });
+
+/** the grid points a change touched, as they were before it and after */
+interface Spot {
+  lift: number;
+  layers: Layer[];
+}
+export type GroundChange = { i: number; from: Spot; to: Spot }[];
+/** what changed in the ground since `was` */
+export function groundSince(was: GroundCopy): GroundChange {
+  const out: GroundChange = [];
+  for (let i = 0; i < N; i++) {
+    const a = was.layers[i], b = bed.layers[i];
+    if (was.lift[i] === bed.lift[i] && a.length === b.length && a.every((l, k) => l.m === b[k].m && l.t === b[k].t)) continue;
+    out.push({ i, from: { lift: was.lift[i], layers: copyLayers(a) }, to: { lift: bed.lift[i], layers: copyLayers(b) } });
+  }
+  return out;
+}
+/** put the ground back as it was before a change, or as it was after it */
+export function applyGround(change: GroundChange, which: "from" | "to") {
+  for (const c of change) {
+    bed.lift[c.i] = c[which].lift;
+    bed.layers[c.i] = copyLayers(c[which].layers);
+  }
+  shaped = true;
+}
+
 const layered = (l: Layer[]) => l.reduce((s, x) => s + x.t, 0);
 
 /** put `d` more of material `m` on top of a point's layers (`base`: the starting bed's material) */
