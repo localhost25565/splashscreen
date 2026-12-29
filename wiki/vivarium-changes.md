@@ -77,6 +77,13 @@ A plain summary of the vivarium work so far, on the `vivarium` branch. The plan 
 - Nerve Plant and Cushion Moss wilt in very dry air.
 - See [Land and shore](tank-simulation.md#land-and-shore).
 
+## Phase 9: Ant Colony
+- **Harvester Ants** ($15) and **Black Garden Ants** ($10): a queen and her workers, who dig a nest you can see behind
+  the front glass, forage, raise brood and grow.
+- Harvesters are peaceful and can share a 40 gal tank or bigger; garden ants live alone.
+- Feed them from Tank → Inhabitants. Trouble is warned about early and takes many minutes to do harm.
+- See [Ant colonies](tank-simulation.md#the-ant-colonies).
+
 ## Temperature unit
 - **Settings → Temperature Unit** switches between Celsius and Fahrenheit.
 
@@ -85,6 +92,8 @@ A plain summary of the vivarium work so far, on the `vivarium` branch. The plan 
 - The last Shop change passes the type check but was not timed again.
 - Living plants were not tried by touch on a real phone, over cloud save or on a friend's visit.
 - Land pets were not tried on a real phone, over cloud save, on a friend's visit, in Play mode or through breeding.
+- Ant colonies were not tried on a real phone, over cloud save, on a friend's visit, in Play or wallpaper mode, or
+  through a real long session.
 
 ## What is next
 Phase 7 (Cleanup Crew) is next. Phase 12 (Ready-Made Pictures) was added to the plan to end the picture

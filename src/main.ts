@@ -1,5 +1,6 @@
 // Vivaria: pet vivarium game. Bootstrap + main loop: builds the scene, the tank and the UI, wires them to each
 // other, handles input, and runs the frame loop. The rules of the game live in game/ (see wiki/code-layout.md).
+import { ANTS, ANT_SHARE_SIZE, antKind, antsBarPet } from "#config/ants";
 import { CREW } from "#config/crew";
 import { tempText } from "#ui/temperature";
 import { TROUBLE_TEXT, troubleAt } from "#systems/plants";
@@ -379,6 +380,8 @@ function addFish(species: SpeciesId, variant: string, seed: number, price: numbe
     if (fish.length >= maxPets()) return sound.nope(), "Tank Full";
     if (!tankAtLeast(petMinTank(species))) return sound.nope(), `Needs ${tankOrBigger(petMinTank(species))}`;
     if (petWater(species) !== env.water) return sound.nope(), `Needs ${WATER_TANK[petWater(species)]}`;
+    const ants = antsBarPet(state.env, tankAtLeast(ANT_SHARE_SIZE));
+    if (ants) return sound.nope(), ants;
   } else if (fish.length >= 100) return sound.nope(), "A save holds 100 pets at most."; // (save.ts drops the rest)
   if (state.cents < price) return sound.nope(), "Not Enough";
   state.cents -= price;
@@ -719,6 +722,7 @@ const panels: Panels = new Panels({
     if (t.fish.filter((x) => !x.dead).length >= size.maxPets) return sound.nope(), `${t.name} is full.`;
     if (!sizeAtLeast(t.tank, petMinTank(f.def.id))) return sound.nope(), `${t.name} is too small for ${f.name}.`;
     if (waterKind(sgOf(t.env.salt ?? 0, t.env.evap ?? 0)) !== petWater(f.def.id)) return sound.nope(), `${f.name} needs ${WATER_NAMES[petWater(f.def.id)]}.`;
+    if (antsBarPet(t.env, sizeAtLeast(t.tank, ANT_SHARE_SIZE))) return sound.nope(), antKind(t.env) && !ANTS[antKind(t.env)!].peaceful ? `${t.name} has ants that live alone.` : `The ants in ${t.name} need a bigger tank to share.`;
     // it arrives somewhere in the middle of the other tank (that tank may be a different size)
     const s = f.toSave();
     delete s.box; // the Breeder Box stays behind: it arrives in the other tank's open water
@@ -835,6 +839,44 @@ const panels: Panels = new Panels({
     return null;
   },
   crew: (id) => ({ count: tank.crew.count(id), trouble: tank.crew.trouble(id, env.humidity) }),
+  buyAnts(id) {
+    const def = ANTS[id], ants = tank.ants;
+    if (visit) return "Not Here";
+    if (ants.kind) return sound.nope(), "One Colony to a Tank";
+    const trouble = ants.trouble(id, env.humidity, fish.length);
+    if (trouble === "salt") return sound.nope(), "Needs Fresh Water";
+    if (trouble === "land") return sound.nope(), "Needs Dry Land";
+    if (trouble === "soil") return sound.nope(), "Needs Soil or Sand";
+    if (trouble === "crowded") return sound.nope(), def.peaceful ? "Needs an Empty or 40 gal Tank" : "Needs a Tank Without Pets";
+    if (state.cents < def.price) return sound.nope(), "Not Enough";
+    state.cents -= def.price;
+    ants.found(id);
+    buyFeedback();
+    hud.toast(`${def.name} moved in!${trouble === "dry" ? " Their air is too dry: put the lid on." : " Watch them dig by the front glass."}`, "check");
+    save();
+    return null;
+  },
+  ants: () => {
+    const a = tank.ants, id = a.kind;
+    return { id, workers: a.workers, food: a.larder, health: a.health, trouble: id ? a.trouble(id, env.humidity, fish.length) : null, check: (k) => a.trouble(k, env.humidity, fish.length) };
+  },
+  feedAnts() {
+    if (visit) return "Not Here";
+    const err = tank.ants.feed();
+    if (!err) sound.click(), save();
+    return err;
+  },
+  rehomeAnts() {
+    if (visit) return;
+    tank.ants.rehome();
+    save();
+  },
+  lookAtAnts() {
+    const view = tank.ants.nestView();
+    if (!view) return;
+    panels.close();
+    viewMode.peekNest(view, tank.ants.kind!, tank.ants.workers);
+  },
   lookAtCrew(id) {
     const at = tank.crew.find(id);
     if (!at) return;
@@ -1322,7 +1364,7 @@ function ownRoom(i: number, min: TankSize = "tiny", water?: WaterKind) {
   const size = i === g.active ? g.tank ?? "tiny" : g.tanks[i].tank;
   const e = i === g.active ? g.env : g.tanks[i].env;
   if (water && waterKind(sgOf(e.salt ?? 0, e.evap ?? 0)) !== water) return false;
-  return sizeAtLeast(size, min) && ownTankPets(i).filter((p) => !p.dead).length < TANK_SIZES[size].maxPets;
+  return sizeAtLeast(size, min) && !antsBarPet(e, sizeAtLeast(size, ANT_SHARE_SIZE)) && ownTankPets(i).filter((p) => !p.dead).length < TANK_SIZES[size].maxPets;
 }
 
 const mpHost: MpHost = {
@@ -1824,6 +1866,7 @@ function frame() {
   tank.cleaning.update(dt, state.env.cleanliness, tank.brownShare());
   tank.shells.update(dt);
   tank.crew.update(dt);
+  tank.ants.update(dt);
   tank.decayRemains(dt);
   playControls.poll(frameDt);
   if (!rig.inPlay || rig.mode === "toFront") playControls.input.action = false;
@@ -1858,6 +1901,7 @@ function frame() {
     life.growDuckweed(dt);
     life.growPlants(dt);
     const news = tank.crew.live(dt, env.humidity);
+    news.push(...tank.ants.live(dt, env.humidity, fish.length));
     for (const msg of news) hud.notify(msg, "sprout");
     if (news.length) save();
   }
@@ -1870,7 +1914,7 @@ function frame() {
   if (live) payout.update();
 
   // game over: nothing alive, the dead cleared out, and too little money for even the cheapest fish
-  if (live && !over && !fish.length && !corpses.length && !escapees.count && state.cents < CHEAPEST_PET && !otherTanksAlive()) {
+  if (live && !over && !fish.length && !corpses.length && !escapees.count && !tank.ants.kind && state.cents < CHEAPEST_PET && !otherTanksAlive()) {
     over = true;
     wallpaper.exit();
     viewMode.exit();
@@ -1921,6 +1965,7 @@ if (process.env.NODE_ENV !== "production") {
     food: tank.food,
     cleaning: tank.cleaning,
     crew: tank.crew,
+    ants: tank.ants,
     shells: tank.shells,
     eggs: tank.eggs,
     life,

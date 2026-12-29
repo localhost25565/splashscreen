@@ -173,5 +173,7 @@ In millimeters. Every piece has a size of its own.
 | Dropping | goes by the pet | a tetra's a few, an arowana's about 20 |
 | Springtail | 1.5–3 | 2.2 |
 | Powder orange isopod | 8–12 | 11 |
+| Harvester ant: queen, major, worker | 14–16, 9–12, 4–8 | 15, 12, 6 |
+| Black garden ant: queen, worker | 8–10, 3–5 | 9, 4.2 |
 | Dead leaf | 20–40 | 20–28 |
 | Hair algae | threads 5–50 long | tufts 10–30 tall |

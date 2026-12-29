@@ -431,7 +431,11 @@ export class TankInput {
     if (f) return host.viewMode.tapped(f);
     // a tap on a springtail or an isopod looks at it closely
     const bug = host.tank.crew.pick(x, y, 22, host.stage.camera, appSize.w, appSize.h);
-    if (bug) host.viewMode.peek(bug.pos, bug.id);
+    if (bug) return host.viewMode.peek(bug.pos, bug.id);
+    // ... and on the ants or their nest, at those
+    const { ants } = host.tank, ant = ants.pick(x, y, 22, host.stage.camera, appSize.w, appSize.h);
+    if (ant === "nest") host.viewMode.peekNest(ants.nestView()!, ants.kind!, ants.workers);
+    else if (ant) host.viewMode.peekAnt(ant.ant, ants.kind!, ants.workers);
     else if (!host.paused() && host.stage.camera.position.z > TANK.d / 2 && this.onTank(x, y)) this.tapGlass(x, y);
   }
 

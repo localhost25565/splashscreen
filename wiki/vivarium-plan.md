@@ -32,7 +32,7 @@ Size is relative: S, M or L.
 | 6 | Land and Shore | Humidity, walking on land, the vampire crab; the Thai micro crab in the water. | M | Yes |
 | 7 | Cleanup Crew | Springtails and isopods that breed and eat waste and dead leaves. | M | Yes |
 | 8 | Poison Dart Frog | The frog, which hunts springtails and needs warmth and humidity. | M | |
-| 9 | Ant Colony | Queen, workers, tunnels in the soil. Alone, or sharing a bigger tank. | L | |
+| 9 | Ant Colony | Queen, workers, tunnels in the soil. Alone, or sharing a bigger tank. | L | Yes |
 | 10 | Ecosystem | Waste feeds plants, plants clean water and air. A Balance reading; a balanced tank needs little care. | M | |
 | 11 | More Tanks | New shapes and sizes (tall terrarium, cube, shallow riparium), prices and unlocks. | M | |
 | 12 | Ready-Made Pictures | Shop and list pictures of pets and items are made ahead of time and come with the game, so they no longer stutter the first time they show. | S | |

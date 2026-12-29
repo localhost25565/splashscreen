@@ -12,6 +12,7 @@
 // as dark glass (styles.css) and kept to the side, so the tank stays in view.
 import { tempText } from "./temperature";
 import { petTitle } from "#config";
+import { ANTS, type AntId } from "#config/ants";
 import { CREW, type CrewId } from "#config/crew";
 import type { Vector3 } from "three";
 import { sound } from "#audio";
@@ -349,6 +350,24 @@ export class ViewMode {
     this.cam.peek(at);
     this.drawCard();
     this.host.toast(`${CREW[id].plural} · ${CREW[id].cm < 1 ? `${CREW[id].cm * 10} mm` : `${CREW[id].cm} cm`} · Zoom for a Closer Look`);
+  }
+  /** the player looked closely at the ants' nest, from the side */
+  peekNest(view: { at: Vector3; wide: number; tall: number }, id: AntId, workers: number) {
+    this.closeIn(view.at, view);
+    this.host.toast(`${ANTS[id].name} · Queen and ${workers} Workers`);
+  }
+  /** ... or at one of them out on the ground */
+  peekAnt(at: Vector3, id: AntId, workers: number) {
+    this.closeIn(at);
+    this.host.toast(`${ANTS[id].name} · Queen and ${workers} Workers`);
+  }
+  private closeIn(at: Vector3, side?: { wide: number; tall: number }) {
+    this.shut();
+    sound.click();
+    this.endTour();
+    this.showTank();
+    this.cam.peek(at, side);
+    this.drawCard();
   }
   /** the player chose a pet by tapping it */
   tapped(p: Pet) {
