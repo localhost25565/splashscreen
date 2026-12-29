@@ -348,6 +348,7 @@ export class ViewMode {
   private step(dir: 1 | -1) {
     const list = this.living();
     if (!list.length) return this.showTank();
+    if (this.followed && list.length < 2) return; // (no other pet to go to: the card has no arrows either)
     const at = this.cam.pet ? list.indexOf(this.cam.pet) : dir > 0 ? -1 : 0;
     this.endTour();
     this.follow(list[(at + dir + list.length) % list.length]);
@@ -495,6 +496,7 @@ export class ViewMode {
     const play = $("wcPlay"), label = `Play as ${p.name}`;
     if (play.textContent !== label) play.textContent = label;
     const list = this.living();
+    $("wcPrev").hidden = $("wcNext").hidden = list.length < 2;
     this.shown ??= p.doing;
     const at = list.indexOf(p) + 1;
     const key = [p.id, p.name, p.variant, this.shown, at, list.length].join();
