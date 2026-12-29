@@ -10,6 +10,7 @@
 // the middle at the bottom, with the pet being followed (or how to look round, then the way back to the front) to its left, and hiding everything or full
 // screen to its right. The settings and the tank's own panel (pets, water, equipment) are the game's usual sheets, dressed
 // as dark glass (styles.css) and kept to the side, so the tank stays in view.
+import { tempText } from "./temperature";
 import { petTitle } from "#config";
 import { sound } from "#audio";
 import type { Doing, Pet } from "#entities/pets";
@@ -425,7 +426,7 @@ export class ViewMode {
   // ------------------------------------------------------------ the top of the screen, the card, the menus
   private drawTop() {
     const r = this.host.readout(), paused = this.host.paused(), { name } = this.host.tank();
-    const temp = r.temp.toFixed(1), clean = Math.round(r.clean), sheet = this.host.sheet();
+    const temp = tempText(r.temp, " "), clean = Math.round(r.clean), sheet = this.host.sheet();
     const key = [name, r.clock.text, r.clock.night, temp, clean, r.cents, r.size, paused, sheet].join();
     this.markSheets();
     if (key === this.topKey) return;
@@ -435,7 +436,7 @@ export class ViewMode {
     $("viewName").textContent = name;
     $("viewSize").textContent = r.size;
     put("vmTime", r.clock.text, true);
-    put("vmTemp", `${temp} °C`);
+    put("vmTemp", temp);
     put("vmClean", `${clean}% Clean`);
     put("viewShop", `$${fmtMoney(r.cents)}`);
     // (the same line that turns the Water gauge red)

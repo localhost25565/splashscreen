@@ -62,6 +62,9 @@ A plain summary of the vivarium work so far, on the `vivarium` branch. The plan 
 - Plants live under water, on land or either. In the wrong place they yellow, brown and, after 15 minutes of play, die.
 - See [Living plants](tank-simulation.md#living-plants).
 
+## Temperature unit
+- **Settings → Temperature Unit** switches between Celsius and Fahrenheit.
+
 ## Not checked yet
 - Nothing here has been tried on a real phone, including how the 3D pebbles run on one.
 - The last Shop change passes the type check but was not timed again.

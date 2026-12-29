@@ -1,5 +1,6 @@
 // Vivaria: pet vivarium game. Bootstrap + main loop: builds the scene, the tank and the UI, wires them to each
 // other, handles input, and runs the frame loop. The rules of the game live in game/ (see wiki/code-layout.md).
+import { tempText } from "#ui/temperature";
 import { TROUBLE_TEXT, troubleAt } from "#systems/plants";
 import { Box3, Color, MathUtils, MeshBasicMaterial, Vector3 } from "three";
 import {
@@ -1574,7 +1575,7 @@ function refreshHud() {
   let worst = 1;
   for (const f of fish) worst = Math.min(worst, env.tempScore(f.def.tempMin, f.def.tempMax));
   const arrow = env.heaterActive() ? "↑" : env.chillerActive() ? "↓" : "";
-  hud.setGauge("temp", (e.temp - 14) / 20, `${e.temp.toFixed(1)}°${arrow}`, worst < 0.6 ? "bad" : worst < 1 ? "warn" : "ok");
+  hud.setGauge("temp", (e.temp - 14) / 20, `${tempText(e.temp)}${arrow}`, worst < 0.6 ? "bad" : worst < 1 ? "warn" : "ok");
   const cap = env.capacity(inp.plantCount);
   const ratio = inp.bioload / cap;
   hud.setGauge("pop", ratio, `${inp.bioload.toFixed(1)}/${cap.toFixed(0)}`, ratio > 1.25 ? "bad" : ratio > 1 ? "warn" : "ok");

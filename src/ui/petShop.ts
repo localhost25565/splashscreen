@@ -3,6 +3,7 @@
 // on the very pets that are here, each with its own look, to pick from and buy.
 // The stock (store/stock.ts) has deliveries, and a lineup that changes. The lineup is read as the
 // page opens, and a species being looked at gets no delivery, so nothing changes under the player.
+import { inMyUnit, rangeText } from "./temperature";
 import type { WebGLRenderer } from "three";
 import {
   AISLES, AISLE_OF, CARE, SPECIES, TANK_SIZES, WATER_NAMES, biggestCm, cmText, lookParts, maxPets, petHappyTank, petMinTank, petTitle, petWater, sexOf,
@@ -196,8 +197,8 @@ export class PetShop {
   /** what it wouldn't like about this tank, though it can live here */
   private worries(id: SpeciesId): string[] {
     const sp = SPECIES[id], t = this.host.state.env.temp, happy = petHappyTank(id), { capacity, bioload } = this.host.envInfo(), out: string[] = [];
-    if (t < sp.tempMin) out.push(`The water is too cold for it: it likes ${sp.tempMin}–${sp.tempMax}°C.`);
-    if (t > sp.tempMax) out.push(`The water is too warm for it: it likes ${sp.tempMin}–${sp.tempMax}°C.`);
+    if (t < sp.tempMin) out.push(`The water is too cold for it: it likes ${rangeText(sp.tempMin, sp.tempMax)}.`);
+    if (t > sp.tempMax) out.push(`The water is too warm for it: it likes ${rangeText(sp.tempMin, sp.tempMax)}.`);
     if (!tankAtLeast(happy)) out.push(`It would feel cramped here: it is happiest in ${TANK_SIZES[happy].gallons} gal or more.`);
     if (bioload + sp.bioload > capacity) out.push("The tank would be overcrowded. Add plants or a better filter first.");
     return out;
@@ -245,7 +246,7 @@ export class PetShop {
     else if (worries.length) for (const w of worries) right.append(make("p", "pp-note warn", w));
     else right.append(make("p", "pp-note", "It suits this tank."));
     const needs = make("p", "ps-needs");
-    needs.append(make("b", "", "Needs "), sp.needs);
+    needs.append(make("b", "", "Needs "), inMyUnit(sp.needs));
     right.append(needs);
 
     const tiles = make("div", "pp-look");
@@ -260,7 +261,7 @@ export class PetShop {
     for (const p of parts) tile(p.label, p.options.find((o) => o.id === p.value)?.name ?? p.value);
     const min = petMinTank(id), happy = petHappyTank(id), care = CARE[id];
     tile("Tank", min === "tiny" ? "Any Size" : `${TANK_SIZES[min].gallons} gal+`, happy === min ? "" : `Happiest in ${TANK_SIZES[happy].gallons} gal or more.`);
-    tile("Water", titleCase(WATER_NAMES[petWater(id)]), `${sp.tempMin}–${sp.tempMax}°C.`);
+    tile("Water", titleCase(WATER_NAMES[petWater(id)]), `${rangeText(sp.tempMin, sp.tempMax)}.`);
     tile("Size", `Up to ${cmText(biggestCm(id))}`);
     tile("Care", ...care.difficulty);
     tile("Temperament", ...care.temper);

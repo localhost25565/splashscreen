@@ -8,6 +8,7 @@ const CLOCK_SPOT_KEY = "vivaria.wallClockSpot.v1";
 const CAMERA_SPEED_KEY = "vivaria.cameraSpeed.v1";
 const GLIDE_KEY = "vivaria.glide.v1"; // "1" glide, "0" stop with the finger, missing = glide unless motion is reduced
 const INVERT_KEY = "vivaria.invertCamera.v1"; // "1" = the view turns against the drag
+const FAHRENHEIT_KEY = "vivaria.fahrenheit.v1"; // "1" = temperatures are shown in Fahrenheit
 
 /** where the wallpaper clock can sit, row by row */
 export const CLOCK_SPOTS = [
@@ -45,6 +46,7 @@ let clockSpot: ClockSpot = CLOCK_SPOTS.find((p) => p === read(CLOCK_SPOT_KEY)) ?
 let cameraSpeed: CameraSpeed = CAMERA_SPEEDS.find((v) => v === read(CAMERA_SPEED_KEY)) ?? "normal";
 let glidePref = read(GLIDE_KEY);
 let invertCamera = read(INVERT_KEY) === "1";
+let fahrenheit = read(FAHRENHEIT_KEY) === "1";
 
 function apply() {
   if (typeof document === "undefined") return;
@@ -110,6 +112,13 @@ export const prefs = {
   setInvertCamera(v: boolean) {
     invertCamera = v;
     write(INVERT_KEY, v ? "1" : "0");
+  },
+  get fahrenheit() {
+    return fahrenheit;
+  },
+  setFahrenheit(v: boolean) {
+    fahrenheit = v;
+    write(FAHRENHEIT_KEY, v ? "1" : "0");
   },
 };
 

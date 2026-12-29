@@ -1,4 +1,5 @@
 // The Shop (its Pets page is ui/petShop.ts), the Tank sheets, Storage and Settings.
+import { inMyUnit, rangeText, tempText } from "./temperature";
 import { habitatName } from "#systems/plants";
 import { GEAR_NAMES, isAway, setAway, type GearKey } from "#systems/gearAway";
 import type { WebGLRenderer } from "three";
@@ -870,6 +871,15 @@ export class Panels {
       spot.hidden = !on;
     });
     into.appendChild(spot);
+    const degrees = document.createElement("div");
+    degrees.className = "row stack";
+    degrees.innerHTML = `<div><label></label><small>The unit temperatures are shown in.</small></div><div class="seg" role="radiogroup" aria-label="Temperature Unit"></div>`;
+    degrees.querySelector("label")!.innerHTML = iconText("temp", "Temperature Unit");
+    radios(degrees.querySelector(".seg")!, ["Celsius", "Fahrenheit"], prefs.fahrenheit ? 1 : 0, (i) => {
+      prefs.setFahrenheit(i === 1);
+      sound.click();
+    });
+    into.appendChild(degrees);
     // how the camera answers a drag, the phone's buzz and (touch screens) the left-handed Play mode layout
     group("wave", "Controls");
     const speed = document.createElement("div");
@@ -1636,10 +1646,10 @@ export class Panels {
     const ttr = tr.querySelector<HTMLInputElement>("#ttr")!;
     ttr.value = String(e.targetTemp);
     fillRange(ttr);
-    tt.textContent = e.targetTemp.toFixed(1) + "°C";
+    tt.textContent = tempText(e.targetTemp);
     ttr.addEventListener("input", () => {
       e.targetTemp = +ttr.value;
-      roll(tt, e.targetTemp.toFixed(1) + "°C");
+      roll(tt, tempText(e.targetTemp));
     });
     r.device("heater", "flame", "Heater", e.heaterOn, has("heater"), (v) => (e.heaterOn = v));
     r.device("chiller", "snowflake", "Chiller", e.chillerOn, has("chiller"), (v) => (e.chillerOn = v));
@@ -2138,7 +2148,7 @@ export class Panels {
     tile("feed", "Diet", facts.eats[0], facts.eats[1] + (sp.diet ? ` Feed it ${sp.diet === "flake" ? "flakes" : "pellets"} only.` : ""));
     tile("shop", "Availability", ...facts.trade);
     tile("ruler", "Size", cmText(full * grow), grow < 1 ? `Grows to ${cmText(full)}.` : `The biggest reach ${cmText(biggestCm(f.species))}.`);
-    tile("temp", "Temperature", `${sp.tempMin}–${sp.tempMax}°C`, `This tank is ${w.toFixed(1)}°C${cold ? " (too cold)" : hot ? " (too warm)" : ""}.`, cold || hot);
+    tile("temp", "Temperature", rangeText(sp.tempMin, sp.tempMax), `This tank is ${tempText(w)}${cold ? " (too cold)" : hot ? " (too warm)" : ""}.`, cold || hot);
     guide.appendChild(tiles);
     body.appendChild(guide);
 
@@ -2146,7 +2156,7 @@ export class Panels {
     const about = section("info", "Species");
     about.insertAdjacentHTML("beforeend", `<blockquote class="pp-lore"></blockquote><p class="pp-needs"></p>`);
     about.querySelector(".pp-lore")!.textContent = sp.lore;
-    about.querySelector(".pp-needs")!.textContent = "Needs: " + sp.needs;
+    about.querySelector(".pp-needs")!.textContent = "Needs: " + inMyUnit(sp.needs);
     body.appendChild(about);
 
     // ---- the tank and water it needs, next to what this tank is now (red when it doesn't suit)

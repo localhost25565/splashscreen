@@ -3,6 +3,7 @@
 // every look it comes in that has been found.
 //
 // What counts as found is the save's `journal` list (save.ts: noteJournal), filled in on every save from every tank.
+import { inMyUnit, rangeText } from "./temperature";
 import type { WebGLRenderer } from "three";
 import {
   AISLES,
@@ -296,7 +297,7 @@ export class Journal {
     const card = section("info", "About");
     card.insertAdjacentHTML("beforeend", `<blockquote class="pp-lore"></blockquote><p class="pp-needs"></p>`);
     card.querySelector(".pp-lore")!.textContent = sp.lore;
-    card.querySelector(".pp-needs")!.textContent = "Needs: " + sp.needs;
+    card.querySelector(".pp-needs")!.textContent = "Needs: " + inMyUnit(sp.needs);
     page.appendChild(card);
 
     const facts = section("aquarium", "Keeping It");
@@ -307,7 +308,7 @@ export class Journal {
       facts.appendChild(p);
     };
     fact("shop", `Comes in at the Shop, from $${fmtMoney(sp.price)}.`);
-    fact("temp", `Likes ${sp.tempMin}–${sp.tempMax}°C.`);
+    fact("temp", `Likes ${rangeText(sp.tempMin, sp.tempMax)}.`);
     fact("aquarium", `Happy in a ${TANK_SIZES[petHappyTank(id)].gallons} gal tank or bigger.`);
     fact("salt", `Lives in ${WATER_NAMES[petWater(id)]}.`);
     if (sp.schooling) fact("fish", "Lives in a group: keep a few together.");

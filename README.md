@@ -113,7 +113,7 @@ also kept on the server, so every device signed in as you plays the same game. S
 every minute, it picks up newer progress from your other device, and it uploads yours soon after you do something and
 when you leave. If both devices made progress the other hasn't seen, it asks which game to keep (**Use This Device** /
 **Use the Other Device**) and never overwrites one without asking; nothing is merged, so money and pets can't be
-doubled. Sound, graphics, haptics, motion, camera and left-handed settings stay per device. Offline play works as before.
+doubled. Sound, graphics, haptics, motion, camera, left-handed and temperature unit settings stay per device. Offline play works as before.
 The server (`server/`, Bun + Postgres) runs on Render from `render.yaml`. Details, the API and hosting steps: [wiki](wiki/multiplayer.md#cloud-save-the-same-game-on-all-your-devices).
 
 ## Install as an app

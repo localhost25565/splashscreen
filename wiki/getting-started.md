@@ -143,6 +143,8 @@ The gear opens Settings, a side panel on desktop and a full-screen page on phone
 
 **Controls**
 
+- **Temperature Unit:** **Celsius** (to start with) or **Fahrenheit**: how every temperature is shown, on the top line, in
+  the Tank panel and on pet cards. It is kept on this device.
 - **Camera Speed:** **Slow**, **Normal** or **Fast**: how fast the view turns when you drag it, on your tank, on a
   visit and in Play mode. It also sets the pace of the [motions](graphics-sound-ui.md#view-mode) (turntable, cinematic
   and tour) and of the move to another angle. Zooming, the keys and the joystick are not affected.
