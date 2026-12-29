@@ -78,6 +78,8 @@ export class ViewCam {
   pet: Pet | null = null;
   /** something tiny looked at closely (one of the cleanup crew), or null */
   peekAt: Vector3 | null = null;
+  /** ... from the side, taking in this much of it (an ant nest behind the glass), else from above */
+  private peekSide: { wide: number; tall: number } | null = null;
   /** the angle the player picked, and one the tour borrows for a stop at the tank */
   angle: AngleId = "front";
   private borrowed: AngleId | null = null;
@@ -198,7 +200,8 @@ export class ViewCam {
     this.unwind = true;
   }
   /** close in on `at`, something a few millimeters long, and stay with it as it moves */
-  peek(at: Vector3) {
+  peek(at: Vector3, side?: { wide: number; tall: number }) {
+    this.peekSide = side ?? null;
     this.reframe();
     this.pet = null;
     this.borrowed = null;
@@ -284,6 +287,8 @@ export class ViewCam {
     if (this.peekAt) {
       // a long lens: about 7 cm from top to bottom, looking down on the ground
       _look.copy(this.peekAt);
+      const side = this.peekSide;
+      if (side) return { yaw: 0, pitch: 0.06, span: Math.max(0.55, side.tall * 1.5, (side.wide * 1.15) / aspect), dist: 2.6, range: 0.2, blur: 0.35 };
       return { yaw: 0, pitch: 0.7, span: 0.7, dist: 2.6, range: 0.14, blur: 0.5 };
     }
     if (p) {

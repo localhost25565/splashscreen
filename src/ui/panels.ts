@@ -1,7 +1,9 @@
 // The Shop (its Pets page is ui/petShop.ts), the Tank sheets, Storage and Settings.
+import { ANTS, ANT_IDS, ANT_FOUNDERS, type AntId } from "#config/ants";
 import { CREW, CREW_IDS, type CrewId } from "#config/crew";
+import { ANT_TROUBLE, type AntTrouble } from "#systems/ants";
 import { CREW_TROUBLE, type CrewTrouble } from "#systems/crew";
-import { showCrew } from "./thumbs";
+import { showAnt, showCrew } from "./thumbs";
 import { inMyUnit, rangeText, tempText } from "./temperature";
 import { habitatName } from "#systems/plants";
 import { GEAR_NAMES, isAway, setAway, type GearKey } from "#systems/gearAway";
@@ -171,6 +173,13 @@ export interface PanelHost {
   crew(id: CrewId): { count: number; trouble: CrewTrouble };
   /** close in on one of them */
   lookAtCrew(id: CrewId): void;
+  /** an ant queen and her first workers; returns why not, or null */
+  buyAnts(id: AntId): string | null;
+  /** the tank's colony (id null: none), and what would be wrong for a kind of ant here */
+  ants(): { id: AntId | null; workers: number; food: number; health: number; trouble: AntTrouble; check(id: AntId): AntTrouble };
+  feedAnts(): string | null;
+  rehomeAnts(): void;
+  lookAtAnts(): void;
   setFrame(style: "framed" | "glass"): void;
   onChange(): void;
   /** gear that was turned off is in the tank again */
@@ -1134,7 +1143,7 @@ export class Panels {
     $("shopTabs").classList.toggle("hidden", !!pet);
     if (this.tab === "pets") {
       const page = this.petShop.render();
-      if (!pet) page.append(this.crewShelf());
+      if (!pet) page.append(this.crewShelf(), this.antShelf());
       return this.fillShop(page);
     }
     const grid = document.createElement("div");
@@ -1298,6 +1307,73 @@ export class Panels {
     }
     sec.append(h, grid);
     return sec;
+  }
+
+  /** ant colonies, under the cleanup crew */
+  private antShelf() {
+    const sec = document.createElement("section");
+    sec.className = "ps-aisle";
+    const h = document.createElement("h3");
+    h.textContent = "Ant Colonies";
+    const grid = document.createElement("div");
+    grid.className = "shop-sec-grid";
+    const here = this.host.ants();
+    for (const id of ANT_IDS) {
+      const a = ANTS[id], trouble = here.id ? null : here.check(id);
+      grid.appendChild(this.card({
+        key: "ants:" + id,
+        tone: "look",
+        img: (el) => showAnt(el, this.host.renderer, id),
+        name: a.name,
+        scientific: a.scientific,
+        blurb: a.blurb,
+        meta: `A queen and ${ANT_FOUNDERS} workers · ${a.peaceful ? "Peaceful" : "Lives Alone"}`,
+        price: a.price,
+        block: here.id ? "One Colony to a Tank" : trouble === "salt" ? "Needs Fresh Water" : trouble === "land" ? "Needs Dry Land" : trouble === "soil" ? "Needs Soil or Sand" : trouble === "crowded" ? (a.peaceful ? "Needs an Empty or 40 gal Tank" : "Needs a Tank Without Pets") : null,
+        buy: () => this.host.buyAnts(id),
+      }));
+    }
+    sec.append(h, grid);
+    return sec;
+  }
+
+  /** the ant colony's row on Tank → Inhabitants */
+  private antRow(body: HTMLElement) {
+    const { id, workers, food, health, trouble } = this.host.ants();
+    if (!id) return;
+    const row = document.createElement("div");
+    row.className = "crew-row ant-row" + (trouble || food < 25 ? " warn" : "");
+    const text = document.createElement("div"), name = document.createElement("b"), stats = document.createElement("small"), note = document.createElement("small"), tools = document.createElement("div");
+    name.textContent = `${ANTS[id].name} · Queen and ${workers} ${workers === 1 ? "Worker" : "Workers"}`;
+    stats.textContent = `${ANTS[id].food} Stored ${Math.round(food)}% · Health ${Math.round(health)}%`;
+    note.textContent = trouble ? `They ${ANT_TROUBLE[trouble].is}. ${ANT_TROUBLE[trouble].fix}` : food < 25 ? "They are running low on food." : "Digging, foraging and raising brood.";
+    text.append(name, stats, note);
+    tools.className = "ant-tools";
+    const button = (label: string, run: (b: HTMLButtonElement) => void) => {
+      const b = document.createElement("button");
+      b.className = "btn";
+      b.textContent = label;
+      b.addEventListener("click", () => run(b));
+      tools.appendChild(b);
+    };
+    button("Feed", () => {
+      const why = this.host.feedAnts();
+      this.host.toast(why ? why + "." : `${ANTS[id].food} put down for the ants.`);
+    });
+    button("Look Closer", () => this.host.lookAtAnts());
+    let sure = false;
+    button("Rehome", (b) => {
+      if (!sure) {
+        sure = true;
+        b.textContent = "Tap Again to Rehome";
+        return;
+      }
+      this.host.rehomeAnts();
+      row.remove();
+      this.host.toast("The colony went to a new home.");
+    });
+    row.append(text, tools);
+    body.appendChild(row);
   }
 
   /** the cleanup crew's rows under the pets on Tank → Inhabitants */
@@ -2006,10 +2082,11 @@ export class Panels {
       const empty = document.createElement("p");
       empty.className = "pets-empty";
       empty.textContent = "No pets yet. Open the Shop to bring one home!";
-      body.appendChild(empty);
+      if (!this.host.ants().id) body.appendChild(empty);
     }
     if (pets.length) body.appendChild(this.gaugesEl); // how they are doing together
     for (const { f, st } of sorted) body.appendChild(this.petCard(f, st));
+    this.antRow(body);
     this.crewRows(body);
   }
 

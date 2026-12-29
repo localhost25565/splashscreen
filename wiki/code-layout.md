@@ -124,6 +124,10 @@ src/
   config/crew.ts         springtails and isopods: size, price, humidity, appetite, breeding
   models/crew.ts         the two of them and the dead leaf, legs marked for walking (surface: scene/crewSkin.ts)
   systems/crew.ts        the cleanup crew: instanced animals on the land, eating, breeding, leaf fall
+  config/ants.ts         the two ant species: sizes, price, temper, humidity, growth, and who may share with them
+  models/ants.ts         workers, majors and queens, brood, seeds, honey drops and dug grains (surface: scene/antSkin.ts,
+                         which also draws the tunnels behind the front glass per pixel)
+  systems/ants.ts        the colony: nest layout and digging, foraging, food, health and warnings
   models/algae.ts        a patch of film for the glass and a tuft of hair algae
   models/fish/           index.ts (assembly, registries) · the lifelike fish: anatomy.ts (LifeDesign: outline, gill cover, mouth, eyes, fins held up by rays; `buildLife`) and
                          lifeMaterial.ts (scales, silver, fin rays, crisp marks and eyes per pixel, glow, shimmer) ·

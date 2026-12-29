@@ -28,6 +28,8 @@ needs dry land before it can be bought.
 Under the pets, **Cleanup Crew** sells springtails and isopods by the culture (see
 [the tank simulation](tank-simulation.md#the-cleanup-crew)).
 
+Below them, **Ant Colonies** sells a queen with her first workers ([ant colonies](tank-simulation.md#the-ant-colonies)).
+
 The balance in the top line opens the Shop (`ui/petShop.ts`, on the sheet of `ui/panels.ts`) over the tank. It has **Pets**, then
 **Food & Care**, **Decor** and **Gear** ([what they sell](supplies.md)).
 

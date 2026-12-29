@@ -164,6 +164,17 @@ export class FoodSystem {
     }
   }
 
+  /** ants carry off a piece lying on dry ground within r of (x, z) */
+  takeDry(x: number, z: number, r: number): boolean {
+    for (const pool of [this.flakes, this.pellets])
+      for (let i = 0; i < pool.n; i++) {
+        if (!pool.settled[i] || pool.y[i] < TANK.level + 0.01 || (pool.x[i] - x) ** 2 + (pool.z[i] - z) ** 2 > r * r) continue;
+        this.remove(pool, i);
+        return true;
+      }
+    return false;
+  }
+
   private remove(pool: FoodPool, i: number) {
     const j = --pool.n;
     if (i !== j) {

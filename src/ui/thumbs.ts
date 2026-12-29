@@ -1,5 +1,8 @@
 // Shop/fish-list thumbnails rendered from the real procedural models (no image files).
+import type { AntId } from "#config/ants";
 import type { CrewId } from "#config/crew";
+import { ANT_GEO } from "#models/ants";
+import { gardenMat, harvesterMat } from "#scene/antSkin";
 import { CREW_GEO } from "#models/crew";
 import { isopodMat, springtailMat } from "#scene/crewSkin";
 import { Box3, BoxGeometry, CircleGeometry, Color, CylinderGeometry, DirectionalLight, DoubleSide, Group, HemisphereLight, IcosahedronGeometry, MathUtils, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PerspectiveCamera, Scene, SkinnedMesh, Sphere, SphereGeometry, SRGBColorSpace, WebGLRenderer, WebGLRenderTarget, Vector3 } from "three";
@@ -331,6 +334,19 @@ export function crewThumb(renderer: WebGLRenderer, id: CrewId): Thumb {
   }
   return url;
 }
+/** the Shop's picture of an ant colony: its queen */
+export function antThumb(renderer: WebGLRenderer, id: AntId): Thumb {
+  const key = "ants:" + id;
+  let url: Thumb | undefined = cachedThumb(key);
+  if (!url) {
+    if (!scene) setup();
+    const m = new Mesh(ANT_GEO[id].queen, id === "harvester" ? harvesterMat : gardenMat);
+    m.rotation.set(0.75, -0.55, 0, "XYZ");
+    url = snap(key, renderer, m, false, 4);
+  }
+  return url;
+}
+export const showAnt = (img: HTMLImageElement, renderer: WebGLRenderer, id: AntId) => lazy(img, "ants:" + id, () => antThumb(renderer, id));
 export const showCrew = (img: HTMLImageElement, renderer: WebGLRenderer, id: CrewId) => lazy(img, "crew:" + id, () => crewThumb(renderer, id));
 
 export const showItem = (img: HTMLImageElement, renderer: WebGLRenderer, id: string, big = false) =>

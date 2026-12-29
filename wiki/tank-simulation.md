@@ -149,3 +149,29 @@ to 150 springtails and 30 isopods, and they need dry land and fresh water.
 - **Trouble:** in dry air (springtails below 70%, isopods below 60%), with no dry land or with salt water, a colony dies
   slowly, over many minutes, with a warning first. Nothing happens to them while the game is closed.
 - **Seeing them:** tap one, or use **Look Closer** in Tank → Inhabitants, then zoom. **Front View** goes back.
+
+## The ant colonies
+
+A queen and her workers, bought in the Shop under the pets. One colony to a tank; it starts with 8 workers.
+
+| | Harvester Ants | Black Garden Ants |
+|---|---|---|
+| Species | *Messor barbarus* | *Lasius niger* |
+| Price | $15 | $10 |
+| Length | queen 15 mm, workers 6 mm, majors 12 mm | queen 9 mm, workers 4 mm |
+| Grows to | 110 workers | 140 workers |
+| With other animals | only in a 40 gal tank or bigger | never |
+| Driest air | 35% | 55% |
+| Food | seeds | honey |
+
+- **The nest:** dug in soil or sand on dry ground, against the front glass as in an ant farm, at least 1.8 cm deep.
+  Heaped ground gives a deeper nest. A shaft, galleries and chambers are dug as the colony grows: the queen in the
+  deepest, the brood beside her, a harvester's seeds near the top. Workers bring the dug grains up to a rim round the
+  hole. Flooding or digging up the nest makes them start again somewhere else.
+- **Feeding:** **Feed** in Tank → Inhabitants puts seeds or honey on the ground and they carry it home. They also take
+  flakes and pellets lying on dry ground near the nest. A full larder lasts a small colony about half an hour.
+- **Trouble:** no dry ground, nothing to dig, salt water, air too dry, no food, or neighbors they shouldn't have. Health
+  falls slowly, with a warning at once; workers start to die after 10 minutes and the whole colony a few minutes later.
+  Nothing happens to them while the game is closed.
+- **Seeing them:** tap the nest or an ant, or use **Look Closer** in Tank → Inhabitants. **Rehome** (two taps) gives the
+  colony away, with no money back.

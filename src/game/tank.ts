@@ -6,6 +6,7 @@ import { catalogById, itemWater, keepInTank, setTankWater, TANK, type WaterKind 
 import { createPet, type Pet } from "#entities/pets";
 import type { FishSave, GameState } from "#save";
 import { castShadows, floorHeight } from "#scene/stage";
+import { AntSystem } from "#systems/ants";
 import { CrewSystem } from "#systems/crew";
 import { CleaningSystem, ROT } from "#systems/cleaning";
 import type { EnvInputs, Environment } from "#systems/environment";
@@ -37,6 +38,7 @@ export class Tank {
   /** clutches of eggs laid in the tank (game/tankLife.ts hatches them) */
   readonly crew: CrewSystem;
   readonly eggs: EggSystem;
+  readonly ants: AntSystem;
   /** the plants' (and corals') oxygen and counts, cached: refreshPlants() whenever the items change */
   plants: PlantStats;
   /** the water kind the scene was last set up for (syncWater notices when salt mix or a water change turns it) */
@@ -64,7 +66,8 @@ export class Tank {
     const shells = (this.shells = new ShellSystem());
     const eggs = (this.eggs = new EggSystem());
     const crew = (this.crew = new CrewSystem(state, items, cleaning));
-    scene.add(crew.group, items.group, food.group, bubbles.mesh, ripples.mesh, silt.mesh, cleaning.group, shells.group, eggs.group);
+    const ants = (this.ants = new AntSystem(state, items, food));
+    scene.add(ants.group, crew.group, items.group, food.group, bubbles.mesh, ripples.mesh, silt.mesh, cleaning.group, shells.group, eggs.group);
     food.onRot = (x, z) => cleaning.addWaste(x, floorHeight(x, z) + 0.05, z, ROT);
     this.plants = env.plantO2(state.items);
   }
@@ -204,6 +207,7 @@ export class Tank {
     this.shells.clear();
     this.eggs.clear();
     this.crew.clear();
+    this.ants.clear();
   }
 
   /** write the live pets, waste, algae, shells and food back into the state, ready to save */
