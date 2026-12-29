@@ -22,7 +22,10 @@ import { bubbler } from "#models/gear/bubbler";
 import { waterPump } from "#models/gear/waterPump";
 import { LIP, waterfallPipe, waterfallStones } from "#models/gear/waterfall";
 import { fountain, HEAD } from "#models/gear/fountain";
+import { mister, nozzles } from "#models/gear/mister";
+import { BLOWS, fogger, MOUTH, REACH } from "#models/gear/fogger";
 import { FlowSystem, type FlowSource } from "./flow";
+import { MistSystem, type Nozzle } from "./mist";
 import { deepSpot } from "#scene/water";
 import { ato } from "#models/gear/ato";
 import { chiller } from "#models/gear/chiller";
@@ -98,6 +101,7 @@ export function meshFor(id: string, shape = 0): Mesh<BufferGeometry, Material | 
 export const GEAR_SPOTS: Record<string, Vector3> = {
   filter: new Vector3(), heater: new Vector3(), chiller: new Vector3(), bubbler: new Vector3(), light: new Vector3(), feeder: new Vector3(),
   skimmer: new Vector3(), ato: new Vector3(), pump: new Vector3(), waterfall: new Vector3(), fountain: new Vector3(),
+  mister: new Vector3(), fogger: new Vector3(),
 };
 /** where each piece of gear sits by default, from the current tank size (again whenever the gear is rebuilt, as the
  *  size can change without a reload) */
@@ -113,6 +117,9 @@ function placeGearSpots() {
     GEAR_SPOTS.pump.set(0.6, 0, -0.35);
     GEAR_SPOTS.waterfall.set(-0.55, 0, -0.6);
     GEAR_SPOTS.fountain.set(0.1, 0, 0.45);
+    // both hang from a clip over the back lip, left of the filter
+    GEAR_SPOTS.mister.set(-0.56, T - 0.09, 0);
+    GEAR_SPOTS.fogger.set(-0.25, T - 0.09, 0);
     GEAR_SPOTS.light.set(0, 0, 0); // the desk lamp is built in the tank's own space (bowlLamp.ts)
     GEAR_SPOTS.feeder.set(-0.4, T + 0.1, -rim + 0.2);
     // (the skimmer and top-off need a 15 gal tank: never in the bowl, but keep their spots sane)
@@ -128,6 +135,9 @@ function placeGearSpots() {
   GEAR_SPOTS.pump.set(TANK.w / 2 - 0.75, 0, 0);
   GEAR_SPOTS.waterfall.set(-TANK.w * 0.27, 0, -TANK.d / 2 + 0.65);
   GEAR_SPOTS.fountain.set(TANK.w * 0.12, 0, 0.2);
+  // the mister's tube runs along the back glass just under the rim; the fogger's spout comes down it (see spoutY)
+  GEAR_SPOTS.mister.set(-TANK.w * 0.06, TANK.h + 0.24, -TANK.d / 2 + 0.16);
+  GEAR_SPOTS.fogger.set(-TANK.w * 0.36, TANK.h + 0.24, -TANK.d / 2 + 0.29); // (its hose clears the mister's tube)
   // hangs in the air gap above the water, clear of the surface and under the lid
   GEAR_SPOTS.light.set(0, TANK.h + 0.66, 0);
   GEAR_SPOTS.feeder.set(-TANK.w / 2 + 1.1, TANK.h + TANK.head + 0.3, -TANK.d / 2 + 0.45); // sits on the rim
@@ -136,6 +146,8 @@ function placeGearSpots() {
   GEAR_SPOTS.ato.set(-TANK.w / 2 + 2.0, TANK.level, -TANK.d / 2 + 0.02);
 }
 placeGearSpots();
+/** how many nozzles the mister has, and how far apart: one every 25 cm or so on a bigger tank */
+const misterSize = (): [number, number] => (TANK.round ? [1, 0] : TANK.w > 12 ? [3, 2.6] : [2, TANK.w > 7.5 ? 2 : 1.6]);
 
 /** gear the Decorate tool can drag: `free` moves over the gravel, otherwise it slides left/right along the back */
 const MOVABLE_GEAR: Record<string, { free: boolean }> = {
@@ -146,6 +158,8 @@ const MOVABLE_GEAR: Record<string, { free: boolean }> = {
   pump: { free: true },
   waterfall: { free: true },
   fountain: { free: true },
+  mister: { free: false },
+  fogger: { free: false },
   feeder: { free: false }, // slides along the rim
   skimmer: { free: false },
   ato: { free: false },
@@ -224,6 +238,7 @@ export class ItemSystem {
   private meshes = new Map<number, Mesh>();
   private gearMeshes = new Map<string, Mesh>();
   private readonly flow = new FlowSystem();
+  private readonly mist = new MistSystem();
   private ray = new Raycaster();
   /** the live rocks' top surfaces, worked out when a pet first wants to sit on one */
   private tops = new WeakMap<BufferGeometry, HeightField>();
@@ -231,7 +246,8 @@ export class ItemSystem {
   private supports = new WeakMap<Mesh, { key: string; field: HeightField; top: number }>();
 
   constructor(private s: GameState) {
-    this.group.add(this.flow.mesh);
+    this.group.add(this.flow.mesh, this.mist.spray, this.mist.fog);
+    this.mist.remake = () => this.placeMist();
     this.rebuild();
   }
 
@@ -407,6 +423,28 @@ export class ItemSystem {
       sources.push({ kind, at, dir });
     }
     this.flow.build(sources, ground);
+    this.placeMist();
+  }
+
+  /** how high the fogger's ring sits on the back glass: its spout a little above the ground, or the water, in front of it */
+  private spoutY(x: number) {
+    let low = TANK.level;
+    for (const z of [0.15, 0.45, 0.8]) low = Math.max(low, this.surfaceAt(x, -TANK.d / 2 + z));
+    return Math.min(TANK.h + 0.27, low + REACH + 0.45);
+  }
+
+  /** where the mister sprays from and the fogger's fog comes out */
+  private placeMist() {
+    const spray = this.gearMeshes.get("mister"), fog = this.gearMeshes.get("fogger"), out: Nozzle[] = [];
+    if (spray) for (const n of nozzles(...misterSize())) out.push({ at: n.at.add(spray.position), dir: TANK.round ? n.dir.set(-spray.position.x * 0.4, -0.85, 0.45).normalize() : n.dir });
+    if (fog && !TANK.round) fog.position.y = this.spoutY(fog.position.x);
+    if (!spray && !fog) return;
+    this.mist.build(out, fog ? { at: MOUTH.clone().add(fog.position), dir: BLOWS } : null, (x, z) => this.surfaceAt(x, z));
+  }
+
+  /** the mister's spray and the fogger's fog; `ring`: a droplet landed on the water */
+  updateMist(dt: number, misting: boolean, fogging: boolean, ring: (x: number, z: number) => void) {
+    this.mist.update(dt, misting, fogging, ring);
   }
 
   /** true while the pump is running water: it is switched on, stands in the pool and has something to feed */
@@ -445,6 +483,7 @@ export class ItemSystem {
           fitInBowl(m.position, reach, Math.max(floorHeight(m.position.x, m.position.z), m.position.y + b.min.y), Math.min(TANK.h + TANK.head, m.position.y + b.max.y), true);
         }
       }
+      if (key === "mister" || key === "fogger") this.hangUp(key, m.position);
       if (key === "waterfall") m.add(spillway());
       m.userData.gear = key;
       if (key !== "light") {
@@ -479,6 +518,9 @@ export class ItemSystem {
     if (has("feeder")) add("feeder", GEAR_SPOTS.feeder, () => feeder(has("feeder3") ? 3 : has("feeder2") ? 2 : 1));
     if (has("skimmer")) add("skimmer", GEAR_SPOTS.skimmer, skimmer);
     if (has("ato")) add("ato", GEAR_SPOTS.ato, ato);
+    if (has("mister")) add("mister", GEAR_SPOTS.mister, (way) => mister(...misterSize(), TANK.round, way));
+    // (its ribbed hose runs up to just under the rim, a real one's length at most)
+    if (has("fogger")) add("fogger", GEAR_SPOTS.fogger, (way, at) => fogger(TANK.round ? 0.06 : Math.min(1.1, Math.max(0.06, TANK.h + TANK.head - 0.25 - at.y)), TANK.round, way));
     if (has("bubbler")) {
       const spot = GEAR_SPOTS.bubbler.clone();
       if (TANK.round) bubblerInBowl(spot);
@@ -500,6 +542,15 @@ export class ItemSystem {
       add(key, spot, key === "waterfall" ? waterfallPipe : fountain);
     }
     this.placeFlow();
+  }
+
+  /** the mister and the fogger hang at the back: against the round lip of the Bowl, or down the glass to where the fog comes out */
+  private hangUp(key: string, p: Vector3) {
+    if (TANK.round) {
+      const rim = bowlRim(), most = rim * 0.66;
+      p.x = MathUtils.clamp(p.x, -most, most);
+      p.z = -Math.sqrt(rim * rim - p.x * p.x) + (key === "fogger" ? 0.23 : 0.17);
+    } else if (key === "fogger") p.y = this.spoutY(p.x);
   }
 
   /** the rounded tops crawling pets can walk up onto (see surfaceAt) */
@@ -1085,6 +1136,12 @@ export class ItemSystem {
       // filter, heater, chiller and feeder stay on the back glass / rim: they only slide sideways
       if (TANK.round) fitInBowl(d.it, reach, Math.max(TANK.sand, e.y0), Math.min(TANK.h + TANK.head, e.y1), true); // (no higher than the rim it hangs on)
       d.mesh.position.x = d.it.x;
+      const key = d.mesh.userData.gear as string;
+      if (key === "mister" || key === "fogger") {
+        this.hangUp(key, d.mesh.position);
+        d.it.x = d.mesh.position.x;
+        this.placeMist();
+      }
       return;
     }
     // dragging up pushes the item away, down brings it nearer

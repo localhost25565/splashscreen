@@ -109,6 +109,13 @@ on land). It drifts toward what the tank gives in about a minute. With the lid o
 for plants and 4 for a running waterfall or fountain. Open: 50%, plus up to 12 for water, 5 for plants and 10 for falling
 water. The Bowl takes no lid.
 
+The **Mister** and the **Fogger** (Shop → Gear) add to it too: 16 and 13 in an open tank, 10 and 8 under a lid. Of falling
+water, mist and fog, the strongest counts in full and the others half. An open tank stops at 88% and a closed one at 98%, so
+the lid still does most: a planted dry tank gets 55% open, about 71% with the Mister, 78% with both, and 78% with the lid
+alone. Open, a Poison Dart Frog is content (80%) only with both and some water; under the lid either one is enough. The
+Bowl can only get damp this way. Neither changes the water, its level or its salt, and they work in any tank; in a full
+aquarium there is no land to dampen, so they are just for looks.
+
 **Land pets** (the vampire crab) need dry ground, stone or wood above the water, water to dip into, and air of at least
 75% to be content. With no land, no water or air under 65%, a warning comes first and after a minute health starts to
 drop (about 10 minutes or more until it is sick). They never force the water to stay up. **Nothing dies while the game is

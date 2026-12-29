@@ -6,7 +6,7 @@ export const vampireCrab: SpeciesDef = {
   id: "vampireCrab", kind: "shrimp", scientific: "Geosesarma dennerle", name: "Vampire Crab", price: 900,
   minTank: "small", happyTank: "small",
   blurb: "A purple land crab with yellow eyes, for a tank with a shore.",
-  facts: ["Needs land and water: it drowns with nowhere to climb out.", "Likes humid air. Keep the lid on.", "Females carry their young under them until they're tiny crabs."],
+  facts: ["Needs land and water: it drowns with nowhere to climb out.", "Likes humid air. Keep the lid on, or run a Mister.", "Females carry their young under them until they're tiny crabs."],
   speed: 0.4, turn: 4, size: 0.25, bioload: 0.25, hungerRate: 0.08, tempMin: 22, tempMax: 28, depth: [0, 0], schooling: false,
   variants: [{ id: "violet", name: "Violet" }],
   stock: [2, 4],

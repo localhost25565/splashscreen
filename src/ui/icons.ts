@@ -169,6 +169,8 @@ const ICONS: Record<string, [Tone, string]> = {
   clock: ["blue", `<circle cx="12" cy="12" r="8.5" ${T}/><path d="M12 7.2V12l3.2 2"/>`],
   bulb: ["amber", `<path d="M9 17.2v-1.6c0-1.3-.6-2.3-1.6-3.3A5.6 5.6 0 0 1 12 3a5.6 5.6 0 0 1 4.6 9.3c-1 1-1.6 2-1.6 3.3v1.6z" ${T}/><path d="M9.4 19.6h5.2M10.4 21.8h3.2M12 17v-4"/>`],
   snowflake: ["blue", `<path d="${snowflake()}"/>`],
+  mist: ["blue", `<path d="M4 4h16M12 4v3.5M9 7.5h6l-1 3h-4z"/><path d="M8.5 14l-1 1.6M12 14v1.8M15.5 14l1 1.6M6.5 18.4l-.8 1.4M10 18.6l-.2 1.6M14 18.6l.2 1.6M17.5 18.4l.8 1.4"/>`],
+  fog: ["blue", `<path d="M7.2 11.5a4.6 4.6 0 0 1 9-1.6 3.4 3.4 0 0 1 1.6 6.1"/><path d="M3 15h9M6 18.5h13M3.5 12h1M14.5 15h1M9 21.5h6"/>`],
   swirl: ["blue", `<path d="M12 12a1.5 1.5 0 0 1 3 0 3 3 0 0 1-3 3 4.5 4.5 0 0 1-4.5-4.5 6 6 0 0 1 6-6 7.5 7.5 0 0 1 7.5 7.5"/>`],
   pencil: ["amber", `<g transform="rotate(45 12 12)"><path d="M9.5 3.5a1.5 1.5 0 0 1 1.5-1.5h2a1.5 1.5 0 0 1 1.5 1.5V16L12 21l-2.5-5z" ${T}/><path d="M9.5 5.5h5M9.5 16h5"/></g>`],
   info: ["blue", `<circle cx="12" cy="12" r="9" ${T}/><circle cx="12" cy="7.8" r="1.2" ${S}/><path d="M12 11v5.6" stroke-width="2.2"/>`],
@@ -196,7 +198,7 @@ const ICONS: Record<string, [Tone, string]> = {
 export type IconName =
  | "actions" | "decorate" | "gamepad" | "follow" | "frame" | "angleCorner" | "angleFront" | "angleSide" | "angleTop" | "angleLow" | "angleClose" | "caret" | "look" | "expand" | "eyeOff" | "feed" | "clean" | "move" | "wave" | "aquarium" | "lid" | "tankStyle" | "swap" | "vibrate" | "screen" | "camera" | "glide" | "joystick" | "calm" | "music" | "ocean" | "rain" | "stream" | "cloudSync" | "database" | "alert" | "shop" | "soundOn" | "soundOff" | "flake" | "pellet" | "brine"
   | "heart" | "heartBroken" | "sparkle" | "bubbles" | "temp" | "fish" | "boost" | "close" | "trash" | "check" | "plant"
-  | "sprout" | "decor" | "wrench" | "pill" | "flame" | "bulb" | "sun" | "moon" | "clock" | "gauge" | "ruler" | "snowflake" | "swirl" | "pencil" | "info" | "happy"
+  | "sprout" | "decor" | "wrench" | "pill" | "flame" | "bulb" | "sun" | "moon" | "clock" | "gauge" | "ruler" | "snowflake" | "swirl" | "mist" | "fog" | "pencil" | "info" | "happy"
   | "worried" | "sick" | "warning" | "star" | "money" | "flower" | "pause" | "play" | "gear" | "rotateCw" | "rotateCcw" | "undo" | "redo" | "up" | "players" | "gift" | "salt" | "book" | "storage" | "shell" | "pearl" | "bell";
 
 /** inline SVG markup for an icon (colored with its default tone unless the context overrides it) */

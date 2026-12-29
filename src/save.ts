@@ -116,6 +116,9 @@ export interface GameState {
     bubblerOn: boolean;
     /** the water pump's switch (missing: on) */
     pumpOn?: boolean;
+    /** the mister's and the fogger's switches (missing: on) */
+    misterOn?: boolean;
+    foggerOn?: boolean;
     /** the tank lid switch (older saves / once bought: on) */
     lidOn?: boolean;
     /** auto feeder switch (older saves: on) */

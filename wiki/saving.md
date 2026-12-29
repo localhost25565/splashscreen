@@ -13,7 +13,7 @@ The shaped ground and its layers are saved per tank, and the spare soil and subs
 game from before the Landscape tool, still open on another device, drops save fields it doesn't know, so both are kept
 where it leaves them alone: the ground as plain numbers in the tank's water readings (`env.g0…`, `l0…`;
 `src/scene/ground.ts`) and the stock as entries among the owned looks. The newer stones and wood, their tilt and how
-deep they are sunk are copied there the same way. Each tank's water level is a plain number there too (`env.level`, the share of a full tank; missing means full). The water pump's switch is `env.pumpOn` (missing means on), and where the pump, waterfall and fountain were put is in `gearPos`, like other gear. The tank's plant food, fresh air and Balance (`env.nutrients`, `env.air`, `env.balance`) are plain numbers there as well. Cloud saves and friends' visits carry all of it.
+deep they are sunk are copied there the same way. Each tank's water level is a plain number there too (`env.level`, the share of a full tank; missing means full). The water pump's switch is `env.pumpOn`, the mister's `env.misterOn` and the fogger's `env.foggerOn` (missing means on), and where the pump, waterfall and fountain were put is in `gearPos`, like other gear. The tank's plant food, fresh air and Balance (`env.nutrients`, `env.air`, `env.balance`) are plain numbers there as well. Cloud saves and friends' visits carry all of it.
 
 A save from before version 2.0.0 had automatic scenery. On loading, that scenery is gone and matching stones, wood and
 plants wait free in storage, once; every substrate you had bought comes back as a bag of it.

@@ -7,6 +7,7 @@
 export const GEAR_NAMES = {
   filter: "Filter", heater: "Heater", chiller: "Chiller", bubbler: "Air Bubbler", pump: "Water Pump",
   waterfall: "Waterfall", fountain: "Fountain", feeder: "Auto Feeder", skimmer: "Skimmer", ato: "Auto Top-Off",
+  mister: "Mister", fogger: "Fogger",
 } as const;
 export type GearKey = keyof typeof GEAR_NAMES;
 export const GEAR_KEYS = Object.keys(GEAR_NAMES) as GearKey[];

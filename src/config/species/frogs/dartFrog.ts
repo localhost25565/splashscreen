@@ -10,7 +10,7 @@ export const dartFrog: SpeciesDef = {
   name: "Poison Dart Frog",
   price: 2500,
   blurb: "A jewel-bright frog that walks the forest floor by day, hunting springtails.",
-  facts: ["Hunts springtails: add a culture first and let it grow.", "Needs warm, humid air: a lid, and a heater in a cool room.", "A poor swimmer: it needs mostly dry land.", "Bred in captivity, it isn't poisonous."],
+  facts: ["Hunts springtails: add a culture first and let it grow.", "Needs warm, humid air: a lid, a Mister or a Fogger, and a heater in a cool room.", "A poor swimmer: it needs mostly dry land.", "Bred in captivity, it isn't poisonous."],
   speed: 0.3,
   turn: 4,
   size: 0.5,

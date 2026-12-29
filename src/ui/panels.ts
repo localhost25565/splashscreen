@@ -1792,6 +1792,8 @@ export class Panels {
     r.device("chiller", "snowflake", "Chiller", e.chillerOn, has("chiller"), (v) => (e.chillerOn = v));
     r.device("bubbler", "bubbles", "Air Bubbler", e.bubblerOn, has("bubbler"), (v) => (e.bubblerOn = v));
     r.device("pump", "swirl", "Water Pump", e.pumpOn !== false, has("pump"), (v) => (e.pumpOn = v));
+    r.device("mister", "mist", "Mister", e.misterOn !== false, has("mister"), (v) => (e.misterOn = v));
+    r.device("fogger", "fog", "Fogger", e.foggerOn !== false, has("fogger"), (v) => (e.foggerOn = v));
     if (!has("heater") && !has("chiller")) r.into.hidden = true; // (nothing here yet to steer toward a temperature)
   }
 

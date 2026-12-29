@@ -2,6 +2,12 @@
 
 [← Wiki index](README.md)
 
+## Mist and fog
+
+The Mister's spray and the Fogger's fog (`systems/mist.ts`) are one draw call each, moved entirely by their shaders. A small grid
+of ground and water heights keeps the fog lying on both and soft at the edges. Low graphics draws about 60% as many droplets
+and puffs. With **Reduce Motion** no droplets fly: a soft haze comes and goes under the nozzles, and the fog lies still.
+
 ## Graphics, sound and haptics
 
 **Graphics** (`src/graphics.ts`, Settings → Graphics) is one saved preference with three modes:

@@ -41,7 +41,7 @@ export const wiltOf = (it: ItemSave) => (it.dead ? 3 : (it.ill ?? 0) >= PLANT_WA
 export const TROUBLE_TEXT: Record<Trouble, { is: string; fix: string }> = {
   dry: { is: "is drying out", fix: "Move it under the water, or raise the water." },
   drowning: { is: "is drowning", fix: "Move it higher, or lower the water." },
-  parched: { is: "is wilting in dry air", fix: "Put the lid on, or add water and more plants." },
+  parched: { is: "is wilting in dry air", fix: "Put the lid on, run a Mister or Fogger, or add water and more plants." },
   salt: { is: "can't take salt water", fix: "Store it, or change the water until it's fresh." },
   fresh: { is: "needs salt water", fix: "Store it, or add salt mix." },
 };

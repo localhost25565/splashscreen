@@ -145,6 +145,14 @@ export class Environment {
   flowActive() {
     return this.has("pump") && this.e.pumpOn !== false && (this.has("waterfall") || this.has("fountain"));
   }
+  /** the mister sprays now and then */
+  misterActive() {
+    return this.has("mister") && this.e.misterOn !== false;
+  }
+  /** the fogger is running */
+  foggerActive() {
+    return this.has("fogger") && this.e.foggerOn !== false;
+  }
   /** the lid is bought and switched on */
   lidActive() {
     return this.has("lid") && this.e.lidOn !== false;
@@ -261,11 +269,14 @@ export class Environment {
     return inp.bioload / this.capacity(inp.plantCount);
   }
 
-  /** where the air's humidity is heading (percent): a lid holds the damp in; open water, plants and falling water
-   *  add to it */
+  /** where the air's humidity is heading (percent): a lid holds the damp in; open water, plants, falling water, the
+   *  mister and the fogger add to it. What adds most counts in full, the others half: open to the room, all of them
+   *  together still fall short of a lid with some water under it */
   humidityTarget(inp: EnvInputs) {
-    const wet = inp.wetShare ?? 0, green = Math.min(1, inp.plantCount / 3), flow = this.flowActive();
-    return this.lidActive() ? Math.min(98, 74 + 18 * Math.min(1, wet * 2.5) + 4 * green + (flow ? 4 : 0)) : 50 + 12 * wet + 5 * green + (flow ? 10 : 0);
+    const wet = inp.wetShare ?? 0, green = Math.min(1, inp.plantCount / 3), lid = this.lidActive();
+    const adds = [this.flowActive() ? (lid ? 4 : 10) : 0, this.misterActive() ? (lid ? 10 : 16) : 0, this.foggerActive() ? (lid ? 8 : 13) : 0];
+    const gear = (adds[0] + adds[1] + adds[2] + Math.max(...adds)) / 2;
+    return lid ? Math.min(98, 74 + 18 * Math.min(1, wet * 2.5) + 4 * green + gear) : Math.min(88, 50 + 12 * wet + 5 * green + gear);
   }
 
   get humidity() {

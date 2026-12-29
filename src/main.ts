@@ -573,6 +573,7 @@ const panels: Panels = new Panels({
       items.rebuildGear();
       // (under a full tank neither has anywhere to run)
       if ((id === "waterfall" || id === "fountain") && TANK.level > TANK.h * 0.6) hud.toast("Lower the water to see it run: Landscape → Water.", "swirl");
+      if ((id === "mister" || id === "fogger") && TANK.level > TANK.h * 0.97) hud.toast("It dampens the air for life on land. Lower the water to make some: Landscape → Water.", "bubbles");
     } else {
       warnNewPlant(items.add(id));
       tank.refreshPlants();
@@ -870,7 +871,7 @@ const panels: Panels = new Panels({
     state.cents -= c.price;
     crew.add(id);
     buyFeedback();
-    hud.toast(`${c.plural} are in!${trouble ? " Their air is too dry: put the lid on." : ""}`, "check");
+    hud.toast(`${c.plural} are in!${trouble ? " Their air is too dry: put the lid on, or add a Mister or Fogger." : ""}`, "check");
     save();
     return null;
   },
@@ -888,7 +889,7 @@ const panels: Panels = new Panels({
     state.cents -= def.price;
     ants.found(id);
     buyFeedback();
-    hud.toast(`${def.name} moved in!${trouble === "dry" ? " Their air is too dry: put the lid on." : " Watch them dig by the front glass."}`, "check");
+    hud.toast(`${def.name} moved in!${trouble === "dry" ? " Their air is too dry: put the lid on, or add a Mister or Fogger." : " Watch them dig by the front glass."}`, "check");
     save();
     return null;
   },
@@ -1951,6 +1952,7 @@ function frame() {
     tank.ripples.emit(x, z, 0.28, 0.3);
     if (Math.random() < 0.35) tank.bubbles.emit(x, TANK.level - 0.12, z, 0.018, 0.1, 0.5);
   });
+  items.updateMist(dt, env.misterActive(), env.foggerActive(), (x, z) => tank.ripples.emit(x, z, 0.12, 0.12));
   if (live) escapees.update(dt);
   feeder.update(dt, live, world.night);
   tank.bubbles.update(dt, state.time);

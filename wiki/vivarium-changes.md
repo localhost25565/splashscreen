@@ -104,6 +104,12 @@ A plain summary of the vivarium work so far, on the `vivarium` branch. The plan 
   go back too, so nothing is made or lost.
 - See [Undo and redo](getting-started.md#undo-and-redo).
 
+## Mister and Fogger
+- **Mister** ($10): sprays fine droplets in short bursts from the top. **Fogger** ($12): low fog that drifts over land and water.
+- Both raise the humidity, so a tank can suit moss and dart frogs without the lid; the lid still helps most.
+- They work in every tank, the Bowl, dry tanks and salt water included. In a full aquarium they are only for looks.
+- See [Land and shore](tank-simulation.md#land-and-shore).
+
 ## Temperature unit
 - **Settings → Temperature Unit** switches between Celsius and Fahrenheit.
 
@@ -119,6 +125,8 @@ A plain summary of the vivarium work so far, on the `vivarium` branch. The plan 
 - The ecosystem was tried at high speed and on a phone-sized screen, not on a real phone, over cloud save or through a real
   long session. A 125 gal tank was checked by numbers only.
 - Undo and Redo were tried with touch on a phone-sized screen, not on a real phone.
+- The Mister and Fogger were not tried on a real phone. Their drawing cost was only measured on a computer without a
+  graphics card.
 
 ## What is next
 Phase 11 is next (see [the plan](vivarium-plan.md)). Phase 12 (Ready-Made Pictures) was added to the plan to end the picture
