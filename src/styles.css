@@ -1193,11 +1193,11 @@ html #matMenu::-webkit-scrollbar { display: none; }
 @media (max-width: 479px) { #viewTool #feedChooser .ic { display: none; } #viewTool #feedChooser .chip { padding: 0 9px; font-size: 13px; } }
 /* (with a piece selected, Place finishes it: Done is back after that) */
 #viewToolHint:empty, #viewTool:has(#rotateBar:not(.hidden)) :is(#viewToolHint, #viewToolDone) { display: none; }
-/* Landscape's substrate and water: a button in the middle of each side of the screen, whose panel opens toward the tank.
+/* Landscape's substrate and water: a button high on the side of the screen, whose panel opens toward the tank.
    (The dock is centered and moved with a transform, so the sides are measured from its middle.) */
 #landSide { display: contents; }
 #landSide.hidden { display: none; }
-#landSide .side { position: absolute; bottom: calc(50vh - 22px); translate: 0 50%; padding: 5px; border-radius: 22px; }
+#landSide .side { position: absolute; bottom: calc(68vh - 22px); translate: 0 50%; padding: 5px; border-radius: 22px; }
 #landSide .side:has([aria-expanded="true"]) { z-index: 3; }
 #landSide #matButton:has(img:not([hidden])) .ic { display: none; }
 #landSide .side.right { left: calc(50% + 50vw - 10px - var(--safe-r)); translate: -100% 50%; }
@@ -1208,7 +1208,7 @@ html #matMenu::-webkit-scrollbar { display: none; }
 #landSide #matButton img { width: 30px; height: 30px; }
 /* the panel opens over its button, like a drawer from the side; both tabs share one place, so it keeps its height */
 #landSide .side:has([aria-expanded="true"]) > .chip { visibility: hidden; }
-#landSide #matMenu { left: auto; right: 0; bottom: auto; top: 50%; transform: translateY(-50%); width: min(300px, calc(100vw - 24px)); }
+#landSide #matMenu { left: auto; right: 0; bottom: auto; top: 0; transform: none; width: min(300px, calc(100vw - 24px)); }
 #landSide .side-head { display: flex; align-items: center; gap: 6px; }
 #landSide [role="tablist"] { flex: 1; display: flex; gap: 2px; padding: 3px; border-radius: 999px; background: rgba(242, 237, 225, 0.07); }
 #landSide [role="tab"] { flex: 1; height: 30px; padding: 0 6px; border: 0; border-radius: 999px; background: none; color: var(--cream); opacity: 0.65; font: inherit; font-size: 12px; white-space: nowrap; cursor: pointer; }
