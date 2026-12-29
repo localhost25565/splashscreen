@@ -107,10 +107,11 @@ export class FoodSystem {
     return type === "flake" ? this.flakes : type === "pellet" ? this.pellets : this.brine;
   }
 
-  drop(type: FoodType, x: number, z: number) {
+  /** `aimed`: the player picked the spot, so the pinch keeps close to it */
+  drop(type: FoodType, x: number, z: number, aimed = false) {
     const pool = this.pool(type);
     const pieces = PIECES[type];
-    const spread = type === "brine" ? 0.9 : 0.5;
+    const spread = (type === "brine" ? 0.9 : 0.5) * (aimed ? 0.35 : 1);
     for (let k = 0; k < pieces && pool.n < pool.max; k++) {
       const i = pool.n++;
       const at = keepInTank({ x: x + (Math.random() - 0.5) * spread, z: z + (Math.random() - 0.5) * (spread + 0.1) }, TANK.level, 0.2);

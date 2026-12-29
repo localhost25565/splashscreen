@@ -3,7 +3,7 @@
 // with none, in wallpaper mode and on a visit, and the keyboard shortcuts.
 import { setAway, type GearKey } from "#systems/gearAway";
 import { Box3, MathUtils, Plane, Raycaster, Vector2, Vector3 } from "three";
-import { PAY, TANK, catalogById } from "#config";
+import { PAY, TANK, catalogById, keepInTank } from "#config";
 import { sound } from "#audio";
 import type { CameraRig } from "#controls/player";
 import type { Bivalve, Pet } from "#entities/pets";
@@ -65,6 +65,9 @@ export interface TankInputHost {
 const BRUSH_R = 42;
 /** screen px of finger travel per pinch while dragging in feed mode */
 const FEED_STEP = 34;
+/** how steeply the camera must look down (the y of where it points) for a click to aim food on the water */
+const AIM_TILT = 0.35;
+const UP = new Vector3(0, 1, 0);
 /** Decorate: how far the selected item turns per px of a sideways swipe (half a turn in about 300 px) */
 const SWIPE_TURN = 0.0105;
 /** and per notch of the mouse wheel (5°; a notch scrolls about 100) */
@@ -86,6 +89,8 @@ export class TankInput {
   private readonly ndc = new Vector2();
   private readonly ray = new Raycaster();
   private readonly dropPlane = new Plane(new Vector3(0, 0, 1), 0);
+  private readonly surface = new Plane();
+  private readonly look = new Vector3();
   /** the front glass: taps on it knock */
   private readonly glassPlane = new Plane(new Vector3(0, 0, 1), -TANK.d / 2);
   private readonly hit = new Vector3();
@@ -319,8 +324,17 @@ export class TankInput {
       return;
     }
     ray.setFromCamera(this.toNdc(x, y), this.host.stage.camera);
-    if (!ray.ray.intersectPlane(this.dropPlane, hit)) return;
-    if (hit.y < -0.2 || hit.y > TANK.h + 1.5 || Math.abs(hit.x) > TANK.w / 2 + 0.3) return;
+    // looking down into the tank, the pinch goes in where the click is on the water; from the front, a click can't say
+    // how far back, so that is left to chance
+    let aimed = false;
+    if (this.host.stage.camera.getWorldDirection(this.look).y < -AIM_TILT && ray.ray.intersectPlane(this.surface.set(UP, -TANK.level), hit)) {
+      const at = keepInTank({ x: hit.x, z: hit.z }, TANK.level, 0);
+      aimed = Math.hypot(at.x - hit.x, at.z - hit.z) < 1e-6;
+    }
+    if (!aimed) {
+      if (!ray.ray.intersectPlane(this.dropPlane, hit)) return;
+      if (hit.y < -0.2 || hit.y > TANK.h + 1.5 || Math.abs(hit.x) > TANK.w / 2 + 0.3) return;
+    }
     this.lastDrop = now;
     if (tank.food.room(foodType) < 1) {
       // (the water already holds as much food as it can: a pinch now would vanish but still cost one)
@@ -330,8 +344,8 @@ export class TankInput {
     state.food[foodType]--;
     sound.plop();
     this.host.foodChanged();
-    const dz = (Math.random() - 0.3) * TANK.d * 0.5;
-    tank.food.drop(foodType, hit.x, dz);
+    const dz = aimed ? hit.z : (Math.random() - 0.3) * TANK.d * 0.5;
+    tank.food.drop(foodType, hit.x, dz, aimed);
     tank.ripples.emit(hit.x, dz, 0.6, 0.5);
     for (const f of tank.fish) f.notice(hit.x, dz); // nearby fish drift over to look, even when not hungry
   }
