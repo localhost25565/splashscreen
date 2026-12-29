@@ -4,8 +4,8 @@
 
 ## The tank simulation
 
-The six gauges are in the **Tank** menu: cleanliness, oxygen and temperature (plus salinity in a salt tank or with
-saltwater pets) on the **Water** page, and population, fullness and happiness on the **Inhabitants** page. The line at the
+The gauges are in the **Tank** menu: cleanliness, oxygen and temperature (plus salinity in a salt tank or with
+saltwater pets, and humidity and fresh air for life on land) on the **Water** page, above the [Balance](#the-ecosystem), and population, fullness and happiness on the **Inhabitants** page. The line at the
 top of the screen shows only the temperature and cleanliness. A **warning notification** appears when a gauge slips into
 trouble ("Your fish are getting hungry. Time to feed them!"), at most once every 90 seconds per gauge.
 
@@ -37,6 +37,40 @@ trouble ("Your fish are getting hungry. Time to feed them!"), at most once every
   curled dropping.
 
 Limits depend on the [tank size](supplies.md#tank-sizes-and-the-lid): 5 gal Bowl **5 pets / 3 plants + decor**, 15 gal Small **15 / 8**, 40 gal Medium **30 / 16**, 125 gal Large **50 / 28** (pets are fish, shrimp and snails together; gear is separate).
+
+## The ecosystem
+
+A tank set up well keeps itself going, as a real planted tank does.
+
+1. **Waste turns into plant food.** What the animals, droppings and leftovers put into the water becomes *plant food*
+   (nitrate, in life). A filter slows the dirt, but takes no plant food out.
+2. **Plants take it up.** That cleans the water, up to 97%, and makes them grow: about half as fast with none, a little
+   faster with plenty. Fast growers take up the most (Duckweed, Caulerpa, Rotala, Vallisneria), slow ones and land plants the least (Anubias, Java Fern, Cushion Moss). The Tank Light
+   helps them, a wilting plant takes up nothing. In a reef, live rock and the skimmer do part of the work.
+3. **Droppings rot away** under water, among plant roots and wherever snails, shrimp or crabs pick them over. On dry land the
+   [cleanup crew](#the-cleanup-crew) does it, and what it eats feeds the plants too.
+4. **Algae starve.** With plenty of plants and little plant food left over, algae spots that the clean water no longer
+   explains shrink away by themselves.
+5. **Plants freshen the air.** Under a lid the air above the water goes stale as land pets breathe it. Below 45% they are less
+   happy (never sick from it). An open tank always has fresh air.
+
+A tank without plants gets dirty at the pace it always did. About a third of the tank's plant and decor places filled with
+plants is well planted.
+
+**Balance** (Tank → Water) says how well all this works, 0 to 100%. It is half the average of its five parts and half the weakest
+one, and a line under it says what would help most. It follows changes over about a minute.
+
+| Part | Full when |
+|---|---|
+| Plants (counts most) | they can take up all the waste that is made |
+| Clean-Up | few droppings and leftovers lie about, and something lives here that eats them |
+| Water | it is 80% clean or more |
+| Oxygen & Air | oxygen is 65% or more, and so is the air for land pets |
+| Room | the tank is not overcrowded |
+
+From 55% up, and fully at 85%, the tank **looks after itself**: small pets find up to 45% of their food (none for the big
+eaters, and a dart frog still needs its springtails), and while the game is closed the water gets up to 85% less dirty and pets lose
+up to 80% less health. At 80% you get a message that the tank is in balance. The numbers are in `config/ecosystem.ts`.
 
 ## Living plants
 

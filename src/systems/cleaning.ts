@@ -386,6 +386,16 @@ export class CleaningSystem {
     this.dirty = true;
   }
 
+  /** droppings lying under water rot away by `amount` in all, the oldest first; returns how much did */
+  rot(amount: number) {
+    for (let i = 0; amount > 0 && i < this.waste; i++) {
+      if (!this.wset[i] || this.wy[i] > TANK.level) continue;
+      this.nibble(i, amount);
+      return amount;
+    }
+    return 0;
+  }
+
   private removeWaste(i: number) {
     const j = --this.waste;
     this.wx[i] = this.wx[j]; this.wy[i] = this.wy[j]; this.wz[i] = this.wz[j];
@@ -408,8 +418,9 @@ export class CleaningSystem {
     return this.as[i] / 0.15;
   }
 
-  /** `brownShare` (0..1): how much of the new growth is diatoms rather than green algae (overfed vs over-lit) */
-  update(dt: number, cleanliness: number, brownShare = 0) {
+  /** `brownShare` (0..1): how much of the new growth is diatoms rather than green algae (overfed vs over-lit). `starved`
+   *  (0..1): how far plants leave the algae nothing to live on, so spots the clean water no longer explains die back */
+  update(dt: number, cleanliness: number, brownShare = 0, starved = 0) {
     // grow toward the algae count implied by cleanliness
     this.spawnCooldown -= dt;
     const target = this.targetAlgae(cleanliness);
@@ -423,6 +434,12 @@ export class CleaningSystem {
         this.dirty = true;
       }
       if (this.follow(i)) this.dirty = true; // (what it grows on is being moved)
+    }
+    if (starved > 0 && this.algae > target) {
+      // the oldest spot shrinks away (growing back a little if it is spared)
+      this.ag[0] -= dt * (0.08 + 0.05 * starved);
+      this.dirty = true;
+      if (this.ag[0] < 0.1) this.removeAlgae(0);
     }
     // sinking waste
     for (let i = 0; i < this.waste; i++) {

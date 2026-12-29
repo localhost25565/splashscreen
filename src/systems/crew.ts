@@ -4,6 +4,7 @@
 // their land stays damp. Like everything alive here they only change while their tank runs.
 import { DynamicDrawUsage, Group, InstancedBufferAttribute, InstancedMesh, Matrix4, Quaternion, Vector3, type BufferGeometry, type Camera, type Material } from "three";
 import { TANK, catalogById, keepInTank, tankWater } from "#config";
+import { ECO } from "#config/ecosystem";
 import { CREW, CREW_IDS, LITTER_MAX, type CrewId } from "#config/crew";
 import { CREW_GEO, LEAF_GEO } from "#models/crew";
 import type { GameState } from "#save";
@@ -88,6 +89,11 @@ export class CrewSystem {
 
   count(id: CrewId) {
     return Math.ceil(this.s.env.crew?.[CREW_IDS.indexOf(id)] ?? 0);
+  }
+
+  /** what the whole crew can eat a second */
+  appetite() {
+    return this.count("springtail") * CREW.springtail.eats + this.count("isopod") * CREW.isopod.eats;
   }
 
   private set(id: CrewId, n: number) {
@@ -201,6 +207,9 @@ export class CrewSystem {
     for (const spot of at) {
       const said = spot.eat((appetite * step) / at.length);
       if (said) news.push(said);
+      // what they have chewed up feeds the plants
+      const e = this.s.env;
+      e.nutrients = Math.min(100, (e.nutrients ?? ECO.nutrients) + (appetite * step) / at.length);
     }
     return news;
   }

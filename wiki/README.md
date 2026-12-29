@@ -7,7 +7,7 @@ For setup and hosting, see the [README](../README.md).
 | --- | --- |
 | [Getting started and controls](getting-started.md) | What the game is, taps and tools, pause, settings, the Tank menu, Play mode, panels |
 | [Money, selling pets and game over](economy.md) | Allowance sources, selling pearls and pets, the midnight payout, game over |
-| [The tank simulation](tank-simulation.md) | The six gauges, day and night, sickness and medicine, decor collision, duckweed shading |
+| [The tank simulation](tank-simulation.md) | The gauges, the ecosystem and its Balance, day and night, sickness and medicine, decor collision, duckweed shading |
 | [Pets](pets.md) | What all pets share: tank size, body language, needs, mixed-tank rules, [everyday behavior and night rest](pets.md#everyday-behavior-and-night-rest) |
 | [Real sizes](real-sizes.md) | How big every pet, plant and piece of decor is in life and in the game, and which ones are already remade |
 | [Freshwater pets](pets-freshwater.md) | Fish species, sizes and needs; [shrimp, snails, crabs and mussels](pets-freshwater.md#shrimp-snails-and-crabs); duckweed; [looks, glow and shimmer](pets-freshwater.md#looks-glow-and-shimmer) |

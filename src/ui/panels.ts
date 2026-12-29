@@ -123,6 +123,8 @@ export interface PanelHost {
   /** swap half the water for fresh water (halves the salt) */
   waterChange(): void;
   envInfo(): { capacity: number; bioload: number; filter: number; plants: number; land: number };
+  /** the Balance card on Tank → Water, which keeps itself up to date (ui/balanceCard.ts) */
+  balanceCard: HTMLElement;
   /** Tank Light: how well plants use its color (1 = white), and how many more plants it wants than the tank has */
   lightInfo(): { spectrum: number; excess: number; wants: number; plants: number };
   resetGame(): void;
@@ -1677,12 +1679,12 @@ export class Panels {
     this.slideIn(id !== null, from);
   }
 
-  /** Tank → Water: the six gauges, then the filter and conditioner, then salt water */
+  /** Tank → Water: the gauges and the Balance, then the filter and conditioner, then salt water */
   private waterTab(r: TankRows) {
     const s = this.host.state;
     const e = s.env;
     const info = this.host.envInfo();
-    r.body.appendChild(this.gaugesEl);
+    r.body.append(this.gaugesEl, this.host.balanceCard);
     r.group("swirl", "Water Care");
     r.row(info.filter
       ? `<div><label>${icon("swirl")} Filter Level ${info.filter}</label><small>Slows dirt buildup. Upgrade it in Shop → Gear.</small></div>`

@@ -399,7 +399,7 @@ export abstract class Pet {
     let v = 1;
     if (temp < d.tempMin) v *= MathUtils.clamp(1 - (d.tempMin - temp) * 0.12, 0.35, 1);
     if (temp > d.tempMax) v *= MathUtils.clamp(1 + (temp - d.tempMax) * 0.05, 1, 1.25); // jittery when hot
-    if (oxygen < 40) v *= MathUtils.clamp(0.4 + oxygen / 66, 0.4, 1);
+    if (oxygen < 40 && !this.onLand) v *= MathUtils.clamp(0.4 + oxygen / 66, 0.4, 1);
     if (this.sick) v *= 0.45;
     v *= 0.6 + 0.4 * (this.health / 100);
     this.vigor = v;

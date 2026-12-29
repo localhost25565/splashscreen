@@ -124,6 +124,7 @@ src/
   config/crew.ts         springtails and isopods: size, price, humidity, appetite, breeding
   models/crew.ts         the two of them and the dead leaf, legs marked for walking (surface: scene/crewSkin.ts)
   systems/crew.ts        the cleanup crew: instanced animals on the land, eating, breeding, leaf fall
+  config/ecosystem.ts    plant food, what plants take up, and how the Balance is made up and what it eases
   config/ants.ts         the two ant species: sizes, price, temper, humidity, growth, and who may share with them
   models/ants.ts         workers, majors and queens, brood, seeds, honey drops and dug grains (surface: scene/antSkin.ts,
                          which also draws the tunnels behind the front glass per pixel)
@@ -164,7 +165,7 @@ src/
   controls/viewMode.ts      View mode's camera: follows a pet or rests on a view, finds an angle past plants and stones, what is in focus
   controls/glide.ts      how a drag turns every camera: speed and direction (Settings → Controls), and the glide after a quick one; the speed also paces View mode's motions
   controls/noclip.ts     debug free-fly camera, switched on from the hidden Debug panel
-  systems/environment.ts water simulation
+  systems/environment.ts water simulation, plant food, fresh air and the Balance
   systems/daynight.ts    20-minute day/night cycle (day 10, dusk 1.5, night 7, dawn 1.5), night tint, in-game clock
   systems/particles.ts   food + bubble instanced pools (food is saved)
   systems/cleaning.ts    algae (glass film and hair algae) + waste, scrubbing, nibbling
@@ -200,6 +201,7 @@ src/
   ui/panels.ts           the Shop's sheet, the Tank menu's pages (Inhabitants cards, Water gauges, Equipment), My Tanks (every tank: go, rename, remove) + Settings (graphics, sound, updates, start over); Storage's Pearl Collection
   ui/debugPanel.ts       the hidden Debug panel, live tabs: Game (performance, time, speed, money, free-fly camera, snapshot), Water (every reading, with Hold), Pets (each pet's
                          needs, growth, young and look), Spawn (any pet and look) and Items (tank size, plants and decor, supplies, gear); main.ts `debugHost` does the work
+  ui/balanceCard.ts      the Balance card on Tank → Water, updated live
   ui/petShop.ts          the Shop page's Pets in View mode: the species in stock by group, and one species' own page with the very pets for sale
   ui/popups.ts           in-game popup cards, used instead of the browser's confirm and prompt boxes
   ui/swipeTabs.ts        tab row with a sliding highlight + swipe between pages (the Shop, Friends, the debug panel)

@@ -2,6 +2,7 @@
 // dying of neglect; babies, assassin snails, predators and cleaners; and duckweed spreading over the surface.
 import { GROW_RATE, isPlant, PLANT_DIES, PLANT_FULL, PLANT_WARNS, TROUBLE_TEXT, troubleAt, wiltOf } from "#systems/plants";
 import { tankFull } from "#config";
+import { growthOn, wildFood } from "#config/ecosystem";
 import { MathUtils, Vector3, type Camera } from "three";
 import { HUNGER_PACE, PAY, pearlMm, pearlTitle, SG_RANGE, SPECIES, TANK, WATER_NAMES, bowlRadius, catalogById, crossLooks, keepInTank, maxItems, maxPets, mixedTank, petHappyTank, randomSeed, sgText, sizeFromSeed, tankOrBigger, tankSize, tankSteps, type EggSite, type FoodType, type SpeciesId, type WaterKind } from "#config";
 import type { Bivalve, Pet, PetWorld } from "#entities/pets";
@@ -280,7 +281,9 @@ export class TankLife {
       species[f.def.id]++;
       if (f.sex === "m" && f.grow >= 0.6) males[f.def.id]++;
     }
-    const o2Score = MathUtils.clamp((e.oxygen - 15) / 45, 0, 1);
+    // (what lives on land breathes the air, the rest the water)
+    const breath = (v: number) => MathUtils.clamp((v - 15) / 45, 0, 1);
+    const waterScore = breath(e.oxygen), airScore = breath(e.air ?? 100);
 
     const dying: Pet[] = [];
     const shares = tank.items.shares();
@@ -324,7 +327,8 @@ export class TankLife {
 
       // stats
       f.tick(dt);
-      f.hunger = Math.max(0, f.hunger - f.def.hungerRate * HUNGER_PACE * dt);
+      // (in a balanced tank the little ones find some of their food themselves)
+      f.hunger = Math.max(0, f.hunger - f.def.hungerRate * HUNGER_PACE * (f.def.prey || f.def.crawl ? 1 : 1 - wildFood(e.balance, f.def.bioload)) * dt);
       const crawl = f.def.crawl;
       if (crawl) {
         // shrimp & snails graze film off everything: a little free cleaning, and they never starve in a healthy tank
@@ -333,14 +337,14 @@ export class TankLife {
       }
       // the wrong salinity drags everything down: a pet in water far from its own can't be happy however well it's kept
       const salty = env.salinityScore(f.def);
-      const target = 100 * (0.3 * MathUtils.clamp(f.hunger / 60, 0, 1) + 0.2 * cleanScore + 0.2 * o2Score + 0.2 * env.tempScore(f.def.tempMin, f.def.tempMax) + 0.1 * crowdScore) * (0.35 + 0.65 * salty);
+      const target = 100 * (0.3 * MathUtils.clamp(f.hunger / 60, 0, 1) + 0.2 * cleanScore + 0.2 * (f.onLand ? airScore : waterScore) + 0.2 * env.tempScore(f.def.tempMin, f.def.tempMax) + 0.1 * crowdScore) * (0.35 + 0.65 * salty);
       this.speciesNeeds(f, species, males, ratio, salty);
       // a fish whose species needs aren't met is less happy (up to 30%)
       f.happiness += (target * (0.7 + 0.3 * f.need) - f.happiness) * Math.min(1, dt * 0.06);
       // trouble drains health gently and in proportion: starving or gasping hurts most, a gloomy mood only a little (a pet takes ~15 min to wear down)
       let drain = 0;
       if (f.hunger <= 0) drain += 0.1;
-      if (e.oxygen < 10) drain += 0.15;
+      if (e.oxygen < 10 && !f.onLand) drain += 0.15;
       // osmotic shock: a freshwater pet in salt water (or the other way round) wears down fast
       if (salty < 0.5) drain += 0.12 * (1 - salty / 0.5);
       if (this.filthyFor(f)) drain += 0.02 + (1 - e.cleanliness / FILTHY) * 0.04;
@@ -480,6 +484,7 @@ export class TankLife {
     }
     f.need = Math.max(0.2, r.need - mix.penalty);
     f.note = f.need < 0.95 ? (mix.note && mix.penalty >= 1 - r.need ? mix.note : r.note ?? mix.note) : null; // whichever problem is the bigger one
+    if (f.onLand && !f.note && (state.env.air ?? 100) < 45) f.note = "The air is stale: add plants to freshen it.";
     if (this.filthyFor(f)) f.note = "Suffering: the water is filthy. Scrub the tank.";
     // the wrong water outranks everything else on the card
     if (salty < 0.95) f.note = this.salinityNote(f.def.water ?? "fresh", salty);
@@ -1150,7 +1155,7 @@ export class TankLife {
     this.plantClock = 0;
     const { tank } = this;
     const { state, env, items, hud } = { ...tank, hud: this.host.hud };
-    const rate = GROW_RATE * (0.5 + 0.5 * (state.env.cleanliness / 100)) * (1 + 0.4 * env.lightPower * env.lightK(state.time));
+    const rate = GROW_RATE * growthOn(state.env.nutrients) * (0.5 + 0.5 * (state.env.cleanliness / 100)) * (1 + 0.4 * env.lightPower * env.lightK(state.time));
     let changed = false;
     for (const it of [...state.items]) {
       if (!isPlant(it) || it.dead) continue;
@@ -1202,7 +1207,7 @@ export class TankLife {
     const { tank } = this;
     const { state, env, items } = tank;
     if (!state.items.some((it) => catalogById(it.id).floating)) return;
-    const rate = (0.4 + 0.6 * (state.env.cleanliness / 100)) * (1 + 0.25 * env.lightPower * env.lightK(state.time));
+    const rate = growthOn(state.env.nutrients) * (0.4 + 0.6 * (state.env.cleanliness / 100)) * (1 + 0.25 * env.lightPower * env.lightK(state.time));
     const born = items.growFloaters(dt, rate, 6, maxItems());
     if (born) {
       tank.refreshPlants();

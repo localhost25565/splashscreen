@@ -427,6 +427,8 @@ export class DebugPanel {
     this.range({ label: "Temperature", min: 14, max: 34, step: 0.1, unit: "°C", hold: "temp", get: () => e.temp, set: (v) => (e.temp = v) });
     this.range({ label: "Salinity", min: 1, max: 1 + SALT_MAX, step: 0.001, unit: "SG", hold: "salt", get: () => tank.env.salinity, set: (v) => { e.salt = +(v - 1).toFixed(4); e.evap = 0; } });
     this.range({ label: "Evaporated", min: 0, max: EVAP_MAX * 100, step: 0.5, unit: "%", off: () => !(e.salt ?? 0), get: () => (e.evap ?? 0) * 100, set: (v) => (e.evap = (e.salt ?? 0) > 0 ? v / 100 : 0) });
+    this.range({ label: "Plant Food", min: 0, max: 100, step: 1, unit: "", get: () => e.nutrients ?? 0, set: (v) => (e.nutrients = v) });
+    this.range({ label: "Balance", min: 0, max: 100, step: 1, unit: "%", get: () => e.balance ?? 0, set: (v) => (e.balance = v) });
     this.note("Hold keeps a reading where it is, until you let go or reload.");
 
     this.group("Set All at Once");

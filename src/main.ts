@@ -2,6 +2,8 @@
 // other, handles input, and runs the frame loop. The rules of the game live in game/ (see wiki/code-layout.md).
 import { ANTS, ANT_SHARE_SIZE, antKind, antsBarPet } from "#config/ants";
 import { CREW } from "#config/crew";
+import { ECO } from "#config/ecosystem";
+import { BalanceCard } from "#ui/balanceCard";
 import { tempText } from "#ui/temperature";
 import { TROUBLE_TEXT, troubleAt } from "#systems/plants";
 import { Box3, Color, MathUtils, MeshBasicMaterial, Vector3 } from "three";
@@ -192,6 +194,7 @@ const lampMoon = new Color();
 const fx = new TankFx(scene);
 
 const hud = new Hud();
+const balanceCard = new BalanceCard();
 // important messages are kept in the inbox (on this device), filed under the tank on screen
 const inbox = new Inbox();
 hud.inbox = inbox;
@@ -747,6 +750,7 @@ const panels: Panels = new Panels({
     const plants = tank.envInputs().plantCount;
     return { spectrum: env.lightSpectrum, excess: env.lightExcess(state.time, plants), wants: env.lightPower * 2.5, plants };
   },
+  balanceCard: balanceCard.el,
   toast: (msg) => hud.toast(msg),
   // (mp is made further down; these only run once the game is going)
   sync: API_BASE
@@ -1287,6 +1291,8 @@ function rebuildActiveTank() {
   tank.clear();
   escapees.clear();
   life.reset();
+  env.resetBalance();
+  inBalance = null;
   // ---- the new size: TANK, the stage, effects and everything placed from the glass
   setTankSize(state.tank ?? "tiny");
   tank.resetWater();
@@ -1630,6 +1636,9 @@ const actionRing = $("actionRing") as unknown as SVGCircleElement;
 const actionBtn = $("btnAction");
 let lastActionState = "";
 
+/** the tank on screen has reached its balance (null: not known yet) */
+let inBalance: boolean | null = null;
+
 function refreshHud() {
   const e = state.env;
   const inp = tank.envInputs();
@@ -1655,6 +1664,19 @@ function refreshHud() {
   hud.showGauge("humid", onLand || humidPlants || TANK.level < TANK.h * 0.97);
   const damp = env.humidity, least = onLand ? 75 : humidPlants ? 55 : 0;
   hud.setGauge("humid", damp / 100, `${Math.round(damp)}%`, damp >= least ? "ok" : onLand && damp < 65 ? "bad" : "warn");
+  hud.showGauge("air", onLand);
+  if (onLand) hud.setGauge("air", (e.air ?? 100) / 100, `${Math.round(e.air ?? 100)}%`, (e.air ?? 100) < 45 ? "warn" : "ok");
+  balanceCard.show(env.balance, e.nutrients ?? 0);
+  // news once it gets there; again only after it has properly slipped
+  if (env.balance) {
+    const score = env.balance.score;
+    if (inBalance === null) inBalance = score >= ECO.balanced - 5;
+    else if (inBalance && score < ECO.selfFrom + 10) inBalance = false;
+    else if (!inBalance && score >= ECO.balanced) {
+      inBalance = true;
+      hud.notify("Your tank is in balance! Plants, animals and cleaners keep each other going, so it needs little care.", "sprout");
+    }
+  }
   hud.showGauge("salt", salty);
   if (salty) {
     let worstSalt = 1;
@@ -1865,7 +1887,8 @@ function frame() {
     notes.add("The sun came up.");
   }
   tank.food.update(dt, state.time);
-  tank.cleaning.update(dt, state.env.cleanliness, tank.brownShare());
+  tank.cleaning.update(dt, state.env.cleanliness, tank.brownShare(), live ? env.algaeStarved(tank.envInputs()) : 0);
+  if (live) tank.breakDown(dt);
   tank.shells.update(dt);
   tank.crew.update(dt);
   tank.ants.update(dt);
@@ -1971,6 +1994,9 @@ if (process.env.NODE_ENV !== "production") {
     shells: tank.shells,
     eggs: tank.eggs,
     life,
+    env,
+    /** fast-forward: the whole game `k` times as fast */
+    setSpeed: (k: number) => (debugSpeed = k),
     items,
     sound,
     ripples: tank.ripples,

@@ -3,6 +3,7 @@
 // reloads it in place when switching tanks; the other game modules work on it.
 import type { Scene } from "three";
 import { catalogById, itemWater, keepInTank, setTankWater, TANK, type WaterKind } from "#config";
+import { ECO, plantsWanted } from "#config/ecosystem";
 import { createPet, type Pet } from "#entities/pets";
 import type { FishSave, GameState } from "#save";
 import { castShadows, floorHeight } from "#scene/stage";
@@ -44,7 +45,7 @@ export class Tank {
   /** the water kind the scene was last set up for (syncWater notices when salt mix or a water change turns it) */
   private water: WaterKind;
   private lastPop = 0;
-  private readonly envIn: EnvInputs = { bioload: 0, fishCount: 0, plantO2: 0, plantCount: 0, wasteCount: 0, rottingFood: 0, deadFish: 0, surfaceCover: 0, reefO2: 0, wetShare: 0 };
+  private readonly envIn: EnvInputs = { bioload: 0, fishCount: 0, plantO2: 0, plantCount: 0, wasteCount: 0, rottingFood: 0, deadFish: 0, surfaceCover: 0, reefO2: 0, wetShare: 0, plantFeed: 0, airLoad: 0, cleaners: 0, colonies: false };
 
   constructor(readonly state: GameState, readonly env: Environment, readonly scene: Scene) {
     setTankWater(env.water); // before the gear is set up: salt-water gear only works in a salty tank
@@ -95,8 +96,17 @@ export class Tank {
   /** what the water simulation needs to know about the tank this tick (one object, reused) */
   envInputs(): EnvInputs {
     const { envIn, plants } = this;
-    let b = 0;
-    for (const f of this.fish) b += f.bioload;
+    let b = 0, air = 0, tidy = 0;
+    for (const f of this.fish) {
+      b += f.bioload;
+      if (f.onLand) air += f.bioload;
+      tidy += (f.def.crawl?.tidy ?? 0) * (0.4 + 0.6 * f.grow);
+    }
+    this.grazers = tidy;
+    envIn.airLoad = air;
+    envIn.plantFeed = plants.feed;
+    envIn.cleaners = tidy + this.crew.appetite();
+    envIn.colonies = !!this.crew.appetite() || !!this.ants.kind;
     envIn.bioload = b;
     envIn.fishCount = this.fish.length;
     envIn.plantO2 = plants.o2;
@@ -108,6 +118,20 @@ export class Tank {
     envIn.rottingFood = this.food.settledCount();
     envIn.deadFish = this.corpses.length + (this.state.env.decay?.length ?? 0); // shrimp breaking down count like a floating corpse
     return envIn;
+  }
+
+  /** what the snails, shrimp and crabs pick over together (their `tidy`) */
+  private grazers = 0;
+  private rotClock = 0;
+  /** droppings under water rot away among the plants' roots, faster where snails and shrimp pick them over, and what is
+   *  left of them is plant food (those on dry land are the cleanup crew's) */
+  breakDown(dt: number) {
+    if ((this.rotClock += dt) < 1) return;
+    const step = this.rotClock, e = this.state.env;
+    this.rotClock = 0;
+    const roots = Math.min(1.5, this.plants.feed / plantsWanted());
+    const gone = this.cleaning.rot((roots * ECO.rotByRoots + this.grazers * ECO.rotByGrazers) * step);
+    if (gone) e.nutrients = Math.min(100, (e.nutrients ?? ECO.nutrients) + gone * this.env.dilution(this.plants.count));
   }
 
   /** Share of new algae that is brown diatoms: overfeeding (food rotting on the gravel) pushes it up, too much light for the plants pushes green up */

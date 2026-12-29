@@ -90,6 +90,14 @@ A plain summary of the vivarium work so far, on the `vivarium` branch. The plan 
 - Feed them from Tank → Inhabitants. Trouble is warned about early and takes many minutes to do harm.
 - See [Ant colonies](tank-simulation.md#the-ant-colonies).
 
+## Phase 10: Ecosystem
+- Waste turns into plant food. Plants take it up, grow on it and clean the water; droppings rot away; algae starve.
+- Plants freshen the air for land pets under a lid (**Fresh Air** in Tank → Water).
+- **Balance** in Tank → Water: how well the tank keeps itself going, and what would help most. A balanced tank needs less
+  feeding and cleaning, and stays in good shape while you're away.
+- A tank without plants still gets dirty at the pace it always did.
+- See [The ecosystem](tank-simulation.md#the-ecosystem).
+
 ## Temperature unit
 - **Settings → Temperature Unit** switches between Celsius and Fahrenheit.
 
@@ -102,7 +110,9 @@ A plain summary of the vivarium work so far, on the `vivarium` branch. The plan 
   watched in the game.
 - Ant colonies were not tried on a real phone, over cloud save, on a friend's visit, in Play or wallpaper mode, or
   through a real long session.
+- The ecosystem was tried at high speed and on a phone-sized screen, not on a real phone, over cloud save or through a real
+  long session. A 125 gal tank was checked by numbers only.
 
 ## What is next
-Phase 10 is next (see [the plan](vivarium-plan.md)). Phase 12 (Ready-Made Pictures) was added to the plan to end the picture
+Phase 11 is next (see [the plan](vivarium-plan.md)). Phase 12 (Ready-Made Pictures) was added to the plan to end the picture
 stutter.
