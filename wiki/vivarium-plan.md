@@ -100,4 +100,17 @@ Read `CLAUDE.md` and this file first. Mark the phase in the Done column when it 
 - **12:** `ui/thumbs.ts` draws each picture from its model, `ui/thumbStore.ts` keeps it, `scripts/build.ts` builds the game.
   A build step draws the pictures and saves them as small image files, redone whenever a model changes (the download gets
   a little bigger). Pictures of one-of-a-kind pets (their own seed) can't all be made ahead and stay drawn in the game.
-- **13:** replaces the Water Level's one level per tank with water per hollow (water surface, fish movement, saving, flowing water). Changes the owner's earlier pond rule: a raised pond keeps its water, as a lined pond does in life.
+- **13:** see **Hose and ponds** below before building. Not to be built until the owner asks.
+
+## Hose and ponds (Phase 13)
+
+**What the owner asked for, and why:** instead of only setting a whole water level (Landscape → Water, fill and drain),
+have a hose that adds water and siphons it away, to control which areas get water.
+
+**The two ways offered**, to choose from when the phase starts:
+
+1. **Hose with one water level:** water pours where you aim, runs downhill and collects in the lowest ground. Siphoning
+   lowers the level. A moderate change, but one hollow can't be filled while a lower one stays dry.
+2. **Hose with separate ponds:** each hollow keeps the water put in it. This gives the area control asked for, but it is
+   a large change to the water surface, fish movement and saving (and flowing water). In life a raised pond needs a
+   liner, or the water soaks down through the soil. It changes the earlier pond rule under **Owner's choices**.
