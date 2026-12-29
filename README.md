@@ -139,45 +139,6 @@ The multiplayer server (the API, plus the [admin page](wiki/multiplayer.md#admin
 database), at `https://splashscreen-5tu0.onrender.com`; `netlify.toml` and the GitHub Pages workflow point their builds there with
 `MP_SERVER_URL` (see [wiki](wiki/multiplayer.md#hosting-the-server-on-render)).
 
-## Temporary code to remove
-
-**After Mar 1 2027, remove the GloFish → glow tetra rename.** Saves from before it hold the species `"glofish"` and
-color ids like `"cosmic"`; `src/save.ts` maps them to `"glow"` and plain colors (`OLD_SPECIES`, `OLD_GLOW`,
-`renamed()` and their uses, marked `MIGRATION (remove after 2027-03-01)`). Once removed, any such fish still in an
-old save is dropped on load.
-
-**After Mar 1 2027, remove the Asian arowana split.** Green, Golden and Super Red used to be looks of the silver
-arowana; saves from before hold them as species `"arowana"`. `src/save.ts` moves them to `"asianArowana"`
-(`ASIAN_AROWANA`, `isAsianArowana()` and their uses, marked `MIGRATION (remove after 2027-03-01)`). Once removed, such
-a fish in an old save loads as a silver arowana.
-
-**After Apr 1 2027, remove the black arowana look rename.** Its only look used to be `"black"`; it is now Dark
-Charcoal, `"charcoal"`, beside Blue, Purple and Silver-Grey. `src/save.ts` renames it in saved fish, store stock and the
-Collection (`oldBlackArowana()`, its uses and the `journal` map, marked `MIGRATION (remove after 2027-04-01)`). Once
-removed, such a fish in an old save still loads as Dark Charcoal (an unknown look falls back to the first).
-
-**After Jan 1 2027, remove the Tiny Tank → Bowl migration.** When the Tiny Tank became the round 5 gal Bowl, saves
-from before then got a free 15 gal Small Tank for each Tiny Tank, once. By 2027 every active player has loaded the game
-since, so the code can go. Each piece is marked `MIGRATION (remove after 2027-01-01)`:
-
-- `src/save.ts`: the block in `loadState` that turns `"tiny"` tanks into `"small"`, `grownOnLoad`, and `TINY_GROWN` in
-  `defaultState`'s owned looks.
-- `src/config/tank.ts`: `TINY_GROWN` and its check in `savedTankSize()`.
-- `src/main.ts`: the one-time "now a 15 gal Small Tank" message after start-up.
-- `wiki/supplies.md`: the paragraph on saves from before the Bowl.
-
-Saves that still carry the `"tinyGrown"` entry in their owned looks are harmless once the code is gone (only
-`includes()` checks read that list), so it needs no clean-up.
-
-**At version 4.0.0, remove the automatic scenery migration.** Version 2.0.0 removed the automatic scenery and made
-substrates something you buy by the bag. A save from before gets matching stones, wood and plants free in storage, and a
-bag of each substrate it had bought, once. Each piece is marked `MIGRATION (remove at version 4.0.0)`:
-
-- `src/save.ts`: `SCAPE_GIVEN`, `gaveScenery`, `giveScenery()` and its call, `SCAPE_GIVEN` in `defaultState`'s owned
-  looks, and `scape` in a tank's `look`.
-- `src/main.ts`: the one-time "automatic scenery is gone" message.
-- `wiki/saving.md`: the paragraph on saves from before version 2.0.0.
-
 ## Project layout
 
 ```

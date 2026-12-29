@@ -58,7 +58,7 @@ import { NightTint, clockInfo, isShopOpen, midnights, nightAmount, CYCLE } from 
 import { TankFx } from "./scene/fx";
 import { haptics } from "./haptics";
 import { graphics } from "./graphics";
-import { cleanFish, clearState, defaultState, exportSave, grownOnLoad, importSave, loadState, newTank, noteJournal, putSave, skipPausedTime, switchTank, writeState, setStock, stockOf, gaveScenery, type FishSave, putInStorage, takeFromStorage, type GameState, type ItemSave, type TankSave } from "./save";
+import { cleanFish, clearState, defaultState, exportSave, importSave, loadState, newTank, noteJournal, putSave, skipPausedTime, switchTank, writeState, setStock, stockOf, type FishSave, putInStorage, takeFromStorage, type GameState, type ItemSave, type TankSave } from "./save";
 import { CloudSync, noteSave, type Conflict } from "./net/cloud";
 import { $, Hud, fitApp, fmtMoney, sizeFrom, watchViewport, type GaugeLevel } from "./ui/hud";
 import { TankPip, pipSupported } from "./ui/pip";
@@ -2052,14 +2052,6 @@ requestAnimationFrame(() => {
       void veilOpen();
       const from = cloud.takeLoaded();
       if (from) setTimeout(() => hud.toast(`Picked up your game from ${from}.`, "cloudSync"), 700);
-      // MIGRATION (remove after 2027-01-01, see README: Temporary code to remove):
-      // MIGRATION (remove at version 4.0.0, see README: Temporary code to remove): say where the scenery went
-      if (gaveScenery) hud.notify("The automatic scenery is gone, so everything in your tank is yours to move. Matching stones, wood and plants are waiting free in Tank → Storage.", "storage");
-      // a save from before the Bowl: its Tiny Tank was made a Small Tank (save.ts loadState). Say so once.
-      if (grownOnLoad.length) {
-        const which = grownOnLoad.length === 1 ? `Your Tiny Tank "${grownOnLoad[0]}" is` : `Your ${grownOnLoad.length} Tiny Tanks are`;
-        setTimeout(() => hud.notify(`${which} now a 15 gal Small Tank, free! New tanks start as a round 5 gal Bowl.`, "aquarium"), from ? 4200 : 1200);
-      }
       // first start: ask for a player name (it can wait: "Later" plays on without one)
       if (mp.needsName) setTimeout(() => !popupOpen() && playersUi.askName(true), 900);
     }),

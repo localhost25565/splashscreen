@@ -47,15 +47,6 @@ export const tankLabel = (size: TankSize) => `${TANK_SIZES[size].gallons} gal ${
 export const tankOrBigger = (size: TankSize) => (size === "large" ? `a ${tankLabel(size)}` : `a ${tankLabel(size)} or bigger`);
 
 /**
- * MIGRATION (remove after 2027-01-01, see README: Temporary code to remove):
- * Marks a save whose Tiny Tanks were already made Small Tanks, when the Tiny Tank became the Bowl (save.ts loadState).
- * It is kept in the save's list of owned looks rather than a field of its own: a copy of the game from before then,
- * still open on another device until it updates, keeps that list as it is when it saves (it would drop a field it
- * doesn't know), so the free upgrade can't run a second time and turn new Bowls into Small Tanks.
- */
-export const TINY_GROWN = "tinyGrown";
-
-/**
  * The size of the active tank in this device's save, read at load. Switching to another tank changes it in place
  * (setTankSize), as does upgrading to a bigger one.
  */
@@ -67,10 +58,6 @@ function savedTankSize(): TankSize {
     // version 2 keeps every tank in a list; version 1 had one tank with its size at the top
     const tk = s?.version === 2 ? s.tanks?.[Math.min(Math.max(0, s.active | 0), (s.tanks?.length ?? 1) - 1)] : s;
     const t = tk?.tank;
-    // MIGRATION (remove after 2027-01-01, see README: Temporary code to remove):
-    // a Tiny Tank saved before it became the Bowl is given the Small Tank on load (save.ts loadState: TINY_GROWN)
-    const owned = s?.look?.owned;
-    if (t === "tiny" && !(Array.isArray(owned) && owned.includes(TINY_GROWN))) return "small";
     return t === "tiny" || t === "small" || t === "large" ? t : "medium"; // older saves: the original (medium) tank
   } catch {
     return "tiny";

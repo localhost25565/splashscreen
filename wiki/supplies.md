@@ -176,13 +176,7 @@ the glass, since the bowl narrows toward the top), algae grows on the curve, and
 The filter hooks over the back of the lip and the heater stands at the back left. A bowl is clear all round, so it
 takes no backdrop: backdrops can still be bought there, and go up in a Small Tank or bigger.
 
-Saves from before the Bowl: every **Tiny Tank becomes a 15 gal Small Tank, free**, once, the first time the game loads
-(a message says so). The old Tiny Tank was bigger than the Bowl (35 L against 20 L) and could have a lid, feeder and
-chiller, so this way nobody's pets or gear lose out. The save keeps a mark (`tinyGrown`, in its list of owned
-looks, which older copies of the game keep as it is when they save) so it happens only once: new games start with it,
-and their Bowls stay Bowls. Older Small and Medium tanks keep their size, each a little
-reshaped to its real tank (plants and decor are moved in from the glass if the new shape needs it). Saves from before
-sizes existed keep the original tank, which is called **Medium**. Buying one saves the game and rebuilds the tank at its new size in place, behind the bubbles (no
+Saves from before sizes existed keep the original tank, which is called **Medium**. Buying a bigger size saves the game and rebuilds the tank at its new size in place, behind the bubbles (no
 restart), with the Shop still open. Your pets, plants and gear stay where they are and the tank grows
 around them.
 
