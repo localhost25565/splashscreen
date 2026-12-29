@@ -458,10 +458,10 @@ export class TankInput {
     view.setPointerCapture(e.pointerId);
     if (host.viewMode.active) host.viewMode.shut();
     if (this.viewing) {
-      Object.assign(press, { swipe: false, rotated: false, id: e.pointerId, x: e.clientX, y: e.clientY, moved: caught, consumed: false, lx: e.clientX, ly: e.clientY });
+      Object.assign(press, { swipe: false, rotated: false, turn: false, id: e.pointerId, x: e.clientX, y: e.clientY, moved: caught, consumed: false, lx: e.clientX, ly: e.clientY });
       return;
     }
-    Object.assign(press, { swipe: false, rotated: false, id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), moved: caught, consumed: false, dragAcc: 0, lx: e.clientX, ly: e.clientY });
+    Object.assign(press, { swipe: false, rotated: false, turn: false, id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), moved: caught, consumed: false, dragAcc: 0, lx: e.clientX, ly: e.clientY });
     const tool = host.toolbar.tool;
     if (wallpaper.active) wallpaper.poke();
     // wallpaper mode: a sideways swipe along the bottom strip (where the toolbar usually is) goes to the next tank
