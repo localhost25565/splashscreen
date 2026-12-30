@@ -180,6 +180,7 @@ src/
   systems/items.ts       placing plants/decor/gear, obstacles, drag-to-move (decor and gear), uprooting
   scene/substrateSkin.ts each substrate's grains, pebbles and beads, per pixel on the bed
   scene/substratePieces.ts  the pebbles, beads and chips as real instanced solids on the bed and at the glass
+  systems/buried.ts      leaves out what a plant or decor has under the ground, so nothing shows below the tank and less is drawn
   systems/gearAway.ts    gear turned off from the Decorate tool (a bit for each piece, in the tank's env)
   systems/flow.ts        the pump's water: each stream a path worked out down the ground (fall, then downhill to the pool), drawn as ribbons with scrolling foam
   systems/mist.ts        the mister's spray and the fogger's fog: droplets and puffs whose whole path is worked out in the shader

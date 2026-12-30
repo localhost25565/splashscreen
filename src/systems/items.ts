@@ -15,6 +15,8 @@ import { staghornGrips } from "#models/reef/staghornCoral";
 import { decorSkin, GEAR_SKIN, gearMat, glowMat, plantLook, plantSkin } from "#scene/materials";
 import { canTrim, cuttingsOf, isPlant, PLANT_CUT, PLANT_FULL, PLANT_YOUNG, troubleAt, wiltOf } from "./plants";
 import { castShadows, floorHeight, lightBarLength } from "#scene/stage";
+import { glassFloor } from "#scene/ground";
+import { dropCopy, withoutBuried } from "./buried";
 import { surfaceWave } from "#scene/waterSurface";
 import { light, lightFace } from "#models/gear/light";
 import { bowlLamp, bowlLampFace } from "#models/gear/bowlLamp";
@@ -196,6 +198,7 @@ const _up = new Vector3(0, 1, 0);
 const _n = new Vector3();
 const _spot = new Vector3();
 const _tilt = new Quaternion();
+const _box = new Box3();
 
 /** the Basking Platform hangs on the left (-1) or right (+1) end glass; this is where its origin sits */
 const GLASS_X = (side: number) => side * (TANK.w / 2 - 0.05);
@@ -272,7 +275,10 @@ export class ItemSystem {
   }
 
   rebuild() {
-    for (const m of this.meshes.values()) m.removeFromParent();
+    for (const m of this.meshes.values()) {
+      this.unbury(m);
+      m.removeFromParent();
+    }
     for (const m of this.gearMeshes.values()) this.dropGear(m);
     this.meshes.clear();
     this.gearMeshes.clear();
@@ -320,10 +326,10 @@ export class ItemSystem {
   /** the top of a placed mesh in the tank's space */
   private supportOf(m: Mesh) {
     m.updateMatrix();
-    const key = m.geometry.id + ":" + m.matrix.elements.map((v) => v.toFixed(3)).join();
+    const whole = this.whole(m), key = whole.id + ":" + m.matrix.elements.map((v) => v.toFixed(3)).join();
     let s = this.supports.get(m);
     if (!s || s.key !== key) {
-      const g = m.geometry.clone().applyMatrix4(m.matrix);
+      const g = whole.clone().applyMatrix4(m.matrix);
       g.computeBoundingBox();
       this.supports.set(m, (s = { key, field: new HeightField(g), top: g.boundingBox!.max.y }));
       g.dispose();
@@ -387,12 +393,50 @@ export class ItemSystem {
     this.poseUproot(it, this.meshes.get(it.uid)!);
   }
 
+  /** an item's model with nothing cut off it */
+  private whole(m: Mesh): BufferGeometry {
+    return (m.userData.buried as { whole: BufferGeometry } | undefined)?.whole ?? m.geometry;
+  }
+  private unbury(m: Mesh) {
+    const b = m.userData.buried as { whole: BufferGeometry; copy: BufferGeometry | null } | undefined;
+    if (!b) return;
+    m.geometry = b.whole;
+    if (b.copy) dropCopy(b.copy);
+    delete m.userData.buried;
+  }
+  /** how a mesh stands and the ground round it: what decides which of it is buried, and the highest that ground comes */
+  private bedRound(m: Mesh) {
+    m.updateMatrix();
+    const g = this.whole(m), top = { key: "", y: -Infinity };
+    if (!g.boundingBox) g.computeBoundingBox();
+    const b = _box.copy(g.boundingBox!).applyMatrix4(m.matrix), N = Math.min(12, 2 + Math.ceil(Math.max(b.max.x - b.min.x, b.max.z - b.min.z) / 0.25));
+    top.key = m.matrix.elements.map((v) => Math.round(v * 200)).join();
+    for (let i = 0; i <= N; i++) for (let k = 0; k <= N; k++) {
+      const y = floorHeight(MathUtils.lerp(b.min.x, b.max.x, i / N), MathUtils.lerp(b.min.z, b.max.z, k / N));
+      top.y = Math.max(top.y, y);
+      top.key += "," + Math.round(y * 100);
+    }
+    return top;
+  }
+  /** leave out what an item has under the ground, where it can't be seen (buried.ts) */
+  private bury(m: Mesh) {
+    if (m.userData.floating || m.userData.glass) return;
+    const { key, y } = this.bedRound(m), had = m.userData.buried as { key: string } | undefined;
+    if (had?.key === key) return;
+    this.unbury(m);
+    const whole = m.geometry, copy = whole.groups.length ? null : withoutBuried(whole, m.matrix, floorHeight, y + 0.05, glassFloor() + 0.004);
+    m.userData.buried = { key, whole, copy };
+    if (copy) m.geometry = copy;
+  }
+
   /** the ground is being reshaped: keep what stands on it on it (rebuildGear and refreshObstacles once it is done) */
   settle() {
     for (const it of this.s.items) { // (in order: what holds a piece up is settled before it)
       const m = this.meshes.get(it.uid);
       if (m) m.position.y = this.baseY(it);
-      this.dress(it);
+      this.clothe(it);
+      // (it stands whole while the ground moves; refreshObstacles buries it again)
+      if (m?.userData.buried && m.userData.buried.key !== this.bedRound(m).key) this.unbury(m);
     }
     this.placeFlow();
   }
@@ -592,6 +636,7 @@ export class ItemSystem {
   }
 
   refreshObstacles() {
+    for (const m of this.meshes.values()) this.bury(m);
     this.obstacles.length = 0;
     this.surface.length = 0;
     for (const it of this.s.items) {
@@ -645,8 +690,9 @@ export class ItemSystem {
     if (!m) return under;
     const dx = x - m.position.x, dz = z - m.position.z;
     if (dx * dx + dz * dz > 2.25) return under;
-    let f = this.tops.get(m.geometry);
-    if (!f) this.tops.set(m.geometry, (f = new HeightField(m.geometry)));
+    const g = this.whole(m);
+    let f = this.tops.get(g);
+    if (!f) this.tops.set(g, (f = new HeightField(g)));
     const cs = Math.cos(m.rotation.y), sn = Math.sin(m.rotation.y);
     return m.position.y + f.at(dx * cs - dz * sn, dx * sn + dz * cs, under - m.position.y);
   }
@@ -858,6 +904,11 @@ export class ItemSystem {
 
   /** show a plant as it now stands: its size, how it is faring, and whether it is out of the water */
   dress(it: ItemSave) {
+    this.clothe(it);
+    const m = this.meshes.get(it.uid);
+    if (m && isPlant(it)) this.bury(m);
+  }
+  private clothe(it: ItemSave) {
     const m = this.meshes.get(it.uid);
     if (!m || !isPlant(it)) return;
     this.applySize(it, m);
@@ -1170,6 +1221,7 @@ export class ItemSystem {
     else {
       d.mesh.position.set(d.it.x, d.mesh.userData.floating ? waterTop(d.it.x, d.it.z) : this.baseY(d.it as ItemSave), d.it.z);
       this.settle();
+      this.bury(d.mesh);
     }
   }
 
@@ -1299,7 +1351,7 @@ export class ItemSystem {
       const m = this.meshes.get(it.uid);
       if (!m || catalogById(it.id).kind !== "decor" || hangsOnGlass(it.id) || SOFT_REEF.has(it.id)) continue;
       m.updateMatrixWorld();
-      out.push({ key: `item${it.uid}`, geo: m.geometry, matrix: m.matrixWorld });
+      out.push({ key: `item${it.uid}`, geo: this.whole(m), matrix: m.matrixWorld });
     }
     return out;
   }
@@ -1376,7 +1428,9 @@ export class ItemSystem {
     const i = this.s.items.findIndex((x) => x.uid === uid);
     if (i < 0) return;
     this.s.items.splice(i, 1);
-    this.meshes.get(uid)?.removeFromParent();
+    const m = this.meshes.get(uid);
+    if (m) this.unbury(m);
+    m?.removeFromParent();
     this.meshes.delete(uid);
     this.settle(); // (what rested on it comes down)
     this.refreshObstacles();
