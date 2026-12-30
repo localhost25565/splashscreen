@@ -245,6 +245,9 @@ function showAsPage(sheet: HTMLElement, on: boolean) {
 // the Tank menu's pages about this tank: your pets, how the water is doing, and the equipment
 export type TankTab = "Inhabitants" | "Water" | "Equipment";
 
+/** what Shop → Decor can be narrowed to */
+const DECOR_TYPES = ["All", "Plants", "Decorations", "Substrates", "Backdrops"] as const;
+
 export class Panels {
   private shopTabs: SwipeTabs;
   private petShop: PetShop;
@@ -1133,6 +1136,9 @@ export class Panels {
   // ------------------------------------------------------------ shop
   /** the card the last purchase came from: it pops once the page is redrawn */
   private justBought: string | null = null;
+  /** Shop → Decor: which type is shown (an index into DECOR_TYPES), and whether the dearest come first */
+  private decorType = 0;
+  private decorHigh = false;
   /** Shop sections folded shut ("tab:Title"), remembered on this device */
   private shopFolded = new Set<string>(readList(SHOP_FOLD_KEY));
 
@@ -1188,27 +1194,25 @@ export class Panels {
     const items = (list: CatalogItem[]) => {
       for (const c of list) into.appendChild(this.itemCard(c));
     };
-    const looks = () => {
-      for (const d of BACKGROUNDS) {
-        const key = "bg:" + d.id;
-        const owned = s.look.owned.includes(key);
-        // a bowl is clear all round: backdrops can be bought (for a box tank) but not put up in it
-        const inUse = s.look.background === d.id && !TANK.round;
-        const el = this.card({
-          key,
-          tone: "look",
-          img: (backgroundTexture(d.id).image as HTMLCanvasElement).toDataURL(),
-          name: d.name,
-          blurb: d.blurb,
-          price: d.price,
-          block: inUse ? "In Use" : TANK.round && owned ? "Not for a Bowl" : null,
-          ribbon: inUse ? "In Use" : owned ? "Owned" : undefined,
-          action: owned && !inUse && !TANK.round ? "Use" : undefined,
-          buy: () => (owned ? (this.host.setLook(d.id), null) : this.host.buyLook(d.id)),
-        });
-        el.classList.add("look");
-        into.appendChild(el);
-      }
+    const backdrop = (d: (typeof BACKGROUNDS)[number]) => {
+      const key = "bg:" + d.id;
+      const owned = s.look.owned.includes(key);
+      // a bowl is clear all round: backdrops can be bought (for a box tank) but not put up in it
+      const inUse = s.look.background === d.id && !TANK.round;
+      const el = this.card({
+        key,
+        tone: "look",
+        img: (backgroundTexture(d.id).image as HTMLCanvasElement).toDataURL(),
+        name: d.name,
+        blurb: d.blurb,
+        price: d.price,
+        block: inUse ? "In Use" : TANK.round && owned ? "Not for a Bowl" : null,
+        ribbon: inUse ? "In Use" : owned ? "Owned" : undefined,
+        action: owned && !inUse && !TANK.round ? "Use" : undefined,
+        buy: () => (owned ? (this.host.setLook(d.id), null) : this.host.buyLook(d.id)),
+      });
+      el.classList.add("look");
+      return el;
     };
     if (this.tab === "food") {
       section("feed", "Food");
@@ -1246,12 +1250,8 @@ export class Panels {
       room.insertAdjacentHTML("beforeend", `<small>Stone & Wood: ${hard.used} / ${hard.max}</small>`);
       room.querySelector<HTMLElement>(".bar i")!.style.width = `${Math.min(100, (used / max) * 100)}%`;
       grid.appendChild(room);
-      section("plant", "Plants");
-      items(of(["plant"]));
-      section("decor", "Decorations");
-      items(of(["decor"]));
-      section("sparkle", "Substrates");
-      for (const d of LAYABLE) {
+      // everything in one list, narrowed by type and ordered by price
+      const substrate = (d: (typeof LAYABLE)[number]) => {
         const el = this.card({
           key: "sub:" + d.id,
           tone: "look",
@@ -1264,17 +1264,46 @@ export class Panels {
           buy: () => this.host.buySubstrate(d.id),
         });
         el.classList.add("look");
-        into.appendChild(el);
-      }
-      section("look", "Backdrops");
-      if (TANK.round) {
+        return el;
+      };
+      type Entry = { type: (typeof DECOR_TYPES)[number]; price: number; card: () => HTMLElement };
+      const all: Entry[] = [
+        ...of(["plant"]).map((c): Entry => ({ type: "Plants", price: c.price, card: () => this.itemCard(c) })),
+        ...of(["decor"]).map((c): Entry => ({ type: "Decorations", price: c.price, card: () => this.itemCard(c) })),
+        ...LAYABLE.map((d): Entry => ({ type: "Substrates", price: d.price, card: () => substrate(d) })),
+        ...BACKGROUNDS.map((d): Entry => ({ type: "Backdrops", price: d.price, card: () => backdrop(d) })),
+      ];
+      const type = DECOR_TYPES[this.decorType];
+      const filters = document.createElement("div");
+      filters.className = "shop-filters";
+      const control = (label: string, key: string, names: readonly string[], cur: number, pick: (i: number) => void) => {
+        const box = document.createElement("div");
+        box.className = "seg " + key;
+        box.setAttribute("role", "radiogroup");
+        box.setAttribute("aria-label", label);
+        radios(box, names, cur, (i) => {
+          sound.click();
+          pick(i);
+          this.renderShop();
+        });
+        box.querySelectorAll("button").forEach((b, i) => (b.dataset.key = `${key}:${i}`));
+        filters.appendChild(box);
+      };
+      control("Type", "shop-types", DECOR_TYPES, this.decorType, (i) => (this.decorType = i));
+      control("Price", "shop-sort", ["Price: Low to High", "Price: High to Low"], +this.decorHigh, (i) => (this.decorHigh = !!i));
+      grid.appendChild(filters);
+      const list = document.createElement("div");
+      list.className = "shop-sec-grid shop-list";
+      if (type === "Backdrops" && TANK.round) {
         // the bowl is clear all round: say so above the cards (they can still be bought for a box tank)
         const note = document.createElement("p");
         note.className = "shop-note";
         note.textContent = "A round bowl has no back panel, so it takes no backdrop. Backdrops you buy go up in a Small Tank or bigger.";
-        into.appendChild(note);
+        list.appendChild(note);
       }
-      looks();
+      const way = this.decorHigh ? -1 : 1;
+      for (const e of all.filter((e) => type === "All" || e.type === type).sort((a, b) => way * (a.price - b.price))) list.appendChild(e.card());
+      grid.appendChild(list);
     }
     counts();
     this.fillShop(grid);

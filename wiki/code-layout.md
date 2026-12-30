@@ -97,7 +97,7 @@ src/
   scene/surround.ts      what is round the tank: the faint pool of light under it (escaped snails crawl there), its soft shadow and the
                          smoky darkness behind everything, all drawn in code
   models/decor/photoFrame.ts  the picture frame that stood beside the tank. Not used right now: kept to become a piece of decor
-  scene/look.ts          tank backgrounds and substrate colors (the Backdrops and Substrates sections of the shop's Decor tab)
+  scene/look.ts          tank backgrounds and substrate colors (the backdrops and substrates in the shop's Decor tab)
   scene/water.ts         how high the water stands: the level the player set, the least the pets can live in, keeping them in it
   scene/ground.ts        the shape and layers of the ground: floorHeight(), the Landscape tool's brush, and how it is saved
   scene/fx.ts            light shafts (tinted by the Tank Light's color), motes and other High-quality effects
