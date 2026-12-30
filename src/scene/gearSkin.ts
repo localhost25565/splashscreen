@@ -46,6 +46,12 @@ export const PRINT = {
   TEMP: 5,
   /** a rating plate: rows of small print */
   PLATE: 6,
+  /** the labels of the food and care packs (models/gear/carePacks.ts): a colored band and a picture */
+  FLAKES: 7,
+  PELLETS: 8,
+  BRINE: 9,
+  MEDICINE: 10,
+  CONDITIONER: 11,
 } as const;
 
 const PARS = /* glsl */ `
@@ -210,6 +216,54 @@ const COLOR = /* glsl */ `
       col = mix(col, vec3(0.18, 0.62, 1.0), lit);
       grRough = 0.12;
       grShine = 1.4;
+    } else if (vGear.z > 6.5) {
+      // a pack's label: its color, a white panel with a picture on it, small print under that
+      int k = int(vGear.z + 0.5);
+      vec3 ink = k == 7 ? vec3(0.62, 0.06, 0.03) : k == 8 ? vec3(0.015, 0.12, 0.3) : k == 9 ? vec3(0.02, 0.27, 0.27) : k == 10 ? vec3(0.02, 0.26, 0.13) : vec3(0.015, 0.2, 0.5);
+      vec3 hot = k == 7 ? vec3(0.95, 0.5, 0.05) : k == 8 ? vec3(0.9, 0.42, 0.04) : k == 9 ? vec3(0.85, 0.24, 0.1) : k == 10 ? vec3(0.7, 0.03, 0.04) : vec3(0.03, 0.45, 0.8);
+      vec3 paper = vec3(0.84, 0.86, 0.83);
+      float wide = k == 9 ? 3.7 : k > 9 ? (k == 10 ? 3.2 : 2.65) : k == 7 ? 3.5 : 4.5; // how much wider than tall it is
+      vec2 c = (q - vec2(0.5, 0.56)) * vec2(wide, 1.0);
+      float e = max(aa.y, aa.x * wide), wave = 0.29 + 0.035 * sin(q.x * 11.0 + 0.6);
+      // (food: a colored label with a wave of its second color; care: white with a band above and below)
+      if (k < 10) {
+        col = mix(ink, ink * 1.5, q.y);
+        col = mix(hot, col, smoothstep(-e, e, q.y - wave));
+        col = mix(paper, col, smoothstep(0.012, 0.012 + e, abs(q.y - wave)));
+      } else col = mix(paper, ink, max(smoothstep(-e, e, q.y - 0.84), smoothstep(e, -e, q.y - 0.13)));
+      float pic = 9.0, eye = 9.0;
+      if (k < 9) {
+        // a fish: its body, a forked tail, a fin
+        vec2 f = (c - vec2(-0.03, 0.09)) / 1.15;
+        pic = (length(f / vec2(0.25, 0.125)) - 1.0) * 0.125;
+        float t = f.x - 0.2;
+        pic = min(pic, max(max(abs(f.y) - 0.03 - t * 0.75, -t), t - 0.13 + 0.05 * (1.0 - abs(f.y) * 8.0)));
+        pic = min(pic, max(max(f.y - 0.17 + abs(f.x - 0.02) * 0.4, 0.1 - f.y), abs(f.x - 0.02) - 0.12));
+        eye = length(f - vec2(-0.16, 0.025)) - 0.018;
+      } else if (k == 9) {
+        // a shrimp's curl, with its long feelers
+        vec2 f = c - vec2(0.0, 0.06);
+        float a = atan(f.y, f.x), w = 0.075 * smoothstep(-2.9, 0.6, a) * smoothstep(3.0, 1.9, a);
+        pic = abs(length(f) - 0.17) - w;
+        pic = min(pic, min(grRod(f, vec2(-0.15, 0.1), vec2(-0.34, 0.2)), grRod(f, vec2(-0.15, 0.1), vec2(-0.37, 0.1))) - 0.009);
+        eye = length(f - vec2(-0.1, 0.16)) - 0.016;
+      } else if (k == 10) {
+        vec2 f = abs(c - vec2(0.0, 0.07));
+        pic = min(max(f.x - 0.055, f.y - 0.17), max(f.x - 0.17, f.y - 0.055));
+      } else {
+        // a drop: round below, drawn up to a point
+        vec2 f = c - vec2(0.0, 0.02);
+        float up = clamp(f.y / 0.27, 0.0, 1.0);
+        pic = f.y > 0.0 ? abs(f.x) - 0.115 * (1.0 - up) * (1.0 + 0.5 * up) : length(f) - 0.115;
+        pic = max(pic, f.y - 0.27);
+        eye = max(abs(length(f) - 0.07) - 0.01, max(f.x + 0.01, f.y - 0.01));
+      }
+      col = mix(col, k < 10 ? (k == 9 ? vec3(0.95, 0.5, 0.32) : vec3(0.95, 0.62, 0.12)) : hot, 1.0 - smoothstep(-e * 0.5, e, pic));
+      col = mix(col, k == 11 ? paper : vec3(0.02), 1.0 - smoothstep(-e * 0.5, e, eye));
+      // small print, in words, at each side and along the foot
+      float row = q.y * 17.0, word = step(0.27, sdHash(vec3(floor(q.x * 74.0), floor(row), float(k))));
+      float at = max(step(0.27, abs(q.x - 0.5)) * step(abs(q.x - 0.5), 0.46) * step(0.38, q.y) * step(q.y, 0.8), step(abs(q.x - 0.5), 0.15) * step(0.17, q.y) * step(q.y, 0.29) * step(9.5, float(k)));
+      col = mix(col, k < 10 ? paper : vec3(0.06, 0.09, 0.1), step(abs(fract(row) - 0.5), 0.2) * word * at * 0.75 * mid);
     } else {
       float row = q.y * 9.0, word = step(0.3, sdHash(vec3(floor(q.x * 44.0), floor(row), own * 5.0)));
       float ink = step(abs(fract(row) - 0.5), 0.2) * word * step(0.07, q.x) * step(q.x, 0.93) * step(0.5, row) * step(row, 8.5);

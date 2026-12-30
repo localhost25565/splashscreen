@@ -9,8 +9,8 @@
 - Everything is as big as in life: 1 unit = 10 cm. A pet's length is in `config/species/lengths.ts`; its `size` is only how
   much it counts in the rules. `wiki/real-sizes.md` lists the sizes and what is remade so far.
 - Plants, wood and stone look natural, and ornaments look like the real thing you would buy.
-- Every pet, plant, reef piece, stone, ornament and piece of gear is remade this way. Only the shop pictures of the food
-  jars and the medicine and conditioner bottles (`ui/thumbs.ts`) are still simple shapes. Leaves are made with
+- Every pet, plant, reef piece, stone, ornament and piece of gear is remade this way. So are the food
+  and care packs in the shop pictures (`models/gear/carePacks.ts`). Leaves are made with
   `models/plants/blade.ts`, their veins drawn per pixel by `scene/leafVeins.ts`; reef pieces with `models/reef/kit.ts`, their surface by `scene/reefSkin.ts`;
   stones with `models/decor/stone.ts`, their surface by `scene/stoneSkin.ts`; ornaments with `models/decor/craft.ts`, their
   surface by `scene/craftSkin.ts`; gear, the basking platform and the breeder box with `models/gear/kit.ts`, their surface

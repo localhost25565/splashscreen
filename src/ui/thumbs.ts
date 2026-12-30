@@ -5,7 +5,7 @@ import { ANT_GEO } from "#models/ants";
 import { gardenMat, harvesterMat } from "#scene/antSkin";
 import { CREW_GEO } from "#models/crew";
 import { isopodMat, springtailMat } from "#scene/crewSkin";
-import { Box3, BoxGeometry, BufferAttribute, BufferGeometry, CircleGeometry, Color, CylinderGeometry, DirectionalLight, DoubleSide, Group, HemisphereLight, IcosahedronGeometry, MathUtils, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PerspectiveCamera, Scene, SkinnedMesh, Sphere, SphereGeometry, SRGBColorSpace, WebGLRenderer, WebGLRenderTarget, Vector3 } from "three";
+import { Box3, BufferAttribute, BufferGeometry, Color, DirectionalLight, DoubleSide, Group, HemisphereLight, MathUtils, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PerspectiveCamera, Scene, SkinnedMesh, Sphere, SRGBColorSpace, WebGLRenderer, WebGLRenderTarget, Vector3 } from "three";
 import { MATERIALS, type Material } from "#scene/ground";
 import { heapPieces } from "#scene/substratePieces";
 import { addGrains } from "#scene/substrateSkin";
@@ -14,6 +14,7 @@ import { buildFish, releaseFish, type FishModel } from "#models/fish";
 import { isMussel } from "#models/critters/mussel";
 import { gearMesh, meshFor } from "#systems/items";
 import { bubbler } from "#models/gear/bubbler";
+import { CARE_PACKS } from "#models/gear/carePacks";
 import { saltBucket } from "#models/gear/saltBucket";
 import { bowlLamp } from "#models/gear/bowlLamp";
 import { tankPicture } from "#models/gear/tankPicture";
@@ -203,60 +204,16 @@ export function itemThumb(renderer: WebGLRenderer, id: string, big = false): Thu
     let obj: Object3D;
     // what this picture made for itself is freed once it's taken (the shared model geometry and materials are kept)
     let free = () => {};
-    const freeAll = () =>
-      obj.traverse((o) => {
-        const m = o as Mesh;
-        if (!m.isMesh) return;
-        m.geometry.dispose();
-        (m.material as MeshStandardMaterial).dispose();
-      });
-    if (c.kind === "food") {
-      obj = new Group();
-      const isFlake = id === "flakes", isBrine = id === "brine";
-      // (baby brine shrimp: a jar of tiny pink-orange specks)
-      const geo = isFlake ? new CircleGeometry(0.12, 6) : isBrine ? new IcosahedronGeometry(0.045, 0) : new IcosahedronGeometry(0.1, 1);
-      const mat = new MeshStandardMaterial({ color: isFlake ? 0xe8873a : isBrine ? 0xf08a5c : 0x9b4d2c, side: DoubleSide });
-      // a little jar of food
-      const jar = new Mesh(new CylinderGeometry(0.5, 0.5, 0.9, 18), new MeshStandardMaterial({ color: 0xffffff, transparent: true, opacity: 0.35 }));
-      const lid = new Mesh(new CylinderGeometry(0.52, 0.52, 0.18, 18), new MeshStandardMaterial({ color: isFlake ? 0xff6a9a : isBrine ? 0x46c08a : 0x3fa9ff }));
-      lid.position.y = 0.54;
-      obj.add(jar, lid);
-      const n = isBrine ? 90 : 26;
-      for (let i = 0; i < n; i++) {
-        const p = new Mesh(geo, mat);
-        const a = i * 2.4, r = 0.12 + (i % 5) * 0.07;
-        p.position.set(Math.cos(a) * r, -0.35 + (i / n) * 0.6, Math.sin(a) * r);
-        p.rotation.set(i, i * 2, 0);
-        obj.add(p);
-      }
-      free = freeAll;
+    if (CARE_PACKS[id]) {
+      // food and care stand there as they are sold
+      const geo = CARE_PACKS[id]();
+      obj = gearMesh(geo);
+      free = () => geo.dispose();
     } else if (c.care?.type === "salt") {
       // reef salt comes in a tub
       const geo = saltBucket();
       obj = gearMesh(geo);
       free = () => geo.dispose();
-    } else if (c.kind === "care") {
-      // a little medicine bottle (green with a cross), or a blue water-conditioner bottle (with a drop)
-      const cond = c.care?.type === "conditioner";
-      const tint = cond ? 0x48a8ff : 0x3fcf8e;
-      obj = new Group();
-      const bottle = new Mesh(new CylinderGeometry(0.34, 0.38, 0.8, 18), new MeshStandardMaterial({ color: tint, transparent: true, opacity: 0.75 }));
-      const neck = new Mesh(new CylinderGeometry(0.16, 0.2, 0.2, 14), new MeshStandardMaterial({ color: tint, transparent: true, opacity: 0.75 }));
-      neck.position.y = 0.5;
-      const cap = new Mesh(new CylinderGeometry(0.2, 0.2, 0.14, 14), new MeshStandardMaterial({ color: 0xffffff }));
-      cap.position.y = 0.67;
-      const label = new Mesh(new CylinderGeometry(0.385, 0.385, 0.3, 18, 1, true), new MeshStandardMaterial({ color: 0xffffff, side: DoubleSide }));
-      label.position.y = -0.02;
-      const crossH = new Mesh(new BoxGeometry(0.16, 0.05, 0.02), new MeshStandardMaterial({ color: 0xff4d5e }));
-      const crossV = new Mesh(new BoxGeometry(0.05, 0.16, 0.02), new MeshStandardMaterial({ color: 0xff4d5e }));
-      crossH.position.set(0, -0.02, 0.4); crossV.position.copy(crossH.position);
-      if (cond) {
-        const drop = new Mesh(new SphereGeometry(0.1, 12, 10), new MeshStandardMaterial({ color: 0x2f8fe8 }));
-        drop.position.set(0, -0.04, 0.4);
-        drop.scale.set(1, 1.3, 0.3);
-        obj.add(bottle, neck, cap, label, drop);
-      } else obj.add(bottle, neck, cap, label, crossH, crossV);
-      free = freeAll;
     } else if (id === "bubbler") {
       // the bubbler's air line runs the full tank height, which shrinks the stone to a speck: show a short one
       const geo = bubbler(0.75);
