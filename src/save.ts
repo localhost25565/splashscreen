@@ -84,6 +84,8 @@ export interface TankSave {
   look: { background: string; substrate: string; frame?: "framed" | "glass"; scape?: "lush" | "open" };
   /** epoch ms this tank was last running: time away is counted per tank */
   savedAt: number;
+  /** epoch ms this tank was set up; 0: too long ago to know. (A tank from before this was kept goes by its longest-kept pet) */
+  since?: number;
   /** kept off the server: friends can't see or visit it */
   hidden?: true;
 }
@@ -284,13 +286,13 @@ function freshEnv(): GameState["env"] {
 
 /** a new, empty Small tank (bought as an extra tank) */
 export function newTank(name: string): TankSave {
-  return { name, tank: "tiny", fish: [], items: [], gear: [], gearV: 2, env: freshEnv(), look: { background: "classic", substrate: "sand" }, savedAt: Date.now() };
+  return { name, tank: "tiny", fish: [], items: [], gear: [], gearV: 2, env: freshEnv(), look: { background: "classic", substrate: "sand" }, savedAt: Date.now(), since: Date.now() };
 }
 
 export function defaultState(): GameState {
   return {
     version: 2,
-    tanks: [newTank("Tank 1")],
+    tanks: [newTank("Habitat 1")],
     active: 0,
     cents: 500,
     fish: starterFish(),
@@ -326,7 +328,7 @@ export function takeFromStorage(s: GameState, id: string): number | undefined {
 /** the active tank's flat fields, packed into a TankSave */
 function packTank(s: GameState): TankSave {
   return {
-    name: s.tanks[s.active]?.name ?? `Tank ${s.active + 1}`,
+    name: s.tanks[s.active]?.name ?? `Habitat ${s.active + 1}`,
     tank: s.tank ?? "tiny",
     fish: s.fish,
     items: s.items,
@@ -337,6 +339,7 @@ function packTank(s: GameState): TankSave {
     escaped: s.escaped,
     look: { background: s.look.background, substrate: s.look.substrate, frame: s.look.frame, },
     savedAt: s.savedAt,
+    since: s.tanks[s.active]?.since,
     hidden: s.tanks[s.active]?.hidden,
   };
 }
@@ -390,7 +393,7 @@ function fixTank(t: TankSave, d: TankSave) {
 /** a version 1 save (one tank, all fields flat) as a version 2 one */
 function fromV1(s: GameState & { look: GameState["look"] }): GameState {
   const tank: TankSave = {
-    name: "Tank 1",
+    name: "Habitat 1",
     tank: s.tank ?? "medium",
     fish: s.fish,
     items: s.items,
@@ -661,7 +664,7 @@ function cleanTank(t: unknown, i: number): TankSave | null {
     if (typeof g.rot === "number") gearPos[k].rot = num(g.rot, 0, 0, Math.PI * 2);
   }
   return {
-    name: str(t.name, `Tank ${i + 1}`),
+    name: str(t.name, `Habitat ${i + 1}`),
     tank: (SIZES.includes(t.tank as string) ? t.tank : "medium") as TankSize,
     fish: list(t.fish, cleanFish, 100),
     items: list(t.items, cleanItem, 200),
@@ -672,6 +675,7 @@ function cleanTank(t: unknown, i: number): TankSave | null {
     escaped: Array.isArray(t.escaped) ? cleanEscaped(t.escaped) : undefined,
     look: { background: str(isObj(t.look) ? t.look.background : "", "classic", 32), substrate: str(isObj(t.look) ? t.look.substrate : "", "sand", 32), frame: isObj(t.look) && t.look.frame === "glass" ? "glass" : isObj(t.look) && t.look.frame === "framed" ? "framed" : undefined, scape: isObj(t.look) && t.look.scape === "open" ? "open" : undefined },
     savedAt: num(t.savedAt, Date.now(), 0, Date.now()),
+    since: typeof t.since === "number" ? num(t.since, 0, 0, Date.now()) : undefined,
     hidden: t.hidden === true ? true : undefined,
   };
 }
@@ -742,7 +746,7 @@ export function sanitizeSave(raw: unknown): any | null {
     if (!out.tanks.length) return null;
   } else {
     // version 1: one tank, fields flat
-    const t = cleanTank({ ...raw, name: "Tank 1" }, 0);
+    const t = cleanTank({ ...raw, name: "Habitat 1" }, 0);
     if (!t) return null;
     Object.assign(out, { fish: t.fish, items: t.items, gear: t.gear, gearPos: t.gearPos, gearV: t.gearV, env: t.env, escaped: t.escaped, tank: raw.tank === undefined ? undefined : t.tank });
   }
@@ -769,7 +773,13 @@ export function loadState(): GameState {
     const d = defaultState();
     const dt = d.tanks[0];
     for (const t of s.tanks) fixTank(t, dt);
-    for (const t of s.tanks) restorePieces(t);
+    for (const t of s.tanks) {
+      restorePieces(t);
+      if (t.since === undefined) {
+        const dates = t.fish.flatMap((f) => f.since ?? []);
+        t.since = dates.length ? Math.min(...dates) : 0;
+      }
+    }
     restoreStock(s);
     giveScenery(s);
     s.active = Math.min(Math.max(0, s.active | 0), s.tanks.length - 1);

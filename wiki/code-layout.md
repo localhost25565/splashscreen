@@ -149,7 +149,7 @@ src/
   models/plants/         vallisneria.ts · javaFern.ts · swordPlant.ts · javaMoss.ts · anubias.ts · duckweed.ts · caulerpa.ts · luckyBamboo.ts · hairgrass.ts · rotala.ts · fittonia.ts · cushionMoss.ts · bromeliad.ts (+ blade.ts, the leaf builder)
   models/decor/          pebbleRocks.ts · stoneArch.ts · castle.ts · driftwood.ts · treasureChest.ts ·
                          shipwreck.ts · clayPot.ts · sunkenStatue.ts · baskingPlatform.ts · pirateShip.ts · pineappleHouse.ts · blackSeiryu.ts · breederBox.ts (+ kit.ts, masonry.ts: the castle's stonework, stone by stone; stone.ts: the stones; scapeStone.ts: slate, dragon stone and spider wood; craft.ts: beams, boards, spars, sails and coins; hull.ts: the lines of both ships)
-  models/gear/           bubbler.ts · waterPump.ts · waterfall.ts · fountain.ts · mister.ts · fogger.ts · heater.ts · chiller.ts · filter.ts · light.ts (Lv 1–3 looks) · bowlLamp.ts (the Bowl's desk lamp, Lv 1–3) · feeder.ts · lid.ts · saltMeter.ts · skimmer.ts · ato.ts (+ kit.ts: `GearMesher`, with molded boxes, turned parts, suction cups, coils, cords and clear acrylic; cords.ts: the way cords and hoses take out of the tank; tankPicture.ts: the tank sizes' pictures, in clear glass, saltBucket.ts: the Reef Salt Mix tub's picture)
+  models/gear/           carePacks.ts (the food and care packs in the Shop's pictures) · bubbler.ts · waterPump.ts · waterfall.ts · fountain.ts · mister.ts · fogger.ts · heater.ts · chiller.ts · filter.ts · light.ts (Lv 1–3 looks) · bowlLamp.ts (the Bowl's desk lamp, Lv 1–3) · feeder.ts · lid.ts · saltMeter.ts · skimmer.ts · ato.ts (+ kit.ts: `GearMesher`, with molded boxes, turned parts, suction cups, coils, cords and clear acrylic; cords.ts: the way cords and hoses take out of the tank; tankPicture.ts: the tank sizes' pictures, in clear glass, saltBucket.ts: the Reef Salt Mix tub's picture)
   models/reef/           saltwater decor: kit.ts (`ReefMesher`, and `carve`: stone cut from a formula) · liveRock.ts · anemone.ts · mushroomCoral.ts · staghornCoral.ts
   models/items.ts        registry: catalog id → plant / decor / gear model
   models/grips.ts        where a seahorse can wind its tail round a coral's branches or a plant's blades
@@ -188,7 +188,7 @@ src/
   ui/veilLooks.ts        its three looks as shaders: misted glass, leaves parting, lights on
   ui/logo.ts             the logo (the Glass V and the name) worked out as shapes, for the loading screen and the icons
   ui/veilBoot.ts         inlined boot script that puts the loading screen up before the game loads
-  ui/hud.ts              gauges (shown in the Tank panel), gauge warnings, money, notification banners (tap or flick up to dismiss; notify() also keeps a copy in the journal), floating +$
+  ui/hud.ts              gauges (shown in the Habitat panel), gauge warnings, money, notification banners (tap or flick up to dismiss; notify() also keeps a copy in the journal), floating +$
   ui/rolling.ts          numbers that roll to their new value (roll(), and keepNumbers() for pages that are built again)
   ui/text.ts             Title Case for words that also turn up inside sentences
   ui/temperature.ts      temperatures shown in Celsius or Fahrenheit, as picked in Settings
@@ -201,17 +201,17 @@ src/
   ui/wallpaper.ts        wallpaper mode: full screen, the clock, alerts, swiping between tanks, keeping the screen awake, 30 fps when idle
   ui/settingsButton.ts   the Settings buttons (the HUD's and View mode's), and the hidden debug mode behind them (hold 4 s, then double tap or press Ctrl)
   ui/icons.ts            SVG icon set, soft duotone (all UI icons; no emoji)
-  ui/panels.ts           the Shop's sheet, the Tank menu's pages (Inhabitants cards, Water gauges, Equipment), My Tanks (every tank: go, rename, remove) + Settings (graphics, sound, updates, start over); Storage's Pearl Collection
+  ui/panels.ts           the Shop's sheet, the Habitat menu's pages (Inhabitants cards, Water gauges, Equipment), My Habitats (every tank: go, rename, remove) + Settings (graphics, sound, updates, start over); Storage's Pearl Collection
   ui/debugPanel.ts       the hidden Debug panel, live tabs: Game (performance, time, speed, money and Infinite Money, free-fly camera, snapshot), Water (every reading, with Hold), Pets (each pet's
                          needs, growth, young and look), Spawn (any pet and look) and Items (tank size, plants and decor, supplies, gear); main.ts `debugHost` does the work
-  ui/balanceCard.ts      the Balance card on Tank → Water, updated live
+  ui/balanceCard.ts      the Balance card on Habitat → Water, updated live
   ui/petShop.ts          the Shop page's Pets in View mode: the species in stock by group, and one species' own page with the very pets for sale
   ui/popups.ts           in-game popup cards, used instead of the browser's confirm and prompt boxes
   ui/swipeTabs.ts        tab row with a sliding highlight + swipe between pages (the Shop, Friends, the debug panel)
   ui/joystick.ts         Play mode controls (joystick, buttons, keyboard, drag-look)
   ui/thumbs.ts           shop thumbnails rendered from the real models, and sand-colored silhouettes of them (Collection); lists get theirs a few each frame
   ui/thumbStore.ts       where those pictures are kept: in memory, and in the published game on the device (IndexedDB, per version)
-  ui/journal.ts          Collection (from the Tank menu): every species, found (its picture) or not (a silhouette), by the Shop's aisles, with a page
+  ui/journal.ts          Collection (from the Habitat menu): every species, found (its picture) or not (a silhouette), by the Shop's aisles, with a page
                          per species (about it; every look found, or how many of each look part for bettas, guppies, crayfish)
   ui/inbox.ts            the inbox: important messages kept on the device, shown on the journal's Messages page (See {name} / Open Shop / Open Friends)
   ui/players.ts          multiplayer UI: first-start name prompt, Friends sheet (add friend, friends, offers, their tanks), visit bar, pet pickers

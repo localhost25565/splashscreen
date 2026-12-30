@@ -1,4 +1,4 @@
-// The Shop (its Pets page is ui/petShop.ts), the Tank sheets, Storage and Settings.
+// The Shop (its Pets page is ui/petShop.ts), the Habitat sheets, Storage and Settings.
 import { emptyState } from "./emptyState";
 import { canPay, freeShop } from "#systems/freeShop";
 import { ANTS, ANT_IDS, ANT_FOUNDERS, type AntId } from "#config/ants";
@@ -130,7 +130,7 @@ export interface PanelHost {
   /** swap half the water for fresh water (halves the salt) */
   waterChange(): void;
   envInfo(): { capacity: number; bioload: number; filter: number; plants: number; land: number };
-  /** the Balance card on Tank → Water, which keeps itself up to date (ui/balanceCard.ts) */
+  /** the Balance card on Habitat → Water, which keeps itself up to date (ui/balanceCard.ts) */
   balanceCard: HTMLElement;
   /** Tank Light: how well plants use its color (1 = white), and how many more plants it wants than the tank has */
   lightInfo(): { spectrum: number; excess: number; wants: number; plants: number };
@@ -249,7 +249,7 @@ function showAsPage(sheet: HTMLElement, on: boolean) {
   sheet.classList.toggle("page", on);
   sheet.querySelector(".sheet-grip")?.setAttribute("aria-label", on ? "Shrink to a Side Panel" : "Expand to Full Screen");
 }
-// the Tank menu's pages about this tank: your pets, how the water is doing, and the equipment
+// the Habitat menu's pages about this tank: your pets, how the water is doing, and the equipment
 export type TankTab = "Inhabitants" | "Water" | "Equipment";
 
 /** what Shop → Food & Care and Shop → Decor are narrowed to */
@@ -259,7 +259,7 @@ const DECOR_TYPES = ["Plants", "Decorations", "Substrates", "Backdrops"] as cons
 export class Panels {
   private shopTabs: SwipeTabs;
   private petShop: PetShop;
-  /** the page the Tank sheet is on */
+  /** the page the Habitat sheet is on */
   private tankTab: TankTab = "Inhabitants";
   /** redraws the open Settings page's graphics choice (one listener for every time Settings is drawn) */
   private gfxSync: (() => void) | null = null;
@@ -268,11 +268,11 @@ export class Panels {
   refreshSync() {
     this.syncShow?.();
   }
-  /** the pet whose profile page shows on the Tank sheet (in place of the page it was opened from), or null */
+  /** the pet whose profile page shows on the Habitat sheet (in place of the page it was opened from), or null */
   private profilePet: number | null = null;
   /** the Breeding card on that profile is unfolded (kept while the page redraws) */
   private breedOpen = false;
-  /** the Tank sheet shows My Tanks */
+  /** the Habitat sheet shows My Habitats */
   private tanksPage = false;
   /** the gauges: on Water, and the ones about the pets on Inhabitants; detached while another page shows */
   private gaugesEl = $("gauges");
@@ -488,7 +488,7 @@ export class Panels {
     this.reveal(id);
   }
 
-  /** the storage (from the Tank menu): decor put away, shared by all tanks, and the decor this tank has out */
+  /** the storage (from the Habitat menu): decor put away, shared by all tanks, and the decor this tank has out */
   openStorage() {
     this.reveal("storagePanel");
     this.renderStorage();
@@ -501,7 +501,7 @@ export class Panels {
     const { used, max } = roomFor(s.items);
     const room = document.createElement("div");
     room.className = "shop-room" + (used >= max ? " full" : "");
-    room.innerHTML = `<span>${iconText("aquarium", "Room in This Tank")}</span><b data-roll="room"></b><div class="bar"><i data-roll="roomBar"></i></div>`;
+    room.innerHTML = `<span>${iconText("aquarium", "Room in This Habitat")}</span><b data-roll="room"></b><div class="bar"><i data-roll="roomBar"></i></div>`;
     room.querySelector("b")!.textContent = `${used} / ${max}`;
     room.querySelector<HTMLElement>(".bar i")!.style.width = `${Math.min(100, (used / max) * 100)}%`;
     grid.appendChild(room);
@@ -547,7 +547,7 @@ export class Panels {
     const decor = CATALOG.filter((c) => c.kind === "decor" || c.kind === "plant");
     const stored = decor.flatMap((c) => {
       const n = s.storage?.[c.id] ?? 0;
-      return n ? [card(c, n, "Put in Tank", this.host.placeBlock(c.id), () => {
+      return n ? [card(c, n, "Put in Habitat", this.host.placeBlock(c.id), () => {
         const err = this.host.placeStored(c.id);
         if (err) this.host.toast(err);
       })] : [];
@@ -600,8 +600,8 @@ export class Panels {
       grid.lastElementChild!.querySelector(".shop-section")!.appendChild(all);
     };
     if (pearls.length) pearlSection();
-    section("storage", "In Storage", stored, ["Nothing Put Away", "Decor you store here can go into any of your tanks."]);
-    section("decor", "In This Tank", out, ["No Decor Out", "Decor you place in this tank shows here."]);
+    section("storage", "In Storage", stored, ["Nothing Put Away", "Decor you store here can go into any of your habitats."]);
+    section("decor", "In This Habitat", out, ["No Decor Out", "Decor you place in this habitat shows here."]);
     if (!pearls.length) pearlSection();
     const body = $("storageBody");
     const y = body.scrollTop, moveOn = keepNumbers(body);
@@ -628,23 +628,23 @@ export class Panels {
     this.swipeHint();
   }
 
-  /** the Tank sheet, open on one of its pages */
+  /** the Habitat sheet, open on one of its pages */
   openTankTab(tab: TankTab) {
     this.tankTab = tab;
     this.openTank(false);
   }
 
-  /** the Tank sheet, open on My Tanks */
+  /** the Habitat sheet, open on My Habitats */
   openTanks() {
     this.openTank(true);
   }
 
-  /** redraw My Tanks if it is showing (a tank was bought, removed or renamed) */
+  /** redraw My Habitats if it is showing (a tank was bought, removed or renamed) */
   renderTanks() {
     if (this.tanksPage && this.isShown("tankPanel")) this.renderTank();
   }
 
-  /** the My Tanks page: every tank the player owns, go to one, rename or remove it, or hide it from friends */
+  /** the My Habitats page: every tank the player owns, go to one, rename or remove it, or hide it from friends */
   private tanksList(body: HTMLElement) {
     const s = this.host.state;
     const thumb = { tiny: "tankExtra", small: "tankS", medium: "tankM", large: "tankL" } as const;
@@ -657,7 +657,7 @@ export class Panels {
       const away = Math.max(0, Math.round((Date.now() - t.savedAt) / 60000));
       const card = document.createElement("div");
       card.className = "tank-card mine" + (here ? " here" : "");
-      // a big picture; the name with the tank's size under it; how full it is (pets, plants & decor) as meters; a footer
+      // a big picture; the name with the tank's size and age under it; how full it is (pets, plants & decor) as meters; a footer
       // with when it was last visited (or the Here badge) and the friends switch
       card.innerHTML = `<div class="tc-pic"><img alt=""></div>`
         + `<div class="tc-main"><h3><span></span><button class="tc-rename" aria-label="Rename">${icon("pencil")}</button></h3>`
@@ -666,7 +666,7 @@ export class Panels {
         + `<div class="tc-foot"><small class="tc-when"></small></div></div>`;
       showItem(card.querySelector("img")!, this.host.renderer, thumb[here ? s.tank ?? "tiny" : t.tank]);
       card.querySelector("h3 span")!.textContent = t.name;
-      card.querySelector(".tc-size")!.textContent = size.name;
+      card.querySelector(".tc-size")!.textContent = `${size.name} · ${t.since ? agoText("Created", t.since) : "Yours from Early On"}`;
       const meter = (sel: string, n: number, max: number, label: string) => {
         const m = card.querySelector<HTMLElement>(sel)!;
         m.querySelector("span")!.textContent = `${n}/${max}`;
@@ -706,12 +706,12 @@ export class Panels {
           const n = this.host.tankPets(i);
           if (n > 0) {
             sound.nope();
-            this.host.toast(`${t.name} still has ${inhabitants(n)}: move ${n === 1 ? "it" : "them"} to another tank or sell ${n === 1 ? "it" : "them"} first.`);
+            this.host.toast(`${t.name} still has ${inhabitants(n)}: move ${n === 1 ? "it" : "them"} to another habitat or sell ${n === 1 ? "it" : "them"} first.`);
             return;
           }
           confirmPopup(
             `Remove ${t.name}?`,
-            `It goes for good, with its plants, decor and gear. This can't be undone. Type the tank's name to confirm.`,
+            `It goes for good, with its plants, decor and gear. This can't be undone. Type the habitat's name to confirm.`,
             "Remove",
             () => {
               const err = this.host.removeTank(i);
@@ -727,7 +727,7 @@ export class Panels {
       }
       card.querySelector(".tc-rename")!.addEventListener("click", (e) => {
         e.stopPropagation();
-        confirmPopup("Rename Tank", "What should this tank be called?", "Save", (n) => {
+        confirmPopup("Rename Habitat", "What should this habitat be called?", "Save", (n) => {
           this.host.renameTank(i, n);
           this.renderTank();
         }, t.name, false);
@@ -756,8 +756,8 @@ export class Panels {
     const foot = document.createElement("p");
     foot.className = "tanks-foot";
     foot.textContent = s.tanks.length < MAX_TANKS
-      ? `You have ${s.tanks.length} of ${MAX_TANKS} tanks. Get another one in Shop → Gear (Extra Tank). Only the tank you're looking at runs; the others count time away.`
-      : `You have all ${MAX_TANKS} tanks. Only the tank you're looking at runs; the others count time away.`;
+      ? `You have ${s.tanks.length} of ${MAX_TANKS} habitats. Get another one in Shop → Gear (Extra Habitat). Only the habitat you're looking at runs; the others count time away.`
+      : `You have all ${MAX_TANKS} habitats. Only the habitat you're looking at runs; the others count time away.`;
     body.appendChild(foot);
   }
 
@@ -967,13 +967,13 @@ export class Panels {
     for (const r of [this.updateRow(), this.syncRow(), this.dataRow(), this.transferRow()]) if (r) into.appendChild(r);
     const zone = document.createElement("div");
     zone.className = "danger-zone";
-    zone.innerHTML = `<h3></h3><p>Erases all your tanks, fish, decorations, supplies, money and progress, then starts a brand new tank with the beginner kit. This can't be undone, and music, sound and graphics settings are kept.</p><button class="btn danger big"></button>`;
+    zone.innerHTML = `<h3></h3><p>Erases all your habitats, fish, decorations, supplies, money and progress, then starts a brand new habitat with the beginner kit. This can't be undone, and music, sound and graphics settings are kept.</p><button class="btn danger big"></button>`;
     zone.querySelector("h3")!.innerHTML = iconText("alert", "Start Over");
     if (this.host.sync?.cloud.on()) zone.querySelector("p")!.textContent += " Your other devices start over too: they play this same game.";
     const reset = zone.querySelector<HTMLButtonElement>("button")!;
     reset.textContent = "Start Over";
     reset.addEventListener("click", () => {
-      confirmPopup("Reset Tank?", "Everything will be erased and you'll start a brand new tank.", "Reset", () => this.host.resetGame());
+      confirmPopup("Reset Habitat?", "Everything will be erased and you'll start a brand new habitat.", "Reset", () => this.host.resetGame());
     });
     body.appendChild(zone);
   }
@@ -998,7 +998,7 @@ export class Panels {
     const show = () => {
       const last = sync.last(), name = sync.name();
       const ago = last ? Math.round((Date.now() - last) / 60000) : -1;
-      who.textContent = (name ? `Playing as ${name}. ` : "") + (last ? `Tanks and offers synced ${ago < 1 ? "just now" : `${ago} min ago`}.` : "Your tanks sync every few minutes while you play.");
+      who.textContent = (name ? `Playing as ${name}. ` : "") + (last ? `Habitats and offers synced ${ago < 1 ? "just now" : `${ago} min ago`}.` : "Your habitats sync every few minutes while you play.");
       line.textContent = cloud.status();
       const on = cloud.on();
       toggle.classList.toggle("on", on);
@@ -1027,7 +1027,7 @@ export class Panels {
       btn.textContent = "Sync Now";
       if (!r.isConnected) return;
       show();
-      this.host.toast(err ?? (cloud.on() ? "Synced: your game, tanks and offers are up to date." : "Synced: your tanks and offers are up to date."));
+      this.host.toast(err ?? (cloud.on() ? "Synced: your game, habitats and offers are up to date." : "Synced: your habitats and offers are up to date."));
     });
     return r;
   }
@@ -1036,7 +1036,7 @@ export class Panels {
   private dataRow() {
     const r = document.createElement("div");
     r.className = "row stack";
-    r.innerHTML = `<div><label></label><small>Keep a copy of your whole game, every tank included, in a file. Load it here or on another device to carry on. Loading replaces the game you have now.</small></div><div class="data-btns"><button class="btn ghost" data-act="export">Save Backup</button><button class="btn ghost" data-act="import">Load Backup</button></div><input type="file" accept=".json,application/json" hidden>`;
+    r.innerHTML = `<div><label></label><small>Keep a copy of your whole game, every habitat included, in a file. Load it here or on another device to carry on. Loading replaces the game you have now.</small></div><div class="data-btns"><button class="btn ghost" data-act="export">Save Backup</button><button class="btn ghost" data-act="import">Load Backup</button></div><input type="file" accept=".json,application/json" hidden>`;
     r.querySelector("label")!.innerHTML = iconText("database", "Backup");
     const say = (m: string) => this.host.toast(m);
     const file = r.querySelector<HTMLInputElement>('input[type="file"]')!;
@@ -1066,7 +1066,7 @@ export class Panels {
       } catch {
         return say("Couldn't read that file.");
       }
-      confirmPopup("Import Saved Data?", `This replaces your current tank with the data in ${f.name}.`, "Import", () => {
+      confirmPopup("Import Saved Data?", `This replaces your current habitat with the data in ${f.name}.`, "Import", () => {
         const err = this.host.importSave(text);
         if (err) say(err);
       });
@@ -1287,7 +1287,7 @@ export class Panels {
       const { used, max } = roomFor(s.items), hard = roomFor(s.items, true);
       const room = document.createElement("div");
       room.className = "shop-room" + (used >= max ? " full" : "");
-      room.innerHTML = `<span>${iconText("aquarium", "Room in This Tank")}</span><b data-roll="room"></b><div class="bar"><i data-roll="roomBar"></i></div>`;
+      room.innerHTML = `<span>${iconText("aquarium", "Room in This Habitat")}</span><b data-roll="room"></b><div class="bar"><i data-roll="roomBar"></i></div>`;
       room.querySelector("b")!.textContent = `${used} / ${max}`;
       room.insertAdjacentHTML("beforeend", `<small>Stone & Wood: ${hard.used} / ${hard.max}</small>`);
       room.querySelector<HTMLElement>(".bar i")!.style.width = `${Math.min(100, (used / max) * 100)}%`;
@@ -1382,7 +1382,7 @@ export class Panels {
     return sec;
   }
 
-  /** the ant colony's row on Tank → Inhabitants */
+  /** the ant colony's row on Habitat → Inhabitants */
   private antRow(body: HTMLElement) {
     const { id, workers, food, health, trouble } = this.host.ants();
     if (!id) return;
@@ -1421,7 +1421,7 @@ export class Panels {
     body.appendChild(row);
   }
 
-  /** the cleanup crew's rows under the pets on Tank → Inhabitants */
+  /** the cleanup crew's rows under the pets on Habitat → Inhabitants */
   private crewRows(body: HTMLElement) {
     for (const id of CREW_IDS) {
       const { count, trouble } = this.host.crew(id);
@@ -1472,7 +1472,7 @@ export class Panels {
     if (c.kind === "plant") meta = `${habitatName(c)} · +${(c.o2! * 60).toFixed(0)} O₂/min`;
     if (c.kind === "food") have = s.food[c.food!.type] ?? 0;
     if (c.kind === "care") have = c.care!.type === "conditioner" ? s.conditioner ?? 0 : c.care!.type === "salt" ? s.saltMix ?? 0 : s.medicine;
-    if (c.extraTank) meta = `${s.tanks.length} of ${MAX_TANKS} Tanks`;
+    if (c.extraTank) meta = `${s.tanks.length} of ${MAX_TANKS} Habitats`;
     // how big a tank it wants: plants and decor fit from their smallest size and sit comfortably from another
     if (c.kind === "plant" || c.kind === "decor") {
       const min = itemMinTank(c), happy = itemHappyTank(c);
@@ -1619,7 +1619,7 @@ export class Panels {
     return el;
   }
 
-  /** Tank → Water: the salinity reading, salt mix, topping off and water changes (see config/water.ts) */
+  /** Habitat → Water: the salinity reading, salt mix, topping off and water changes (see config/water.ts) */
   private saltRows(r: TankRows) {
     const s = this.host.state;
     const si = this.host.saltInfo();
@@ -1684,7 +1684,7 @@ export class Panels {
     const tanks = this.tanksPage && !pet;
     $("tankPanel").dataset.page = pet ? "Pet" : tanks ? "Tanks" : tab;
     $("tankBack").classList.toggle("hidden", !pet);
-    $("tankTitle").textContent = pet ? pet.name : tanks ? "My Tanks" : tab;
+    $("tankTitle").textContent = pet ? pet.name : tanks ? "My Habitats" : tab;
     $("tankRename").classList.toggle("hidden", !pet);
     if (pet) this.petProfile(body, pet);
     else if (tanks) this.tanksList(body);
@@ -1699,7 +1699,7 @@ export class Panels {
     moveOn();
   }
 
-  /** slide the Tank sheet's new page in: from the right going deeper, from the left coming back */
+  /** slide the Habitat sheet's new page in: from the right going deeper, from the left coming back */
   private slideIn(deeper: boolean, from: number) {
     const tb = $("tankBody");
     const page = tb.firstElementChild as HTMLElement | null;
@@ -1723,7 +1723,7 @@ export class Panels {
     this.slideIn(id !== null, from);
   }
 
-  /** Tank → Water: the gauges and the Balance, then the filter and conditioner, then salt water */
+  /** Habitat → Water: the gauges and the Balance, then the filter and conditioner, then salt water */
   private waterTab(r: TankRows) {
     const s = this.host.state;
     const e = s.env;
@@ -1746,7 +1746,7 @@ export class Panels {
     this.saltRows(r);
   }
 
-  /** Tank → Equipment: cards for temperature and air, the feeder, the light and the tank's style. A switch's own
+  /** Habitat → Equipment: cards for temperature and air, the feeder, the light and the tank's style. A switch's own
    *  settings fold away while it is off. */
   private equipmentTab(r: TankRows) {
     const has = (g: string) => this.host.state.gear.includes(g) && gearFits(g); // gear too big for this tank stays packed away
@@ -2105,7 +2105,7 @@ export class Panels {
     r.choice("tankStyle", "Tank Style", "Dark trim around the glass, or a clean rimless look.", ["Framed", "Glass"], (s.look.frame ?? "framed") === "glass" ? 1 : 0, (i) => this.host.setFrame(styles[i]));
   }
 
-  /** Tank → Inhabitants: a summary, then one card per pet (the ones that need you first) */
+  /** Habitat → Inhabitants: a summary, then one card per pet (the ones that need you first) */
   private petsTab(body: HTMLElement) {
     const s = this.host.state;
     const pets = this.host.fishList();
@@ -2135,7 +2135,7 @@ export class Panels {
     this.crewRows(body);
   }
 
-  /** one pet's card on Tank → Inhabitants: its picture, name, status and stats, and medicine when it's sick. A tap opens its
+  /** one pet's card on Habitat → Inhabitants: its picture, name, status and stats, and medicine when it's sick. A tap opens its
    *  profile page (swimming as it, its details, moving it). */
   private petCard(f: PetInfo, st: PetStatus) {
     const card = document.createElement("div");
@@ -2381,7 +2381,7 @@ export class Panels {
         const water = waterKind(sgOf(t.env.salt ?? 0, t.env.evap ?? 0));
         return { i, label: t.name, sub: `${tankLabel(t.tank)}\u00a0· ${pets}/${max}\u00a0Inhabitants`, full: pets >= max, small: !small, wet: water !== petWater(f.species) };
       }).filter((o) => o.i !== s.active);
-      choicePopup(`Move ${f.name}?`, `${f.name} will swim in the other tank from now on.`, options.map((o) => ({ label: o.label, name: true, sub: o.full ? "Full" : o.small ? `Too Small: Needs ${TANK_SIZES[petMinTank(f.species)].gallons} gal+` : o.wet ? titleCase(`Wrong Water: Needs ${WATER_NAMES[petWater(f.species)]}`) : o.sub, disabled: o.full || o.small || o.wet })), (k) => {
+      choicePopup(`Move ${f.name}?`, `${f.name} will live in the other habitat from now on.`, options.map((o) => ({ label: o.label, name: true, sub: o.full ? "Full" : o.small ? `Too Small: Needs ${TANK_SIZES[petMinTank(f.species)].gallons} gal+` : o.wet ? titleCase(`Wrong Water: Needs ${WATER_NAMES[petWater(f.species)]}`) : o.sub, disabled: o.full || o.small || o.wet })), (k) => {
         const err = this.host.moveToTank(f.id, options[k].i);
         if (err) return this.host.toast(err);
         this.showPet(null);
@@ -2451,7 +2451,7 @@ export class Panels {
   }
 }
 
-/** a pet as the Tank sheet lists it */
+/** a pet as the Habitat sheet lists it */
 type PetInfo = ReturnType<PanelHost["fishList"]>[number];
 /** how a pet is doing: its sort rank (those that need you first), the badge's color class, icon and label */
 type PetStatus = [rank: number, cls: string, ic: IconName, label: string];
@@ -2480,11 +2480,15 @@ function lifeStage(species: SpeciesId, grow: number): string {
 /** how long a pet has been yours: "Born 12 Min Ago", "Joined Today", "Joined 3 Days Ago" */
 function sinceText(since: number | undefined, bred: boolean): string {
   if (!since) return "With You from Early On";
-  const verb = bred ? "Born" : "Joined";
+  return agoText(bred ? "Born" : "Joined", since, bred);
+}
+
+/** "Created Just Now", "Joined Today", "Joined 3 Days Ago"; with `hours`, also the hours of the first day */
+function agoText(verb: string, since: number, hours = false): string {
   const min = Math.max(0, (Date.now() - since) / 60000);
   if (min < 1) return `${verb} Just Now`;
   if (min < 60) return `${verb} ${Math.floor(min)} Min Ago`;
-  if (bred && min < 60 * 24) return `${verb} ${Math.floor(min / 60)} Hr Ago`;
+  if (hours && min < 60 * 24) return `${verb} ${Math.floor(min / 60)} Hr Ago`;
   // calendar days, so last night's pet "joined yesterday"
   const day = (t: number) => Math.floor((t - new Date(t).getTimezoneOffset() * 60000) / 86400000);
   const days = day(Date.now()) - day(since);

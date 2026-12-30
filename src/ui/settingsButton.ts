@@ -95,7 +95,7 @@ export class SettingsButton {
     this.panels.openSettings();
   }
   private openDebug() {
-    if (this.host.visiting()) return this.host.toast("The debug panel only works in your own tanks.");
+    if (this.host.visiting()) return this.host.toast("The debug panel only works in your own habitats.");
     this.host.makeRoom();
     this.host.debug.open();
   }

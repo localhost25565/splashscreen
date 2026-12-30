@@ -18,7 +18,7 @@ deep they are sunk are copied there the same way. Each tank's water level is a p
 A save from before version 2.0.0 had automatic scenery. On loading, that scenery is gone and matching stones, wood and
 plants wait free in storage, once; every substrate you had bought comes back as a bag of it.
 
-The **Collection** (in the Tank menu) is the save's `journal` list: every look you have ever had, as
+The **Collection** (in the Habitat menu) is the save's `journal` list: every look you have ever had, as
 `"species:variant"`. Each save adds whatever pets you have in any tank, escaped beside the tank or at the post office, so bought,
 bred and gifted pets all count, and a species new to the journal gets a toast. A save from before the journal fills it
 in from the pets you have, without toasts.

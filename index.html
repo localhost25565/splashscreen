@@ -137,7 +137,7 @@
             </div>
           </div>
           <!-- the tank's pages: each opens its sheet at the side -->
-          <div id="viewTankMenu" class="glass" role="group" aria-label="Tank" hidden>
+          <div id="viewTankMenu" class="glass" role="group" aria-label="Habitat" hidden>
             <div id="wtMain">
               <button data-page="pets"><i data-icon="fish"></i><span>Inhabitants</span></button>
               <button data-page="water"><i data-icon="bubbles"></i><span>Water</span></button>
@@ -145,7 +145,7 @@
               <hr />
               <button data-page="storage"><i data-icon="storage"></i><span>Storage</span></button>
               <button data-page="collection"><i data-icon="book"></i><span>Collection</span></button>
-              <button data-page="tanks"><i data-icon="aquarium"></i><span>My Tanks</span></button>
+              <button data-page="tanks"><i data-icon="aquarium"></i><span>My Habitats</span></button>
               <hr />
               <!-- (only while the server can be reached: ui/players.ts) -->
               <button id="viewFriends" class="vm-row" data-page="friends" hidden><i data-icon="players"></i><span>Friends</span><b id="playersBadge" class="badge hidden"></b></button>
@@ -216,7 +216,7 @@
           </div>
           <nav id="viewBar" class="glass" aria-label="View">
             <button id="viewActionsBtn" data-tip="Actions" data-key="A" aria-expanded="false" aria-controls="viewActions"><i data-icon="actions"></i><span>Actions</span><em id="viewTouring" class="dot" aria-label="The camera is moving by itself." hidden></em></button>
-            <button id="viewTank" aria-expanded="false" aria-controls="viewTankMenu" data-tip="Tank" data-key="E"><i data-icon="aquarium"></i><span>Tank</span><em id="viewTankNew" class="dot" aria-label="Something New in Friends" hidden></em></button>
+            <button id="viewTank" aria-expanded="false" aria-controls="viewTankMenu" data-tip="Habitat" data-key="E"><i data-icon="aquarium"></i><span>Habitat</span><em id="viewTankNew" class="dot" aria-label="Something New in Friends" hidden></em></button>
             <button id="viewNotesBtn" aria-expanded="false" aria-controls="viewNotes" data-tip="Journal" data-key="J"><i data-icon="book"></i><span>Journal</span><em id="viewNew" class="dot" aria-label="Something New" hidden></em></button>
           </nav>
         </div>
@@ -257,9 +257,9 @@
         <header class="visit-top">
           <button id="visitLeave" class="round" aria-label="Go Home" data-icon="close"></button>
           <div class="visit-title pill">
-            <button id="visitPrev" class="vt-arrow" aria-label="Their Previous Tank">&#8249;</button>
+            <button id="visitPrev" class="vt-arrow" aria-label="Their Previous Habitat">&#8249;</button>
             <div class="vt-text"><small id="visitWho"></small><b id="visitTank"></b></div>
-            <button id="visitNext" class="vt-arrow" aria-label="Their Next Tank">&#8250;</button>
+            <button id="visitNext" class="vt-arrow" aria-label="Their Next Habitat">&#8250;</button>
           </div>
         </header>
         <div class="visit-hint pill">Drag to Look Around · Tap a Pet to Swim with It</div>
@@ -271,13 +271,13 @@
 
       <!-- ===== panels ===== -->
       <div id="tankPanel" class="sheet hidden">
-        <div class="sheet-head"><button id="tankBack" class="head-back hidden" aria-label="Back to Inhabitants"></button><h2><span id="tankTitle">Tank</span><button id="tankRename" class="head-rename hidden" aria-label="Rename Pet"></button></h2><button class="close" data-close="tankPanel" data-icon="close"></button></div>
+        <div class="sheet-head"><button id="tankBack" class="head-back hidden" aria-label="Back to Inhabitants"></button><h2><span id="tankTitle">Habitat</span><button id="tankRename" class="head-rename hidden" aria-label="Rename Pet"></button></h2><button class="close" data-close="tankPanel" data-icon="close"></button></div>
         <div id="gauges"></div>
         <div class="sheet-body" id="tankBody"></div>
       </div>
 
       <div id="storagePanel" class="sheet hidden">
-        <div class="sheet-head"><h2>Storage <small>All Tanks</small></h2><button class="close" data-close="storagePanel" data-icon="close"></button></div>
+        <div class="sheet-head"><h2>Storage <small>All Habitats</small></h2><button class="close" data-close="storagePanel" data-icon="close"></button></div>
         <div class="sheet-body" id="storageBody"></div>
       </div>
 
@@ -317,7 +317,7 @@
           <button id="btnRestart" class="btn primary">Start Over</button>
         </div>
       </div>
-      <div id="pipNote" class="hidden" role="button" tabindex="0"><div class="pill"><b>Your Tank Is in Its Own Window</b><small>Press / or click here to bring it back.</small></div></div>
+      <div id="pipNote" class="hidden" role="button" tabindex="0"><div class="pill"><b>Your Habitat Is in Its Own Window</b><small>Press / or click here to bring it back.</small></div></div>
       <div id="toasts"></div>
       <div id="wallAlerts"></div>
       <div id="wallClock"><b id="wallTime"><span id="wallDigits"></span><small id="wallHalf"></small></b><span id="wallDate"></span></div>

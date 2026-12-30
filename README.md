@@ -26,8 +26,7 @@ real animal, plant or stone.
 Done so far: every pet, freshwater and saltwater, all the freshwater
 plants, the reef pieces, the stones and clay pot, the ornaments, the castle, the driftwood, the basking platform, the
 breeder box, all the gear, the tank itself (glass, trim, water surface and bowl), and the small things: food,
-eggs, waste and algae. Only the shop pictures
-of the food jars and medicine bottles are still simple shapes.
+eggs, waste and algae, and the food and care packs in the Shop.
 
 The default **showcase look** adds darkness round the tank, sunlight with real shadows, fine surface detail on plants
 and decor, and a camera lens; it can be switched off for the plain, evenly lit look. The pets are the same models either way.
@@ -47,15 +46,15 @@ bun run server       # multiplayer server (needs DATABASE_URL; see wiki/multipla
 
 - The game opens on your tank. **Tap a pet** to follow it close up, with a card that says what it is doing right now; drag to go all the way round the tank, scroll or pinch to zoom. A tap also puts back a snail that climbed out, takes out a pet that died, harvests a ready pearl and replants a dug-up plant.
 - **Actions** has the tools (**Feed** tap or drag over the water · **Clean** drag to scrub · **Decorate** drag, turn, tilt, stack and sink decor and gear · **Landscape** raise, dig and smooth the ground with soil and substrates you own, and set the water from full to dry; the last two have **Undo** and **Redo**), Play mode, following a pet, and **View**: six camera angles, and a turntable, cinematic or tour motion.
-- **Tank** has your pets (Inhabitants), the Water, the Equipment (a tile switches each piece of gear, the lid included), Storage (plants and decor put away, shared by all tanks), the Collection, My Tanks and, online, Friends. **Journal** has your messages and what your pets have been up to.
+- **Habitat** has your pets (Inhabitants), the Water, the Equipment (a tile switches each piece of gear, the lid included), Storage (plants and decor put away, shared by all tanks), the Collection, My Habitats and, online, Friends. **Journal** has your messages and what your pets have been up to.
 - The balance at the top opens the **Shop**: pets, food and care, decor and gear. Pause and Settings are beside it: paused, the tank stands still while you keep looking round. The buttons at the bottom right hide the controls and go full screen.
 - Tanks come in real sizes, grown in order from Shop → Gear: the round **5 gal Bowl** you start with, then a 15, 40
   and 125 gal tank. Each pet, plant and decor piece has a smallest tank it's sold for and a size it's happy in (smaller
-  and it's cramped). Own up to four tanks (Extra Tank), switch between them in Tank → **My Tanks**, and remove an empty one
+  and it's cramped). Own up to four tanks (Extra Habitat), switch between them in Habitat → **My Habitats**, and remove an empty one
   there by typing its name ([wiki](wiki/supplies.md#more-tanks)).
 - Banners (toasts) are quick news; the important ones (a pet sick or lost, babies, sales and gifts) also land in the
   **Journal**, to read again later ([wiki](wiki/graphics-sound-ui.md#mobile-and-desktop-ui)).
-- Keyboard: `1`–`4` tools, `Ctrl`/`Cmd`+`Z` undo and `Ctrl`/`Cmd`+`Shift`+`Z` redo (Decorate and Landscape), `←` `→` next pet, `A` actions, `E` tank menu, `J` journal, `B` shop, `P` pause, `S` settings, `H` hide the controls, `Space` front view, `F` full screen (hold it for wallpaper mode), `Esc` closes what is open ([wiki](wiki/graphics-sound-ui.md#view-mode)).
+- Keyboard: `1`–`4` tools, `Ctrl`/`Cmd`+`Z` undo and `Ctrl`/`Cmd`+`Shift`+`Z` redo (Decorate and Landscape), `←` `→` next pet, `A` actions, `E` habitat menu, `J` journal, `B` shop, `P` pause, `S` settings, `H` hide the controls, `Space` front view, `F` full screen (hold it for wallpaper mode), `Esc` closes what is open ([wiki](wiki/graphics-sound-ui.md#view-mode)).
 - Wallpaper mode: hold the full screen button (or `F`). A ripple rolls across the screen, the HUD hides, the camera locks to the front view and the page goes full screen; you can still scrub. Hold the tank (or `Esc`) to leave. Swipe the bottom of the screen or press `A`/`D` for your other tanks, tap to knock on the glass, and the screen stays awake. Pets that need you (escaped, sick, hungry, dead) or bad water pulse as markers at the top center: tap one to go fix it. iPhone Safari can't go full screen, so there it only hides the HUD (the installed app is full screen already).
 - Picture-in-picture (desktop Chrome and Edge): press `/` and the tank floats in a small window above your other apps, still running. Click it to knock on the glass; `/`, `Esc` or the window's close button bring it back.
 - Play mode: joystick on mobile (on the right with the left-handed option), `WASD` / arrows on desktop, an action button or `Space` to dash (hungry fish can't), arrows at the top or `Q` / `E` to switch to another inhabitant, `Esc` to exit. The HUD fades in during the swoop, thin fins fade softly edge-on, and through the glass there is only the dark round the tank.
@@ -110,7 +109,7 @@ can be sold to the jeweler ([pearls](wiki/pearls.md)).
 ## Multiplayer
 
 At the first start you pick a player name. While the game can reach its server, the **Friends** button (beside My
-Tanks) lets you add friends by their player name and lists them with their tanks and pets: visit a tank to look around it and swim with its pets in 3D,
+Habitats) lets you add friends by their player name and lists them with their tanks and pets: visit a tank to look around it and swim with its pets in 3D,
 send a pet as a **gift**, **sell** one for a price you set, or offer one of yours in a **trade** for one of theirs. Only players you add can
 see your tanks and send you pets, so someone who adds you sees nothing of yours until you add them back. The game still plays offline; your
 save stays on your device and a copy of your tanks is uploaded every few minutes.

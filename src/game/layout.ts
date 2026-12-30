@@ -228,7 +228,7 @@ export class Layout {
         return true;
       }
       case "away":
-        if (isAway(state.env, s.key) !== back) return false; // (switched in Tank → Equipment since)
+        if (isAway(state.env, s.key) !== back) return false; // (switched in Habitat → Equipment since)
         setAway(state.env, s.key, !back);
         refit("gear");
         return true;

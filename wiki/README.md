@@ -5,7 +5,7 @@ For setup and hosting, see the [README](../README.md).
 
 | Page | What's in it |
 | --- | --- |
-| [Getting started and controls](getting-started.md) | What the game is, taps and tools, pause, settings, the Tank menu, Play mode, panels |
+| [Getting started and controls](getting-started.md) | What the game is, taps and tools, pause, settings, the Habitat menu, Play mode, panels |
 | [Money, selling pets and game over](economy.md) | Allowance sources, selling pearls and pets, the midnight payout, game over |
 | [The tank simulation](tank-simulation.md) | The gauges, the ecosystem and its Balance, day and night, sickness and medicine, decor collision, duckweed shading |
 | [Pets](pets.md) | What all pets share: tank size, body language, needs, mixed-tank rules, [everyday behavior and night rest](pets.md#everyday-behavior-and-night-rest) |

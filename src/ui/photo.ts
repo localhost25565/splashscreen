@@ -129,7 +129,7 @@ export function photoPopup(hasPhoto: boolean, onPick: (file: File) => void, onRe
   const p = popupFrame(
     `<div class="pill"><h2></h2><p></p><input type="file" accept="image/*" hidden><div class="choices"><button class="btn choice choose">Choose a Picture</button>${hasPhoto ? '<button class="btn choice remove">Bring Back the Fish Drawing</button>' : ""}</div><div class="actions"><button class="btn cancel">Cancel</button></div></div>`,
     "Picture Frame",
-    "Put your own picture in the frame. It's shrunk on this device and kept with your saved game. Friends who visit your tank will see it too.",
+    "Put your own picture in the frame. It's shrunk on this device and kept with your saved game. Friends who visit your habitat will see it too.",
     () => p.close(),
   );
   const { wrap, close } = p;

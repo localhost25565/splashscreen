@@ -345,7 +345,7 @@ export class Environment {
       : `Nothing here eats the leftovers. Add ${this.water === "salt" ? "a hermit crab, a sea star or shrimp" : "snails or shrimp, or springtails on dry land"}.`;
     if (k === "water") return "The water is still dirty. Scrub the glass to give the plants a head start.";
     if (k === "air") return airy && (this.e.air ?? 100) < this.e.oxygen ? "The air is stale. Add plants to freshen it." : "Oxygen is low. Add plants or an air bubbler.";
-    return "It's too crowded. Move some pets to another tank, or add plants.";
+    return "It's too crowded. Move some pets to another habitat, or add plants.";
   }
 
   update(dt: number, t: number, inp: EnvInputs) {

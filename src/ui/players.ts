@@ -91,7 +91,7 @@ export class PlayersUi {
     this.refreshButton();
   }
 
-  /** Friends is in the Tank menu while the server can be reached; its badge counts offers for you and new friend adds */
+  /** Friends is in the Habitat menu while the server can be reached; its badge counts offers for you and new friend adds */
   refreshButton() {
     this.badges();
     // redraw the open tab, unless you're typing in it (and fetch the "added you" list again when its count changed)
@@ -174,7 +174,7 @@ export class PlayersUi {
     $("visitHud").classList.toggle("hidden", !v);
     if (!v) return;
     const t = v.player.tanks[v.tank];
-    $("visitWho").textContent = `${v.player.name}'s tank${v.player.tanks.length > 1 ? ` ${v.tank + 1} of ${v.player.tanks.length}` : ""}`;
+    $("visitWho").textContent = `${v.player.name}'s habitat${v.player.tanks.length > 1 ? ` ${v.tank + 1} of ${v.player.tanks.length}` : ""}`;
     $("visitTank").textContent = t.name;
     ($("visitPrev") as HTMLButtonElement).hidden = ($("visitNext") as HTMLButtonElement).hidden = v.player.tanks.length < 2;
     ($("visitGift") as HTMLButtonElement).disabled = !this.mp.profile;
@@ -228,7 +228,7 @@ export class PlayersUi {
       page.appendChild(el("p", "mp-note", this.mp.pendingName ? "Signing you in… friends show up here once you're connected." : "Pick a player name to add friends. Your friends add you with it too."));
       return;
     }
-    page.appendChild(el("p", "mp-note", "Tell your friends your player name so they can add you. Only players you add can see your tanks and send you pets."));
+    page.appendChild(el("p", "mp-note", "Tell your friends your player name so they can add you. Only players you add can see your habitats and send you pets."));
 
     // ---- add a friend by their player name
     const form = el("form", "mp-add");
@@ -315,7 +315,7 @@ export class PlayersUi {
     b.querySelector("b")!.textContent = p.name;
     const shown = p.addedYou !== false && "lastSeen" in p ? p : null;
     b.querySelector("small")!.textContent = shown
-      ? `${shown.tanks} ${shown.tanks === 1 ? "Tank" : "Tanks"} · ${inhabitants(shown.pets)}`
+      ? `${shown.tanks} ${shown.tanks === 1 ? "Habitat" : "Habitats"} · ${inhabitants(shown.pets)}`
       : "Hasn't added you back yet.";
     const seen = b.querySelector<HTMLElement>(".mp-seen")!;
     seen.textContent = shown ? seenText(shown.lastSeen, shown.online) : "";
@@ -346,8 +346,8 @@ export class PlayersUi {
       const p = await this.mp.addFriend(name);
       this.addMsg = {
         text: p.addedYou === false
-          ? `Added ${p.name}! Once they add you back, you can see each other's tanks and send each other pets.`
-          : `${p.name} is your friend now! Tap them to see their tanks.`,
+          ? `Added ${p.name}! Once they add you back, you can see each other's habitats and send each other pets.`
+          : `${p.name} is your friend now! Tap them to see their habitats.`,
         bad: false,
       };
       this.addValue = "";
@@ -456,7 +456,7 @@ export class PlayersUi {
     body.appendChild(back);
     const p = this.player;
     if (!p) {
-      body.appendChild(el("p", "mp-note" + (this.playerError ? " warn" : ""), this.playerError ?? "Loading their tanks…"));
+      body.appendChild(el("p", "mp-note" + (this.playerError ? " warn" : ""), this.playerError ?? "Loading their habitats…"));
       // (e.g. a friend who hasn't added you back: you can still remove them)
       if (this.playerError && this.view.kind === "player") this.friendButton(body, this.view);
       return;
@@ -464,7 +464,7 @@ export class PlayersUi {
     const seen = el("p", "mp-note", seenText(p.lastSeen, p.online));
     body.appendChild(seen);
     if (!p.tanks.length) {
-      body.appendChild(emptyState("No Tanks Yet", `${p.name} hasn't shared a tank yet.`));
+      body.appendChild(emptyState("No Habitats Yet", `${p.name} hasn't shared a habitat yet.`));
       return this.friendButton(body, p);
     }
     p.tanks.forEach((t, i) => body.appendChild(this.tankCard(p, t, i)));
@@ -521,7 +521,7 @@ export class PlayersUi {
     if (this.mp.profile) {
       body.appendChild(this.sendButtons(v.player));
     } else body.appendChild(el("p", "mp-note", "Pick a player name (Friends button) to send gifts, sales and trades."));
-    if (!pets.length) return void body.appendChild(emptyState("No Inhabitants Yet", "No inhabitants in this tank."));
+    if (!pets.length) return void body.appendChild(emptyState("No Inhabitants Yet", "No inhabitants in this habitat."));
     body.appendChild(el("p", "mp-note", `Like one of ${v.player.name}'s pets? Offer one of yours for it.`));
     for (const f of pets) {
       const row = el("div", "mp-pet");
@@ -646,8 +646,8 @@ export class PlayersUi {
     popup({
       title: first ? "Welcome to Vivaria!" : current ? "Your Player Name" : "Pick a Player Name",
       text: first
-        ? "What's your player name? Other players see it when they visit your tanks, and you can send each other pets."
-        : "Other players see this name when they visit your tanks.",
+        ? "What's your player name? Other players see it when they visit your habitats, and you can send each other pets."
+        : "Other players see this name when they visit your habitats.",
       input: current,
       cancel: first ? "Later" : "Cancel",
       ok: first ? "Let's Go" : "Save",

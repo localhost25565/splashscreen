@@ -59,31 +59,31 @@ sizes say Upgrade from the start, since they grow the tank you already have. The
 | | Black Seiryu Stone | $6 | A craggy cluster of charcoal stones with thin white calcite veins |
 | | Breeder Box | $6 | A clear acrylic box with slotted walls and floor that hangs inside the tank on the **left or right end glass**, just under the rim (it slides along the glass like the Basking Platform). Water flows through, but nothing gets in or out: move a pregnant fish (or fry) in from its pet card, and young born inside are safe from tank mates. It holds 3 grown fish and any number of fry; the young let themselves out once they are grown or too big for it. Of the grown pets only the small ones fit, up to 8 cm (betta, guppy, neon and glow tetras, tiger barb, dwarf frog, clownfish, damselfish, royal gramma, mandarinfish). A parent left in with its fry eats one now and then, so take it out after the birth. **Needs a Small Tank or bigger**. See [Breeding](pets.md#breeding) |
 | Gear | Air Bubbler | $8 | Big O₂ boost, fish play in its bubbles. Its air line runs up and over the back rim and down behind the tank (in the Bowl, out through the opening, so the stone stays under it) |
-| | Water Pump | $6 | A small submersible pump that sits in the pool and drives the Waterfall and the Fountain (its hose to them is buried in the bed). It runs only while it stands in at least 1 cm of water; switch it in Tank → Equipment. See [Flowing water](getting-started.md#the-tank) |
+| | Water Pump | $6 | A small submersible pump that sits in the pool and drives the Waterfall and the Fountain (its hose to them is buried in the bed). It runs only while it stands in at least 1 cm of water; switch it in Habitat → Equipment. See [Flowing water](getting-started.md#the-tank) |
 | | Waterfall | $9 | A slate spillway (needs the Water Pump). Water pours off its lip and runs down your shaped land, over stones and wood, until it meets the pool; in a hollow above the water it collects in a puddle. Put it on ground or stones above the water: under water it pours nothing. It faces the way down until you turn it with Decorate. A little more O₂ |
 | | Fountain | $7 | A spray head (needs the Water Pump) throwing thin arcs of water, in shallows or on land. Deep under water it shows nothing. A little more O₂ |
-| | Mister | $10 | Brass nozzles on a thin tube high on the back glass (one in the Bowl, 2 in most tanks, 3 in the 125 gal). Sprays for 3 seconds every 24 and makes the air [more humid](tank-simulation.md#land-and-shore). Works in dry tanks, the Bowl and salt water; over a full tank it only wets the surface. It has its own fresh water, so the level and the salt don't change. Slide it along the back in Decorate; switch it in Tank → Equipment |
+| | Mister | $10 | Brass nozzles on a thin tube high on the back glass (one in the Bowl, 2 in most tanks, 3 in the 125 gal). Sprays for 3 seconds every 24 and makes the air [more humid](tank-simulation.md#land-and-shore). Works in dry tanks, the Bowl and salt water; over a full tank it only wets the surface. It has its own fresh water, so the level and the salt don't change. Slide it along the back in Decorate; switch it in Habitat → Equipment |
 | | Fogger | $12 | A ribbed hose down the back glass that pours low fog over land and water. Its spout follows the ground and the water level. Makes the air more humid, and works in the same tanks as the Mister. In a full tank the fog is only for looks |
 | | Heater | $10 | Warms water toward your target |
 | | Chiller | $12 | Cools water toward your target |
-| | Tank Light Lv 1 | $9 | LED bar hanging in the air gap under the lid, clear of the water: a finned aluminum housing with a soft diffuser under it, resting on the tank's end rims by bent wire legs (built to the length of each tank, end to end; the Bowl has no lid to hang from, so it gets a desk lamp instead: a gooseneck on a bamboo board the bowl sits on, ending in a round LED head over the opening; Lv 2 adds an RGB ring round the head and Lv 3 a little day/night sensor dome). **3 brightness levels** (Low / Medium / High, set in Tank → Equipment): plants make +30% / +50% / +70% O₂, the night tint is softer, and the light shafts and the water's glow get stronger. The glow is a soft wash over the water only, so a brighter light lights the tank without brightening the whole room. **Too much light for your plants lets algae bloom**: the light "wants" about 1.5 / 2.5 / 3.5 plants (Low / Medium / High; duckweed rafts count), and each plant it is short of makes the water get dirty a little faster. A note in Tank → Equipment tells you when it is too bright. Without it the tank has no light at all: no lit lid strip and no light shafts. It also makes **silver dollars and neon tetras shimmer** and brightens **glow tetras** (see [Glow and shimmer](pets-freshwater.md#glow-and-shimmer)) |
-| | Tank Light Lv 2 | $15 | Adds **RGB**: pick one of 8 preset colors or any color with the picker. The bar's face, the lid strip, the light shafts and the tank's glow take the color. **Plants use some colors better than others**: red boosts the plant oxygen most (up to ×1.2), white is ×1, and blue and green are about equal, a little below white (×0.9); mixes fall in between (magenta and yellow ×1.05). As in real life, red light drives photosynthesis best, and green is used about as well as blue, not wasted. Also adds **Position**: drag the dot on a top-down map of the tank (Tank → Equipment) to move where the beam shines from, left/right along the bar and the bar itself back/front; the spotlight, shadows and light shafts follow (not on the Bowl, whose desk lamp stays put). And **Beam Width**: a slider from a narrow, focused spotlight to a wide cone that also reaches the top corners |
+| | Tank Light Lv 1 | $9 | LED bar hanging in the air gap under the lid, clear of the water: a finned aluminum housing with a soft diffuser under it, resting on the tank's end rims by bent wire legs (built to the length of each tank, end to end; the Bowl has no lid to hang from, so it gets a desk lamp instead: a gooseneck on a bamboo board the bowl sits on, ending in a round LED head over the opening; Lv 2 adds an RGB ring round the head and Lv 3 a little day/night sensor dome). **3 brightness levels** (Low / Medium / High, set in Habitat → Equipment): plants make +30% / +50% / +70% O₂, the night tint is softer, and the light shafts and the water's glow get stronger. The glow is a soft wash over the water only, so a brighter light lights the tank without brightening the whole room. **Too much light for your plants lets algae bloom**: the light "wants" about 1.5 / 2.5 / 3.5 plants (Low / Medium / High; duckweed rafts count), and each plant it is short of makes the water get dirty a little faster. A note in Habitat → Equipment tells you when it is too bright. Without it the tank has no light at all: no lit lid strip and no light shafts. It also makes **silver dollars and neon tetras shimmer** and brightens **glow tetras** (see [Glow and shimmer](pets-freshwater.md#glow-and-shimmer)) |
+| | Tank Light Lv 2 | $15 | Adds **RGB**: pick one of 8 preset colors or any color with the picker. The bar's face, the lid strip, the light shafts and the tank's glow take the color. **Plants use some colors better than others**: red boosts the plant oxygen most (up to ×1.2), white is ×1, and blue and green are about equal, a little below white (×0.9); mixes fall in between (magenta and yellow ×1.05). As in real life, red light drives photosynthesis best, and green is used about as well as blue, not wasted. Also adds **Position**: drag the dot on a top-down map of the tank (Habitat → Equipment) to move where the beam shines from, left/right along the bar and the bar itself back/front; the spotlight, shadows and light shafts follow (not on the Bowl, whose desk lamp stays put). And **Beam Width**: a slider from a narrow, focused spotlight to a wide cone that also reaches the top corners |
 | | Tank Light Lv 3 | $25 | Adds **Auto Day / Night**: the light turns itself on and off so you never have to switch it. **Shine During** picks **Day** (fully on 6 AM to 6 PM, off at night) or **Night** (the other way round); either way it fades over dusk and dawn. A **Moonlight** option makes it glow a dim blue whenever auto mode has it off, fading in exactly as the light fades out; pick its brightness (**Faint**, **Soft** or **Bright**). Moonlight is just for looks (no oxygen or algae effect), and makes glow tetras fluoresce, as does a blue or violet light color |
-| | Tank Lid | $6 | Holds heat and humidity in. Starts the game without one. Put it on or take it off in Tank → Equipment (see [Tank sizes and the lid](#tank-sizes-and-the-lid)) |
+| | Tank Lid | $6 | Holds heat and humidity in. Starts the game without one. Put it on or take it off in Habitat → Equipment (see [Tank sizes and the lid](#tank-sizes-and-the-lid)) |
 | | Small Tank · 15 gal | $25 | Moves the Bowl into a 15 gallon tank: 15 pets, 8 plants and decor, 0.7× capacity. It grows in place behind the bubbles |
 | | Medium Tank · 40 gal | $75 | 30 pets, 16 plants and decor, 1× capacity. Needs the Small Tank |
 | | Large Tank · 125 gal | $250 | Biggest tank, six feet long: 50 pets, 28 plants and decor, 2.6× capacity. Needs the Medium Tank |
-| | Extra Tank (last in Gear) | $10 | A whole new 5 gal **Bowl** with its own pets, gear and look (see [More tanks](#more-tanks)); its picture, here and in My Tanks, is a round fishbowl. The same price every time; shows *You have N of 4* |
-| | Auto Feeder Lv 1 | $15 | Sits on the rim (drag it sideways with the Decorate tool). Drops pinches from your stock every 1–8 in-game hours (default 4, set in Tank → Equipment) and waits for morning rather than feeding at night. It drops one pinch for every 3 fish that will eat it (up to 10): fish hungry enough to swim over to food, and not pellet eaters such as the axolotl when it holds flakes. When nobody is hungry it skips that feeding, and it never drops more than the water has room for (90 flakes or 40 pellets at once), so you only pay for food that lands. **Pick the food**: flakes or pellets |
+| | Extra Habitat (last in Gear) | $10 | A whole new 5 gal **Bowl** with its own pets, gear and look (see [More tanks](#more-tanks)); its picture, here and in My Habitats, is a round fishbowl. The same price every time; shows *You have N of 4* |
+| | Auto Feeder Lv 1 | $15 | Sits on the rim (drag it sideways with the Decorate tool). Drops pinches from your stock every 1–8 in-game hours (default 4, set in Habitat → Equipment) and waits for morning rather than feeding at night. It drops one pinch for every 3 fish that will eat it (up to 10): fish hungry enough to swim over to food, and not pellet eaters such as the axolotl when it holds flakes. When nobody is hungry it skips that feeding, and it never drops more than the water has room for (90 flakes or 40 pellets at once), so you only pay for food that lands. **Pick the food**: flakes or pellets |
 | | Auto Feeder Lv 2 | $20 | Adds **portion control**: choose 1–10 pinches per feeding instead of Auto (needs Lv 1) |
-| | Auto Feeder Lv 3 | $30 | Adds a **hunger sensor**: when a fish begs at the top of the tank (see below) it dispenses right away, day or night, then rests 45 seconds so the food can be eaten. It only answers a fish that can eat the food it holds (an axolotl begging by a flake feeder needs pellets from you). Switch it on or off in Tank → Equipment (needs Lv 2) |
+| | Auto Feeder Lv 3 | $30 | Adds a **hunger sensor**: when a fish begs at the top of the tank (see below) it dispenses right away, day or night, then rests 45 seconds so the food can be eaten. It only answers a fish that can eat the food it holds (an axolotl begging by a flake feeder needs pellets from you). Switch it on or off in Habitat → Equipment (needs Lv 2) |
 | | Filter Lv 1 | $4 | Cleaner water, more capacity (you start without one) |
 | | Filter Lv 2 | $10 | Cleaner water, more capacity (needs Lv 1) |
 | | Filter Lv 3 | $20 | Best filter (needs Lv 2) |
 | Food & Care | Flakes ×25 | $1.50 | Floats, then drifts down slowly |
 | | Pellets ×10 | $2.50 | Sinks fast, extra filling and happy |
 | | Baby Brine Shrimp ×10 | $3 | Fine pink specks that drift down slowly. Only young pets (fry, shrimplets, tadpoles) eat them, and a young pet that has eaten them grows **twice as fast** for up to 90 seconds. Grown pets ignore them, and specks nobody eats rot after about 12 seconds and dirty the water faster than flakes. Its chip on the Feed bar appears once you own some |
-| | Water Conditioner ×3 | $3 | Use in Tank → Water: +20% cleanliness at once and dirt builds up at about a third of the speed for 3 minutes |
+| | Water Conditioner ×3 | $3 | Use in Habitat → Water: +20% cleanliness at once and dirt builds up at about a third of the speed for 3 minutes |
 | | Fish Medicine ×2 | $4 | Cures a sick fish |
 
 The saltwater items (salt mix, Caulerpa, live rock, the reef pieces and the salt gear) are listed under
@@ -93,7 +93,7 @@ Gear is one per kind **in each tank** (owned gear shows *Owned* with a tick); th
 
 ### Storage
 
-Open **Storage** from the **Tank** menu. It is one cupboard shared by all your tanks. It holds
+Open **Storage** from the **Habitat** menu. It is one cupboard shared by all your habitats. It holds
 plants and decor (not gear), with no limit on how much.
 
 - **Put away:** press **Store** under *In this tank*, or pick a piece with the Decorate tool and press **Store**.
@@ -104,7 +104,7 @@ Storing is free and keeps the piece.
 
 ### More tanks
 
-You can own up to **four tanks**. Buy them with the **Extra Tank** item in Shop → Gear ($10 each). Each new tank
+You can own up to **four tanks**. Buy them with the **Extra Habitat** item in Shop → Gear ($10 each). Each new tank
 starts as a **Bowl, empty and with no gear**, and grows with the same size upgrades as any tank. It keeps its own:
 
 - pets (including dead ones and snails waiting beside the tank), plants and decor
@@ -115,17 +115,18 @@ starts as a **Bowl, empty and with no gear**, and grows with the same size upgra
 
 Money, food, medicine, conditioner, spare [soil and substrates](#substrates), [stored decor](#storage), stats, the Shop's stock and the day/night clock are shared by all tanks.
 
-**My Tanks** is in the Tank menu. It
-lists a card for every tank: its size, pets and plants & decor against
-the size's limits, and when you last visited it. Tap a tank's card to go to it, or its pencil to **rename** it
-(up to 16 characters; new tanks are called Tank 2, Tank 3, …). The loading screen covers the switch while the scene is
+**My Habitats** is in the Habitat menu. It
+lists a card for every tank: its size, when you created it ("Created 12 Days Ago"), pets and plants & decor against
+the size's limits, and when you last visited it. (The date is the tank's `since` in the save. A tank from before it was
+kept goes by the pet in it you've had longest, or says "Yours from Early On" if there is none to go by.) Tap a tank's card to go to it, or its pencil to **rename** it
+(up to 16 characters; new ones are called Habitat 2, Habitat 3, …). The loading screen covers the switch while the scene is
 rebuilt for that tank (no page reload; in wallpaper mode a ripple covers it instead). Switching doesn't work inside
 Play mode.
 
 **Removing a tank.** With more than one tank, each card has a red trash can. A tank that still has pets (in the water, or a
 snail escaped from the tank) can't be removed: move them to another tank or sell them first. Otherwise a popup
 asks you to **type the tank's name** (any capitals) before Remove works; the tank goes for good with its plants, decor
-and gear, and there is no refund (a free slot can be filled again with another Extra Tank, at the usual $10). Removing the tank you're looking at first moves you to the one beside it, behind the bubbles. Friends stop
+and gear, and there is no refund (a free slot can be filled again with another Extra Habitat, at the usual $10). Removing the tank you're looking at first moves you to the one beside it, behind the bubbles. Friends stop
 seeing a removed tank right away.
 
 **Only the tank you're looking at runs.** The others wait on the shelf and count **time away** from when you left them,
@@ -133,7 +134,7 @@ exactly as if the game had been closed (see [Saving and time away](saving.md)): 
 Pets bought in the Shop go into the tank you're looking at, and the midnight payout judges only that
 tank (an empty tank earns nothing, even if another one is full).
 
-**Moving pets:** in **Tank → Inhabitants**, open a pet's **profile** and press **Move {name}**, then pick the tank. A tank that is
+**Moving pets:** in **Habitat → Inhabitants**, open a pet's **profile** and press **Move {name}**, then pick the tank. A tank that is
 full (its size's pet limit) can't be picked. The pet turns up in the middle of the other tank the next time you go there.
 
 ### Living plants
@@ -161,7 +162,7 @@ spend on pets.
 they're happy or roomy in; the Shop's cards show both ("15 gal+, happiest in 40 gal+").
 
 - **Pets** below their smallest size aren't sold (the Buy button says *Needs a 15 gal+ tank*), and can't be moved there
-  from My Tanks; a gift from a friend goes to one of your tanks big enough for it when there is one. In a tank smaller
+  from My Habitats; a gift from a friend goes to one of your tanks big enough for it when there is one. In a tank smaller
   than the one they're happy in they're **cramped**: −30% happiness need for each size short (−60% at most), shown on
   their card. See [Tank size](pets.md#tank-size) for how to find each species' sizes.
 - **Plants and decor** too tall or big for the Bowl (vallisneria, java fern, sword plant, lucky bamboo, shipwreck, pirate ship, the Breeder Box) need
@@ -186,7 +187,7 @@ around them.
   it back. A quick swipe glides on for a moment (speed, glide and direction are in [Settings](getting-started.md#settings) → Controls). The tools always start
   from the front. On a visit a light drag is only a peek, which springs back when you let go.
 - **Zoom:** scroll the mouse wheel (or pinch the trackpad) over the tank, or pinch with two fingers on a phone, to zoom in and out. It works with every tool except Decorate over an item, where the wheel turns the item (hold Ctrl to zoom there). Play mode has its own fixed view.
-- **The Tank lid** is a $6 gear item. Once bought, its tile in **Tank → Equipment** puts it on or takes it off. With the lid on, the
+- **The Tank lid** is a $6 gear item. Once bought, its tile in **Habitat → Equipment** puts it on or takes it off. With the lid on, the
   dark hood is on the tank and you can swing round the sides but not look down through it. With it off (or before you buy it) you get the full top view. ([View mode](graphics-sound-ui.md#view-mode) has no such limit: from above, you see the hood.)
 - **Escaping snails:** with the lid off, nerite and mystery snails (the ones that really climb out of open tanks) may go over
   the top, about 6% per 20 seconds each, or 12% when the water is under 50% clean, and the octopus twice as often (babies, sick snails and the one you're

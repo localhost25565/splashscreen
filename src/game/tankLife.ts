@@ -384,7 +384,7 @@ export class TankLife {
       f.health = MathUtils.clamp(f.health + (suffering ? -drain : mend) * dt, 0, 100);
       if (!f.sick && f.health < 30) {
         f.sick = true;
-        hud.notify(`${f.name} is sick! Fix the tank, then give medicine (Tank → Inhabitants).`, "sick", { go: { pet: f.id } });
+        hud.notify(`${f.name} is sick! Fix the tank, then give medicine (Habitat → Inhabitants).`, "sick", { go: { pet: f.id } });
       } else if (f.sick && f.health > 55) {
         f.sick = false;
         f.treated = 0;
@@ -994,7 +994,7 @@ export class TankLife {
     if (def.dud) return `🥚 ${mom.name} laid little white eggs. Nerite eggs only hatch in brackish water, so these never will: they wear away in time, or scrub them off with the Clean tool.`;
     switch (def.site) {
       case "aboveWater": return `🥚 ${mom.name} climbed out and laid a clutch on the glass above the water! Leave it to hatch (the babies drop in), or scrub it off with the Clean tool.`;
-      case "surface": return `🫧 ${dad.name} built a bubble nest, and ${mom.name} spawned with him under it. He guards the eggs and chases everyone off, her too: move her to another tank if he gets rough.`;
+      case "surface": return `🫧 ${dad.name} built a bubble nest, and ${mom.name} spawned with him under it. He guards the eggs and chases everyone off, her too: move her to another habitat if he gets rough.`;
       case "deck": return `🥚 ${mom.name} dug in on the Basking Platform and laid her eggs. They take a long while to hatch.`;
       case "plants": case "floaters": return `🥚 ${who} scattered eggs in the plants. ${sp}s don't look after their eggs: the more plants, the fewer get eaten.`;
       default: return `🥚 ${who} laid a clutch of eggs${def.guard === "both" ? " and are guarding it together" : def.guard ? `, and ${def.guard === "male" ? dad.name : mom.name} guards it` : ""}. Guarding parents chase other fish away.`;

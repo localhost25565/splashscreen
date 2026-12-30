@@ -197,7 +197,7 @@ export class TankInput {
     this.stir(tank.items.posOf(it), 4, it.id);
     sound.scrub();
     haptics.buzz("tap");
-    hud.toast(n ? `${n} ${c.name} ${n === 1 ? "cutting is" : "cuttings are"} in storage: Tank → Storage.` : "Trimmed. Let it grow bigger to get cuttings.", "sprout");
+    hud.toast(n ? `${n} ${c.name} ${n === 1 ? "cutting is" : "cuttings are"} in storage: Habitat → Storage.` : "Trimmed. Let it grow bigger to get cuttings.", "sprout");
     this.select(it);
     this.host.save();
   }
@@ -210,7 +210,7 @@ export class TankInput {
     else if (trouble) this.host.hud.toast(`${c.name} ${TROUBLE_TEXT[trouble].is}. ${TROUBLE_TEXT[trouble].fix}`, "warning");
   }
 
-  /** take a piece of gear out of the tank and turn it off (Tank → Equipment puts it back) */
+  /** take a piece of gear out of the tank and turn it off (Habitat → Equipment puts it back) */
   private turnOff(key: GearKey) {
     this.host.layout.turnOff(key);
     sound.click();

@@ -390,7 +390,7 @@ export class Multiplayer {
       this.lastSync = Date.now();
       this.onChange();
       if (this.cloud?.conflict) return "Another device saved newer progress: choose which game to keep.";
-      if (this.cloud?.on && this.cloud.failed) return "Your tanks and offers are up to date, but the cloud save couldn't be sent. It will try again.";
+      if (this.cloud?.on && this.cloud.failed) return "Your habitats and offers are up to date, but the cloud save couldn't be sent. It will try again.";
       return null;
     } catch (e) {
       this.failed(e);
@@ -677,7 +677,7 @@ export class Multiplayer {
             this.host.notify(`${o.to.name} bought ${o.pet.name} the ${petLabel(o.pet)}: you earned $${money(price)}!`, "money");
           } else if (o.status === "accepted") {
             this.host.notify(
-              o.kind === "trade" ? `${o.to.name} took your trade! ${back!.name} the ${petLabel(back!)} moved into ${where}.` : `${o.to.name} welcomed ${o.pet.name} into their tank. What a kind gift!`,
+              o.kind === "trade" ? `${o.to.name} took your trade! ${back!.name} the ${petLabel(back!)} moved into ${where}.` : `${o.to.name} welcomed ${o.pet.name} into their habitat. What a kind gift!`,
               o.kind === "trade" ? "swap" : "gift",
             );
           } else {
@@ -741,7 +741,7 @@ export class Multiplayer {
   async send(to: { id: string; name: string }, mine: PetRef, want?: PetRef, price?: number): Promise<string | null> {
     if (!this.profile) return "Pick a player name first.";
     const pet = this.host.findPet(mine);
-    if (!pet) return `${mine.name} isn't in your tanks anymore.`;
+    if (!pet) return `${mine.name} isn't in your habitats anymore.`;
     const kind = want ? "trade" : price ? "sale" : "gift";
     try {
       const r = await api<{ offer: Offer }>("POST", "/offers", { body: { id: uuid(), to: to.id, kind, pet, wantId: want?.id, price: kind === "sale" ? price : undefined }, token: this.profile.token });
@@ -761,8 +761,8 @@ export class Multiplayer {
     let pet: FishSave | null = null;
     if (o.kind === "trade") {
       pet = o.want && o.wantId !== null ? this.host.findPet({ ...o.want, id: o.wantId }) : null;
-      if (!pet) return `${o.want?.name ?? "That pet"} isn't in your tanks anymore, so this trade can't happen. Decline it instead.`;
-    } else if (!this.host.hasRoom()) return "All your tanks are full. Make some room first.";
+      if (!pet) return `${o.want?.name ?? "That pet"} isn't in your habitats anymore, so this trade can't happen. Decline it instead.`;
+    } else if (!this.host.hasRoom()) return "All your habitats are full. Make some room first.";
     const price = o.kind === "sale" ? Math.max(0, Math.round(o.price ?? 0)) : 0;
     // (a Buy tapped again while its price is still set aside from the first tap costs nothing more)
     const free = freeShop.on; // (Debug: nothing is taken, noted as a cost of 0 so nothing is given back either)

@@ -293,7 +293,7 @@ export class PetShop {
     // ---- buying it: always in reach at the bottom
     const bar = make("div", "ps-buy"), buy = make("button", "buy");
     const cents = host.state.cents;
-    const stop = no ?? (!this.open() ? "Opens at 8 AM" : host.petCount() >= maxPets() ? "Your Tank Is Full" : !canPay(host.state, price) ? `Need ${dollars(price - cents)} More` : null);
+    const stop = no ?? (!this.open() ? "Opens at 8 AM" : host.petCount() >= maxPets() ? "Your Habitat Is Full" : !canPay(host.state, price) ? `Need ${dollars(price - cents)} More` : null);
     buy.textContent = stop ?? `Buy ${title}`;
     buy.disabled = !!stop;
     buy.dataset.key = "buy";

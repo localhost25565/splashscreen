@@ -34,10 +34,10 @@ const WALL_ALERTS: Record<WallAlertId, WallAlertDef> = {
   escape: { label: "A pet climbed out of the tank.", html: "!", color: "#ff5a5f" },
   // a pet died: tap it to say goodbye
   dead: { label: "A pet passed away.", html: icon("heartBroken"), color: "#7d8f96" },
-  // sick: medicine is in Tank → Inhabitants
+  // sick: medicine is in Habitat → Inhabitants
   sick: { label: "A pet is sick.", html: icon("sick"), color: "#2fc27a", act: (h) => h.openTank("Inhabitants") },
   hungry: { label: "Your pets are hungry.", html: icon("feed"), color: "#ff8a3d", act: (h) => h.setTool("feed") },
-  // dirty, airless or the wrong temperature: the gauges are in Tank → Water
+  // dirty, airless or the wrong temperature: the gauges are in Habitat → Water
   water: { label: "The water needs attention.", html: icon("bubbles"), color: "#3fa9ff", act: (h) => h.openTank("Water") },
 };
 const WALL_ORDER: WallAlertId[] = ["escape", "dead", "sick", "hungry", "water"];
@@ -185,7 +185,7 @@ export class Wallpaper {
     if (x === undefined) this.requestFullscreen(); // from a key press, which already counts as a gesture
     void this.holdWake();
     this.alertTimer = 0;
-    this.showHint(this.host.state.tanks.length > 1 ? "Hold to Leave · Swipe the Bottom or A/D for Other Tanks" : "Hold the Tank to Leave Wallpaper Mode", 3200);
+    this.showHint(this.host.state.tanks.length > 1 ? "Hold to Leave · Swipe the Bottom or A/D for Other Habitats" : "Hold the Tank to Leave Wallpaper Mode", 3200);
   }
 
   exit(x?: number, y?: number, plain = false) {

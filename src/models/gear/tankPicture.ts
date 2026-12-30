@@ -1,4 +1,4 @@
-// The pictures of the tank sizes (the Shop's upgrades and Extra Tank, My Tanks and friends' lists): real clear glass, so
+// The pictures of the tank sizes (the Shop's upgrades and Extra Habitat, My Habitats and friends' lists): real clear glass, so
 // the page's dark water shows through, with a little water, a sand bed, rocks and grass inside. A box tank has the real
 // tank's molded trim (scene/tankCase.ts); the Bowl is a glass ball on a solid foot with a rolled lip, like the real one.
 // Origin = the middle of the underside.
@@ -136,5 +136,5 @@ export function tankPicture(id: string): Group {
   if (id === "tankS") return box(3, 2.2, 1.8);
   if (id === "tankM") return box(4, 2.6, 2.2);
   if (id === "tankL") return box(5.4, 3, 2.6);
-  return bowl(); // tankExtra: an Extra Tank is a new Bowl
+  return bowl(); // tankExtra: an Extra Habitat is a new Bowl
 }

@@ -90,14 +90,14 @@ export class Hud {
       ["air", "sprout", "Fresh Air", "The air is getting stale for what lives on land. Add plants to freshen it."],
       ["pop", "fish", "Population", "The tank is overcrowded. Add plants or a filter, or sell a fish."],
       ["food", "feed", "Fullness", "Your fish are getting hungry. Time to feed them!"],
-      ["mood", "heart", "Happiness", "Your fish are unhappy. Check the Tank panel for what they need."],
-      ["salt", "salt", "Salinity", "The salinity isn't right for your pets. Check Tank → Water."],
+      ["mood", "heart", "Happiness", "Your fish are unhappy. Check the Habitat panel for what they need."],
+      ["salt", "salt", "Salinity", "The salinity isn't right for your pets. Check Habitat → Water."],
     ];
     for (const [key, ic, title, warning] of defs) {
       const el = document.createElement("div");
       el.className = "gauge";
       el.dataset.key = key; // (some show on Inhabitants and some on Water: CSS)
-      el.dataset.label = title; // shown above the bar in the Tank panel (CSS)
+      el.dataset.label = title; // shown above the bar in the Habitat panel (CSS)
       el.setAttribute("aria-label", title);
       el.innerHTML = `<i>${icon(ic)}</i><div class="bar"><u></u></div><span></span>`;
       g.appendChild(el);

@@ -200,9 +200,9 @@ const balanceCard = new BalanceCard();
 // important messages are kept in the inbox (on this device), filed under the tank on screen
 const inbox = new Inbox();
 hud.inbox = inbox;
-hud.where = () => (visit ? null : { tank: state.active, name: state.tanks[state.active]?.name ?? "Tank" });
+hud.where = () => (visit ? null : { tank: state.active, name: state.tanks[state.active]?.name ?? "Habitat" });
 // the field journal: what the pets were seen doing, and the tank's news (on this device)
-const notes = new FieldNotes(() => ({ tank: state.active, name: state.tanks[state.active]?.name ?? "Tank" }));
+const notes = new FieldNotes(() => ({ tank: state.active, name: state.tanks[state.active]?.name ?? "Habitat" }));
 hud.onNews = (msg, pet) => { if (!visit) notes.news(msg, [...fish, ...corpses], pet); };
 const rig = new CameraRig(stage);
 /** View mode's camera: the whole tank, or a pet followed from outside the glass (it takes over from the rig's front view,
@@ -255,7 +255,7 @@ function syncWater() {
   if (!changed) return;
   const { water: w, wilt } = changed;
   if (w === "salt") hud.notify(`The water is salty now (SG ${sgText(env.salinity)}): it's a saltwater tank.${wilt ? " Freshwater plants wilt in it." : ""}`, "star");
-  else if (w === "fresh") hud.notify(`${state.tanks[state.active]?.name ?? "The tank"} is fresh water again.${wilt ? " Saltwater plants and corals wilt in it." : ""}`, "star");
+  else if (w === "fresh") hud.notify(`${state.tanks[state.active]?.name ?? "The habitat"} is fresh water again.${wilt ? " Saltwater plants and corals wilt in it." : ""}`, "star");
   else hud.notify("The water is brackish: too salty for freshwater pets, not salty enough for saltwater ones.", "worried");
 }
 
@@ -458,7 +458,7 @@ function storeDecor(uid: number) {
   layout.store(it); // (a dead plant is thrown away)
   tank.refreshPlants();
   haptics.buzz("buy");
-  hud.toast(it.dead ? "Cleared away." : `${catalogById(it.id).name} is in storage: Tank → Storage.`, "storage");
+  hud.toast(it.dead ? "Cleared away." : `${catalogById(it.id).name} is in storage: Habitat → Storage.`, "storage");
   save();
 }
 
@@ -479,7 +479,7 @@ function tapShellfish(pet: Pet, sx: number, sy: number) {
     sound.pearl();
     haptics.buzz("buy");
     hud.floatAt(`${pearl.mm.toFixed(1)} mm pearl!`, at, camera, sx, sy);
-    hud.notify(`${f.name} gave you a ${pearlTitle(pearl)} (${pearlFacts(pearl)}). It's in your Pearl Collection, in Tank → Storage: worth $${fmtMoney(pearlPrice(pearl))}.`, "pearl");
+    hud.notify(`${f.name} gave you a ${pearlTitle(pearl)} (${pearlFacts(pearl)}). It's in your Pearl Collection, in Habitat → Storage: worth $${fmtMoney(pearlPrice(pearl))}.`, "pearl");
     if (sold) earn(sold, "Your Pearl Collection was full: the oldest pearl was sold to make room.", null, sx, sy, "money");
     save();
     return;
@@ -539,15 +539,15 @@ const panels: Panels = new Panels({
   buyItem(id: string) {
     const c = catalogById(id);
     if (c.extraTank) {
-      // a whole new tank: added to the list (the player goes to it from Tank → My Tanks)
+      // a whole new tank: added to the list (the player goes to it from Habitat → My Habitats)
       const price = extraTankPrice(state.tanks.length);
       if (state.tanks.length >= MAX_TANKS) return sound.nope(), "Owned";
       if (!canPay(state, price)) return sound.nope(), "Not Enough";
       charge(state, price);
-      const name = `Tank ${state.tanks.length + 1}`;
+      const name = `Habitat ${state.tanks.length + 1}`;
       state.tanks.push(newTank(name));
       buyFeedback();
-      hud.toast(`Bought ${name}! Go to it from Tank → My Tanks.`, "star");
+      hud.toast(`Bought ${name}! Go to it from Habitat → My Habitats.`, "star");
       save();
       return null;
     }
@@ -717,7 +717,7 @@ const panels: Panels = new Panels({
   },
   removeTank(i) {
     const t = state.tanks[i];
-    if (!t || state.tanks.length < 2) return "You need at least one tank.";
+    if (!t || state.tanks.length < 2) return "You need at least one habitat.";
     if (upgrading || resetting || rig.inPlay || visit) return "Try again in a moment.";
     if (this.tankPets(i) > 0) return `Move or sell the pets in ${t.name} first.`;
     const name = t.name;
@@ -1073,7 +1073,7 @@ const viewMode: ViewMode = new ViewMode(viewCam, notes, inbox, inboxHost, {
   },
   pets: () => fish,
   toast: (msg) => hud.toast(msg),
-  tank: () => ({ index: state.active, name: state.tanks[state.active]?.name ?? "Tank" }),
+  tank: () => ({ index: state.active, name: state.tanks[state.active]?.name ?? "Habitat" }),
   lidOn: () => lidShown(),
   readout: () => ({ clock: clockInfo(state.time), temp: state.env.temp, clean: state.env.cleanliness, cents: state.cents, size: TANK_SIZES[state.tank ?? "tiny"].name }),
   paused: () => paused,
@@ -1375,7 +1375,7 @@ const journal = new Journal({
     noteFinds();
   },
 });
-/** the Collection opens from the Tank menu */
+/** the Collection opens from the Habitat menu */
 function openCollection() {
   if (rig.inPlay || upgrading) return;
   panels.openSheet("journalPanel");
@@ -1570,7 +1570,7 @@ function askCloud(c: Conflict): boolean {
     const m = Math.round((Date.now() - t) / 60000);
     return m < 1 ? "Just Now" : m < 60 ? `${m} Min Ago` : m < 48 * 60 ? `${Math.round(m / 60)} Hr Ago` : new Date(t).toLocaleDateString();
   };
-  const what = (s: Conflict["mine"]) => (s ? `$${fmtMoney(s.cents)} · ${s.pets} ${s.pets === 1 ? "Pet" : "Pets"} · ${s.tanks} ${s.tanks === 1 ? "Tank" : "Tanks"}` : "");
+  const what = (s: Conflict["mine"]) => (s ? `$${fmtMoney(s.cents)} · ${s.pets} ${s.pets === 1 ? "Pet" : "Pets"} · ${s.tanks} ${s.tanks === 1 ? "Habitat" : "Habitats"}` : "");
   const other = c.remote.deviceLabel || "your other device";
   choicePopup(
     "Which Game Do You Want?",
@@ -1614,7 +1614,7 @@ function visitTank(player: VisitedPlayer, i: number) {
       // a tank this game can't show: straight back home rather than a half-built copy of theirs
       console.error(err);
       restoreHome();
-      hud.toast(`Couldn't show ${player.name}'s tank.`);
+      hud.toast(`Couldn't show ${player.name}'s habitat.`);
     }
   });
 }
@@ -2098,7 +2098,7 @@ requestAnimationFrame(() => {
       const from = cloud.takeLoaded();
       if (from) setTimeout(() => hud.toast(`Picked up your game from ${from}.`, "cloudSync"), 700);
       // MIGRATION (remove at version 4.0.0, see README: Temporary code to remove): say where the scenery went
-      if (gaveScenery) hud.notify("The automatic scenery is gone, so everything in your tank is yours to move. Matching stones, wood and plants are waiting free in Tank → Storage.", "storage");
+      if (gaveScenery) hud.notify("The automatic scenery is gone, so everything in your tank is yours to move. Matching stones, wood and plants are waiting free in Habitat → Storage.", "storage");
       // first start: ask for a player name (it can wait: "Later" plays on without one)
       if (mp.needsName) setTimeout(() => !popupOpen() && playersUi.askName(true), 900);
     }),

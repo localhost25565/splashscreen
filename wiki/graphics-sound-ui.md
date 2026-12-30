@@ -43,20 +43,20 @@ textures, and looks the same with the showcase look on or off:
   reflect is a few soft panels of light standing in the dark (`studio()`), dimmer at night. The ground edges are pale green
   with streaks that slide as you move. The front pane is never clouded; the others cloud up with dirty water.
 - **Silicone** seals the corners: black in a framed tank, clear in a rimless one.
-- **Framed** (Tank → Equipment → Tank Style): a molded black plastic band round the top and the bottom, with a lip where it
+- **Framed** (Habitat → Equipment → Tank Style): a molded black plastic band round the top and the bottom, with a lip where it
   meets the glass, rounded edges and an inner ledge. The Medium Tank has one bar across the top, the Large two. There are no
   corner posts. **Glass** hides the trim and shows the bare polished edges.
 - **Water surface:** gentle waves of a millimeter or two, worked out in the shaders (`SURFACE_WAVE`; `surfaceWave()` is the
   same formula for floating plants, and the ripples ride it too). It climbs the glass by 3 mm all the way round. From above it is clear and
   mirrors more toward the far side; from below it is a rippling silver mirror, with a round window of light overhead when
   you are in the water. Above the line are faint, broken mineral marks. The line stays at the same height: evaporation
-  shows in Tank → Water, not in the tank.
+  shows in Habitat → Water, not in the tank.
 
 **The Bowl** (`buildBowl` in `scene/stage.ts`, `createBowlGlass()` in `scene/tankCase.ts`) is a lathe of the ball its glass is part of
 (`bowlRadius()` in `config/tank.ts`). Its shader works out how much glass each line of sight runs through, which gives blown glass its double
 outline. The lip is a rolled round of solid glass and the foot a heavy lens that picks up the gravel's color. It has no
 backdrop: the dark shows through its far side. Everything that keeps things inside the tank (`keepInTank`, `pastGlass`,
-`randomInTank`, `glassZ`) handles both shapes. The bowl has no frame, so Tank → Equipment shows a note in place of the
+`randomInTank`, `glassZ`) handles both shapes. The bowl has no frame, so Habitat → Equipment shows a note in place of the
 Tank style switch (the tank keeps its setting).
 
 **Round the tank** (`scene/surround.ts`) there is no room: the tank floats over a faint pool of light with its own soft shadow in it,
@@ -204,7 +204,7 @@ This is the game's screen: it opens on it, and Play mode, a visit, wallpaper mod
 belongs to a View mode camera (`controls/viewMode.ts`, `ui/viewMode.ts`). It starts on the front view, and follows a pet only once you pick one.
 
 **On screen:** the tank's name and size at the top left; the time, temperature and cleanliness (red when it's low) at
-the top right, with the balance (the **Shop**), **Pause** and **Settings**; **Actions**, **Tank** and **Journal** in the bar at
+the top right, with the balance (the **Shop**), **Pause** and **Settings**; **Actions**, **Habitat** and **Journal** in the bar at
 the bottom, with the followed pet's card to its left; and two buttons at the bottom right, **Hide** (the controls) and full
 screen. On upright phones the buttons in the bar have their word under the icon, with **Front** beside them. Resting the mouse on a
 button shows its name and key (`ui/tips.ts`).
@@ -245,7 +245,7 @@ button shows its name and key (`ui/tips.ts`).
   Food & Care, Decor and Gear ([the Shop page](pet-store.md#the-shop-page)). The controls go away while it is open; its header has the balance and the
   close button. `Esc` goes from a pet back to the list, then closes the sheet.
 - **Tank:** a menu like Actions, with **Inhabitants**, **Water** and **Equipment** in its first row, and **Storage**, **Collection** and
-  **My Tanks** in its second. **Friends** has a row of its own under them while the server can be reached, with a red count of offers and new friends (and a
+  **My Habitats** in its second. **Friends** has a row of its own under them while the server can be reached, with a red count of offers and new friends (and a
   dot on the Tank button). Each is a panel of its own (no tabs), and the button stays lit while one is open:
   - **Inhabitants:** population, fullness and happiness in a row over the pet cards.
   - **Water:** cleanliness, oxygen, temperature (and salinity) as dials, then water care and salt.
@@ -253,7 +253,7 @@ button shows its name and key (`ui/tips.ts`).
     Shop → Gear. The settings of what is on come below it.
 - **The sheets** (those, and Settings) show as dark glass at the side, so the tank stays in
   view. One of them, or the journal, is open at a time, and opening the Actions or
-  Tank menu closes the journal.
+  Habitat menu closes the journal.
 - **Pause** makes the tank stand still, but you can still look round, follow a pet, change the view and open the sheets.
 - **Hide the Controls** leaves only the tank; a tap, `H` or `Esc` brings them back.
 - **Full Screen:** tap the button to go full screen, or **hold** it for [wallpaper mode](getting-started.md#wallpaper-mode):
@@ -272,7 +272,7 @@ button shows its name and key (`ui/tips.ts`).
 - **Colors:** this screen has a palette of its own (`html.viewing` in `styles.css`): night `#0E1819` (the glass), a faint tint of cream
   `#F2EDE1` (quiet buttons), moss `#4E6133` (switched on) and honey `#DB9942` (picked, and the icons). The rest of the game keeps its colors.
 - At night the darkness and the glow of fluorescent fish are lighter up close, so pets can still be made out.
-- Keys: `1` `2` `3` `4` feed, clean, decorate, landscape, `Ctrl`/`Cmd`+`Z` undo and `Ctrl`/`Cmd`+`Shift`+`Z` (or `Ctrl`+`Y`) redo with one of the last two in hand, `←` `→` previous / next pet, `A` actions, `E` tank menu, `J` journal, `P` pause, `S` settings, `B` shop, `H` hide the controls, `Space` front view (while the button shows),
+- Keys: `1` `2` `3` `4` feed, clean, decorate, landscape, `Ctrl`/`Cmd`+`Z` undo and `Ctrl`/`Cmd`+`Shift`+`Z` (or `Ctrl`+`Y`) redo with one of the last two in hand, `←` `→` previous / next pet, `A` actions, `E` habitat menu, `J` journal, `P` pause, `S` settings, `B` shop, `H` hide the controls, `Space` front view (while the button shows),
   `F` full screen (held: wallpaper mode, like the button). `Esc` closes what is open: a sheet, the journal, a menu, a tool.
   `Tab` goes into the menu or panel that is open, then on from its button (`ui/tabbing.ts`).
 

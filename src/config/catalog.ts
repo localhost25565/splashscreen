@@ -136,7 +136,7 @@ export const CATALOG: CatalogItem[] = [
   { id: "mushroom", kind: "decor", name: "Mushroom Coral", scientific: "Discosoma sp.", price: 1200, blurb: "Velvety discs with wavy rims on short stalks, an easy first coral. Needs the Tank Light. +O₂", o2: 0.1, radius: 0.5, height: 0.35, water: "salt", reef: {}, soft: true, parts: [{ x: 0, z: 0, r: 0.42, h: 0.3, walk: true }] },
   { id: "staghorn", kind: "decor", name: "Staghorn Coral", scientific: "Acropora cervicornis", price: 2200, blurb: "Branching stony coral with pale growing tips. Seahorses hitch their tails to it. Needs the Tank Light. ++O₂", o2: 0.16, radius: 0.6, height: 1.4, water: "salt", reef: {}, parts: [{ x: 0, z: 0, r: 0.28, h: 1.1 }, { x: 0.35, z: 0.2, r: 0.2, h: 0.95 }, { x: -0.35, z: 0.05, r: 0.2, h: 0.85 }], happyTank: "small" },
   { id: "bubbler", kind: "gear", name: "Air Bubbler", price: 800, blurb: "Pumps bubbles. Big O₂ boost.", unique: true },
-  { id: "pump", kind: "gear", name: "Water Pump", price: 600, blurb: "A little pump that sits in the pool and drives a waterfall or a fountain. Switch it in Tank → Equipment.", unique: true },
+  { id: "pump", kind: "gear", name: "Water Pump", price: 600, blurb: "A little pump that sits in the pool and drives a waterfall or a fountain. Switch it in Habitat → Equipment.", unique: true },
   { id: "waterfall", kind: "gear", name: "Waterfall", price: 900, blurb: "A slate spillway. Water pours off it and runs down your land into the pool: put it on ground or stone above the water. +O₂", unique: true, needs: "pump" },
   { id: "fountain", kind: "gear", name: "Fountain", price: 700, blurb: "A spray head that throws thin arcs of water, in shallows or on land. +O₂", unique: true, needs: "pump" },
   { id: "mister", kind: "gear", name: "Mister", price: 1000, blurb: "Brass nozzles at the top that spray a fine mist in short bursts. Makes the air more humid for moss, frogs and other land life. Works in any tank with land, dry ones and the Bowl too; in a full one it only wets the surface. Uses its own fresh water, so level and salt stay put.", unique: true },
@@ -149,29 +149,29 @@ export const CATALOG: CatalogItem[] = [
   { id: "feeder", kind: "gear", name: "Auto Feeder Lv 1", price: 1500, blurb: "Feeds on a timer you set: a pinch for every 3 hungry fish, and you pick the food: flakes or pellets. Uses your stock.", unique: true, minTank: "small" },
   { id: "feeder2", kind: "gear", name: "Auto Feeder Lv 2", price: 2000, blurb: "Adds portion control: choose how many pinches it drops each time.", unique: true, requires: "feeder", minTank: "small" },
   { id: "feeder3", kind: "gear", name: "Auto Feeder Lv 3", price: 3000, blurb: "Adds a hunger sensor: when a fish begs at the top of the tank, it dispenses food right away.", unique: true, requires: "feeder2", minTank: "small" },
-  { id: "lid", kind: "gear", name: "Tank Lid", price: 600, blurb: "Keeps snails from climbing out and holds the heat and damp in. Put it on or take it off in Tank → Equipment. Off lets you look in from the side and top.", unique: true, minTank: "small" },
+  { id: "lid", kind: "gear", name: "Tank Lid", price: 600, blurb: "Keeps snails from climbing out and holds the heat and damp in. Put it on or take it off in Habitat → Equipment. Off lets you look in from the side and top.", unique: true, minTank: "small" },
   { id: "tankS", kind: "gear", name: "Small Tank · 15 gal", price: 2500, blurb: "Moves the Bowl you're looking at into a proper 15 gallon tank: 15 pets, 8 plants and decor, and room for schooling fish, a lid and the bigger gear. Your pets and gear come along.", unique: true },
   { id: "tankM", kind: "gear", name: "Medium Tank · 40 gal", price: 7500, blurb: "A 40 gallon tank: 30 pets, 16 plants and decor, and room for turtles, axolotls and angelfish. Your pets and gear come along. Needs the Small Tank.", unique: true, requires: "tankS" },
   { id: "tankL", kind: "gear", name: "Large Tank · 125 gal", price: 25000, blurb: "A six-foot, 125 gallon show tank: 50 pets, 28 plants and decor, and the only home big enough for the arowanas. Your pets and gear come along. Needs the Medium Tank.", unique: true, requires: "tankM" },
   { id: "filter1", kind: "gear", name: "Filter Lv 1", price: 400, blurb: "Keeps the water cleaner and makes room for more fish.", unique: true },
   { id: "filter2", kind: "gear", name: "Filter Lv 2", price: 1000, blurb: "Cleaner water, room for more fish.", unique: true, requires: "filter1", minTank: "small" },
   { id: "filter3", kind: "gear", name: "Filter Lv 3", price: 2000, blurb: "Best filter. Even more room.", unique: true, requires: "filter2", minTank: "medium" },
-  { id: "hydrometer", kind: "gear", name: "Hydrometer", price: 500, blurb: "A swing-arm salinity meter: adds a Salinity gauge to Tank → Water, so you can see how salty the water is.", unique: true },
+  { id: "hydrometer", kind: "gear", name: "Hydrometer", price: 500, blurb: "A swing-arm salinity meter: adds a Salinity gauge to Habitat → Water, so you can see how salty the water is.", unique: true },
   { id: "refractometer", kind: "gear", name: "Refractometer", price: 1500, blurb: "Reads salinity exactly, in specific gravity and parts per thousand, and shows the reef target.", unique: true, requires: "hydrometer" },
   { id: "ato", kind: "gear", name: "Auto Top-Off", price: 2500, blurb: "A float sensor at the water line and a reservoir of fresh water: tops off what evaporates, so the salinity stays steady. Salt water only.", unique: true, water: "salt", minTank: "small" },
   { id: "skimmer", kind: "gear", name: "Protein Skimmer", price: 3000, blurb: "Foams waste out of salt water before it rots: cleaner water, more oxygen and room for more fish. Salt water only.", unique: true, water: "salt", minTank: "small" },
-  { id: "tankExtra", kind: "gear", name: "Extra Tank", price: 1000, blurb: "A new 5 gallon Bowl with its own pets, gear and look, ready to grow with the tank upgrades. Switch tanks from Tank → My Tanks.", extraTank: true },
+  { id: "tankExtra", kind: "gear", name: "Extra Habitat", price: 1000, blurb: "A new 5 gallon Bowl with its own pets, gear and look, ready to grow with the tank upgrades. Switch habitats from Habitat → My Habitats.", extraTank: true },
   { id: "flakes", kind: "food", name: "Flakes ×25", price: 150, blurb: "Floats, then drifts down slowly.", food: { type: "flake", amount: 25 } },
   { id: "pellets", kind: "food", name: "Pellets ×10", price: 250, blurb: "Sinks fast. Extra filling + happy!", food: { type: "pellet", amount: 10 } },
   { id: "brine", kind: "food", name: "Baby Brine Shrimp ×10", price: 300, blurb: "Tiny live food for fry, shrimplets and tadpoles: babies that eat it grow twice as fast for a while. Grown pets ignore it, and what nobody eats sours the water fast.", food: { type: "brine", amount: 10 } },
-  { id: "medicine", kind: "care", name: "Fish Medicine ×2", price: 400, blurb: "Cures a sick fish. Treat from Tank → Inhabitants.", care: { type: "medicine", amount: 2 } },
-  { id: "conditioner", kind: "care", name: "Water Conditioner ×3", price: 300, blurb: "A quick fix for dirty water: +20% clean and slower dirt for 3 minutes. Use it in Tank → Water.", care: { type: "conditioner", amount: 3 } },
-  { id: "saltmix", kind: "care", name: "Reef Salt Mix ×6", price: 600, blurb: "Sea salt for a saltwater tank: each dose raises the salinity by 0.004. Six doses turn fresh water into a reef (SG 1.024). Use it in Tank → Water.", care: { type: "salt", amount: 6 } },
+  { id: "medicine", kind: "care", name: "Fish Medicine ×2", price: 400, blurb: "Cures a sick fish. Treat from Habitat → Inhabitants.", care: { type: "medicine", amount: 2 } },
+  { id: "conditioner", kind: "care", name: "Water Conditioner ×3", price: 300, blurb: "A quick fix for dirty water: +20% clean and slower dirt for 3 minutes. Use it in Habitat → Water.", care: { type: "conditioner", amount: 3 } },
+  { id: "saltmix", kind: "care", name: "Reef Salt Mix ×6", price: 600, blurb: "Sea salt for a saltwater tank: each dose raises the salinity by 0.004. Six doses turn fresh water into a reef (SG 1.024). Use it in Habitat → Water.", care: { type: "salt", amount: 6 } },
 ];
 
 /** the most tanks a player can own */
 export const MAX_TANKS = 4;
-/** what an Extra Tank costs (cents): the same every time; it arrives as a Bowl, and growing it is the real expense */
+/** what an Extra Habitat costs (cents): the same every time; it arrives as a Bowl, and growing it is the real expense */
 export function extraTankPrice(_owned: number): number {
   return 1000;
 }

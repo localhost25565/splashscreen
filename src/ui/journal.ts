@@ -1,4 +1,4 @@
-// Collection: every species in the game, found or not (opened from the Tank menu). Species the player has had (bought, bred, gifted or the
+// Collection: every species in the game, found or not (opened from the Habitat menu). Species the player has had (bought, bred, gifted or the
 // starters) show their picture; the rest are sand-colored silhouettes. Grouped as the Shop groups them (AISLES). Tap one for its page: what it is and needs, and
 // every look it comes in that has been found.
 //
@@ -367,7 +367,7 @@ export class Journal {
       const c = section("sparkle", `Still to Find · ${left.length}`);
       const note = document.createElement("p");
       note.className = "pp-needs";
-      note.textContent = "These come in at the Shop now and then, or are bred in your tanks.";
+      note.textContent = "These come in at the Shop now and then, or are bred in your habitats.";
       c.appendChild(note);
       c.appendChild(grid(left, false));
       page.appendChild(c);

@@ -22,7 +22,7 @@ empty and you can't afford even the cheapest pet, it's [game over](economy.md#ga
 
 The game opens on your whole tank ([View mode](graphics-sound-ui.md#view-mode) describes everything on the screen). A line at the top has the
 tank's name, the [in-game clock](tank-simulation.md#day-and-night), the temperature and cleanliness, your balance (which opens the **Shop**), **Pause**
-and **Settings**. The bar at the bottom has **Actions**, **Tank** and **Journal**.
+and **Settings**. The bar at the bottom has **Actions**, **Habitat** and **Journal**.
 
 With no tool in hand, a tap does what the thing under it needs:
 
@@ -44,20 +44,20 @@ The **tools** are in the Actions menu: tap one to pick it up, and **Done** (or `
 | --- | --- | --- |
 | **Feed** | `1` | Tap the water to drop one pinch of flakes or a pellet. From the front it lands at a random depth; turn the view to look down into the tank and it lands where you tap on the water. A Bowl only takes food through its opening. **Drag** to sprinkle a trail (one pinch about every 34 px). Every pinch costs food (when the water already holds all the food it can, a tap drops nothing and costs nothing), and what isn't eaten rots into poop, so don't overfeed. |
 | **Clean** | `2` | Drag to scrub algae off the glass and vacuum poop and empty snail shells off the gravel. |
-| **Decorate** | `3` | Drag plants and decor left/right. Drag up/down to push them back or bring them forward. Items stop at the glass. Tap a plant or decoration to select it: a bar shows **Place** (done with it), **Lean** and **Tip** (tilt it, keys `T` and `Y`), **Sink** and **Lift** (push it into the ground or back out, `↓` and `↑`), **Trim** or **Cut** for a grown plant (`C`; see [Living plants](tank-simulation.md#living-plants)) and **Store**, which puts it into [storage](supplies.md#storage) to use again. A piece dragged onto stones or wood rests on top of them. **swipe left or right on an empty part of the tank** to turn the selected item smoothly to any angle, or use the mouse wheel over it (5° a notch); a tap on the tank or the `R` key turns it a quick 45° step. Gear moves too: the **air bubbler** goes anywhere on the gravel (its airline and bubble stream come along), the **heater** and **chiller** slide left/right along the back glass, and the **filter** slides along the back rim (its outflow bubbles follow), as do the **protein skimmer** and **auto top-off**, and the **auto feeder** slides along the rim. The **tank light** hangs under the lid and doesn't move. Gear spots are saved. Tap a piece of gear for its **Turn Off** button: it comes out of the tank and stops working, and you still own it. Switch it on again in **Tank → Equipment** and it goes back where it stood. Feed and Clean turn the same way, from beside the tank or with the right mouse button. To look round while decorating, drag an empty spot (with a piece selected, drag beside the tank) or drag with the right mouse button. |
+| **Decorate** | `3` | Drag plants and decor left/right. Drag up/down to push them back or bring them forward. Items stop at the glass. Tap a plant or decoration to select it: a bar shows **Place** (done with it), **Lean** and **Tip** (tilt it, keys `T` and `Y`), **Sink** and **Lift** (push it into the ground or back out, `↓` and `↑`), **Trim** or **Cut** for a grown plant (`C`; see [Living plants](tank-simulation.md#living-plants)) and **Store**, which puts it into [storage](supplies.md#storage) to use again. A piece dragged onto stones or wood rests on top of them. **swipe left or right on an empty part of the tank** to turn the selected item smoothly to any angle, or use the mouse wheel over it (5° a notch); a tap on the tank or the `R` key turns it a quick 45° step. Gear moves too: the **air bubbler** goes anywhere on the gravel (its airline and bubble stream come along), the **heater** and **chiller** slide left/right along the back glass, and the **filter** slides along the back rim (its outflow bubbles follow), as do the **protein skimmer** and **auto top-off**, and the **auto feeder** slides along the rim. The **tank light** hangs under the lid and doesn't move. Gear spots are saved. Tap a piece of gear for its **Turn Off** button: it comes out of the tank and stops working, and you still own it. Switch it on again in **Habitat → Equipment** and it goes back where it stood. Feed and Clean turn the same way, from beside the tank or with the right mouse button. To look round while decorating, drag an empty spot (with a piece selected, drag beside the tank) or drag with the right mouse button. |
 | **Landscape** | `4` | Shape the ground. The view tips down to look on it. Pick **Raise**, **Dig** or **Smooth**, then hold or drag on the ground (mouse or finger). The panel lists your substrates and how much of each is spare, with a **Shop** shortcut to [buy more](supplies.md#substrates). Raising lays the chosen one; you can dig right down to the glass floor. The lid is off while you work. **Brush** sets how big the brush is and how strongly it works. To look round, drag beside the tank (or drag with the right mouse button); **Front View** brings you back. The **Substrate & Water** button at the right side of the screen opens into a panel over itself, with two tabs: **Substrate** and **Water Level**. It stays open while you work: hide it with **×**. On a phone it hides by itself once you pick a substrate or touch the tank. What you dig goes back into your stock, so reshaping what you own is free. Pets, plants, decor and food follow the ground. The panel also sets the water level (below). |
 
 **Water level:** **Landscape → Substrate & Water** sets how high the water stands in this tank, from **Full** to **Dry**, with a slider or the **Drain** and **Fill** buttons. **Dry** drains even the deepest hole. Water finds its level: ground above it is dry, and a dug hollow stays dry until the level reaches it, so you can shape ponds, shores and islands.
 
 Your pets live in the water, so it never drains below what the biggest of them needs over the deepest spot. To drain a tank further, move its pets to another tank first. Pets keep to the water, and if heaped ground would leave them too little, the water rises to suit them. No pet is ever left dry.
 
-**Flowing water:** buy a **Water Pump** (Shop → Gear), then a **Waterfall** or a **Fountain**, and lower the water so there is land for it. Drag each into place with **Decorate**: the pump goes in the pool, the waterfall on ground or stones above it. The waterfall faces downhill by itself until you turn it: tap it again, swipe sideways, scroll over it or press R, as with a decoration. While you carry the pump its hose and cord are out of sight; they are run again where you put it down. A waterfall or fountain stops pouring while you carry it, and starts again where you put it down. The water runs downhill over whatever you shaped and follows the water level. The pump's switch is in **Tank → Equipment**.
+**Flowing water:** buy a **Water Pump** (Shop → Gear), then a **Waterfall** or a **Fountain**, and lower the water so there is land for it. Drag each into place with **Decorate**: the pump goes in the pool, the waterfall on ground or stones above it. The waterfall faces downhill by itself until you turn it: tap it again, swipe sideways, scroll over it or press R, as with a decoration. While you carry the pump its hose and cord are out of sight; they are run again where you put it down. A waterfall or fountain stops pouring while you carry it, and starts again where you put it down. The water runs downhill over whatever you shaped and follows the water level. The pump's switch is in **Habitat → Equipment**.
 
-**Ants:** a colony bought in the Shop is looked after from **Tank → Inhabitants**, where you feed it ([the ant colonies](tank-simulation.md#the-ant-colonies)).
+**Ants:** a colony bought in the Shop is looked after from **Habitat → Inhabitants**, where you feed it ([the ant colonies](tank-simulation.md#the-ant-colonies)).
 
-**Play**, in the same menu, lets you be a pet ([Play mode](#play-mode)). The **Tank** menu (`E`) has a page each for your pets (**Inhabitants**), the
+**Play**, in the same menu, lets you be a pet ([Play mode](#play-mode)). The **Habitat** menu (`E`) has a page each for your pets (**Inhabitants**), the
 **Water** (the water gauges, the filter, water conditioner and [salt water](saltwater.md) care), the **Equipment**, [Storage](supplies.md#storage), the
-Collection, [My Tanks](supplies.md#more-tanks) and, when you're online, [Friends](multiplayer.md). `Esc` closes whatever is open.
+Collection, [My Habitats](supplies.md#more-tanks) and, when you're online, [Friends](multiplayer.md). `Esc` closes whatever is open.
 
 **Equipment** starts with a tile for each piece of gear (filter, lid, heater, chiller, air bubbler, water pump, auto feeder and tank light): tap one to switch it on
 or off, or **Get One** to buy it. Below are the settings of what is on, then the **Tank Style** (**Framed** with dark trim, or rimless **Glass** with
@@ -97,9 +97,9 @@ screen to go back to where you were, and to the pet you were following.
   | --- | --- | --- |
   | red **!** | a snail climbed out of the tank | back to the tank: tap the snail or its own marker to put it back |
   | broken heart | a pet died | back to the tank: tap the pet to say goodbye |
-  | sick face | a pet is sick | opens Tank → Inhabitants, where the medicine is |
+  | sick face | a pet is sick | opens Habitat → Inhabitants, where the medicine is |
   | food | a pet's hunger is under 30% | Feed tool |
-  | bubbles | the water is dirty (under 40%), low on oxygen (under 30%) or the wrong temperature | opens Tank → Water |
+  | bubbles | the water is dirty (under 40%), low on oxygen (under 30%) or the wrong temperature | opens Habitat → Water |
 
   A marker pulses faster when it's urgent (a snail about to dry out, a pet nearly starved or very ill, very dirty or
   airless water). Game over ends wallpaper mode.
@@ -157,7 +157,7 @@ The gear opens Settings, a side panel on desktop and a full-screen page on phone
 **Controls**
 
 - **Temperature Unit:** **Celsius** (to start with) or **Fahrenheit**: how every temperature is shown, on the top line, in
-  the Tank panel and on pet cards. It is kept on this device.
+  the Habitat panel and on pet cards. It is kept on this device.
 - **Camera Speed:** **Slow**, **Normal** or **Fast**: how fast the view turns when you drag it, on your tank, on a
   visit and in Play mode. It also sets the pace of the [motions](graphics-sound-ui.md#view-mode) (turntable, cinematic
   and tour) and of the move to another angle. Zooming, the keys and the joystick are not affected.
@@ -189,7 +189,7 @@ and the beginner kit ($5.00, the Bowl). Music, sound, graphics, haptics, motion,
 
 Choices are saved on the device (`localStorage`).
 
-### Tank → Inhabitants
+### Habitat → Inhabitants
 
 At the top, chips show how many pets you have, how many need care, and your medicine. Pets that need you come first
 (sick, then getting better, then hungry or unhappy, then happy ones). Each pet has a card with its picture, name,
@@ -221,7 +221,7 @@ it is busy with now (expecting, eggs about to hatch, resting, still growing), a 
 tick for everything this tank already has (a mate, happiness, fullness, clean and warm water, room), and how long eggs
 and babies take and how to keep them safe. See [Breeding](pets.md#breeding).
 
-The **Collection** is in the Tank menu. It opens every species in the game: the ones you've
+The **Collection** is in the Habitat menu. It opens every species in the game: the ones you've
 had show their picture, the rest are silhouettes, grouped as the Shop groups them, freshwater and saltwater apart (see [Saving](saving.md)).
 
 - **Give Medicine · N Left** (big red button): on a sick, untreated pet when you have medicine.

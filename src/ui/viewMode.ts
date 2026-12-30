@@ -62,7 +62,7 @@ export interface ViewModeHost {
   /** start wallpaper mode, with its ripple rolling out from a point of the screen */
   wallpaper(from: WallpaperFrom, x?: number, y?: number): void;
 }
-/** the pages in the Tank menu (its buttons' data-page in index.html), and the sheets they open */
+/** the pages in the Habitat menu (its buttons' data-page in index.html), and the sheets they open */
 export type TankPage = "pets" | "water" | "equipment" | "storage" | "collection" | "tanks" | "friends";
 const TANK_SHEETS = ["tankPanel", "storagePanel", "journalPanel", "playersPanel"];
 
@@ -276,7 +276,7 @@ export class ViewMode {
     this.toggle(this.actions, "viewActionsBtn", false);
     this.toggleTank(false);
   }
-  /** the actions; an open sheet, the journal and the Tank menu make way for them */
+  /** the actions; an open sheet, the journal and the Habitat menu make way for them */
   private toggleActions() {
     if (this.hidden) this.setHidden(false); // (the key, with the controls hidden)
     this.host.closeSheet();
@@ -285,7 +285,7 @@ export class ViewMode {
     this.toggleTank(false);
     this.toggle(this.actions, "viewActionsBtn");
   }
-  /** the Tank menu; an open sheet and the journal make way for it */
+  /** the Habitat menu; an open sheet and the journal make way for it */
   private toggleTank(open = !!this.tankMenu.hidden) {
     if (open) {
       this.shut();
@@ -633,7 +633,7 @@ export class ViewMode {
       for (const e of this.inbox.entries) if (!e.read) this.fresh.add(e.id);
       $("wnList").replaceChildren(messageRows(this.inbox, this.fresh, {
         ...this.messages,
-        openPet: (id) => { // (followed here, instead of its card in the Tank sheet)
+        openPet: (id) => { // (followed here, instead of its card in the Habitat sheet)
           const p = pets.find((x) => x.id === id);
           if (!p) return;
           this.endTour();

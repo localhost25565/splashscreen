@@ -201,7 +201,7 @@ export class LandscapeTool {
       if (!this.warnedWater) {
         this.warnedWater = true;
         sound.nope();
-        hud.toast("Your pets need this much water. Move them to another tank to drain it further.");
+        hud.toast("Your pets need this much water. Move them to another habitat to drain it further.");
       }
       share = least;
     } else this.warnedWater = false;

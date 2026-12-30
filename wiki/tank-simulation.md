@@ -4,7 +4,7 @@
 
 ## The tank simulation
 
-The gauges are in the **Tank** menu: cleanliness, oxygen and temperature (plus salinity in a salt tank or with
+The gauges are in the **Habitat** menu: cleanliness, oxygen and temperature (plus salinity in a salt tank or with
 saltwater pets, and humidity and fresh air for life on land) on the **Water** page, above the [Balance](#the-ecosystem), and population, fullness and happiness on the **Inhabitants** page. The line at the
 top of the screen shows only the temperature and cleanliness. A **warning notification** appears when a gauge slips into
 trouble ("Your fish are getting hungry. Time to feed them!"), at most once every 90 seconds per gauge.
@@ -57,7 +57,7 @@ A tank set up well keeps itself going, as a real planted tank does.
 A tank without plants gets dirty at the pace it always did. About a third of the tank's plant and decor places filled with
 plants is well planted.
 
-**Balance** (Tank → Water) says how well all this works, 0 to 100%. It is half the average of its five parts and half the weakest
+**Balance** (Habitat → Water) says how well all this works, 0 to 100%. It is half the average of its five parts and half the weakest
 one, and a line under it says what would help most. It follows changes over about a minute.
 
 | Part | Full when |
@@ -97,14 +97,14 @@ again after 10 minutes, and at once when you buy or place one where it can't liv
 it built up. **No plant dies while the game is closed.** A dead plant stays until you clear it away (Decorate → Clear Away).
 
 **Cutting back:** select a plant with Decorate and press **Trim** or **Cut** (key `C`). It shrinks back; a plant of 1.05 or
-more gives 1 cutting, 1.3 or more gives 2. Cuttings go into storage (Tank → Storage → Put in Tank).
+more gives 1 cutting, 1.3 or more gives 2. Cuttings go into storage (Habitat → Storage → Put in Tank).
 
 **Spreading:** a full-grown Vallisneria, Java Moss, Dwarf Hairgrass, Cushion Moss, Bromeliad or Caulerpa puts out a young one beside
 it now and then, only where it can live, while the tank has room, and up to 6 of a kind. Move, cut or store it like any other.
 
 ## Land and shore
 
-**Humidity** is how damp the air above the water is (Tank → Water; shown when the water is below full or something lives
+**Humidity** is how damp the air above the water is (Habitat → Water; shown when the water is below full or something lives
 on land). It drifts toward what the tank gives in about a minute. With the lid on: 74%, up to 18 more for open water, 4
 for plants and 4 for a running waterfall or fountain. Open: 50%, plus up to 12 for water, 5 for plants and 10 for falling
 water. The Bowl takes no lid.
@@ -159,7 +159,7 @@ The **Shop sells pets from 8 AM to 8 PM** in-game; outside those hours you can s
 1. **Getting sick.** When a fish's health falls below 30 it turns sick: pale, listing and slower. Health drops when a
    fish is suffering (very unhappy, starving, low oxygen, filthy water or water of the wrong salinity).
 2. **Medicine.** A sick fish does **not** recover by waiting. Good care keeps it from getting worse, but it needs
-   medicine. Buy **Fish Medicine ×2** ($4) in Shop → Food & Care, then press **Give Medicine** on the fish's card in Tank → Inhabitants.
+   medicine. Buy **Fish Medicine ×2** ($4) in Shop → Food & Care, then press **Give Medicine** on the fish's card in Habitat → Inhabitants.
    Treatment lasts 45 seconds and heals fast while the water is good. At 55% health the fish is well again. Bad
    water still hurts a medicated fish.
 3. **Very weak.** If health stays at zero for 90 seconds you get a warning.
@@ -189,7 +189,7 @@ to 150 springtails and 30 isopods, and they need dry land and fresh water.
 - **Breeding:** they multiply while their air is damp, more with more to eat and more land.
 - **Trouble:** in dry air (springtails below 70%, isopods below 60%), with no dry land or with salt water, a colony dies
   slowly, over many minutes, with a warning first. Nothing happens to them while the game is closed.
-- **Seeing them:** tap one, or use **Look Closer** in Tank → Inhabitants, then zoom. **Front View** goes back.
+- **Seeing them:** tap one, or use **Look Closer** in Habitat → Inhabitants, then zoom. **Front View** goes back.
 
 ## The ant colonies
 
@@ -209,10 +209,10 @@ A queen and her workers, bought in the Shop under the pets. One colony to a tank
   Heaped ground gives a deeper nest. A shaft, galleries and chambers are dug as the colony grows: the queen in the
   deepest, the brood beside her, a harvester's seeds near the top. Workers bring the dug grains up to a rim round the
   hole. Flooding or digging up the nest makes them start again somewhere else.
-- **Feeding:** **Feed** in Tank → Inhabitants puts seeds or honey on the ground and they carry it home. They also take
+- **Feeding:** **Feed** in Habitat → Inhabitants puts seeds or honey on the ground and they carry it home. They also take
   flakes and pellets lying on dry ground near the nest. A full larder lasts a small colony about half an hour.
 - **Trouble:** no dry ground, nothing to dig, salt water, air too dry, no food, or neighbors they shouldn't have. Health
   falls slowly, with a warning at once; workers start to die after 10 minutes and the whole colony a few minutes later.
   Nothing happens to them while the game is closed.
-- **Seeing them:** tap the nest or an ant, or use **Look Closer** in Tank → Inhabitants. **Rehome** (two taps) gives the
+- **Seeing them:** tap the nest or an ant, or use **Look Closer** in Habitat → Inhabitants. **Rehome** (two taps) gives the
   colony away, with no money back.

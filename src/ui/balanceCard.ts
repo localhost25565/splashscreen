@@ -1,4 +1,4 @@
-// The Balance card on Tank → Water: how well the tank keeps itself going, what that is made of, and what would help
+// The Balance card on Habitat → Water: how well the tank keeps itself going, what that is made of, and what would help
 // most. One element that stays the same and is updated as the tank runs, like the gauges (ui/hud.ts).
 import { ECO, balanceWord, type Balance, type BalanceKey } from "#config/ecosystem";
 import { icon, iconText, type IconName } from "./icons";

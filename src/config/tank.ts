@@ -3,7 +3,7 @@
 export type TankSize = "tiny" | "small" | "medium" | "large";
 
 /**
- * The four sizes, upgraded in order (Bowl → Small → Medium → Large). New games and every Extra Tank start as the Bowl.
+ * The four sizes, upgraded in order (Bowl → Small → Medium → Large). New games and every Extra Habitat start as the Bowl.
  * The ids are what saves store: "tiny" is the Bowl (it was called the Tiny Tank before the sizes got real gallons).
  *
  * Sizes are real: one world unit is 10 cm (everything is built to the same scale), so for the tanks w × h × d is the
