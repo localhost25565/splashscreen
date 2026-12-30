@@ -37,7 +37,16 @@ export function wayOut(pos: Vector3): Route {
     const glass = -TANK.d / 2 - GLASS_GAP, outer = glass - paneThickness(), top = T + 0.355 + r, down = outer - 0.12 - r;
     // up in front of the trim's inner ledge
     if (a.y < T - 0.35) {
-      if (a.y < TANK.h - 0.6) put(a.x, a.y + 0.3, Math.min(a.z, glass + 0.2));
+      if (a.y < TANK.h - 0.6) {
+        // (from well forward: along the bed to the back first, then up in an easy bend; one long leap would swing the
+        // cord out through the backdrop)
+        if (a.z > glass + 0.7) {
+          put(a.x, a.y + 0.1, (a.z + glass + 0.45) / 2);
+          put(a.x, a.y + 0.14, glass + 0.45);
+          put(a.x, a.y + 0.45, glass + 0.21);
+          put(a.x, Math.min(T - 0.4, a.y + 0.9), glass + 0.2);
+        } else put(a.x, a.y + 0.3, Math.min(a.z, glass + 0.2));
+      }
       put(a.x, T - 0.25, glass + 0.2);
     }
     put(a.x, T + 0.2, glass + 0.22 + r);

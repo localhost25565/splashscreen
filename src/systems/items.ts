@@ -480,6 +480,8 @@ export class ItemSystem {
       if (moved && MOVABLE_GEAR[key]) {
         m.position.x = moved.x;
         if (MOVABLE_GEAR[key].free) m.position.z = moved.z;
+        // (a pump saved hard against the back, its hose through the backdrop, comes forward)
+        if (key === "pump" && !TANK.round) m.position.z = Math.max(m.position.z, -TANK.d / 2 - bodyOf(m.geometry).min.z + 0.04);
         if (key === "bubbler" && TANK.round) bubblerInBowl(m.position);
         else if (TANK.round && MOVABLE_GEAR[key].free) fitInBowl(m.position, 0.5, TANK.sand, TANK.sand + 0.7);
         else if (TANK.round) {

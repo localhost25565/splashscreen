@@ -20,7 +20,8 @@ export function waterPump(route?: Route, bare = false): BufferGeometry {
     m.lead(v3(-0.3, 0.28, -0.1), route, 0.022, BLACK);
   }
   const g = m.build();
-  // (the Decorate tool goes by the pump itself, not what it trails)
-  g.userData.body = new Box3(v3(-0.33, 0, -0.22), v3(0.33, 0.56, 0.28));
+  // (the Decorate tool goes by the pump and the hose behind it, not the cord: any nearer the back glass and the hose
+  // would poke through the backdrop)
+  g.userData.body = new Box3(v3(-0.33, 0, -0.4), v3(0.33, 0.56, 0.28));
   return g;
 }
