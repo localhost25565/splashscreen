@@ -3,15 +3,18 @@
 import { Camera, CircleGeometry, Color, DoubleSide, InstancedMesh, MathUtils, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, Plane, Quaternion, Raycaster, Scene, SphereGeometry, Vector2, Vector3 } from "three";
 import { TANK, bowlRadius, bowlRim, keepInTank } from "#config";
 import { NetModel, RIM_RATIO, bagLine, bagWidth, rimPoint } from "#models/gear/net";
-import { floorHeight, surfaceWave } from "#scene/stage";
+import { floorHeight } from "#scene/ground";
+import { surfaceWave } from "#scene/waterSurface";
 import type { Tank } from "#game/tank";
 
 /** full rafts' worth of duckweed the bag holds before it has to be emptied */
 const CAPACITY = 1.5;
 /** how much of a raft comes off per unit the net is swept through it */
 const SCOOP = 0.45;
-/** how far in front of the middle the net clears the light bar */
+/** how far in front of (or behind) the light bar's middle the net clears it */
 const LAMP_CLEAR = 0.62;
+/** looking down this steeply or more, the pointer moves the net over the water instead of up and down */
+const FROM_ABOVE = 0.64;
 const LEAVES = 130, DROPS = 18;
 
 export interface NetEvents {
@@ -36,6 +39,8 @@ export class NetSystem {
   /** where the pointer is (screen, -1..1); null until it first moves */
   private aim: Vector2 | null = null;
   private readonly pos = new Vector3();
+  /** where it was a frame ago */
+  private readonly was = new Vector3();
   private readonly vel = new Vector3();
   private readonly target = new Vector3();
   /** the bag's tip in the world, and how fast it swings */
@@ -55,6 +60,8 @@ export class NetSystem {
   private scoopT = 0;
   private readonly ray = new Raycaster();
   private readonly plane = new Plane(new Vector3(0, 0, 1), 0);
+  /** the way the camera looks, level with the water */
+  private readonly ahead = new Vector3(0, 0, -1);
   private readonly leaves: InstancedMesh;
   private readonly seeds: { t: number; a: number; r: number; s: number; q: Quaternion }[] = [];
   private readonly drops: InstancedMesh;
@@ -120,61 +127,91 @@ export class NetSystem {
     if (key === this.builtFor) return;
     this.model?.dispose();
     // the bowl's opening is narrow: a smaller net
-    this.model = new NetModel(TANK.round ? 0.38 : 0.52, TANK.h + 2.2);
+    this.model = new NetModel(TANK.round ? 0.38 : 0.52, TANK.h + 1.6);
     this.model.root.visible = false;
     this.scene.add(this.model.root);
     this.builtFor = key;
   }
 
   private aimTarget(camera: Camera) {
-    const { target, pos } = this;
-    const r = this.model!.r, rh = r * RIM_RATIO;
+    const { target, pos, ahead } = this;
+    const r = this.model!.r, rh = r * RIM_RATIO, L = TANK.level;
     if (!this.out) {
-      target.set(pos.x * 0.9, TANK.h + TANK.head + 3.4, TANK.round ? 3.6 : LAMP_CLEAR);
-      return this.clearLamp();
+      target.set(pos.x * 0.9, TANK.h + TANK.head + 3.4, TANK.round ? 3.6 : pos.z);
+      return this.clearLamp(r);
     }
-    target.set(0, TANK.h, 0.2);
+    target.set(0, L, 0.2);
+    let deep = false;
     if (this.aim) {
       this.ray.setFromCamera(this.aim, camera);
-      this.plane.constant = -pos.z;
-      if (this.ray.ray.intersectPlane(this.plane, _v)) target.set(_v.x, _v.y, 0.2);
-    }
-    // near the surface it drifts to the depth of the raft it is over, so there is no aiming front to back
-    if (Math.abs(target.y - TANK.h) < 0.8) {
-      let bd = 1.5;
-      for (const it of this.tank.items.floaters()) {
-        const d = Math.abs(it.x - target.x);
-        if (d < bd) { bd = d; target.z = it.z; }
+      camera.getWorldDirection(_w);
+      if (_w.y < -FROM_ABOVE) {
+        // from above: over the tank it skims the surface, beside the tank it lifts out
+        this.plane.normal.set(0, 1, 0);
+        this.plane.constant = -L;
+        if (this.ray.ray.intersectPlane(this.plane, _v)) {
+          target.set(_v.x, L - rh * 0.35, _v.z);
+          const over = TANK.round ? Math.hypot(_v.x, _v.z) < TANK.R + 0.2 : Math.abs(_v.x) < TANK.w / 2 + 0.2 && Math.abs(_v.z) < TANK.d / 2 + 0.2;
+          if (!over) target.y = TANK.h + TANK.head + 1;
+          deep = true;
+        }
+      } else {
+        // from any side: it moves in the upright plane that faces the camera
+        ahead.set(_w.x, 0, _w.z).normalize();
+        this.plane.normal.copy(ahead);
+        this.plane.constant = -ahead.dot(pos);
+        if (this.ray.ray.intersectPlane(this.plane, _v)) target.copy(_v);
       }
-    } else if (this.aim) target.z = MathUtils.lerp(pos.z, 0.2, 0.3);
+    }
+    if (!deep) {
+      // near the surface it drifts to the depth of the raft it is over, so there is no aiming front to back
+      const at = target.x * ahead.x + target.z * ahead.z;
+      let want = at * 0.7, near = 1.5;
+      if (Math.abs(target.y - L) < 0.8) {
+        want = at;
+        for (const it of this.tank.items.floaters()) {
+          const d = Math.abs((it.x - target.x) * ahead.z - (it.z - target.z) * ahead.x);
+          if (d < near) { near = d; want = it.x * ahead.x + it.z * ahead.z; }
+        }
+      }
+      target.x += ahead.x * (want - at);
+      target.z += ahead.z * (want - at);
+    }
     // (the bowl's lamp hangs over its opening: lifted just far enough to empty it)
     target.y = Math.min(target.y, TANK.h + (TANK.round ? 0.55 : TANK.head + 1));
-    // inside the glass (above the bowl's rim, over its opening)
-    if (TANK.round) {
-      const y = Math.min(target.y, TANK.h + TANK.head);
-      keepInTank(target, y, r + 0.14);
-    } else {
-      target.x = MathUtils.clamp(target.x, -TANK.w / 2 + r + 0.1, TANK.w / 2 - r - 0.1);
-      target.z = MathUtils.clamp(target.z, -TANK.d / 2 + r + 0.35, TANK.d / 2 - r - 0.15);
-    }
-    // and clear of the gravel and the decor on it
-    let floor = floorHeight(target.x, target.z);
-    const ground = floor;
+    this.inGlass(target, r);
+    // and clear of the ground and the decor on it
+    const ground = floorHeight(target.x, target.z);
+    let floor = ground;
     for (const o of this.tank.items.obstacles) {
-      if (o.h < TANK.h - 0.8 && Math.hypot(o.x - target.x, o.z - target.z) < o.r + r) floor = Math.max(floor, ground + o.h);
+      const top = o.base + o.h;
+      if (top < L - 0.8 && Math.hypot(o.x - target.x, o.z - target.z) < o.r + r) floor = Math.max(floor, top);
     }
-    target.y = Math.max(target.y, floor + rh + 0.45);
-    this.clearLamp();
+    target.y = Math.max(target.y, floor + rh + (ground < L - 1 ? 0.45 : 0.1));
+    this.clearLamp(r);
   }
 
-  /** the light bar hangs over the middle of a box tank: the net goes up and down in front of it, never through it */
-  private clearLamp() {
-    if (TANK.round) return;
+  /** inside the glass (above the bowl's rim, over its opening) */
+  private inGlass(p: Vector3, r: number) {
+    if (TANK.round) {
+      keepInTank(p, Math.min(p.y, TANK.h + TANK.head), r + 0.14);
+      return;
+    }
+    p.x = MathUtils.clamp(p.x, -TANK.w / 2 + r + 0.1, TANK.w / 2 - r - 0.1);
+    p.z = MathUtils.clamp(p.z, -TANK.d / 2 + r + 0.35, TANK.d / 2 - r - 0.15);
+  }
+
+  /** the light bar hangs over the middle of a box tank: the net goes up and down in front of it (behind it, when the bar
+   *  is slid to the front), never through it */
+  private clearLamp(r: number) {
+    const bar = this.tank.items.lightBarZ();
+    if (TANK.round || bar === null) return;
     const { target, pos } = this, low = TANK.h + 0.2;
+    const front = bar + LAMP_CLEAR, side = front <= TANK.d / 2 - r - 0.1 || bar <= 0 ? 1 : -1, z = bar + side * LAMP_CLEAR;
     if (target.y > low) {
-      target.z = LAMP_CLEAR;
-      if (pos.y <= low + 0.05 && pos.z < LAMP_CLEAR - 0.12) target.y = low;
-    } else if (pos.y > low + 0.1) target.z = LAMP_CLEAR;
+      target.z = z;
+      if (pos.y <= low + 0.05 && (pos.z - z) * side < -0.12) target.y = low;
+    } else if (pos.y > low + 0.1) target.z = z;
   }
 
   update(dt: number, time: number, camera: Camera) {
@@ -186,10 +223,10 @@ export class NetSystem {
     this.aimTarget(camera);
 
     // the hand: quick but soft
-    _v.copy(pos);
+    const was = this.was.copy(pos);
     pos.lerp(this.target, 1 - Math.exp(-dt * (this.out ? 9 : 3.2)));
     if (this.out && TANK.round) keepInTank(pos, Math.min(Math.max(pos.y, 0.3), TANK.h + TANK.head), r + 0.1);
-    _w.copy(pos).sub(_v);
+    _w.copy(pos).sub(was);
     const moved = _w.length();
     vel.lerp(_w.divideScalar(dt), Math.min(1, dt * 12));
     if (!this.out && pos.y > TANK.h + TANK.head + 2.9) {
@@ -206,7 +243,8 @@ export class NetSystem {
       _w.y = Math.max(0.9, _w.y);
     } else {
       const up = Math.max(0.5, TANK.h + 0.66 - pos.y);
-      const past = pos.z > -0.3 ? Math.max(0.36, pos.z + 0.12 * up) : Math.min(-0.36, pos.z);
+      const bar = this.tank.items.lightBarZ() ?? 0;
+      const past = pos.z > bar - 0.3 ? Math.max(bar + 0.36, pos.z + 0.12 * up) : Math.min(bar - 0.36, pos.z);
       _w.set(0.3 * up * (pos.x > TANK.w / 2 - 1.4 ? -1 : 1), up, past - pos.z);
     }
     dir.lerp(_w.normalize(), Math.min(1, dt * 7)).normalize();
@@ -217,7 +255,7 @@ export class NetSystem {
     model.root.quaternion.setFromUnitVectors(Y, dir).multiply(_q.setFromAxisAngle(Y, this.yaw));
 
     // the bag: its tip hangs back and down from the rim, and swings after it through the water
-    const inWater = pos.y < TANK.h;
+    const inWater = pos.y < TANK.level;
     const len = r * 1.75;
     _w.set(0, 0, -1).applyQuaternion(model.root.quaternion).multiplyScalar(inWater ? 0.8 : 0.35);
     _w.y -= (inWater ? 0.5 : 1) + this.load * 0.25;
@@ -246,7 +284,7 @@ export class NetSystem {
     model.shapeBag(lt);
 
     this.surface(dt, moved, rh);
-    if (inWater) this.scoop(dt, moved, r, rh);
+    this.scoop(dt, this.was, moved, r, rh);
     this.placeLeaves(dt);
 
     // fish keep clear of a net on the move
@@ -261,7 +299,7 @@ export class NetSystem {
   /** going in and out of the water: rings, drips, and emptying the bag once the whole rim is clear */
   private surface(dt: number, moved: number, rh: number) {
     const { pos, tank } = this;
-    const over = pos.y - TANK.h;
+    const over = pos.y - TANK.level;
     if (!this.wet && over < rh * 0.6) {
       this.wet = true;
       tank.ripples.emit(pos.x, pos.z, 0.8, 0.8);
@@ -303,13 +341,15 @@ export class NetSystem {
   }
 
   /** the rim breaking the surface over a raft sweeps leaves into the bag */
-  private scoop(dt: number, moved: number, r: number, rh: number) {
-    const { pos, tank } = this;
+  private scoop(dt: number, from: Vector3, moved: number, r: number, rh: number) {
+    const { pos, tank } = this, way = _way.subVectors(pos, from);
     this.scoopT -= dt;
-    if (pos.y + rh < TANK.h || pos.y - rh > TANK.h || moved < 0.15 * dt) return;
+    if (pos.y + rh < TANK.level || pos.y - rh > TANK.level || moved < 0.15 * dt) return;
     for (const it of [...tank.items.floaters()]) {
       const size = it.size ?? 1;
-      if (Math.hypot(it.x - pos.x, it.z - pos.z) > r + 0.5 * size) continue;
+      // (the whole way swept since the last frame counts, so a quick sweep on a slow device misses nothing)
+      const k = MathUtils.clamp(((it.x - from.x) * way.x + (it.z - from.z) * way.z) / Math.max(1e-6, way.x * way.x + way.z * way.z), 0, 1);
+      if (Math.hypot(it.x - from.x - way.x * k, it.z - from.z - way.z * k) > r + 0.5 * size) continue;
       const room = CAPACITY - this.load;
       if (room <= 0) {
         if (!this.wasFull) this.on.full();
@@ -352,7 +392,7 @@ export class NetSystem {
       if (d.on) {
         d.v += 14 * dt;
         d.p.y -= d.v * dt;
-        if (d.p.y <= TANK.h + surfaceWave(d.p.x, d.p.z, 0).h) {
+        if (d.p.y <= Math.max(TANK.level, floorHeight(d.p.x, d.p.z)) + surfaceWave(d.p.x, d.p.z, 0).h) {
           d.on = false;
           this.tank.ripples.emit(d.p.x, d.p.z, 0.22, 0.4);
         }
@@ -365,4 +405,4 @@ export class NetSystem {
     this.drops.instanceMatrix.needsUpdate = true;
   }
 }
-const _c = new Color();
+const _c = new Color(), _way = new Vector3();

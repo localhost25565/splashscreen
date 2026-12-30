@@ -11,7 +11,7 @@ export const tang: SpeciesDef = {
   name: "Blue Tang",
   price: 3200,
   blurb: "Royal blue with a black palette mark and a yellow tail. An active swimmer that grazes algae.",
-  facts: ["Royal blue, black palette mark, yellow tail", "Needs a long tank to swim laps", "Grazes algae and Caulerpa"],
+  facts: ["Royal blue, black palette mark, yellow tail.", "Needs a long tank to swim laps.", "Grazes algae and Caulerpa."],
   speed: 1.25,
   turn: 2.6,
   size: 1.35,
@@ -31,9 +31,9 @@ export const tang: SpeciesDef = {
   rare: 0.8,
   habitat({ plants, rock, crowd }) {
     let need = 1, note: string | null = null;
-    if (plants < 1) { need = 0.75; note = "Wants Caulerpa or algae to graze"; }
-    if (rock < 1) { need = Math.min(need, 0.75); note = "Wants rock to dart into when frightened"; }
-    if (crowd > 0.75) { need = Math.min(need, 0.5); note = "Wants open water to swim laps"; }
+    if (plants < 1) { need = 0.75; note = "Wants Caulerpa or algae to graze."; }
+    if (rock < 1) { need = Math.min(need, 0.75); note = "Wants rock to dart into when frightened."; }
+    if (crowd > 0.75) { need = Math.min(need, 0.5); note = "Wants open water to swim laps."; }
     return { need, note };
   },
 };

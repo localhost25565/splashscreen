@@ -28,10 +28,11 @@ import { petTitle, SPECIES, type SpeciesId } from "#config";
 import type { IconName } from "#ui/icons";
 import { isPhoto } from "#ui/photo";
 import type { CloudSync } from "./cloud";
+import { freeShop } from "#systems/freeShop";
 
 const money = (cents: number) => (cents / 100).toFixed(2);
 
-const PROFILE_KEY = "splashscreen.player";
+const PROFILE_KEY = "vivaria.player";
 /** how often the game checks for offers (also the "online" heartbeat) */
 const POLL_MS = 60_000;
 /** how often a changed copy of your tanks is uploaded */
@@ -150,8 +151,8 @@ export const petLabel = (p: { species: string; variant?: string }) =>
 /** 3–16 letters, digits, spaces, dots, dashes or underscores (the server checks the same) */
 export function nameProblem(raw: string): string | null {
   const name = raw.replace(/\s+/g, " ").trim();
-  if (name.length < 3 || name.length > 16) return "Names are 3 to 16 characters";
-  if (!/^[\p{L}\p{N} ._-]+$/u.test(name)) return "Use letters, numbers, spaces, dots, dashes or underscores";
+  if (name.length < 3 || name.length > 16) return "Names are 3 to 16 characters.";
+  if (!/^[\p{L}\p{N} ._-]+$/u.test(name)) return "Use letters, numbers, spaces, dots, dashes or underscores.";
   return null;
 }
 
@@ -371,16 +372,16 @@ export class Multiplayer {
 
   /** Settings → Sync now: send your tanks right away and fetch the latest offers (null = done, else why not) */
   async syncNow(): Promise<string | null> {
-    if (!API_BASE) return "Online play isn't set up in this copy of the game";
-    if (!navigator.onLine) return "You're offline";
-    if (!this.profile && !this.pendingName) return "Pick a player name first (tap the Friends button)";
+    if (!API_BASE) return "Online play isn't set up in this copy of the game.";
+    if (!navigator.onLine) return "You're offline.";
+    if (!this.profile && !this.pendingName) return "Pick a player name first (tap the Friends button).";
     while (this.running) await new Promise((r) => setTimeout(r, 200)); // let a regular check-in finish first
     this.running = true;
     try {
       await api("GET", "/health", { timeout: 60_000 });
       this.setOnline(true);
       if (!this.profile && this.pendingName) await this.registerPending();
-      if (!this.profile) return this.nameIssue ?? "Couldn't sign you in";
+      if (!this.profile) return this.nameIssue ?? "Couldn't sign you in.";
       await this.cloud?.check(true);
       if (this.cloud?.reloading) return null;
       await this.refreshOffers();
@@ -388,12 +389,12 @@ export class Multiplayer {
       await this.upload();
       this.lastSync = Date.now();
       this.onChange();
-      if (this.cloud?.conflict) return "Another device saved newer progress: choose which game to keep";
-      if (this.cloud?.on && this.cloud.failed) return "Your tanks and offers are up to date, but the cloud save couldn't be sent. It will try again.";
+      if (this.cloud?.conflict) return "Another device saved newer progress: choose which game to keep.";
+      if (this.cloud?.on && this.cloud.failed) return "Your habitats and offers are up to date, but the cloud save couldn't be sent. It will try again.";
       return null;
     } catch (e) {
       this.failed(e);
-      return e instanceof ApiError ? (e.status === 0 ? "Can't reach the server right now" : e.message) : "Sync failed";
+      return e instanceof ApiError ? (e.status === 0 ? "Can't reach the server right now." : e.message) : "Sync failed.";
     } finally {
       this.running = false;
       if (!document.hidden) this.kick(this.online ? POLL_MS : POLL_MS / 2); // carry on with the regular check-ins
@@ -443,7 +444,7 @@ export class Multiplayer {
 
   /** add a friend by their player name (throws ApiError: 404 = nobody by that name) */
   async addFriend(name: string): Promise<FriendInfo> {
-    if (!this.profile) throw new ApiError(401, "Pick a player name first");
+    if (!this.profile) throw new ApiError(401, "Pick a player name first.");
     const token = this.profile.token;
     const r = await this.call(() => api<{ friend: FriendInfo }>("POST", "/friends", { body: { name }, token }));
     return r.friend;
@@ -457,7 +458,7 @@ export class Multiplayer {
 
   /** one player's tanks, cleaned like a save */
   async player(id: string): Promise<VisitedPlayer> {
-    if (!this.profile) throw new ApiError(401, "Pick a player name first");
+    if (!this.profile) throw new ApiError(401, "Pick a player name first.");
     const token = this.profile.token;
     const r = await this.call(() => api<{ id: string; name: string; tanks: unknown; photo?: unknown; online: boolean; lastSeen: string }>("GET", "/players/" + encodeURIComponent(id), { token, timeout: 60_000 }));
     const tanks = (Array.isArray(r.tanks) ? r.tanks : []).map((t, i) => visitTank(t, i)).filter((t): t is TankSave => !!t);
@@ -559,13 +560,13 @@ export class Multiplayer {
     if (k < 0) return false;
     const noted = d.find((x) => x.startsWith(`cost:${id}:`));
     const cents = noted ? Number(noted.slice(`cost:${id}:`.length)) : price;
-    if (!Number.isFinite(cents) || !cents || cents < 0) return false; // (unknown price: kept, as it may still go through)
+    if (!Number.isFinite(cents) || cents! < 0 || (!cents && !noted)) return false; // (unknown price: kept, as it may still go through)
     d.splice(k, 1);
     this.unmark(`cost:${id}:`);
     this.accepting.delete(id);
     this.host.pay(cents!);
     this.host.save();
-    return true;
+    return cents! > 0;
   }
 
   /**
@@ -676,7 +677,7 @@ export class Multiplayer {
             this.host.notify(`${o.to.name} bought ${o.pet.name} the ${petLabel(o.pet)}: you earned $${money(price)}!`, "money");
           } else if (o.status === "accepted") {
             this.host.notify(
-              o.kind === "trade" ? `${o.to.name} took your trade! ${back!.name} the ${petLabel(back!)} moved into ${where}.` : `${o.to.name} welcomed ${o.pet.name} into their tank. What a kind gift!`,
+              o.kind === "trade" ? `${o.to.name} took your trade! ${back!.name} the ${petLabel(back!)} moved into ${where}.` : `${o.to.name} welcomed ${o.pet.name} into their habitat. What a kind gift!`,
               o.kind === "trade" ? "swap" : "gift",
             );
           } else {
@@ -738,9 +739,9 @@ export class Multiplayer {
   /** send one of your pets to a player, offer it for one of theirs (`want`), or sell it to them (`price`, in cents).
    *  Returns an error message, or null. */
   async send(to: { id: string; name: string }, mine: PetRef, want?: PetRef, price?: number): Promise<string | null> {
-    if (!this.profile) return "Pick a player name first";
+    if (!this.profile) return "Pick a player name first.";
     const pet = this.host.findPet(mine);
-    if (!pet) return `${mine.name} isn't in your tanks anymore`;
+    if (!pet) return `${mine.name} isn't in your habitats anymore.`;
     const kind = want ? "trade" : price ? "sale" : "gift";
     try {
       const r = await api<{ offer: Offer }>("POST", "/offers", { body: { id: uuid(), to: to.id, kind, pet, wantId: want?.id, price: kind === "sale" ? price : undefined }, token: this.profile.token });
@@ -751,26 +752,27 @@ export class Multiplayer {
     } catch (e) {
       this.failed(e);
       if (e instanceof ApiError && e.status === 409) this.kick(500); // (another device of yours moved it: catch up)
-      return e instanceof ApiError ? e.message : "Something went wrong";
+      return e instanceof ApiError ? e.message : "Something went wrong.";
     }
   }
 
   async accept(o: Offer): Promise<string | null> {
-    if (!this.profile) return "Pick a player name first";
+    if (!this.profile) return "Pick a player name first.";
     let pet: FishSave | null = null;
     if (o.kind === "trade") {
       pet = o.want && o.wantId !== null ? this.host.findPet({ ...o.want, id: o.wantId }) : null;
-      if (!pet) return `${o.want?.name ?? "That pet"} isn't in your tanks anymore, so this trade can't happen. Decline it instead.`;
-    } else if (!this.host.hasRoom()) return "All your tanks are full. Make some room first.";
+      if (!pet) return `${o.want?.name ?? "That pet"} isn't in your habitats anymore, so this trade can't happen. Decline it instead.`;
+    } else if (!this.host.hasRoom()) return "All your habitats are full. Make some room first.";
     const price = o.kind === "sale" ? Math.max(0, Math.round(o.price ?? 0)) : 0;
     // (a Buy tapped again while its price is still set aside from the first tap costs nothing more)
-    if (price && !this.has("paid:" + o.id) && this.host.money() < price) return `You need $${money(price)} to buy ${o.pet.name}. You have $${money(this.host.money())}.`;
+    const free = freeShop.on; // (Debug: nothing is taken, noted as a cost of 0 so nothing is given back either)
+    if (price && !free && !this.has("paid:" + o.id) && this.host.money() < price) return `You need $${money(price)} to buy ${o.pet.name}. You have $${money(this.host.money())}.`;
     // a sale's price is paid now, before asking the server, so it can't be spent while the answer is on its way
     // ("paid:" tells the arrival step it's done; a failed request gives it back)
     if (price && !this.has("paid:" + o.id)) {
-      this.host.pay(-price);
+      if (!free) this.host.pay(-price);
       this.mark("paid:" + o.id);
-      this.mark(`cost:${o.id}:${price}`);
+      this.mark(`cost:${o.id}:${free ? 0 : price}`);
       this.host.save();
     }
     const r = await this.postAccept(o, pet);
@@ -785,8 +787,8 @@ export class Multiplayer {
     if (price && !r.unsure && !this.has("got:" + o.id)) this.unpay(o.id, price);
     this.failed(e);
     if (e instanceof ApiError && e.status === 409) void this.refreshOffers().catch(() => {});
-    if (price && r.unsure) return `Can't reach the server right now. Your $${money(price)} is set aside: ${o.pet.name} moves in once the server answers, or the money comes back if the sale is off.`;
-    return e instanceof ApiError ? e.message : "Something went wrong";
+    if (price && !free && r.unsure) return `Can't reach the server right now. Your $${money(price)} is set aside: ${o.pet.name} moves in once the server answers, or the money comes back if the sale is off.`;
+    return e instanceof ApiError ? e.message : "Something went wrong.";
   }
 
   async decline(o: Offer): Promise<string | null> {
@@ -797,7 +799,7 @@ export class Multiplayer {
     return this.answer(o, "cancel");
   }
   private async answer(o: Offer, what: "decline" | "cancel") {
-    if (!this.profile) return "Pick a player name first";
+    if (!this.profile) return "Pick a player name first.";
     try {
       const r = await api<{ offer: Offer }>("POST", `/offers/${o.id}/${what}`, { token: this.profile.token });
       if (what === "decline") this.offers = this.offers.filter((x) => x.id !== o.id);
@@ -808,7 +810,7 @@ export class Multiplayer {
     } catch (e) {
       this.failed(e);
       if (e instanceof ApiError && e.status === 409) void this.refreshOffers().catch(() => {});
-      return e instanceof ApiError ? e.message : "Something went wrong";
+      return e instanceof ApiError ? e.message : "Something went wrong.";
     }
   }
 }

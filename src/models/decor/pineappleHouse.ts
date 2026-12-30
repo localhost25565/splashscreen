@@ -1,187 +1,126 @@
-// Pineapple House: an aquarium-ornament pineapple hut. A quilted yellow-orange body with a diagonal diamond pattern,
-// a crown of broad layered green leaves, an open arched doorway into a hollow inside and porthole windows (navy frames with white studs,
-// warm orange inside) and a blue elbow pipe on the side.
-import { BufferGeometry, CatmullRomCurve3, CircleGeometry, CylinderGeometry, Float32BufferAttribute, LatheGeometry, MathUtils, SphereGeometry, TorusGeometry, TubeGeometry, Vector2, Vector3 } from "three";
-import { lerpHex, merge, paint, solid, tris } from "#models/geo";
+// Pineapple House: a hut for small fish made of a whole pineapple: a ripe barrel of a fruit, its eyes set where two sets of
+// spirals cross, a tuft of stiff channeled leaves on top, a hollow inside, an arched doorway and round windows framed in
+// navy-painted iron with steel studs, and a blue stove pipe. The rind is drawn per pixel (scene/craftSkin.ts).
+import { type BufferGeometry, Vector3 } from "three";
+import { valueNoise } from "#models/critters/kit";
+import { blend, carve, clamp01, join, smooth, TAU, v3 } from "#models/reef/kit";
+import { EYES } from "#scene/craftSkin";
+import { CRAFT, CraftMesher, type Paint } from "./craft";
 
-const PROFILE: [number, number][] = [[0.5, 0], [0.57, 0.18], [0.59, 0.42], [0.55, 0.8], [0.46, 1.1], [0.33, 1.3], [0.16, 1.4], [0.01, 1.42]];
-function rAt(y: number) {
-  for (let i = 1; i < PROFILE.length; i++) {
-    const [r0, y0] = PROFILE[i - 1];
-    const [r1, y1] = PROFILE[i];
-    if (y <= y1) return r0 + ((r1 - r0) * (y - y0)) / (y1 - y0);
-  }
-  return 0.01;
+/** how wide the fruit is at each height */
+const PROFILE: [number, number][] = [[-0.07, 0.4], [0, 0.44], [0.15, 0.495], [0.35, 0.53], [0.6, 0.542], [0.85, 0.518], [1.05, 0.462], [1.2, 0.378], [1.3, 0.27], [1.36, 0.14], [1.38, 0.05]];
+function wide(y: number) {
+  const n = PROFILE.length;
+  let i = 1;
+  while (i < n - 1 && y > PROFILE[i][0]) i++;
+  const [y0, a] = PROFILE[i - 1], [y1, b] = PROFILE[i], p = PROFILE[Math.max(0, i - 2)], q = PROFILE[Math.min(n - 1, i + 1)];
+  // (a smooth curve through the points)
+  const t = clamp01((y - y0) / (y1 - y0)), ma = ((b - p[1]) / (y1 - p[0])) * (y1 - y0), mb = ((q[1] - a) / (q[0] - y0)) * (y1 - y0);
+  return a * (1 + 2 * t) * (1 - t) ** 2 + ma * t * (1 - t) ** 2 + b * t * t * (3 - 2 * t) + mb * t * t * (t - 1);
 }
-const IN = 0.88; // the inner shell's size relative to the outside
-const NAVY = 0x1f2f6e;
-const INSIDE = 0xe2541e;
+const slope = (y: number) => (wide(y + 0.02) - wide(y - 0.02)) / 0.04;
+const WALL = 0.05;
+
+/** how far an eye of the rind stands out: a boss with a groove round it (the same eyes the skin draws) */
+function boss(x: number, y: number, z: number) {
+  const turn = Math.atan2(z, x) / TAU;
+  const a = turn * EYES.LEFT + y * EYES.RISE_L, b = -turn * EYES.RIGHT + y * EYES.RISE_R, e = a - Math.floor(a) - 0.5, f = b - Math.floor(b) - 0.5;
+  const d = (Math.abs(e) ** 5 + Math.abs(f) ** 5) ** 0.2;
+  return 0.019 * (1 - smooth(0.25, 0.5, d)) - 0.007 + 0.012 * smooth(0.25, 0, Math.abs(e - f)) * smooth(-0.5, 0.15, e + f) * smooth(0.45, 0.2, e + f);
+}
+
+const DOOR_W = 0.2, DOOR_H = 0.36; // half its width, and where its arch starts
 const FRONT = Math.PI / 2; // +z faces the player
-
-/** diamond grid value: 0 on a groove, 1 in the middle of a diamond */
-function diamond(a: number, y: number) {
-  const u = a * (4.5 / Math.PI) + y * 3.2;
-  const v = a * (4.5 / Math.PI) - y * 3.2;
-  const du = Math.abs(u - Math.round(u));
-  const dv = Math.abs(v - Math.round(v));
-  return Math.min(du, dv) * 2;
-}
-
-/** Remove the triangles of a (non-indexed) shell that fall inside the front arched doorway. */
-const WINDOWS: [number, number][] = [[FRONT, 0.92], [FRONT + 1.35, 0.42], [FRONT - 1.35, 0.42], [FRONT + 2.6, 0.9], [FRONT - 2.4, 0.55]];
 const HOLE = 0.1;
-/** true when a point on the body (angle a round it, height y, radius r) lies inside one of the porthole windows */
-function inWindow(cx: number, cy: number, cz: number) {
-  const a = Math.atan2(cz, cx), r = Math.hypot(cx, cz);
-  for (const [wa, wy] of WINDOWS) {
-    const da = Math.atan2(Math.sin(a - wa), Math.cos(a - wa)) * r;
-    if (Math.hypot(da, cy - wy) < HOLE) return true;
+/** where the round windows are: how far round it (from +x toward +z), how high */
+const WINDOWS: [number, number][] = [[FRONT, 0.93], [FRONT + 1.35, 0.46], [FRONT - 1.35, 0.46], [FRONT + 2.6, 0.9], [FRONT - 2.4, 0.55]];
+const outward = (a: number, y: number) => v3(Math.cos(a), -slope(y), Math.sin(a)).normalize();
+const onSkin = (a: number, y: number, lift = 0) => v3(Math.cos(a) * wide(y), y, Math.sin(a) * wide(y)).addScaledVector(outward(a, y), lift);
+const PANES = WINDOWS.map(([a, y]) => ({ at: onSkin(a, y), out: outward(a, y) }));
+
+/** the fruit as one solid, before it is hollowed */
+const fruit = (x: number, y: number, z: number) => {
+  const r = Math.hypot(x, z), yy = Math.min(1.38, Math.max(-0.07, y));
+  return Math.max((r - wide(yy)) / Math.hypot(1, slope(yy)), y - 1.38, -0.07 - y);
+};
+function hut(x: number, y: number, z: number) {
+  const f = fruit(x, y, z);
+  if (f > 0.2) return f;
+  let k = f - boss(x, y, z) * smooth(-0.05, 0.1, y) * smooth(1.36, 1.2, y);
+  k = Math.max(k, -join(f + WALL + 0.012, 9, 0.01)); // the room
+  if (z > 0) k = Math.max(k, -(y < DOOR_H ? Math.abs(x) - DOOR_W : Math.hypot(x, y - DOOR_H) - DOOR_W));
+  for (const w of PANES) {
+    const dx = x - w.at.x, dy = y - w.at.y, dz = z - w.at.z, t = dx * w.out.x + dy * w.out.y + dz * w.out.z;
+    if (Math.abs(t) < 0.2) k = Math.max(k, HOLE - Math.sqrt(Math.max(0, dx * dx + dy * dy + dz * dz - t * t)));
   }
-  return false;
+  return k;
 }
 
-function cutDoor(g: BufferGeometry, W: number, H: number): BufferGeometry {
-  const src = g.index ? g.toNonIndexed() : g;
-  const names = ["position", "normal", "color"] as const;
-  const attrs = names.map((n) => src.getAttribute(n));
-  const keep: number[][] = names.map(() => []);
-  const p = attrs[0];
-  for (let t = 0; t < p.count; t += 3) {
-    let cx = 0, cy = 0, cz = 0;
-    for (let k = 0; k < 3; k++) {
-      cx += p.getX(t + k) / 3;
-      cy += p.getY(t + k) / 3;
-      cz += p.getZ(t + k) / 3;
-    }
-    const inArch = cz > 0 && (cy < H ? Math.abs(cx) < W : Math.hypot(cx, cy - H) < W);
-    if (inArch || inWindow(cx, cy, cz)) continue;
-    for (let k = 0; k < 3; k++) attrs.forEach((a, j) => keep[j].push(a.getX(t + k), a.getY(t + k), a.getZ(t + k)));
-  }
-  const out = new BufferGeometry();
-  names.forEach((n, j) => out.setAttribute(n, new Float32BufferAttribute(keep[j], 3)));
-  return out;
-}
-
-/** place a front-facing (+z) local piece on the body at angle a, height y */
-function onBody(g: BufferGeometry, a: number, y: number, out = 0) {
-  const slope = (rAt(y + 0.02) - rAt(y - 0.02)) / 0.04;
-  const r = rAt(y) + out;
-  return g.rotateX(Math.atan(slope)).rotateY(Math.PI / 2 - a).translate(Math.cos(a) * r, y, Math.sin(a) * r);
-}
-
-function porthole(a: number, y: number): BufferGeometry[] {
-  const out: BufferGeometry[] = [];
-  // a real opening through the wall: a short tube lines it (seen from inside the tube, so its faces point inward)
-  const depth = rAt(y) * (1 - IN) + 0.03;
-  const tube = new CylinderGeometry(HOLE + 0.005, HOLE + 0.005, depth, 20, 1, true).rotateX(Math.PI / 2);
-  const ix = tube.index!.array as Uint16Array;
-  for (let i = 0; i < ix.length; i += 3) [ix[i + 1], ix[i + 2]] = [ix[i + 2], ix[i + 1]];
-  out.push(onBody(paint(tube, (_x, _yy, z, o) => lerpHex(0xa8401a, INSIDE, z / depth + 0.5, o)), a, y, -(rAt(y) * (1 - IN)) / 2));
-  out.push(onBody(solid(new TorusGeometry(0.118, 0.026, 8, 24), NAVY), a, y, 0.012));
-  for (let k = 0; k < 6; k++) {
-    const t = (k / 6) * Math.PI * 2 + 0.3;
-    out.push(onBody(solid(new SphereGeometry(0.012, 6, 5), 0xf2f2f2).translate(Math.cos(t) * 0.118, Math.sin(t) * 0.118, 0.026), a, y, 0.012));
-  }
-  return out;
-}
-
-function leaf(len: number, width: number, spread: number, angle: number, baseY: number, light: number): BufferGeometry {
-  const g = new SphereGeometry(1, 14, 10).scale(0.04, len / 2, width).translate(0, len / 2, 0);
-  const p = g.getAttribute("position");
-  for (let i = 0; i < p.count; i++) {
-    const t = MathUtils.clamp((p.getY(i) - len * 0.45) / (len * 0.55), 0, 1);
-    p.setZ(i, p.getZ(i) * (1 - 0.6 * t ** 2)); // rounded, slightly pointed tip
-    p.setX(i, p.getX(i) + 0.05 * (p.getY(i) / len) ** 2); // slight outward curl
-  }
-  g.rotateZ(-spread).rotateY(angle).translate(0, baseY, 0);
-  return paint(g, (_x, y, _z, o) => lerpHex(0x4f9a52, light, (y - baseY) / (len * 0.8), o), true);
-}
+const NAVY = 0x1c2c5e, STEEL = 0xb9bec4, PIPE = 0x27509c;
 
 export function pineappleHouse(): BufferGeometry {
-  const parts: BufferGeometry[] = [];
+  const m = new CraftMesher();
+  const s = carve(hut, fruit, v3(-0.62, -0.12, -0.62), v3(0.62, 1.44, 0.62), 0.033);
+  m.solid(s, CRAFT.RIND, (p, _n, _open, o) => blend(0x8a3a16, 0xc9742c, 0.3 + p.y * 0.45, 1, o), (p) => [fruit(p.x, p.y, p.z) > -WALL * 0.62 ? 1 : 0, 0, 0]);
 
-  // body: smooth lathe with quilted diamonds (grooves pressed in, color darker along them)
-  const pts: Vector2[] = [];
-  for (let i = 0; i <= 48; i++) {
-    const y = (i / 48) * 1.42;
-    pts.push(new Vector2(Math.max(0.01, rAt(y)), y));
+  // ---- frames: painted iron, let into the rind, a ring of studs on each
+  const paint: Paint = (_u, _v, p, o) => blend(NAVY, 0x2f4486, 0.3 + 0.6 * valueNoise(p.x * 9, p.y * 9, p.z * 9, 3), 1, o);
+  const front = (x: number, y: number, lift: number) => v3(x, y, Math.sqrt(Math.max(0, wide(y) ** 2 - x * x)) + lift);
+  const arch: Vector3[] = [];
+  for (let i = 0; i <= 5; i++) arch.push(front(-DOOR_W, -0.04 + ((DOOR_H + 0.04) * i) / 5, -0.004));
+  for (let i = 1; i < 18; i++) arch.push(front(-Math.cos((i / 18) * Math.PI) * DOOR_W, DOOR_H + Math.sin((i / 18) * Math.PI) * DOOR_W, -0.004));
+  for (let i = 5; i >= 0; i--) arch.push(front(DOOR_W, -0.04 + ((DOOR_H + 0.04) * i) / 5, -0.004));
+  m.of(CRAFT.IRON, -0.13, 0.2).beam(arch, 0.062, 0.1, (u) => {
+    const p = arch[Math.round(u * (arch.length - 1))];
+    return v3(p.x, 0, p.z).normalize();
+  }, paint, 0.35);
+  for (let i = 0; i < arch.length; i++) if (i < 6 || i > arch.length - 7 ? i % 2 : i % 3 === 2) {
+    const p = arch[i], n = v3(p.x, 0, p.z).normalize();
+    if (p.y > 0.06) m.stud(p.clone().addScaledVector(n, 0.049), n, 0.0125, STEEL, 9);
   }
-  const body = new LatheGeometry(pts, 64);
-  const bp = body.getAttribute("position");
-  for (let i = 0; i < bp.count; i++) {
-    const x = bp.getX(i);
-    const y = bp.getY(i);
-    const z = bp.getZ(i);
-    const d = diamond(Math.atan2(z, x), y);
-    const k = 1 + 0.025 * (Math.sqrt(d) - 0.6) * MathUtils.clamp(y / 0.1, 0, 1) * MathUtils.clamp((1.38 - y) / 0.15, 0, 1);
-    bp.setXYZ(i, x * k, y, z * k);
-  }
-  const W = 0.2; // doorway half-width
-  const H = 0.36; // height where the arch starts
-  parts.push(cutDoor(paint(body, (x, y, z, o) => {
-    const d = diamond(Math.atan2(z, x), y);
-    lerpHex(0xf09a1c, 0xffc93a, MathUtils.clamp(0.3 + d * 0.8 + (y - 0.6) * 0.2, 0, 1), o);
-    if (d < 0.16) o.lerp(lerpHex(0xb85e10, 0xb85e10, 0, o.clone()), 0.75 * (1 - d / 0.16));
-  }, true), W, H));
-
-  // the inside: a thinner shell facing inward, a floor, and a lining through the thickness of the doorway
-  const innerPts: Vector2[] = [];
-  for (let i = 48; i >= 0; i--) {
-    const y = (i / 48) * 1.38;
-    innerPts.push(new Vector2(Math.max(0.01, rAt(y) * IN), y));
-  }
-  parts.push(cutDoor(paint(new LatheGeometry(innerPts, 48), (_x, y, _z, o) => lerpHex(0x8a2a10, INSIDE, y / 1.2, o), true), W, H));
-  parts.push(paint(new CircleGeometry(rAt(0) * IN, 32).rotateX(-Math.PI / 2).translate(0, 0.01, 0), (x, _y, z, o) => lerpHex(0x6a200c, 0x9a3414, 1 - Math.hypot(x, z) / 0.45, o)));
-
-  // arched doorway on the front: navy frame with white studs
-  const framePts: Vector3[] = [];
-  const surfZ = (x: number, y: number) => Math.sqrt(Math.max(0, rAt(y) ** 2 - x * x)) + 0.01;
-  for (let i = 0; i <= 4; i++) framePts.push(new Vector3(-W, (H * i) / 4, 0));
-  for (let i = 1; i < 12; i++) {
-    const t = Math.PI - (i / 12) * Math.PI;
-    framePts.push(new Vector3(Math.cos(t) * W, H + Math.sin(t) * W, 0));
-  }
-  for (let i = 0; i <= 4; i++) framePts.push(new Vector3(W, H - (H * i) / 4, 0));
-  for (const v of framePts) v.z = surfZ(v.x, v.y);
-  const frameCurve = new CatmullRomCurve3(framePts);
-  // lining: a strip through the wall all round the doorway, seen from both sides
-  const lining: number[] = [];
-  for (let k = 0; k < 40; k++) {
-    const a0 = frameCurve.getPointAt(k / 40);
-    const a1 = frameCurve.getPointAt((k + 1) / 40);
-    const zin = (v: Vector3) => Math.sqrt(Math.max(0, (rAt(v.y) * IN) ** 2 - v.x * v.x)) - 0.01;
-    const o0 = [a0.x, a0.y, a0.z], o1 = [a1.x, a1.y, a1.z];
-    const i0 = [a0.x, a0.y, zin(a0)], i1 = [a1.x, a1.y, zin(a1)];
-    lining.push(...o0, ...o1, ...i1, ...o0, ...i1, ...i0, ...o0, ...i1, ...o1, ...o0, ...i0, ...i1);
-  }
-  parts.push(paint(tris(lining), (_x, y, _z, o) => lerpHex(0xa8401a, INSIDE, y / 0.6, o)));
-  parts.push(solid(new TubeGeometry(frameCurve, 48, 0.036, 8, false), NAVY));
-  for (let k = 0; k <= 8; k++) {
-    const v = frameCurve.getPointAt(0.03 + (k / 8) * 0.94);
-    parts.push(solid(new SphereGeometry(0.014, 6, 5), 0xf2f2f2).translate(v.x, v.y, v.z + 0.034));
+  for (const w of PANES) {
+    const side = new Vector3().crossVectors(v3(0, 1, 0), w.out).normalize(), up = new Vector3().crossVectors(w.out, side), ring = (a: number, r: number, lift: number) =>
+      w.at.clone().addScaledVector(side, Math.cos(a) * r).addScaledVector(up, Math.sin(a) * r).addScaledVector(w.out, lift);
+    m.of(CRAFT.IRON, -0.13, w.at.x + 0.4).beam(Array.from({ length: 29 }, (_, i) => ring((i / 28) * TAU, HOLE + 0.008, 0)), 0.05, 0.085, () => w.out, paint, 0.35);
+    for (let i = 0; i < 8; i++) m.stud(ring((i / 8) * TAU + 0.39, HOLE + 0.008, 0.042), w.out, 0.0105, STEEL, 9);
   }
 
-  // porthole windows: front, both sides and the back
-  for (const [a, y] of WINDOWS) parts.push(...porthole(a, y));
+  // ---- a stove pipe through the wall, with an elbow and two collars
+  const a = 0.35, y = 1.0, root = onSkin(a, y, -0.05), out = v3(Math.cos(a), 0, Math.sin(a)), bend = root.clone().addScaledVector(out, 0.16);
+  const pipe = [root, root.clone().addScaledVector(out, 0.1)];
+  for (let i = 1; i <= 7; i++) pipe.push(bend.clone().addScaledVector(out, 0.06 * Math.sin((i / 7) * (Math.PI / 2)) - 0.05).add(v3(0, 0.06 * (1 - Math.cos((i / 7) * (Math.PI / 2))), 0)));
+  const top = pipe[pipe.length - 1].clone().add(v3(0, 0.17, 0));
+  pipe.push(top);
+  const blue: Paint = (_u, _v, p, o) => blend(0x1d3c78, PIPE, 0.4 + (p.y - y) * 2, 1, o);
+  m.of(CRAFT.IRON, -0.12, 0.75).tube(pipe, 0.043, 14, blue);
+  m.turned(top.clone().add(v3(0, -0.035, 0)), v3(0, 1, 0), [[0, 0.043], [0.002, 0.056], [0.05, 0.056], [0.054, 0.05]], 16, blue);
+  m.turned(top.clone().add(v3(0, 0.0195, 0)), v3(0, 1, 0), [[0, 0.036], [0.0008, 0.036]], 14, 0x0a0e18);
+  m.turned(onSkin(a, y, 0.012), out, [[-0.03, 0.062], [0.012, 0.062], [0.018, 0.054], [0.03, 0.05]], 16, blue);
 
-  // blue elbow pipe on the right side
-  const pa = 0.35;
-  const py = 1.02;
-  const base = new Vector3(Math.cos(pa) * (rAt(py) - 0.03), py, Math.sin(pa) * (rAt(py) - 0.03));
-  const elbow = base.clone().add(new Vector3(Math.cos(pa), 0, Math.sin(pa)).multiplyScalar(0.18));
-  const top = elbow.clone().add(new Vector3(0, 0.22, 0));
-  const pipe = new CatmullRomCurve3([base, base.clone().lerp(elbow, 0.6), elbow.clone().add(new Vector3(0, 0.05, 0)).lerp(elbow, 0.3), elbow.clone().add(new Vector3(0, 0.08, 0)), top]);
-  parts.push(paint(new TubeGeometry(pipe, 24, 0.045, 12, false), (_x, y, _z, o) => lerpHex(0x1d3a9a, 0x3157c8, (y - py) / 0.25, o), true));
-  parts.push(solid(new CylinderGeometry(0.06, 0.05, 0.06, 14).translate(top.x, top.y, top.z), 0x2446b0));
-  parts.push(solid(new CylinderGeometry(0.035, 0.035, 0.062, 12).translate(top.x, top.y + 0.002, top.z), 0x0f1d4a));
-
-  // crown: broad layered leaves, outer ones opening wide
-  const ring = (n: number, len: number, w: number, spread: number, off: number, light: number) => {
-    for (let i = 0; i < n; i++) parts.push(leaf(len, w, spread, (i / n) * Math.PI * 2 + off, 1.3, light));
-  };
-  ring(7, 0.62, 0.27, 1.05, 0, 0x9ed08a);
-  ring(6, 0.7, 0.26, 0.7, 0.45, 0x96cc82);
-  ring(5, 0.72, 0.22, 0.38, 0.9, 0xa8d894);
-  ring(3, 0.7, 0.18, 0.12, 0.2, 0xb2e09e);
-  return merge(parts);
+  // ---- the crown: stiff leaves in a spiral, the young ones upright, the old ones bent out and dry at the tip
+  const N = 52;
+  for (let i = 0; i < N; i++) {
+    const age = i / (N - 1), turn = i * 2.39996, own = valueNoise(i * 3.7, 1.3, 2.1, 5), long = 0.2 + 0.36 * Math.sin(Math.min(1, age * 1.5 + 0.28) * 1.5) * (0.86 + 0.28 * own) - 0.17 * smooth(0.72, 1, age);
+    const lean = 0.06 + 1.12 * age ** 1.15 + 0.16 * (own - 0.5), curl = 0.25 + 0.95 * age, broad = 0.034 + 0.022 * smooth(0, 0.5, age);
+    const r0 = 0.02 + 0.13 * age, y0 = 1.375 - 0.075 * age * age, ROWS = 7, path: [number, number, number][] = [[r0, y0, lean]];
+    for (let k = 1; k <= ROWS; k++) {
+      const [r, h, e] = path[k - 1];
+      path.push([r + (Math.sin(e) * long) / ROWS, h + (Math.cos(e) * long) / ROWS, lean + curl * (k / ROWS) ** 1.6]);
+    }
+    const sn = Math.sin(turn), cs = Math.cos(turn), twist = (own - 0.5) * 0.5;
+    m.of(CRAFT.LEAF, 0, own).sheet({
+      rows: ROWS, cols: 4, thick: (u) => 0.012 * (1 - 0.8 * u) + 0.002,
+      at: (u, v, o) => {
+        const [r, h, e] = path[Math.round(u * ROWS)], q = 2 * v - 1, half = broad * (1 - u ** 1.7) ** 0.8 * (0.9 + 0.35 * smooth(0, 0.25, u)) + 0.0012, dish = 0.4 * half * q * q;
+        const across = q * half, lift = dish + across * twist * u;
+        // (dished: its edges stand up toward the stem's side)
+        const rr = r - Math.cos(e) * lift, yy = h + Math.sin(e) * lift;
+        return o.set(cs * rr - sn * across, yy, sn * rr + cs * across);
+      },
+      skin: (u, v) => [u, 2 * v - 1],
+      paint: (u, _v, _p, o) => blend(0x2b4a22, 0x6f8f4a, 0.25 + 0.55 * (1 - age) * u + 0.2 * own, 1, o),
+      back: (u, _v, _p, o) => blend(0x2f4a2c, 0x7d9368, 0.3 + 0.4 * u, 0.9, o),
+    });
+  }
+  return m.build();
 }

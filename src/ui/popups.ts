@@ -49,7 +49,7 @@ export function confirmPopup(title: string, text: string, okLabel: string, onOk:
   const matches = () => !field || match === undefined || field.value.trim().toLowerCase() === match.trim().toLowerCase();
   if (field && match !== undefined) {
     field.placeholder = match;
-    field.setAttribute("aria-label", `Type ${match} to confirm`);
+    field.setAttribute("aria-label", `Type ${match} to Confirm`);
     ok.disabled = true;
     field.addEventListener("input", () => (ok.disabled = !matches()));
   }
@@ -70,8 +70,9 @@ export function confirmPopup(title: string, text: string, okLabel: string, onOk:
   }
 }
 
-/** Popup with a list of choices (one button each) and Cancel (`cancel` renames it). */
-export function choicePopup(title: string, text: string, options: { label: string; sub: string; disabled?: boolean }[], onPick: (index: number) => void, cancel = "Cancel") {
+/** Popup with a list of choices (one button each) and Cancel (`cancel` renames it). A label that is a `name` is cut short with
+ *  "…" where it doesn't fit; any other wraps. */
+export function choicePopup(title: string, text: string, options: { label: string; sub: string; name?: boolean; disabled?: boolean }[], onPick: (index: number) => void, cancel = "Cancel") {
   const p = popupFrame(`<div class="pill"><h2></h2><p></p><div class="choices"></div><div class="actions"><button class="btn"></button></div></div>`, title, text, () => p.close());
   const close = p.close;
   const cancelBtn = p.wrap.querySelector<HTMLButtonElement>(".actions button")!;
@@ -81,7 +82,7 @@ export function choicePopup(title: string, text: string, options: { label: strin
     const b = document.createElement("button");
     b.className = "btn choice";
     b.disabled = !!o.disabled;
-    b.innerHTML = "<b></b><small></small>";
+    b.innerHTML = `<b${o.name ? ' class="cut"' : ""}></b><small></small>`;
     b.querySelector("b")!.textContent = o.label;
     b.querySelector("small")!.textContent = o.sub;
     b.addEventListener("click", () => {

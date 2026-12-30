@@ -1,9 +1,10 @@
 // Ripples that spread over the water surface: food landing, bubbles popping, a fish gulping at the top.
 // Each splash is one soft wave packet drawn in a shader: a bright crest with a faint shadow just inside it, then a few
 // fading wavelets trailing behind. The packet rides the same rolling surface as the water mesh (surfaceWave in
-// scene/stage.ts), stops at the glass, and bounces back off it as a fainter mirrored ring.
+// scene/waterSurface.ts), stops at the glass, and bounces back off it as a fainter mirrored ring.
 import { DynamicDrawUsage, InstancedBufferAttribute, InstancedMesh, Matrix4, PlaneGeometry, Quaternion, ShaderMaterial, DoubleSide, Vector3 } from "three";
 import { TANK, bowlRadius } from "#config";
+import { SURFACE_WAVE } from "#scene/waterSurface";
 
 const _m = new Matrix4();
 const _q = new Quaternion();
@@ -19,10 +20,11 @@ const vertexShader = /* glsl */ `
   varying vec2 vLocal;
   varying vec3 vWorld;
   varying vec4 vRip;
+  ${SURFACE_WAVE}
   void main() {
     vec4 wp = modelMatrix * instanceMatrix * vec4(position, 1.0);
-    // ride the water surface: the same rolling wave the surface mesh uses (scene/stage.ts surfaceWave)
-    wp.y += sin(wp.x * 1.6 + uTime * 1.4) * 0.035 + cos(wp.z * 2.1 + uTime * 1.1) * 0.03 + 0.008;
+    // ride the water surface: the same rolling wave the surface mesh uses (scene/waterSurface.ts)
+    wp.y += surfaceWave(wp.xz, uTime).x + 0.008;
     vLocal = position.xz;
     vWorld = wp.xyz;
     vRip = aRip;
@@ -78,10 +80,10 @@ export class RippleSystem {
     this.mat = new ShaderMaterial({
       vertexShader,
       fragmentShader,
-      uniforms: { uTime: { value: 0 }, uHalf: { value: [TANK.w / 2 - 0.01, TANK.d / 2 - 0.01] }, uRound: { value: TANK.round ? bowlRadius(TANK.h) - 0.01 : 0 } },
+      uniforms: { uTime: { value: 0 }, uHalf: { value: [TANK.w / 2 - 0.01, TANK.d / 2 - 0.01] }, uRound: { value: TANK.round ? bowlRadius(TANK.level) - 0.01 : 0 } },
       transparent: true,
       depthWrite: false,
-      side: DoubleSide, // seen from below too, in the fish cam
+      side: DoubleSide, // seen from below too, in Play mode
     });
     this.mesh = new InstancedMesh(g, this.mat, this.max);
     this.mesh.count = 0;
@@ -93,7 +95,7 @@ export class RippleSystem {
   /** the tank size changed: rings stop at the new glass; any rings still spreading are dropped */
   resize() {
     this.mat.uniforms.uHalf.value = [TANK.w / 2 - 0.01, TANK.d / 2 - 0.01];
-    this.mat.uniforms.uRound.value = TANK.round ? bowlRadius(TANK.h) - 0.01 : 0;
+    this.mat.uniforms.uRound.value = TANK.round ? bowlRadius(TANK.level) - 0.01 : 0;
     this.n = 0;
     this.mesh.count = 0;
   }
@@ -106,7 +108,7 @@ export class RippleSystem {
     const p = power * BOUNCE;
     if (TANK.round) {
       // the bowl's round edge: the ring bounces back from the glass, mirrored across the water line's circle
-      const R = bowlRadius(TANK.h), d = Math.hypot(x, z);
+      const R = bowlRadius(TANK.level), d = Math.hypot(x, z);
       if (R - d < size && d > 1e-3) this.ring((x / d) * (2 * R - d), (z / d) * (2 * R - d), size, p);
       return;
     }
@@ -147,7 +149,7 @@ export class RippleSystem {
       const w = 0.022 + size * 0.03 + r * 0.05; // the packet broadens a little as it spreads
       const strength = this.power[i] * Math.pow(1 - k, 1.6) * Math.min(1, k * 12);
       const half = size + w * 2; // quad big enough for the crest at full size
-      _p.set(this.x[i], TANK.h, this.z[i]);
+      _p.set(this.x[i], TANK.level, this.z[i]);
       _s.set(half, 1, half);
       this.mesh.setMatrixAt(i, _m.compose(_p, _q.identity(), _s));
       a[i * 4] = r;

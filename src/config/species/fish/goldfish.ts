@@ -29,7 +29,7 @@ export const goldfish: SpeciesDef = {
   messy: 1.4,
   habitat({ crowd }) {
     let need = 1, note: string | null = null;
-    if (crowd > 0.85) { need = Math.max(0.3, 1 - (crowd - 0.85) * 1.2); note = "Wants more room: the tank is crowded"; }
+    if (crowd > 0.85) { need = Math.max(0.3, 1 - (crowd - 0.85) * 1.2); note = "Wants more room: the tank is crowded."; }
     return { need, note };
   },
 };

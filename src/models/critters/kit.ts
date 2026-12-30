@@ -247,7 +247,8 @@ export function spiralShell(s: ShellSpec, place: Matrix4) {
 /**
  * A berried female's eggs: small round eggs packed under the tail, between the swimmerets. `rows` gives each row's
  * center under a tail plate, how wide it spreads and how many eggs it holds. Colored white with a little variation:
- * the critter tints them with its own egg color (see buildCritter).
+ * the critter tints them with its own egg color (see buildCritter). The colors of the model hold where on its egg each
+ * point is, each egg turned its own way, for the yolk and the eyes (berrySkin in scene/eggSkin.ts).
  */
 export function eggCluster(rows: { at: V3; spread: number; n: number }[], r: number, seed = 1): BufferGeometry[] {
   return rows.map(({ at, spread, n }, ri) => {
@@ -256,8 +257,11 @@ export function eggCluster(rows: { at: V3; spread: number; n: number }[], r: num
       const u = n > 1 ? i / (n - 1) - 0.5 : 0;
       const h = hash3(ri + seed, i, 7);
       const x = u * spread * 2, y = at[1] - (1 - 4 * u * u) * r * 0.5 + (h - 0.5) * r * 0.5, z = at[2] + (hash3(i, ri, seed) - 0.5) * r * 1.4;
-      const shade = 0.84 + 0.16 * h;
-      eggs.push(blob([x, y, z], [r, r * 0.95, r], (_x, _y, _z, o) => o.setRGB(shade, shade, shade), [0, 0, 0], [6, 5]));
+      const ca = Math.cos(h * 6.283), sa = Math.sin(h * 6.283), cb = Math.cos(h * 41), sb = Math.sin(h * 41);
+      eggs.push(blob([x, y, z], [r, r * 0.95, r], (ux, uy, uz, o) => {
+        const vx = ux * ca + uz * sa, vz = uz * ca - ux * sa;
+        o.setRGB(vx * 0.5 + 0.5, (uy * cb - vz * sb) * 0.5 + 0.5, (vz * cb + uy * sb) * 0.5 + 0.5);
+      }, [0, 0, 0], [8, 6]));
     }
     return combine(eggs);
   });

@@ -1,8 +1,9 @@
-// Heads-up display: money, environment gauges, toasts, floating "+$" text, 2D/3D layer switching.
+// Heads-up display: money, environment gauges, toasts, floating "+$" text, showing and hiding Play mode's layer.
 import { prefs } from "#prefs";
 import { sound } from "#audio";
 import { Camera, Vector3 } from "three";
-import { icon, iconText, type IconName } from "./icons";
+import { icon, type IconName } from "./icons";
+import { roll } from "./rolling";
 import type { Inbox, InboxGo, InboxWhere } from "./inbox";
 
 export const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -51,19 +52,8 @@ export function watchViewport(onChange: () => void) {
 }
 
 export const fmtMoney = (cents: number) => (cents / 100).toFixed(2);
-
-/** The allowance pill: exact up to 999.99, then short (1k, 1.5k, 12.3k, 150k, 1.25M), never wider than "999.99".
- *  Rounds down, so it never shows more than you have. */
-export function fmtMoneyShort(cents: number) {
-  const v = Math.max(0, cents) / 100;
-  if (v < 1000) return v.toFixed(2);
-  const short = (n: number, unit: string) => {
-    const d = n < 10 ? 2 : n < 100 ? 1 : 0;
-    const f = 10 ** d;
-    return String(Math.floor(n * f) / f) + unit; // 1.5k, not 1.50k
-  };
-  return v < 1e6 ? short(v / 1e3, "k") : v < 1e9 ? short(v / 1e6, "M") : short(v / 1e9, "B");
-}
+/** "1 Inhabitant", "3 Inhabitants": how many pets a tank has, wherever that is counted (a line never breaks between the two) */
+export const inhabitants = (n: number) => `${n}\u00a0${n === 1 ? "Inhabitant" : "Inhabitants"}`;
 
 export type GaugeLevel = "ok" | "warn" | "bad";
 interface Gauge {
@@ -81,14 +71,14 @@ const _v = new Vector3();
 
 export class Hud {
   private gauges = new Map<string, Gauge>();
-  private moneyEl = $("moneyVal");
-  private moneyPill = $("money");
   private floaters = $("floaters");
   private toasts = $("toasts");
   private lastCents = -1;
   /** where notify() keeps its messages, and the tank on screen to file them under (set by main) */
   inbox: Inbox | null = null;
   where: () => InboxWhere | null = () => null;
+  /** hears the tank's news as it is kept: the field journal writes it down (set by main) */
+  onNews: ((msg: string, pet?: number) => void) | null = null;
 
   constructor() {
     const g = $("gauges");
@@ -96,15 +86,18 @@ export class Hud {
       ["clean", "sparkle", "Cleanliness", "The water is getting dirty. Scrub the glass and pick up poop!"],
       ["o2", "bubbles", "Oxygen", "Oxygen is running low. Add plants or an air bubbler."],
       ["temp", "temp", "Temperature", "The water temperature isn't right for your fish."],
-      ["pop", "fish", "Population", "The tank is overcrowded. Add plants or a filter, or rehome a fish."],
+      ["humid", "bubbles", "Humidity", "The air is too dry for what lives on land. Put the lid on, run a Mister or Fogger, or add water and plants."],
+      ["air", "sprout", "Fresh Air", "The air is getting stale for what lives on land. Add plants to freshen it."],
+      ["pop", "fish", "Population", "The tank is overcrowded. Add plants or a filter, or sell a fish."],
       ["food", "feed", "Fullness", "Your fish are getting hungry. Time to feed them!"],
-      ["mood", "heart", "Happiness", "Your fish are unhappy. Check the Tank panel for what they need."],
-      ["salt", "salt", "Salinity", "The salinity isn't right for your pets. Check Tank → Water."],
+      ["mood", "heart", "Happiness", "Your fish are unhappy. Check the Habitat panel for what they need."],
+      ["salt", "salt", "Salinity", "The salinity isn't right for your pets. Check Habitat → Water."],
     ];
     for (const [key, ic, title, warning] of defs) {
       const el = document.createElement("div");
       el.className = "gauge";
-      el.dataset.label = title; // shown above the bar in the Tank panel (CSS)
+      el.dataset.key = key; // (some show on Inhabitants and some on Water: CSS)
+      el.dataset.label = title; // shown above the bar in the Habitat panel (CSS)
       el.setAttribute("aria-label", title);
       el.innerHTML = `<i>${icon(ic)}</i><div class="bar"><u></u></div><span></span>`;
       g.appendChild(el);
@@ -127,8 +120,10 @@ export class Hud {
   setGauge(key: string, frac: number, text: string, lvl: GaugeLevel) {
     const g = this.gauges.get(key)!;
     if (g.last !== text) {
-      g.val.textContent = text;
-      g.bar.style.width = Math.round(Math.max(0, Math.min(1, frac)) * 100) + "%";
+      roll(g.val, text);
+      const pct = Math.round(Math.max(0, Math.min(1, frac)) * 100);
+      g.bar.style.width = pct + "%";
+      g.el.style.setProperty("--p", String(pct)); // (for the dials on Water)
       g.last = text;
     }
     if (g.lastLvl !== lvl) {
@@ -139,29 +134,24 @@ export class Hud {
       const now = performance.now();
       if (lvl !== "ok" && now - g.lastWarn > 90000) {
         g.lastWarn = now;
-        this.notify(g.warning, lvl === "bad" ? "warning" : "worried");
+        this.notify(g.warning, lvl === "bad" ? "warning" : "worried", { chore: true });
       }
     }
   }
 
   setMoney(cents: number) {
-    if (cents !== this.lastCents) {
-      if (cents > this.lastCents && this.lastCents >= 0) {
-        this.moneyPill.classList.remove("bump");
-        void this.moneyPill.offsetWidth;
-        this.moneyPill.classList.add("bump");
-      }
-      this.moneyEl.textContent = fmtMoneyShort(cents);
-      this.moneyPill.setAttribute("aria-label", "Allowance: $" + fmtMoney(cents) + ". Open the Shop");
-      $("shopMoney").textContent = fmtMoney(cents);
-      this.lastCents = cents;
-    }
+    if (cents === this.lastCents) return;
+    roll($("shopMoney"), fmtMoney(cents), cents > this.lastCents);
+    this.lastCents = cents;
   }
 
   /** An important message: the toast, plus a copy in the inbox to read again later (deaths, sickness, escapes, babies,
-   *  sales and gifts). `anyTank` for news that isn't about the tank on screen (friends, money); `go` puts a button on it. */
-  notify(msg: string, ic: IconName = "fish", opts: { anyTank?: boolean; go?: InboxGo } = {}) {
-    if (this.toast(msg, ic)) this.keep(msg, ic, opts);
+   *  sales and gifts). `anyTank` for news that isn't about the tank on screen (friends, money); `go` puts a button on it;
+   *  `chore` is a reminder to do something, which the field journal leaves out. */
+  notify(msg: string, ic: IconName = "fish", opts: { anyTank?: boolean; go?: InboxGo; chore?: boolean } = {}) {
+    if (!this.toast(msg, ic)) return;
+    this.keep(msg, ic, opts);
+    if (!opts.anyTank && !opts.chore && typeof opts.go !== "string") this.onNews?.(msg, opts.go?.pet);
   }
   /** into the inbox without a toast (something else on screen already says it, like the wallpaper alerts) */
   keep(msg: string, ic: IconName = "fish", opts: { anyTank?: boolean; go?: InboxGo } = {}) {
@@ -229,15 +219,7 @@ export class Hud {
   }
 
   /** Floating "+$0.20" at a world position (or screen point). */
-  /** set while the home tank is simulated off screen (Pet Store open): its "+$" pop-ups aren't drawn over the store */
-  offstage = false;
-  /** drop any "+$" still floating (the screen is switching to the store) */
-  clearFloaters() {
-    this.floaters.replaceChildren();
-  }
-
   floatAt(text: string, world: Vector3 | null, camera: Camera, sx = 0, sy = 0, color?: string) {
-    if (this.offstage) return;
     if (world) {
       _v.copy(world).project(camera);
       if (_v.z > 1) return;
@@ -266,15 +248,6 @@ export class Hud {
   }
 
   show3D(on: boolean) {
-    $("hud2d").classList.toggle("hidden", on);
-    $("hud3d").classList.toggle("hidden", !on);
-  }
-
-  private lastHint = "";
-  hint(text: string, ic?: IconName) {
-    const key = (ic ?? "") + "|" + text;
-    if (this.lastHint === key) return;
-    this.lastHint = key;
-    $("hint").innerHTML = iconText(ic, text);
+    $("hudPlay").classList.toggle("hidden", !on);
   }
 }

@@ -1,578 +1,297 @@
-// Axolotl, proportioned after a reference model: a slightly flattened round head with small dot eyes (black; pink on
-// albinos) and a thin smiling mouth; three chunky gill lobes fanned back each side (a few big rounded tufts, white at the root, pink outside) (pale at the root, colored at
-// the tip); a slim body with short stubby legs (the front pair right behind the head); and a long tadpole tail, over
-// half the length, a tall narrow blade tapering to a point along the belly line.
-// Body and tail are ONE smooth loft, so there is no seam: the tail swims by bending that mesh with a wave that
-// travels down it (see `animate`). Legs paddle when it potters about; legs and gills sweep back along the body when it swims fast.
-// Looks: a color morph (`MORPHS`: the pigment) × a pattern painted over it (`patternPainter`); GFP fluoresces green.
-import { BufferGeometry, Color, Float32BufferAttribute, Group, MathUtils, Mesh, MeshStandardMaterial, Quaternion, Vector3, type Object3D } from "three";
+// Axolotl (Ambystoma mexicanum), lifelike:
+//  · a broad, flat head with a wide smiling mouth, tiny lidless eyes set far apart, and three feathery gills each side:
+//    a fleshy stalk hung with rows of fine blood-red threads
+//  · a soft, round body with grooves down its flanks, and slim legs with long fingers (four in front, five behind)
+//  · a fin that rises behind the head and runs the length of the back, round the tail and back under it
+// One skin over bones (hide.ts): it wriggles from the neck to the tail tip when it swims and curves into its turns, walks on
+// the bottom in diagonal pairs, and folds its legs and gills back along the body when it swims fast.
+// Looks: a color morph (`MORPHS`: the pigment) × a pattern worked out per pixel; GFP fluoresces green.
+// It is 1 long here, snout to tail tip.
+import { Box3, Color, Float32BufferAttribute, MathUtils, Quaternion, Vector3 } from "three";
 import { SPECIES, parseAxolotl, type AxolotlColor, type AxolotlPattern } from "#config";
-import { blob, combine, hash3, limb, valueNoise, type V3 } from "#models/critters/kit";
-import { padBounds, paint } from "#models/geo";
+import { blob, tube, valueNoise, type V3 } from "#models/critters/kit";
+import { hull, loft } from "#models/critters/loft";
+import { HAIR, PATTERN, SLIME, made } from "#models/critters/skin";
 import type { FishModel } from "..";
-import { bodyGeometry, paintLoft, sample, type Profile } from "#models/fish/kit";
+import { type HideBuilder, type Station, eyeball, finFold, hideFor, onSkin, paw, ringsOf, sheet, stamp, stationAt, wear } from "./hide";
 import { idleUniforms, rigModel } from "./kit";
-import { fishFx } from "#models/fish/swimMaterial";
 
-const sm = MathUtils.smoothstep;
-const _c = new Color();
-const _q = new Quaternion();
-const _v = new Vector3();
-const FWD = new Vector3(0, 0, 1);
+const { lerp } = MathUtils, sm = MathUtils.smoothstep;
+const _c = new Color(), _a = new Color(), _b = new Color();
+const mix = (a: number, b: number, t: number) => _a.setHex(a).lerp(_b.setHex(b), t).getHex();
 
-/** A color morph: the pigment it has. Patterns are painted with `mark` (and `pale` for the lighter patches). */
+/** A color morph: the pigment it has. Patterns are drawn in `mark` (and `pale` for the lighter patches). */
 interface Morph {
   body: number;
   belly: number;
-  /** gills fade from `gill` at the root to `gillTip` at the edge */
+  /** the gills' stalks, and the threads on them */
   gill: number;
-  gillTip: number;
+  thread: number;
   /** pattern pigment: dark spots, patches, lines and bands (pale yellow on albinos, which have no dark pigment) */
   mark: number;
   /** the lighter shade of mottled and marbled patches, and the ground of a piebald */
   pale: number;
-  /** eye color (default black); albinos have no dark pigment, so their eyes are pink */
-  eye?: number;
+  /** the shiny ring round the pupil, and the pupil (albinos have no dark pigment, so theirs are pink) */
+  iris: number;
+  pupil?: number;
   /** fluorescent color under blue light (GFP) */
   glow?: number;
 }
 
 const MORPHS: Record<AxolotlColor, Morph> = {
-  wild: { body: 0x625e40, belly: 0xa59c78, gill: 0x8a5a55, gillTip: 0xb86a66, mark: 0x26261a, pale: 0x8f8a5e },
-  leucistic: { body: 0xfff4f2, belly: 0xffe9ec, gill: 0xffe4e8, gillTip: 0xf2677f, mark: 0x3e3438, pale: 0xffffff },
-  albino: { body: 0xfbf6ec, belly: 0xfff3ea, gill: 0xffe6e4, gillTip: 0xee6a7a, mark: 0xead08c, pale: 0xffffff, eye: 0xd0506a },
-  golden: { body: 0xf6d675, belly: 0xfff3c4, gill: 0xfff0dc, gillTip: 0xee8468, mark: 0xc8902e, pale: 0xfff2bc, eye: 0xc8506a },
-  melanoid: { body: 0x24252c, belly: 0x34363f, gill: 0x4a3a52, gillTip: 0x7a5a80, mark: 0x0d0d11, pale: 0x4c4c56 },
-  copper: { body: 0xc07a50, belly: 0xe8b48c, gill: 0xf0c8a8, gillTip: 0xd45a44, mark: 0x7a4a2c, pale: 0xe2ac82, eye: 0x8a2a36 },
-  gfp: { body: 0xf6f6e8, belly: 0xfcf2ea, gill: 0xffe2e2, gillTip: 0xf07a86, mark: 0x3e3c34, pale: 0xffffff, glow: 0x46ff5a },
+  wild: { body: 0x4e4a33, belly: 0x7d775c, gill: 0x4a3d33, thread: 0x7d3036, mark: 0x18170f, pale: 0x857d52, iris: 0xc9a13e },
+  leucistic: { body: 0xf3d6cd, belly: 0xf6dcd4, gill: 0xf2bdb4, thread: 0xc42c3c, mark: 0x3a3034, pale: 0xfff2ec, iris: 0x4a4038, pupil: 0x050507 },
+  albino: { body: 0xf4dfcf, belly: 0xf7e2d6, gill: 0xf4c4b8, thread: 0xd0303e, mark: 0xdcb868, pale: 0xfff6e8, iris: 0xe89aa0, pupil: 0xc02a48 },
+  golden: { body: 0xe9bd55, belly: 0xf2dba0, gill: 0xefc793, thread: 0xcf4038, mark: 0xb8761c, pale: 0xfbe6a4, iris: 0xe8a080, pupil: 0xb02840 },
+  melanoid: { body: 0x1b1b20, belly: 0x33333a, gill: 0x28242b, thread: 0x4e2a3a, mark: 0x060608, pale: 0x42424a, iris: 0x1c1c20 },
+  copper: { body: 0xa8683f, belly: 0xd29c72, gill: 0xb87c58, thread: 0xb83a30, mark: 0x643a1e, pale: 0xd09a6a, iris: 0xc88a50, pupil: 0x7a1c22 },
+  gfp: { body: 0xeceada, belly: 0xf3e9dc, gill: 0xf0cfc4, thread: 0xd0404a, mark: 0x37352c, pale: 0xffffff, iris: 0x5a5a40, glow: 0x46ff5a },
 };
 
-/**
- * Body + tail cross-sections, front to back, after the reference (slimmed a little): [z, half-width, half-height, center y].
- * Nose is at z 0.37 (in the head), tail tip at -0.9. The belly runs nearly flat; the tail is taller than it is wide.
- */
-const TRUNK: [number, number, number, number][] = [
-  [0.14, 0.092, 0.105, -0.035],
-  [0.02, 0.1, 0.115, -0.062],
-  [-0.09, 0.104, 0.108, -0.08],
-  [-0.19, 0.08, 0.094, -0.095],
-  [-0.3, 0.054, 0.09, -0.104],
-  [-0.46, 0.044, 0.09, -0.116],
-  [-0.63, 0.033, 0.075, -0.138],
-  [-0.77, 0.017, 0.04, -0.164],
-  [-0.9, 0.003, 0.005, -0.182],
+/** how each pattern is drawn (skin.ts), and how strong its pigment is over the body color */
+function markings(p: AxolotlPattern, L: Morph): { pattern: [number, number]; mark: number } {
+  const soft = (k: number) => mix(L.body, L.mark, k);
+  switch (p) {
+    case "solid": return { pattern: [PATTERN.none, 1], mark: 0 };
+    case "speckled": return { pattern: [PATTERN.specks, 34], mark: soft(0.92) };
+    case "mottled": return { pattern: [PATTERN.blotches, 15], mark: soft(0.8) };
+    case "freckled": return { pattern: [PATTERN.freckles, 38], mark: L.mark };
+    case "marbled": return { pattern: [PATTERN.marble, 14], mark: soft(0.62) };
+    case "piebald": return { pattern: [PATTERN.pied, 9], mark: mix(L.body, L.mark, 0.5) };
+    case "reticulated": return { pattern: [PATTERN.net, 19], mark: soft(0.85) };
+    case "banded": return { pattern: [PATTERN.saddles, 7.5], mark: soft(0.8) };
+  }
+}
+
+/** the trunk and the tail's muscle, snout first */
+const TRUNK: Station[] = [
+  [0.5, 0.0, 0.005, 0.004, 0.012],
+  [0.493, 0.001, 0.018, 0.013, 0.036],
+  [0.472, 0.003, 0.029, 0.022, 0.06],
+  [0.435, 0.006, 0.039, 0.03, 0.078],
+  [0.39, 0.008, 0.044, 0.037, 0.087],
+  [0.35, 0.008, 0.045, 0.041, 0.084],
+  [0.312, 0.005, 0.043, 0.042, 0.064],
+  [0.27, 0.002, 0.044, 0.047, 0.053],
+  [0.2, 0.0, 0.047, 0.053, 0.057],
+  [0.11, 0.0, 0.05, 0.059, 0.064],
+  [0.02, 0.0, 0.05, 0.056, 0.061],
+  [-0.05, 0.002, 0.047, 0.047, 0.05],
+  [-0.11, 0.005, 0.042, 0.036, 0.036],
+  [-0.2, 0.008, 0.035, 0.03, 0.026],
+  [-0.3, 0.01, 0.027, 0.023, 0.018],
+  [-0.4, 0.01, 0.017, 0.015, 0.0105],
+  [-0.47, 0.01, 0.008, 0.007, 0.005],
+  [-0.5, 0.01, 0.002, 0.002, 0.002],
 ];
-const FRONT = 0.16, BACK = -0.9;
-/** where the tail starts to bend, and how long the bending part is */
-const TAIL_Z0 = -0.12, TAIL_LEN = TAIL_Z0 - BACK;
+/** the line of bones: head, neck, chest, hips and down the tail */
+const SPINE = [0.5, 0.31, 0.2, 0.06, -0.06, -0.15, -0.24, -0.33, -0.42, -0.5];
+const HEAD = 0, NECK = 1, CHEST = 2, HIPS = 3, LINE = SPINE.length - 1;
 
-/** cross-section at z, linearly between the measured ones */
-function trunkAt(z: number): [number, number, number] {
-  for (let i = 0; i < TRUNK.length - 1; i++) {
-    const [z0, w0, h0, y0] = TRUNK[i], [z1, w1, h1, y1] = TRUNK[i + 1];
-    if (z <= z0 && z >= z1) {
-      const t = (z0 - z) / (z0 - z1);
-      return [w0 + (w1 - w0) * t, h0 + (h1 - h0) * t, y0 + (y1 - y0) * t];
-    }
-  }
-  const e = z > TRUNK[0][0] ? TRUNK[0] : TRUNK[TRUNK.length - 1];
-  return [e[1], e[2], e[3]];
-}
+/** the gills, right side: where each stalk grows from (z, angle round the neck), the way it points and its length */
+const GILLS: { z: number; a: number; to: V3; len: number }[] = [
+  { z: 0.332, a: 0.86, to: [0.6, 0.86, -0.46], len: 0.108 },
+  { z: 0.322, a: 1.28, to: [0.95, 0.42, -0.5], len: 0.118 },
+  { z: 0.312, a: 1.74, to: [0.98, -0.04, -0.52], len: 0.1 },
+];
 
-/** the whole trunk (neck → tail tip) as one smooth loft */
-function trunkLoft(skin: (vy: number, x: number, y: number, z: number, o: Color) => void, fine: boolean) {
-  const K = 12;
-  const t: number[] = [], h: number[] = [], w: number[] = [], y: number[] = [];
-  for (let i = 0; i < K; i++) {
-    const u = i / (K - 1); // 0 = tail tip → 1 = neck
-    const [hw, hh, yc] = trunkAt(BACK + (FRONT - BACK) * u);
-    t.push(u); w.push(hw); h.push(hh); y.push(yc);
-  }
-  const len = FRONT - BACK;
-  const P: Profile = { len, t, h, w, y };
-  // fine patterns (small dots, thin lines) need closer vertices to stay round and crisp; the rest keep the lighter mesh
-  const g = fine ? bodyGeometry(P, 120, 46) : bodyGeometry(P, 84, 32);
-  g.translate(0, 0, (FRONT + BACK) / 2);
-  return paintLoft(g, (x, yy, z, o) => {
-    const u = MathUtils.clamp((z - BACK) / len, 0, 1);
-    const hh = sample(P.h, P.t, u) || 0.01;
-    skin(MathUtils.clamp((yy - sample(P.y!, P.t, u)) / hh, -1, 1), x, yy, z, o);
+const LEGS = [{ z: 0.232, hind: false }, { z: -0.042, hind: true }];
+/** bones after the spine: three gills, then for each leg its shoulder, elbow and wrist (right side first) */
+const GILL = (s: number, k: number) => LINE + (s > 0 ? 0 : 9) + k, LEG = (s: number, k: number) => LINE + (s > 0 ? 0 : 9) + 3 + k * 3;
+
+function build(b: HideBuilder, L: Morph, pattern: AxolotlPattern) {
+  const c = new Color(), pied = pattern === "piebald", ground = pied ? mix(L.pale, L.body, 0.12) : L.body, belly = pied ? L.pale : L.belly;
+  // the chest is the root: everything else hangs off it, head one way, tail the other
+  const pts: V3[] = SPINE.map((z) => [0, 0.004, z]);
+  const line: number[] = [];
+  for (let i = 0; i < LINE; i++) line.push(b.bone([0, 0.004, i <= NECK ? SPINE[i + 1] : SPINE[i]]));
+  // (the head turns about the back of the skull and the neck about the chest; from there each bone turns about its front end)
+  b.joints[HEAD].parent = NECK;
+  b.joints[NECK].parent = CHEST;
+  for (let i = CHEST + 1; i < LINE; i++) b.joints[i].parent = i - 1;
+
+  const patchy = pattern === "mottled" || pattern === "marbled";
+  const skin = (z: number, up: number, side: number, o: Color) => {
+    o.setHex(ground);
+    if (patchy) o.lerp(c.setHex(L.pale), sm(valueNoise(side * 3 + 5, up * 3, z * 21, 7), 0.52, 0.68) * 0.5);
+    o.lerp(c.setHex(belly), sm(-up, -0.05, 0.8) * 0.85);
+    // blood shows through at the snout, and pink through the pale ones' flanks
+    o.lerp(c.setHex(L.gill), 0.2 * sm(z, 0.44, 0.5));
+  };
+  // ---- head, body and the tail's muscle: one shape, with a groove between every pair of ribs
+  const trunk = hull(ringsOf(TRUNK, 190), 56, (k, up, o, side) => {
+    const z = stationAt(TRUNK, k).z;
+    skin(z, up, side, o);
+    const rib = Math.pow(0.5 + 0.5 * Math.cos((z / 0.0205) * Math.PI * 2), 6) * sm(z, -0.05, 0) * (1 - sm(z, 0.2, 0.235)) * sm(Math.abs(side), 0.45, 0.85);
+    o.multiplyScalar(1 - 0.2 * rib);
+  }, {
+    kind: SLIME, marked: true, square: 0.88, thin: (k) => 0.15 + 0.5 * sm(k, 0.62, 1),
+    bump: (k, up, side) => {
+      const z = stationAt(TRUNK, k).z;
+      const rib = Math.pow(0.5 + 0.5 * Math.cos((z / 0.0205) * Math.PI * 2), 5) * sm(z, -0.05, 0) * (1 - sm(z, 0.2, 0.235)) * sm(Math.abs(side), 0.45, 0.85);
+      return 1 - 0.045 * rib - 0.02 * Math.exp(-(((up - 0.02) / 0.05) ** 2)) * sm(z, 0.36, 0.4);
+    },
   });
-}
+  b.along(pts, line, 0.5, trunk);
 
-/**
- * A smooth arm / leg from a (round, radius r0) to b, where it flattens into a wide, thin wrist (half-width wristW,
- * half-height wristH) the same size as the palm, so the flat star hand placed at b carries straight on from it.
- * Colored c0 → c1 along its length. The limbs run mostly sideways, so the flattening ends up horizontal, like the hand.
- */
-function armLoft(a: V3, b: V3, r0: number, wristW: number, wristH: number, c0: number, c1: number) {
-  _v.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
-  const len = _v.length();
-  const P: Profile = {
-    len,
-    t: [0, 0.35, 0.7, 1],
-    w: [r0, r0 * 0.8, wristW * 1.1, wristW],
-    h: [r0, r0 * 0.72, wristH * 1.5, wristH],
+  // ---- the fin: up from behind the head, along the back, round the tail tip and back underneath to the vent
+  const finPaint = (top: boolean) => (u: number, v: number, o: Color) => {
+    const z = top ? lerp(0.24, -0.5, u) : lerp(-0.085, -0.5, u);
+    skin(z, 0.6, 0, o);
+    o.lerp(c.setHex(mix(ground, L.gill, 0.45)), v * 0.4);
+    o.multiplyScalar(0.92 + 0.16 * valueNoise(u * 60, v * 2.5, top ? 1 : 2, 3));
   };
-  const g = bodyGeometry(P, 16, 14);
-  g.translate(0, 0, len / 2); // root at the origin, tip along +z
-  const out = paint(g, (_x, _y, z, o) => o.setHex(c0).lerp(_c.setHex(c1), sm(z / len, 0.3, 1)), true);
-  out.applyQuaternion(_q.setFromUnitVectors(FWD, _v.normalize()));
-  out.translate(a[0], a[1], a[2]);
-  return out;
-}
-
-/**
- * One gill along +z, in the game's smooth style: a chunky, flattened lobe with a few big rounded tufts down both
- * edges, leaning toward the tip (the stylized stand-in for the real gill's fringe of filaments). White at the root,
- * pink filling the outer half. Pale down the middle, pink toward the edges and tip, a
- * deeper pink on the crest of each scallop. Rounded at both ends, so it is one closed surface.
- */
-function gillLobe(len: number, c0: number, c1: number, seed: number) {
-  const pale = new Color(c0).lerp(new Color(0xffffff), 0.25);
-  const pink = new Color(c1).lerp(new Color(c0), 0.12), deep = new Color(c1).offsetHSL(0, 0.1, -0.08);
-  const TUFTS = 4, phase = hash3(seed, 1, 2) * 0.2;
-  const bend = (u: number) => 0.1 * len * u * u; // the tip curls a touch toward +y
-  const N = 64, M = 22; // along (enough rings for crisp notches between the tufts) × around
-  const pos: number[] = [], col: number[] = [], idx: number[] = [];
-  /**
-   * How far out the tuft at u bulges (0 in a notch .. 1 on its crest): a few big rounded tufts, each swelling slowly
-   * and dropping into a notch just past its crest, so they lean toward the tip like leaflets. Then the lobe's
-   * half-width there.
-   */
-  const crestAt = (u: number) => {
-    const f = (((TUFTS * (u - 0.2)) / 0.8 + phase) % 1 + 1) % 1;
-    return Math.pow(Math.sin(Math.PI * Math.pow(f, 1.6)), 0.7) * sm(u, 0.15, 0.4) * (1 - sm(u, 0.8, 0.95)); // the last one melts into the rounded tip
-  };
-  /** the lobe's half-width without its tufts */
-  // domed at both ends: it closes to a point at u = 0 and u = 1 (the root is buried in the head)
-  const coreW = (u: number) => 0.03 * (0.8 + 0.25 * u) * Math.pow(Math.sin(Math.PI * u), 0.45);
-  for (let i = 0; i <= N; i++) {
-    const u = i / N;
-    // blunt, domed ends; rounded bumps along both edges with a clear notch between each, fading out toward the root
-    const crest = crestAt(u);
-    const core = coreW(u), hw = core * (0.8 + 0.5 * crest), ht = core * 0.42; // the tufts are flat flaps: only the width grows
-    for (let j = 0; j <= M; j++) {
-      const a = (j / M) * Math.PI * 2;
-      const edge = Math.abs(Math.cos(a));
-      // white at the root, pink filling the outer half, deepest on the tufts' crests and the tip
-      _c.copy(pale).lerp(pink, sm(u + edge * 0.25, 0.35, 0.85));
-      _c.lerp(deep, Math.max(sm(edge, 0.6, 0.95) * crest, sm(u, 0.8, 1)) * sm(u, 0.25, 0.5) * 0.7);
-      // the edges sweep toward the tip on each tuft, so the flaps lean like leaflets
-      pos.push(Math.sin(a) * ht, Math.cos(a) * hw + bend(u), u * len + Math.pow(edge, 3) * crest * len * 0.07);
-      col.push(_c.r, _c.g, _c.b);
-    }
+  for (const top of [true, false]) {
+    const g = stamp(finFold(top ? 96 : 60, (u) => {
+      const z = top ? lerp(0.24, -0.505, u) : lerp(-0.085, -0.505, u);
+      const m = onSkin(TRUNK, Math.max(-0.497, z), top ? 0 : Math.PI, 0.72);
+      // low along the back, tallest halfway down the tail, closing round its tip
+      const tall = top ? 0.018 * sm(u, 0, 0.18) + 0.034 * sm(u, 0.35, 0.68) : 0.034 * sm(u, 0, 0.4);
+      const close = Math.sqrt(Math.max(0, 1 - Math.pow(sm(u, 0.62, 1), 2.2)));
+      const skinY = onSkin(TRUNK, Math.max(-0.497, z), top ? 0 : Math.PI)[1];
+      return { root: [0, lerp(m[1], 0.01, sm(u, 0.9, 1)), z], edge: [0, lerp(0.01, skinY + (top ? tall : -tall), close), z - 0.012 * close], thick: lerp(0.008, 0.0025, u) };
+    }, finPaint(top)), SLIME, 0.95, true);
+    b.along(pts, line, 0.5, g);
   }
-  for (let i = 0; i < N; i++)
-    for (let j = 0; j < M; j++) {
-      const a = i * (M + 1) + j, b = a + M + 1;
-      idx.push(a, b, a + 1, a + 1, b, b + 1);
-    }
 
-  const g = new BufferGeometry();
-  g.setAttribute("position", new Float32BufferAttribute(pos, 3));
-  g.setAttribute("color", new Float32BufferAttribute(col, 3));
-  g.setIndex(idx);
-  g.computeVertexNormals();
-  return g;
-}
-
-/**
- * A flat star-shaped hand: `toes` pointed triangular fingers fanned out in front of a small round palm, lying in the
- * XZ plane with the fingers pointing toward +z. Slightly domed on top so it catches the light, thin at the edges.
- */
-function starHand(toes: number, ro: number, ri: number, spread: number, th: number, color: number) {
-  // outline, going round: finger tip, valley, finger tip, ... then an arc round the back of the palm
-  const ring: [number, number][] = [];
-  const step = spread / (toes - 1);
-  for (let i = 0; i < toes; i++) {
-    const a = -spread / 2 + i * step;
-    ring.push([Math.sin(a) * ro, Math.cos(a) * ro]);
-    if (i < toes - 1) {
-      const m = a + step / 2;
-      ring.push([Math.sin(m) * ri, Math.cos(m) * ri]);
-    }
-  }
-  const back = 7;
-  for (let i = 1; i < back; i++) {
-    const a = spread / 2 + step * 0.35 + ((Math.PI * 2 - spread - step * 0.7) * i) / back;
-    ring.push([Math.sin(a) * ri * 0.95, Math.cos(a) * ri * 0.95]);
-  }
-  const pos: number[] = [], col: number[] = [], idx: number[] = [];
-  _c.setHex(color);
-  const n = ring.length;
-  // top face: center raised, rim at 0; bottom face: a flatter dome underneath
-  for (const [side, h] of [[1, th], [-1, th * 0.5]] as const) {
-    const base = pos.length / 3;
-    pos.push(0, side * h, 0);
-    col.push(_c.r, _c.g, _c.b);
-    for (const [x, z] of ring) {
-      pos.push(x, 0, z);
-      col.push(_c.r, _c.g, _c.b);
-    }
-    for (let i = 0; i < n; i++) {
-      const a = base + 1 + i, b = base + 1 + ((i + 1) % n);
-      // ring runs clockwise seen from above, so (center, a, b) faces up
-      if (side > 0) idx.push(base, a, b);
-      else idx.push(base, b, a);
-    }
-  }
-  const g = new BufferGeometry();
-  g.setAttribute("position", new Float32BufferAttribute(pos, 3));
-  g.setAttribute("color", new Float32BufferAttribute(col, 3));
-  g.setIndex(idx);
-  g.computeVertexNormals();
-  return g;
-}
-
-/**
- * Paints one of the patterns over the base color `o` at a point: vy (-1 belly .. 1 back), position x y z (model units,
- * nose toward +z) and `head` (1 on the head). Everything is soft value noise, so edges are rounded, never square
- * cells, and each pet's pattern differs with its seed. Features are kept wider than the trunk's vertex spacing (~0.013).
- */
-/** patterns with small dots or thin lines: built on a finer mesh */
-const FINE = new Set<AxolotlPattern>(["speckled", "freckled", "reticulated"]);
-
-/**
- * How near a point is to the border between irregular cells (jittered-grid Worley noise, `f` cells per unit): the gap
- * between the nearest and second-nearest cell centers, 0 right on a border, in cell widths.
- */
-function cellEdge(x: number, y: number, z: number, f: number, sd: number) {
-  x *= f; y *= f; z *= f;
-  const ix = Math.floor(x), iy = Math.floor(y), iz = Math.floor(z);
-  let d1 = 9, d2 = 9;
-  for (let a = -1; a <= 1; a++)
-    for (let b = -1; b <= 1; b++)
-      for (let c = -1; c <= 1; c++) {
-        const cx = ix + a, cy = iy + b, cz = iz + c;
-        const dx = cx + hash3(cx + sd, cy, cz) - x, dy = cy + hash3(cx, cy + sd, cz + 7) - y, dz = cz + hash3(cx + 3, cy, cz + sd) - z;
-        const d = Math.sqrt(dx * dx + dy * dy + dz * dz);
-        if (d < d1) { d2 = d1; d1 = d; } else if (d < d2) d2 = d;
-      }
-  return d2 - d1;
-}
-
-/**
- * Round dots, one in some of the cells of a jittered grid (`f` cells per unit): `density` 0..1 of the cells get one, of
- * radius rMin..rMax cell widths. 1 inside a dot, 0 outside, with a soft rim.
- */
-function dots(x: number, y: number, z: number, f: number, sd: number, density: number, rMin: number, rMax: number) {
-  x *= f; y *= f; z *= f;
-  const ix = Math.floor(x), iy = Math.floor(y), iz = Math.floor(z);
-  let best = 0;
-  for (let a = -1; a <= 1; a++)
-    for (let b = -1; b <= 1; b++)
-      for (let c = -1; c <= 1; c++) {
-        const cx = ix + a, cy = iy + b, cz = iz + c;
-        const h = hash3(cx + 11, cy + sd, cz - 5);
-        if (h >= density) continue;
-        const r = rMin + (rMax - rMin) * (h / density);
-        // keep the dot inside its cell's neighborhood: centers jitter by up to half a cell
-        const dx = cx + 0.25 + 0.5 * hash3(cx + sd, cy, cz) - x, dy = cy + 0.25 + 0.5 * hash3(cx, cy + sd, cz + 7) - y, dz = cz + 0.25 + 0.5 * hash3(cx + 3, cy, cz + sd) - z;
-        const d = Math.sqrt(dx * dx + dy * dy + dz * dz);
-        best = Math.max(best, 1 - sm(d, r * 0.7, r));
-      }
-  return best;
-}
-
-type Painter = (vy: number, x: number, y: number, z: number, head: number, o: Color) => void;
-function patternPainter(pattern: AxolotlPattern, L: Morph, sd: number): Painter {
-  const n = (x: number, y: number, z: number, f: number, k: number) => valueNoise(x * f, y * f, z * f, sd + k);
-  /** pigment sits on the back and flanks, little of it on the belly */
-  const backK = (vy: number, lo = -0.55) => sm(vy, lo, 0.25);
-  const mark = new Color(L.mark), pale = new Color(L.pale);
-  switch (pattern) {
-    case "solid":
-      // one even color: only a faint, wide shading so it isn't flat plastic
-      return (vy: number, x: number, y: number, z: number, _h: number, o: Color) => o.lerp(mark, 0.1 * n(x, y, z, 6, 1) * backK(vy));
-    case "speckled":
-      // small round dots scattered all over the back and flanks
-      return (vy: number, x: number, y: number, z: number, _h: number, o: Color) => o.lerp(mark, dots(x, y, z, 24, sd, 0.7, 0.22, 0.4) * backK(vy) * 0.9);
-    case "mottled":
-      // irregular light and dark patches, both soft-edged
-      return (vy: number, x: number, y: number, z: number, _h: number, o: Color) => {
-        const v = 0.7 * n(x, y, z, 13, 4) + 0.3 * n(x, y, z, 29, 5);
-        const k = backK(vy, -0.8);
-        o.lerp(mark, sm(v, 0.55, 0.66) * k * 0.8);
-        o.lerp(pale, sm(-v, -0.42, -0.32) * k * 0.65);
-      };
-    case "freckled":
-      // small dark freckles crowded on the head and along the back, thinning down the flanks and toward the tail
-      return (vy: number, x: number, y: number, z: number, head: number, o: Color) => {
-        const dense = Math.max(head, sm(vy, 0.1, 0.8)) * (0.5 + 0.5 * sm(z, -0.6, 0.1));
-        o.lerp(mark, dots(x, y, z, 32, sd + 1, 0.25 + 0.6 * dense, 0.22, 0.33) * backK(vy, -0.3));
-      };
-    case "marbled": {
-      // soft swirls of shades blending into each other: the noise is warped by more noise, so the shapes stream and curl
-      return (vy: number, x: number, y: number, z: number, _h: number, o: Color) => {
-        const w = n(x, y, z, 7, 7) - 0.5;
-        const v = n(x + w * 0.2, y + w * 0.15, z - w * 0.25, 11, 8);
-        const k = backK(vy, -0.8);
-        o.lerp(mark, sm(v, 0.5, 0.72) * k * 0.6);
-        o.lerp(pale, sm(-v, -0.48, -0.28) * k * 0.55);
-      };
-    }
-    case "piebald": {
-      // a pale ground with a few big, clearly edged patches of the full color (darkened a touch), mostly up top
-      const ground = new Color(L.pale).lerp(new Color(0xffffff), 0.35), patch = new Color(L.body).lerp(mark, 0.55);
-      return (vy: number, x: number, y: number, z: number, _h: number, o: Color) => {
-        const v = 0.8 * n(x, y, z, 8, 9) + 0.2 * n(x, y, z, 21, 10);
-        o.copy(ground).lerp(patch, sm(v, 0.53, 0.6) * sm(vy, -0.4, 0.2));
-      };
-    }
-    case "reticulated":
-      // a net of dark lines over the back and flanks: the edges between irregular cells, each cell's middle left clear
-      return (vy: number, x: number, y: number, z: number, _h: number, o: Color) => {
-        const w = (n(x, y, z, 9, 11) - 0.5) * 0.02; // a little wobble so the lines aren't ruler-straight
-        const e = cellEdge(x + w, y, z - w, 15, sd);
-        o.lerp(mark, (1 - sm(e, 0.12, 0.3)) * backK(vy, -0.35) * 0.85);
-      };
-    case "banded":
-      // dark saddles across the back and tail, a little wavy, fading down the flanks
-      return (vy: number, x: number, y: number, z: number, _h: number, o: Color) => {
-        const wob = (n(x, y, z, 9, 13) - 0.5) * 0.06;
-        const b = Math.sin(((z + wob) / 0.17) * Math.PI * 2);
-        o.lerp(mark, sm(b, 0.15, 0.45) * sm(vy, -0.35, 0.3) * 0.85);
-      };
-  }
-}
-
-/**
- * GFP: the skin fluoresces green. A faint green cast under white light; under blue light or moonlight the green takes
- * over (its own light, whatever the lamp's color), and in the night glow pass (systems/fishGlow.ts) it draws as flat
- * green. Dark bits (eyes, mouth, dark pattern marks) stay dark.
- */
-function fluoresce(m: MeshStandardMaterial, glow: number) {
-  m.onBeforeCompile = (shader) => {
-    shader.uniforms.uGfp = { value: new Color(glow) };
-    shader.uniforms.uFxLight = fishFx.light;
-    shader.uniforms.uFxBlue = fishFx.blue;
-    shader.uniforms.uGlowPass = fishFx.glowPass;
-    shader.fragmentShader = shader.fragmentShader
-      .replace("#include <common>", "#include <common>\nuniform vec3 uGfp; uniform float uFxLight; uniform float uFxBlue; uniform float uGlowPass;")
-      .replace("#include <opaque_fragment>", `#include <opaque_fragment>
-        float gfpTop = max(max(diffuseColor.r, diffuseColor.g), diffuseColor.b);
-        float gfpLit = smoothstep(0.25, 0.6, gfpTop);
-        gl_FragColor.rgb += uGfp * gfpLit * 0.05 * (0.4 + uFxLight);
-        float gfpRound = 0.65 + 0.35 * abs(dot(normalize(normal), normalize(vViewPosition)));
-        gl_FragColor.rgb = mix(gl_FragColor.rgb, uGfp * gfpLit * gfpRound, uFxBlue * 0.85);
-        if (uGlowPass > 0.5) gl_FragColor.rgb = uGfp * gfpLit;`);
-  };
-  m.customProgramCacheKey = () => "axolotl-gfp";
-}
-
-// The pieces that move together (one pivot, one material) are merged into a single mesh: one draw call (and one
-// shadow draw) per pivot rather than one per blob, so the 41 pieces of the mouth draw as one. All parts but the tail
-// are rigid, so normal frustum culling is safe; the tail's bounds are grown to cover its swing (buildAxolotl).
-const mesh = (g: BufferGeometry[], mat: MeshStandardMaterial, parent: Object3D) => {
-  const m = new Mesh(combine(g), mat);
-  parent.add(m);
-  return m;
-};
-
-export function buildAxolotl(seed?: number, variant?: string): FishModel {
-  const look = parseAxolotl(variant);
-  const L = MORPHS[look.color.id];
-  const sd = (seed ?? 0) % 997;
-  const def = SPECIES.axolotl;
-  const mat = new MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0 });
-  // the gill lobes are thin: draw both sides so a squashed edge never looks see-through
-  const gillMat = new MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0, side: 2 });
-  if (L.glow !== undefined) for (const m of [mat, gillMat]) fluoresce(m, L.glow);
-  const root = new Group();
-  const body = new Group();
-  body.position.z = 0.265; // center the model on its middle (nose 0.37 → tail tip -0.9) so it turns around it
-  root.add(body);
-
-  /** skin color from vy (-1 belly .. 1 back), the position (for the pattern) and `head` (1 on the head, where freckles crowd) */
-  const paintPattern = patternPainter(look.pattern.id, L, sd);
-  const fine = FINE.has(look.pattern.id);
-  const skinAt = (vy: number, x: number, y: number, z: number, o: Color, head = 0) => {
-    o.setHex(L.body);
-    paintPattern(vy, x, y, z, head, o);
-    o.lerp(_c.setHex(L.belly), sm(-vy, 0.0, 0.8) * (look.pattern.id === "piebald" ? 0.45 : 0.8));
-  };
-  /** the same for blobs, whose paint gets the unit-sphere position (y is already -1..1) */
-  const skin = (x: number, y: number, z: number, o: Color) => skinAt(y, x * 0.15, y * 0.15, z * 0.15 + 0.2, o, 1);
-
-  // ---- head: round and a little flattened, a touch wider than the body
-  const HC: V3 = [0, -0.005, 0.215], HR: V3 = [0.17, 0.122, 0.155];
-  /** a point on the head's surface in direction n (unit-ish), pushed out by `out` */
-  const onHead = (nx: number, ny: number, nz: number, out = 1): V3 => {
-    const l = Math.hypot(nx, ny, nz);
-    return [HC[0] + (HR[0] * nx * out) / l, HC[1] + (HR[1] * ny * out) / l, HC[2] + (HR[2] * nz * out) / l];
-  };
-  // head, eyes and mouth are rigid on the body: one mesh (drawn once the mouth is added below)
-  const face: BufferGeometry[] = [blob(HC, HR, skin, [0, 0, 0], fine ? [56, 36] : [40, 26])];
-
-  // ---- body + tail: one seamless loft. Keep its rest shape so the tail can be bent each frame.
-  const trunk = mesh([trunkLoft((vy, x, y, z, o) => skinAt(vy, x, y, z, o, sm(z, 0.02, 0.14)), fine)], mat, body);
-  const tPos = trunk.geometry.getAttribute("position") as Float32BufferAttribute;
-  const tNor = trunk.geometry.getAttribute("normal") as Float32BufferAttribute;
-  const restPos = Float32Array.from(tPos.array as Float32Array);
-  const restNor = Float32Array.from(tNor.array as Float32Array);
-  // measured at rest, then grown: the tail tip swings up to ~0.13 to either side (see `animate`)
-  padBounds(trunk.geometry, 1, 0.2);
-  // The bend depends only on a vertex's rest z, and the loft's vertices sit on rings of equal z: list the rings once, so
-  // each frame works the wave out per ring (a few dozen) instead of per vertex (thousands)
-  const ringZ: number[] = [];
-  const ringOf = new Int32Array(restPos.length / 3).fill(-1);
-  {
-    const seen = new Map<number, number>();
-    for (let v = 0; v < ringOf.length; v++) {
-      const z = restPos[v * 3 + 2];
-      if (z >= TAIL_Z0) continue;
-      let r = seen.get(z);
-      if (r === undefined) {
-        r = ringZ.length;
-        ringZ.push(z);
-        seen.set(z, r);
-      }
-      ringOf[v] = r;
-    }
-  }
-  const ringOff = new Float64Array(ringZ.length), ringCos = new Float64Array(ringZ.length), ringSin = new Float64Array(ringZ.length);
-
-  // ---- eyes: small dots on the sides of the head, set high and forward (black, pink on albinos)
+  // ---- eyes: tiny beads far apart, looking out and up; the smile; two pinprick nostrils
   for (const s of [1, -1] as const) {
-    face.push(blob(onHead(s * 0.8, 0.38, 0.5, 0.995), [0.009, 0.019, 0.019], L.eye ?? 0x1c1c20, [0, 0, 0], [12, 10]));
+    const e = onSkin(TRUNK, 0.437, s * 0.98, 0.985);
+    b.on(line[HEAD], eyeball(e, 0.0092, [s * 0.8, 0.55, 0.28], L.iris, 0.6));
+    b.on(line[HEAD], ...made([blob(onSkin(TRUNK, 0.488, s * 0.75, 1), [0.0022, 0.0018, 0.0022], mix(L.body, 0x2a1416, 0.65), [0, 0, 0], [6, 5])], SLIME));
   }
+  const lip = Array.from({ length: 23 }, (_, i): V3 => {
+    const k = (i - 11) / 11, z = 0.4965 - 0.106 * Math.pow(Math.abs(k), 1.7);
+    return onSkin(TRUNK, z, Math.sign(k || 1) * (Math.PI / 2 + 0.24 - 0.34 * Math.pow(Math.abs(k), 5)), i === 11 ? 0 : 1);
+  });
+  // (the middle of the line would sit inside the snout: put it on its front)
+  lip[11] = [0, (lip[10][1] + lip[12][1]) / 2, lip[10][2] + 0.001];
+  b.on(line[HEAD], ...made(tube(lip, 0.0016, 0.0016, mix(L.body, 0x3a1418, L.body < 0x606060 ? 0.6 : 0.5), 5), SLIME));
 
-  // ---- mouth: a thin dark line set into the face, curving up at the corners (flush, so it reads as a mouth)
-  const mouth: BufferGeometry[] = [];
-  let prev: V3 | null = null;
-  for (let k = -10; k <= 10; k++) {
-    const a = (k / 10) * 0.85; // swing round the head
-    const e = -0.28 + 0.18 * (k / 10) ** 2; // corners lift
-    const p = onHead(Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e), 0.993);
-    const r = 0.0032 + 0.0032 * (1 - Math.abs(k / 10));
-    if (prev) mouth.push(limb(prev, p, r, r, 0x6e2a32, 6));
-    mouth.push(blob(p, [r, r, r], 0x6e2a32, [0, 0, 0], [6, 5])); // round joints, no gaps
-    prev = p;
-  }
-  mesh([...face, ...mouth], mat, body);
-
-  // ---- gills: three chunky lobes per side with a few big rounded tufts, rooted just inside the head, fanned up / out / down-out and back
-  /** each gill's pivot, its rest pose, and its pose swept back along the head (swimming fast) */
-  const gills: { g: Group; sw: Group; s: 1 | -1; k: number; rest: Quaternion; back: Quaternion }[] = [];
-  /** direction (out, up, back), roll (flat side faces the fan) and length per leaf: top, middle, bottom */
-  const FAN: { d: V3; roll: number; len: number }[] = [
-    { d: [0.45, 1.0, -0.55], roll: 1.25, len: 0.2 },
-    { d: [1.0, 0.35, -0.5], roll: 0.6, len: 0.22 },
-    { d: [1.0, -0.25, -0.45], roll: 0.1, len: 0.19 },
-  ];
   for (const s of [1, -1] as const) {
-    FAN.forEach(({ d: [dx, dy, dz], roll, len }, k) => {
-      const g = new Group();
-      const at = onHead(s * 0.9, 0.42 - k * 0.3, -0.3, 0.9);
-      g.position.set(at[0], at[1], at[2]);
-      g.rotation.order = "YXZ";
-      g.rotation.set(-Math.asin(dy / Math.hypot(dx, dy, dz)), Math.atan2(s * dx, dz), s * roll);
-      const sw = new Group();
-      g.add(sw);
-      const leaf = new Mesh(gillLobe(len, L.gill, L.gillTip, sd + k * 7 + (s > 0 ? 0 : 3)), gillMat);
-      sw.add(leaf);
-      body.add(g);
-      // swept back: the gill turns from its fanned-out direction to lie along the head, a little out and still
-      // stacked top to bottom, keeping its roll so the fan stays flat
-      const rest = g.quaternion.clone();
-      const out = new Vector3(0, 0, 1).applyQuaternion(rest);
-      const flat = new Vector3(out.x * 0.3, out.y * 0.3, -1).normalize();
-      const back = new Quaternion().setFromUnitVectors(out, flat).multiply(rest);
-      gills.push({ g, sw, s, k, rest, back });
+    // ---- gills: a stalk that tapers and curls back, with threads hanging in rows down its length
+    GILLS.forEach((G, k) => {
+      const at = onSkin(TRUNK, G.z, s * G.a, 0.86), d = new Vector3(s * G.to[0], G.to[1], G.to[2]).normalize();
+      const bone = b.bone(at, line[HEAD]);
+      if (bone !== GILL(s, k)) throw new Error("axolotl bones out of order");
+      const curl = new Vector3(0, 0.25 - k * 0.12, -1).normalize(), p = (u: number) => new Vector3(...at).addScaledVector(d, G.len * u).addScaledVector(curl, G.len * 0.3 * u * u);
+      const stalk = [0, 0.33, 0.66, 1].map((u) => p(u).toArray() as V3);
+      b.on(bone, ...made([loft({ pts: stalk, r: [[0.0125, 0.0105], [0.0092, 0.0078], [0.0062, 0.0055], [0.0022, 0.0022]], radial: 12, rings: 5, paint: (u, _x, _y, o) => o.setHex(mix(L.body, L.gill, 0.5)).lerp(c.setHex(L.gill), sm(u, 0.05, 0.3)).lerp(c.setHex(L.thread), sm(u, 0.55, 1) * 0.55) })], SLIME, 0.5));
+      // two rows of threads along its back edge, two more under them, all leaning toward the tip
+      const side = new Vector3().crossVectors(d, curl).normalize(), rear = new Vector3().crossVectors(side, d).normalize();
+      if (rear.z > 0) rear.negate();
+      for (const [turn, long] of [[-1.15, 0.85], [-0.42, 1], [0.42, 1], [1.15, 0.85]] as const) b.on(bone, threads(p, d, rear.clone().multiplyScalar(Math.cos(turn)).addScaledVector(side, Math.sin(turn)), 0.034 * long, L, k * 3 + turn));
+    });
+
+    // ---- legs: soft and slim, the elbow out to the side and the forearm down to a hand of long fingers
+    LEGS.forEach(({ z, hind }, k) => {
+      const root: V3 = [s * 0.036, -0.02, z], y = hind ? -0.026 : -0.03;
+      const elbow: V3 = [s * (hind ? 0.094 : 0.092), y, z + (hind ? 0.012 : -0.014)], wrist: V3 = [s * (hind ? 0.112 : 0.11), -0.066, z + (hind ? 0.0 : 0.018)];
+      const iSh = b.bone(root, line[hind ? HIPS : CHEST]), iElbow = b.bone(elbow, iSh), iWrist = b.bone(wrist, iElbow);
+      if (iSh !== LEG(s, k)) throw new Error("axolotl bones out of order");
+      const fat = hind ? 1.12 : 1, mid = (a: V3, q: V3, t: number): V3 => [lerp(a[0], q[0], t), lerp(a[1], q[1], t), lerp(a[2], q[2], t)];
+      const limb = stamp(loft({
+        pts: [root, mid(root, elbow, 0.5), elbow, mid(elbow, wrist, 0.5), wrist], r: [0.0165 * fat, 0.0138 * fat, 0.0112 * fat, [0.0105, 0.0098], [0.0086, 0.0066]], radial: 14, rings: 6, up: [0, 0, 1],
+        paint: (u, _x, _y, o) => { skin(z, 0.2, 0, o); o.lerp(c.setHex(mix(ground, L.gill, 0.4)), sm(u, 0.6, 1) * 0.6); },
+      }), SLIME, 0.4, true);
+      b.along([root, elbow, wrist, [wrist[0], wrist[1] - 0.02, wrist[2] + 0.01]], [iSh, iElbow, iWrist], 0.28, limb);
+      b.on(iWrist, ...paw({
+        at: [wrist[0], wrist[1] - 0.002, wrist[2]], heading: s * (hind ? 1.0 : 0.62), side: s, spread: hind ? 0.95 : 0.85, r: [0.0056, 0.0019], drop: 0.005, kind: SLIME, thin: 0.6,
+        toes: hind ? [0.03, 0.041, 0.046, 0.042, 0.029] : [0.03, 0.041, 0.041, 0.029], color: mix(ground, L.gill, 0.35), tip: mix(ground, L.thread, 0.3),
+      }));
     });
   }
+}
 
-  // ---- short stubby legs at belly level, rooted inside the body: front pair right behind the head, hind pair mid-body.
-  // Each is one smooth tapered capsule with a soft flat hand and four small pointed fingers.
-  const legs: { g: Group; s: 1 | -1; hind: boolean }[] = [];
-  for (const s of [1, -1] as const) {
-    for (const hind of [false, true]) {
-      const g = new Group();
-      g.position.set(s * (hind ? 0.07 : 0.065), hind ? -0.12 : -0.1, hind ? -0.09 : 0.12);
-      const end: V3 = hind ? [s * 0.1, -0.045, -0.03] : [s * 0.1, -0.055, 0.03];
-      // the arm slims into a flat wrist thinner than the palm and ends just under the palm's center, so its rounded
-      // end is hidden inside the palm: no pinch, the hand just flares out of the wrist
-      const r0: V3 = [-s * 0.02, 0.01, 0];
-      const dl = Math.hypot(end[0] - r0[0], end[1] - r0[1], end[2] - r0[2]);
-      const wristEnd: V3 = [end[0] + ((end[0] - r0[0]) / dl) * 0.006, end[1] - 0.004, end[2] + ((end[2] - r0[2]) / dl) * 0.006];
-      const parts: BufferGeometry[] = [armLoft(r0, wristEnd, 0.03, 0.014, 0.0055, L.body, L.belly)];
-      // a flat star hand: four fingers in front, five toes behind, fanned out and forward (front) / back (hind)
-      const hand = starHand(hind ? 5 : 4, 0.05, 0.024, hind ? 2.5 : 2.3, 0.011, L.belly);
-      hand.rotateX(0.18); // tip the fingers down a touch, onto the gravel
-      hand.rotateY(Math.atan2(s * 0.1, hind ? -0.07 : 0.07));
-      hand.translate(end[0], end[1] - 0.002, end[2]);
-      parts.push(hand);
-      mesh(parts, mat, g);
-      body.add(g);
-      legs.push({ g, s, hind });
+/** a row of gill threads: a soft fringe standing off the stalk along `off`, longest in the middle */
+function threads(p: (u: number) => Vector3, along: Vector3, off: Vector3, len: number, L: Morph, seed: number) {
+  const COLS = 26, ROWS = 4, pos: number[] = [], col: number[] = [], skin: number[] = [], idx: number[] = [], q = new Vector3(), c0 = new Color(L.thread), c1 = new Color(mix(L.thread, L.gill, 0.45));
+  for (const face of [0, 1]) {
+    const base = pos.length / 3;
+    for (let i = 0; i <= COLS; i++) {
+      const u = lerp(0.1, 1, i / COLS), l = len * Math.pow(Math.sin(Math.PI * Math.min(1, 0.16 + u * 0.8)), 0.6) * (0.9 + 0.2 * valueNoise(i * 0.7, seed, 1));
+      for (let j = 0; j <= ROWS; j++) {
+        const v = j / ROWS;
+        // each thread leaves the stalk, leans toward its tip and droops
+        q.copy(p(u)).addScaledVector(off, l * v).addScaledVector(along, l * (0.55 * v + 0.25 * v * v));
+        q.y -= l * 0.28 * v * v;
+        pos.push(q.x, q.y, q.z);
+        _c.copy(c0).lerp(c1, v * v);
+        col.push(_c.r, _c.g, _c.b);
+        skin.push((i / COLS) * 34, v, 0, HAIR);
+      }
+    }
+    for (let i = 0; i < COLS; i++) for (let j = 0; j < ROWS; j++) {
+      const a = base + i * (ROWS + 1) + j, b = a + ROWS + 1;
+      if (face) idx.push(a, b, a + 1, a + 1, b, b + 1);
+      else idx.push(a, a + 1, b, b, a + 1, b + 1);
     }
   }
+  const g = sheet(pos, col, idx);
+  g.setAttribute("aSkin", new Float32BufferAttribute(skin, 4));
+  return g;
+}
 
-  // ---- animation ------------------------------------------------------------------------------------------------
-  // `move` is the swim speed. A wave travels from the hips to the tail tip, bigger and quicker the faster it goes; the
-  // head counter-sways a little; legs paddle while pottering; legs and gills fold back against the body when swimming fast.
-  let t = Math.random() * 10, phase = Math.random() * 6;
-  let swim = 0; // eased 0..1 swim amount
-  let sweep = 0; // eased 0..1: how far the gills are pressed back
-  let flick = 0;
-  const wave = (z: number, amp: number) => {
-    if (z >= TAIL_Z0) return 0;
-    const d = TAIL_Z0 - z, u = d / TAIL_LEN;
-    return amp * Math.pow(u, 1.5) * Math.sin(phase - d * 7);
-  };
-  const animate = (dt: number, move: number) => {
+export function buildAxolotl(seed?: number, variant?: string): FishModel {
+  const look = parseAxolotl(variant), L = MORPHS[look.color.id], { pattern, mark } = markings(look.pattern.id, L);
+  const hide = hideFor(`axolotl:${look.color.id}-${look.pattern.id}`, (b) => build(b, L, look.pattern.id));
+  const { root, body, bones, material } = wear(hide, { mark, pattern, seed, pupil: L.pupil, glow: L.glow, clear: true }, new Box3(new Vector3(-0.32, -0.16, -0.55), new Vector3(0.32, 0.22, 0.52)));
+  const gills = [1, -1].flatMap((s) => GILLS.map((G, k) => {
+    const d = new Vector3(s * G.to[0], G.to[1], G.to[2]).normalize();
+    // pressed back along the head by the water; or, on a sick one, curled limply forward and down
+    return { b: bones[GILL(s, k)], s, k, back: new Quaternion().setFromUnitVectors(d, new Vector3(d.x * 0.34, d.y * 0.4, -1).normalize()), limp: new Quaternion().setFromUnitVectors(d, new Vector3(d.x * 0.75, d.y * 0.3 - 0.35, 0.42).normalize()) };
+  }));
+  const legs = [1, -1].flatMap((s) => LEGS.map(({ hind }, k) => ({ s, hind, sh: bones[LEG(s, k)], elbow: bones[LEG(s, k) + 1], wrist: bones[LEG(s, k) + 2] })));
+
+  // ---- `move` is how fast it goes (0 = still), `swim` 1 off the bottom .. 0 standing on it. A wave runs from the neck to
+  // the tail tip, bigger and quicker the faster it swims; walking, the body only sways from side to side with its steps.
+  let t = Math.random() * 10, phase = Math.random() * 6, step = Math.random() * 6;
+  let fast = 0, afloat = 0, sweep = 0, flick = 0;
+  const none = new Quaternion(), wig = new Quaternion(), up = new Vector3(0, 1, 0), side = new Vector3(1, 0, 0);
+  const animate = (dt: number, move: number, swim = 1) => {
     t += dt;
-    const sp = Math.min(1.5, Math.max(0, move));
-    swim += (sm(sp, 0.15, 0.7) - swim) * Math.min(1, dt * 3);
-    phase += dt * (2.2 + sp * 6);
-    const amp = 0.035 + 0.075 * swim + 0.02 * Math.min(1, sp);
+    const sp = Math.min(1.5, Math.max(0, move)), low = uniforms.uClamp.value, hi = uniforms.uFlare.value;
+    fast += (sm(sp, 0.3, 1) * swim - fast) * Math.min(1, dt * 3);
+    afloat += (swim - afloat) * Math.min(1, dt * 3);
+    phase += dt * (1.5 + sp * 7.5) * (1 - 0.4 * low);
+    step += dt * sp * 18; // (its feet stay where it puts them: move 1 is a third of its length a second)
+    const walking = (1 - afloat) * sm(sp, 0.02, 0.14);
+    const turn = uniforms.uBend.value, lead = uniforms.uHead?.value ?? turn;
 
-    // bend the tail: shift each vertex sideways by the wave and turn its normal to match the slope
-    for (let r = 0; r < ringZ.length; r++) {
-      const z = ringZ[r];
-      const slope = (wave(z + 0.004, amp) - wave(z - 0.004, amp)) / 0.008;
-      const c = 1 / Math.sqrt(1 + slope * slope); // cos / sin of the bend angle
-      ringOff[r] = wave(z, amp);
-      ringCos[r] = c;
-      ringSin[r] = slope * c;
+    // the tail bones each turn a little further round the wave than the one before; a turn curls them all the same way
+    const amp = 0.05 + 0.13 * fast + 0.05 * Math.min(1, sp) * afloat;
+    for (let i = HIPS; i < LINE; i++) {
+      const k = (i - HIPS) / (LINE - 1 - HIPS);
+      bones[i].rotation.y = Math.sin(phase - k * 4.4) * amp * (0.35 + 1.1 * k) - turn * 0.42 + Math.sin(step + 1.2) * 0.1 * walking * (k < 0.5 ? 1 : 0.4);
     }
-    const p = tPos.array as Float32Array, n = tNor.array as Float32Array;
-    for (let v = 0, i = 0; v < ringOf.length; v++, i += 3) {
-      const r = ringOf[v];
-      if (r < 0) continue; // ahead of the tail: never moves
-      const c = ringCos[r], s = ringSin[r];
-      p[i] = restPos[i] + ringOff[r];
-      const nx = restNor[i], nz = restNor[i + 2];
-      n[i] = nx * c + nz * s;
-      n[i + 2] = -nx * s + nz * c;
-    }
-    tPos.needsUpdate = true;
-    tNor.needsUpdate = true;
-    body.rotation.y = -Math.sin(phase) * (0.02 + 0.03 * swim); // the head counters the tail a touch
+    bones[NECK].rotation.y = lead * 0.8 - Math.sin(step) * 0.09 * walking + Math.sin(t * 0.31) * 0.05 * (1 - fast);
+    bones[HEAD].rotation.y = lead * 0.7 - Math.sin(phase + 1) * 0.04 * fast + Math.sin(t * 0.43 + 1) * 0.06 * (1 - fast);
+    bones[HEAD].rotation.x = -0.05 * hi + 0.1 * low + Math.sin(t * 0.37) * 0.02;
+    body.rotation.y = -Math.sin(phase) * 0.035 * fast;
 
-    // mood: stressed or sick, the gills curl forward and barely move; excited, they flick quickly
-    const low = uniforms.uClamp.value, hi = uniforms.uFlare.value;
+    // gills: they wave, flick one after the other when it is excited, press back when it swims hard, and hang when it is sick
     flick += dt * 11 * hi;
-    // the gills have their own material: keep their health and stress tint in step with the skin
-    gillMat.color.copy(mat.color);
-    gillMat.emissive.copy(mat.emissive);
-    // swimming fast, the water presses the gills back along the head (like the legs fold back); they fan out again as
-    // it slows. Swept back they only flutter, quick and small, in the flow
-    // (its own curve: full at the speeds an axolotl actually reaches when it swims hard, ~0.45)
-    sweep += (0.92 * sm(sp, 0.12, 0.45) - sweep) * Math.min(1, dt * 4);
-    for (const { g, sw, s, k, rest, back } of gills) {
-      g.quaternion.slerpQuaternions(rest, back, sweep);
-      sw.rotation.x = Math.sin(t * 2.4 + k * 0.9 + (s > 0 ? 0 : 1.7)) * 0.1 * (1 - 0.7 * low) * (1 - 0.6 * sweep) + Math.sin(t * 13 + k * 1.7 + s) * 0.05 * sweep + Math.sin(flick + k) * 0.22 * hi;
-      sw.rotation.y = Math.sin(t * 1.9 + k * 1.3 + s) * 0.08 - s * 0.7 * low;
+    sweep += (0.9 * sm(sp, 0.35, 1) * afloat - sweep) * Math.min(1, dt * 4);
+    for (const { b, s, k, back, limp } of gills) {
+      b.quaternion.slerpQuaternions(none, back, sweep);
+      if (low > 0.01) b.quaternion.slerp(limp, low * 0.85);
+      const calm = (1 - 0.7 * low) * (1 - 0.6 * sweep);
+      b.quaternion.multiply(wig.setFromAxisAngle(up, s * (Math.sin(t * 1.5 + k * 0.9 + (s > 0 ? 0 : 1.7)) * 0.09 * calm + Math.sin(flick + k * 0.8) * 0.26 * hi + Math.sin(t * 13 + k * 1.7 + s) * 0.03 * sweep)));
+      b.quaternion.multiply(wig.setFromAxisAngle(side, Math.sin(t * 1.2 + k * 1.3 + s) * 0.07 * calm));
     }
-    for (const { g, s, hind } of legs) {
-      const paddle = Math.sin(t * (2.2 + sp * 2) + (hind ? Math.PI : 0) + (s > 0 ? 0 : Math.PI * 0.5)) * 0.35 * (1 - swim);
-      g.rotation.y = s * (swim * (hind ? 1.0 : 1.15) + paddle); // fold back along the body when swimming
-      g.rotation.z = s * swim * 0.25;
+
+    // legs: diagonal pairs step on the bottom; off it they paddle idly, and fold back along the body at speed
+    for (const { s, hind, sh, elbow, wrist } of legs) {
+      const ph = step + (hind ? Math.PI : 0) + (s > 0 ? 0 : Math.PI), swing = Math.sin(ph), lift = Math.max(0, Math.cos(ph));
+      const paddle = Math.sin(t * 1.7 + (hind ? 2.4 : 0) + (s > 0 ? 0 : 1.5)) * 0.16 * afloat * (1 - fast) * (1 - 0.6 * low);
+      sh.rotation.y = s * (fast * (hind ? 0.95 : 1.15) + paddle - swing * 0.42 * walking + 0.12 * low);
+      sh.rotation.z = s * (lift * 0.3 * walking - 0.1 * afloat * (1 - fast) + 0.12 * fast);
+      elbow.rotation.y = s * (fast * 0.25 + swing * 0.12 * walking);
+      elbow.rotation.z = s * (0.5 * fast + 0.12 * afloat - lift * 0.12 * walking);
+      wrist.rotation.x = 0.5 * fast + 0.2 * afloat * (1 - fast) + lift * 0.35 * walking;
     }
   };
 
   const uniforms = idleUniforms();
-  return rigModel(def, seed, { root, body, material: mat, uniforms, animate }, { length: 0.6, total: 1.27, noseZ: 0.635, radius: 0.42, up: 0.3, down: 0.2 });
+  return rigModel(SPECIES.axolotl, seed, { root, body, material, uniforms, animate }, { length: 0.62, total: 1, noseZ: 0.5, radius: 0.42, up: 0.1, down: 0.075, real: 1 });
 }

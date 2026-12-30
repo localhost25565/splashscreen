@@ -7,7 +7,7 @@ kind of water has its own page:
 
 | Page | Who's on it |
 | --- | --- |
-| [Freshwater pets](pets-freshwater.md) | Fish, the axolotl, frog and turtle, shrimp, snails, crabs, crayfish and pearl mussels |
+| [Freshwater pets](pets-freshwater.md) | Fish, the axolotl, frogs and turtle, shrimp, snails, crabs, crayfish and pearl mussels |
 | [Saltwater pets](pets-saltwater.md) | Reef fish, the cleaner shrimp, the hermit crab, the sea star, the mantis shrimp, the reef lobster, the octopus and the pearl oyster ([pearls](pearls.md)) |
 
 This page covers what they all share. For the water itself, see [Saltwater](saltwater.md).
@@ -28,7 +28,7 @@ Pets show how they feel without any UI.
 | --- | --- | --- |
 | **Stressed** | Happiness below 50, full at 15 | Colors wash out to gray (every pet), and recover as it cheers up. |
 | **Clamped / withdrawn** | Sick (partly when health is under 60, slightly when very stressed) | Fish fold their fins; the axolotl curls its gills forward; the dwarf frog hunches; the musk turtle draws into its shell; snails pull partly in. |
-| **Excited** | A fight or game of tag; feeding time; a tap on the glass nearby | Bettas flare for about 3 s: face on with gill covers out and the dark beard showing, then side on beating the tail (another betta flares back), then a sprint charge and a bite while the victim darts away. Guppies spread their fins in tag. The musk turtle walks on the bottom and paddles with its webbed feet in open water. The axolotl flicks its gills, the frog's fingers work faster, the turtle stretches its neck, crabs and crayfish raise their claws and snails duck into their shells. |
+| **Excited** | A fight or game of tag; feeding time; a tap on the glass nearby | Bettas flare for about 3 s: face on with gill covers out and the dark beard showing, then side on beating the tail (another betta flares back), then a sprint charge and a bite while the victim darts away. Guppies spread their fins in tag. The axolotl flicks its gills, the frog's fingers work faster, the turtle stretches its neck, crabs and crayfish raise their claws and snails duck into their shells. |
 
 Shrimp show stress by fading. The kuhli loach has very small fins, so its color is the main clue.
 
@@ -39,7 +39,7 @@ Shrimp show stress by fading. The kuhli loach has very small fins, so its color 
 - Neglected fish turn pale and list sideways when sick.
 
 Each species has a "needs score" from 0 to 1. Unmet needs reduce happiness by up to 30%, and the score never goes below
-0.2. A pet's current complaint shows as the amber line on its card in Tank → Pets, for example "Lonely! Neon tetras need
+0.2. A pet's current complaint shows as the amber line on its card in Habitat → Inhabitants, for example "Lonely! Neon tetras need
 a school of 3 or more".
 
 ## Mixed-tank rules
@@ -59,25 +59,27 @@ stress from all of these adds up to at most 0.6 need points. Beyond stress, two 
 piranhas, flowerhorns and four-stripe damsels **nip** (`nips` on the species: now and then one chases a fish it stresses and bites once;
 barbs −3 health, −9 happiness, damsels −3 and −8, piranhas and flowerhorns −4 and −10), and the betta, goldfish, axolotl, musk
 turtle, porcupine puffer, lionfish, peacock flounder, mantis shrimp, reef lobster and octopus have `predator` data too (betta: baby shrimp; goldfish and axolotl: small shrimp and
-fry; turtle: snails, small shrimp and fry; puffer: snails and any shrimp; lionfish and flounder: any shrimp and small fish; mantis and reef lobster: snails, any shrimp and slow fish; octopus: snails and any shrimp), run by the same `tryPredation` as the crabs. Crabs and crayfish still never eat each other.
+fry; turtle: snails, small shrimp and fry; vampire crab: baby shrimp; puffer: snails and any shrimp; lionfish and flounder: any shrimp and small fish; mantis and reef lobster: snails, any shrimp and slow fish; octopus: snails and any shrimp), run by the same `tryPredation` as the crabs. Crabs and crayfish still never eat each other.
 
 ## Everyday behavior and night rest
 
 - **Curious:** when you swim as a fish, nearby fish may circle yours for 4–9 seconds, then lose interest for a while.
   Guppies and goldfish are curious more often than bettas.
-- **Nibbling algae:** a fish swims to the glass and eats an algae spot, which cleans the tank a little.
+- **Nibbling algae:** a fish swims to the glass, or to a tuft of hair algae on the wood or stones, and eats it, which cleans
+  the tank a little.
 - **Feeding crowd:** when you drop food, fish within about 6 units may swim over to the spot and hover under it for
   a few seconds, even when they aren't hungry (guppies and goldfish more often than bettas). Sleeping and sick fish ignore it.
 - **Surface ripples:** food landing, a fish snapping food or gulping air at the top, and bubbles popping all leave
   ripples on the water surface (`systems/ripples.ts`). Each splash is a soft wave packet drawn in a shader: a bright
   crest with a faint shadow just inside it, then a few wavelets ringing down behind, spreading fast at first and then
   slowing as it fades. The ripples ride the same rolling waves as the surface, stop at the glass and bounce back off it
-  as fainter mirrored rings, and show from below too in the fish cam.
-- **Food variety:** every flake and pellet gets its own size and shade (flakes vary more than pellets), picked from its
-  random seed, so a pinch of food never looks like identical copies (`systems/particles.ts`).
+  as fainter mirrored rings, and show from below too in Play mode.
+- **Food variety:** flakes are thin, crinkled scraps with torn edges, pellets are rough and speckled, and baby brine shrimp
+  are tiny swimming nauplii. Every piece gets its own outline, size and shade (flakes vary more than pellets), picked from
+  its random seed, so a pinch of food never looks like identical copies (`models/food.ts`, `scene/crumbSkin.ts`).
 - **Bubbler play:** fish dart around the stream when the air bubbler is running.
 - **Night rest:** between 9 PM and 7 AM on the [in-game clock](tank-simulation.md#day-and-night) pets settle down (the blue tint fades
-  in from 4 PM and is full by 6 PM).
+  in from 6 PM and is full by 7:48 PM).
   - **Fish** swim at a quarter speed to a resting spot and drift around it: among the leaves of the nearest plant;
     with no plants, low down behind the nearest decor (or beside it, when it's against the back glass); with no
     plants or decor, just over the gravel near where they are.
@@ -97,7 +99,8 @@ fry; turtle: snails, small shrimp and fry; puffer: snails and any shrimp; lionfi
 Every pet either breeds or its Collection page says why it can't in a home tank. A check runs about every 25 seconds;
 a species breeds only when its pets are grown, healthy, happy and fed, the water is clean enough (60%, or 75% for
 fussy kinds) and warm enough, and the tank isn't overcrowded. Each species has a cap, the tank's pet limit applies,
-and a parent rests afterwards. Config: `breeds` (or `noBreed`) on each species, `BreedDef` in `config/species/types.ts`.
+and a parent rests afterwards. Grown young can be sold
+(see [Breeding for money](economy.md#breeding-for-money)). Config: `breeds` (or `noBreed`) on each species, `BreedDef` in `config/species/types.ts`.
 
 | How | Pets |
 | --- | --- |
@@ -107,16 +110,20 @@ and a parent rests afterwards. Config: `breeds` (or `noBreed`) on each species, 
 | **Guarding pairs** (`flat`, `cave`, `gravel`, `anemone`) | Angelfish and flowerhorn (both parents, on a flat leaf, stone or the glass); royal gramma, blenny (in a cave), damselfish (on a flat surface) and red piranha (a pit in the gravel), guarded by the male; clownfish beside their anemone, guarded by both (any two clownfish can pair) |
 | **Snail eggs** | Mystery snail: a pink clutch on the glass **above** the water; the babies drop in. Nerite: single white eggs on the glass and decor that never hatch in fresh water and wear away in about 15 minutes. Assassin snail: a few single eggs on the glass |
 | **Turtle eggs** (`deck`) | Musk turtle: only on a Basking Platform (without one she drops the eggs in the water, where they can't hatch). They hatch after 10 minutes |
-| **Berried females** (`berried`) | Cherry, crystal and ghost shrimp and dwarf crayfish: a pair mates, and she carries her eggs under her tail until they hatch (see [Shrimp & snails](pets-freshwater.md#shrimp--snails)) |
+| **Berried females** (`berried`) | Cherry, crystal and ghost shrimp, dwarf crayfish and the vampire crab: a pair mates, and she carries her eggs under her tail until they hatch (see [Shrimp & snails](pets-freshwater.md#shrimp--snails)) |
 | **Clones** | Ramshorn, trumpet and pond snails just add babies when the tank is dirty |
-| **Doesn't breed** | Arowanas (mouthbrooders that need ponds), bala shark (farm-bred with hormones), amano, bamboo and vampire shrimp and the freshwater crabs (larvae need brackish water or the sea), and the open-water spawners: tangs, butterflyfish, wrasse, Moorish idol, Japanese angelfish, mandarin, puffer, lionfish, flounder, peppermint shrimp, scarlet hermit crab, mantis shrimp and sea stars (the blue bat star too); the octopus (one clutch, then the mother dies), the pearl oyster and the freshwater mussels (their larvae need open water or a fish's gills) |
+| **Doesn't breed** | Arowanas (mouthbrooders that need ponds), bala shark (farm-bred with hormones), amano, bamboo and vampire shrimp and the pom pom and panther crabs (see their Collection pages for why), the Thai micro crab (its tiny larvae hardly ever survive in a home tank), and the open-water spawners: tangs, butterflyfish, wrasse, Moorish idol, Japanese angelfish, mandarin, puffer, lionfish, flounder, cleaner shrimp, reef lobster, scarlet hermit crab, mantis shrimp and sea stars (the blue bat star too); the octopus (one clutch, then the mother dies), the pearl oyster and the freshwater mussels (their larvae need open water or a fish's gills), and the poison dart frog (it carries each tadpole to its own pool) |
 
 - **Breeding card:** a pet's profile shows these rules as a live checklist (`TankLife.breedInfo`, the same checks
   `tryBreed` uses) with timings and tips from the species' config (`breedTips`).
 - **Sex:** guppies and bettas carry it in the look; every other species that pairs gets it from its seed (`seedSex`),
   shown on the pet card.
-- **Spawning:** the pair circles the spot for a few seconds, then the eggs are there: small instanced eggs that darken
-  as they develop (`models/eggs.ts`, `systems/eggs.ts`), saved in `env.eggs`.
+- **Spawning:** the pair circles the spot for a few seconds, then the eggs are there, saved in `env.eggs`
+  (`models/eggs.ts`, `systems/eggs.ts`).
+- **Watching them develop:** fish eggs are see-through, with a yolk that shrinks while a dark embryo grows round it: first a
+  streak, then eyes and a curled tail, twitching now and then before it hatches. Axolotl and frog eggs are balls of clear jelly round a
+  dark larva. A mystery snail's chalky pink clutch and a turtle's leathery eggs hide theirs, and the snail's shells show
+  through dark at the end. Shrimp and crayfish mothers' eggs get eye spots too (`scene/eggSkin.ts`).
 - **Raiders:** grown tank mates swim over now and then to eat eggs (not their own). Eggs among plants are hidden by
   cover (as for guppy fry). Guarding parents hover by the clutch and chase off anything that comes close.
 - **Clean tool:** scrubbing over a clutch removes it (for nerite eggs, or a clutch you don't want).
@@ -127,9 +134,12 @@ and a parent rests afterwards. Config: `breeds` (or `noBreed`) on each species, 
 - **Fry food:** Baby Brine Shrimp (Food & Care) is eaten only by young pets; each bite adds 20 seconds (up to 90) of
   growing at double speed (`Pet.fedFry`). Grown pets don't go for it.
 - **Breeder Box:** a decor item (`models/decor/breederBox.ts`) that hangs on an end glass. A swimming fish small enough
-  (any fry, or a small grown fish) goes in or out from its pet card (`boxed`, saved as `box`). Pets inside
-  stay inside and pets outside can't get in (`Pet.keepToBox`); hunters, egg raiders and chases ignore anything on the
-  other side of its walls. Young born to a boxed parent are born boxed and none are eaten at birth; grown fry swim out
-  on their own, and a grown fish left in with fry of its kind eats one now and then (`TankLife.tendBreederBox`).
+  goes in or out from its pet card (`boxed`, saved as `box`): up to 3 grown fish and any number of fry. Grown
+  pets fit if their kind is up to 8 cm long in real life: the betta, guppy, neon and glow tetras, tiger barb and dwarf
+  frog, and in salt water the clownfish, damselfish, royal gramma and mandarinfish. The bigger ones only go in while
+  they are young and up to about 11 cm long, and the musk turtle never does. The card has no button for a pet that
+  doesn't fit. Pets inside stay inside and pets outside can't get in (`Pet.keepToBox`); hunters, egg raiders and chases ignore anything on the
+  other side of its walls. Young born to a boxed parent are born boxed and none are eaten at birth; young swim out on their own once
+  they are grown or too big for the box (a young axolotl outgrows it long before it is grown), and a grown fish left in with fry of its kind eats one now and then (`TankLife.tendBreederBox`).
 - **Time away:** eggs keep developing, pregnancies carry on and young keep growing; anything that came due happens as
   soon as the tank runs again.

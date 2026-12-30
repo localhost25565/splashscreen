@@ -1,181 +1,144 @@
-// Shrimp: Cherry, Amano, Bamboo, Vampire, Ghost, Crystal (red or black) and the saltwater skunk cleaner shrimp.
-// One parametric builder: a carapace, a curled six-segment abdomen with a tail fan, walking legs,
-// swimmerets, eye stalks and long antennae. Big filter feeders (bamboo, vampire) get fan hands.
-// Body length is 1 (rostrum → tail fan); the species' `size` scales it to the tank.
-import { BufferGeometry, Color } from "three";
-import type { SpeciesId } from "#config";
-import { blob, combine, eggCluster, hash3, joint, lerpColor, limb, pair, tube, type Paint, type V3 } from "./kit";
+// The skunk cleaner shrimp (Lysmata amboinensis), lifelike, after photos: slender, with a humped tail bent down to its fan;
+// scarlet along the back, split by one crisp white stripe from beak to tail, over amber, half-clear sides; three pairs of
+// long white feelers (two arching forward, one sweeping far out to the sides) that wave to call fish over; white-tipped jaw
+// feet; and thin amber legs, the second pair hair-thin with a wrist of many joints. The freshwater kinds are in
+// freshwaterShrimp.ts.
+//   +Z = forward, +Y = up, +X = the animal's left; the beak's tip to the end of the tail is about 1.1.
+import { type BufferGeometry, Color, MathUtils } from "three";
+import { blob, eggCluster, joint, lerpColor, limb, pair, type V3 } from "./kit";
 import type { CritterParts } from "./index";
+import { feeler, hull, jointed, loft, through, type Ring } from "./loft";
+import { ARMOR, CHITIN, PATTERN, WET_EYE, fuse, made } from "./skin";
 
-interface ShrimpLook {
-  /** main body color, darker top, pale belly */
-  body: number;
-  top: number;
-  belly: number;
-  leg: number;
-  eye: number;
-  /** thickness multiplier (1 = cherry) */
-  th: number;
-  /** antenna length multiplier */
-  ant: number;
-  /** pale stripe along the back */
-  stripe?: number;
-  /** a row of dots along each side (amano) */
-  dots?: number;
-  /** speckles all over (vampire) */
-  speck?: number;
-  /** fan hands (bamboo, vampire) */
-  fan?: number;
-  /** glassy: very light, with a dark gut line (ghost) */
-  glass?: boolean;
-  /** tail fan edge color */
-  edge: number;
-  /** alternating bands of this color around the body (crystal red and black) */
-  bands?: number;
-  /** antenna color (default: the leg color); the cleaner shrimp waves long white ones */
-  antC?: number;
-}
+const { clamp, lerp, smoothstep } = MathUtils;
 
-const LOOKS: Record<string, ShrimpLook> = {
-  red: { body: 0xe2281c, top: 0xb4150f, belly: 0xf06a52, leg: 0xe05040, eye: 0x1a1214, th: 1, ant: 1, edge: 0xf07058 },
-  orange: { body: 0xf08a1c, top: 0xd86a10, belly: 0xffb860, leg: 0xf29a3a, eye: 0x1a1214, th: 1, ant: 1, edge: 0xffc060 },
-  yellow: { body: 0xf5d020, top: 0xe0b010, belly: 0xfff08a, leg: 0xf5d84a, eye: 0x1a1214, th: 1, ant: 1, edge: 0xfff08a },
-  blue: { body: 0x2c6fe0, top: 0x1b48b0, belly: 0x7aa8f0, leg: 0x5a8ae6, eye: 0x101018, th: 1, ant: 1, edge: 0x8ab8ff },
-  amano: { body: 0xcfd6cf, top: 0xaab4aa, belly: 0xe8eee4, leg: 0xc4ccc2, eye: 0x1a1a1a, th: 0.95, ant: 1.1, stripe: 0xf4f6ee, dots: 0xa0583a, edge: 0xdfe6dc },
-  bamboo: { body: 0xa8825a, top: 0x7a5a3a, belly: 0xc8a880, leg: 0xb08c64, eye: 0x1a1a1a, th: 1.15, ant: 0.85, stripe: 0xe8d8b8, fan: 0xc8a070, edge: 0xc8a070 },
-  vampire: { body: 0x4e5348, top: 0x363a34, belly: 0x707566, leg: 0x5a5f52, eye: 0x1a1a1a, th: 1.2, ant: 0.8, speck: 0x9cc4c8, fan: 0x6a7060, edge: 0x6a7060 },
-  crystal: { body: 0xf4f1ea, top: 0xe2ddd2, belly: 0xfffaf0, leg: 0xe9e4da, eye: 0x1a1214, th: 1, ant: 1, edge: 0xf8f4ec, bands: 0xd0221c },
-  crystalBlack: { body: 0xf2f0ec, top: 0xdedad2, belly: 0xfbf8f2, leg: 0x6a686a, eye: 0x101014, th: 1, ant: 1, edge: 0xf4f2ee, bands: 0x15151a },
-  // skunk cleaner shrimp: yellow-orange sides, a red band down each side of the back split by a white stripe
-  lysmata: { body: 0xeeb648, top: 0xd02a1a, belly: 0xf6dc96, leg: 0xf2d27a, eye: 0x1a1214, th: 1.05, ant: 1.6, stripe: 0xfbf8f0, edge: 0xfbf6ea, antC: 0xfbfaf6 },
-  ghost: { body: 0xe4ece8, top: 0xd0dcd8, belly: 0xf2f6f2, leg: 0xe0e8e4, eye: 0x202020, th: 0.9, ant: 1.1, glass: true, edge: 0xeef4f0 },
-};
+const C = { side: 0xd8903a, low: 0xe8bc72, belly: 0xf0d8a0, red: 0xb8100a, dark: 0x7c0c08, white: 0xf4efe4, leg: 0xe0a45c, joint: 0xf0d4a4, eye: 0x14100e };
 
-const _col = new Color();
+/** carapace, from the front back: [z, y, up, down, half width] */
+const HEAD = [
+  [0.372, 0.262, 0.01, 0.01, 0.01], [0.365, 0.261, 0.026, 0.024, 0.023], [0.348, 0.258, 0.04, 0.038, 0.033], [0.31, 0.251, 0.055, 0.058, 0.045], [0.255, 0.243, 0.068, 0.074, 0.056],
+  [0.19, 0.238, 0.077, 0.085, 0.063], [0.12, 0.237, 0.082, 0.091, 0.067], [0.05, 0.24, 0.083, 0.09, 0.067], [0, 0.245, 0.08, 0.083, 0.064], [-0.026, 0.248, 0.075, 0.073, 0.06], [-0.034, 0.249, 0.066, 0.061, 0.053],
+];
+/** the middle of the tail, from the back of the carapace to the fan: [z, y] */
+const SPINE: [number, number][] = [[-0.012, 0.247], [-0.095, 0.265], [-0.19, 0.27], [-0.278, 0.248], [-0.345, 0.208], [-0.398, 0.165], [-0.476, 0.108]];
+/** each tail plate's reach up, down and sideways */
+const PLATES: V3[] = [[0.074, 0.076, 0.06], [0.079, 0.1, 0.063], [0.077, 0.09, 0.058], [0.066, 0.072, 0.05], [0.054, 0.056, 0.042], [0.042, 0.038, 0.032]];
 
-export function buildShrimp(species: SpeciesId, variant: string): CritterParts {
-  const key = species === "cherry" ? variant : species === "crystal" && variant === "black" ? "crystalBlack" : species;
-  const L = LOOKS[key] ?? LOOKS.red;
-  const th = L.th;
+export function buildShrimp(): CritterParts {
+  const _c = new Color();
+  // amber sides, paler and clearer below (the red and the white of the back are painted per pixel: PATTERN.skunk)
+  const shade = (up: number, o: Color) => lerpColor(C.side, up < -0.45 ? C.belly : C.low, up < -0.45 ? smoothstep(-up, 0.45, 1) : smoothstep(-up, -0.4, 0.4) * 0.8, o);
 
-  /** shading shared by body parts: dark back → pale belly, plus the species' marks */
-  const shade = (base: number, lateral = true): Paint => (x, y, z, o) => {
-    if (y > 0) lerpColor(base, L.top, y * 0.9, o);
-    else lerpColor(base, L.belly, -y * 0.8, o);
-    if (L.stripe && y > 0.72 && (!L.antC || Math.abs(x) < 0.2)) o.lerp(_col.setHex(L.stripe), 0.85);
-    if (L.dots && lateral && Math.abs(x) > 0.55 && y > -0.35 && y < 0.2) o.lerp(_col.setHex(L.dots), 0.9);
-    if (L.bands) {
-      // white front half of the head; the chest carries a red band
-      const k = lateral ? Math.max(0, Math.sin(z * 4.5 + 0.8)) : 0;
-      if (k > 0) o.lerp(_col.setHex(L.bands), Math.min(1, k * 1.4) * 0.9);
-    }
-    if (L.speck && hash3(x * 9, y * 9, z * 9) > 0.8) o.lerp(_col.setHex(L.speck), 0.7);
-    if (L.glass) {
-      if (Math.abs(x) < 0.3 && y > -0.1 && y < 0.5) o.lerp(_col.setHex(0xb89870), 0.55); // the gut shows through
-    }
-  };
-
-  // ---------------------------------------------------------------- body (static)
-  const body: BufferGeometry[] = [];
-  // carapace (head + chest)
-  body.push(blob([0, 0.27, 0.15], [0.15 * th, 0.19 * th, 0.31], shade(L.body), [0, 0, 0], [12, 9]));
-  // rostrum: the little spike between the eyes
-  body.push(limb([0, 0.31, 0.4], [0, 0.37, 0.56], 0.028 * th, 0.004, L.top, 4));
-  // abdomen: six overlapping plates curling down to the tail fan
-  const curve = (t: number): V3 => [0, 0.3 + 0.05 * Math.sin(Math.PI * Math.min(1, t * 1.15)) - 0.2 * t * t, -0.08 - 0.5 * Math.pow(t, 0.85)];
-  const segs = 6;
-  for (let i = 0; i < segs; i++) {
-    const t = i / (segs - 1);
-    const p = curve(t);
-    const k = 1 - 0.38 * t;
-    const plate = L.bands && i % 2 === 0 ? L.bands : lerpColor(L.body, L.top, 0.15 + 0.1 * (i % 2), new Color()).getHex();
-    body.push(blob(p, [0.125 * th * k, 0.145 * th * k, 0.1], shade(plate), [0.2 + t * 0.9, 0, 0], [10, 7]));
+  const core: BufferGeometry[] = [], rings: Ring[] = [];
+  for (let i = 0; i <= 30; i++) {
+    const [z, y, up, down, w] = [0, 1, 2, 3, 4].map((k) => through(HEAD.map((r) => r[k]), i / 30));
+    rings.push({ z, y, up, down, w });
   }
-  // tail fan: telson + two uropods each side
-  const tp = curve(1);
-  const fanY = tp[1] - 0.04;
-  body.push(blob([0, fanY, tp[2] - 0.1], [0.025, 0.012, 0.11], L.edge, [0.5, 0, 0], [6, 4]));
-  body.push(
-    ...pair((s) => [
-      blob([s * 0.065, fanY - 0.005, tp[2] - 0.08], [0.07, 0.012, 0.13], (x, y, z, o) => lerpColor(L.body, L.edge, z * 0.5 + 0.5, o), [0.5, s * -0.35, 0], [6, 4]),
-      blob([s * 0.035, fanY, tp[2] - 0.07], [0.045, 0.012, 0.12], L.edge, [0.5, s * -0.12, 0], [6, 4]),
-    ]),
-  );
-  // eyes on short stalks
-  body.push(
-    ...pair((s) => [
-      limb([s * 0.05, 0.37, 0.36], [s * 0.085, 0.42, 0.43], 0.014, 0.012, L.top, 4),
-      blob([s * 0.09, 0.43, 0.44], [0.032, 0.032, 0.032], L.eye, [0, 0, 0], [7, 5]),
-    ]),
-  );
-  // gentle belly plate between the legs
-  body.push(blob([0, 0.14, 0.12], [0.07 * th, 0.05, 0.26], L.belly, [0, 0, 0], [8, 5]));
+  core.push(hull(rings, 44, (k, up, o) => {
+    shade(up, o);
+    o.multiplyScalar(1 - 0.35 * smoothstep(k, 0.92, 1));
+  }, { kind: ARMOR, thin: 0, marked: true }));
+  PLATES.forEach(([up, down, w], i) => {
+    const a = SPINE[i], b = SPINE[i + 1], plate: Ring[] = [], N = 9;
+    for (let r = 0; r <= N; r++) {
+      const u = r / N, grow = r === N ? 0.92 : 0.94 + 0.065 * Math.sin(Math.min(1, u * 1.15) * Math.PI * 0.5), lobe = 0.7 + 0.3 * Math.pow(Math.sin(Math.PI * clamp(0.12 + u * 0.8, 0, 1)), 0.6);
+      const last = i === 5 ? 1 - 0.3 * u : 1, over = i === 1 ? 1.03 : 1, from = i ? lerp(PLATES[i - 1][0] / up, 1, Math.min(1, 0.45 + u * 0.7)) : 1;
+      plate.push({ z: lerp(a[0] + 0.014, b[0] - 0.006, r === N ? 0.985 : u), y: lerp(a[1], b[1], u), up: up * grow * last * over * from, down: down * lobe * last, w: w * grow * last * over * from });
+    }
+    core.push(hull(plate, 44, (k, v, o) => {
+      shade(v, o);
+      o.lerp(_c.setHex(C.belly), smoothstep(k, 0.8, 0.95) * 0.3);
+      o.multiplyScalar(1 - 0.35 * (1 - smoothstep(k, 0, 0.16)));
+    }, { kind: ARMOR, thin: 0, marked: true }));
+  });
+  // the tail fan: dark red blades with a white patch at the root and a white tip
+  const [fz, fy] = SPINE[6];
+  const blade = (x: number, len: number, wide: number, yaw: number, drop: number, mid = false) => {
+    const g = blob([0, 0, -len * 0.5], [wide, 0.0048, len * 0.56], (bx, _y, bz, o) => {
+      lerpColor(C.red, C.dark, 0.5 + 0.5 * Math.abs(bx), o);
+      if (mid) o.lerp(_c.setHex(C.white), 1 - smoothstep(Math.abs(bx), 0.25, 0.45));
+      else o.lerp(_c.setHex(C.white), Math.max(1 - smoothstep(Math.hypot(bx * 0.8, bz - 0.35), 0.16, 0.3), smoothstep(-bz, 0.72, 0.86)));
+    }, [0, 0, 0], [18, 14]);
+    return g.rotateY(yaw).rotateX(-drop).translate(x, fy - 0.004, fz + 0.022);
+  };
+  core.push(...made([blade(0, 0.135, 0.017, 0, 0.42, true), ...pair((s) => [blade(s * 0.012, 0.155, 0.03, -s * 0.24, 0.46), blade(s * 0.02, 0.15, 0.033, -s * 0.56, 0.5)])], CHITIN, 0.6));
+  // the beak: short, white above, red below, with a few teeth
+  const beak: Ring[] = [];
+  for (let i = 0; i <= 30; i++) {
+    const u = i / 30, tooth = u > 0.1 && u < 0.9 ? 0.0075 * (1 - ((u * 6) % 1)) : 0;
+    beak.push({ z: 0.475 - u * 0.2, y: 0.298 + 0.012 * u - 0.004 * Math.sin(u * Math.PI), up: 0.002 + 0.0115 * Math.sin(Math.min(1, u * 1.2) * Math.PI * 0.5) + tooth, down: 0.002 + 0.012 * u, w: 0.002 + 0.0085 * u });
+  }
+  core.push(hull(beak, 10, (_k, v, o) => lerpColor(C.red, C.white, smoothstep(v, -0.1, 0.3), o), { kind: CHITIN, thin: 0.6 }));
+  // eyes out to the sides on short stalks, the feelers' white-banded roots, flat scales, and white-ended jaw feet
+  core.push(...made(pair((s) => [
+    limb([s * 0.018, 0.282, 0.342], [s * 0.05, 0.294, 0.37], 0.012, 0.0135, C.red, 6),
+    blob([s * 0.046, 0.238, 0.415], [0.016, 0.0045, 0.062], (bx, _y, bz, o) => lerpColor(C.low, C.white, 0.35 + 0.5 * Math.max(Math.abs(bx), bz), o), [0.1, s * 0.16, s * 0.25], [10, 6]),
+    limb([s * 0.017, 0.268, 0.345], [s * 0.024, 0.27, 0.405], 0.013, 0.0105, C.red, 6),
+    limb([s * 0.024, 0.27, 0.4], [s * 0.029, 0.272, 0.45], 0.0105, 0.0085, C.white, 6),
+    limb([s * 0.034, 0.234, 0.345], [s * 0.046, 0.238, 0.4], 0.013, 0.009, C.red, 6),
+  ]), CHITIN, 0.5));
+  core.push(...made(pair((s) => blob([s * 0.0595, 0.298, 0.379], [0.0215, 0.021, 0.0215], (_x, y, _z, o) => lerpColor(C.eye, 0x8a7a6a, smoothstep(y, 0.75, 0.95) * 0.7, o), [0, 0, 0], [14, 11])), WET_EYE));
+  core.push(...pair((s) => loft({
+    pts: [[s * 0.026, 0.18, 0.29], [s * 0.044, 0.142, 0.36], [s * 0.052, 0.125, 0.44], [s * 0.048, 0.118, 0.51]], r: [0.0095, 0.0085, 0.0065, 0.0025], radial: 9, rings: 6, thin: 0.6,
+    paint: (u, _x, _y, o) => lerpColor(C.red, C.white, smoothstep(u, 0.42, 0.52), o),
+  })));
 
-  // ---------------------------------------------------------------- walking legs
-  // each leg is tagged with its own hip pivot, so it swings from the body (alternating gait)
-  // and the shader keeps the feet from sinking into the gravel
-  const legs: BufferGeometry[] = [];
-  const legZ = [0.3, 0.19, 0.08, -0.03];
-  legZ.forEach((z, i) => {
+  const body = fuse(core);
+  body.computeBoundingBox();
+  const box = body.boundingBox!.clone();
+
+  // ---------------------------------------------------------------- limbs
+  const limbs: BufferGeometry[] = [], look = { leg: C.leg, knee: C.joint, belly: C.low, tip: C.white };
+  // three pairs of long, thin walking legs, knees high
+  ([[0.165, 0.055, 0.115], [0.1, 0.035, 0.02], [0.035, 0, -0.095]] as const).forEach(([z, bend, foot], i) => {
     for (const s of [1, -1] as const) {
-      const hip: V3 = [s * 0.07 * th, 0.15, z];
-      const knee: V3 = [s * 0.15 * th, 0.2, z + 0.03];
-      const foot: V3 = [s * 0.19 * th, 0.005, z + 0.07 * (i % 2 ? -1 : 1)];
-      const phase = ((i + (s > 0 ? 0 : 1)) % 2) * Math.PI + i * 0.25;
-      legs.push(...joint([limb(hip, knee, 0.013, 0.01, L.leg, 4), limb(knee, foot, 0.01, 0.005, L.leg, 4)], 1, hip[1], hip[2], phase));
+      const hip: V3 = [s * 0.034, 0.166, z];
+      const leg = jointed([hip, [s * 0.1, 0.176, z + bend], [s * 0.152, 0.084, z + (bend + foot) * 0.62], [s * 0.176, 0.004, z + foot]], [0.0088, 0.0068, 0.0048, 0.0014], look, { kind: CHITIN, thin: 0.8, radial: 8, rings: 5 });
+      limbs.push(...joint([leg], 1, hip[1], hip[2], ((i + (s > 0 ? 0 : 1)) % 2) * Math.PI + i * 0.3));
     }
   });
-  // front claws (small chelipeds, or the big fans of the filter feeders)
-  const arms: BufferGeometry[] = [];
+  // the first pair of arms is short, with white pincers that pick; the second is hair-thin, its wrist of many tiny joints
   for (const s of [1, -1] as const) {
-    const hip: V3 = [s * 0.06 * th, 0.2, 0.36];
-    if (L.fan) {
-      const fe: V3 = [s * 0.11, 0.27, 0.56];
-      arms.push(limb(hip, fe, 0.02, 0.014, L.leg, 4));
-      // a fan of hair: a flat, round paddle facing forward and a little out
-      arms.push(blob([s * 0.125, 0.29, 0.6], [0.095, 0.095, 0.014], (x, y, z, o) => lerpColor(L.fan!, L.belly, Math.hypot(x, y) * 0.6, o), [0, s * 0.35, 0], [12, 6]));
-    } else {
-      const mid: V3 = [s * 0.1, 0.17, 0.46];
-      arms.push(limb(hip, mid, 0.014, 0.011, L.leg, 4), limb(mid, [s * 0.08, 0.12, 0.54], 0.011, 0.006, L.leg, 4));
-      arms.push(blob([s * 0.075, 0.115, 0.55], [0.018, 0.016, 0.026], L.leg, [0, 0, 0], [6, 4]));
-    }
+    const hip: V3 = [s * 0.03, 0.17, 0.262], wrist: V3 = [s * 0.066, 0.092, 0.375], tip: V3 = [s * 0.05, 0.05, 0.4];
+    limbs.push(...joint([
+      jointed([hip, [s * 0.07, 0.132, 0.3], wrist], [0.0092, 0.008, 0.0066], { leg: C.leg, knee: C.joint, belly: C.low }, { kind: CHITIN, thin: 0.7, radial: 9, rings: 5 }),
+      loft({ pts: [wrist, [s * 0.06, 0.072, 0.388], tip], r: [0.0062, 0.0092, 0.0062], radial: 10, rings: 5, paint: C.white, thin: 0.5 }),
+      ...made([1, -1].map((k) => limb([tip[0] + k * 0.0032, tip[1] + 0.004, tip[2]], [tip[0] - s * 0.006 + k * 0.003, tip[1] - 0.026, tip[2] + 0.012], 0.0036, 0.001, C.white, 5)), CHITIN, 0.6),
+    ], 9, hip[1], hip[2], s > 0 ? 0 : 2.6));
+    const h2: V3 = [s * 0.034, 0.166, 0.222], pts: V3[] = [h2, [s * 0.1, 0.182, 0.27], [s * 0.15, 0.13, 0.335], [s * 0.16, 0.07, 0.385], [s * 0.14, 0.03, 0.42]];
+    limbs.push(...joint([loft({
+      pts, r: [0.007, 0.0056, 0.0042, 0.0036, 0.0022], radial: 8, rings: 12, thin: 0.8,
+      paint: (u, _x, _y, o) => { lerpColor(C.leg, C.red, 0.25 + 0.35 * Math.sin(u * 60) * smoothstep(u, 0.4, 0.5) * (1 - smoothstep(u, 0.85, 0.9)), o); o.lerp(_c.setHex(C.white), smoothstep(u, 0.88, 0.94)); },
+    })], 9, h2[1], h2[2], s > 0 ? 1.7 : 4.1));
   }
-  body.push(...arms);
-
-  // ---------------------------------------------------------------- swimmerets (little paddles under the tail)
-  // one pivot per abdomen plate, beating in a wave from front to back
-  const paddles: BufferGeometry[] = [];
+  // swimming paddles under the first five plates, red with white ends
   for (let i = 0; i < 5; i++) {
-    const p = curve(i / (segs - 1));
+    const a = SPINE[i], b = SPINE[i + 1], [z, y] = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], top = y - PLATES[i][1] * 0.72, k = 1 - i * 0.09;
     for (const s of [1, -1] as const) {
-      paddles.push(...joint([limb([s * 0.03, p[1] - 0.09, p[2]], [s * 0.065, p[1] - 0.17, p[2] - 0.04], 0.012, 0.006, L.belly, 4)], 2, p[1] - 0.08, p[2], -i * 0.7));
+      limbs.push(...joint(made([
+        limb([s * 0.022, top + 0.02, z], [s * 0.026, top - 0.03 * k, z - 0.012], 0.0075, 0.006, C.red, 5),
+        blob([s * 0.029, top - 0.055 * k, z - 0.03], [0.013 * k, 0.034 * k, 0.0035], (_x, by, _z, o) => lerpColor(C.red, C.white, smoothstep(-by, 0.1, 0.8), o), [0.62, s * 0.4, 0], [9, 7]),
+      ], CHITIN, 1), 2, top + 0.015, z, -i * 0.7));
     }
   }
-
-  // ---------------------------------------------------------------- antennae
+  // six long white feelers
   const ant: BufferGeometry[] = [];
-  const A = L.ant;
   for (const s of [1, -1] as const) {
+    const root: V3 = [s * 0.029, 0.272, 0.445];
     ant.push(
-      ...tube([[s * 0.03, 0.32, 0.4], [s * 0.05, 0.38, 0.55], [s * 0.14 * A, 0.38, 0.55 + 0.4 * A], [s * 0.26 * A, 0.3, 0.55 + 0.75 * A], [s * 0.36 * A, 0.2, 0.55 + 1.0 * A]], 0.012, 0.003, L.antC ?? L.leg, 4),
-      ...tube([[s * 0.02, 0.33, 0.42], [s * 0.04, 0.38, 0.58], [s * 0.03, 0.34, 0.55 + 0.22 * A]], 0.007, 0.003, L.antC ?? L.leg, 4),
+      feeler([root, [s * 0.05, 0.36, 0.58], [s * 0.13, 0.47, 0.74], [s * 0.26, 0.53, 0.9], [s * 0.42, 0.5, 1.02]], 0.0052, 0.0013, C.white, s * 1.3, { rings: 8 }),
+      feeler([root, [s * 0.044, 0.31, 0.6], [s * 0.1, 0.34, 0.78], [s * 0.2, 0.32, 0.96], [s * 0.33, 0.26, 1.08]], 0.0048, 0.0013, C.white, s * 1.3 + 0.9, { rings: 8 }),
+      feeler([[s * 0.045, 0.238, 0.395], [s * 0.13, 0.31, 0.54], [s * 0.36, 0.42, 0.66], [s * 0.66, 0.42, 0.56], [s * 0.93, 0.34, 0.28], [s * 1.1, 0.24, -0.08]], 0.0056, 0.0012, C.white, s * 1.3 + 2, { rings: 9 }),
     );
   }
 
-  // the core body decides how big the animal is; legs and antennae are extras
-  const core = combine(body);
-  core.computeBoundingBox();
-  const coreBox = core.boundingBox!.clone();
-  joint(ant, 3, 0.34, 0.42);
-  // a berried female's eggs: rows under the first four tail plates, tucked up against them among the swimmerets
-  // (a full clump: two layers of eggs under each of the first four plates, the lower layer narrower)
-  const berry = combine(joint(eggCluster([0, 1, 2, 3].flatMap((i) => {
-    const t = i / (segs - 1), p = curve(t), k = 1 - 0.38 * t;
-    return [
-      { at: [0, p[1] - 0.1 * k * th, p[2] + 0.02] as V3, spread: 0.06 * k * th, n: 4 },
-      { at: [0, p[1] - 0.1 * k * th - 0.05, p[2] - 0.01] as V3, spread: 0.04 * k * th, n: 3 },
-    ];
-  }), 0.034), 0, 0, 0));
-  return { body: combine([core, ...legs, ...paddles, ...ant]), core: coreBox, hip: [0, 0.15, 0.1], berry };
+  // a berried female's eggs, packed under the first four plates among the paddles
+  const berry = fuse(joint(eggCluster([0, 1, 2, 3].flatMap((i) => {
+    const a = SPINE[i], b = SPINE[i + 1], z = (a[0] + b[0]) / 2, y = (a[1] + b[1]) / 2 - PLATES[i][1] * 0.8, k = 1 - i * 0.12;
+    return [-1, 1].flatMap((h) => [
+      { at: [0, y - 0.004, z + h * 0.02] as V3, spread: 0.04 * k, n: 4 },
+      { at: [0, y - 0.03, z + h * 0.02 - 0.006] as V3, spread: 0.027 * k, n: 3 },
+    ]);
+  }), 0.0175), 0, 0, 0));
+  return { body: fuse([body, ...limbs, ...ant]), core: box, hip: [0, 0.16, 0.1], berry, mark: C.red, pattern: [PATTERN.skunk, 1] };
 }
-

@@ -1,5 +1,7 @@
 // Time away: when a tank is loaded after a break, what happened to it while nobody was looking.
-import { EVAP_MAX, EVAP_RATE, PEARL_OVERGROW, SPECIES } from "#config";
+import { catalogById, EVAP_MAX, EVAP_RATE, PEARL_OVERGROW, SPECIES } from "#config";
+import { growthOn, selfCare, wildFood } from "#config/ecosystem";
+import { GROW_RATE, PLANT_FULL } from "#systems/plants";
 import type { GameState } from "#save";
 import type { Environment } from "#systems/environment";
 import type { IconName } from "#ui/icons";
@@ -18,8 +20,10 @@ export function catchUpOffline(state: GameState, env: Environment): { msg: strin
   if (away < 60) return null;
   const e = state.env;
   // the floors only stop the drop: a tank already worse than them must not get better while you're away
-  e.cleanliness = Math.min(e.cleanliness, Math.max(45, e.cleanliness - away * 0.008));
-  for (const f of state.fish) f.hunger = Math.min(f.hunger, Math.max(15, f.hunger - away * 0.02));
+  // (a balanced tank keeps itself going: it gets much less dirty, and its small fish find some food)
+  const self = selfCare(e.balance);
+  e.cleanliness = Math.min(e.cleanliness, Math.max(45, e.cleanliness - away * 0.008 * (1 - 0.85 * self)));
+  for (const f of state.fish) f.hunger = Math.min(f.hunger, Math.max(15, f.hunger - away * 0.02 * (SPECIES[f.species].prey ? 1 : 1 - wildFood(e.balance, SPECIES[f.species].bioload))));
   e.temp += (22 - e.temp) * Math.min(1, away / 1800);
   // salt water kept evaporating (the Auto Top-Off kept up with it)
   if ((e.salt ?? 0) > 0 && !env.atoActive()) e.evap = Math.min(EVAP_MAX, (e.evap ?? 0) + EVAP_RATE * (env.lidActive() ? 0.5 : 1) * away);
@@ -37,6 +41,12 @@ export function catchUpOffline(state: GameState, env: Environment): { msg: strin
     }
     if (f.rest) f.rest = Math.max(0, f.rest - away) || undefined;
     if (f.brood && !f.sick) f.brood.t = Math.min(1, f.brood.t + away / (b?.gestation ?? 240));
+  }
+
+  // plants grew, slowly; none that was in trouble got any worse (or better)
+  for (const it of state.items) {
+    const c = catalogById(it.id), size = it.size ?? 1;
+    if (c.kind === "plant" && !c.floating && !it.up && !it.dead && !it.ill && size < PLANT_FULL) it.size = +Math.min(PLANT_FULL, size + away * GROW_RATE * growthOn(e.nutrients) * 0.25).toFixed(4);
   }
 
   // pearls kept growing in the oysters and mussels, at the pace the care they had when you left allows (new ones start
@@ -68,7 +78,7 @@ export function catchUpOffline(state: GameState, env: Environment): { msg: strin
       const hungerBad = Math.min(1, Math.max(0, (60 - f.hunger) / 60));
       const factor = 0.4 + hungerBad * 0.6 + waterBad * 0.4;
       const before = f.health;
-      const loss = Math.min(75, grace * 0.045 * factor);
+      const loss = Math.min(75, grace * 0.045 * factor * (1 - 0.8 * self));
       f.health = Math.max(Math.min(before, 25), before - loss);
       f.happiness = Math.min(f.happiness, Math.max(20, f.happiness - grace * 0.01));
       if (before >= 30 && f.health < 30) sickened.push(f.name);
@@ -79,5 +89,5 @@ export function catchUpOffline(state: GameState, env: Environment): { msg: strin
   const where = state.tanks.length > 1 ? ` from ${state.tanks[state.active].name}` : "";
   return sickened.length
     ? { msg: `You were away${where} ${mins} min. ${nameList(sickened)} got sick while you were gone! Fix the tank and give medicine.`, icon: "sick" }
-    : { msg: `Welcome back! You were away${where} ${mins} min. The fish missed you!`, icon: "fish" };
+    : { msg: `Welcome back! You were away${where} ${mins} min. ${self > 0.8 ? "Your tank kept itself going." : "The fish missed you!"}`, icon: "fish" };
 }

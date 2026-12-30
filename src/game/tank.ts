@@ -2,11 +2,14 @@
 // decor and gear; food; bubbles; surface ripples; silt; algae and waste; empty shells). main.ts builds it once and
 // reloads it in place when switching tanks; the other game modules work on it.
 import type { Scene } from "three";
-import { catalogById, itemWater, setTankWater, type WaterKind } from "#config";
+import { catalogById, itemWater, keepInTank, setTankWater, TANK, type WaterKind } from "#config";
+import { ECO, plantsWanted } from "#config/ecosystem";
 import { createPet, type Pet } from "#entities/pets";
 import type { FishSave, GameState } from "#save";
 import { castShadows, floorHeight } from "#scene/stage";
-import { CleaningSystem } from "#systems/cleaning";
+import { AntSystem } from "#systems/ants";
+import { CrewSystem } from "#systems/crew";
+import { CleaningSystem, ROT } from "#systems/cleaning";
 import type { EnvInputs, Environment } from "#systems/environment";
 import { ItemSystem } from "#systems/items";
 import { BubbleSystem, FoodSystem, SiltSystem } from "#systems/particles";
@@ -34,13 +37,15 @@ export class Tank {
   /** empty shells left by snails that died: scrub them up like waste */
   readonly shells: ShellSystem;
   /** clutches of eggs laid in the tank (game/tankLife.ts hatches them) */
+  readonly crew: CrewSystem;
   readonly eggs: EggSystem;
+  readonly ants: AntSystem;
   /** the plants' (and corals') oxygen and counts, cached: refreshPlants() whenever the items change */
   plants: PlantStats;
   /** the water kind the scene was last set up for (syncWater notices when salt mix or a water change turns it) */
   private water: WaterKind;
   private lastPop = 0;
-  private readonly envIn: EnvInputs = { bioload: 0, fishCount: 0, plantO2: 0, plantCount: 0, wasteCount: 0, rottingFood: 0, deadFish: 0, surfaceCover: 0, reefO2: 0 };
+  private readonly envIn: EnvInputs = { bioload: 0, fishCount: 0, plantO2: 0, plantCount: 0, wasteCount: 0, rottingFood: 0, deadFish: 0, surfaceCover: 0, reefO2: 0, wetShare: 0, plantFeed: 0, airLoad: 0, cleaners: 0, colonies: false };
 
   constructor(readonly state: GameState, readonly env: Environment, readonly scene: Scene) {
     setTankWater(env.water); // before the gear is set up: salt-water gear only works in a salty tank
@@ -61,8 +66,10 @@ export class Tank {
     const cleaning = (this.cleaning = new CleaningSystem());
     const shells = (this.shells = new ShellSystem());
     const eggs = (this.eggs = new EggSystem());
-    scene.add(items.group, food.group, bubbles.mesh, ripples.mesh, silt.mesh, cleaning.algaeMesh, cleaning.wasteMesh, shells.group, eggs.group);
-    food.onRot = (x, z) => cleaning.addWaste(x, floorHeight(x, z) + 0.05, z, 0.6);
+    const crew = (this.crew = new CrewSystem(state, items, cleaning));
+    const ants = (this.ants = new AntSystem(state, items, food));
+    scene.add(ants.group, crew.group, items.group, food.group, bubbles.mesh, ripples.mesh, silt.mesh, cleaning.group, shells.group, eggs.group);
+    food.onRot = (x, z) => cleaning.addWaste(x, floorHeight(x, z) + 0.05, z, ROT);
     this.plants = env.plantO2(state.items);
   }
 
@@ -75,6 +82,13 @@ export class Tank {
     return f;
   }
 
+  /** a random spot in the open water */
+  somewhere(): { x: number; y: number; z: number } {
+    const y = TANK.sand + (TANK.level - TANK.sand) * (0.3 + Math.random() * 0.5);
+    const at = keepInTank({ x: (Math.random() - 0.5) * TANK.w, z: (Math.random() - 0.5) * TANK.d }, y, TANK.margin);
+    return { x: at.x, y, z: at.z };
+  }
+
   refreshPlants() {
     this.plants = this.env.plantO2(this.state.items);
   }
@@ -82,18 +96,42 @@ export class Tank {
   /** what the water simulation needs to know about the tank this tick (one object, reused) */
   envInputs(): EnvInputs {
     const { envIn, plants } = this;
-    let b = 0;
-    for (const f of this.fish) b += f.bioload;
+    let b = 0, air = 0, tidy = 0;
+    for (const f of this.fish) {
+      b += f.bioload;
+      if (f.onLand) air += f.bioload;
+      tidy += (f.def.crawl?.tidy ?? 0) * (0.4 + 0.6 * f.grow);
+    }
+    this.grazers = tidy;
+    envIn.airLoad = air;
+    envIn.plantFeed = plants.feed;
+    envIn.cleaners = tidy + this.crew.appetite();
+    envIn.colonies = !!this.crew.appetite() || !!this.ants.kind;
     envIn.bioload = b;
     envIn.fishCount = this.fish.length;
     envIn.plantO2 = plants.o2;
     envIn.plantCount = plants.count;
+    envIn.wetShare = this.items.shares().water;
     envIn.reefO2 = plants.reefO2;
     envIn.surfaceCover = this.items.surfaceCover();
     envIn.wasteCount = this.cleaning.waste + this.shells.count * 2; // a shell fouls the water like a couple of poops
     envIn.rottingFood = this.food.settledCount();
     envIn.deadFish = this.corpses.length + (this.state.env.decay?.length ?? 0); // shrimp breaking down count like a floating corpse
     return envIn;
+  }
+
+  /** what the snails, shrimp and crabs pick over together (their `tidy`) */
+  private grazers = 0;
+  private rotClock = 0;
+  /** droppings under water rot away among the plants' roots, faster where snails and shrimp pick them over, and what is
+   *  left of them is plant food (those on dry land are the cleanup crew's) */
+  breakDown(dt: number) {
+    if ((this.rotClock += dt) < 1) return;
+    const step = this.rotClock, e = this.state.env;
+    this.rotClock = 0;
+    const roots = Math.min(1.5, this.plants.feed / plantsWanted());
+    const gone = this.cleaning.rot((roots * ECO.rotByRoots + this.grazers * ECO.rotByGrazers) * step);
+    if (gone) e.nutrients = Math.min(100, (e.nutrients ?? ECO.nutrients) + gone * this.env.dilution(this.plants.count));
   }
 
   /** Share of new algae that is brown diatoms: overfeeding (food rotting on the gravel) pushes it up, too much light for the plants pushes green up */
@@ -113,7 +151,7 @@ export class Tank {
 
   /** A shrimp died: it vanishes in a puff, and its remains foul the water for a while (so algae spreads). */
   shrimpGone(f: Pet) {
-    for (let i = 0; i < 6; i++) this.bubbles.emit(f.pos.x, f.pos.y + 0.05, f.pos.z, 0.025, 0.12, 0.4);
+    for (let i = 0; i < 6; i++) this.bubbles.emit(f.pos.x, f.pos.y + 0.05, f.pos.z, 0.01, 0.12, 0.4);
     f.dispose();
     this.state.env.cleanliness = Math.max(0, this.state.env.cleanliness - SHRIMP_HIT);
     (this.state.env.decay ??= []).push(SHRIMP_DECAY);
@@ -147,6 +185,15 @@ export class Tank {
   resetWater() {
     setTankWater(this.env.water);
     this.water = this.env.water;
+  }
+
+  /** the ground changed shape (scene/ground.ts): move what lies on it */
+  settle() {
+    this.items.settle();
+    this.food.settle();
+    this.cleaning.settle();
+    this.shells.settle();
+    this.eggs.settle();
   }
 
   /** the active tank's pets, waste, shells, food and algae from the save, as a page load builds them */
@@ -183,6 +230,8 @@ export class Tank {
     this.cleaning.clear();
     this.shells.clear();
     this.eggs.clear();
+    this.crew.clear();
+    this.ants.clear();
   }
 
   /** write the live pets, waste, algae, shells and food back into the state, ready to save */

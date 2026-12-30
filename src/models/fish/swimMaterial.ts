@@ -1,6 +1,6 @@
 // Fish material: smooth vertex-colored standard material with a swim-wave vertex shader.
 // The whole fish bends as one piece (no hinged tail), and pectoral fins flutter.
-import { FrontSide, MeshStandardMaterial } from "three";
+import { FrontSide, MeshStandardMaterial, type WebGLProgramParametersWithUniforms } from "three";
 import { gfxUniforms } from "#graphics";
 
 export interface FishUniforms {
@@ -128,80 +128,89 @@ export function swimMaterial(u: FishUniforms, _seeThrough = false, glow = 0, shi
         diffuseColor.a *= vAlpha;
         // thin fin sheets fade out as they turn edge-on, so they never show as a hard sliver
         if (vMem > 0.5) diffuseColor.a *= 0.15 + 0.85 * smoothstep(0.03, 0.4, abs(dot(normalize(vAxisV), normalize(vDirV))));`);
-    shader.vertexShader = shader.vertexShader
-      .replace(
-        "#include <common>",
-        `#include <common>
-        uniform float uPhase; uniform float uAmp; uniform float uPec; uniform float uZ0; uniform float uZ1;
-        uniform float uK; uniform float uEA; uniform float uWave; uniform float uBend; uniform float uHead; uniform float uClamp; uniform float uFlare; uniform float uGill;
-        uniform float uGravid; uniform float uBellyZ; uniform float uBellyL; uniform float uFry;
-        attribute vec3 aGill;
-        attribute float aPec; attribute float aFin; attribute float aAlpha; attribute float aMem; attribute float aFold;
-        varying vec3 vObj; varying float vAlpha; varying float vMem; varying vec3 vAxisV; varying vec3 vDirV;
-        // traveling body wave: k = wave number along the body, envelope a*s + (1-a)*s^2`,
-      )
-      .replace(
-        "#include <begin_vertex>",
-        `#include <begin_vertex>
-        vAlpha = aAlpha; vMem = aMem; vObj = position;
-        // fry: colorless at first (gray, a touch silvery), the colors coming in as it grows; the eyes stay dark
-        if (uFry > 0.0) vColor.rgb = mix(vColor.rgb, vec3(dot(vColor.rgb, vec3(0.3, 0.59, 0.11))) * vec3(0.94, 0.98, 1.0) * 0.85 + 0.12, uFry * 0.9 * step(0.12, dot(vColor.rgb, vec3(0.33))));
-        // pregnant: the belly rounds out downward and sideways, most just in front of the anal fin (the fins
-        // there move with it, so nothing comes apart)
-        if (uGravid > 0.0) {
-          float bl = max(uBellyL, 0.001);
-          float bump = exp(-pow((position.z - uBellyZ) / (0.2 * bl), 2.0)) * uGravid;
-          float low = smoothstep(0.02 * bl, -0.12 * bl, position.y);
-          transformed.y -= bump * low * 0.07 * bl;
-          transformed.x *= 1.0 + bump * (0.1 + 0.2 * low);
-          // the gravid spot: a dark patch low on the flank behind the swelling, darker as the fry grow inside
-          float spot = exp(-pow((position.z - uBellyZ + 0.12 * bl) / (0.07 * bl), 2.0)) * smoothstep(-0.01 * bl, -0.07 * bl, position.y) * (1.0 - aMem);
-          vColor.rgb *= 1.0 - spot * (0.15 + 0.55 * uGravid);
-        }
-        // mood: aFold is how far a fin vertex stands above (+) or below (-) the body, so fins fold down or spread
-        transformed.y += aFold * (0.55 * uFlare - 0.7 * uClamp);
-        transformed += aGill * uGill;
-        transformed.x += aPec * sign(position.x) * (0.035 * uFlare - 0.025 * uClamp);
-        // body wave: travels from just behind the head to the tail tip, growing as it goes
-        float sw = clamp((uZ0 - position.z) / (uZ0 - uZ1), 0.0, 1.0);
-        float amp = uAmp * uWave;
-        transformed.x += sin(uPhase - sw * uK) * amp * (uEA * sw + (1.0 - uEA) * sw * sw);
-        // the head swings gently against the tail (real fish don't keep the nose rigid)
-        transformed.x -= sin(uPhase + 0.4) * amp * 0.55 * max(0.0, position.z - uZ0);
-        // turning: the whole body curves into a C, head and tail both swinging toward the inside of the turn
-        float bz = (position.z - mix(uZ0, uZ1, 0.25)) / (uZ0 - uZ1);
-        transformed.x += (bz > 0.0 ? uHead : uBend) * 1.9 * bz * bz;
-        // soft fins trail behind while the body is still swinging round
-        transformed.x -= (uHead - uBend) * aFin * aFin * 1.4;
-        // fin tissue lags behind the body and ripples like cloth
-        float lag = aFin * aFin;
-        transformed.x += sin(uPhase - sw * uK - 1.3 - aFin * 2.2) * uAmp * 0.9 * lag;
-        transformed.y += sin(uPhase * 1.15 - aFin * 4.0 + position.z * 5.0) * (uAmp * 0.45 + 0.008) * lag;
-        // pectoral flutter (sculling while hovering)
-        transformed.x += aPec * uPec * (0.5 + 0.5 * sin(uPhase * 0.8)) * 0.05;`,
-      )
-      .replace(
-        "#include <project_vertex>",
-        `#include <project_vertex>
-        vAxisV = mat3(modelViewMatrix) * vec3(1.0, 0.0, 0.0);
-        vDirV = -mvPosition.xyz;`,
-      )
-      .replace(
-        "#include <beginnormal_vertex>",
-        `#include <beginnormal_vertex>
-        {
-          float nw = clamp((uZ0 - position.z) / (uZ0 - uZ1), 0.0, 1.0);
-          // tilt normals with the local slope of the wave so shading follows the bend
-          float env = uEA * nw + (1.0 - uEA) * nw * nw;
-          float denv = uEA + 2.0 * (1.0 - uEA) * nw;
-          float slope = (cos(uPhase - nw * uK) * -uK * env + sin(uPhase - nw * uK) * denv) * uAmp * uWave / (uZ1 - uZ0);
-          slope -= sin(uPhase + 0.4) * uAmp * uWave * 0.55 * step(uZ0, position.z);
-          float bd = position.z - mix(uZ0, uZ1, 0.25);
-          slope += 3.8 * (bd > 0.0 ? uHead : uBend) * bd / ((uZ0 - uZ1) * (uZ0 - uZ1));
-          objectNormal.z -= slope * objectNormal.x;
-        }`,
-      );
+    swimVertex(shader);
   };
   m.customProgramCacheKey = () => "fishSwim";
   return m;
+}
+
+/** The swim wave, turns, moods and flutter, in a material's vertex shader. Shared by every fish material. */
+export function swimVertex(shader: WebGLProgramParametersWithUniforms) {
+  shader.vertexShader = shader.vertexShader
+    .replace(
+      "#include <common>",
+      `#include <common>
+      uniform float uPhase; uniform float uAmp; uniform float uPec; uniform float uZ0; uniform float uZ1;
+      uniform float uK; uniform float uEA; uniform float uWave; uniform float uBend; uniform float uHead; uniform float uClamp; uniform float uFlare; uniform float uGill;
+      uniform float uGravid; uniform float uBellyZ; uniform float uBellyL; uniform float uFry;
+      attribute vec3 aGill;
+      attribute float aPec; attribute float aFin; attribute float aAlpha; attribute float aMem; attribute float aFold;
+      varying vec3 vObj; varying float vAlpha; varying float vMem; varying vec3 vAxisV; varying vec3 vDirV;
+      // traveling body wave: k = wave number along the body, envelope a*s + (1-a)*s^2`,
+    )
+    .replace(
+      "#include <begin_vertex>",
+      `#include <begin_vertex>
+      vAlpha = aAlpha; vMem = aMem; vObj = position;
+      // fry: colorless at first (gray, a touch silvery), the colors coming in as it grows; the eyes stay dark
+      if (uFry > 0.0) vColor.rgb = mix(vColor.rgb, vec3(dot(vColor.rgb, vec3(0.3, 0.59, 0.11))) * vec3(0.94, 0.98, 1.0) * 0.85 + 0.12, uFry * 0.9 * step(0.12, dot(vColor.rgb, vec3(0.33))));
+      // pregnant: the belly rounds out downward and sideways, most just in front of the anal fin (the fins
+      // there move with it, so nothing comes apart)
+      if (uGravid > 0.0) {
+        float bl = max(uBellyL, 0.001);
+        float bump = exp(-pow((position.z - uBellyZ) / (0.2 * bl), 2.0)) * uGravid;
+        float low = smoothstep(0.02 * bl, -0.12 * bl, position.y);
+        transformed.y -= bump * low * 0.07 * bl;
+        transformed.x *= 1.0 + bump * (0.1 + 0.2 * low);
+        // the gravid spot: a dark patch low on the flank behind the swelling, darker as the fry grow inside
+        float spot = exp(-pow((position.z - uBellyZ + 0.12 * bl) / (0.07 * bl), 2.0)) * smoothstep(-0.01 * bl, -0.07 * bl, position.y) * (1.0 - aMem);
+        vColor.rgb *= 1.0 - spot * (0.15 + 0.55 * uGravid);
+      }
+      // mood: aFold is how far a fin vertex stands above (+) or below (-) the body, so fins fold down or spread
+      transformed.y += aFold * (0.55 * uFlare - 0.7 * uClamp);
+      transformed += aGill * uGill;
+      transformed.x += aPec * sign(position.x) * (0.035 * uFlare - 0.025 * uClamp);
+      // body wave: travels from just behind the head to the tail tip, growing as it goes
+      float sw = clamp((uZ0 - position.z) / (uZ0 - uZ1), 0.0, 1.0);
+      float amp = uAmp * uWave;
+      transformed.x += sin(uPhase - sw * uK) * amp * (uEA * sw + (1.0 - uEA) * sw * sw);
+      // the head swings gently against the tail (real fish don't keep the nose rigid)
+      transformed.x -= sin(uPhase + 0.4) * amp * 0.55 * max(0.0, position.z - uZ0);
+      // soft fins trail behind while the body is still swinging round
+      transformed.x -= (uHead - uBend) * aFin * aFin * 1.4;
+      // fin tissue lags behind the body and ripples like cloth
+      float lag = aFin * aFin;
+      transformed.x += sin(uPhase - sw * uK - 1.3 - aFin * 2.2) * uAmp * 0.9 * lag;
+      transformed.y += sin(uPhase * 1.15 - aFin * 4.0 + position.z * 5.0) * (uAmp * 0.45 + 0.008) * lag;
+      // pectoral flutter (sculling while hovering)
+      transformed.x += aPec * uPec * (0.5 + 0.5 * sin(uPhase * 0.8)) * 0.05;
+      // turning: the whole body curves into a C, head and tail both swinging toward the inside of the turn. It is laid
+      // along two arcs that meet in the middle, so it keeps its length however far it folds (a long fish can fold in half)
+      float bz = position.z - mix(uZ0, uZ1, 0.25), kap = 3.8 * (bz > 0.0 ? uHead : uBend) / ((uZ0 - uZ1) * (uZ0 - uZ1));
+      if (abs(kap * bz) > 1e-4) {
+        float ang = kap * bz, cs = cos(ang), sn = sin(ang), dz = transformed.z - position.z;
+        transformed = vec3((1.0 - cs) / kap + transformed.x * cs + dz * sn, transformed.y, position.z - bz + sn / kap - transformed.x * sn + dz * cs);
+      }`,
+    )
+    .replace(
+      "#include <project_vertex>",
+      `#include <project_vertex>
+      vAxisV = mat3(modelViewMatrix) * vec3(1.0, 0.0, 0.0);
+      vDirV = -mvPosition.xyz;`,
+    )
+    .replace(
+      "#include <beginnormal_vertex>",
+      `#include <beginnormal_vertex>
+      {
+        float nw = clamp((uZ0 - position.z) / (uZ0 - uZ1), 0.0, 1.0);
+        // tilt normals with the local slope of the wave so shading follows the bend
+        float env = uEA * nw + (1.0 - uEA) * nw * nw;
+        float denv = uEA + 2.0 * (1.0 - uEA) * nw;
+        float slope = (cos(uPhase - nw * uK) * -uK * env + sin(uPhase - nw * uK) * denv) * uAmp * uWave / (uZ1 - uZ0);
+        slope -= sin(uPhase + 0.4) * uAmp * uWave * 0.55 * step(uZ0, position.z);
+        objectNormal.z -= slope * objectNormal.x;
+        float bd = position.z - mix(uZ0, uZ1, 0.25), ba = 3.8 * (bd > 0.0 ? uHead : uBend) * bd / ((uZ0 - uZ1) * (uZ0 - uZ1));
+        objectNormal.xz = vec2(objectNormal.x * cos(ba) + objectNormal.z * sin(ba), objectNormal.z * cos(ba) - objectNormal.x * sin(ba));
+      }`,
+    );
 }

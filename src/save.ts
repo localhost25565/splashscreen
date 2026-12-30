@@ -5,7 +5,10 @@
 // wait in `tanks`. On disk (version 2) the tank fields live only inside `tanks`; writeState packs the active tank in.
 import type { EggSave } from "#systems/eggs";
 import { isPhoto } from "./ui/photo";
-import { CATALOG, EVAP_MAX, PEARLS_MAX, PEARL_OVERGROW, isPearlColor, isPearlShape, type PearlGrowth, type PearlSave, FISH_NAMES, MAX_TANKS, SALT_MAX, SPECIES, TANK_SIZES, TINY_GROWN, normalizeVariant, type SpeciesId, type TankSize } from "./config";
+import { rng } from "#models/geo";
+import { MATERIALS, type Material } from "#scene/ground";
+import { BAG_LITERS } from "#scene/look";
+import { CATALOG, EVAP_MAX, PEARLS_MAX, PEARL_OVERGROW, isPearlColor, isPearlShape, type PearlGrowth, type PearlSave, FISH_NAMES, MAX_TANKS, SALT_MAX, SPECIES, TANK_SIZES, normalizeVariant, sgOf, waterKind, type SpeciesId, type TankSize } from "./config";
 
 export interface FishSave {
   id: number;
@@ -21,7 +24,7 @@ export interface FishSave {
   rest?: number;
   /** in the tank's Breeder Box, safe from its tank mates */
   box?: boolean;
-  /** hatched in the player's tank rather than bought: rehoming it pays a much smaller gift */
+  /** hatched in the player's tank rather than bought: it sells for less */
   bred?: boolean;
   /** epoch ms it came to the player (bought, born, given or a starter); missing for pets saved before this was kept */
   since?: number;
@@ -46,14 +49,26 @@ export interface FishSave {
 export interface ItemSave {
   /** a goldfish dug this plant up: no oxygen until replanted */
   up?: boolean;
-  /** floating plants (duckweed): how big the raft has grown, 0.2 .. 1.6 (missing = 1) */
+  /** plants: how big it has grown, 0.2 .. 1.6 (missing = 1) */
   size?: number;
+  /** plants: seconds of trouble built up where it can't live (systems/plants.ts); at PLANT_DIES it dies */
+  ill?: number;
+  /** a plant that died: it stays until the player clears it away */
+  dead?: true;
   uid: number;
   id: string; // catalog id
   x: number;
   z: number;
   rot: number;
+  /** tipped forward or back, and leaned left or right (radians; missing = upright) */
+  tx?: number;
+  tz?: number;
+  /** how far it is pushed into the ground (missing = resting on it) */
+  sink?: number;
 }
+
+/** where a piece of gear was dragged to; `rot`: the heading it was turned to */
+export type GearSpot = { x: number; z: number; rot?: number };
 
 /** Everything that belongs to one tank. The active tank's copy in `GameState.tanks` is refreshed on every save. */
 export interface TankSave {
@@ -62,13 +77,15 @@ export interface TankSave {
   fish: FishSave[];
   items: ItemSave[];
   gear: string[];
-  gearPos?: Record<string, { x: number; z: number }>;
+  gearPos?: Record<string, GearSpot>;
   gearV?: number;
   env: GameState["env"];
   escaped?: GameState["escaped"];
-  look: { background: string; substrate: string; frame?: "framed" | "glass" };
+  look: { background: string; substrate: string; frame?: "framed" | "glass"; scape?: "lush" | "open" };
   /** epoch ms this tank was last running: time away is counted per tank */
   savedAt: number;
+  /** epoch ms this tank was set up; 0: too long ago to know. (A tank from before this was kept goes by its longest-kept pet) */
+  since?: number;
   /** kept off the server: friends can't see or visit it */
   hidden?: true;
 }
@@ -77,14 +94,14 @@ export interface GameState {
   version: number;
   /** all tanks; the active one's entry is stale between saves (its live data is the flat fields below) */
   tanks: TankSave[];
-  /** which tank is on the sideboard */
+  /** which tank is on screen */
   active: number;
   cents: number;
   fish: FishSave[];
   items: ItemSave[];
   gear: string[]; // owned unique gear ids
   /** where movable gear was dragged to (filter / heater / chiller slide along the back; the bubbler goes anywhere) */
-  gearPos?: Record<string, { x: number; z: number }>;
+  gearPos?: Record<string, GearSpot>;
   /** 2 = the Lv 1 filter is bought gear (v2.1); older saves came with it free */
   gearV?: number;
   /** which tank the game is set up for (older saves: medium, the original). Read by config/tank.ts when the page loads */
@@ -102,6 +119,13 @@ export interface GameState {
     temp: number;
     targetTemp: number;
     bubblerOn: boolean;
+    /** the filter's switch (missing: on) */
+    filterOn?: boolean;
+    /** the water pump's switch (missing: on) */
+    pumpOn?: boolean;
+    /** the mister's and the fogger's switches (missing: on) */
+    misterOn?: boolean;
+    foggerOn?: boolean;
     /** the tank lid switch (older saves / once bought: on) */
     lidOn?: boolean;
     /** auto feeder switch (older saves: on) */
@@ -121,6 +145,16 @@ export interface GameState {
     salt?: number;
     /** share of the water evaporated since the last top-off, 0..EVAP_MAX (salt water only) */
     evap?: number;
+    /** how high the water stands, as a share of a full tank (missing = full; scene/water.ts) */
+    level?: number;
+    /** how damp the air above the water is, percent (missing: worked out when the tank runs) */
+    humidity?: number;
+    /** how fresh that air is, percent (missing: worked out when the tank runs) */
+    air?: number;
+    /** plant food in the water and soil, 0..100 (config/ecosystem.ts; older saves: a little) */
+    nutrients?: number;
+    /** how well the tank keeps itself going, 0..100 (missing: worked out when the tank runs) */
+    balance?: number;
     heaterOn: boolean;
     chillerOn: boolean;
     lightOn: boolean;
@@ -142,7 +176,7 @@ export interface GameState {
     /** Tank Light Lv 2: how wide the beam's cone is, 0 narrow ... 1 wide (older saves: 0.5, the original cone) */
     lightWidth?: number;
     waste: number[]; // flattened x,z pairs
-    /** algae spots on the glass (see CleaningSystem.toSave); older saves grow them back from cleanliness */
+    /** algae spots on the glass and hair algae on wood and stone (see CleaningSystem.toSave); older saves grow them back from cleanliness */
     algae?: number[];
     wasteK?: number[]; // size factor per waste piece (older saves: all average)
     /** empty shells left by snails that died: species, variant, position, size, turn */
@@ -151,35 +185,39 @@ export interface GameState {
     eggs?: EggSave[];
     /** food in the water or on the gravel (see FoodSystem.toSave) */
     food?: number[];
+    /** the cleanup crew: how many springtails, isopods (systems/crew.ts) */
+    crew?: number[];
+    /** dead leaves lying about, flattened: x, z, how much is left 0..1, turn */
+    litter?: number[];
     /** seconds left for each shrimp that died: its remains break down unseen, fouling the water (algae grows) */
     decay?: number[];
   };
   /** the Pearl Collection: pearls harvested from oysters and mussels, kept in the storage (shared by all tanks) to sell */
   pearls?: PearlSave[];
-  /** hand tools bought in Supplies (the net), shared by all tanks: catalog ids */
+  /** hand tools bought in the Shop (the net), shared by all tanks: catalog ids */
   tools?: string[];
-  /** decor put away in the stand under the tank, shared by all tanks: catalog id -> how many */
+  /** decor put away in the storage, shared by all tanks: catalog id -> how many */
   storage?: Record<string, number>;
-  /** snails that climbed out of an open tank: waiting on the sideboard to be tapped back in, or they dry out */
+  /** how big the stored whole plants had grown, the last one put away at the end: catalog id -> sizes. Cuttings have
+   *  none, so a kind may have fewer sizes here than it has in `storage` */
+  storedSizes?: Record<string, number[]>;
+  /** snails that climbed out of an open tank: waiting beside the tank to be tapped back in, or they dry out */
   escaped?: { s: FishSave; /** seconds before it dries out */ left: number; x: number; z: number; face: number }[];
   /** tank look: back-panel background + substrate color ids (see scene/look.ts) */
-  look: { background: string; substrate: string; /** "glass" = rimless, no frame (older saves: framed) */ frame?: "framed" | "glass"; /** owned look ids, "bg:ocean" / "sub:black" */ owned: string[] };
-  /** legacy (before random check-ins): seconds until the next one */
-  checkinTimer?: number;
-  /** play time (state.time) of the next parents' check-in, and of the last one (for the ring) */
-  checkinAt?: number;
-  checkinFrom?: number;
+  look: { background: string; substrate: string; /** "glass" = rimless, no frame (older saves: framed) */ frame?: "framed" | "glass"; /** how it is landscaped (scene/scape.ts): "open" = no scenery, only what the player placed; unset = lush */ scape?: "lush" | "open"; /** owned look ids, "bg:ocean" / "sub:black" */ owned: string[] };
+  /** the last midnight that was paid for (systems/daynight.ts `midnights`): one payout a day */
+  paidDay?: number;
   nextId: number;
   time: number; // play seconds
   savedAt: number; // epoch ms
-  /** the player's own picture in the sideboard frame: a small WebP or JPEG data URL (none = the fish drawing) */
+  /** the player's own picture for the picture frame: a small WebP or JPEG data URL (none = the fish drawing). The frame is not in the game right now (models/decor/photoFrame.ts); the picture is kept for when it is */
   photo?: string;
   /** the game was paused when last saved: reopening it stays paused and counts no time away */
   paused?: boolean;
   /** epoch ms when the current pause began: on resume, the tanks on the shelf skip that long too */
   pausedAt?: number;
   stats: { earned: number; fed: number; scrubbed: number };
-  /** pet store tanks (generated on first visit) */
+  /** the Shop's pets (generated when it first opens) */
   store?: StoreTankSave[];
   /** multiplayer: gift / trade steps already applied to this save ("sent:<offer id>", "done:…", "got:…"), so a step
    *  the server reports again is never applied twice (see net/multiplayer.ts) */
@@ -204,11 +242,11 @@ export interface StoreTankSave {
   restockAt: number;
 }
 
-export const SAVE_KEY = "splashscreen.save.v1";
+export const SAVE_KEY = "vivaria.save.v1";
 /** how many applied multiplayer steps a save remembers (`mpDone`). It must outlast the finished offers the server
  *  lists again for a cloud-sync catch-up (`/api/offers?all=1`: up to 200 offers, two steps each per side). */
 export const MP_DONE_MAX = 1000;
-/** save key from before the rename to Splashscreen: still read so nobody loses their tank */
+/** the first save key, from before the game was Splashscreen (later Vivaria): still read so nobody loses their tank */
 const OLD_KEY = "fishtank.save.v1";
 /** the saved game's text as stored (under the old key for a save from before the rename); throws when storage can't be read */
 const readStored = () => localStorage.getItem(SAVE_KEY) ?? localStorage.getItem(OLD_KEY);
@@ -252,13 +290,13 @@ function freshEnv(): GameState["env"] {
 
 /** a new, empty Small tank (bought as an extra tank) */
 export function newTank(name: string): TankSave {
-  return { name, tank: "tiny", fish: [], items: [], gear: [], gearV: 2, env: freshEnv(), look: { background: "classic", substrate: "sand" }, savedAt: Date.now() };
+  return { name, tank: "tiny", fish: [], items: [], gear: [], gearV: 2, env: freshEnv(), look: { background: "classic", substrate: "sand" }, savedAt: Date.now(), since: Date.now() };
 }
 
 export function defaultState(): GameState {
   return {
     version: 2,
-    tanks: [newTank("Tank 1")],
+    tanks: [newTank("Habitat 1")],
     active: 0,
     cents: 500,
     fish: starterFish(),
@@ -269,7 +307,7 @@ export function defaultState(): GameState {
     food: { flake: 25, pellet: 3, brine: 0 },
     medicine: 1,
     env: freshEnv(),
-    look: { background: "classic", substrate: "sand", owned: ["bg:classic", "sub:sand", TINY_GROWN] }, // MIGRATION (remove after 2027-01-01): TINY_GROWN, a new game's Bowls stay Bowls
+    look: { background: "classic", substrate: "sand", owned: ["bg:classic", "sub:sand", SCAPE_GIVEN] }, // MIGRATION (remove at version 4.0.0): SCAPE_GIVEN, a new game never had scenery
     nextId: 10,
     time: 0,
     savedAt: Date.now(),
@@ -277,10 +315,24 @@ export function defaultState(): GameState {
   };
 }
 
+/** put a plant or decor piece away in the storage; a plant is remembered at its size */
+export function putInStorage(s: GameState, it: ItemSave) {
+  (s.storage ??= {})[it.id] = (s.storage[it.id] ?? 0) + 1;
+  if (CATALOG.some((c) => c.id === it.id && c.kind === "plant")) ((s.storedSizes ??= {})[it.id] ??= []).push(it.size ?? 1);
+}
+
+/** take one out of the storage: the size it was put away at (a whole plant goes before a cutting), if it has one */
+export function takeFromStorage(s: GameState, id: string): number | undefined {
+  const n = s.storage?.[id] ?? 0;
+  if (n > 1) s.storage![id] = n - 1;
+  else delete s.storage?.[id];
+  return s.storedSizes?.[id]?.pop();
+}
+
 /** the active tank's flat fields, packed into a TankSave */
 function packTank(s: GameState): TankSave {
   return {
-    name: s.tanks[s.active]?.name ?? `Tank ${s.active + 1}`,
+    name: s.tanks[s.active]?.name ?? `Habitat ${s.active + 1}`,
     tank: s.tank ?? "tiny",
     fish: s.fish,
     items: s.items,
@@ -289,8 +341,9 @@ function packTank(s: GameState): TankSave {
     gearV: s.gearV,
     env: s.env,
     escaped: s.escaped,
-    look: { background: s.look.background, substrate: s.look.substrate, frame: s.look.frame },
+    look: { background: s.look.background, substrate: s.look.substrate, frame: s.look.frame, },
     savedAt: s.savedAt,
+    since: s.tanks[s.active]?.since,
     hidden: s.tanks[s.active]?.hidden,
   };
 }
@@ -314,13 +367,11 @@ function unpackTank(s: GameState, i: number) {
 /** what is written to disk: the player's fields plus all tanks, without the flat copy of the active tank */
 function toDisk(s: GameState) {
   s.tanks[s.active] = packTank(s);
+  for (const t of s.tanks) keepPieces(t.env, t.items);
+  keepStock(s);
   const { fish: _f, items: _i, gear: _g, gearPos: _gp, gearV: _gv, env: _e, escaped: _x, tank: _t, ...rest } = s;
   return { ...rest, version: 2, look: { owned: s.look.owned }, savedAt: Date.now() };
 }
-
-/** MIGRATION (remove after 2027-01-01, see README: Temporary code to remove): names of the tanks this load turned from the old Tiny Tank into a Small Tank (main.ts tells the
- *  player once) */
-export const grownOnLoad: string[] = [];
 
 /** fill keys added in later versions of a tank */
 function fixTank(t: TankSave, d: TankSave) {
@@ -346,7 +397,7 @@ function fixTank(t: TankSave, d: TankSave) {
 /** a version 1 save (one tank, all fields flat) as a version 2 one */
 function fromV1(s: GameState & { look: GameState["look"] }): GameState {
   const tank: TankSave = {
-    name: "Tank 1",
+    name: "Habitat 1",
     tank: s.tank ?? "medium",
     fish: s.fish,
     items: s.items,
@@ -375,30 +426,124 @@ const ITEM_KINDS = new Set(["plant", "decor"]);
 const GEAR_IDS = new Set(CATALOG.filter((c) => c.kind === "gear" && !c.extraTank).map((c) => c.id));
 const ITEM_IDS = new Set(CATALOG.filter((c) => ITEM_KINDS.has(c.kind)).map((c) => c.id));
 const TOOL_IDS = new Set(CATALOG.filter((c) => c.kind === "tool").map((c) => c.id));
-/** what the storage holds (decor only, for now) */
-const STORABLE_IDS = new Set(CATALOG.filter((c) => c.kind === "decor").map((c) => c.id));
+/** what the storage holds: the player's stock of plants, stones, wood and ornaments */
+const STORABLE_IDS = ITEM_IDS;
 
-// MIGRATION (remove after 2027-03-01, see README: Temporary code to remove):
-// the GloFish tetra became the glow tetra ("glofish" -> "glow") and its colors lost their brand names.
-const OLD_SPECIES: Record<string, string> = { glofish: "glow" };
-const OLD_GLOW: Record<string, string> = { starfire: "red", cosmic: "blue", electric: "green", sunburst: "orange", galactic: "purple", moonrise: "pink" };
-const oldSpecies = (s: unknown) => (typeof s === "string" && Object.prototype.hasOwnProperty.call(OLD_SPECIES, s) ? OLD_SPECIES[s] : s);
-const oldVariant = (species: unknown, v: unknown) => (species === "glow" && typeof v === "string" && Object.prototype.hasOwnProperty.call(OLD_GLOW, v) ? OLD_GLOW[v] : v);
-// MIGRATION (remove after 2027-03-01, see README: Temporary code to remove):
-// the green, golden and super red arowanas were looks of the silver arowana; they are the Asian arowana, a species of its own.
-const ASIAN_AROWANA = new Set(["green", "golden", "red"]);
-const isAsianArowana = (s: unknown, v: unknown) => s === "arowana" && typeof v === "string" && ASIAN_AROWANA.has(v);
-// MIGRATION (remove after 2027-04-01, see README: Temporary code to remove):
-// the black arowana's one look, "black", became Dark Charcoal ("charcoal") when it got Blue, Purple and Silver-Grey.
-const oldBlackArowana = (species: unknown, v: unknown) => (species === "blackArowana" && v === "black" ? "charcoal" : v);
-/** a saved species id and variant, renamed to today's ids */
-const renamed = (s: unknown, v: unknown): [unknown, unknown] => {
-  const sp = oldSpecies(s);
-  return isAsianArowana(sp, v) ? ["asianArowana", v] : [sp, oldBlackArowana(sp, oldVariant(sp, v))];
-};
+// A copy of the game from before the hardscape drops the items and stock it doesn't know, and a piece's tilt and sink.
+// It keeps every number in a tank's env and every short string in the owned looks, so both are kept there too.
+/** the pieces such a copy drops altogether (their place in this list is saved: only add to the end) */
+const NEW_PIECES = ["", "slate", "slatesmall", "dragon", "dragonsmall", "branch"];
+/** plants a copy from before Living Plants drops (saved apart, as "g" and the item's number; only add to the end) */
+const NEW_PLANTS = ["hairgrass", "rotala", "fittonia", "cushionmoss", "bromeliad"];
+/** what such a copy drops from the storage */
+const mirrored = (id: string) => NEW_PIECES.includes(id) || CATALOG.some((c) => c.id === id && c.kind === "plant");
+
+const TILT_Q = Math.PI / 36;
+/** one item's pose, and which new piece it is, as one number (under 2^50) */
+function packPiece(it: ItemSave) {
+  const q = (v: number, max: number) => Math.min(max, Math.max(0, Math.round(v)));
+  let n = 0, mul = 1;
+  for (const [v, size] of [
+    [Math.max(0, NEW_PIECES.indexOf(it.id)), 8],
+    [q((it.x + 50) / 0.025, 4095), 4096],
+    [q((it.z + 50) / 0.025, 4095), 4096],
+    [q(((((it.rot / (Math.PI * 2)) % 1) + 1) % 1) * 128, 128) % 128, 128],
+    [q((it.tx ?? 0) / TILT_Q + 16, 31), 32],
+    [q((it.tz ?? 0) / TILT_Q + 16, 31), 32],
+    [q((it.sink ?? 0) / 0.05, 63), 64],
+  ]) {
+    n += v * mul;
+    mul *= size;
+  }
+  return n;
+}
+
+/** write the pieces' poses into the tank's env (under "p" and the item's number) */
+function keepPieces(env: GameState["env"], items: ItemSave[]) {
+  const e = env as Record<string, unknown>;
+  for (const k of Object.keys(e)) if (/^[pg]\d+$/.test(k)) delete e[k];
+  for (const it of items) {
+    const q = (v: number) => Math.min(4095, Math.max(0, Math.round((v + 50) / 0.025)));
+    if (NEW_PLANTS.includes(it.id)) e[`g${it.uid}`] = NEW_PLANTS.indexOf(it.id) + 16 * (q(it.x) + 4096 * q(it.z));
+  }
+  for (const it of items) if (NEW_PIECES.includes(it.id) || it.tx || it.tz || it.sink) e[`p${it.uid}`] = packPiece(it);
+}
+
+/** after loading: put back what an older copy dropped */
+function restorePieces(t: TankSave) {
+  const have = new Map(t.items.map((i) => [i.uid, i]));
+  for (const [k, v] of Object.entries(t.env)) {
+    if (/^g\d+$/.test(k) && typeof v === "number" && v >= 0 && !have.has(+k.slice(1))) {
+      const id = NEW_PLANTS[v % 16], at = Math.floor(v / 16);
+      if (id) t.items.push({ uid: +k.slice(1), id, x: +((at % 4096) * 0.025 - 50).toFixed(2), z: +((Math.floor(at / 4096) % 4096) * 0.025 - 50).toFixed(2), rot: 0 });
+    }
+    if (!/^p\d+$/.test(k) || typeof v !== "number" || !(v >= 0)) continue;
+    let rest = Math.floor(v);
+    const next = (size: number) => {
+      const out = rest % size;
+      rest = Math.floor(rest / size);
+      return out;
+    };
+    const id = NEW_PIECES[next(8)], x = next(4096) * 0.025 - 50, z = next(4096) * 0.025 - 50, rot = (next(128) / 128) * Math.PI * 2;
+    const tx = (next(32) - 16) * TILT_Q, tz = (next(32) - 16) * TILT_Q, sink = next(64) * 0.05, uid = +k.slice(1);
+    let it = have.get(uid);
+    if (!it) {
+      if (!id) continue; // (a piece the older copy knows, and took out itself)
+      t.items.push((it = { uid, id, x: +x.toFixed(2), z: +z.toFixed(2), rot: +rot.toFixed(3) }));
+    } else if (it.tx !== undefined || it.tz !== undefined || it.sink !== undefined) continue;
+    if (Math.abs(tx) > 0.01) it.tx = +tx.toFixed(4);
+    if (Math.abs(tz) > 0.01) it.tz = +tz.toFixed(4);
+    if (sink > 0.01) it.sink = +sink.toFixed(2);
+  }
+}
+
+/** copy the stock an older copy would drop into the owned looks, and read it back from there */
+function keepStock(s: GameState) {
+  const owned = s.look.owned.filter((x) => !x.startsWith("have:"));
+  for (const [id, n] of Object.entries(s.storage ?? {})) if (mirrored(id) && n > 0) owned.push(`have:${id}:${n}`);
+  s.look.owned = owned;
+}
+function restoreStock(s: GameState) {
+  for (const x of s.look.owned) {
+    const [tag, id, n] = x.split(":");
+    if (tag === "have" && STORABLE_IDS.has(id) && +n > 0) (s.storage ??= {})[id] = Math.min(9999, Math.round(+n));
+  }
+}
+
+// MIGRATION (remove at version 4.0.0, see README: Temporary code to remove):
+// the automatic scenery is gone. A tank saved while it was there goes bare, and the player gets matching stones, wood and
+// plants in the storage, once (the mark in the owned looks says so).
+const SCAPE_GIVEN = "scape:given";
+/** true when this load gave the player that stock (main.ts says so once) */
+export let gaveScenery = false;
+function giveScenery(s: GameState) {
+  gaveScenery = false;
+  if (s.look.owned.includes(SCAPE_GIVEN)) return;
+  s.tanks.forEach((t, i) => {
+    if (t.look.scape === "open") return;
+    const n = { tiny: 1, small: 2, medium: 3, large: 5 }[t.tank];
+    const salt = waterKind(sgOf(t.env.salt ?? 0, t.env.evap ?? 0)) === "salt";
+    // (the scenery picked slate or dragon stone by the tank's place in the list: the same stone is given)
+    const r = rng(i * 7919 + 13);
+    r();
+    r();
+    const rock = r() < 0.5 ? "slate" : "dragon";
+    const kit: Record<string, number> = salt
+      ? { liverock: n + 1, staghorn: n, mushroom: n, caulerpa: n * 2 }
+      : { [rock]: n, [`${rock}small`]: n + 1, branch: Math.ceil(n / 2), fern: n, anubias: n + 1, moss: n + 1, ...(t.tank === "tiny" ? {} : { grass: n + 1, sword: n }) };
+    for (const [id, k] of Object.entries(kit)) (s.storage ??= {})[id] = Math.min(9999, (s.storage[id] ?? 0) + k);
+    gaveScenery = true;
+  });
+  for (const t of s.tanks) delete t.look.scape;
+  // substrates were bought once to cover the floor; now they are bags: each one bought comes back as a bag
+  for (const x of [...s.look.owned]) {
+    const m = MATERIALS.find((id) => x === `sub:${id}`);
+    if (m && m !== "sand") setStock(s, m, stockOf(s, m) + BAG_LITERS);
+  }
+  s.look.owned.push(SCAPE_GIVEN);
+}
 
 export function cleanFish(f: unknown): FishSave | null {
-  if (isObj(f)) [f.species, f.variant] = renamed(f.species, f.variant);
   if (!isObj(f) || typeof f.species !== "string" || !Object.prototype.hasOwnProperty.call(SPECIES, f.species)) return null;
   const species = f.species as SpeciesId;
   const out: FishSave = {
@@ -442,7 +587,12 @@ function cleanItem(it: unknown): ItemSave | null {
   if (!isObj(it) || typeof it.id !== "string" || !ITEM_IDS.has(it.id)) return null;
   const out: ItemSave = { uid: int(it.uid, 0), id: it.id, x: num(it.x, 0, -50, 50), z: num(it.z, 0, -50, 50), rot: num(it.rot, 0, -100, 100) };
   if (it.up === true) out.up = true;
+  if (typeof it.tx === "number" && it.tx) out.tx = num(it.tx, 0, -0.8, 0.8);
+  if (typeof it.tz === "number" && it.tz) out.tz = num(it.tz, 0, -0.8, 0.8);
+  if (typeof it.sink === "number" && it.sink > 0) out.sink = num(it.sink, 0, 0, 1.2);
   if (typeof it.size === "number") out.size = num(it.size, 1, 0.2, 1.6);
+  if (typeof it.ill === "number" && it.ill > 0) out.ill = num(it.ill, 0, 0, 900);
+  if (it.dead === true) out.dead = true;
   return out;
 }
 
@@ -452,6 +602,11 @@ const list = <T>(v: unknown, f: (x: unknown) => T | null, max: number): T[] => (
 const ENV_RANGES: Record<string, readonly [min: number, max: number]> = {
   salt: [0, SALT_MAX],
   evap: [0, EVAP_MAX],
+  level: [0, 1],
+  humidity: [0, 100],
+  air: [0, 100],
+  nutrients: [0, 100],
+  balance: [0, 100],
 };
 /** settings that pick one of a few levels: whole numbers in range (the game looks some of them up by index, so 1.5
  *  or 7 from an edited save or a stranger's tank would crash it) */
@@ -474,13 +629,13 @@ function cleanEnv(e: unknown): GameState["env"] | undefined {
     } else if (typeof v === "boolean") out[k] = v;
     else if (k === "feederFood") out[k] = v === "pellet" ? "pellet" : "flake";
     else if (k === "lightSchedule") out[k] = v === "night" ? "night" : "day";
-    else if (["waste", "wasteK", "algae", "food", "decay"].includes(k)) {
+    else if (["waste", "wasteK", "algae", "food", "decay", "crew", "litter"].includes(k)) {
       const a = nums(v, 2000);
       if (a) out[k] = a;
     } else if (k === "eggs") {
       out[k] = list(v, cleanEggs, 40);
     } else if (k === "shells") {
-      out[k] = list(v, (x) => (isObj(x) && ([x.s, x.v] = renamed(x.s, x.v)) && typeof x.s === "string" && Object.prototype.hasOwnProperty.call(SPECIES, x.s) ? { s: x.s as SpeciesId, v: normalizeVariant(x.s as SpeciesId, typeof x.v === "string" ? x.v : undefined), x: num(x.x, 0, -50, 50), z: num(x.z, 0, -50, 50), k: num(x.k, 1, 0.1, 5), r: num(x.r, 0, -100, 100) } : null), 100);
+      out[k] = list(v, (x) => (isObj(x) && typeof x.s === "string" && Object.prototype.hasOwnProperty.call(SPECIES, x.s) ? { s: x.s as SpeciesId, v: normalizeVariant(x.s as SpeciesId, typeof x.v === "string" ? x.v : undefined), x: num(x.x, 0, -50, 50), z: num(x.z, 0, -50, 50), k: num(x.k, 1, 0.1, 5), r: num(x.r, 0, -100, 100) } : null), 100);
     }
   }
   return out as GameState["env"];
@@ -506,13 +661,15 @@ function cleanEggs(x: unknown): EggSave | null {
 
 function cleanTank(t: unknown, i: number): TankSave | null {
   if (!isObj(t)) return null;
-  const gearPos: Record<string, { x: number; z: number }> = {};
+  const gearPos: Record<string, GearSpot> = {};
   if (isObj(t.gearPos)) for (const k of Object.keys(t.gearPos)) if (GEAR_IDS.has(k) || k === "bubbler" || k === "filter" || k === "heater" || k === "chiller" || k === "feeder") {
     const g = t.gearPos[k];
-    if (isObj(g)) gearPos[k] = { x: num(g.x, 0, -50, 50), z: num(g.z, 0, -50, 50) };
+    if (!isObj(g)) continue;
+    gearPos[k] = { x: num(g.x, 0, -50, 50), z: num(g.z, 0, -50, 50) };
+    if (typeof g.rot === "number") gearPos[k].rot = num(g.rot, 0, 0, Math.PI * 2);
   }
   return {
-    name: str(t.name, `Tank ${i + 1}`),
+    name: str(t.name, `Habitat ${i + 1}`),
     tank: (SIZES.includes(t.tank as string) ? t.tank : "medium") as TankSize,
     fish: list(t.fish, cleanFish, 100),
     items: list(t.items, cleanItem, 200),
@@ -521,8 +678,9 @@ function cleanTank(t: unknown, i: number): TankSave | null {
     gearV: typeof t.gearV === "number" ? int(t.gearV, 2, 0, 10) : undefined,
     env: cleanEnv(t.env) as GameState["env"],
     escaped: Array.isArray(t.escaped) ? cleanEscaped(t.escaped) : undefined,
-    look: { background: str(isObj(t.look) ? t.look.background : "", "classic", 32), substrate: str(isObj(t.look) ? t.look.substrate : "", "sand", 32), frame: isObj(t.look) && t.look.frame === "glass" ? "glass" : isObj(t.look) && t.look.frame === "framed" ? "framed" : undefined },
+    look: { background: str(isObj(t.look) ? t.look.background : "", "classic", 32), substrate: str(isObj(t.look) ? t.look.substrate : "", "sand", 32), frame: isObj(t.look) && t.look.frame === "glass" ? "glass" : isObj(t.look) && t.look.frame === "framed" ? "framed" : undefined, scape: isObj(t.look) && t.look.scape === "open" ? "open" : undefined },
     savedAt: num(t.savedAt, Date.now(), 0, Date.now()),
+    since: typeof t.since === "number" ? num(t.since, 0, 0, Date.now()) : undefined,
     hidden: t.hidden === true ? true : undefined,
   };
 }
@@ -555,8 +713,8 @@ export function sanitizeSave(raw: unknown): any | null {
   if (raw.saltMix !== undefined) out.saltMix = int(raw.saltMix, 0, 0, 9999);
   if (raw.paused === true) out.paused = true;
   if (out.paused && typeof raw.pausedAt === "number") out.pausedAt = num(raw.pausedAt, Date.now(), 0, Date.now());
-  if (Array.isArray(raw.tools)) out.tools = [...new Set(raw.tools.filter((x): x is string => typeof x === "string" && TOOL_IDS.has(x)))];
   if (isPhoto(raw.photo)) out.photo = raw.photo;
+  if (Array.isArray(raw.tools)) out.tools = [...new Set(raw.tools.filter((x): x is string => typeof x === "string" && TOOL_IDS.has(x)))];
   if (isObj(raw.storage)) {
     const stored: Record<string, number> = {};
     for (const id of STORABLE_IDS) {
@@ -564,6 +722,14 @@ export function sanitizeSave(raw: unknown): any | null {
       if (n) stored[id] = n;
     }
     out.storage = stored;
+  }
+  if (isObj(raw.storedSizes)) {
+    const sizes: Record<string, number[]> = {};
+    for (const id of STORABLE_IDS) {
+      const n = nums(raw.storedSizes[id], 200);
+      if (n?.length) sizes[id] = n.map((v) => Math.min(1.6, Math.max(0.2, v)));
+    }
+    out.storedSizes = sizes;
   }
   if (Array.isArray(raw.pearls)) out.pearls = list(raw.pearls, cleanPearl, PEARLS_MAX);
   if (Array.isArray(raw.mpDone)) out.mpDone = raw.mpDone.filter((x): x is string => typeof x === "string" && x.length < 80).slice(-MP_DONE_MAX);
@@ -574,11 +740,11 @@ export function sanitizeSave(raw: unknown): any | null {
     }, 50);
   }
   if (Array.isArray(raw.journal)) {
-    out.journal = [...new Set(raw.journal.filter((x): x is string => typeof x === "string" && x.length < 80 && journalEntry(x) !== null).map((x) => (x === "blackArowana:black" ? "blackArowana:charcoal" : x)))].slice(0, JOURNAL_MAX); // MIGRATION (remove after 2027-04-01): the map
+    out.journal = [...new Set(raw.journal.filter((x): x is string => typeof x === "string" && x.length < 80 && journalEntry(x) !== null))].slice(0, JOURNAL_MAX);
   }
-  for (const k of ["checkinAt", "checkinFrom", "checkinTimer"]) if (typeof raw[k] === "number" && Number.isFinite(raw[k])) out[k] = raw[k];
+  for (const k of ["paidDay"]) if (typeof raw[k] === "number" && Number.isFinite(raw[k])) out[k] = raw[k];
   if (Array.isArray(raw.store)) {
-    out.store = list(raw.store, (t) => (isObj(t) && (t.species = oldSpecies(t.species), true) && typeof t.species === "string" && Object.prototype.hasOwnProperty.call(SPECIES, t.species) ? { species: t.species as SpeciesId, restockAt: num(t.restockAt, 0, 0, 1e14), fish: list(t.fish, (f) => (isObj(f) && !isAsianArowana(t.species, f.variant) ? { variant: normalizeVariant(t.species as SpeciesId, (f.variant = oldBlackArowana(t.species, oldVariant(t.species, f.variant)), typeof f.variant === "string" ? f.variant : undefined)), seed: num(f.seed, 0) } : null), 50) } : null), 50);
+    out.store = list(raw.store, (t) => (isObj(t) && typeof t.species === "string" && Object.prototype.hasOwnProperty.call(SPECIES, t.species) ? { species: t.species as SpeciesId, restockAt: num(t.restockAt, 0, 0, 1e14), fish: list(t.fish, (f) => (isObj(f) ? { variant: normalizeVariant(t.species as SpeciesId, typeof f.variant === "string" ? f.variant : undefined), seed: num(f.seed, 0) } : null), 50) } : null), 50);
   }
   if (raw.version === 2) {
     if (!Array.isArray(raw.tanks)) return null;
@@ -586,7 +752,7 @@ export function sanitizeSave(raw: unknown): any | null {
     if (!out.tanks.length) return null;
   } else {
     // version 1: one tank, fields flat
-    const t = cleanTank({ ...raw, name: "Tank 1" }, 0);
+    const t = cleanTank({ ...raw, name: "Habitat 1" }, 0);
     if (!t) return null;
     Object.assign(out, { fish: t.fish, items: t.items, gear: t.gear, gearPos: t.gearPos, gearV: t.gearV, env: t.env, escaped: t.escaped, tank: raw.tank === undefined ? undefined : t.tank });
   }
@@ -613,21 +779,15 @@ export function loadState(): GameState {
     const d = defaultState();
     const dt = d.tanks[0];
     for (const t of s.tanks) fixTank(t, dt);
-    // MIGRATION (remove after 2027-01-01, see README: Temporary code to remove):
-    // Once: the Tiny Tank (35 L) became the Bowl (20 L, round: 5 gal), which fits less and has no room for the lid,
-    // feeder or chiller. A save from before then gets the 15 gal Small Tank free for each Tiny Tank, so nobody's pets
-    // or gear lose out. (The Bowl is still saved as "tiny": the TINY_GROWN mark in the owned looks tells the two apart.)
-    grownOnLoad.length = 0;
-    const owned = (s.look.owned ??= []);
-    if (!owned.includes(TINY_GROWN)) {
-      for (const t of s.tanks) {
-        if (t.tank !== "tiny") continue;
-        t.tank = "small";
-        if (!t.gear.includes("tankS")) t.gear.push("tankS");
-        grownOnLoad.push(t.name);
+    for (const t of s.tanks) {
+      restorePieces(t);
+      if (t.since === undefined) {
+        const dates = t.fish.flatMap((f) => f.since ?? []);
+        t.since = dates.length ? Math.min(...dates) : 0;
       }
-      owned.push(TINY_GROWN);
     }
+    restoreStock(s);
+    giveScenery(s);
     s.active = Math.min(Math.max(0, s.active | 0), s.tanks.length - 1);
     // a game saved while paused stays paused; the tanks on the shelf skip the paused time when it resumes
     // (saves from before pausedAt counted the pause from the last save)
@@ -641,6 +801,14 @@ export function loadState(): GameState {
   }
 }
 
+/** the soil or substrate the player owns that isn't in a tank, in liters. Kept as one of the owned looks, a list an
+ *  older copy of the game keeps as it is (it drops fields it doesn't know) */
+export const stockOf = (s: GameState, m: Material) => Math.max(0, Number(s.look.owned.find((x) => x.startsWith(`${m}:`))?.slice(m.length + 1)) || 0);
+export function setStock(s: GameState, m: Material, liters: number) {
+  const entry = `${m}:` + Math.min(9999, Math.max(0, liters)).toFixed(3), i = s.look.owned.findIndex((x) => x.startsWith(`${m}:`));
+  if (i < 0) s.look.owned.push(entry);
+  else s.look.owned[i] = entry;
+}
 /** most looks a journal keeps (far more than the game has, but bettas and guppies come in hundreds) */
 const JOURNAL_MAX = 3000;
 /** a journal key: "betta:red-halfmoon-solid" */
@@ -653,7 +821,7 @@ export function journalEntry(key: string): { species: SpeciesId; variant: string
 }
 
 /**
- * Write every pet the player has now (in every tank, escaped onto the sideboard, or waiting at the post office) into
+ * Write every pet the player has now (in every tank, escaped from the tank, or waiting at the post office) into
  * the Collection. Returns the species seen for the first time, so the game can say so; a save from before the
  * journal is filled in without any (those pets aren't news).
  */
@@ -749,17 +917,17 @@ export function saveSummary(raw: string): { cents: number; pets: number; tanks: 
 export function importSave(raw: string): string | null {
   let parsed: unknown;
   try {
-    if (raw.length > 5_000_000) return "That file is too big to be saved game data";
+    if (raw.length > 5_000_000) return "That file is too big to be saved game data.";
     parsed = JSON.parse(raw.trim());
   } catch {
-    return "That file isn't saved game data";
+    return "That file isn't saved game data.";
   }
   const s = sanitizeSave(parsed);
-  if (!s) return "That file isn't saved game data";
+  if (!s) return "That file isn't saved game data.";
   try {
     localStorage.setItem(SAVE_KEY, JSON.stringify(s));
   } catch {
-    return "Couldn't store the data";
+    return "Couldn't store the data.";
   }
   return null;
 }

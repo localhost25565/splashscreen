@@ -1,17 +1,19 @@
-// Camera rig (2D front view <-> 3D fish POV) and the player swim controller.
-import { Box3, Euler, MathUtils, Quaternion, Ray, Vector3 } from "three";
+// Camera rig (2D front view <-> 3D fish Play mode) and the player swim controller.
+import { floorHeight } from "#scene/ground";
+import { Euler, MathUtils, Quaternion, Vector3 } from "three";
 import { TANK, keepInTank } from "#config";
 import type { Pet, PetWorld } from "#entities/pets";
 import type { Stage } from "#scene/stage";
+import { Glide, dragGain } from "./glide";
 
 export interface PlayerInput {
   moveX: number; // turn (-1 left .. 1 right)
   moveY: number; // forward (-1 back .. 1 forward)
-  /** a finger / mouse is dragging the view: hold the current tilt */
+  /** a finger / mouse is dragging the view, or it still glides from that: hold the current tilt */
   looking: boolean;
   lookX: number; // accumulated drag deltas (px) consumed each frame
   lookY: number;
-  boost: boolean; // edge-triggered request
+  action: boolean; // the action button: an edge-triggered request to dash
 }
 
 /** dashing burns energy: a fish below `minHunger` (hungry) is too weak to dash, and each dash costs `hungerCost` */
@@ -26,26 +28,27 @@ const _e = new Euler(0, 0, 0, "YXZ");
 const _q = new Quaternion();
 const _desired = new Vector3();
 const _front = new Vector3();
-const _ray = new Ray(), _box = new Box3(), _hit = new Vector3();
 
 /** how far the look-mode orbit may go, and how far a drag has to go before the view stays there (otherwise it springs back) */
 /** front-view zoom limits (multiples of the fitted camera distance) */
 const ZOOM = { min: 0.3, max: 1.5 };
-/** the widest the front view opens up while the room holds the camera in closer than the framing wants */
-const FRONT_FOV_MAX = 90;
-const ORBIT = { maxYaw: 1.25, maxPitch: 1.35, stayYaw: 0.6 * 1.25, stayPitch: 0.6 * 1.35 }; // it stays once dragged past 60% of the way
+const ORBIT = { maxPitch: 1.35, stayYaw: 0.75, stayPitch: 0.6 * 1.35 };
 
 export class CameraRig {
-  mode: "front" | "toPov" | "pov" | "toFront" = "front";
-  t = 0; // 0 front .. 1 pov
+  mode: "front" | "toPlay" | "play" | "toFront" = "front";
+  t = 0; // 0 front .. 1 Play mode
   fish: Pet | null = null;
   yaw = 0;
   pitch = 0;
   boostTime = 0;
   boostCooldown = 0;
+  /** on the way from one pet to another (1 .. 0): the camera sets off gently, then keeps up as closely as ever */
+  private over = 0;
   /** Look-mode orbit (lid off): yaw swings round the tank, pitch lifts the camera toward the top view. */
-  /** the front view's field of view: the stage's, widened while the room holds the camera in closer */
-  frontFov = 20;
+  /** the front view's field of view */
+  get frontFov() {
+    return this.stage.front.fov;
+  }
   /** the front camera's distance from the tank's middle */
   frontDist = 0;
   orbitYaw = 0;
@@ -53,6 +56,10 @@ export class CameraRig {
   private orbitYawT = 0;
   private orbitPitchT = 0;
   private orbitHeld = false;
+  /** how high the last drag could lift it */
+  private orbitTop = ORBIT.maxPitch;
+  /** a quick drag carries on for a moment after the finger lifts */
+  private readonly glide = new Glide();
   /** camera distance multiplier for the front view: below 1 is zoomed in, above 1 zoomed out (mouse wheel / pinch) */
   zoom = 1;
   private zoomT = 1;
@@ -62,8 +69,14 @@ export class CameraRig {
 
   constructor(private stage: Stage) {}
 
-  get inPov() {
+  get inPlay() {
     return this.mode !== "front";
+  }
+
+  /** start from this far round the tank, and swing to the front from there */
+  orbitFrom(yaw: number) {
+    this.orbitYaw = yaw;
+    this.orbitYawT = 0;
   }
 
   /** the camera is (or is staying) away from the front view */
@@ -74,8 +87,23 @@ export class CameraRig {
   /** a finger drag while looking round the tank: dx / dy are pixels */
   orbitBy(dx: number, dy: number, maxPitch = ORBIT.maxPitch) {
     this.orbitHeld = true;
-    this.orbitYawT = MathUtils.clamp(this.orbitYawT - dx * 0.006, -ORBIT.maxYaw, ORBIT.maxYaw);
-    this.orbitPitchT = MathUtils.clamp(this.orbitPitchT + dy * 0.006, 0, maxPitch);
+    this.orbitTop = maxPitch;
+    this.glide.track(dx, dy);
+    this.orbitTurn(dx, dy);
+  }
+  private orbitTurn(dx: number, dy: number) {
+    const per = 0.006 * dragGain();
+    this.orbitYawT -= dx * per; // all the way round
+    // past the back, count from the other side: the way home to the front is always the short one
+    const turn = Math.PI * 2 * Math.round(this.orbitYawT / (Math.PI * 2));
+    this.orbitYawT -= turn;
+    this.orbitYaw -= turn;
+    this.orbitPitchT = MathUtils.clamp(this.orbitPitchT + dy * per, 0, this.orbitTop);
+  }
+
+  /** a finger is on the view: it stops gliding. Returns true if it was still clearly turning */
+  orbitHold(): boolean {
+    return this.glide.stop();
   }
 
   /** zoom the front view by a factor (< 1 in, > 1 out); eases to the new distance */
@@ -83,11 +111,13 @@ export class CameraRig {
     this.zoomT = MathUtils.clamp(this.zoomT * factor, ZOOM.min, ZOOM.max);
   }
 
-  /** the finger lifted: a light peek springs back to the front, a hard drag stays where it was left (drag back toward the middle to return). Returns true if it stays. */
+  /** the finger lifted: a light peek springs back to the front, a hard drag (or a quick one that glides that far) stays where it comes to rest (drag back toward the middle to return). Returns true if it stays. */
   orbitRelease(): boolean {
-    this.orbitHeld = false;
-    const stays = Math.abs(this.orbitYawT) > ORBIT.stayYaw || this.orbitPitchT > ORBIT.stayPitch;
-    if (!stays) this.orbitReset();
+    this.glide.release();
+    const { x, y } = this.glide.left, per = 0.006 * dragGain();
+    const yaw = this.orbitYawT - x * per, pitch = Math.min(this.orbitPitchT + y * per, this.orbitTop);
+    const stays = Math.abs(yaw - Math.PI * 2 * Math.round(yaw / (Math.PI * 2))) > ORBIT.stayYaw || pitch > ORBIT.stayPitch;
+    if (!stays) this.orbitReset(); // (else it goes on keeping up closely, and stops where the drag or its glide does)
     return stays;
   }
 
@@ -98,53 +128,40 @@ export class CameraRig {
 
   /** ease back to the front view */
   orbitReset() {
+    this.glide.stop();
     this.orbitHeld = false;
     this.orbitYawT = 0;
     this.orbitPitchT = 0;
   }
 
   /** the front camera, swung round the tank by the current orbit */
-  /** the front camera's distance, eased while it steps in front of furniture (0: not set yet) */
-  private camDist = 0;
-
-  private frontPos(out: Vector3, dt: number) {
+  private frontPos(out: Vector3) {
     const fr = this.stage.front;
     _a.subVectors(fr.pos, fr.target);
     const r = _a.length() * this.zoom;
     const p0 = Math.atan2(_a.y, Math.hypot(_a.x, _a.z));
     const p = Math.min(p0 + this.orbitPitch, 1.5);
     const dx = Math.sin(this.orbitYaw) * Math.cos(p), dy = Math.sin(p), dz = Math.cos(this.orbitYaw) * Math.cos(p);
-    // The camera never leaves the room. On a phone the framing wants it far back, beyond the room's open south side,
-    // where it would see past the room's edges (above the ceiling, under the floor, the backs of furniture): instead it
-    // is drawn in along its line of sight until it is clear of the walls, floor and ceiling, and the view is widened to
-    // keep the same framing. (No minimum distance: one would push it through the ceiling in the top view.)
-    const b = this.stage.roomBounds, m = 1.5;
-    const reach = (d: number, from: number, lo: number, hi: number) => (d > 1e-4 ? (hi - m - from) / d : d < -1e-4 ? (lo + m - from) / d : Infinity);
-    const rr = Math.min(r, reach(dx, fr.target.x, b.xMin, b.xMax), reach(dy, fr.target.y, b.yMin, b.yMax), reach(dz, fr.target.z, b.zMin, b.zMax));
-    // The widening is worked out for the straight-on view and kept as the view swings round (widening for each angle
-    // would open the top view right up, since the ceiling holds the camera so close there)
-    const fz = Math.cos(p0), fy = Math.sin(p0), rest = Math.min(r, reach(fy, fr.target.y, b.yMin, b.yMax), reach(fz, fr.target.z, b.zMin, b.zMax));
-    this.frontFov = Math.min(FRONT_FOV_MAX, 2 * MathUtils.radToDeg(Math.atan((Math.tan(MathUtils.degToRad(fr.fov / 2)) * r) / rest)));
-    // Swung round, it also stops short of the furniture (the wardrobe and shelf along the walls, the desk, the bed), so it
-    // never passes into or right up against a piece, which would then step out of view and back as it went by. Pieces
-    // close round the tank (the photo frame, the plant on the stand) don't count: the cutaway hides them if they're in
-    // the way. The distance eases, so the camera glides in front of a piece instead of jumping
-    let clear = rr;
-    const near = Math.hypot(TANK.w / 2, TANK.d / 2) + 3;
-    _ray.origin.copy(fr.target);
-    _ray.direction.set(dx, dy, dz);
-    for (const box of this.stage.propBoxes) {
-      if (!_ray.intersectBox(_box.copy(box).expandByScalar(1.5), _hit)) continue;
-      const t = _hit.distanceTo(fr.target);
-      if (t > near && t < clear) clear = t;
-    }
-    const want = MathUtils.lerp(rr, clear, MathUtils.smoothstep(Math.hypot(this.orbitYaw, this.orbitPitch), 0.03, 0.3));
-    this.camDist = Math.min(rr, this.camDist ? this.camDist + (want - this.camDist) * Math.min(1, dt * 8) : want);
-    this.frontDist = this.camDist;
-    return out.set(fr.target.x + dx * this.camDist, fr.target.y + dy * this.camDist, fr.target.z + dz * this.camDist);
+    this.frontDist = r;
+    return out.set(fr.target.x + dx * r, fr.target.y + dy * r, fr.target.z + dz * r);
   }
 
   enter(f: Pet) {
+    this.take(f);
+    this.over = 0;
+    this.mode = "toPlay";
+    this.orbitReset(); // swoop in from wherever the camera is: it eases back to the front as it goes
+    this.playPose(this.smoothCam, this.smoothLook);
+  }
+
+  /** swim on as another pet: the one before is let go, and the camera glides over to this one */
+  switchTo(f: Pet) {
+    if (this.fish) this.fish.playerControlled = false;
+    this.take(f);
+    this.over = 1;
+  }
+
+  private take(f: Pet) {
     this.fish = f;
     f.playerControlled = true;
     // start with the fish's current heading
@@ -152,10 +169,9 @@ export class CameraRig {
     this.yaw = Math.atan2(_fwd.x, _fwd.z);
     // a critter on the glass faces up, so the heading says nothing: face the glass it is stuck to
     if (!f.swims && Math.hypot(_fwd.x, _fwd.z) < 0.05 && Math.abs(f.pos.z) > TANK.d / 2 - 0.1) this.yaw = f.pos.z < 0 ? Math.PI : 0;
+    this.yaw = f.playYaw ?? this.yaw;
     this.pitch = 0;
-    this.mode = "toPov";
-    this.orbitReset(); // swoop in from wherever the camera is: it eases back to the front as it goes
-    this.povPose(this.smoothCam, this.smoothLook);
+    this.boostTime = this.boostCooldown = 0;
   }
 
   exit() {
@@ -164,51 +180,58 @@ export class CameraRig {
   }
 
   /** Over-the-shoulder pose behind the controlled fish. */
-  private povPose(pos: Vector3, look: Vector3) {
+  private playPose(pos: Vector3, look: Vector3) {
     const f = this.fish!;
     _fwd.set(Math.sin(this.yaw) * Math.cos(this.pitch), Math.sin(this.pitch), Math.cos(this.yaw) * Math.cos(this.pitch));
-    const back = 0.8 + f.model.total * 1.3;
+    const near = f.room, back = 0.15 + 0.65 * near + f.model.total * 1.3;
     pos.copy(f.pos).addScaledVector(_fwd, -back);
-    pos.y += 0.32 + f.model.length * 0.3;
+    pos.y += 0.32 * near + f.model.length * 0.3;
     // keep the camera inside the water
     const m = 0.08;
-    pos.y = MathUtils.clamp(pos.y, TANK.sand + 0.25, TANK.h - 0.08);
+    pos.y = MathUtils.clamp(pos.y, floorHeight(pos.x, pos.z) + 0.1 + 0.15 * near, TANK.level - 0.08);
     keepInTank(pos, pos.y, m);
-    look.copy(f.pos).addScaledVector(_fwd, 2.2);
+    look.copy(f.pos).addScaledVector(_fwd, 0.7 + 1.5 * near);
   }
 
   /** set when a dash was refused because the fish is too hungry (main shows a hint, then clears it) */
   boostDenied = false;
   private trailAcc = 0;
 
-  /** Player swimming. Called instead of fish.think() while in POV. */
+  /** Player swimming. Called instead of fish.think() while in Play mode. */
   drive(inp: PlayerInput, w: PetWorld, emitBubble: (x: number, y: number, z: number) => void) {
     const f = this.fish!;
     const dt = w.dt;
-    this.yaw -= inp.moveX * 2.2 * dt + inp.lookX * 0.005;
-    this.pitch = MathUtils.clamp(this.pitch - inp.lookY * 0.004, -0.9, 0.9);
+    const gain = dragGain(); // (the drag only: the keys and the joystick steer the pet, not the camera)
+    this.yaw -= inp.moveX * 2.2 * dt + inp.lookX * 0.005 * gain;
+    this.pitch = MathUtils.clamp(this.pitch - inp.lookY * 0.004 * gain, -0.9, 0.9);
     // ease pitch back toward level once you let go of the view
     if (!inp.looking) this.pitch *= 1 - Math.min(1, dt * 0.8);
     inp.lookX = 0;
     inp.lookY = 0;
 
-    // snails plod: they have no dash at all (the button is hidden for them too)
-    if (!f.canBoost) inp.boost = false;
-    if (inp.boost && this.boostCooldown <= 0) {
+    // a mussel or an oyster claps shut instead of dashing: it costs no hunger
+    if (f.canShut && inp.action && this.boostCooldown <= 0) {
+      f.snapShut(w);
+      this.boostCooldown = BOOST.cooldown;
+    }
+    // snails plod: they have no dash at all (the action button is hidden for them, unless they can shut)
+    if (!f.canBoost) inp.action = false;
+    if (inp.action && this.boostCooldown <= 0) {
       if (f.hunger < BOOST.minHunger) this.boostDenied = true;
       else {
         this.boostTime = BOOST.duration;
         this.boostCooldown = BOOST.cooldown;
         f.hunger = Math.max(0, f.hunger - BOOST.hungerCost);
+        f.dashed();
       }
     }
-    inp.boost = false;
+    inp.action = false;
     this.boostTime = Math.max(0, this.boostTime - dt);
     this.boostCooldown = Math.max(0, this.boostCooldown - dt);
 
     // shrimp & snails crawl (or hop-swim) instead of swimming freely
     if (!f.swims) {
-      f.povCrawl(inp.moveY, this.yaw, this.pitch, this.boostTime > 0 ? BOOST.mult : 1, w);
+      f.playCrawl(inp.moveY, this.yaw, this.pitch, this.boostTime > 0 ? BOOST.mult : 1, w);
       if (this.boostTime > 0) {
         _a.copy(f.pos).addScaledVector(_fwd.set(Math.sin(this.yaw), 0, Math.cos(this.yaw)), -f.model.total * 0.6);
         _a.y += 0.05;
@@ -226,7 +249,7 @@ export class CameraRig {
     // orient to the player's heading, even when idle
     _e.set(-this.pitch * 0.8, this.yaw, 0);
     _q.setFromEuler(_e);
-    f.model.root.quaternion.slerp(_q, Math.min(1, dt * 8));
+    f.model.root.quaternion.slerp(_q, Math.min(1, (dt * 8) / Math.max(1, Math.sqrt(f.model.length / 1.3)))); // (a big fish comes round more slowly)
 
     if (boosting) {
       // trail from the tail, pushed slightly below the camera's line of sight
@@ -245,9 +268,9 @@ export class CameraRig {
   update(dt: number) {
     const cam = this.stage.camera;
     const fr = this.stage.front;
-    if (this.mode === "toPov") {
+    if (this.mode === "toPlay") {
       this.t = Math.min(1, this.t + dt / 0.9);
-      if (this.t >= 1) this.mode = "pov";
+      if (this.t >= 1) this.mode = "play";
     } else if (this.mode === "toFront") {
       this.t = Math.max(0, this.t - dt / 0.8);
       if (this.t <= 0) {
@@ -257,12 +280,14 @@ export class CameraRig {
       }
     }
 
-    // ease the orbit toward its target (right away while a finger is on it)
+    const on = this.glide.step(dt);
+    if (on) this.orbitTurn(on.dx, on.dy);
+    // ease the orbit toward its target (closely while a finger turns it, gently on the way back to the front)
     this.zoom += (this.zoomT - this.zoom) * Math.min(1, dt * 12);
     const ok = Math.min(1, dt * (this.orbitHeld ? 22 : 7));
     this.orbitYaw += (this.orbitYawT - this.orbitYaw) * ok;
     this.orbitPitch += (this.orbitPitchT - this.orbitPitch) * ok;
-    this.frontPos(_front, dt);
+    this.frontPos(_front);
 
     if (this.mode === "front" || !this.fish) {
       cam.position.copy(_front);
@@ -273,10 +298,11 @@ export class CameraRig {
       cam.updateProjectionMatrix();
       return;
     }
-    this.povPose(_a, _b);
-    const k = Math.min(1, dt * 6);
-    this.smoothCam.lerp(_a, k);
-    this.smoothLook.lerp(_b, Math.min(1, dt * 8));
+    this.playPose(_a, _b);
+    this.over = Math.max(0, this.over - dt / 0.8);
+    const keep = dt * (1 - 0.85 * this.over);
+    this.smoothCam.lerp(_a, Math.min(1, keep * 6));
+    this.smoothLook.lerp(_b, Math.min(1, keep * 8));
     const s = this.t * this.t * (3 - 2 * this.t); // smoothstep
     _camPos.lerpVectors(_front, this.smoothCam, s);
     _camLook.lerpVectors(fr.target, this.smoothLook, s);
@@ -284,14 +310,14 @@ export class CameraRig {
     cam.position.copy(_camPos);
     // the fish-cam fov is vertical: on a tall phone screen that would be a narrow, zoomed-in slice, so widen it
     // until the horizontal view matches a desktop window (capped so it does not fish-eye)
-    const povFov = Math.min(100, 2 * MathUtils.radToDeg(Math.atan(Math.tan(MathUtils.degToRad(34)) * Math.max(1, 1.5 / cam.aspect))));
-    cam.fov = MathUtils.lerp(this.frontFov, povFov + (this.boostTime > 0 ? 8 : 0), s);
+    const playFov = Math.min(100, 2 * MathUtils.radToDeg(Math.atan(Math.tan(MathUtils.degToRad(34)) * Math.max(1, 1.5 / cam.aspect))));
+    cam.fov = MathUtils.lerp(this.frontFov, playFov + (this.boostTime > 0 ? 8 : 0), s);
     cam.near = MathUtils.lerp(1, 0.05, s);
     cam.lookAt(this.lookPos);
     cam.updateProjectionMatrix();
   }
 
-  /** 0..1 how far into POV we are (for fog / HUD fades) */
+  /** 0..1 how far into Play mode we are (for fog / HUD fades) */
   get blend() {
     const t = this.t;
     return t * t * (3 - 2 * t);

@@ -10,7 +10,7 @@ export const gramma: SpeciesDef = {
   name: "Royal Gramma",
   price: 1400,
   blurb: "Half violet, half gold. Hangs by its cave, often upside down under a ledge.",
-  facts: ["Violet front fading into a gold back half", "Hides in live rock caves", "Peaceful, but guards its cave"],
+  facts: ["Violet front fading into a gold back half.", "Hides in live rock caves.", "Peaceful, but guards its cave."],
   speed: 0.6,
   turn: 3.6,
   size: 0.75,
@@ -28,6 +28,6 @@ export const gramma: SpeciesDef = {
   stock: [1, 3],
   breeds: { when: "clean", max: 6, need: 2, style: "eggs", eggs: { site: "cave", look: "patch", color: 0xe8d0a0, count: [16, 24], hatch: 150, guard: "male" }, brood: [1, 3], grows: 480, chance: 0.15 },
   habitat({ rock }) {
-    return rock > 0 ? { need: 1, note: null } : { need: 0.6, note: "Wants live rock caves to hide in" };
+    return rock > 0 ? { need: 1, note: null } : { need: 0.6, note: "Wants live rock caves to hide in." };
   },
 };

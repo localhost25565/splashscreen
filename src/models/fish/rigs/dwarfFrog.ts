@@ -1,306 +1,239 @@
-// African Dwarf Frog (Hymenochirus), built from how the real animal looks:
-//  · a flat, streamlined body with a triangular head ending in a pointed snout
-//  · tiny eyes that sit on TOP of the head (they hunt by smell and touch, not sight)
-//  · four slim front fingers (their "hands" feel for food) and long, fully webbed back feet
-//  · olive-brown back with dark blotches, cream belly, pale pinkish hands and feet
-// The trunk is rigid. The back legs, knees and arms are separate parts posed from a
-// kick-and-glide cycle (see `animate`), so it moves like a frog and not like a fish.
-import { BufferGeometry, Group, MathUtils, Mesh, MeshStandardMaterial, Object3D } from "three";
+// African dwarf frog (Hymenochirus boettgeri), lifelike:
+//  · a flat, pear-shaped body, widest at the hips, running out into a pointed snout; no neck and no visible ear
+//  · small dark eyes in a gold ring, set on the upper corners of the head (it hunts by smell and touch, not sight)
+//  · grainy skin, brown to olive with dark spots, paler and freckled underneath
+//  · thin arms held out in front with four webbed fingers; plump thighs and long feet, webbed to the toe tips, with small
+//    black claws on the three inner toes
+// One skin over bones (hide.ts). The trunk is stiff; the legs are posed from a kick-and-glide cycle (see `animate`), so it
+// moves like a frog and not like a fish. It is 1 long here from snout to rump; its legs stretch as far again behind it.
+import { Box3, type Bone, Color, MathUtils, Vector3 } from "three";
 import { SPECIES, TADPOLE } from "#config";
-import { blob, combine, hash3, limb, tube, type V3 } from "#models/critters/kit";
-import { Color } from "three";
+import { blob, hash3, valueNoise, type V3 } from "#models/critters/kit";
+import { hull, loft } from "#models/critters/loft";
+import { CLEAR, HIDE, PATTERN, SLIME, made } from "#models/critters/skin";
 import type { FishModel } from "..";
-import { bodyGeometry, paintLoft, sample, tmpColor, type Profile } from "#models/fish/kit";
+import { type HideBuilder, type Station, eyeball, finFold, hideFor, onSkin, paw, ringsOf, stamp, stationAt, wear } from "./hide";
 import { idleUniforms, rigModel } from "./kit";
 
-const EYE = 0x1a1a14;
-const sm = MathUtils.smoothstep;
+const { clamp, lerp, smoothstep } = MathUtils;
+const sm = smoothstep;
 
-/** Color by body region: dorsal back, tan/brown/gray sides, head, arms & legs, pale webbed feet, dark spots */
+/** Color by body region: back, flanks, limbs, webbed feet, spots and belly */
 interface Palette {
   back: number;
   side: number;
-  head: number;
   limb: number;
   foot: number;
-  rib: number;
+  web: number;
+  belly: number;
   spot: number;
-  eye: number;
+  iris: number;
+  pupil: number;
 }
-const COLORS: Record<string, Pick<Palette, "back" | "side" | "head" | "limb">> = {
-  olive: { back: 0x6f7a3a, side: 0x9a9a62, head: 0x667035, limb: 0x7a7f45 },
-  brown: { back: 0x6e5236, side: 0x9c7a52, head: 0x62523a, limb: 0x7b6040 },
-  gray: { back: 0x7d7b70, side: 0xa3a198, head: 0x8a8a82, limb: 0x8c8a80 },
-  tan: { back: 0xb39a70, side: 0xcdb78f, head: 0xa89870, limb: 0xb8a07a },
-  olivegray: { back: 0x7a7d62, side: 0x9fa085, head: 0x70755c, limb: 0x848870 },
-  darkbrown: { back: 0x45321f, side: 0x6e5236, head: 0x3e3020, limb: 0x56402a },
+const COLORS: Record<string, Pick<Palette, "back" | "side" | "limb" | "belly">> = {
+  olive: { back: 0x5c583a, side: 0x7d7655, limb: 0x676145, belly: 0xc9bf9a },
+  brown: { back: 0x5f4a33, side: 0x856b4c, limb: 0x6b543b, belly: 0xcdb898 },
+  gray: { back: 0x66635a, side: 0x8b877c, limb: 0x716d64, belly: 0xc9c2b2 },
+  tan: { back: 0x94794f, side: 0xb39a70, limb: 0x9c825a, belly: 0xdccba6 },
+  olivegray: { back: 0x5d5c50, side: 0x828072, limb: 0x69675c, belly: 0xc6c1a8 },
+  darkbrown: { back: 0x3a2a1d, side: 0x5b4530, limb: 0x463424, belly: 0xb09a7c },
 };
-const BELLIES = [0xefe3bf, 0xe4d3b0, 0xf1e7ae]; // cream, beige, pale yellow
-const _a = new Color();
-const mix = (a: number, b: number, t: number) => _a.setHex(a).lerp(tmpColor.setHex(b), t).getHex();
+const _a = new Color(), _b = new Color();
+const mix = (a: number, b: number, t: number) => _a.setHex(a).lerp(_b.setHex(b), t).getHex();
 
-/** smooth value noise */
-function vnoise(x: number, y: number, z: number, s: number) {
-  const ix = Math.floor(x), iy = Math.floor(y), iz = Math.floor(z);
-  const fx = x - ix, fy = y - iy, fz = z - iz;
-  const u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy), w = fz * fz * (3 - 2 * fz);
-  const h = (a: number, b: number, c: number) => hash3(ix + a + s, iy + b, iz + c);
-  const l = (a: number, b: number, t: number) => a + (b - a) * t;
-  return l(l(l(h(0, 0, 0), h(1, 0, 0), u), l(h(0, 1, 0), h(1, 1, 0), u), v), l(l(h(0, 0, 1), h(1, 0, 1), u), l(h(0, 1, 1), h(1, 1, 1), u), v), w);
-}
-/** 0..1 coverage of scattered round spots (one jittered spot per grid cell) */
-function spots(x: number, y: number, z: number, cell: number, density: number, radius: number, s: number) {
-  const ix = Math.floor(x / cell), iy = Math.floor(y / cell), iz = Math.floor(z / cell);
-  if (hash3(ix + s, iy, iz) > density) return 0;
-  const cx = (ix + 0.25 + 0.5 * hash3(ix + s + 1, iy, iz)) * cell;
-  const cy = (iy + 0.25 + 0.5 * hash3(ix, iy + s + 2, iz)) * cell;
-  const cz = (iz + 0.25 + 0.5 * hash3(ix, iy, iz + s + 3)) * cell;
-  const r = radius * (0.6 + 0.8 * hash3(ix + s, iy + 4, iz + 5));
-  // a soft rim, wider than the body's vertex spacing, so the spots paint round instead of square
-  return 1 - sm(Math.hypot(x - cx, y - cy, z - cz), r * 0.3, r * 1.1);
+/** which markings each pattern wears, how fine, and in what color (over the ground) */
+function markings(pattern: string, spot: number): { pattern: [number, number]; mark: number } {
+  if (pattern === "mottled") return { pattern: [PATTERN.blotches, 8.5], mark: mix(spot, 0x4c4a2c, 0.35) };
+  if (pattern === "lightmottled") return { pattern: [PATTERN.specks, 17], mark: mix(spot, 0x6a4e30, 0.4) };
+  if (pattern === "paleventral") return { pattern: [PATTERN.specks, 12.5], mark: mix(spot, 0x6a5a40, 0.45) };
+  if (pattern === "albino") return { pattern: [PATTERN.none, 1], mark: 0 };
+  return { pattern: [PATTERN.specks, 13], mark: spot };
 }
 
-function paletteFor(variant: string | undefined, seed: number) {
+function paletteFor(variant: string | undefined): Palette & { pattern: string } {
   const [c, pat] = (variant ?? "").split("-");
-  const albino = variant === "albino";
-  const base = COLORS[c] ?? COLORS.brown;
-  const belly = albino ? 0xf9eee6 : BELLIES[Math.floor(hash3(seed, 3, 1) * BELLIES.length)];
-  const pal: Palette = albino
-    ? { back: 0xf2d6cc, side: 0xf5e0d6, head: 0xefd0c6, limb: 0xf0cfc6, foot: 0xf6e2da, rib: 0xe8c4bc, spot: 0xe6b8b0, eye: 0xc23a5c }
-    : { ...base, foot: mix(base.limb, 0xe0cba8, 0.6), rib: mix(base.limb, 0xe0cba8, 0.3), spot: 0x2a2018, eye: EYE };
-  return { pal, belly, pattern: albino ? "albino" : (pat ?? "spotted") };
+  if (variant === "albino") return { back: 0xecc6b4, side: 0xf2d8c8, limb: 0xeecabb, foot: 0xf2cfc2, web: 0xf0bfb2, belly: 0xf8eadf, spot: 0xd9a496, iris: 0xe58a7a, pupil: 0xa01c30, pattern: "albino" };
+  const base = COLORS[c] ?? COLORS.brown, pale = pat === "lightmottled";
+  const lift = (v: number) => (pale ? mix(v, 0xc6ad84, 0.42) : v);
+  return {
+    back: lift(base.back), side: lift(base.side), limb: lift(base.limb), belly: base.belly,
+    foot: mix(lift(base.limb), 0x8f7563, 0.4), web: mix(base.limb, 0x6b5348, 0.5), spot: 0x1d1610, iris: 0x8a6430, pupil: 0x060504, pattern: pat ?? "spotted",
+  };
 }
 
-const P: Profile = {
-  len: 0.8,
-  // tail end → snout: round rump, widest at the hips, tapering to a pointed head
-  t: [0, 0.1, 0.35, 0.58, 0.78, 0.92, 1],
-  h: [0.05, 0.08, 0.092, 0.085, 0.062, 0.042, 0.026],
-  w: [0.07, 0.13, 0.165, 0.15, 0.115, 0.065, 0.022],
-};
-const HALF = P.len / 2;
+/** the trunk, snout first: a flat head, the widest place at the hips, a rounded rump */
+const TRUNK: Station[] = [
+  [0.505, 0.0, 0.006, 0.006, 0.008],
+  [0.49, 0.002, 0.026, 0.02, 0.034],
+  [0.45, 0.008, 0.046, 0.034, 0.068],
+  [0.38, 0.016, 0.068, 0.05, 0.106],
+  [0.29, 0.02, 0.088, 0.072, 0.14],
+  [0.17, 0.02, 0.108, 0.098, 0.178],
+  [0.02, 0.016, 0.126, 0.118, 0.216],
+  [-0.14, 0.01, 0.132, 0.122, 0.236],
+  [-0.29, 0.0, 0.12, 0.104, 0.216],
+  [-0.4, -0.01, 0.09, 0.068, 0.16],
+  [-0.465, -0.016, 0.05, 0.038, 0.09],
+  [-0.495, -0.018, 0.012, 0.01, 0.02],
+];
+const THIGH = 0.27, SHIN = 0.28, ANKLE = 0.1;
+const HIP: V3 = [0.12, -0.018, -0.34], SHOULDER: V3 = [0.135, -0.036, 0.2];
 
-// The pieces that move together (one pivot, one material) are merged into a single mesh: one draw call (and one
-// shadow draw) per pivot rather than one per blob and toe. Every part is rigid, so normal frustum culling is safe.
-const mesh = (g: BufferGeometry[], mat: MeshStandardMaterial, parent: Object3D) => {
-  parent.add(new Mesh(combine(g), mat));
-};
+/** its bones: the trunk, then hip, knee and ankle, and shoulder, elbow and wrist (right side first) */
+const LEG = (s: number) => (s > 0 ? 1 : 7), ARM = (s: number) => LEG(s) + 3;
 
-/** a pose, 0..1 of how folded the hind legs are; p in 0..1 is the kick cycle, p < 0 is resting (treading water) */
+function build(b: HideBuilder, pal: ReturnType<typeof paletteFor>) {
+  const c = new Color(), trunk = b.bone([0, 0, 0]), low = pal.pattern === "paleventral";
+  // ---- the trunk: grainy back, softer flanks, a pale belly peppered with dark
+  const body = hull(ringsOf(TRUNK, 84), 64, (k, up, o) => {
+    const z = stationAt(TRUNK, k).z;
+    o.setHex(pal.back).lerp(c.setHex(pal.side), sm(0.62 - up, 0, 0.7));
+    o.lerp(c.setHex(pal.belly), sm((low ? 0.24 : -0.02) - up, 0, low ? 0.5 : 0.62) * 0.92);
+    const pepper = sm(valueNoise(up * 9 + k * 31, k * 46, up * 7, 3), 0.62, 0.78) * sm(-up, 0, 0.3);
+    o.lerp(c.setHex(pal.spot), pepper * (pal.pattern === "albino" ? 0.12 : 0.3));
+    // the mouth, a dark line along the edge of the jaw
+    o.multiplyScalar(1 - 0.6 * Math.exp(-(((up + 0.12) / 0.07) ** 2)) * sm(z, 0.3, 0.36));
+  }, { kind: HIDE, thin: 0, marked: true, square: 0.84, bump: (k, up) => 1 - 0.028 * Math.exp(-(((up + 0.12) / 0.09) ** 2)) * (1 - sm(k, 0.14, 0.2)) });
+  b.on(trunk, body);
+
+  for (const s of [1, -1] as const) {
+    // ---- eyes: a low bulge of skin with a bead of an eye in it, looking up and out
+    const eye = onSkin(TRUNK, 0.355, s * 0.86, 0.95), dir: V3 = [s * 0.78, 0.58, 0.3];
+    b.on(trunk, ...made([blob([eye[0] - s * 0.004, eye[1] - 0.004, eye[2]], [0.036, 0.03, 0.039], pal.back, [0, 0, 0], [12, 9])], HIDE), eyeball([eye[0] + s * 0.006, eye[1] + 0.008, eye[2] + 0.002], 0.027, dir, pal.iris, 0.68));
+    // nostrils at the tip of the snout
+    const nose = onSkin(TRUNK, 0.478, s * 0.62, 0.99);
+    b.on(trunk, ...made([blob(nose, [0.007, 0.005, 0.007], mix(pal.back, 0x0a0806, 0.75), [0, 0, 0], [6, 5])], HIDE));
+
+    // ---- hind leg, stretched straight back: thigh, shin and a long webbed foot
+    const hip: V3 = [s * HIP[0], HIP[1], HIP[2]], knee: V3 = [hip[0], hip[1], hip[2] - THIGH], ankle: V3 = [hip[0], hip[1] - 0.004, knee[2] - SHIN];
+    const iHip = b.bone(hip, trunk), iKnee = b.bone(knee, iHip), iAnkle = b.bone(ankle, iKnee);
+    const skin = (from: number, to: number) => (u: number, _x: number, y: number, o: Color) => {
+      o.setHex(from).lerp(c.setHex(to), sm(u, 0.1, 0.6));
+      o.lerp(c.setHex(pal.belly), sm(-y, 0.15, 0.95) * 0.6);
+    };
+    const back = (from: V3, z: number, x = 0, y = 0): V3 => [from[0] + s * x, from[1] + y, from[2] - z];
+    b.on(iHip, stamp(loft({ pts: [back(hip, -0.05), back(hip, 0.03, 0.004), back(hip, 0.13, 0.008), back(hip, 0.21, 0.004), back(hip, THIGH)], r: [[0.055, 0.062], [0.088, 0.078], [0.092, 0.076], [0.064, 0.056], [0.043, 0.041]], radial: 20, rings: 5, paint: skin(pal.side, pal.limb) }), HIDE, 0, true));
+    b.on(iKnee, stamp(loft({ pts: [knee, back(knee, 0.09, 0.006), back(knee, 0.19), ankle], r: [[0.043, 0.041], [0.054, 0.048], [0.036, 0.033], [0.027, 0.025]], radial: 18, rings: 5, paint: skin(pal.limb, pal.limb) }), HIDE, 0, true));
+    const heel = back(ankle, ANKLE, 0, -0.004);
+    b.on(iAnkle, stamp(loft({ pts: [ankle, back(ankle, ANKLE * 0.5), heel], r: [[0.027, 0.025], [0.029, 0.021], [0.036, 0.015]], radial: 14, rings: 4, paint: skin(pal.limb, pal.foot) }), HIDE, 0, true));
+    b.on(iAnkle, ...paw({
+      at: heel, heading: Math.PI, side: (s * -1) as 1 | -1, toes: [0.19, 0.25, 0.3, 0.33, 0.31], spread: 0.6, r: [0.015, 0.0055], color: pal.foot, marked: false, drop: 0.012,
+      web: { reach: 0.98, color: pal.web, solid: 0.62 }, claw: { color: 0x120d0a, len: 0.026, count: 3 },
+    }));
+
+    // ---- arm, held out in front: thin, with four fingers webbed at the root
+    const sh: V3 = [s * SHOULDER[0], SHOULDER[1], SHOULDER[2]], elbow: V3 = [sh[0] + s * 0.02, sh[1] - 0.02, sh[2] + 0.115], wrist: V3 = [elbow[0] + s * 0.01, elbow[1] - 0.012, elbow[2] + 0.11];
+    const iSh = b.bone(sh, trunk), iElbow = b.bone(elbow, iSh), iWrist = b.bone(wrist, iElbow);
+    b.on(iSh, stamp(loft({ pts: [[sh[0] - s * 0.02, sh[1] + 0.012, sh[2] - 0.05], sh, [(sh[0] + elbow[0]) / 2, (sh[1] + elbow[1]) / 2, (sh[2] + elbow[2]) / 2], elbow], r: [[0.036, 0.04], [0.042, 0.042], [0.034, 0.034], [0.026, 0.026]], radial: 16, rings: 4, paint: skin(pal.side, pal.limb) }), HIDE, 0, true));
+    b.on(iElbow, stamp(loft({ pts: [elbow, [(elbow[0] + wrist[0]) / 2, (elbow[1] + wrist[1]) / 2, (elbow[2] + wrist[2]) / 2], wrist], r: [[0.026, 0.026], [0.029, 0.026], [0.02, 0.016]], radial: 14, rings: 4, paint: skin(pal.limb, pal.foot) }), HIDE, 0, true));
+    b.on(iWrist, ...paw({ at: wrist, heading: s * 0.12, side: s, toes: [0.1, 0.135, 0.14, 0.115], spread: 0.56, r: [0.013, 0.0052], color: pal.foot, drop: 0.01, web: { reach: 0.55, color: pal.web, solid: 0.6 } }));
+  }
+}
+
+/** how folded the hind legs are, 0..1; p in 0..1 is the kick cycle, p < 0 is resting (treading water) */
 function fold(p: number) {
-  if (p < 0) return 0.6;
+  if (p < 0) return 0.62;
   if (p < 0.16) return 1 - sm(p, 0, 0.16); // the kick: legs snap straight
   if (p < 0.42) return 0; // glide, legs trailing
   if (p < 0.8) return sm(p, 0.42, 0.8); // draw the feet back up
   return 1; // coiled, ready to kick
 }
 
-/**
- * One length of a limb with rounded ends. Neighboring lengths share the same radius where they meet, so a bent knee
- * or elbow stays one smooth shape. `root` is the color at the `a` end, to melt it into the body.
- */
-function capsule(a: V3, b: V3, r0: number, r1: number, color: number, root = color) {
-  const [side, cap] = tube([a, b], r0, r1, (_x, y, _z, o) => o.setHex(root).lerp(tmpColor.setHex(color), sm(y, -0.5, 0.2)), 8);
-  cap.dispose();
-  return [side, blob(a, [r0, r0, r0], root, [0, 0, 0], [8, 6]), blob(b, [r1, r1, r1], color, [0, 0, 0], [8, 6])];
-}
-
 export function buildDwarfFrog(seed?: number, variant?: string): FishModel {
   if (variant?.endsWith(TADPOLE)) return buildTadpole(seed, variant.slice(0, -TADPOLE.length));
-  const sd = (seed ?? 0) % 997;
-  const { pal, belly, pattern } = paletteFor(variant, sd);
-  const def = SPECIES.dwarf;
-  const mat = new MeshStandardMaterial({ vertexColors: true, roughness: 0.6, metalness: 0 });
-  const root = new Group();
-  const body = new Group();
-  root.add(body);
+  const pal = paletteFor(variant), { pattern, mark } = markings(pal.pattern, pal.spot);
+  const hide = hideFor("dwarf:" + (variant ?? ""), (b) => build(b, pal));
+  const { root, body, bones, material } = wear(hide, { mark, pattern, seed, pupil: pal.pupil, clear: true }, new Box3(new Vector3(-0.85, -0.3, -1.45), new Vector3(0.85, 0.3, 0.85)));
+  const limbs = [1, -1].map((s) => ({ s, hip: bones[LEG(s)], knee: bones[LEG(s) + 1], ankle: bones[LEG(s) + 2], sh: bones[ARM(s)], elbow: bones[ARM(s) + 1], wrist: bones[ARM(s) + 2] }));
 
-  // ---- torso + head, colored by region: back, sides, head, belly, with the pattern's spots / patches on top
-  // dense enough for its small round spots, split along the painted edges (paintLoft) so they stay round
-  const torso = paintLoft(
-    bodyGeometry(P, 96, 64, 0.3),
-    (x, y, z, o) => {
-      const t = MathUtils.clamp((z + HALF) / P.len, 0, 1);
-      const hh = sample(P.h, P.t, t) || 0.05;
-      const vy = MathUtils.clamp(y / hh, -1, 1);
-      const head = sm(t, 0.72, 0.9);
-      const flankTop = pattern === "paleventral" ? 0.25 : 0.4;
-      // back → sides → belly
-      o.setHex(pal.back).lerp(tmpColor.setHex(pal.head), head * sm(vy, -0.1, 0.5));
-      o.lerp(tmpColor.setHex(pal.side), sm(flankTop - vy, 0, 0.5) * (pattern === "paleventral" ? 0.35 : 0.7));
-      const bellyAt = pattern === "paleventral" ? sm(0.05 - vy, 0, 0.45) : sm(-vy, 0.12, 0.5);
-      const dorsal = sm(vy, -0.35, 0.1); // spots stay off the belly
-      if (pattern === "spotted") {
-        o.lerp(tmpColor.setHex(0xffffff), 0.1);
-        o.lerp(tmpColor.setHex(pal.spot), spots(x, y, z, 0.05, 0.6, 0.03, sd) * 0.9 * dorsal);
-      } else if (pattern === "mottled") {
-        o.lerp(tmpColor.setHex(0x6f7040), sm(vnoise(x * 14, y * 14, z * 14, sd), 0.45, 0.7) * 0.6);
-        o.lerp(tmpColor.setHex(0x6a4e30), sm(vnoise(x * 26 + 5, y * 26, z * 26, sd), 0.5, 0.75) * 0.55);
-        o.lerp(tmpColor.setHex(0x8a8a80), sm(vnoise(x * 9 + 11, y * 9, z * 9, sd), 0.55, 0.8) * 0.5);
-        o.lerp(tmpColor.setHex(pal.spot), spots(x, y, z, 0.07, 0.25, 0.02, sd + 7) * 0.5 * dorsal);
-      } else if (pattern === "lightmottled") {
-        o.lerp(tmpColor.setHex(0xc6b08a), 0.55);
-        o.lerp(tmpColor.setHex(0xa8946c), sm(vnoise(x * 18, y * 18, z * 18, sd), 0.5, 0.75) * 0.5);
-        o.lerp(tmpColor.setHex(pal.spot), spots(x, y, z, 0.06, 0.3, 0.018, sd) * 0.85 * dorsal);
-      } else if (pattern === "paleventral") {
-        o.lerp(tmpColor.setHex(pal.spot), spots(x, y, z, 0.08, 0.18, 0.016, sd) * 0.6 * dorsal);
-      } else {
-        o.lerp(tmpColor.setHex(0xe4b8ae), 0.15 * sm(vnoise(x * 20, y * 20, z * 20, sd), 0.5, 0.8)); // albino: faint pink blush
-      }
-      // fine pale granules, like the bumpy skin
-      o.lerp(tmpColor.setHex(0xffffff), spots(x, y, z, 0.022, 0.5, 0.008, sd + 3) * 0.12);
-      o.lerp(tmpColor.setHex(belly), bellyAt);
-    },
-  );
-  const head: BufferGeometry[] = [torso];
-
-  // ---- tiny eyes perched on top of the head, looking up and out
-  for (const s of [1, -1] as const) {
-    const eyeAt: V3 = [s * 0.05, 0.045, 0.27];
-    head.push(blob(eyeAt, [0.03, 0.026, 0.03], pal.eye, [0, 0, 0], [9, 7]), blob([s * 0.05, 0.062, 0.275], [0.012, 0.01, 0.012], 0xf2efe0, [0, 0, 0], [6, 5]));
-    // a little nostril bump on the snout
-    head.push(blob([s * 0.012, 0.02, 0.395], [0.007, 0.007, 0.007], pal.spot, [0, 0, 0], [5, 4]));
-  }
-  mesh(head, mat, body); // the rigid trunk, eyes and nostrils: one mesh
-
-  // ---- hind legs: hip → thigh → knee → shin → webbed foot, each its own pivot
-  const legs: { hip: Group; knee: Group; ankle: Group; s: 1 | -1 }[] = [];
-  const arms: { sh: Group; elbow: Group; hand: Group; s: 1 | -1 }[] = [];
-  for (const s of [1, -1] as const) {
-    const hip = new Group();
-    hip.position.set(s * 0.115, -0.025, -0.2);
-    const knee = new Group();
-    knee.position.set(0, 0, -0.17);
-    // thigh: swells from the hip, then narrows to exactly the width of the knee
-    mesh([...capsule([0, 0, 0.005], [0, 0, -0.07], 0.043, 0.046, pal.limb, pal.side), ...capsule([0, 0, -0.07], [0, 0, -0.17], 0.046, 0.029, pal.limb)], mat, hip);
-    hip.add(knee);
-    mesh(capsule([0, 0, 0], [0, -0.01, -0.17], 0.029, 0.018, pal.limb), mat, knee);
-    // long webbed foot on its own ankle pivot, so it can flap: a flat paddle with toe ribs
-    const ankle = new Group();
-    ankle.position.set(0, -0.01, -0.17);
-    knee.add(ankle);
-    const foot: BufferGeometry[] = [...capsule([0, 0, 0], [0, -0.002, -0.05], 0.018, 0.012, pal.limb), blob([0, -0.002, -0.11], [0.075, 0.009, 0.1], pal.foot, [0, 0, 0], [10, 5])];
-    for (let k = -2; k <= 2; k++) foot.push(limb([0, 0, 0], [k * 0.034, -0.002, -0.2], 0.01, 0.006, pal.rib, 4));
-    mesh(foot, mat, ankle);
-    body.add(hip);
-    legs.push({ hip, knee, ankle, s });
-
-    // ---- front arms: slim upper arm + forearm (elbow), with four long fingers that feel for food
-    const sh = new Group();
-    sh.position.set(s * 0.1, -0.045, 0.2);
-    mesh(capsule([-s * 0.012, 0.006, -0.01], [s * 0.012, -0.01, 0.05], 0.03, 0.021, pal.limb, pal.side), mat, sh);
-    const elbow = new Group();
-    elbow.position.set(s * 0.012, -0.01, 0.05);
-    sh.add(elbow);
-    mesh(capsule([0, 0, 0], [s * 0.02, -0.006, 0.05], 0.021, 0.015, pal.limb), mat, elbow);
-    const hand = new Group();
-    hand.position.set(s * 0.02, -0.006, 0.05);
-    elbow.add(hand);
-    const fingers: BufferGeometry[] = [...capsule([0, 0, 0], [0, 0, 0.014], 0.015, 0.012, pal.foot, pal.limb), blob([0, 0, 0.012], [0.026, 0.012, 0.022], pal.foot, [0, 0, 0], [7, 5])];
-    for (let k = -1.5; k <= 1.5; k++) fingers.push(limb([k * 0.01, 0, 0.02], [k * 0.026, -0.004, 0.085], 0.007, 0.004, pal.foot, 4));
-    mesh(fingers, mat, hand);
-    body.add(sh);
-    arms.push({ sh, elbow, hand, s });
-  }
-
-  // ---- animation. `move` carries the kick cycle (0..1; negative = resting), see entities/pets/species/dwarfFrog.ts
-  let t = Math.random() * 10;
-  let wiggle = 0;
-  const animate = (dt: number, move: number) => {
+  // ---- `move` carries the kick cycle (0..1; negative = resting), see entities/pets/species/dwarfFrog.ts
+  let t = Math.random() * 10, wiggle = 0;
+  const animate = (dt: number, move: number, _swim = 0, sits = 0) => {
     t += dt;
     const resting = move < 0;
     // mood: stressed or sick, it hunches with its legs and arms drawn in; excited, its fingers work fast
     const low = uniforms.uClamp.value, hi = uniforms.uFlare.value;
     wiggle += dt * (6 + 9 * hi);
-    const f = MathUtils.lerp(fold(move), 0.85, low);
+    const f = lerp(lerp(fold(move), 0.88, resting ? sits : 0), 0.9, low);
     const kicking = !resting && move < 0.16;
-    for (const { hip, knee, ankle, s } of legs) {
-      // folded: thigh swings forward and out, shin tucks back along it; extended: both trail behind
-      const tread = resting ? Math.sin(t * 2.6 + (s > 0 ? 0 : 2.2)) : 0; // out of step, like treading water
-      hip.rotation.y = -s * (MathUtils.lerp(0.22, 1.75, f) + tread * 0.22);
-      hip.rotation.x = MathUtils.lerp(0, 0.4, f) + tread * 0.12;
-      knee.rotation.y = s * (MathUtils.lerp(0.04, 2.5, f) + tread * 0.3);
-      knee.rotation.z = s * MathUtils.lerp(0, 0.5, f);
-      // the webbed foot flaps: a hard point and spread on the kick, a lazy flutter while gliding
-      ankle.rotation.x = (kicking ? 0.5 : 0) + Math.sin(t * (resting ? 3 : 9) + s) * (resting ? 0.25 : 0.2) * (1 - 0.6 * f);
-      ankle.rotation.y = -s * (0.2 + 0.3 * f + (kicking ? 0.3 : 0));
+    for (const { s, hip, knee, ankle } of limbs) {
+      // folded: the thigh swings out and forward and the shin tucks back along it; stretched: both trail behind
+      const tread = (resting ? Math.sin(t * 1.9 + (s > 0 ? 0 : 2.2)) : 0) * (1 - low) * (1 - 0.9 * sits); // out of step, like treading water (not when it sits on the gravel)
+      hip.rotation.y = -s * (lerp(0.16, 1.78, f) + tread * 0.13);
+      hip.rotation.x = lerp(0, 0.12, f) + tread * 0.06;
+      knee.rotation.y = s * (lerp(0.06, 2.42, f) + tread * 0.2);
+      // the foot stays flat and turns out; it flaps: spread and hard on the kick, a lazy flutter while gliding
+      ankle.rotation.y = -s * (lerp(0.12, 1.25, f) + (kicking ? 0.25 : 0) + tread * 0.12);
+      ankle.rotation.x = (kicking ? 0.4 : 0) + Math.sin(t * (resting ? 2.4 : 7) + s) * (resting ? 0.07 : 0.14) * (1 - 0.6 * f) - 0.12 * f;
     }
-    for (const { sh, elbow, hand, s } of arms) {
-      // kick: arms swept back along the sides; otherwise held out front, paddling and the fingers feeling about
+    for (const { s, sh, elbow, wrist } of limbs) {
+      // kick: arms swept back along the sides; otherwise held out in front, paddling, the fingers feeling about
       const back = kicking ? 1 : !resting && move < 0.3 ? 1 - sm(move, 0.16, 0.3) : 0;
-      const paddle = Math.sin(t * (resting ? 2.4 : 3.4) + s * 1.6);
-      sh.rotation.y = s * (0.3 - back * 1.2 + paddle * 0.28 * (1 - low) - low * 0.55);
-      sh.rotation.x = 0.1 + paddle * 0.22 + back * 0.3;
-      elbow.rotation.y = s * (0.25 + back * 0.9 - paddle * 0.3);
-      hand.rotation.x = 0.35 + Math.sin(wiggle + s) * (0.3 + 0.2 * hi); // fingers wiggle
+      const paddle = Math.sin(t * (resting ? 1.7 : 3.4) + s * 1.6) * (1 - 0.8 * low);
+      sh.rotation.y = s * (0.62 + back * 1.6 + paddle * 0.16 - low * 0.35);
+      sh.rotation.x = 0.2 + paddle * 0.1 - back * 0.25;
+      elbow.rotation.y = -s * (0.75 - back * 0.45 + paddle * 0.2);
+      wrist.rotation.x = -0.12 + Math.sin(wiggle + s) * (0.08 + 0.22 * hi);
+      wrist.rotation.y = s * (0.2 + Math.sin(wiggle * 0.7 + s * 2) * (0.06 + 0.12 * hi));
     }
   };
 
   const uniforms = idleUniforms();
-  return rigModel(def, seed, { root, body, material: mat, uniforms, animate }, { length: P.len, total: P.len + 0.35, noseZ: HALF, radius: 0.42, up: 0.09, down: 0.16 }, -1);
+  const m = rigModel(SPECIES.dwarf, seed, { root, body, material, uniforms, animate }, { length: 1, total: 1.45, noseZ: 0.505, radius: 0.62, up: 0.16, down: 0.15, real: 1.6 }, -1);
+  animate(0, -1, 0, 1); // until it is told otherwise it sits (its pictures in the panels)
+  return m;
 }
 
+/** the tadpole's trunk: a plump, clear little barrel with its gut showing */
+const POLLY: Station[] = [
+  [0.5, 0.0, 0.01, 0.01, 0.016],
+  [0.485, 0.0, 0.05, 0.05, 0.07],
+  [0.42, 0.0, 0.1, 0.1, 0.13],
+  [0.3, 0.0, 0.128, 0.138, 0.158],
+  [0.14, 0.0, 0.124, 0.14, 0.15],
+  [0.0, 0.006, 0.096, 0.1, 0.106],
+  [-0.14, 0.012, 0.06, 0.056, 0.052],
+  [-0.34, 0.014, 0.036, 0.032, 0.024],
+  [-0.6, 0.014, 0.02, 0.018, 0.012],
+  [-0.86, 0.012, 0.004, 0.004, 0.003],
+];
+
 /**
- * A young dwarf frog, still a tadpole: a round, see-through grey-brown body with the dark coil of its gut showing, a
- * tiny eye on each side, and a long tail fin. The tail is one soft shape that ripples from root to tip (its vertices
- * move each frame), fast when it swims and slow when it hangs head-down in the water, as these tadpoles do.
+ * A young dwarf frog, still a tadpole: a round, half-clear body with the dark coil of its gut showing, a bright eye on
+ * each side, and a long tail with a clear fin above and below. It ripples from root to tip, fast when it swims and slow
+ * when it hangs head down in the water, as these tadpoles do.
  */
 function buildTadpole(seed: number | undefined, variant: string): FishModel {
-  const sd = (seed ?? 0) % 997;
-  const { pal } = paletteFor(variant, sd);
-  const def = SPECIES.dwarf;
-  const mat = new MeshStandardMaterial({ vertexColors: true, roughness: 0.45, metalness: 0, transparent: true, opacity: 0.92 });
-  const root = new Group();
-  const body = new Group();
-  root.add(body);
-  const skin = mix(pal.back, 0xb8b0a0, 0.45), pale = mix(skin, 0xece6da, 0.6), gut = mix(pal.back, 0x201810, 0.6);
-  // the fin is clear but for a smoky tint, so it still shows against pale sand or a bright background
-  const fin = mix(skin, 0x9a9488, 0.5);
+  const pal = paletteFor(variant), JOINTS = 6;
+  const hide = hideFor("tadpole:" + variant, (b) => {
+    const c = new Color(), skin = mix(pal.back, 0xb8ab90, 0.42), pale = mix(skin, 0xece2cc, 0.6);
+    const pts: V3[] = Array.from({ length: JOINTS + 1 }, (_, i) => [0, 0.01, 0.1 - (i / JOINTS) * 0.98]);
+    const bones = pts.slice(0, JOINTS).map((p, i) => b.bone(i ? p : [0, 0, 0], i - 1));
+    // the coiled gut, seen through the belly
+    const gut = Array.from({ length: 26 }, (_, i): V3 => { const a = i * 0.72, r = 0.085 - i * 0.0026; return [Math.cos(a) * r, -0.045 + Math.sin(a) * r * 0.55, 0.24 + Math.sin(a * 0.5) * 0.05]; });
+    b.on(bones[0], ...made([loft({ pts: gut, r: gut.map(() => 0.026), radial: 8, rings: 2, paint: mix(pal.back, 0x2a1a0e, 0.65) })], SLIME, 0));
+    b.on(bones[0], ...made([blob([0, 0.03, 0.36], [0.055, 0.04, 0.07], mix(pal.back, 0x2a2016, 0.4), [0, 0, 0], [12, 9])], SLIME, 0)); // the brain
+    for (const s of [1, -1]) b.on(bones[0], eyeball([s * 0.122, 0.032, 0.37], 0.036, [s, 0.25, 0.35], pal.pattern === "albino" ? 0xe5a090 : 0xc8a860, 0.6));
+    b.along(pts, bones, 0.5, stamp(hull(ringsOf(POLLY, 60), 30, (k, up, o) => {
+      o.setHex(skin).lerp(c.setHex(pale), sm(-up, -0.2, 0.7));
+      o.lerp(c.setHex(pal.spot), sm(valueNoise(k * 40, up * 5, hash3(k > 0.5 ? 1 : 0, 0, 0) * 3, 5), 0.66, 0.8) * 0.4 * sm(up, -0.1, 0.5));
+    }), CLEAR, 0.62));
+    for (const top of [1, -1]) b.along(pts, bones, 0.5, stamp(finFold(40, (u) => {
+      const z = lerp(0.06, -0.9, u), r = 0.02 + 0.09 * Math.sin(Math.PI * Math.pow(u, 0.72)) * (1 - 0.4 * u);
+      return { root: [0, 0.012, z], edge: [0, 0.012 + top * r, z - 0.02], thick: 0.01 * (1 - 0.8 * u) };
+    }, (u, v, o) => o.setHex(skin).lerp(c.setHex(0xd8d0bc), 0.35 + 0.5 * v).multiplyScalar(0.9 + 0.2 * valueNoise(u * 30, v * 4, top))), CLEAR, 0.3));
+  });
+  const { root, body, bones, material } = wear(hide, { mark: 0, pattern: [PATTERN.none, 1], seed, pupil: pal.pupil, clear: true }, new Box3(new Vector3(-0.5, -0.3, -1), new Vector3(0.5, 0.3, 0.55)));
 
-  // the body: a plump oval, darker above, the gut a soft dark patch low in the middle, freckled faintly
-  const bodyParts: BufferGeometry[] = [
-    blob([0, 0, 0.16], [0.11, 0.095, 0.17], (x, y, z, o) => {
-      o.setHex(skin).lerp(tmpColor.setHex(pale), sm(-y, -0.1, 0.7));
-      o.lerp(tmpColor.setHex(gut), (1 - sm(Math.hypot(x * 1.3, y + 0.35, z + 0.1), 0.25, 0.6)) * 0.75);
-      o.lerp(tmpColor.setHex(pal.spot), sm(vnoise(x * 6, y * 6, z * 6, sd), 0.7, 0.8) * 0.4 * sm(y, 0, 0.5));
-    }, [0, 0, 0], [22, 16]),
-  ];
-  for (const s of [1, -1]) {
-    bodyParts.push(blob([s * 0.08, 0.035, 0.26], [0.024, 0.024, 0.024], EYE, [0, 0, 0], [8, 6]));
-    bodyParts.push(blob([s * 0.098, 0.043, 0.268], [0.006, 0.006, 0.006], 0xffffff, [0, 0, 0], [5, 4]));
-  }
-  body.add(new Mesh(combine(bodyParts), mat));
-
-  // the tail: a flattened, tapering lens from deep inside the body to a soft point, a little darker along its middle
-  const tail = blob([0, 0, -0.16], [0.03, 0.1, 0.3], (_x, y, _z, o) => o.setHex(fin).lerp(tmpColor.setHex(skin), 1 - sm(Math.abs(y), 0.15, 0.6)), [0, 0, 0], [16, 28]);
-  const pos = tail.getAttribute("position");
-  for (let i = 0; i < pos.count; i++) {
-    const z = pos.getZ(i);
-    // taper toward the tip: thinner and lower, the root swelling to meet the body
-    const k = 1 - sm(z, -0.46, 0.06);
-    pos.setX(i, pos.getX(i) * MathUtils.lerp(1.4, 0.35, k));
-    pos.setY(i, pos.getY(i) * MathUtils.lerp(0.9, 0.3, k * k));
-  }
-  tail.computeVertexNormals();
-  const base = Float32Array.from(pos.array as Float32Array);
-  body.add(new Mesh(tail, mat));
-
-  let t = Math.random() * 10;
+  let phase = Math.random() * 10, amp = 0.1;
   const animate = (dt: number, move: number) => {
-    t += dt;
     const low = uniforms.uClamp.value, hi = uniforms.uFlare.value;
     // swimming: quick beats; resting: a slow sway; sick: barely moving
-    const rate = (move < 0 ? 4 : 16 + 6 * hi) * (1 - 0.6 * low);
-    const amp = (move < 0 ? 0.03 : 0.07) * (1 - 0.5 * low);
-    for (let i = 0; i < pos.count; i++) {
-      const z = base[i * 3 + 2];
-      const k = 1 - sm(z, -0.46, 0.04);
-      pos.setX(i, base[i * 3] + Math.sin(t * rate + z * 9) * amp * k * k);
-    }
-    pos.needsUpdate = true;
-    body.rotation.y = Math.sin(t * rate + 1) * amp * 0.4; // the head swings a little against the tail
+    phase += dt * (move < 0 ? 3.6 : 15 + 6 * hi) * (1 - 0.6 * low);
+    amp += ((move < 0 ? 0.07 : 0.2) * (1 - 0.5 * low) - amp) * Math.min(1, dt * 5);
+    bones.forEach((q: Bone, i) => { if (i) q.rotation.y = Math.sin(phase - i * 0.95) * amp * (0.45 + i * 0.16) - uniforms.uBend.value * 0.5; });
+    body.rotation.y = Math.sin(phase + 0.6) * amp * 0.3; // the head swings a little against the tail
   };
-
   const uniforms = idleUniforms();
-  return rigModel(def, seed, { root, body, material: mat, uniforms, animate }, { length: 0.62, total: 0.66, noseZ: 0.33, radius: 0.3, up: 0.1, down: 0.1 }, -1);
+  return rigModel(SPECIES.dwarf, seed, { root, body, material, uniforms, animate }, { length: 0.8, total: 1.4, noseZ: 0.5, radius: 0.5, up: 0.14, down: 0.14, real: 1.9 }, -1);
 }

@@ -1,4 +1,4 @@
-// The auto feeder: every N in-game hours (set in Tank → Equipment) it drops food from your stock. It waits for morning
+// The auto feeder: every N in-game hours (set in Habitat → Equipment) it drops food from your stock. It waits for morning
 // rather than feeding a sleeping tank. Lv 1 picks the food, Lv 2 the number of pinches, and the Lv 3 sensor also
 // dispenses at once when a fish begs (then rests a while so the food can be eaten). On auto it drops a pinch for
 // every 3 fish that will eat it now (hungry enough to go for food, and not a pellet eater by a flake feeder).
@@ -61,7 +61,7 @@ export class AutoFeeder {
           // (or the water already holds all the food it can: then it just tries again in a moment)
           if (state.food[type] <= 0 && !this.warned) {
             this.warned = true;
-            this.host.toast(`The auto feeder is out of ${type === "flake" ? "flakes" : "pellets"}! Buy more in Supplies → Food & Care`, "shop");
+            this.host.toast(`The auto feeder is out of ${type === "flake" ? "flakes" : "pellets"}! Buy more in Shop → Food & Care.`, "shop");
           }
         }
       }

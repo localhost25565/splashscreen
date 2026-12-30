@@ -1,4 +1,4 @@
-// Splashscreen admin, at /admin: a page for giving online players money, supplies, gear, decor and pets.
+// Vivaria admin, at /admin: a page for giving online players money, supplies, gear, decor and pets.
 //
 // Kept apart from the game on purpose: the multiplayer server (server/index.ts) loads this folder only if it is there,
 // and the game's site (netlify.toml) passes /admin through to the server. Delete this folder to remove it (and, if you

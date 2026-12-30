@@ -10,11 +10,11 @@ export const akoya: SpeciesDef = {
   id: "akoya", kind: "snail", water: "salt", scientific: "Pinctada fucata", name: "Akoya Pearl Oyster", price: 3200,
   minTank: "small",
   blurb: "The classic pearl oyster. Keep its water clean and it grows a round, glowing pearl you can harvest.",
-  facts: ["Grows round, lustrous pearls", "Filters the water clean", "Snaps shut when the glass is knocked"],
+  facts: ["Grows round, lustrous pearls.", "Filters the water clean.", "Snaps shut when the glass is knocked."],
   speed: 0, turn: 0, size: 0.75, bioload: 0.45, hungerRate: 0.08, tempMin: 20, tempMax: 27, depth: [0, 0], schooling: false,
   variants: [
     { id: "brown", name: "Brown", weight: 4 },
-    { id: "green", name: "Green-rayed", extra: 200, weight: 2 },
+    { id: "green", name: "Green-Rayed", extra: 200, weight: 2 },
   ],
   stock: [1, 3],
   rare: 0.75,
@@ -28,8 +28,8 @@ export const akoya: SpeciesDef = {
   },
   habitat({ rock, cleanliness }) {
     let need = 1, note: string | null = null;
-    if (rock < 1) { need = 0.75; note = "Wants live rock to anchor to"; }
-    if (cleanliness < 55) { need = Math.min(need, 0.5); note = "Filters the water: it's too dirty"; }
+    if (rock < 1) { need = 0.75; note = "Wants live rock to anchor to."; }
+    if (cleanliness < 55) { need = Math.min(need, 0.5); note = "Filters the water: it's too dirty."; }
     return { need, note };
   },
 };

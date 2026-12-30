@@ -1,16 +1,17 @@
 // Fish model registry + assembly. Each species' look lives in its own file:
-//   designs/  one FishDesign per species (betta, guppy, neonTetra, glowTetra, tigerBarb, fancyGoldfish, kuhliLoach, silverDollar)
-//   rigs/     hand-built models with their own animation (dwarfFrog, axolotl)
-// This file turns a FishDesign into one merged, swimming mesh.
-import { Box3, BufferAttribute, BufferGeometry, Color, Float32BufferAttribute, Group, MathUtils, type Material, Mesh, MeshStandardMaterial, Object3D, TorusGeometry, Vector3 } from "three";
+//   designs/  one LifeDesign (anatomy.ts) per species: a lifelike fish at its real size. (A FishDesign, kit.ts, is the
+//             earlier kind of model, which went by `size`; no fish uses one anymore)
+//   rigs/     hand-built models with their own animation (dwarfFrog, axolotl, muskTurtle, seahorse, flounder)
+// This file turns a design into one merged, swimming mesh.
+import { Box3, BufferAttribute, BufferGeometry, Color, Float32BufferAttribute, Group, MathUtils, type Material, Mesh, MeshStandardMaterial, Object3D, type SkinnedMesh, TorusGeometry, Vector3 } from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { BASE_FISH_SCALE, SPECIES, normalizeVariant, sizeFromSeed, type SpeciesId } from "#config";
+import { BASE_FISH_SCALE, SPECIES, adultLength, normalizeVariant, sizeFromSeed, type SpeciesId } from "#config";
 import { padBounds, paint } from "#models/geo";
-import { betta, bettaDesign } from "./designs/betta";
+import { bettaDesign } from "./designs/betta";
 import { fancyGoldfish } from "./designs/fancyGoldfish";
 import { alignDiagonals, bodyGeometry, eye, fin, pectoral, sample, type FinKit, type FinShade, type FishDesign, type P2 } from "./kit";
 import { buildCritter } from "#models/critters";
-import { guppy, guppyDesign } from "./designs/guppy";
+import { guppyDesign } from "./designs/guppy";
 import { silverDollar } from "./designs/silverDollar";
 import { angelDesign } from "./designs/angelfish";
 import { arowanaDesign } from "./designs/arowana";
@@ -18,12 +19,15 @@ import { piranha } from "./designs/piranha";
 import { balaShark } from "./designs/balaShark";
 import { flowerhornDesign } from "./designs/flowerhorn";
 import { buildDwarfFrog } from "./rigs/dwarfFrog";
+import { buildDartFrog, type FrogPose } from "./rigs/dartFrog";
 import { buildAxolotl } from "./rigs/axolotl";
 import { buildMuskTurtle } from "./rigs/muskTurtle";
 import { buildSeahorse } from "./rigs/seahorse";
 import { buildFlounder } from "./rigs/flounder";
 import { kuhliLoach } from "./designs/kuhliLoach";
 import { neonTetra } from "./designs/neonTetra";
+import { buildLife, type LifeDesign } from "./anatomy";
+import { lifeMaterial } from "./lifeMaterial";
 import { tigerBarb } from "./designs/tigerBarb";
 import { glowTetraDesign } from "./designs/glowTetra";
 import { clownDesign } from "./designs/clownfish";
@@ -45,31 +49,44 @@ export type { FishUniforms } from "./swimMaterial";
 export type { FishDesign } from "./kit";
 
 export const FISH_DESIGNS: Partial<Record<SpeciesId, FishDesign>> = {
-  betta,
-  guppy,
-  tetra: neonTetra,
-  goldfish: fancyGoldfish,
-  kuhli: kuhliLoach,
-  silver: silverDollar,
-  barb: tigerBarb,
-  piranha,
-  bala: balaShark,
-  gramma: royalGramma,
-  damsel: damselfish,
-  blenny,
-  tang: blueTang,
-  butterfly: butterflyfish,
-  puffer: porcupinePuffer,
-  lionfish,
-  wrasse: cleanerWrasse,
-  yellowTang,
-  idol: moorishIdol,
-  japaneseAngel,
 };
 
-/** species with a hand-built rig instead of a FishDesign (own parts and animation; see dwarfFrog.ts) */
+/** the lifelike fish (anatomy.ts), at their real size */
+const LIFE_DESIGNS: Partial<Record<SpeciesId, (variant?: string, seed?: number) => LifeDesign>> = {
+  tetra: () => neonTetra,
+  angel: angelDesign,
+  betta: bettaDesign,
+  guppy: guppyDesign,
+  goldfish: () => fancyGoldfish,
+  piranha: () => piranha,
+  flowerhorn: flowerhornDesign,
+  arowana: (v, seed) => arowanaDesign("arowana", v, seed),
+  asianArowana: (v, seed) => arowanaDesign("asianArowana", v, seed),
+  blackArowana: (v, seed) => arowanaDesign("blackArowana", v, seed),
+  glow: glowTetraDesign,
+  barb: () => tigerBarb,
+  kuhli: () => kuhliLoach,
+  silver: () => silverDollar,
+  bala: () => balaShark,
+  clown: clownDesign,
+  damsel: () => damselfish,
+  gramma: () => royalGramma,
+  blenny: () => blenny,
+  wrasse: () => cleanerWrasse,
+  mandarin: (_v, seed) => mandarinDesign(seed),
+  yellowTang: () => yellowTang,
+  tang: () => blueTang,
+  butterfly: () => butterflyfish,
+  idol: () => moorishIdol,
+  japaneseAngel: () => japaneseAngel,
+  puffer: () => porcupinePuffer,
+  lionfish: () => lionfish,
+};
+
+/** species with a hand-built rig instead of a design (own parts and animation; see dwarfFrog.ts) */
 const CUSTOM_MODELS: Partial<Record<SpeciesId, (seed?: number, variant?: string) => FishModel>> = {
   dwarf: buildDwarfFrog,
+  dartFrog: buildDartFrog,
   axolotl: buildAxolotl,
   musk: buildMuskTurtle,
   seahorse: buildSeahorse,
@@ -93,6 +110,19 @@ export interface FishModel {
   /** fin reach above / below the origin (world units) */
   up: number;
   down: number;
+  /** half its width across the body: how far its flank is from its middle (world units; unknown for some rigs) */
+  girth?: number;
+  /** what its picture is framed on (ui/thumbs.ts), in the model's own units: the middle of its body and half as much as shows, its long feelers
+   *  left out. `flat`: a star, whose back is tipped toward you */
+  frame?: { y: number; z: number; r: number; flat?: boolean };
+  /** how high its mouth is, from its middle (world units) */
+  mouthY?: number;
+  /** how far a streamer trails behind the tail tip (world units); `radius` leaves it out, since it is only a thread */
+  trail?: number;
+  /** a rigid shell: only a tap right on it counts (touch.ts) */
+  solid?: boolean;
+  /** a dart frog: how it is to be posed (rigs/dartFrog.ts), read by `animate` */
+  frog?: FrogPose;
   /** shrimp & snails: legs, feelers and head (dt, how busy walking 0..1, how much swimming 0..1) */
   /** `tuck` 0..1: a snail withdrawing into its shell */
   animate?: (dt: number, move: number, swim: number, tuck?: number) => void;
@@ -107,61 +137,16 @@ interface Built {
   box: Box3;
   /** has see-through parts (clear fin band) */
   seeThrough: boolean;
+  /** see FishModel, for a length of 1 */
+  girth: number;
+  mouthY?: number;
+  trail?: number;
   /** how many live models use this geometry (one-of-a-kind looks are freed at 0) */
   refs: number;
 }
 const geoCache = new Map<string, Built>();
 /** models from CUSTOM_MODELS: nothing in them is shared, so releaseFish frees every part */
 const ownsParts = new WeakSet<FishModel>();
-
-/**
- * A betta's flare: the gill covers swing out and the dark membrane under them (the "beard") drops below the chin.
- * Folded, every vertex sits on one point inside the head; aGill carries each one out to its flared place.
- */
-function gillCovers(d: FishDesign): BufferGeometry[] {
-  const p = d.profile;
-  const half = p.len / 2;
-  const at = (t: number) => ({
-    z: -half + t * p.len,
-    h: sample(p.h, p.t, t),
-    w: sample(p.w, p.t, t),
-    y: p.y ? sample(p.y, p.t, t) : 0,
-  });
-  const edge = new Color();
-  const base = new Color();
-  d.bodyColor({ t: 0.75, vy: 0, x: 0, y: 0, z: at(0.75).z }, base);
-  edge.copy(base).lerp(new Color(0x14040a), 0.75);
-  base.lerp(edge, 0.25);
-  return [1, -1].map((side) => {
-    const hinge = at(0.8);
-    const anchor = [side * hinge.w * 0.3, hinge.y - hinge.h * 0.2, hinge.z];
-    // [t along the body, sideways in body half-widths, height in body half-heights]
-    const rim = [[0.8, 1.0, 0.55], [0.73, 1.9, 0.2], [0.72, 2.2, -0.6], [0.76, 1.8, -1.5], [0.84, 0.6, -1.7], [0.9, 0.15, -0.9]].map(([t, x, y]) => {
-      const s = at(t);
-      return [side * s.w * x, s.y + s.h * y, s.z];
-    });
-    const root = [side * hinge.w * 0.9, hinge.y, hinge.z + 0.01];
-    const pos: number[] = [], off: number[] = [], col: number[] = [];
-    const push = (v: number[], c: Color) => {
-      pos.push(anchor[0], anchor[1], anchor[2]);
-      off.push(v[0] - anchor[0], v[1] - anchor[1], v[2] - anchor[2]);
-      col.push(c.r, c.g, c.b);
-    };
-    // both windings, so it shows from either side
-    for (let i = 0; i < rim.length - 1; i++) {
-      push(root, base); push(rim[i], edge); push(rim[i + 1], edge);
-      push(root, base); push(rim[i + 1], edge); push(rim[i], edge);
-    }
-    const g = new BufferGeometry();
-    g.setAttribute("position", new Float32BufferAttribute(pos, 3));
-    g.setAttribute("color", new Float32BufferAttribute(col, 3));
-    g.setAttribute("aGill", new Float32BufferAttribute(off, 3));
-    const nrm = new Float32Array(pos.length);
-    for (let i = 0; i < nrm.length; i += 3) { nrm[i] = side * 0.5; nrm[i + 1] = 0.7; nrm[i + 2] = 0.5; }
-    g.setAttribute("normal", new BufferAttribute(nrm, 3));
-    return g;
-  });
-}
 
 /** Build (once, cached) the merged geometry for a species design. */
 function buildGeometry(d: FishDesign): Built {
@@ -257,8 +242,6 @@ function buildGeometry(d: FishDesign): Built {
     pecParts.push(g);
   }
 
-  if (d.id === "betta") parts.push(...gillCovers(d));
-
   // everything except pectorals gets aPec = 0, then merge into one geometry
   for (const g of parts) {
     for (const k of Object.keys(g.attributes)) if (k !== "position" && k !== "normal" && k !== "color" && k !== "aAlpha" && k !== "aMem" && k !== "aGill") g.deleteAttribute(k);
@@ -306,46 +289,58 @@ function buildGeometry(d: FishDesign): Built {
   const alpha = geo.getAttribute("aAlpha");
   // fin rims fade with a dither inside the opaque pass, so no fish needs sorting
   const seeThrough = alpha.count > 0;
-  const built = { refs: 0, seeThrough, geo, len: half - tailEnd, z0: half * (d.wave?.start ?? 0.35) + dz, z1: tailEnd + dz, nose: half + dz, box: geo.boundingBox!.clone() };
+  const built = { refs: 0, seeThrough, geo, len: half - tailEnd, z0: half * (d.wave?.start ?? 0.35) + dz, z1: tailEnd + dz, nose: half + dz, box: geo.boundingBox!.clone(), girth: Math.max(...p.w) };
   geoCache.set(key, built);
   return built;
 }
 
-/** The design for a species look. Bettas come in tail × pattern combinations; others have one fixed design. */
-export function designFor(species: SpeciesId, variant?: string, seed?: number): FishDesign {
-  if (species === "betta") return bettaDesign(variant, seed);
-  if (species === "guppy") return guppyDesign(variant, seed);
-  if (species === "glow") return glowTetraDesign(variant);
-  if (species === "flowerhorn") return flowerhornDesign(variant);
-  if (species === "angel") return angelDesign(variant);
-  if (species === "arowana" || species === "asianArowana" || species === "blackArowana") return arowanaDesign(species, variant, seed);
-  if (species === "clown") return clownDesign(variant);
-  if (species === "mandarin") return mandarinDesign(seed);
-  return FISH_DESIGNS[species]!;
+/** The same for a lifelike fish. */
+function lifeGeometry(d: LifeDesign): Built {
+  const key = d.key ?? d.id;
+  const hit = geoCache.get(key);
+  if (hit) return hit;
+  const { geo, tailEnd, trail, top, bot } = buildLife(d);
+  // centered on its full length, nose to tail tip, so it turns around its middle
+  const dz = -(0.5 + tailEnd) / 2;
+  geo.translate(0, 0, dz);
+  geo.computeBoundingBox();
+  const box = geo.boundingBox!.clone();
+  if (trail) {
+    // its size is that of the fish itself, without the thread that trails behind it
+    const pos = geo.getAttribute("position"), v = new Vector3();
+    box.makeEmpty();
+    for (let i = 0; i < pos.count; i++) if (i < trail.from || i >= trail.to) box.expandByPoint(v.fromBufferAttribute(pos, i));
+  }
+  padBounds(geo, 1.75);
+  const built: Built = { refs: 0, seeThrough: true, geo, len: 0.5 - tailEnd, z0: 0.5 * (d.wave?.start ?? 0.35) + dz, z1: tailEnd + dz, nose: 0.5 + dz, box, girth: Math.max(...d.shape.w), mouthY: (top(1) + bot(1)) / 2, trail: trail && tailEnd - trail.end };
+  geoCache.set(key, built);
+  return built;
 }
 
 /** Create a swimming fish model for a species look. */
 export function buildFish(species: SpeciesId, variant?: string, seed?: number): FishModel {
   // whatever the caller has (a saved or imported value included) becomes a look the models know
   variant = normalizeVariant(species, variant);
-  if (SPECIES[species].kind !== "fish") return buildCritter(species, variant);
   const custom = CUSTOM_MODELS[species];
+  if (!custom && SPECIES[species].kind !== "fish") return buildCritter(species, variant, seed);
   if (custom) {
     const m = custom(seed, variant);
     ownsParts.add(m);
     return m;
   }
-  const d = designFor(species, variant, seed);
-  const b = buildGeometry(d);
+  const life = LIFE_DESIGNS[species]?.(variant, seed);
+  const d = life ? null : FISH_DESIGNS[species]!;
+  const b = life ? lifeGeometry(life) : buildGeometry(d!);
+  const wave = (life ?? d!).wave, bodyLen = life ? 1 : d!.profile.len;
   const uniforms: FishUniforms = {
     uPhase: { value: 0 },
     uAmp: { value: 0.06 },
     uPec: { value: 1 },
     uZ0: { value: b.z0 },
     uZ1: { value: b.z1 },
-    uK: { value: d.wave?.k ?? 3.6 },
-    uEA: { value: d.wave?.front ?? 0.2 },
-    uWave: { value: d.wave?.amp ?? 1 },
+    uK: { value: wave?.k ?? 3.6 },
+    uEA: { value: wave?.front ?? 0.2 },
+    uWave: { value: wave?.amp ?? 1 },
     uBend: { value: 0 },
     uHead: { value: 0 },
     uClamp: { value: 0 },
@@ -353,17 +348,19 @@ export function buildFish(species: SpeciesId, variant?: string, seed?: number): 
     uGill: { value: 0 },
     // the belly sits a little behind the middle (t 0.42 of the way from tail to nose)
     uGravid: { value: 0 },
-    uBellyZ: { value: b.nose - 0.58 * d.profile.len },
-    uBellyL: { value: d.profile.len },
+    uBellyZ: { value: b.nose - 0.58 * bodyLen },
+    uBellyL: { value: bodyLen },
     uFry: { value: 0 },
   };
-  const material = swimMaterial(uniforms, b.seeThrough, d.glow ?? 0, d.shine ?? 0);
+  const material = life ? lifeMaterial(uniforms, life, b.nose - 0.5, adultLength(species)) : swimMaterial(uniforms, b.seeThrough, d!.glow ?? 0, d!.shine ?? 0);
   b.refs++;
   const root = new Group();
   // frustum-culled like everything else: its bounds were grown to cover the swim wave (buildGeometry)
   const body = new Mesh(b.geo, material);
+  if (life) body.renderOrder = 1.5; // clear fins need the water behind them drawn first (its haze and the bowl's tint; the surface comes after)
   root.add(body);
-  const s = SPECIES[species].size * BASE_FISH_SCALE * sizeFromSeed(seed ?? 0);
+  // a lifelike fish is as long as the real one, nose to tail tip; a FishDesign goes by its `size`
+  const s = (life ? (adultLength(species) * (life.long ?? 1)) / b.len : SPECIES[species].size * BASE_FISH_SCALE) * sizeFromSeed(seed ?? 0);
   root.scale.setScalar(s);
   const bx = b.box;
   return {
@@ -371,12 +368,15 @@ export function buildFish(species: SpeciesId, variant?: string, seed?: number): 
     body,
     material,
     uniforms,
-    length: d.profile.len * s,
+    length: bodyLen * s,
     total: b.len * s,
     noseZ: b.nose * s,
     radius: Math.max(bx.max.z, -bx.min.z, bx.max.x, -bx.min.x) * s,
     up: bx.max.y * s,
     down: -bx.min.y * s,
+    girth: b.girth * s,
+    mouthY: b.mouthY === undefined ? undefined : b.mouthY * s,
+    trail: b.trail === undefined ? undefined : b.trail * s,
   };
 }
 
@@ -391,11 +391,12 @@ export function releaseFish(m: FishModel) {
     if (o.userData.ownMaterial) ((o as Mesh).material as Material).dispose();
   });
   if (ownsParts.delete(m)) {
-    // hand-built rigs (frog, axolotl, turtle) make fresh geometry and materials for every model: free them all
+    // hand-built rigs make fresh materials (and most of them fresh geometry) for every model: free them all
     m.root.traverse((o) => {
-      const mesh = o as Mesh;
+      const mesh = o as SkinnedMesh;
       if (!mesh.isMesh) return;
-      mesh.geometry.dispose();
+      mesh.skeleton?.dispose();
+      if (!mesh.geometry.userData.shared) mesh.geometry.dispose();
       for (const mat of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) mat.dispose();
     });
     return;

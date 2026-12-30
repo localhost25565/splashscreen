@@ -1,7 +1,7 @@
-// Dev-only model gallery: every pet (with its looks, animations and moods) and every plant and decor piece, to orbit
+// Dev-only model gallery: every pet (with its looks, animations and moods) and every plant, decor piece and piece of gear, to orbit
 // and zoom. `bun run gallery`, then http://localhost:3001. The production build (scripts/build.ts) bundles only the
 // game's index.html, so nothing here ships.
-import { Color, DirectionalLight, GridHelper, HemisphereLight, MathUtils, Mesh, PerspectiveCamera, Scene, Vector3, WebGLRenderer } from "three";
+import { Box3, Color, DirectionalLight, GridHelper, HemisphereLight, MathUtils, Mesh, Object3D, PerspectiveCamera, Scene, Vector3, WebGLRenderer } from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { CATALOG, SPECIES, SPECIES_IDS, TANK, itemWater, lookParts, normalizeVariant, petWater, randomVariant, setTankSize, variantName, withLookPart, type SpeciesId } from "#config";
 import { createPet, type PetWorld } from "#entities/pets";
@@ -9,7 +9,8 @@ import { fishFx } from "#models/fish/swimMaterial";
 import { buildEggs, disposeEggs, showEggs, type EggModel } from "#models/eggs";
 import { timeUniform } from "#scene/materials";
 import { meshFor } from "#systems/items";
-import { JOINT_NAMES, calm, critterActions, fishActions, floorY, jointKinds, moodsFor, type Action, type Drive, type Mood } from "./animations";
+import { tankPicture } from "#models/gear/tankPicture";
+import { JOINT_NAMES, calm, critterActions, fishActions, frogActions, floorY, jointKinds, moodsFor, type Action, type Drive, type Mood } from "./animations";
 
 // a roomy box tank (not the round bowl a fresh save starts with), so nothing is clamped by glass
 setTankSize("medium");
@@ -66,7 +67,7 @@ let seed = 7;
 /** how grown the pet is (Pet.grow): 1 grown, down to a newborn's size; held there (it doesn't grow up while shown) */
 let grow = 1;
 let pet: any = null;
-let item: Mesh | null = null;
+let item: Object3D | null = null;
 let actions: Action[] = [];
 let moods: Mood[] = [];
 let action: Running<Action> | null = null;
@@ -80,7 +81,7 @@ let radius = 1;
 const center = new Vector3();
 let time = 0;
 
-const world = { dt: 0, time: 0, temp: 25, oxygen: 100, obstacles: [], floorAt: () => TANK.sand, breederBox: () => false } as unknown as PetWorld;
+const world = { dt: 0, time: 0, temp: 25, oxygen: 100, obstacles: [], floorAt: () => TANK.sand, standAt: () => TANK.sand, landAt: () => TANK.level, breederBox: () => false } as unknown as PetWorld;
 
 function makePet(id: SpeciesId) {
   pet?.dispose();
@@ -116,16 +117,17 @@ function select(next: Entry, keepLook = false) {
     const m = pet.model;
     radius = Math.max(m.total, m.up + m.down, 0.1) * 0.62;
     center.set(0, (m.up - m.down) / 2, 0);
-    if (pet.def.kind === "fish") {
+    if (pet.def.kind === "frog") {
+      actions = frogActions(pet);
+    } else if (pet.def.kind === "fish") {
       actions = fishActions(pet);
     } else {
       actions = critterActions(pet, jointKinds(pet));
     }
     moods = moodsFor(pet);
   } else {
-    item = meshFor(next.id);
-    item.geometry.computeBoundingBox();
-    const box = item.geometry.boundingBox!;
+    item = next.id.startsWith("tank") ? tankPicture(next.id) : meshFor(next.id);
+    const box = new Box3().setFromObject(item);
     box.getCenter(center);
     radius = box.getSize(new Vector3()).length() / 2;
     scene.add(item);
@@ -146,7 +148,7 @@ function placeGrid() {
   }
   gridCell = Math.max(0.05, radius / 3);
   grid = new GridHelper(gridCell * 24, 24, 0x5b8f9c, 0x7fb3c0);
-  const y = entry.kind === "pet" ? (pet.def.kind === "fish" ? -pet.model.down - radius * 0.15 : 0) : item!.geometry.boundingBox!.min.y;
+  const y = entry.kind === "pet" ? (pet.def.kind === "fish" ? -pet.model.down - radius * 0.15 : pet.def.kind === "frog" ? -pet.model.down : 0) : new Box3().setFromObject(item!).min.y;
   grid.position.y = y - 0.002;
   grid.visible = $<HTMLInputElement>("grid").checked;
   scene.add(grid);
@@ -212,7 +214,7 @@ function showClutch(t: number, left: number) {
   if (!clutch) {
     const n = e.count[1];
     const high = e.site === "surface" || e.site === "floaters";
-    const model = buildEggs(e.look, e.color, n, seed, new Vector3(0, high ? -1 : 1, 0));
+    const model = buildEggs(e, n, seed, new Vector3(0, high ? -1 : 1, 0));
     const fwd = new Vector3(Math.sin(yaw), 0, Math.cos(yaw));
     const ground = pet.def.kind === "fish" ? -pet.model.down - radius * 0.15 : 0;
     const at = high ? new Vector3(0, pet.model.up + radius * 0.25, 0) : fwd.multiplyScalar(radius * 1.05).setY(ground);
@@ -259,7 +261,7 @@ function stepPet(dt: number) {
     const y = Math.min(radius, pet.deadFor * 0.28 * radius);
     pet.pos.set(0, TANK.h / 2, 0);
     pet.updateDead(world);
-    pet.pos.set(0, y, 0);
+    pet.pos.set(0, pet.def.kind === "frog" ? 0 : y, 0); // a frog lies on the ground
     return;
   }
 
@@ -271,7 +273,19 @@ function stepPet(dt: number) {
   pet.updateSleep(dt);
   pet.updateMood(dt);
 
-  if (pet.def.kind === "fish") {
+  if (pet.def.kind === "frog") {
+    pet.hd = yaw;
+    if (pet.hopT > 0 && (pet.hopT += dt / 0.34) >= 1) pet.hopT = 0;
+    if (pet.strike > 1.5) pet.strike = -1; // (tick runs the strike on)
+    pet.was.set(0, 0, 0);
+    pet.pos.set(Math.sin(yaw) * drive.speed * dt, 0, Math.cos(yaw) * drive.speed * dt);
+    scroll.x += pet.pos.x;
+    scroll.z += pet.pos.z;
+    pet.tick(dt);
+    pet.pos.set(0, pet.hopT > 0 ? Math.sin(Math.PI * pet.hopT) * 0.1 : 0, 0);
+    pet.orient(dt, null);
+    pet.afloat = false;
+  } else if (pet.def.kind === "fish") {
     const speed = drive.speed * pet.stroke(dt) * vigor * (pet.sleeping ? 0.25 : 1);
     const k = Math.sqrt(1 - drive.climb * drive.climb);
     pet.vel.set(Math.sin(yaw) * speed * k, speed * drive.climb, Math.cos(yaw) * speed * k);
@@ -356,7 +370,7 @@ function buildList() {
       const n = lookCount(id);
       push({ kind: "pet", id }, SPECIES[id].name, n > 1 ? `${n} looks` : "", title);
     }
-  for (const [kind, title] of [["plant", "Plants"], ["decor", "Decor"]] as const)
+  for (const [kind, title] of [["plant", "Plants"], ["decor", "Decor"], ["gear", "Gear"]] as const)
     for (const c of CATALOG.filter((c) => c.kind === kind)) push({ kind: "item", id: c.id }, c.name, itemWater(c) === "salt" ? "salt" : "", title);
   filterList("");
 }
@@ -518,6 +532,14 @@ requestAnimationFrame(frame);
   list: list.map((l) => l.entry),
   select,
   view,
+  /** look from an angle (degrees round it from the front, and up), `near` times as close as the views, at a point (default: its middle) */
+  look(round: number, up: number, near = 1, x = center.x, y = center.y, z = center.z) {
+    const a = MathUtils.degToRad(round), e = MathUtils.degToRad(up);
+    controls.minDistance = 0;
+    controls.target.set(x, y, z);
+    camera.position.set(Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e)).multiplyScalar(radius / Math.sin(MathUtils.degToRad(camera.fov / 2)) / near).add(controls.target);
+    controls.update();
+  },
   play: (id: string, loop = true) => playAction(actions.find((a) => a.id === id)!, loop),
   mood: (id: string, loop = true) => playMood(moods.find((m) => m.id === id)!, loop),
   get actions() { return actions.map((a) => a.id); },

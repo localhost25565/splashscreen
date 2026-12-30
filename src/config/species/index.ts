@@ -40,6 +40,9 @@ import { ghost } from "./shrimp/ghost";
 import { crystal } from "./shrimp/crystal";
 import { pompom } from "./crabs/pompom";
 import { panther } from "./crabs/panther";
+import { vampireCrab } from "./crabs/vampireCrab";
+import { dartFrog } from "./frogs/dartFrog";
+import { microCrab } from "./crabs/microCrab";
 import { crayfish } from "./crabs/crayfish";
 import { nerite } from "./snails/nerite";
 import { mystery } from "./snails/mystery";
@@ -81,7 +84,7 @@ export const SPECIES: Record<SpeciesId, SpeciesDef> = {
   // snails
   nerite, mystery, ramshorn, mts, assassin, pond,
   // crabs and crayfish
-  pompom, panther, crayfish,
+  pompom, panther, crayfish, vampireCrab, microCrab, dartFrog,
   // freshwater mussels (they grow pearls)
   swanMussel, triangleMussel,
   // saltwater (their own store shelf)
@@ -152,13 +155,13 @@ export const fryShade = (species: SpeciesId, grow = 1): number => (SPECIES[speci
 export function breedText(species: SpeciesId): string {
   const sp = SPECIES[species];
   const b = sp.breeds;
-  if (!b) return sp.noBreed ?? "Doesn't breed in a home tank";
-  if (b.when === "dirty") return "Multiplies in a dirty or overfed tank";
-  if (b.style === "berried") return "A male and a female: she carries her eggs under her tail until the babies hatch";
-  if (b.style === "livebearer") return b.carrier === "m" ? "Pairs up; the father carries the young in a pouch and gives birth" : "A male and a female: she gives birth to live young";
-  if (b.style !== "eggs" || !b.eggs) return "Breeds on its own in a clean, happy tank";
+  if (!b) return sp.noBreed ?? "Doesn't breed in a home tank.";
+  if (b.when === "dirty") return "Multiplies in a dirty or overfed tank.";
+  if (b.style === "berried") return "A male and a female: she carries her eggs under her tail until the babies hatch.";
+  if (b.style === "livebearer") return b.carrier === "m" ? "Pairs up; the father carries the young in a pouch and gives birth." : "A male and a female: she gives birth to live young.";
+  if (b.style !== "eggs" || !b.eggs) return "Breeds on its own in a clean, happy tank.";
   const e = b.eggs;
-  if (e.dud) return "Lays little white eggs that never hatch in fresh water";
+  if (e.dud) return "Lays little white eggs that never hatch in fresh water.";
   const who = b.pair === "any" ? "Any two pair up (one turns female) and lay" : "A male and a female lay";
   const where: Record<string, string> = {
     plants: "eggs among the plants, then leave them", floaters: "eggs under floating plants, then leave them",
@@ -167,7 +170,7 @@ export function breedText(species: SpeciesId): string {
     gravel: "eggs in a pit in the gravel", deck: "eggs on dry land (a Basking Platform)",
   };
   const guard = e.guard === "both" ? ", and both guard them" : e.guard === "male" ? ", and the male guards them" : e.guard === "female" ? ", and the female guards them" : "";
-  return `${who} ${where[e.site]}${guard}`;
+  return `${who} ${where[e.site]}${guard}.`;
 }
 
 /** "4 min", "2½ min" */
@@ -178,25 +181,25 @@ const mins = (secs: number) => `${Math.floor(secs / 60) || ""}${secs % 60 >= 30 
 export function breedTips(species: SpeciesId): { icon: "clock" | "sprout" | "plant" | "heart" | "brine" | "clean"; text: string }[] {
   const sp = SPECIES[species], b = sp.breeds;
   if (!b) return [];
-  if (b.eggs?.dud) return [{ icon: "clean", text: "The eggs wear away in time, or scrub them off with the Clean tool" }];
-  const grown = `Babies grow up in ${mins(b.grows ?? 180)}`;
+  if (b.eggs?.dud) return [{ icon: "clean", text: "The eggs wear away in time, or scrub them off with the Clean tool." }];
+  const grown = `Babies grow up in ${mins(b.grows ?? 180)}.`;
   if (b.when === "dirty") return [
     { icon: "sprout", text: grown },
-    { icon: "clean", text: "Too many? Clean the tank and feed less, or keep an assassin snail" },
+    { icon: "clean", text: "Too many? Clean the tank and feed less, or keep an assassin snail." },
   ];
   const out: ReturnType<typeof breedTips> = [];
   const [lo, hi] = b.brood ?? [2, 4];
   const young = `${lo}–${hi} babies`;
-  if (b.eggs) out.push({ icon: "clock", text: `Eggs hatch after ${mins(b.eggs.hatch)}: ${young} at most` });
-  else if (b.gestation) out.push({ icon: "clock", text: `${b.style === "berried" ? "Eggs carried" : "Young carried"} for ${mins(b.gestation)}, then ${young}` });
+  if (b.eggs) out.push({ icon: "clock", text: `Eggs hatch after ${mins(b.eggs.hatch)}: ${young} at most.` });
+  else if (b.gestation) out.push({ icon: "clock", text: `${b.style === "berried" ? "Eggs carried" : "Young carried"} for ${mins(b.gestation)}, then ${young}.` });
   out.push({ icon: "sprout", text: grown });
   const site = b.eggs?.site;
-  if (site === "plants" || site === "floaters") out.push({ icon: "plant", text: `Tank mates eat the eggs: ${site === "floaters" ? "floating plants and other plants" : "plants"} hide them` });
-  else if (b.eggs?.guard) out.push({ icon: "heart", text: "Tank mates may eat the eggs: fewer of them makes guarding easier" });
-  else if (b.style === "livebearer") out.push({ icon: "plant", text: "Grown fish eat newborns: plants give them somewhere to hide" });
-  else if (b.style === "berried") out.push({ icon: "plant", text: "Moss and plants give the babies somewhere to hide" });
-  if (sp.kind === "fish" && species !== "musk") out.push({ icon: "heart", text: "A Breeder Box keeps the fry safe from tank mates" });
-  out.push({ icon: "brine", text: "Baby Brine Shrimp makes the young grow twice as fast for a while" });
+  if (site === "plants" || site === "floaters") out.push({ icon: "plant", text: `Tank mates eat the eggs: ${site === "floaters" ? "floating plants and other plants" : "plants"} hide them.` });
+  else if (b.eggs?.guard) out.push({ icon: "heart", text: "Tank mates may eat the eggs: fewer of them makes guarding easier." });
+  else if (b.style === "livebearer") out.push({ icon: "plant", text: "Grown fish eat newborns: plants give them somewhere to hide." });
+  else if (b.style === "berried") out.push({ icon: "plant", text: "Moss and plants give the babies somewhere to hide." });
+  if (sp.kind === "fish" && species !== "musk") out.push({ icon: "heart", text: "A Breeder Box keeps the fry safe from tank mates." });
+  out.push({ icon: "brine", text: "Baby Brine Shrimp makes the young grow twice as fast for a while." });
   return out;
 }
 
@@ -229,7 +232,7 @@ export const crossLooks = (species: SpeciesId, mom: string, dad: string): string
 /** the water a species lives in */
 export const petWater = (species: SpeciesId): WaterKind => SPECIES[species].water ?? "fresh";
 
-/** the smallest tank a species can live in (the pet store sells it only for one this size or bigger) */
+/** the smallest tank a species can live in (the Shop sells it only for one this size or bigger) */
 export const petMinTank = (species: SpeciesId): TankSize => SPECIES[species].minTank ?? "tiny";
 /** the smallest tank a species is happy in */
 export const petHappyTank = (species: SpeciesId): TankSize => SPECIES[species].happyTank ?? petMinTank(species);
@@ -248,7 +251,7 @@ export interface LookPart {
 /** species whose look is "color-pattern" (crayfish, axolotls): each part picked on its own */
 const SPLIT_LOOKS: Partial<Record<SpeciesId, { colorLabel: string; colors: readonly { id: string; name: string }[]; patterns: readonly { id: string; name: string }[] }>> = {
   crayfish: { colorLabel: "Color", colors: CRAYFISH_COLORS, patterns: CRAYFISH_PATTERNS },
-  axolotl: { colorLabel: "Color morph", colors: AXOLOTL_COLORS, patterns: AXOLOTL_PATTERNS },
+  axolotl: { colorLabel: "Color Morph", colors: AXOLOTL_COLORS, patterns: AXOLOTL_PATTERNS },
 };
 
 /**
@@ -266,7 +269,7 @@ export function lookParts(species: SpeciesId, variant: string): LookPart[] {
     ];
     const colors = colorsFor(l.pattern);
     if (colors.length) parts.push({ key: "color", label: "Color", value: l.color, options: opts(colors) });
-    if (l.pattern === "butterfly") parts.push({ key: "band", label: "Fin band", value: l.band ?? "white", options: opts(BETTA_BANDS) });
+    if (l.pattern === "butterfly") parts.push({ key: "band", label: "Fin Band", value: l.band ?? "white", options: opts(BETTA_BANDS) });
     return parts;
   }
   if (species === "guppy") {
@@ -306,7 +309,8 @@ function rawWithPart(species: SpeciesId, variant: string, key: string, id: strin
 
 export type * from "./types";
 export { pickWeighted, pickOne, randomSeed, BASE_FISH_SCALE, sizeFromSeed } from "./util";
-export { grownCm, biggestCm, cmText } from "./lengths";
+export { adultLength, femaleLength, grownCm, biggestCm, cmText } from "./lengths";
+export { CARE, type CareFacts, type CareLevel, type Temperament, type DietKind, type Availability } from "./care";
 export * from "./fish/betta";
 export * from "./fish/guppy";
 export { DWARF_COLORS, DWARF_PATTERNS } from "./fish/dwarfFrog";

@@ -2,7 +2,7 @@
 // navigator.vibrate exists on Android browsers. iOS Safari has none, but since iOS 18 tapping a switch-style checkbox
 // gives a light system tick, so on iPhone each buzz clicks a hidden one (a single tick, no patterns, and only while the
 // buzz comes from a tap). Anywhere else the setting shows but explains it isn't available.
-const KEY = "splashscreen.haptics.v1";
+const KEY = "vivaria.haptics.v1";
 
 let on = true;
 try {
@@ -52,10 +52,8 @@ export const haptics = {
     }
     if (v) this.buzz("tap");
   },
-  /** set while the home tank is simulated off screen (Pet Store open): no buzzes from it */
-  hushed: false,
   buzz(kind: keyof typeof PATTERNS) {
-    if (!on || this.hushed) return;
+    if (!on) return;
     try {
       if (vibrate) navigator.vibrate(PATTERNS[kind] as number | number[]);
       else if (iosSwitch) iosTick();

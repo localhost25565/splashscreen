@@ -10,9 +10,9 @@ export const flowerhorn: SpeciesDef = {
   name: "Flowerhorn",
   price: 3000,
   blurb: "A bold, hump-headed cichlid with flower-like blotches. Bullies its tank mates.",
-  facts: ["Big hump on the forehead", "Flower-like black blotches on bright colors", "Territorial: best kept alone"],
-  speed: 0.9,
-  turn: 2.6,
+  facts: ["Big hump on the forehead.", "Flower-like black blotches on bright colors.", "Territorial: best kept alone."],
+  speed: 1,
+  turn: 2.2,
   size: 1.45,
   bioload: 1.8,
   hungerRate: 0.35,
@@ -36,8 +36,8 @@ export const flowerhorn: SpeciesDef = {
   breeds: { when: "clean", max: 4, need: 2, style: "eggs", eggs: { site: "flat", look: "patch", color: 0xe8b060, count: [20, 30], hatch: 150, guard: "both" }, brood: [1, 3], grows: 600, chance: 0.15 },
   habitat({ count, crowd }) {
     let need = 1, note: string | null = null;
-    if (count.flowerhorn > 1) { need = 0.4; note = "Territorial: flowerhorns fight each other"; }
-    if (crowd > 0.65) { need = Math.min(need, Math.max(0.25, 1 - (crowd - 0.65) * 1.7)); note = "Wants more room: flowerhorns need a roomy tank"; }
+    if (count.flowerhorn > 1) { need = 0.4; note = "Territorial: flowerhorns fight each other."; }
+    if (crowd > 0.65) { need = Math.min(need, Math.max(0.25, 1 - (crowd - 0.65) * 1.7)); note = "Wants more room: flowerhorns need a roomy tank."; }
     return { need, note };
   },
 };

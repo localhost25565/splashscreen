@@ -1,6 +1,6 @@
 // Extra tank looks, all procedural: grounding shadows under pets (Low + High),
 // and on High: slow light shafts from the lid and drifting motes of floating particles.
-import { AdditiveBlending, BackSide, BoxGeometry, BufferAttribute, BufferGeometry, CanvasTexture, CircleGeometry, Color, DynamicDrawUsage, Euler, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, Points, PointsMaterial, Quaternion, SRGBColorSpace, Scene, ShaderMaterial, Vector3 } from "three";
+import { AdditiveBlending, BackSide, BoxGeometry, BufferAttribute, BufferGeometry, CanvasTexture, CircleGeometry, Color, DynamicDrawUsage, Euler, Group, InstancedMesh, LatheGeometry, Matrix4, Mesh, MeshBasicMaterial, Points, PointsMaterial, Quaternion, SRGBColorSpace, Scene, ShaderMaterial, Vector2, Vector3 } from "three";
 import { TANK, keepInTank } from "#config";
 import { BEAM, floorHeight } from "./stage";
 import type { Pet } from "#entities/pets";
@@ -81,11 +81,22 @@ export interface FxMood {
   dirt: number;
 }
 
+/** the water the beam shines through, about its own middle: the box of a tank, or the ball of the bowl (so what hugs
+ *  the bowl from outside, like a cord, is seen through all of it) */
+function beamVolume(): BufferGeometry {
+  const { w, h, d, sand, cy, R } = TANK;
+  if (!TANK.round) return new BoxGeometry(w, h - sand, d);
+  const wall = Array.from({ length: 25 }, (_, i) => {
+    const y = sand + ((h - sand) * i) / 24;
+    return new Vector2(Math.sqrt(Math.max(0, (R - 0.03) ** 2 - (y - cy) ** 2)), y - (h + sand) / 2);
+  });
+  return new LatheGeometry([new Vector2(0, wall[0].y), ...wall, new Vector2(0, wall[24].y)], 56);
+}
+
 export class TankFx {
   private shadows: InstancedMesh;
   private beamMat!: ShaderMaterial;
   private beamMesh!: Mesh;
-  private shown = true;
   private motes: Points;
   private moteData = new Float32Array(MOTES * 4); // phase, speed, ...
   private group = new Group();
@@ -138,7 +149,7 @@ export class TankFx {
       blending: AdditiveBlending,
       depthWrite: false,
     });
-    this.beamMesh = new Mesh(new BoxGeometry(W, H - TANK.sand, D), this.beamMat);
+    this.beamMesh = new Mesh(beamVolume(), this.beamMat);
     this.beamMesh.position.set(0, (H + TANK.sand) / 2, 0);
     this.beamMesh.renderOrder = 3;
     this.beamMesh.frustumCulled = false;
@@ -191,7 +202,7 @@ export class TankFx {
     u.uBall.value.set(TANK.round ? 1 : 0, TANK.cy, TANK.R - 0.03);
     u.uSurf.value = H;
     this.beamMesh.geometry.dispose();
-    this.beamMesh.geometry = new BoxGeometry(W, H - TANK.sand, D);
+    this.beamMesh.geometry = beamVolume();
     this.beamMesh.position.set(0, (H + TANK.sand) / 2, 0);
     const pos = this.motes.geometry.getAttribute("position") as BufferAttribute;
     const a = pos.array as Float32Array;
@@ -205,13 +216,6 @@ export class TankFx {
     this.shadows.count = 0;
   }
 
-  /** hide everything while the pet store is on screen */
-  setVisible(v: boolean) {
-    this.shadows.visible = v;
-    this.group.visible = v && this.high;
-    this.shown = v;
-  }
-
   /** a dust speck that landed outside the bowl's glass (it fills a box round the ball): pull it in toward the middle */
   private intoBowl(a: Float32Array, i: number) {
     const at = keepInTank({ x: a[i * 3], z: a[i * 3 + 2] }, a[i * 3 + 1], 0.15);
@@ -221,7 +225,7 @@ export class TankFx {
 
   update(dt: number, t: number, fish: readonly Pet[], mood: FxMood) {
     // ---- shadows (the Tank Light throws real ones, so the blobs step aside while it shines)
-    this.shadows.visible = this.shown && !(mood.lamp > 0.05);
+    this.shadows.visible = !(mood.lamp > 0.05);
     let n = 0;
     const dim = 1 - mood.night * 0.45;
     (this.shadows.material as MeshBasicMaterial).opacity = 0.4 * dim * (1 - mood.dirt * 0.4);
@@ -235,7 +239,7 @@ export class TankFx {
       if (h > 2.6) continue;
       const fade = 1 - Math.max(0, h - 0.1) / 2.6;
       const len = f.model.length;
-      const r = Math.max(0.1, len * 0.55) * (0.55 + 0.45 * fade);
+      const r = Math.max(0.05, len * 0.55) * (0.55 + 0.45 * fade);
       _f.set(0, 0, 1).applyQuaternion(f.model.root.quaternion);
       const yaw = Math.atan2(_f.x, _f.z);
       _q.setFromEuler(_e.set(0, yaw, 0));
@@ -258,7 +262,7 @@ export class TankFx {
     u.uLightDir.value.copy(BEAM.target).sub(BEAM.pos).normalize();
     u.uCosO.value = Math.cos(BEAM.angle);
     u.uCosI.value = Math.cos(BEAM.angle * (1 - BEAM.penumbra));
-    this.beamMesh.visible = this.shown && sun > 0.01;
+    this.beamMesh.visible = sun > 0.01;
     if (!this.high) return;
     // ---- motes: drift up/sideways, wrap around inside the tank
     const pos = this.motes.geometry.getAttribute("position") as BufferAttribute;
@@ -268,7 +272,7 @@ export class TankFx {
       a[i * 3] += Math.sin(t * 0.3 + ph) * 0.03 * dt;
       a[i * 3 + 1] += sp * dt;
       a[i * 3 + 2] += Math.cos(t * 0.25 + ph * 1.7) * 0.02 * dt;
-      if (a[i * 3 + 1] > TANK.h - 0.1) a[i * 3 + 1] = TANK.sand + 0.1;
+      if (a[i * 3 + 1] > TANK.level - 0.1) a[i * 3 + 1] = TANK.sand + 0.1;
     }
     pos.needsUpdate = true;
     (this.motes.material as PointsMaterial).opacity = 0.55 * (1 - mood.night * 0.6) * (1 - mood.dirt * 0.3);

@@ -2,11 +2,33 @@
 
 ## Art style
 
-**Stylized 3D with vertex colors**, built in code with Three.js (no image or texture files). Follow it for anything new:
+**Realistic 3D, built in code** with Three.js (no image, texture or model files). Follow it for anything new:
 
-- Pets are **smooth-shaded**: soft rounded bodies, spline-curved fins and gradients painted onto the vertices.
-- Decor and gear mix hard-edged low-poly facets with smooth rounded parts.
-- Don't call it plain "low poly"; for references search "stylized smooth-shaded fish" or "vertex color stylized aquarium".
+- Pets look like the real animal: its anatomy, its true proportions, and scales, fin rays, skin or shell worked out per
+  pixel in the shader (`models/fish/lifeMaterial.ts`, `models/critters/skin.ts`).
+- Everything is as big as in life: 1 unit = 10 cm. A pet's length is in `config/species/lengths.ts`; its `size` is only how
+  much it counts in the rules. `wiki/real-sizes.md` lists the sizes and what is remade so far.
+- Plants, wood and stone look natural, and ornaments look like the real thing you would buy.
+- Every pet, plant, reef piece, stone, ornament and piece of gear is remade this way. So are the food
+  and care packs in the shop pictures (`models/gear/carePacks.ts`). Leaves are made with
+  `models/plants/blade.ts`, their veins drawn per pixel by `scene/leafVeins.ts`; reef pieces with `models/reef/kit.ts`, their surface by `scene/reefSkin.ts`;
+  stones with `models/decor/stone.ts`, their surface by `scene/stoneSkin.ts`; ornaments with `models/decor/craft.ts`, their
+  surface by `scene/craftSkin.ts`; gear, the basking platform and the breeder box with `models/gear/kit.ts`, their surface
+  (plastic, metal, clear acrylic, sponge, turf, displays) by `scene/gearSkin.ts`. Cords and hoses leave the tank by
+  `models/gear/cords.ts`: up the back glass, over the rim, down behind and in under the tank (no plugs or pump on the ground).
+- The small things too: food (`models/food.ts`) and waste (`models/waste.ts`) take their surface from `scene/crumbSkin.ts`, eggs
+  (`models/eggs.ts`) from `scene/eggSkin.ts`, which traces the yolk and embryo inside, and glass film and hair algae
+  (`models/algae.ts`) from `scene/algaeSkin.ts`. They are instanced: keep each kind to one draw call.
+- The **showcase look** (on by default, `graphics.showcase`) adds one strong sun with real shadows, darkness round the tank, a
+  camera lens and fine per-pixel detail on plants, decor and gravel (`scene/surfaceDetail.ts`), still with no texture files.
+  With it off, light and materials must look exactly as they did before it existed. Remade pets and items have only the
+  one model, on or off: check both when touching light or materials.
+- The tank floats in the dark (`scene/surround.ts`): no room, furniture, stand or plinth. The camera goes all the way round
+  it, so models need a finished back. The old picture
+  frame (`models/decor/photoFrame.ts`, `ui/photo.ts`) is unused on purpose: the owner may make it a piece of decor.
+- A tank holds only what the player put there: no automatic scenery. Stones, wood, plants and substrates are bought and
+  kept in stock; reshaping, moving and reusing them is free. Nothing may sprout or move on its own round the player's layout.
+- Don't call it "stylized" or "low poly"; for references use photos of the real animal, plant or stone.
 - Movement and poses should look like the real animal: check how it behaves in life before animating it, and keep
   bodies soft and flowing (the head leads, the tail and fins follow).
 
@@ -42,7 +64,8 @@ Follow this when adding or reshaping a pet. Each rule comes from a fault the own
   rings with the third `bodyRes` value. Blotches and freckles: `valueNoise()`, never `hash3(Math.floor(…))`, which
   paints square cells.
 - Keep small details small: thin stripes, faint freckles, tiny barbels. Large pale bits read as fangs or breaks.
-- Don't push triangle counts up without need: phones render a whole tank of these.
+- Spend triangles where they show (silhouettes, close-ups in View mode), not where they don't: phones render a whole
+  tank of these.
 
 **Movement and mood**
 - Turning fish curve into a C, head first and tail following (`uHead` / `uBend`); sprints are fast and flat out.

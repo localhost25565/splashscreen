@@ -1,84 +1,50 @@
-// Bala Shark: a slim, silver torpedo with big eyes. A tall, pointed dorsal, a deeply forked tail, and every fin
-// yellowish at the base with a bold black edge.
-import { MathUtils } from "three";
-import type { FishDesign, P2 } from "#models/fish/kit";
-import type { FinShade } from "#models/fish/kit";
-import { fin, place, tmpColor, pelvicPair } from "#models/fish/kit";
+// Bala Shark (Balantiocheilos melanopterus): a slim, big-eyed silver minnow shaped like a small shark, with large
+// mirror-like scales edged in olive, a tall pointed dorsal and a deeply forked tail. Every fin but the pectorals is
+// yellowish and broadly edged in black.
+import { Color, MathUtils } from "three";
+import type { LifeDesign } from "#models/fish/anatomy";
+import { banded } from "./finPaint";
 
 const sm = MathUtils.smoothstep;
-const SILVER = 0xc9cfcc;
-const BRONZE = 0xb89a66;
-const BACK = 0x5f5d44;
-const BELLY = 0xf0f2ee;
-/** fins: smoky gray-brown, going to black at the edge */
-const YEL = 0x8f8272;
-const BLACK = 0x14161a;
+const _c = new Color();
+const SILVER = 0xc2cac8, BACK = 0x6a6c4e, BELLY = 0xf0f3ef, YELLOW = 0xc8b684, PALE = 0xd8d2b4, BLACK = 0x101214;
 
-/** yellow at the base, a bold black edge from `from` of the way out */
-const edged = (from: number): FinShade => {
-  const f: FinShade = (_y, _z, u, _a, out) => {
-    out.setHex(YEL).lerp(tmpColor.setHex(BLACK), sm(u, from, from + 0.25));
-  };
-  f.rings = 6;
-  return f;
-};
-
-export const balaShark: FishDesign = {
+export const balaShark: LifeDesign = {
   id: "bala",
-  shine: 0.9,
-  palette: { body: [SILVER, 0xffffff], fin: [YEL, BLACK] },
-  profile: {
-    len: 1,
-    t: [0, 0.1, 0.3, 0.55, 0.8, 0.93, 1],
-    h: [0.045, 0.088, 0.155, 0.178, 0.148, 0.088, 0.03],
-    w: [0.018, 0.032, 0.05, 0.058, 0.052, 0.038, 0.016],
+  shape: {
+    t: [0, 0.07, 0.18, 0.33, 0.48, 0.6, 0.72, 0.82, 0.9, 0.955, 0.985, 1],
+    top: [0.058, 0.057, 0.072, 0.104, 0.132, 0.14, 0.128, 0.106, 0.08, 0.055, 0.034, 0.01],
+    bot: [-0.05, -0.05, -0.068, -0.104, -0.13, -0.138, -0.132, -0.114, -0.09, -0.068, -0.05, -0.03],
+    w: [0.009, 0.022, 0.036, 0.052, 0.063, 0.067, 0.066, 0.06, 0.049, 0.036, 0.024, 0.011],
+    ridge: 0.45,
   },
-  bodyRes: [100, 24],
-  eye: { r: 0.046, ring: 0xc89a40 },
-  pectoral: { scale: 0.85, c0: YEL, c1: BLACK },
+  res: [84, 40, 0.5],
+  scales: { rows: 13, cols: 34, edge: 0.42, to: 0.8 },
+  gill: { t: 0.835, y: -0.012, back: 0.088, up: 0.094 },
+  mouth: { t: 0.958, y: -0.052, lip: -0.02 },
+  nostril: { t: 0.948, y: 0.022 },
+  eye: { t: 0.886, y: 0.018, r: 0.036, iris: 0xe0cf9a, rim: 0x2c2a20, pupil: 0.5, out: 0.3 },
   wave: { k: 3.4, front: 0.2, amp: 0.8 },
-
-  bodyColor({ t, vy }, o) {
-    o.setHex(SILVER);
-    o.lerp(tmpColor.setHex(0xffffff), sm(1 - Math.abs(vy + 0.1), 0.3, 0.95) * 0.35);
-    // olive-brown back, bronze over the upper flank, white belly
-    o.lerp(tmpColor.setHex(BRONZE), sm(vy, -0.3, 0.5) * 0.7);
-    o.lerp(tmpColor.setHex(BACK), sm(vy, 0.45, 0.95) * 0.9);
-    o.lerp(tmpColor.setHex(BELLY), sm(-vy, 0.25, 0.85) * 0.9);
-    // big scales in staggered rows, each with a darker rim (kept soft so it never aliases)
-    const rows = 9;
-    const row = (vy * 0.5 + 0.5) * rows;
-    const r = Math.floor(row);
-    const u = t * 30 + (r % 2) * 0.5;
-    const cx = 0.5 - 0.5 * Math.cos((u - Math.floor(u)) * Math.PI * 2);
-    const cy = 0.5 - 0.5 * Math.cos((row - r) * Math.PI * 2);
-    const rim = 1 - Math.min(cx, cy) ** 0.5;
-    const scales = sm(t, 0.04, 0.2) * (1 - sm(t, 0.84, 0.92));
-    o.lerp(tmpColor.setHex(0x6b5f45), rim * scales * 0.5 * (0.4 + 0.6 * sm(vy, -0.6, 0.5)));
-    // a warm golden snout and cheek
-    o.lerp(tmpColor.setHex(0xb89a62), sm(t, 0.86, 0.97) * sm(vy, -0.5, 0.5) * 0.35);
+  shine: 0.9,
+  sheen: 0.18,
+  web: 0.66,
+  skin({ t, v }, o) {
+    o.setHex(SILVER).lerp(_c.setHex(BELLY), sm(-v, 0.05, 0.75) * 0.9);
+    const back = sm(v, 0.25, 0.9);
+    o.lerp(_c.setHex(BACK), back * 0.85);
+    // a faint gold wash along the upper flank and over the cheek
+    o.lerp(_c.setHex(0xc9b27a), sm(v, -0.15, 0.3) * (1 - sm(v, 0.45, 0.85)) * 0.35);
+    o.lerp(_c.setHex(0xd2bf8c), sm(t, 0.8, 0.88) * (1 - sm(t, 0.93, 0.99)) * (1 - sm(v, 0.1, 0.5)) * 0.35);
+    o.lerp(_c.setHex(0x5c5c46), sm(t, 0.9, 0.98) * sm(v, 0.1, 0.7) * 0.6);
+    // the scales darken where the back meets the flank
+    o.multiplyScalar(1 - 0.1 * sm(v, 0.1, 0.4) * (1 - sm(t, 0.8, 0.86)));
+    return 0.9 - 0.45 * back - 0.25 * sm(t, 0.95, 1);
   },
-
-  fins({ top, bot, z, tz, tail, DX }) {
-    const tailFin = tail(
-      [[0.05, tz - 0.01], [0.1, -0.52], [0.22, -0.7], [0.27, -0.8], [0.17, -0.67], [0.0, -0.58], [-0.17, -0.67], [-0.27, -0.8], [-0.22, -0.7], [-0.1, -0.52], [-0.05, tz - 0.01]],
-      YEL, BLACK, edged(0.3),
-    );
-    // dorsal: tall and pointed, swept a little back, yellow at the base and black at the tip
-    const dr: P2 = [top(0.56) - 0.04, z(0.56)];
-    const dorsal = place(
-      fin(dr, [[top(0.66) - 0.01, z(0.66)], [top(0.6) + 0.18, z(0.56)], [top(0.5) + 0.3, z(0.46)], [top(0.42) + 0.12, z(0.38)], [top(0.4) - 0.01, z(0.4)]], YEL, BLACK, 24, 0.85, edged(0.5)),
-      dr,
-      DX,
-    );
-    const ar: P2 = [bot(0.34) + 0.03, z(0.34)];
-    const anal = place(
-      fin(ar, [[bot(0.44) + 0.01, z(0.44)], [bot(0.38) - 0.13, z(0.36)], [bot(0.26) - 0.14, z(0.24)], [bot(0.22) + 0.01, z(0.24)]], YEL, BLACK, 20, 0.85, edged(0.5)),
-      ar,
-      -DX,
-    );
-    const vr: P2 = [bot(0.58) + 0.03, z(0.58)];
-    const ventrals = pelvicPair(vr, [[bot(0.62) + 0.01, z(0.62)], [bot(0.58) - 0.09, z(0.54)], [bot(0.52) - 0.1, z(0.47)], [bot(0.5) + 0.01, z(0.51)]], YEL, BLACK, 14, 0.85, edged(0.5));
-    return [tailFin, dorsal, anal, ...ventrals];
-  },
+  fins: [
+    { on: "tail", from: 1, to: -1, rays: 22, bow: 0.03, rows: 11, edge: [[0, 0.33, -0.86], [0.07, 0.285, -0.835], [0.24, 0.15, -0.73], [0.42, 0.045, -0.635], [0.5, 0, -0.615], [0.58, -0.045, -0.635], [0.76, -0.15, -0.73], [0.93, -0.285, -0.835], [1, -0.33, -0.86]], paint: banded(YELLOW, PALE, BLACK, 0.6) },
+    { on: "top", from: 0.62, to: 0.45, rays: 12, spines: 0.14, bow: 0.1, sunk: 0.025, edge: [[0, 0.405, -0.02], [0.1, 0.4, -0.06], [0.35, 0.29, -0.1], [0.7, 0.195, -0.12], [1, 0.155, -0.125]], paint: banded(YELLOW, PALE, BLACK, 0.55) },
+    { on: "bottom", from: 0.29, to: 0.17, rays: 9, spines: 0.14, bow: 0.1, edge: [[0, -0.265, -0.33], [0.15, -0.265, -0.355], [0.5, -0.175, -0.375], [1, -0.105, -0.39]], paint: banded(YELLOW, PALE, BLACK, 0.5) },
+  ],
+  pectoral: { t: 0.75, y: -0.085, len: 0.18, width: 0.085, paint: (_s, u, _y, _z, o) => void o.setHex(0xcfc9ae).lerp(_c.setHex(0xe4e4d6), u), off: 0.6, drop: 0.3 },
+  pelvic: { t: 0.5, len: 0.155, width: 0.08, paint: banded(YELLOW, PALE, BLACK, 0.5), back: 0.7, splay: 0.4 },
 };

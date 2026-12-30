@@ -11,7 +11,7 @@ export const mandarin: SpeciesDef = {
   name: "Mandarinfish",
   price: 2400,
   blurb: "Wavy orange lines on electric blue. Hops about the rock on its fins, picking at tiny critters.",
-  facts: ["Painted in wavy orange and blue", "Hops about on its big pelvic fins", "Males raise a tall spiny fin"],
+  facts: ["Painted in wavy orange and blue.", "Hops about on its big pelvic fins.", "Males raise a tall spiny fin."],
   speed: 0.5,
   turn: 3.2,
   size: 0.7,
@@ -30,6 +30,6 @@ export const mandarin: SpeciesDef = {
   noBreed: "Pairs rise at dusk to spawn, and the eggs drift off as plankton: it doesn't breed in a home tank.",
   rare: 0.7,
   habitat({ rock }) {
-    return rock >= 2 ? { need: 1, note: null } : { need: rock > 0 ? 0.75 : 0.5, note: "Wants plenty of live rock to pick copepods from" };
+    return rock >= 2 ? { need: 1, note: null } : { need: rock > 0 ? 0.75 : 0.5, note: "Wants plenty of live rock to pick copepods from." };
   },
 };

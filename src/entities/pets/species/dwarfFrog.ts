@@ -2,6 +2,8 @@
 // (busy at night, dozing by day), noses along the gravel for food, and kicks up to the surface to gulp air.
 // It lives entirely in the water: with a Basking Platform in the tank it now and then rests in the shelter under the
 // deck, and never climbs out.
+import { floorHeight } from "#scene/ground";
+import type { Doing } from "../doing";
 import { MathUtils, Vector3 } from "three";
 import { TANK } from "#config";
 import { Fish } from "#entities/pets/fish";
@@ -12,6 +14,9 @@ const _deck: BaskDeck = { x0: 0, z0: 0, dir: 1, y: 0, len: 1, hw: 0.5 };
 const SLAB = 0.13;
 
 export class DwarfFrog extends Fish {
+  protected override get habit(): Doing | null {
+    return this.surfaceT > 0 ? "air" : this.sniffT > 0 ? "sniff" : this.restT > 0 ? "rest" : null;
+  }
   /** perks up at feeding time (see the rig for how it shows) */
   protected override get excitement() {
     return this.begging || this.feeding ? 1 : 0;
@@ -36,6 +41,11 @@ export class DwarfFrog extends Fish {
   /** nocturnal: it never "sleeps" at night */
   protected override get sleepsAtNight() {
     return false;
+  }
+  /** it sits right on the gravel to rest there, and noses about on it */
+  protected override get grounded() {
+    if (this.playerControlled || (this.restT <= 0 && this.sniffT <= 0)) return false;
+    return this.target.y < (this.w?.floorAt(this.target.x, this.target.z) ?? floorHeight(this.target.x, this.target.z)) + this.model.down + 0.4 * this.room;
   }
   /** its legs barely ripple like fins */
   protected override get finAmp() {
@@ -72,8 +82,8 @@ export class DwarfFrog extends Fish {
       return;
     }
     // frogs spend a lot of time doing nothing: resting on the gravel, or hanging at the surface ("zen")
-    const floor = TANK.sand + this.model.down + 0.2;
-    const top = TANK.h - this.model.up - 0.15;
+    const floor = floorHeight(this.pos.x, this.pos.z) + this.model.down + 0.1 * this.room;
+    const top = TANK.level - this.model.up - 0.15;
     const r = Math.random();
     // nocturnal: by day it mostly dozes (a rest 65% of the time), at night it is busy (15%)
     const rest = this.nightNow ? 0.15 : 0.65;
@@ -104,9 +114,9 @@ export class DwarfFrog extends Fish {
     if (this.surfaceT > 0) {
       this.surfaceT -= dt;
       this.restT = 0; this.restPending = 0; this.sniffT = 0;
-      this.target.set(this.gulpSpot.x, TANK.h - this.model.up - 0.2, this.gulpSpot.z);
+      this.target.set(this.gulpSpot.x, TANK.level - this.model.up - 0.2, this.gulpSpot.z);
       this.paceMul = 1.3;
-      if (!this.gulped && this.pos.y > TANK.h - this.model.up - 0.5) {
+      if (!this.gulped && this.pos.y > TANK.level - this.model.up - 0.5) {
         this.gulped = true;
         w.puff(this.pos.x, this.pos.y, this.pos.z);
         this.surfaceT = Math.min(this.surfaceT, 1.6); // a moment at the top, then back down
@@ -114,7 +124,7 @@ export class DwarfFrog extends Fish {
       if (this.surfaceT <= 0) {
         this.surfaceCool = 40 + Math.random() * 50;
         this.pickWander();
-        this.target.y = w.floorAt(this.target.x, this.target.z) + this.model.down + 0.25;
+        this.target.y = w.floorAt(this.target.x, this.target.z) + this.model.down + 0.1 * this.room;
       }
       return true;
     }
@@ -133,7 +143,7 @@ export class DwarfFrog extends Fish {
       if (this.wanderTimer <= 0 || this.pos.distanceToSquared(this.target) < 0.04) {
         this.target.set(this.pos.x + (Math.random() - 0.5) * 1.4, 0, this.pos.z + (Math.random() - 0.5) * 0.9);
         this.keepTargetInside(w);
-        this.target.y = w.floorAt(this.target.x, this.target.z) + this.model.down + 0.2;
+        this.target.y = w.floorAt(this.target.x, this.target.z) + this.model.down;
         this.wanderTimer = 1.5 + Math.random() * 1.5;
       }
       this.paceMul = 0.6;
@@ -158,7 +168,7 @@ export class DwarfFrog extends Fish {
       if (sp > 0.15) this.kickP = (this.kickP + dt * (0.7 + sp * 0.9)) % 1;
       else this.kickP = 0.85; // stopped: coiled, ready to kick again
       m.animate?.(dt, sp > 0.15 ? this.kickP : -1, 0, 0);
-    } else m.animate?.(dt, this.restT > 0 && sp < 0.15 ? -1 : this.kickP, 0, 0);
-    m.body.rotation.x = MathUtils.lerp(m.body.rotation.x, this.sniffT > 0 ? 0.32 : -0.3 * Math.min(1, sp / 0.6) * (1 - this.sleep), Math.min(1, dt * 4));
+    } else m.animate?.(dt, this.restT > 0 && sp < 0.15 ? -1 : this.kickP, 0, this.stand);
+    m.body.rotation.x = MathUtils.lerp(m.body.rotation.x, this.sniffT > 0 ? 0.22 + this.slope * this.stand : MathUtils.lerp(-0.3 * Math.min(1, sp / 0.6) * (1 - this.sleep), this.slope, this.stand), Math.min(1, dt * 4));
   }
 }

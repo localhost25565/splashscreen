@@ -70,9 +70,12 @@ const ICONS: Record<string, [Tone, string]> = {
   rotateCw: ["slate", `<path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 3.5v4.6h-4.6"/>`],
   rotateCcw: ["slate", `<path d="M4 12a8 8 0 1 0 2.6-5.9"/><path d="M4 3.5v4.6h4.6"/>`],
   wave: ["slate", `<g transform="rotate(-14 12 13)"><path d="${HAND}" ${T}/></g><path d="M3.2 6.5a5 5 0 0 1 2.5-3.2M20.2 15.5a5 5 0 0 1-1.6 3.4"/>`],
-  tank: ["slate", `<path d="${cog(8, 7.2, 9.6)}" ${T}/><circle cx="12" cy="12" r="2.8"/>`],
-  // a fishbowl: rim, round bowl, tinted water under the water line, a fish and two bubbles (the Tanks button)
-  aquarium: ["teal", `<path d="M4.6 10h14.8c.6 1.4.9 2.8.9 4 0 3.5-2.9 6.5-6.3 6.5h-4c-3.4 0-6.3-3-6.3-6.5 0-1.2.3-2.6.9-4z" ${T}/><path d="M4.5 4h15"/><path d="M7 4C5 6.2 3.7 10.4 3.7 14c0 3.5 2.9 6.5 6.3 6.5h4c3.4 0 6.3-3 6.3-6.5 0-3.6-1.3-7.8-3.3-10"/><path d="M4.6 10h14.8"/><path d="M9.6 15.6c.8-1 1.8-1.5 2.9-1.5 1.1 0 2.2.6 3.1 1.5-.9.9-2 1.5-3.1 1.5-1.1 0-2.1-.5-2.9-1.5z"/><path d="M9.6 15.6l-1.5-1.2v2.4z" ${S}/><circle cx="16.6" cy="11.9" r=".8" ${S}/><circle cx="16" cy="13.4" r=".6" ${S}/>`],
+  // a vivarium: a wide glass box under a lamp bar, with soil, a plant and a stone (the Tank button, My tanks, a pet's Home;
+  // still named aquarium, for the same reason as fish below)
+  // the tank's lid: a flat cover with its handle, resting on the rim of the glass
+  lid: ["teal", `<path d="M10 5.6V4.4h4v1.2"/><rect x="2.5" y="5.6" width="19" height="3.8" rx="1.4" ${T2}/><path d="M4.4 9.4v8.8a2 2 0 0 0 2 2h11.2a2 2 0 0 0 2-2V9.4" ${T}/>`],
+  aquarium: ["teal", `<path d="M7 3.6h10"/><rect x="2.5" y="6.5" width="19" height="14" rx="1.8" ${T}/><path d="M2.5 16.9h19v1.8a1.8 1.8 0 0 1-1.8 1.8H4.3a1.8 1.8 0 0 1-1.8-1.8z" stroke-width="1.4" ${T2}/>
+    <path d="M9 16.5c-2.7-1.3-3.5-3.9-2.5-7.2 2.8 1.7 3.7 4.2 2.5 7.2z" ${S}/><path d="M9.4 16.5c-.4-3 .9-5 3.9-6 .6 3.2-.7 5.3-3.9 6z" ${S}/><path d="M14.5 16.6a2.2 2 0 0 1 4.4 0z" ${S}/>`],
   // a square with a solid top and dashed sides and bottom (Tank style: framed vs rimless glass)
   tankStyle: ["slate", `<path d="M14 21h1"/><path d="M21 14v1"/><path d="M21 19a2 2 0 0 1-2 2"/><path d="M21 9v1"/><path d="M3 14v1"/><path d="M3 5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2"/><path d="M3 9v1"/><path d="M5 21a2 2 0 0 1-2-2"/><path d="M9 21h1"/>`],
   // two arrows trading places (switch to another tank)
@@ -81,12 +84,22 @@ const ICONS: Record<string, [Tone, string]> = {
   swap: ["slate", `<path d="M8 3 4 7l4 4"/><path d="M4 7h16"/><path d="m16 21 4-4-4-4"/><path d="M20 17H4"/>`],
   // a phone buzzing (the Haptics setting)
   vibrate: ["purple", `<rect x="8" y="5" width="8" height="14" rx="2" ${T}/><path d="m2 8 2 2-2 2 2 2-2 2"/><path d="m22 8-2 2 2 2-2 2 2 2"/>`],
-  // an arcade joystick (the fish cam controls setting)
+  // an arcade joystick (Play mode controls setting)
   joystick: ["blue", `<path d="M21 17a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v2a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2z" ${T}/><path d="M6 15v-2"/><path d="M12 15V9"/><circle cx="12" cy="6" r="3" ${T}/>`],
+  // a screen on its foot (Settings → Display)
+  screen: ["teal", `<rect x="2.5" y="4" width="19" height="12.5" rx="2.2" ${T}/><path d="M12 16.5v3.5M8 20h8"/>`],
+  // a film camera (Settings → Camera speed)
+  camera: ["teal", `<rect x="2.5" y="7" width="12.5" height="10.5" rx="2.4" ${T}/><path d="M15 11l5.2-2.9a.8.8 0 0 1 1.3.7v7a.8.8 0 0 1-1.3.7L15 13.6z" ${T2}/>`],
+  // a dot let go of, still rolling (Settings → Glide)
+  glide: ["blue", `<circle cx="16.5" cy="12" r="4.5" ${T}/><path d="M9.3 12H4.5M10.2 7.8H7M10.2 16.2H7"/>`],
   // a dashed circle trailing a solid one: motion, toned down (the Reduce motion setting)
   calm: ["teal", `<circle cx="9" cy="12" r="6.5" stroke-dasharray="2.6 2.4"/><circle cx="15" cy="12" r="6.5" ${T}/>`],
   // two beamed notes (the Music setting)
   music: ["purple", `<path d="M21 16V3a1 1 0 0 0-1.28-.96l-10 2.917a1 1 0 0 0-.72.96V19"/><path d="M21 6 9 9.5"/><circle cx="18" cy="16" r="3" ${T}/><circle cx="6" cy="19" r="3" ${T}/>`],
+  // the soundscapes (Settings → Soundscape): a curling wave, a rain cloud, water round stones
+  ocean: ["blue", `<path d="M2.5 17c3.2-.2 4.4-2.4 5.4-5 1.4-3.7 4-6.5 8-6.5 3 0 5.1 1.8 5.6 4.2-1.7-1.2-4-1.1-5.2.4-1.6 1.9-.6 4.9 1.7 6.1 1.1.6 2.3.8 3.5.8z" ${T}/><path d="M2.5 20.7c1.6-1 3.1-1 4.7 0s3.1 1 4.7 0 3.1-1 4.7 0 3.1 1 4.9 0"/>`],
+  rain: ["blue", `<path d="M7.2 14a4 4 0 0 1-.5-7.96 5.6 5.6 0 0 1 10.7 1.12A3.45 3.45 0 0 1 17 14z" ${T}/><path d="M8.2 17.2l-1 3M12.6 17.2l-1 3M17 17.2l-1 3"/>`],
+  stream: ["teal", `<path d="M3.4 10.2c.2-2.8 1.9-4.6 4.4-4.6s4.3 1.8 4.6 4.6z" ${T2}/><path d="M14.4 12.6c.2-1.9 1.4-3 3.1-3s3 1.1 3.2 3z" ${T2}/><path d="M2.6 14.6c2-1.4 3.8-1.4 5.8 0s3.8 1.4 5.8 0 3.8-1.4 5.8 0M4.6 19c1.8-1.3 3.4-1.3 5.2 0s3.4 1.3 5.2 0 3-1.3 4.6-.2"/>`],
   // a cloud with arrows going round (Settings → Updates)
   cloudSync: ["blue", `<path d="M20.996 15.251A4.5 4.5 0 0 0 17.495 8h-1.79a7 7 0 1 0-12.709 5.607"/><path d="m17 18-1.535 1.605a5 5 0 0 1-8-1.5"/><path d="M17 22v-4h-4"/><path d="M7 10v4h4"/><path d="m7 14 1.535-1.605a5 5 0 0 1 8 1.5"/>`],
   // a database drum (Settings → Backup)
@@ -106,15 +119,37 @@ const ICONS: Record<string, [Tone, string]> = {
   // salt water: a drop with two little salt crystals
   salt: ["teal", `<path d="M10 3.6c2.6 3.4 5.2 6.4 5.2 9.6a5.2 5.2 0 0 1-10.4 0c0-3.2 2.6-6.2 5.2-9.6z" ${T}/><rect x="15.6" y="13.6" width="4.2" height="4.2" rx=".8" transform="rotate(12 17.7 15.7)" ${T2}/><rect x="17.2" y="7.4" width="3" height="3" rx=".6" transform="rotate(-10 18.7 8.9)" ${T2}/>`],
   temp: ["red", `<path d="M10 14.4V5a2 2 0 0 1 4 0v9.4a4.2 4.2 0 1 1-4 0z" ${T}/><path d="M12 9.5v6.5"/><circle cx="12" cy="17.8" r="1.9" ${S}/>`],
-  fish: ["orange", `<path d="M21 12c-1.6 3.2-4.4 5-7.8 5-2.6 0-4.8-1.2-6.6-3L3 16.6V7.4L6.6 10c1.8-1.8 4-3 6.6-3 3.4 0 6.2 1.8 7.8 5z" ${T}/>
-    <path d="M10.4 9.4c1 1.7 1 3.5 0 5.2"/><circle cx="16.6" cy="11" r="1.05" ${S}/>`],
+  // a pet of any kind: a frog's face, at home in water and on land (still named fish: inbox messages in old saves use it)
+  fish: ["green", `<path d="M5.2 9.3a2.9 2.9 0 1 1 5-1.9c.6-.1 1.2-.1 1.8-.1s1.2 0 1.8.1a2.9 2.9 0 1 1 5 1.9c1.5 1.2 2.4 2.8 2.4 4.6 0 3.7-4 6.1-9.2 6.1s-9.2-2.4-9.2-6.1c0-1.8.9-3.4 2.4-4.6z" ${T}/>
+    <circle cx="7.3" cy="7.3" r="1.15" ${S}/><circle cx="16.7" cy="7.3" r="1.15" ${S}/><path d="M6.4 14.4c1.7.9 3.6 1.3 5.6 1.3s3.9-.4 5.6-1.3"/>`],
   gear: ["slate", `<path d="${cog(8, 6.2, 9.4)}" ${T}/><circle cx="12" cy="12" r="2.6"/>`],
   pause: ["slate", `<rect x="6.5" y="5" width="3.6" height="14" rx="1.2" ${T2}/><rect x="13.9" y="5" width="3.6" height="14" rx="1.2" ${T2}/>`],
   play: ["green", `<path d="M8 5.2v13.6a1 1 0 0 0 1.5.9l10.6-6.8a1 1 0 0 0 0-1.7L9.5 4.3a1 1 0 0 0-1.5.9z" ${T2}/>`],
   boost: ["blue", `<path d="M3 8.5h9.5a2.6 2.6 0 1 0-2.6-2.6M3 12.5h14.5a2.6 2.6 0 1 1-2.6 2.6M3 16.5h6.5"/>`],
   trash: ["red", `<path d="M4 7h16M9.5 7V4.8h5V7M6.5 7l.9 12.2a1.8 1.8 0 0 0 1.8 1.6h5.6a1.8 1.8 0 0 0 1.8-1.6L17.5 7M10.2 10.8v6M13.8 10.8v6"/>`],
+  // four corners pulling apart (full screen)
+  expand: ["slate", `<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" stroke-width="2.1"/>`],
+  // a small mark in a viewfinder (the Watch screen's view)
+  frame: ["slate", `<path d="M4 8.5V6a2 2 0 0 1 2-2h2.5M20 8.5V6a2 2 0 0 0-2-2h-2.5M4 15.5V18a2 2 0 0 0 2 2h2.5M20 15.5V18a2 2 0 0 1-2 2h-2.5"/><circle cx="12" cy="12" r="3.4" ${T}/>`],
+  // the tank from each of the Watch screen's angles: low at the corner, straight on, its end, down into it, up at it, and near
+  angleCorner: ["slate", `<path d="M14.5 4.2 3.5 7.8v9l11 3.4 6-3.6V7.6z" ${T}/><path d="M14.5 4.2v16"/>`],
+  angleFront: ["slate", `<rect x="3" y="6" width="18" height="12" rx="1.6" ${T}/><path d="M3 9.6h18"/>`],
+  angleSide: ["slate", `<rect x="7" y="5" width="10" height="14" rx="1.6" ${T}/><path d="M7 8.8h10"/>`],
+  angleTop: ["slate", `<path d="M4.8 5h14.4l1.6 9.6H3.2z" ${T2}/><path d="M3.2 14.6h17.6L19 19H5z" ${T}/>`],
+  angleLow: ["slate", `<path d="M4.4 4.6h15.2l1.2 10.8H3.2z" ${T}/><path d="M3.2 15.4h17.6L18.6 19H5.4z" ${T2}/>`],
+  angleClose: ["slate", `<circle cx="10.6" cy="10.6" r="6.6" ${T}/><path d="M15.5 15.5l5 5M10.6 8v5.2M8 10.6h5.2"/>`],
+  // the actions that place things (a castle and a plant), play as a pet (a gamepad's arrows) and follow one (the path it takes)
+  land: ["brown", `<path d="M2.5 19.5c2.2-.2 3.6-2.2 5.3-5.3C9.4 11.3 10.6 9.5 12.5 9.5s3 1.9 4.4 4.4c1.3 2.3 2.6 3.4 4.6 3.6v2z" ${T}/><path d="M12.5 7V3M10.5 5l2-2 2 2"/>`],
+  decorate: ["purple", `<path d="M3.5 20.5V6h2.3v2h2.1V6h2.2v2h2.1V6h2.3v14.5z" ${T}/><path d="M7.2 20.5v-3.2a1.8 1.8 0 0 1 3.6 0v3.2"/><path d="M18 20.5c-2-2.6-2-6.2.6-9.5 2.6 3.3 2.4 7-.6 9.5z" ${T2}/><path d="M2.5 20.5h19"/>`],
+  gamepad: ["blue", `<path d="M11.146 15.854a1.207 1.207 0 0 1 1.708 0l1.56 1.56A2 2 0 0 1 15 18.828V21a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1v-2.172a2 2 0 0 1 .586-1.414zM18.828 15a2 2 0 0 1-1.414-.586l-1.56-1.56a1.207 1.207 0 0 1 0-1.708l1.56-1.56A2 2 0 0 1 18.828 9H21a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1zM6.586 14.414A2 2 0 0 1 5.172 15H3a1 1 0 0 1-1-1v-4a1 1 0 0 1 1-1h2.172a2 2 0 0 1 1.414.586l1.56 1.56a1.207 1.207 0 0 1 0 1.708zM9 3a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2.172a2 2 0 0 1-.586 1.414l-1.56 1.56a1.207 1.207 0 0 1-1.708 0l-1.56-1.56A2 2 0 0 1 9 5.172z" ${T}/>`], // (Lucide's "gamepad-directional", ISC license)
+  follow: ["green", `<path d="m10.628 11.163 3.744 2.674M16.895 13.21l2.21-4.42M5.163 15.372l2.674-3.744"/><g ${T}><circle cx="16" cy="15" r="2"/><circle cx="20" cy="7" r="2"/><circle cx="4" cy="17" r="2"/><circle cx="9" cy="10" r="2"/></g>`], // (Lucide's "graph-path", ISC license)
+  // four tiles (the Watch screen's actions)
+  actions: ["slate", `<rect x="4" y="4" width="6.6" height="6.6" rx="2" ${T}/><rect x="13.4" y="4" width="6.6" height="6.6" rx="2" ${T}/><rect x="4" y="13.4" width="6.6" height="6.6" rx="2" ${T}/><rect x="13.4" y="13.4" width="6.6" height="6.6" rx="2" ${T}/>`],
+  caret: ["slate", `<path d="M7 14.5l5-5 5 5"/>`],
   close: ["slate", `<path d="M6.5 6.5l11 11M17.5 6.5l-11 11" stroke-width="2.4"/>`],
   check: ["green", `<path d="M5 12.5l4.5 4.5L19 7.5" stroke-width="2.4"/>`],
+  undo: ["slate", `<path d="M8.5 4.5L4 9l4.5 4.5M4.5 9h9.2a5.6 5.6 0 0 1 0 11.2H9" stroke-width="2.1"/>`],
+  redo: ["slate", `<path d="M15.5 4.5L20 9l-4.5 4.5M19.5 9h-9.2a5.6 5.6 0 0 0 0 11.2H15" stroke-width="2.1"/>`],
   up: ["green", `<path d="M12 19.5V5.5M6 11.5l6-6 6 6" stroke-width="2.4"/>`],
   plant: ["green", `<path d="M12 21C10.6 15.4 8 11 3.8 8.2c.3 5.6 3 10.2 8.2 12.8z" ${T}/><path d="M12 21c3.6-1.8 6.6-5.4 7.8-10.6-4.6 1.6-7.2 5.6-7.8 10.6z" ${T}/>
     <path d="M12 21c-1.8-5.2-1.4-11 0-17.6 1.6 6.6 2 12.4 0 17.6z" ${T2}/>`],
@@ -129,10 +164,14 @@ const ICONS: Record<string, [Tone, string]> = {
     <path d="M12 21.5c-1.9 0-3.2-1.3-3.2-3.1 0-1.8 1.3-3 2.3-4.6.9 1.1 1.4 1.7 1.8 2.8.5-.8.8-1.6.9-2.6 1.2 1.2 1.9 2.6 1.9 4.2 0 1.9-1.6 3.3-3.7 3.3z" ${T2} stroke="none"/>`],
   sun: ["amber", `<circle cx="12" cy="12" r="4" ${T}/><path d="M12 3v2.2M12 18.8V21M3 12h2.2M18.8 12H21M5.6 5.6l1.6 1.6M16.8 16.8l1.6 1.6M5.6 18.4l1.6-1.6M16.8 7.2l1.6-1.6"/>`],
   moon: ["purple", `<path d="M19.5 14.2A8 8 0 0 1 9.8 4.5a8 8 0 1 0 9.7 9.7z" ${T}/>`],
+  // a dial with its needle up (how hard a pet is to keep)
+  gauge: ["purple", `<path d="M4.6 18.5a9 9 0 1 1 14.8 0z" ${T}/><path d="M12 14l3.6-4.4"/><circle cx="12" cy="14" r="1.5" ${S}/>`],
   ruler: ["green", `<path d="M3.5 12h17M7 8.5 3.5 12 7 15.5M17 8.5l3.5 3.5-3.5 3.5"/>`],
   clock: ["blue", `<circle cx="12" cy="12" r="8.5" ${T}/><path d="M12 7.2V12l3.2 2"/>`],
   bulb: ["amber", `<path d="M9 17.2v-1.6c0-1.3-.6-2.3-1.6-3.3A5.6 5.6 0 0 1 12 3a5.6 5.6 0 0 1 4.6 9.3c-1 1-1.6 2-1.6 3.3v1.6z" ${T}/><path d="M9.4 19.6h5.2M10.4 21.8h3.2M12 17v-4"/>`],
   snowflake: ["blue", `<path d="${snowflake()}"/>`],
+  mist: ["blue", `<path d="M4 4h16M12 4v3.5M9 7.5h6l-1 3h-4z"/><path d="M8.5 14l-1 1.6M12 14v1.8M15.5 14l1 1.6M6.5 18.4l-.8 1.4M10 18.6l-.2 1.6M14 18.6l.2 1.6M17.5 18.4l.8 1.4"/>`],
+  fog: ["blue", `<path d="M7.2 11.5a4.6 4.6 0 0 1 9-1.6 3.4 3.4 0 0 1 1.6 6.1"/><path d="M3 15h9M6 18.5h13M3.5 12h1M14.5 15h1M9 21.5h6"/>`],
   swirl: ["blue", `<path d="M12 12a1.5 1.5 0 0 1 3 0 3 3 0 0 1-3 3 4.5 4.5 0 0 1-4.5-4.5 6 6 0 0 1 6-6 7.5 7.5 0 0 1 7.5 7.5"/>`],
   pencil: ["amber", `<g transform="rotate(45 12 12)"><path d="M9.5 3.5a1.5 1.5 0 0 1 1.5-1.5h2a1.5 1.5 0 0 1 1.5 1.5V16L12 21l-2.5-5z" ${T}/><path d="M9.5 5.5h5M9.5 16h5"/></g>`],
   info: ["blue", `<circle cx="12" cy="12" r="9" ${T}/><circle cx="12" cy="7.8" r="1.2" ${S}/><path d="M12 11v5.6" stroke-width="2.2"/>`],
@@ -143,6 +182,7 @@ const ICONS: Record<string, [Tone, string]> = {
   book: ["brown", `<path d="M12 6.5C10 5 7 4.6 4 5v13c3-.4 6 0 8 1.5 2-1.5 5-1.9 8-1.5V5c-3-.4-6 0-8 1.5z" ${T}/><path d="M12 6.5v13"/><path d="M7 9c1.2 0 2.3.2 3 .6M7 12c1.2 0 2.3.2 3 .6"/>`],
   star: ["amber", `<path d="M12 3l2.7 5.5 6 .9-4.4 4.2 1 6L12 16.8l-5.3 2.8 1-6-4.4-4.2 6-.9z" ${T2}/>`],
   // a pearl in an open shell (pearl oysters and mussels, the Pearl Collection)
+  shell: ["slate", `<path d="M9.6 17.6 3.6 10.8c-.2-2.6 1.1-4.2 2.9-4.2.6-2 2.8-3.3 5.5-3.3s4.9 1.3 5.5 3.3c1.8 0 3.1 1.6 2.9 4.2l-6 6.8z" ${T}/><path d="M11 17.4 6.8 7M12 17.4V3.6M13 17.4 17.2 7"/><path d="M9.6 17.6h4.8l.9 2.8H8.7z"/>`],
   pearl: ["purple", `<path d="M3 13.6h18l-1.9 4.1a3 3 0 0 1-2.7 1.8H7.6a3 3 0 0 1-2.7-1.8z" ${T}/><path d="M4.2 11.2C5.3 6.4 9 4 13.2 4.4c3.6.4 6.2 2.9 6.8 6.4"/><path d="M9 16.6l1-3M15 16.6l-1-3M12 17.2v-3.6" stroke-width="1.2"/><circle cx="12" cy="11" r="2.6" ${T2}/>`],
   // a bell (the notification inbox)
   bell: ["slate", `<path d="M5.5 16.8c1-1.2 1.3-2.6 1.3-4.6V10a5.2 5.2 0 0 1 10.4 0v2.2c0 2 .3 3.4 1.3 4.6z" ${T}/><path d="M4.5 16.8h15"/><path d="M10 19.6a2.2 2.2 0 0 0 4 0"/>`],
@@ -157,10 +197,10 @@ const ICONS: Record<string, [Tone, string]> = {
 };
 
 export type IconName =
-  | "look" | "eyeOff" | "feed" | "clean" | "move" | "net" | "wave" | "tank" | "aquarium" | "tankStyle" | "swap" | "vibrate" | "joystick" | "calm" | "music" | "cloudSync" | "database" | "alert" | "shop" | "soundOn" | "soundOff" | "flake" | "pellet" | "brine"
+ | "actions" | "decorate" | "gamepad" | "follow" | "frame" | "angleCorner" | "angleFront" | "angleSide" | "angleTop" | "angleLow" | "angleClose" | "caret" | "look" | "expand" | "eyeOff" | "feed" | "clean" | "move" | "net" | "wave" | "aquarium" | "lid" | "tankStyle" | "swap" | "vibrate" | "screen" | "camera" | "glide" | "joystick" | "calm" | "music" | "ocean" | "rain" | "stream" | "cloudSync" | "database" | "alert" | "shop" | "soundOn" | "soundOff" | "flake" | "pellet" | "brine"
   | "heart" | "heartBroken" | "sparkle" | "bubbles" | "temp" | "fish" | "boost" | "close" | "trash" | "check" | "plant"
-  | "sprout" | "decor" | "wrench" | "pill" | "flame" | "bulb" | "sun" | "moon" | "clock" | "ruler" | "snowflake" | "swirl" | "pencil" | "info" | "happy"
-  | "worried" | "sick" | "warning" | "star" | "money" | "flower" | "pause" | "play" | "gear" | "rotateCw" | "rotateCcw" | "up" | "players" | "gift" | "salt" | "book" | "storage" | "pearl" | "bell";
+  | "sprout" | "decor" | "wrench" | "pill" | "flame" | "bulb" | "sun" | "moon" | "clock" | "gauge" | "ruler" | "snowflake" | "swirl" | "mist" | "fog" | "pencil" | "info" | "happy"
+  | "worried" | "sick" | "warning" | "star" | "money" | "flower" | "pause" | "play" | "gear" | "rotateCw" | "rotateCcw" | "undo" | "redo" | "up" | "players" | "gift" | "salt" | "book" | "storage" | "shell" | "pearl" | "bell";
 
 /** inline SVG markup for an icon (colored with its default tone unless the context overrides it) */
 export function icon(name: IconName, cls = "") {
@@ -173,6 +213,11 @@ export function iconText(name: IconName | undefined, text: string) {
   const span = document.createElement("span");
   span.textContent = text;
   return (name ? icon(name) + " " : "") + span.innerHTML;
+}
+
+/** the same for a line with a name in it: where there is no room for all of it, it ends in "…" (`.cut`) */
+export function iconLine(name: IconName | undefined, text: string) {
+  return `${iconText(name, "")}<span class="cut">${iconText(undefined, text)}</span>`;
 }
 
 /** fill every `[data-icon]` placeholder under root */

@@ -11,7 +11,7 @@ export const damsel: SpeciesDef = {
   name: "Four-Stripe Damselfish",
   price: 700,
   blurb: "Hardy and bold, white with four black bars. Defends its corner of the reef.",
-  facts: ["White with four black bars, the last across the tail", "Hardy: a good first marine fish", "Chases smaller fish off its patch"],
+  facts: ["White with four black bars, the last across the tail.", "Hardy: a good first marine fish.", "Chases smaller fish off its patch."],
   speed: 1.2,
   turn: 4.2,
   size: 0.75,
@@ -27,12 +27,12 @@ export const damsel: SpeciesDef = {
   needs: "Salt water (23–28 °C), coral or rock to claim, and tank mates that can stand up for themselves.",
   variants: [{ id: "fourstripe", name: "Four-Stripe" }],
   stock: [2, 4],
-  breeds: { when: "clean", max: 6, need: 2, style: "eggs", eggs: { site: "flat", look: "patch", color: 0xd89a8a, count: [16, 24], hatch: 150, guard: "male" }, brood: [1, 3], grows: 480, chance: 0.15 },
+  breeds: { when: "clean", max: 6, need: 2, style: "eggs", eggs: { site: "flat", look: "patch", tall: 1.7, color: 0xd89a8a, count: [16, 24], hatch: 150, guard: "male" }, brood: [1, 3], grows: 480, chance: 0.15 },
   nips: { rate: 0.04, dmg: 3, mood: 8 },
   habitat({ corals, rock, crowd }) {
     let need = 1, note: string | null = null;
-    if (corals + rock < 1) { need = 0.75; note = "Wants coral or rock to claim as home"; }
-    if (crowd > 0.85) { need = Math.min(need, 0.55); note = "Crowded: it fights for space"; }
+    if (corals + rock < 1) { need = 0.75; note = "Wants coral or rock to claim as home."; }
+    if (crowd > 0.85) { need = Math.min(need, 0.55); note = "Crowded: it fights for space."; }
     return { need, note };
   },
 };

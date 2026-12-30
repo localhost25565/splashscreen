@@ -1,5 +1,5 @@
 // A fixed row of equal-width tabs with a sliding highlight, over a page you can swipe left/right
-// to change tab. Used by Supplies and Tank.
+// to change tab. Used by the Shop, Friends and the debug panel.
 // The page is whatever `render` puts in `body` as its first child; it slides in from the side of its tab.
 import { icon, type IconName } from "./icons";
 

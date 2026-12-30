@@ -11,9 +11,9 @@ export const arowana: SpeciesDef = {
   name: "Silver Arowana",
   price: 3500,
   blurb: "A long, silver surface cruiser from the Amazon, with big mirror-like scales and chin barbels.",
-  facts: ["Upturned mouth for snatching things at the surface", "Two barbels on the chin feel for prey", "Big, mirror-like scales that shimmer pink, green and blue under the light"],
-  speed: 1.2,
-  turn: 2.2,
+  facts: ["Upturned mouth for snatching things at the surface.", "Two barbels on the chin feel for prey.", "Big, mirror-like scales that shimmer pink, green and blue under the light."],
+  speed: 1.35,
+  turn: 1.6,
   size: 3.3,
   bioload: 2.4,
   hungerRate: 0.4,
@@ -37,7 +37,7 @@ export const arowana: SpeciesDef = {
   noBreed: "A mouthbrooder that only spawns in huge ponds: it doesn't breed in a home tank.",
   habitat({ crowd }) {
     let need = 1, note: string | null = null;
-    if (crowd > 0.7) { need = Math.max(0.25, 1 - (crowd - 0.7) * 1.6); note = "Wants more room: arowanas need a roomy tank"; }
+    if (crowd > 0.7) { need = Math.max(0.25, 1 - (crowd - 0.7) * 1.6); note = "Wants more room: arowanas need a roomy tank."; }
     return { need, note };
   },
 };

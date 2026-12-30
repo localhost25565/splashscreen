@@ -1,0 +1,283 @@
+// The showcase look's camera lens: a shallow depth of field in close-ups (what is in focus is sharp, what is nearer or
+// farther melts into soft discs), a dark vignette and a light film grade. The sun's shafts through the water are added
+// here too: with the scene's depth at hand they pass in front of what stands behind them and stop at what they hit.
+//
+// The scene is drawn into a buffer that keeps its depth, then a full-screen triangle draws it back through the lens.
+// Some of the game's own shaders (glass sheen, particles, water rings) write display colors directly, so the buffer has
+// to hold display colors as well, not linear ones: it is marked the way three.js marks a headset's own buffers, which
+// makes every material write exactly what it would write to the screen. Colors come out identical.
+import {
+  BufferGeometry,
+  Color,
+  DepthTexture,
+  Float32BufferAttribute,
+  LinearFilter,
+  Matrix4,
+  Mesh,
+  NearestFilter,
+  NeutralToneMapping,
+  OrthographicCamera,
+  SRGBColorSpace,
+  Scene,
+  ShaderMaterial,
+  UnsignedIntType,
+  Vector2,
+  Vector3,
+  WebGLRenderTarget,
+  type PerspectiveCamera,
+  type WebGLRenderer,
+} from "three";
+import { TANK } from "#config";
+import { SURROUND } from "./surround";
+
+const vertexShader = /* glsl */ `
+varying vec2 vUv;
+void main() {
+  vUv = position.xy * 0.5 + 0.5;
+  gl_Position = vec4(position.xy, 0.0, 1.0);
+}`;
+
+const fragmentShader = /* glsl */ `
+#include <packing>
+uniform sampler2D tScene;
+uniform sampler2D tDepth;
+uniform vec2 uPixel;     // one pixel, in uv
+uniform float uNear, uFar;
+uniform float uBack;     // how far the dark behind everything counts as being: just behind the tank, so the glass in front of it stays crisp
+uniform float uFocus;    // distance in sharp focus (world units)
+uniform float uRange;    // how far to either side of it stays sharp, so a big pet is in focus from nose to tail
+uniform float uBlur;     // blur size: pixels at twice the focus distance
+uniform float uMax;      // the widest a blur disc may get (pixels)
+uniform float uTaps;
+uniform float uVignette, uGrade, uAspect, uGrain, uTime;
+uniform vec3 uAround;    // the color round the tank, which the grade and the vignette leave alone
+uniform float uHold;     // how far they do: 1 outside the tank, 0 in the water
+uniform mat4 uUnproject;  // from screen to world
+uniform vec3 uCam, uAhead, uSun, uShaftColor, uBoxMin, uBoxMax, uBall; // uBall: 1 in the bowl, its middle's height, its radius
+uniform float uShafts, uSteps;
+varying vec2 vUv;
+
+float distAt(vec2 uv) {
+  float z = texture2D(tDepth, uv).x;
+  return z >= 0.999999 ? uBack : -perspectiveDepthToViewZ(z, uNear, uFar);
+}
+// how wide a point at distance d is smeared, in pixels: nothing at the focus, growing to either side as in a real lens
+float discAt(float d) {
+  float soft = max(0.0, abs(d - uFocus) - uRange) / d * 2.0 * uBlur;
+  return clamp(soft - 0.6, 0.0, uMax);
+}
+float hash(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }
+
+vec3 lens(vec2 uv) {
+  vec3 c = texture2D(tScene, uv).rgb;
+  if (uBlur < 0.05) return c;
+  float d0 = distAt(uv), size0 = discAt(d0);
+  // gather round the pixel in a sunflower spiral; colors are squared so bright points stay bright discs
+  vec3 acc = c * c;
+  float total = 1.0, turn = hash(gl_FragCoord.xy) * 6.2832;
+  for (int i = 1; i < 64; i++) {
+    if (float(i) >= uTaps) break;
+    float r = sqrt(float(i) / uTaps) * uMax;
+    float a = float(i) * 2.39996 + turn;
+    vec2 at = uv + vec2(cos(a), sin(a)) * r * uPixel;
+    vec3 s = texture2D(tScene, at).rgb;
+    float d = distAt(at), size = discAt(d);
+    // something behind this pixel can't smear over it by more than this pixel is itself smeared
+    if (d > d0) size = min(size, size0 * 2.0);
+    float m = smoothstep(r - uMax * 0.12, r + uMax * 0.12, size);
+    acc += mix(acc / total, s * s, m);
+    total += 1.0;
+  }
+  return sqrt(acc / total);
+}
+
+// sunlight in the water: march through the tank along the view, adding up the bright gaps of the rippling surface that
+// the sun's parallel rays carry down
+float shafts() {
+  vec4 far = uUnproject * vec4(vUv * 2.0 - 1.0, 1.0, 1.0);
+  vec3 rd = normalize(far.xyz / far.w - uCam);
+  vec3 inv = 1.0 / rd, a = (uBoxMin - uCam) * inv, b = (uBoxMax - uCam) * inv;
+  vec3 lo = min(a, b), hi = max(a, b);
+  float t0 = max(max(max(lo.x, lo.y), lo.z), 0.0);
+  float t1 = min(min(min(hi.x, hi.y), hi.z), distAt(vUv) / max(0.05, dot(rd, uAhead)));
+  if (t1 <= t0) return 0.0;
+  t1 = min(t1, t0 + 7.0); // (looking down the length of a long tank: steps farther apart than the rays are wide would show as stripes)
+  float dt = (t1 - t0) / uSteps, jit = hash(gl_FragCoord.xy), acc = 0.0;
+  for (int i = 0; i < 18; i++) {
+    if (float(i) >= uSteps) break;
+    vec3 p = uCam + rd * (t0 + dt * (float(i) + jit));
+    float down = uBoxMax.y - p.y;
+    vec2 s = p.xz + uSun.xz / -uSun.y * -down; // where this ray came in through the surface
+    float r1 = sin(s.x * 2.9 + uTime * 0.3 + sin(s.y * 2.1 + uTime * 0.21)), r2 = sin(s.x * 5.3 - uTime * 0.23 + sin(s.y * 3.7 - uTime * 0.17) * 1.4);
+    float ray = smoothstep(0.52, 1.0, 0.5 + 0.3 * r1 + 0.2 * r2);
+    float inside = uBall.x > 0.5 ? step(length(p - vec3(0.0, uBall.y, 0.0)), uBall.z) : 1.0;
+    acc += (0.03 + ray) * exp(-0.42 * down) * dt * inside;
+  }
+  return acc;
+}
+
+// film grade: a gentle S-curve, cool shadows and warm lights
+vec3 graded(vec3 c) {
+  vec3 g = mix(c, c * c * (3.0 - 2.0 * c), 0.35);
+  float lum = dot(g, vec3(0.299, 0.587, 0.114));
+  return g + mix(vec3(-0.012, 0.004, 0.016), vec3(0.022, 0.01, -0.018), smoothstep(0.1, 0.75, lum));
+}
+
+void main() {
+  vec3 c = lens(vUv);
+  if (uShafts > 0.002) c = 1.0 - (1.0 - min(c, 1.0)) * exp(-uShaftColor * shafts() * uShafts);
+  // the grade, but for the dark grays round the tank: they stay neutral
+  float lum = dot(c, vec3(0.299, 0.587, 0.114)), own = uAround.g;
+  float tint = max(max(c.r, c.g), c.b) - min(min(c.r, c.g), c.b);
+  float near = uHold * smoothstep(0.0, own, lum) * (1.0 - smoothstep(own * 2.4, own * 4.0, lum)) * (1.0 - smoothstep(0.02, 0.08, tint));
+  c = mix(c, graded(c) + (vec3(lum) - graded(vec3(lum))) * near, uGrade);
+  // vignette: it fades toward the color round the tank, or to black in the water
+  vec2 p = (vUv - vec2(0.5, 0.52)) * vec2(min(uAspect, 1.6) / 1.25, min(1.25, 1.25 / uAspect + 0.35));
+  c = mix(c, uAround * uHold, uVignette * smoothstep(0.32, 0.95, length(p) * 1.35));
+  // a trace of grain, so the dark gradients don't band
+  c += (hash(gl_FragCoord.xy + fract(uTime) * 61.0) - 0.5) * uGrain;
+  gl_FragColor = vec4(c, 1.0);
+}`;
+
+export interface Sunlight {
+  /** how strong the shafts are (0 = none) */
+  power: number;
+  color: Color;
+  /** the way the sun shines, pointing down */
+  dir: Vector3;
+}
+
+export interface LensSettings {
+  /** world distance in focus, and how far to either side of it stays sharp */
+  focus: number;
+  range: number;
+  /** 0 = everything sharp .. 1 = a macro lens wide open */
+  blur: number;
+  /** 0..1 */
+  vignette: number;
+  grade: number;
+  /** how far the color round the tank is left as it is: 1 seen from outside .. 0 in the water */
+  hold: number;
+  sun: Sunlight;
+}
+
+export class Lens {
+  private target: WebGLRenderTarget | null = null;
+  private readonly quadScene = new Scene();
+  private readonly quadCam = new OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  private readonly mat: ShaderMaterial;
+  private readonly size = new Vector2();
+  /** samples per pixel in a blurred frame */
+  taps = 48;
+  /** steps through the water for the sun's shafts */
+  steps = 14;
+
+  constructor(private readonly renderer: WebGLRenderer) {
+    this.mat = new ShaderMaterial({
+      vertexShader,
+      fragmentShader,
+      uniforms: {
+        tScene: { value: null },
+        tDepth: { value: null },
+        uPixel: { value: new Vector2() },
+        uNear: { value: 1 },
+        uFar: { value: 200 },
+        uBack: { value: 30 },
+        uFocus: { value: 10 },
+        uRange: { value: 0 },
+        uBlur: { value: 0 },
+        uMax: { value: 1 },
+        uTaps: { value: 48 },
+        uVignette: { value: 0 },
+        uGrade: { value: 0 },
+        uAround: { value: new Color(SURROUND).convertLinearToSRGB() }, // (the buffer holds display colors)
+        uHold: { value: 1 },
+        uAspect: { value: 1 },
+        uGrain: { value: 0.012 },
+        uTime: { value: 0 },
+        uUnproject: { value: new Matrix4() },
+        uCam: { value: new Vector3() },
+        uAhead: { value: new Vector3() },
+        uSun: { value: new Vector3(0, -1, 0) },
+        uShaftColor: { value: new Color(1, 1, 1) },
+        uBoxMin: { value: new Vector3() },
+        uBoxMax: { value: new Vector3() },
+        uBall: { value: new Vector3() },
+        uShafts: { value: 0 },
+        uSteps: { value: 14 },
+      },
+      depthTest: false,
+      depthWrite: false,
+      toneMapped: false,
+    });
+    const geo = new BufferGeometry();
+    geo.setAttribute("position", new Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));
+    const quad = new Mesh(geo, this.mat);
+    quad.frustumCulled = false;
+    this.quadScene.add(quad);
+  }
+
+  private buffer(w: number, h: number) {
+    if (this.target?.width === w && this.target.height === h) return this.target;
+    this.drop();
+    const depth = new DepthTexture(w, h, UnsignedIntType);
+    depth.minFilter = depth.magFilter = NearestFilter;
+    const t = new WebGLRenderTarget(w, h, { samples: 4, depthTexture: depth, minFilter: LinearFilter, magFilter: LinearFilter, stencilBuffer: false });
+    // display colors, stored as they are (see the top of this file)
+    t.texture.colorSpace = SRGBColorSpace;
+    t.texture.internalFormat = "RGBA8";
+    (t as unknown as { isXRRenderTarget: boolean }).isXRRenderTarget = true;
+    this.target = t;
+    this.mat.uniforms.tScene.value = t.texture;
+    this.mat.uniforms.tDepth.value = depth;
+    return t;
+  }
+
+  /** give the buffers back (the look was switched off) */
+  drop() {
+    this.target?.depthTexture?.dispose();
+    this.target?.dispose();
+    this.target = null;
+  }
+
+  render(scene: Scene, camera: PerspectiveCamera, s: LensSettings, time: number) {
+    const { renderer, mat } = this;
+    renderer.getDrawingBufferSize(this.size);
+    const w = Math.max(1, this.size.x), h = Math.max(1, this.size.y);
+    const t = this.buffer(w, h);
+    // the sun is bright: roll its highlights off softly instead of clipping them to flat white (everything below stays
+    // as it is). Only for this drawing: the thumbnails keep the renderer's plain output.
+    const was = renderer.toneMapping;
+    renderer.toneMapping = NeutralToneMapping;
+    renderer.setRenderTarget(t);
+    renderer.render(scene, camera);
+    renderer.setRenderTarget(null);
+    renderer.toneMapping = was;
+    const u = mat.uniforms;
+    u.uPixel.value.set(1 / w, 1 / h);
+    u.uNear.value = camera.near;
+    u.uFar.value = camera.far;
+    u.uBack.value = Math.hypot(camera.position.x, camera.position.y - TANK.h / 2, camera.position.z) + Math.hypot(TANK.w, TANK.d) / 2 + 1;
+    u.uFocus.value = Math.max(0.05, s.focus);
+    u.uRange.value = s.range;
+    u.uBlur.value = s.blur * h * 0.06;
+    u.uMax.value = Math.max(1, Math.min(h * 0.022, 26));
+    u.uTaps.value = this.taps;
+    u.uVignette.value = s.vignette;
+    u.uGrade.value = s.grade;
+    u.uHold.value = s.hold;
+    u.uAspect.value = w / h;
+    u.uTime.value = time;
+    u.uUnproject.value.copy(camera.matrixWorld).multiply(camera.projectionMatrixInverse);
+    u.uCam.value.copy(camera.position);
+    camera.getWorldDirection(u.uAhead.value);
+    u.uSun.value.copy(s.sun.dir);
+    u.uShaftColor.value.copy(s.sun.color);
+    u.uShafts.value = s.sun.power;
+    u.uSteps.value = this.steps;
+    u.uBoxMin.value.set(-TANK.w / 2, TANK.sand - 0.2, -TANK.d / 2);
+    u.uBoxMax.value.set(TANK.w / 2, TANK.level, TANK.d / 2);
+    u.uBall.value.set(TANK.round ? 1 : 0, TANK.cy, TANK.R - 0.03);
+    renderer.render(this.quadScene, this.quadCam);
+  }
+}
