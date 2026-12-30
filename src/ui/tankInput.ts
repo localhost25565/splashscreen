@@ -12,7 +12,7 @@ import type { Escapees } from "#game/escapees";
 import type { Tank } from "#game/tank";
 import type { TankLife } from "#game/tankLife";
 import { haptics } from "#haptics";
-import type { ItemSave } from "#save";
+import type { GearSpot, ItemSave } from "#save";
 import { touched } from "#models/touch";
 import { substrateById } from "#scene/look";
 import { hangsOnGlass } from "#systems/items";
@@ -107,6 +107,8 @@ export class TankInput {
   private scrubAcc = 0;
   /** the item being turned smoothly by a swipe or the wheel, and where it stood when the turn began */
   private turning: { it: ItemSave; x: number; z: number; was: PoseWas } | null = null;
+  /** the same for a piece of gear (the waterfall), with its saved spot from before */
+  private turningGear: { key: GearKey; was?: GearSpot } | null = null;
   /** how the piece being dragged stood before */
   private dragWas: PoseWas | null = null;
   private wheelTimer = 0 as unknown as ReturnType<typeof setTimeout>;
@@ -329,10 +331,45 @@ export class TankInput {
 
   private endTurn() {
     clearTimeout(this.wheelTimer);
+    if (this.turningGear) {
+      const { key, was } = this.turningGear;
+      this.turningGear = null;
+      this.gearTurned(key, was);
+    }
     if (!this.turning) return;
     this.host.tank.items.turned(this.turning.it);
     this.host.layout.posed("Turn", this.turning.was);
     this.turning = null;
+    this.host.save();
+  }
+
+  /** turn a piece of gear by 45° steps, as rotateItem does */
+  private rotateGear(key: GearKey, steps: number) {
+    const { items } = this.host.tank, was = this.gearSpot(key);
+    if (!items.rotateGear(key, steps)) return;
+    this.gearTurned(key, was);
+    this.stir(items.gearMesh(key)!.position, 7);
+    haptics.buzz("buy");
+  }
+
+  /** turn a piece of gear smoothly, until endTurn() */
+  private turnGear(key: GearKey, angle: number) {
+    if (this.turningGear?.key !== key) {
+      this.endTurn();
+      this.turningGear = { key, was: this.gearSpot(key) };
+    }
+    this.host.tank.items.turnGear(key, angle);
+  }
+
+  private gearSpot(key: GearKey): GearSpot | undefined {
+    const spot = this.host.tank.state.gearPos?.[key];
+    return spot && { ...spot };
+  }
+
+  private gearTurned(key: GearKey, was?: GearSpot) {
+    const now = this.host.tank.state.gearPos?.[key];
+    if (!now || now.rot === was?.rot) return;
+    this.host.layout.gearMoved(key, was, now, "Turn");
     this.host.save();
   }
 
@@ -569,8 +606,11 @@ export class TankInput {
         press.consumed = true;
         const d = items.dragging!;
         this.dragWas = d.gear ? null : host.layout.poseWas(d.it as ItemSave);
-        if (d.gear) this.select(null, d.mesh.userData.gear as GearKey);
-        else {
+        if (d.gear) {
+          const key = d.mesh.userData.gear as GearKey;
+          press.rotated = this.gear !== key;
+          this.select(null, key);
+        } else {
           // the first touch only selects a plant or decoration (no turn yet); taps after that turn it
           press.rotated = this.selected !== d.it; // this press just selected it: its release must not turn it
           if (press.rotated) this.checkPlant(d.it as ItemSave);
@@ -649,6 +689,8 @@ export class TankInput {
     else if (tool === "move" && !items.dragging && press.moved && !press.consumed && this.selected) {
       // a sideways swipe on an empty spot turns the selected item: its near side goes along with the finger
       this.turnItem(this.selected, dx * SWIPE_TURN);
+    } else if (tool === "move" && !items.dragging && press.moved && !press.consumed && this.gear) {
+      this.turnGear(this.gear, dx * SWIPE_TURN);
     } else if (tool === "move" && items.dragging && press.moved) {
       items.drag(this.toNdc(e.clientX, e.clientY), host.stage.camera, e.clientY);
       const now = performance.now();
@@ -708,8 +750,12 @@ export class TankInput {
       const dragged = items.dragging;
       this.endDrag();
       // a tap anywhere in the tank (on an item or not) turns the selected item one step clockwise
-      if (!press.moved && !press.rotated && this.selected && !dragged?.gear) this.rotateItem(this.selected, 1);
-      else if (dragged) host.save();
+      const tap = !press.moved && !press.rotated;
+      if (tap && this.selected && !dragged?.gear) this.rotateItem(this.selected, 1);
+      else {
+        if (dragged) host.save();
+        if (tap && this.gear) this.rotateGear(this.gear, 1);
+      }
       return;
     }
     if (press.consumed || press.moved || rig.inPlay) return;
@@ -739,8 +785,20 @@ export class TankInput {
     if (rig.inPlay || panels.isOpen() || items.dragging) return;
     const moving = host.toolbar.tool === "move" && !e.ctrlKey;
     const hit = moving ? items.pick(this.toNdc(e.clientX, e.clientY), host.stage.camera) : null;
+    const over = moving && !hit ? (items.pickGear(this.toNdc(e.clientX, e.clientY), host.stage.camera)?.key as GearKey | undefined) : undefined;
     // (while the wheel keeps turning a piece it stays with that one, whatever comes under the pointer)
-    const target = moving ? this.turning?.it ?? hit?.it ?? this.selected : null;
+    const gear = !moving || this.turning ? null : this.turningGear?.key ?? (over && items.turns(over) ? over : hit ? null : this.gear);
+    const target = moving && !(gear && items.turns(gear)) ? this.turning?.it ?? hit?.it ?? this.selected : null;
+    const angle = -(e.deltaMode === 0 ? e.deltaY : e.deltaY * 40) * WHEEL_TURN;
+    if (gear && items.turns(gear)) {
+      e.preventDefault();
+      if (this.press.id !== -1) return;
+      if (gear !== this.gear) this.select(null, gear);
+      this.turnGear(gear, angle);
+      clearTimeout(this.wheelTimer);
+      this.wheelTimer = setTimeout(() => this.endTurn(), 250);
+      return;
+    }
     if (!target) {
       // otherwise the wheel (or a trackpad pinch, which arrives as ctrl + wheel) zooms the tank
       e.preventDefault();
@@ -751,7 +809,7 @@ export class TankInput {
     e.preventDefault();
     if (this.press.id !== -1) return; // (a finger or button is already turning it)
     if (target !== this.selected) this.select(target);
-    this.turnItem(target, -(e.deltaMode === 0 ? e.deltaY : e.deltaY * 40) * WHEEL_TURN);
+    this.turnItem(target, angle);
     clearTimeout(this.wheelTimer);
     this.wheelTimer = setTimeout(() => this.endTurn(), 250);
   }
@@ -777,10 +835,11 @@ export class TankInput {
         return;
       }
     }
-    // R: the item selected with Decorate turns a step
-    if (e.code === "KeyR" && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && !typing(e) && toolbar.tool === "move" && this.selected && this.press.id === -1 && !host.paused() && !popupOpen() && !panels.isOpen()) {
+    // R: the item (or waterfall) selected with Decorate turns a step
+    if (e.code === "KeyR" && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && !typing(e) && toolbar.tool === "move" && (this.selected || this.gear) && this.press.id === -1 && !host.paused() && !popupOpen() && !panels.isOpen()) {
       this.endTurn();
-      return this.rotateItem(this.selected, 1);
+      if (this.selected) return this.rotateItem(this.selected, 1);
+      return this.rotateGear(this.gear!, 1);
     }
     // T and Y: the selected item leans and tips a step; the down and up arrows sink it and lift it
     const change = ({ KeyT: ["tz", 1], KeyY: ["tx", 1], ArrowDown: ["sink", 1], ArrowUp: ["sink", -1] } as const)[e.code as "KeyT"];

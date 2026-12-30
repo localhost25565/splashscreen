@@ -8,7 +8,7 @@
 //
 // Kept for the tank on screen only, and never saved: another tank, a bigger one or a reload starts afresh.
 import { catalogById } from "#config";
-import { putInStorage, setStock, stockOf, takeFromStorage, type GameState, type ItemSave } from "#save";
+import { putInStorage, setStock, stockOf, takeFromStorage, type GameState, type GearSpot, type ItemSave } from "#save";
 import { applyGround, copyGround, groundSince, MATERIALS, type GroundChange, type GroundCopy, type Material } from "#scene/ground";
 import { isAway, setAway, type GearKey } from "#systems/gearAway";
 import { ItemSystem, type Pose } from "#systems/items";
@@ -17,7 +17,7 @@ import { PLANT_FULL } from "#systems/plants";
 /** how many steps are remembered */
 const LIMIT = 100;
 
-type Spot = { x: number; z: number };
+type Spot = GearSpot;
 type Step = { name: string } & (
   | { kind: "ground"; change: GroundChange; stock: [Material, number][] }
   | { kind: "level"; from?: number; to?: number }
@@ -134,9 +134,9 @@ export class Layout {
     return n;
   }
 
-  /** a piece of gear was dragged; `from`: its saved spot before */
-  gearMoved(key: string, from: Spot | undefined, to: Spot) {
-    this.add({ kind: "gear", name: "Move", key, from, to: { ...to } });
+  /** a piece of gear was dragged or turned; `from`: its saved spot before */
+  gearMoved(key: string, from: Spot | undefined, to: Spot, name = "Move") {
+    this.add({ kind: "gear", name, key, from, to: { ...to } });
   }
 
   /** take a piece of gear out of the tank and turn it off */

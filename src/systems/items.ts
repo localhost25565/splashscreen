@@ -150,13 +150,13 @@ placeGearSpots();
 const misterSize = (): [number, number] => (TANK.round ? [1, 0] : TANK.w > 12 ? [3, 2.6] : [2, TANK.w > 7.5 ? 2 : 1.6]);
 
 /** gear the Decorate tool can drag: `free` moves over the gravel, otherwise it slides left/right along the back */
-const MOVABLE_GEAR: Record<string, { free: boolean }> = {
+const MOVABLE_GEAR: Record<string, { free: boolean; /** it can also be turned, like a decoration */ turns?: boolean }> = {
   filter: { free: false },
   heater: { free: false },
   chiller: { free: false },
   bubbler: { free: true },
   pump: { free: true },
-  waterfall: { free: true },
+  waterfall: { free: true, turns: true }, // (until it is turned, it aims itself downhill)
   fountain: { free: true },
   mister: { free: false },
   fogger: { free: false },
@@ -399,7 +399,7 @@ export class ItemSystem {
     return (key === "waterfall" || key === "fountain" ? this.surfaceAt(x, z) : floorHeight(x, z)) - 0.04;
   }
 
-  /** stand the pump's gear on what is under it, turn the spillway downhill and work out where the water runs */
+  /** stand the pump's gear on what is under it, aim the spillway (downhill, unless the player turned it) and work out where the water runs */
   private placeFlow() {
     for (const [key, m] of this.gearMeshes) if (key === "bubbler" || key === "pump" || key === "waterfall" || key === "fountain") m.position.y = this.footY(key, m.position.x, m.position.z);
     const ground = (x: number, z: number) => this.surfaceAt(x, z), sources: FlowSource[] = [];
@@ -417,6 +417,8 @@ export class ItemSystem {
       }
       const at = new Vector3(x, m.position.y + HEAD + 0.04, z);
       if (kind === "waterfall") {
+        const turned = this.s.gearPos?.[kind]?.rot;
+        if (turned !== undefined) dir = { x: Math.sin(turned), z: Math.cos(turned) };
         m.rotation.y = Math.atan2(dir.x, dir.z);
         at.set(x + dir.x * LIP.z, m.position.y + LIP.y, z + dir.z * LIP.z);
       }
@@ -1194,6 +1196,28 @@ export class ItemSystem {
     if (gear) this.rebuildGear(); // its cord finds a new way out
     this.settle();
     this.refreshObstacles();
+  }
+
+  /** this piece of gear is in the tank and can be turned */
+  turns(key: string) {
+    return !!MOVABLE_GEAR[key]?.turns && this.gearMeshes.has(key);
+  }
+
+  /** turn a piece of gear smoothly by `angle` (as turn() does an item); its saved spot keeps the heading */
+  turnGear(key: string, angle: number) {
+    if (!this.turns(key)) return false;
+    const m = this.gearMeshes.get(key)!;
+    const spot = ((this.s.gearPos ??= {})[key] ??= { x: m.position.x, z: m.position.z });
+    spot.rot = +MathUtils.euclideanModulo((spot.rot ?? m.rotation.y) + angle, Math.PI * 2).toFixed(4);
+    this.placeFlow();
+    return true;
+  }
+
+  /** Turn a piece of gear by whole 45\u00b0 steps, as rotate() does an item. */
+  rotateGear(key: string, steps: number) {
+    if (!this.turns(key)) return false;
+    const now = this.gearMeshes.get(key)!.rotation.y;
+    return this.turnGear(key, (Math.round(now / ROT_STEP) - steps) * ROT_STEP - now);
   }
 
   /** Turn a placed item by whole 45° steps (+1 = clockwise seen from above), snapping to the 8 compass directions. */

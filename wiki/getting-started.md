@@ -50,7 +50,7 @@ The **tools** are in the Actions menu: tap one to pick it up, and **Done** (or `
 
 Your pets live in the water, so it never drains below what the biggest of them needs over the deepest spot. To drain a tank further, move its pets to another tank first. Pets keep to the water, and if heaped ground would leave them too little, the water rises to suit them. No pet is ever left dry.
 
-**Flowing water:** buy a **Water Pump** (Shop → Gear), then a **Waterfall** or a **Fountain**, and lower the water so there is land for it. Drag each into place with **Decorate**: the pump goes in the pool, the waterfall on ground or stones above it. The water runs downhill over whatever you shaped and follows the water level. The pump's switch is in **Tank → Equipment**.
+**Flowing water:** buy a **Water Pump** (Shop → Gear), then a **Waterfall** or a **Fountain**, and lower the water so there is land for it. Drag each into place with **Decorate**: the pump goes in the pool, the waterfall on ground or stones above it. The waterfall faces downhill by itself until you turn it: tap it again, swipe sideways, scroll over it or press R, as with a decoration. The water runs downhill over whatever you shaped and follows the water level. The pump's switch is in **Tank → Equipment**.
 
 **Ants:** a colony bought in the Shop is looked after from **Tank → Inhabitants**, where you feed it ([the ant colonies](tank-simulation.md#the-ant-colonies)).
 

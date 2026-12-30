@@ -67,6 +67,9 @@ export interface ItemSave {
   sink?: number;
 }
 
+/** where a piece of gear was dragged to; `rot`: the heading it was turned to */
+export type GearSpot = { x: number; z: number; rot?: number };
+
 /** Everything that belongs to one tank. The active tank's copy in `GameState.tanks` is refreshed on every save. */
 export interface TankSave {
   name: string;
@@ -74,7 +77,7 @@ export interface TankSave {
   fish: FishSave[];
   items: ItemSave[];
   gear: string[];
-  gearPos?: Record<string, { x: number; z: number }>;
+  gearPos?: Record<string, GearSpot>;
   gearV?: number;
   env: GameState["env"];
   escaped?: GameState["escaped"];
@@ -96,7 +99,7 @@ export interface GameState {
   items: ItemSave[];
   gear: string[]; // owned unique gear ids
   /** where movable gear was dragged to (filter / heater / chiller slide along the back; the bubbler goes anywhere) */
-  gearPos?: Record<string, { x: number; z: number }>;
+  gearPos?: Record<string, GearSpot>;
   /** 2 = the Lv 1 filter is bought gear (v2.1); older saves came with it free */
   gearV?: number;
   /** which tank the game is set up for (older saves: medium, the original). Read by config/tank.ts when the page loads */
@@ -650,10 +653,12 @@ function cleanEggs(x: unknown): EggSave | null {
 
 function cleanTank(t: unknown, i: number): TankSave | null {
   if (!isObj(t)) return null;
-  const gearPos: Record<string, { x: number; z: number }> = {};
+  const gearPos: Record<string, GearSpot> = {};
   if (isObj(t.gearPos)) for (const k of Object.keys(t.gearPos)) if (GEAR_IDS.has(k) || k === "bubbler" || k === "filter" || k === "heater" || k === "chiller" || k === "feeder") {
     const g = t.gearPos[k];
-    if (isObj(g)) gearPos[k] = { x: num(g.x, 0, -50, 50), z: num(g.z, 0, -50, 50) };
+    if (!isObj(g)) continue;
+    gearPos[k] = { x: num(g.x, 0, -50, 50), z: num(g.z, 0, -50, 50) };
+    if (typeof g.rot === "number") gearPos[k].rot = num(g.rot, 0, 0, Math.PI * 2);
   }
   return {
     name: str(t.name, `Tank ${i + 1}`),
