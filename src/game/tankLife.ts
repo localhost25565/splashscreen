@@ -128,9 +128,13 @@ export class TankLife {
       floorAt: (x, z) => items.surfaceAt(x, z),
       standAt: (x, z) => items.surfaceAt(x, z, true),
       landAt: (x, z) => items.landAt(x, z),
-      prey: (p, maxD) => tank.crew.prey(p, maxD),
+      prey: (p, maxD) => {
+        // (springtails and ants alike, whichever it happens to spot)
+        const tail = tank.crew.prey(p, maxD), ant = tank.ants.prey(p, maxD);
+        return tail && ant ? (Math.random() < 0.5 ? tail : ant) : tail ?? ant;
+      },
       // (on a visit the frogs only look as if they hunt)
-      catchPrey: (prey) => !host.visiting() && tank.crew.eaten(prey),
+      catchPrey: (prey) => !host.visiting() && (tank.crew.eaten(prey) || tank.ants.eaten(prey)),
       perch: (p, out) => items.perch(p, out),
       breederBox: (out) => items.breederBox(out),
       nearestFood: (p, out, diet, young) => food.nearest(p, out, 7, false, diet, young),
@@ -440,7 +444,7 @@ export class TankLife {
     }
 
     if (!visiting && huntless.length) {
-      hud.notify(`${nameList(huntless)} ${huntless.length === 1 ? "is" : "are"} getting hungry. There aren't enough springtails: add a culture from the Shop.`, "feed");
+      hud.notify(`${nameList(huntless)} ${huntless.length === 1 ? "is" : "are"} getting hungry. There isn't enough to hunt: add springtails from the Shop.`, "feed");
     }
     if (!visiting && hungryNow.length) {
       hud.notify(`${nameList(hungryNow)} ${hungryNow.length === 1 ? "is" : "are"} getting hungry. Drop in a pinch of food!`, "feed");

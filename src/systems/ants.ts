@@ -8,6 +8,7 @@ import { BufferAttribute, BufferGeometry, Color, DynamicDrawUsage, Group, Instan
 import { TANK, bowlRadius, glassZ, keepInTank, tankAtLeast, tankWater } from "#config";
 import { ANTS, ANT_FOUNDERS, ANT_IDS, ANT_SHARE_SIZE, antKind, type AntId } from "#config/ants";
 import { ANT_GEO, BROOD_GEO, DROP_GEO, GRAIN_GEO, SEED_GEO } from "#models/ants";
+import type { Prey } from "#entities/pets/world";
 import type { GameState } from "#save";
 import { NEST_MAX, broodMat, gardenMat, grainMat, harvesterMat, honeyMat, nestMat, nestUniforms, seedMat } from "#scene/antSkin";
 import { bedMaterial, floorHeight, floorSlope, glassFloor, MATERIALS, strata } from "#scene/ground";
@@ -112,6 +113,11 @@ interface Ant {
   size: number;
   pos: Vector3;
 }
+
+/** workers that always keep out of a frog's sight, so it never hunts a colony out */
+const HIDDEN = ANT_FOUNDERS + 2;
+/** what one worker fills a frog up by (a springtail, a third as long: 1.8) */
+const BITE = 4;
 
 const MAX = { worker: 150, major: 30, queen: 1, brood: 48, seed: 140, drop: 24, grain: 110 };
 const UP = new Vector3(0, 1, 0);
@@ -452,7 +458,8 @@ export class AntSystem {
     const out = !this.nest || i % 4 === 0, at = this.entrance;
     const ways = this.nest ? this.nest.ways.filter((w) => this.dug(w) > 0).length : 0;
     return {
-      major: false, out, way: Math.floor(Math.random() * Math.max(1, ways)), t: Math.random(), dir: Math.random() < 0.5 ? 1 : -1, off: between(-1, 1), wait: Math.random(),
+      // about one in ten of a harvester colony grows up a big-headed major
+      major: !!this.shown && !!this.meshes[this.shown].major && this.ants.filter((a) => a.major).length < Math.floor((i + 7) / 10), out, way: Math.floor(Math.random() * Math.max(1, ways)), t: Math.random(), dir: Math.random() < 0.5 ? 1 : -1, off: between(-1, 1), wait: Math.random(),
       x: at.x + between(-0.3, 0.3), z: at.z + between(-0.25, 0.03), head: Math.random() * 6.28, tx: at.x, tz: at.z, carry: 0, home: false,
       stride: Math.random() * 6, amp: 0, size: between(0.85, 1.12), pos: new Vector3(),
     };
@@ -604,8 +611,6 @@ export class AntSystem {
     const up = new Vector3(), fwd = new Vector3(), a0 = new Vector3(), b0 = new Vector3();
     for (let i = 0; i < this.ants.length; i++) {
       const a = this.ants[i];
-      // one in ten of a harvester colony grows up a big-headed major
-      a.major = !!m.major && i % 10 === 3 && majors < MAX.major;
       const size = ((a.major ? def.major : def.worker) / 10) * a.size;
       if (!this.nest) a.out = true;
       const walking = a.out ? this.forage(a, speed, dt) : this.burrow(a, speed, dt);
@@ -759,6 +764,27 @@ export class AntSystem {
     for (const c of this.group.children) if (c instanceof InstancedMesh) c.count = 0;
     this.warned.clear();
     this.clock = 0;
+  }
+
+  // ------------------------------------------------------------ the frog
+
+  /** A worker out on the ground that a frog can see within `maxD` of p: one of the few nearest (not the big majors, too
+   *  much of a mouthful). None when only a handful are left. */
+  prey(p: Vector3, maxD: number): Prey | null {
+    if (this.workers <= HIDDEN) return null;
+    const far = (a: Ant) => (a.x - p.x) ** 2 + (a.z - p.z) ** 2;
+    const near = this.ants.filter((a) => a.out && !a.major && far(a) < maxD * maxD).sort((a, b) => far(a) - far(b));
+    const a = near[Math.floor(Math.random() * Math.min(3, near.length))];
+    return a ? { pos: a.pos, food: BITE, alive: () => a.out && this.ants.includes(a) } : null;
+  }
+
+  /** eaten: one worker fewer. False if it is gone, or safe in the nest */
+  eaten(prey: Prey): boolean {
+    const i = this.ants.findIndex((a) => a.out && a.pos === prey.pos);
+    if (i < 0) return false;
+    this.ants.splice(i, 1);
+    this.env.antN = +Math.max(0, (this.env.antN ?? 0) - 1).toFixed(3);
+    return true;
   }
 
   // ------------------------------------------------------------ for the player

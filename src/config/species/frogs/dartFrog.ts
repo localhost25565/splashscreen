@@ -1,5 +1,5 @@
 // Dyeing poison dart frog: a small frog of the South American forest floor. It lives on land (entities/pets/species/dartFrog.ts),
-// is about by day, and hunts the springtails of the cleanup crew. Bred in captivity it is not poisonous: wild ones get
+// is about by day, and hunts the springtails of the cleanup crew and the workers of an ant colony. Bred in captivity it is not poisonous: wild ones get
 // their poison from the ants and mites they eat.
 import type { SpeciesDef } from "#config/species/types";
 
@@ -9,8 +9,8 @@ export const dartFrog: SpeciesDef = {
   scientific: "Dendrobates tinctorius",
   name: "Poison Dart Frog",
   price: 2500,
-  blurb: "A jewel-bright frog that walks the forest floor by day, hunting springtails.",
-  facts: ["Hunts springtails: add a culture first and let it grow.", "Needs warm, humid air: a lid, a Mister or a Fogger, and a heater in a cool room.", "A poor swimmer: it needs mostly dry land.", "Bred in captivity, it isn't poisonous."],
+  blurb: "A jewel-bright frog that walks the forest floor by day, hunting springtails and ants.",
+  facts: ["Hunts springtails and ants: add a culture first and let it grow.", "Needs warm, humid air: a lid, a Mister or a Fogger, and a heater in a cool room.", "A poor swimmer: it needs mostly dry land.", "Bred in captivity, it isn't poisonous."],
   speed: 0.3,
   turn: 4,
   size: 0.5,
@@ -21,7 +21,7 @@ export const dartFrog: SpeciesDef = {
   depth: [0, 0],
   schooling: false,
   lore: "A bold little daytime hunter. It walks and hops about the floor, climbs stones and wood, taps a toe when it spots something and snaps it up with a flick of its tongue.",
-  needs: "Dry land, warm and very humid air, and springtails to hunt.",
+  needs: "Dry land, warm and very humid air, and springtails or ants to hunt.",
   variants: [
     { id: "azureus", name: "Azure" },
     { id: "citronella", name: "Citronella", extra: 500 },
@@ -33,7 +33,7 @@ export const dartFrog: SpeciesDef = {
   section: "rare",
   land: true,
   climate: { humidity: 70, warmth: true },
-  prey: "springtail",
+  prey: "insects",
   noBreed: "Dart frogs lay eggs on land and carry each tadpole to its own pool: they don't breed here yet.",
   habitat({ land, humidity, plants }) {
     if (land < 0.008) return { need: 0.3, note: "Drowning: it needs dry land." };

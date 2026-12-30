@@ -86,7 +86,7 @@ played in Play mode. Full details are in [the wiki](wiki/pets.md).
 ## Land
 
 Lower the water and shape the ground to make shores and dry land. Plant it with land plants and moss, and keep the air
-humid (a lid, a **Mister** that sprays in short bursts and a **Fogger** with its low drifting fog all help). A **Poison Dart Frog** walks and hops on the land of a warm, very humid tank and hunts its springtails, the
+humid (a lid, a **Mister** that sprays in short bursts and a **Fogger** with its low drifting fog all help). A **Poison Dart Frog** walks and hops on the land of a warm, very humid tank and hunts its springtails and ants, the
 Vampire Crab lives there too, springtails and isopods clean up, and an **ant colony** digs its nest behind the front
 glass ([land and shore](wiki/tank-simulation.md#land-and-shore), [ants](wiki/tank-simulation.md#the-ant-colonies)).
 

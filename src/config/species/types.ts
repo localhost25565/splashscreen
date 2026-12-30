@@ -243,8 +243,8 @@ export interface SpeciesDef {
   /** a land pet: the driest air (percent) it can bear; `pool`: it needs water to dip into too; `warmth`: cold or heat
    *  (outside tempMin..tempMax by a degree) wears it down */
   climate?: { humidity: number; pool?: true; warmth?: true };
-  /** it only eats what it hunts itself among the cleanup crew, never food from the Shop */
-  prey?: "springtail";
+  /** it only eats what it hunts itself, springtails and ants, never food from the Shop */
+  prey?: "insects";
   /** a swimmer that would rather walk along the bottom (the axolotl, the musk turtle) */
   walks?: boolean;
   breeds?: BreedDef;

@@ -69,7 +69,7 @@ one, and a line under it says what would help most. It follows changes over abou
 | Room | the tank is not overcrowded |
 
 From 55% up, and fully at 85%, the tank **looks after itself**: small pets find up to 45% of their food (none for the big
-eaters, and a dart frog still needs its springtails), and while the game is closed the water gets up to 85% less dirty and pets lose
+eaters, and a dart frog still needs its springtails or ants), and while the game is closed the water gets up to 85% less dirty and pets lose
 up to 80% less health. At 80% you get a message that the tank is in balance. The numbers are in `config/ecosystem.ts`.
 
 ## Living plants
@@ -126,8 +126,10 @@ at least 70% (80% to be content) and 22 to 27 °C: with no land, air under 70%, 
 the same warning comes first, then after a minute its health slowly drops. It can only be bought or moved in when there
 is dry land. It is a poor swimmer: in deep water it paddles for the nearest dry spot.
 
-- **Hunting:** it eats nothing from the Shop, only the [springtails](#the-cleanup-crew). It walks up to one, taps a toe,
-  and flicks out its tongue. It always leaves the last few, hidden in the soil, so the colony can grow back. When there
+- **Hunting:** it eats nothing from the Shop, only the [springtails](#the-cleanup-crew) and the workers of an
+  [ant colony](#the-ant-colonies) that are out on the ground. It walks up to one, taps a toe, and flicks out its tongue.
+  An ant fills it more than twice as much as a springtail. It leaves the big-headed majors alone, and always the last 5
+  springtails and 10 ants, hidden in the soil, so the colony can grow back. When there
   aren't enough and it is hungry, a message says to add a culture.
 - **Its day:** it sits and watches, walks, hops up onto stones and wood, and sleeps at night by a plant.
 - **Breeding:** it doesn't breed yet.
@@ -211,6 +213,8 @@ A queen and her workers, bought in the Shop under the pets. One colony to a tank
   hole. Flooding or digging up the nest makes them start again somewhere else.
 - **Feeding:** **Feed** in Habitat → Inhabitants puts seeds or honey on the ground and they carry it home. They also take
   flakes and pellets lying on dry ground near the nest. A full larder lasts a small colony about half an hour.
+- **A frog in the tank:** a Poison Dart Frog eats harvester workers it finds outside, never the queen, the majors or the
+  last 10 workers. A well fed colony grows back.
 - **Trouble:** no dry ground, nothing to dig, salt water, air too dry, no food, or neighbors they shouldn't have. Health
   falls slowly, with a warning at once; workers start to die after 10 minutes and the whole colony a few minutes later.
   Nothing happens to them while the game is closed.

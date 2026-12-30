@@ -19,7 +19,7 @@ const WORDS: Record<Doing, Words> = {
   // ---- any pet
   ridden: { title: "Swimming with You", say: (n) => `You are steering ${n}.` },
   ill: { title: "Feeling Unwell", say: (n) => `${n} is sick: fins held close, colors faded, moving as little as possible.`, worth: 1 },
-  stalk: { title: "Hunting", say: (n) => `${n} has spotted a springtail: it creeps up, patters a toe and flicks out its tongue.`, worth: 5, log: (n) => `${n} hunted springtails.` },
+  stalk: { title: "Hunting", say: (n) => `${n} has spotted something to eat: it creeps up, patters a toe and flicks out its tongue.`, worth: 5, log: (n) => `${n} went hunting.` },
   leap: { title: "Hopping", say: (n) => `${n} hops across the ground.`, worth: 3 },
   watch: { title: "Looking Around", say: (n) => `${n} sits up and watches for anything small that moves.`, worth: 1 },
   sleep: { title: "Asleep", say: (n, p) => (swims(p) ? `${n} is resting for the night, barely moving a fin.` : `${n} has settled down to sleep.`) },

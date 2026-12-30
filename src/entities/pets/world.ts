@@ -104,6 +104,8 @@ export interface Hold {
 /** Something small a frog hunts: it moves about, and may be gone again (`alive`). */
 export interface Prey {
   pos: Vector3;
+  /** what it fills the frog up by */
+  food: number;
   alive(): boolean;
 }
 
@@ -119,7 +121,7 @@ export interface PetWorld {
   standAt(x: number, z: number): number;
   /** what a pet that lives on land walks on: the ground, and the real tops of the stones and wood */
   landAt(x: number, z: number): number;
-  /** a springtail within `maxD` of p that it could catch (one of the nearest), or null */
+  /** a springtail or an ant within `maxD` of p that it could catch (one of the nearest), or null */
   prey(p: Vector3, maxD: number): Prey | null;
   /** eat it; false if it got away */
   catchPrey(prey: Prey): boolean;

@@ -1,5 +1,5 @@
 // Poison dart frog: lives on land. It sits up and looks about, walks with its feet set down one after another, hops now
-// and then (and up onto stones and wood), and hunts the springtails of the cleanup crew by sight: it walks up to one,
+// and then (and up onto stones and wood), and hunts springtails and ants by sight: it walks up to one,
 // patters a toe, leans in and flicks out its tongue. It is about by day and sleeps at night by a plant. A poor swimmer:
 // in deep water it paddles for the nearest dry spot. (Its pose is drawn by models/fish/rigs/dartFrog.ts.)
 import { Matrix4, MathUtils, Quaternion, Vector3 } from "three";
@@ -19,15 +19,13 @@ const rand = (a: number, b: number) => a + Math.random() * (b - a);
 const WADE = 0.1;
 /** how far it walks in a second, and how far and high a hop takes it */
 const WALK = 0.22, HOP_FAR = 0.55, HOP_SECS = 0.34;
-/** what one springtail fills it up by */
-const BITE = 1.8;
 
 const _spot = new Vector3(), _to = new Vector3(), _n = new Vector3(), _f = new Vector3(), _x = new Vector3(), _m = new Matrix4(), _q = new Quaternion();
 
 export class DartFrog extends Pet {
   private hd = Math.random() * PI * 2;
   private goal = new Vector3();
-  /** what it is about: looking about, going somewhere, after a springtail, bound for bed */
+  /** what it is about: looking about, going somewhere, after something to eat, bound for bed */
   private task: "sit" | "go" | "hunt" | "bed" = "sit";
   private rest = rand(1, 4);
   private stuck = 0;
@@ -136,10 +134,10 @@ export class DartFrog extends Pet {
     const p = this.model.frog!, prey = this.prey;
     if (prey) {
       const d = Math.hypot(prey.pos.x - this.pos.x, prey.pos.z - this.pos.z);
-      // the tongue goes exactly as far as the springtail is (in the rig's units, from the mouth)
+      // the tongue goes exactly as far as its prey is (in the rig's units, from the mouth)
       p.reach = Math.max(0.05, d / this.model.root.scale.x - SNOUT);
       if (this.strike >= 0.9) {
-        if (d < this.reach * 1.3 && w.catchPrey(prey)) this.hunger = Math.min(100, this.hunger + BITE);
+        if (d < this.reach * 1.3 && w.catchPrey(prey)) this.hunger = Math.min(100, this.hunger + prey.food);
         this.prey = null;
       }
     }
@@ -414,7 +412,7 @@ export class DartFrog extends Pet {
         p.z = z;
       }
       keepInTank(p, TANK.sand, this.wallMargin);
-      // a springtail right in front of it: it takes it
+      // something to eat right in front of it: it takes it
       const prey = this.huntCool <= 0 && this.hunger < 99 ? w.prey(p, this.reach) : null;
       if (prey && Math.abs(wrap(Math.atan2(prey.pos.x - p.x, prey.pos.z - p.z) - yaw)) < 0.5) {
         this.prey = prey;
