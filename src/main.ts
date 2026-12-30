@@ -1,6 +1,6 @@
 // Vivaria: pet vivarium game. Bootstrap + main loop: builds the scene, the tank and the UI, wires them to each
 // other, handles input, and runs the frame loop. The rules of the game live in game/ (see wiki/code-layout.md).
-import { canPay, charge } from "#systems/freeShop";
+import { canPay, charge, freeShop } from "#systems/freeShop";
 import { ANTS, ANT_SHARE_SIZE, antKind, antsBarPet } from "#config/ants";
 import { CREW } from "#config/crew";
 import { ECO } from "#config/ecosystem";
@@ -383,7 +383,7 @@ const debugHost: DebugHost = {
 function addFish(species: SpeciesId, variant: string, seed: number, price: number, name?: string, debug?: { grow: number; force: boolean }): string | null {
   if (!debug?.force) {
     if (fish.length >= maxPets()) return sound.nope(), "Tank Full";
-    if (!tankAtLeast(petMinTank(species))) return sound.nope(), `Needs ${tankOrBigger(petMinTank(species))}`;
+    if (!freeShop.on && !tankAtLeast(petMinTank(species))) return sound.nope(), `Needs ${tankOrBigger(petMinTank(species))}`;
     if (petWater(species) !== env.water) return sound.nope(), `Needs ${WATER_TANK[petWater(species)]}`;
     // a frog is put straight onto the ground: there has to be some out of the water
     if (SPECIES[species].kind === "frog" && items.shares().land < 0.02) return sound.nope(), "Needs Dry Land";
@@ -551,7 +551,7 @@ const panels: Panels = new Panels({
       save();
       return null;
     }
-    if (!tankAtLeast(itemMinTank(c))) return sound.nope(), `Needs ${tankOrBigger(itemMinTank(c))}`;
+    if (!freeShop.on && !tankAtLeast(itemMinTank(c))) return sound.nope(), `Needs ${tankOrBigger(itemMinTank(c))}`;
     // plants and reef pieces only live in their own water (gear for salt water can be bought ahead, and waits packed away)
     const iw = itemWater(c);
     if (iw && iw !== env.water && (c.kind === "plant" || c.kind === "decor")) return sound.nope(), `Needs ${WATER_TANK[iw]}`;

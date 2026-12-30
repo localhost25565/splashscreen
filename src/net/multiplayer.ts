@@ -28,6 +28,7 @@ import { petTitle, SPECIES, type SpeciesId } from "#config";
 import type { IconName } from "#ui/icons";
 import { isPhoto } from "#ui/photo";
 import type { CloudSync } from "./cloud";
+import { freeShop } from "#systems/freeShop";
 
 const money = (cents: number) => (cents / 100).toFixed(2);
 
@@ -559,13 +560,13 @@ export class Multiplayer {
     if (k < 0) return false;
     const noted = d.find((x) => x.startsWith(`cost:${id}:`));
     const cents = noted ? Number(noted.slice(`cost:${id}:`.length)) : price;
-    if (!Number.isFinite(cents) || !cents || cents < 0) return false; // (unknown price: kept, as it may still go through)
+    if (!Number.isFinite(cents) || cents! < 0 || (!cents && !noted)) return false; // (unknown price: kept, as it may still go through)
     d.splice(k, 1);
     this.unmark(`cost:${id}:`);
     this.accepting.delete(id);
     this.host.pay(cents!);
     this.host.save();
-    return true;
+    return cents! > 0;
   }
 
   /**
@@ -764,13 +765,14 @@ export class Multiplayer {
     } else if (!this.host.hasRoom()) return "All your tanks are full. Make some room first.";
     const price = o.kind === "sale" ? Math.max(0, Math.round(o.price ?? 0)) : 0;
     // (a Buy tapped again while its price is still set aside from the first tap costs nothing more)
-    if (price && !this.has("paid:" + o.id) && this.host.money() < price) return `You need $${money(price)} to buy ${o.pet.name}. You have $${money(this.host.money())}.`;
+    const free = freeShop.on; // (Debug: nothing is taken, noted as a cost of 0 so nothing is given back either)
+    if (price && !free && !this.has("paid:" + o.id) && this.host.money() < price) return `You need $${money(price)} to buy ${o.pet.name}. You have $${money(this.host.money())}.`;
     // a sale's price is paid now, before asking the server, so it can't be spent while the answer is on its way
     // ("paid:" tells the arrival step it's done; a failed request gives it back)
     if (price && !this.has("paid:" + o.id)) {
-      this.host.pay(-price);
+      if (!free) this.host.pay(-price);
       this.mark("paid:" + o.id);
-      this.mark(`cost:${o.id}:${price}`);
+      this.mark(`cost:${o.id}:${free ? 0 : price}`);
       this.host.save();
     }
     const r = await this.postAccept(o, pet);
@@ -785,7 +787,7 @@ export class Multiplayer {
     if (price && !r.unsure && !this.has("got:" + o.id)) this.unpay(o.id, price);
     this.failed(e);
     if (e instanceof ApiError && e.status === 409) void this.refreshOffers().catch(() => {});
-    if (price && r.unsure) return `Can't reach the server right now. Your $${money(price)} is set aside: ${o.pet.name} moves in once the server answers, or the money comes back if the sale is off.`;
+    if (price && !free && r.unsure) return `Can't reach the server right now. Your $${money(price)} is set aside: ${o.pet.name} moves in once the server answers, or the money comes back if the sale is off.`;
     return e instanceof ApiError ? e.message : "Something went wrong.";
   }
 

@@ -1,6 +1,6 @@
 // The Shop (its Pets page is ui/petShop.ts), the Tank sheets, Storage and Settings.
 import { emptyState } from "./emptyState";
-import { canPay } from "#systems/freeShop";
+import { canPay, freeShop } from "#systems/freeShop";
 import { ANTS, ANT_IDS, ANT_FOUNDERS, type AntId } from "#config/ants";
 import { CREW, CREW_IDS, type CrewId } from "#config/crew";
 import { ANT_TROUBLE, type AntTrouble } from "#systems/ants";
@@ -1451,13 +1451,13 @@ export class Panels {
     let ribbon: string | undefined;
     if (level) {
       if (level.got === level.chain.length) block = ribbon = "Owned";
-      else if (!tankAtLeast(itemMinTank(c))) block = titleCase(`Needs ${tankOrBigger(itemMinTank(c))}`); // the next level is too big for this tank
+      else if (!freeShop.on && !tankAtLeast(itemMinTank(c))) block = titleCase(`Needs ${tankOrBigger(itemMinTank(c))}`); // the next level is too big for this tank
     } else if (c.extraTank) {
       if (s.tanks.length >= MAX_TANKS) block = ribbon = "Owned";
     } else if (c.unique && s.gear.includes(c.id)) block = ribbon = "Owned";
-    else if (c.requires && !s.gear.includes(c.requires)) block = "Needs " + catalogById(c.requires).name;
-    else if (c.needs && !s.gear.includes(c.needs)) block = "Needs " + catalogById(c.needs).name;
-    else if (!tankAtLeast(itemMinTank(c))) block = titleCase(`Needs ${tankOrBigger(itemMinTank(c))}`);
+    else if (!freeShop.on && c.requires && !s.gear.includes(c.requires)) block = "Needs " + catalogById(c.requires).name;
+    else if (!freeShop.on && c.needs && !s.gear.includes(c.needs)) block = "Needs " + catalogById(c.needs).name;
+    else if (!freeShop.on && !tankAtLeast(itemMinTank(c))) block = titleCase(`Needs ${tankOrBigger(itemMinTank(c))}`);
     else if ((c.kind === "plant" || c.kind === "decor") && itemWater(c) && itemWater(c) !== tankWater()) block = titleCase(`Needs ${WATER_TANK[itemWater(c)!]}`);
     else if ((c.kind === "plant" || c.kind === "decor") && tankFull(c.id, s.items)) block = "No Room";
     let meta: string | undefined;

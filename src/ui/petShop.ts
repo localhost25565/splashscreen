@@ -156,7 +156,7 @@ export class PetShop {
       sort.append(b);
     }
     page.append(seg, sort);
-    if (!this.host.storeOpen()) page.append(make("p", "pp-note warn", "Pets are sold from 8 AM to 8 PM. You can still look around."));
+    if (!this.open()) page.append(make("p", "pp-note warn", "Pets are sold from 8 AM to 8 PM. You can still look around."));
     // one list of that water's pets, ordered by what each costs ("From …" where its pets differ)
     const from = (id: SpeciesId) => Math.min(...this.stock(id).map((f) => stockPrice(id, f.variant)));
     const way = this.high ? -1 : 1;
@@ -202,11 +202,16 @@ export class PetShop {
   }
 
   // ------------------------------------------------------------ one species
+  /** pets are sold by day (Infinite Money: at any hour) */
+  private open() {
+    return freeShop.on || this.host.storeOpen();
+  }
+
   /** why it can't live in this tank at all */
   private unfit(id: SpeciesId): string | null {
     const min = petMinTank(id);
     if (petWater(id) !== tankWater()) return waterOf(id) === "salt" ? "Needs a Saltwater Tank" : "Needs a Freshwater Tank";
-    return tankAtLeast(min) ? null : `Needs a ${TANK_SIZES[min].gallons} gal+ Tank`;
+    return freeShop.on || tankAtLeast(min) ? null : `Needs a ${TANK_SIZES[min].gallons} gal+ Tank`;
   }
 
   /** what it wouldn't like about this tank, though it can live here */
@@ -288,7 +293,7 @@ export class PetShop {
     // ---- buying it: always in reach at the bottom
     const bar = make("div", "ps-buy"), buy = make("button", "buy");
     const cents = host.state.cents;
-    const stop = no ?? (!host.storeOpen() ? "Opens at 8 AM" : host.petCount() >= maxPets() ? "Your Tank Is Full" : !canPay(host.state, price) ? `Need ${dollars(price - cents)} More` : null);
+    const stop = no ?? (!this.open() ? "Opens at 8 AM" : host.petCount() >= maxPets() ? "Your Tank Is Full" : !canPay(host.state, price) ? `Need ${dollars(price - cents)} More` : null);
     buy.textContent = stop ?? `Buy ${title}`;
     buy.disabled = !!stop;
     buy.dataset.key = "buy";
@@ -304,7 +309,7 @@ export class PetShop {
 
   private buy(id: SpeciesId, f: StockFish, price: number) {
     const { host } = this;
-    if (!host.storeOpen() || !this.stock(id).includes(f)) return this.redraw(); // (closed or gone since the page was drawn)
+    if (!this.open() || !this.stock(id).includes(f)) return this.redraw(); // (closed or gone since the page was drawn)
     const err = host.buyPet(id, f.variant, f.seed, price);
     if (err) return host.toast(err + ".");
     takeFromStock(host.state, id, f.seed);
