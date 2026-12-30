@@ -121,7 +121,7 @@ export class Escapees {
     f.happiness = Math.max(0, f.happiness - 8);
     fish.push(f);
     ripples.emit(x, z, 0.6, 0.5);
-    for (let i = 0; i < 4; i++) bubbles.emit(x, TANK.level - 0.3, z, 0.05, 0.2, 0.6);
+    for (let i = 0; i < 4; i++) bubbles.emit(x, TANK.level - 0.3, z, 0.02, 0.2, 0.6);
     sound.plop();
     haptics.buzz("buy");
     this.host.hud.toast(`${f.name} is back in the tank. Phew!`, "fish");

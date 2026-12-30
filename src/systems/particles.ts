@@ -309,8 +309,18 @@ export class FoodSystem {
 }
 
 // ---------------------------------------------------------------- bubbles
+// Air in water, at its real size (1 unit = 10 cm: an air stone's bubbles are 1-3 mm across). Under 1 mm a bubble is a
+// bead that rises straight and slowly; bigger ones are flattened, rock and zigzag as they shoot up at 20-30 cm a second.
+// At the top most burst at once, and some of the bigger ones sit as a dome for a moment first.
+
+/** how fast a bubble of radius r ends up rising (units/s) */
+function riseSpeed(r: number) {
+  const mm = r * 200; // across
+  return mm < 2 ? 2.8 * Math.pow(mm / 2, 1.35) : Math.max(2.3, 2.8 - (mm - 2) * 0.25);
+}
+
 export class BubbleSystem {
-  readonly max = 220;
+  readonly max = 700;
   readonly mesh: InstancedMesh;
   n = 0;
   /** a bubble just reached the surface at (x, z) with radius r */
@@ -322,10 +332,15 @@ export class BubbleSystem {
   private r = new Float32Array(this.max);
   private ph = new Float32Array(this.max);
   private vmax = new Float32Array(this.max); // terminal rise speed: bigger bubbles rise faster
+  private dx = new Float32Array(this.max); // the slow spread of a rising column
+  private dz = new Float32Array(this.max);
+  private rest = new Float32Array(this.max); // seconds it will sit on the surface (negative: it is sitting there now)
 
   constructor() {
-    // a soap-bubble look: clear in the middle, bright rim (fresnel), little window-light glint
-    const mat = new MeshStandardMaterial({ color: 0xe9fbff, transparent: true, depthWrite: false });
+    // Seen from in the water, the outer part of a bubble is a perfect mirror (total internal reflection, past 3/4 of
+    // the way out): bright where it mirrors the light above, dim where it mirrors the bed, with a thin dark edge. The
+    // middle is clear.
+    const mat = new MeshStandardMaterial({ color: 0xffffff, transparent: true, depthWrite: false });
     mat.onBeforeCompile = (sh) => {
       sh.fragmentShader = sh.fragmentShader.replace(
         "#include <dithering_fragment>",
@@ -333,11 +348,16 @@ export class BubbleSystem {
         {
           vec3 bn = normalize(vNormal);
           vec3 bv = normalize(vViewPosition);
-          float rim = pow(1.0 - abs(dot(bn, bv)), 2.2);
-          float glint = pow(max(dot(bn, normalize(vec3(-0.45, 0.65, 0.6))), 0.0), 36.0);
-          float glint2 = pow(max(dot(bn, normalize(vec3(0.5, -0.55, 0.5))), 0.0), 18.0) * 0.35;
-          vec3 tint = mix(vec3(0.62, 0.86, 0.95), vec3(1.0), rim);
-          gl_FragColor = vec4(tint + glint + glint2, clamp(0.07 + rim * 0.65 + glint + glint2, 0.0, 0.95));
+          float ndv = abs(dot(bn, bv));
+          float out_ = sqrt(max(0.0, 1.0 - ndv * ndv)); // 0 in the middle, 1 at the edge
+          float mirror = smoothstep(0.62, 0.78, out_);
+          float edge = smoothstep(0.93, 1.0, out_);
+          vec3 up = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
+          float sky = smoothstep(-0.7, 0.6, dot(reflect(-bv, bn), up));
+          vec3 silver = mix(vec3(0.34, 0.42, 0.42), vec3(0.94, 0.98, 1.0), sky);
+          float glint = pow(max(dot(bn, normalize(vec3(-0.35, 0.75, 0.55))), 0.0), 60.0);
+          vec3 col = mix(vec3(0.75, 0.86, 0.88), silver, mirror) * (1.0 - 0.6 * edge) + glint;
+          gl_FragColor = vec4(col, clamp(0.06 + mirror * 0.82 + glint, 0.0, 0.95));
         }`,
       );
     };
@@ -353,36 +373,65 @@ export class BubbleSystem {
     this.mesh.count = 0;
   }
 
-  emit(x: number, y: number, z: number, size = 0.05, spread = 0.05, speed = 1) {
+  /** `size`: its radius in units, give or take; `speed`: how much of its rising speed it starts with */
+  emit(x: number, y: number, z: number, size = 0.012, spread = 0.05, speed = 1) {
     if (this.n >= this.max) return;
     const i = this.n++;
     this.x[i] = x + (Math.random() - 0.5) * spread;
-    this.y[i] = y;
+    this.y[i] = y + Math.random() * 0.05; // (so a stream doesn't leave in rows)
     this.z[i] = z + (Math.random() - 0.5) * spread;
     this.r[i] = size * (0.6 + Math.random() * 0.8);
-    this.vy[i] = (0.6 + Math.random() * 0.5) * speed;
+    this.vmax[i] = riseSpeed(this.r[i]);
+    this.vy[i] = this.vmax[i] * 0.4 * Math.min(1, speed);
     this.ph[i] = Math.random() * 6.28;
-    this.vmax[i] = 0.35 + this.r[i] * 9;
+    this.dx[i] = (Math.random() - 0.5) * 0.14;
+    this.dz[i] = (Math.random() - 0.5) * 0.14;
+    this.rest[i] = this.r[i] > 0.01 && Math.random() < 0.3 ? 0.1 + Math.random() * 0.9 : 0;
+  }
+
+  private drop(i: number) {
+    const j = --this.n;
+    for (const a of [this.x, this.y, this.z, this.vy, this.r, this.ph, this.vmax, this.dx, this.dz, this.rest]) a[i] = a[j];
   }
 
   update(dt: number, t: number) {
     for (let i = this.n - 1; i >= 0; i--) {
+      if (this.rest[i] < 0) {
+        // sitting on the surface until it bursts
+        this.y[i] = TANK.level;
+        if ((this.rest[i] += dt) >= 0) this.drop(i);
+        continue;
+      }
       this.y[i] += this.vy[i] * dt;
-      // ease toward terminal speed (initial burst speeds bleed off smoothly instead of streaking up)
-      this.vy[i] += (this.vmax[i] - this.vy[i]) * Math.min(1, dt * 1.6);
-      this.x[i] += Math.sin(t * 5 + this.ph[i]) * 0.1 * dt;
-      this.z[i] += Math.cos(t * 4.3 + this.ph[i] * 1.3) * 0.06 * dt;
+      // it is up to speed almost at once: water gives way fast to something so light
+      this.vy[i] += (this.vmax[i] - this.vy[i]) * Math.min(1, dt * 12);
+      // past 1.5 mm across the path zigzags, several times a second
+      const weave = this.r[i] > 0.0075 ? 0.35 : 0.03, a = t * 34 + this.ph[i];
+      this.x[i] += (Math.sin(a) * weave + this.dx[i]) * dt;
+      this.z[i] += (Math.cos(a * 0.93) * weave * 0.6 + this.dz[i]) * dt;
       if (this.y[i] > TANK.level) {
         this.onSurface(this.x[i], this.z[i], this.r[i]);
-        const j = --this.n;
-        this.x[i] = this.x[j]; this.y[i] = this.y[j]; this.z[i] = this.z[j];
-        this.vy[i] = this.vy[j]; this.r[i] = this.r[j]; this.ph[i] = this.ph[j]; this.vmax[i] = this.vmax[j];
+        if (this.rest[i] > 0) {
+          this.rest[i] = -this.rest[i];
+          this.y[i] = TANK.level;
+        } else this.drop(i);
       }
     }
     for (let i = 0; i < this.n; i++) {
+      const r = this.r[i], mm = r * 200, sitting = this.rest[i] < 0;
+      // a sphere when tiny, then more and more flattened, rocking as it goes (a dome when it sits on the surface)
+      let flat = MathUtils.clamp(1 - (mm - 1) * 0.13, 0.6, 1);
+      if (mm > 2 && !sitting) flat *= 1 + Math.sin(t * 41 + this.ph[i]) * 0.09;
+      const wide = r / Math.cbrt(flat);
       _p.set(this.x[i], this.y[i], this.z[i]);
-      _s.setScalar(this.r[i]);
+      if (sitting) _s.set(r * 1.25, r * 0.7, r * 1.25);
+      else _s.set(wide, wide * flat, wide);
       _q.identity();
+      // its flat side faces the way it is going
+      if (!sitting && flat < 0.95) {
+        const a = t * 34 + this.ph[i];
+        _q.setFromUnitVectors(_up, _n.set(Math.sin(a) * 0.35, this.vy[i] || 1, Math.cos(a * 0.93) * 0.2).normalize());
+      }
       this.mesh.setMatrixAt(i, _m.compose(_p, _q, _s));
     }
     this.mesh.count = this.n;

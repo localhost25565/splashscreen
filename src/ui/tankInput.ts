@@ -269,7 +269,7 @@ export class TankInput {
     ray.setFromCamera(this.toNdc(x, y), this.host.stage.camera);
     if (!ray.ray.intersectPlane(this.glassPlane, hit)) return;
     for (const f of this.host.tank.fish) f.tapGlass(hit, 2.6);
-    this.host.tank.bubbles.emit(hit.x, hit.y, hit.z - 0.15, 0.02, 0.15, 0.4);
+    this.host.tank.bubbles.emit(hit.x, hit.y, hit.z - 0.15, 0.008, 0.15, 0.4);
   }
 
   /** screen point (x, y) is over the tank, from whatever side it is seen */
@@ -296,7 +296,7 @@ export class TankInput {
     const k = MathUtils.clamp(Math.sqrt(r * (0.4 + h * 0.3)) / 0.4, 0.7, 2.4);
     tank.silt.setColor(substrateById(tank.state.look.substrate).a);
     tank.silt.emit(p.x, p.y + 0.05, p.z, Math.round((n + 1) * k), 0.3 * Math.sqrt(k), r * 1.4, 0.6 + 0.4 * k);
-    if (c?.kind === "plant") for (let i = 0; i < Math.ceil((n * k) / 2); i++) tank.bubbles.emit(p.x, p.y + 0.3, p.z, 0.03, r * 0.8, 0.35);
+    if (c?.kind === "plant") for (let i = 0; i < Math.ceil((n * k) / 2); i++) tank.bubbles.emit(p.x, p.y + 0.3, p.z, 0.012, r * 0.8, 0.35);
   }
 
   /** turn an item by 45° steps (+1 = clockwise from above) */
@@ -478,7 +478,7 @@ export class TankInput {
     if (Math.random() < 0.6) {
       const { ray, hit } = this;
       ray.setFromCamera(this.toNdc(x, y), camera);
-      if (ray.ray.intersectPlane(this.dropPlane, hit)) tank.bubbles.emit(hit.x, Math.max(hit.y, TANK.sand + 0.2), TANK.d / 2 - 0.2, 0.04, 0.3, 0.6);
+      if (ray.ray.intersectPlane(this.dropPlane, hit)) tank.bubbles.emit(hit.x, Math.max(hit.y, TANK.sand + 0.2), TANK.d / 2 - 0.2, 0.016, 0.3, 0.6);
     }
   }
 

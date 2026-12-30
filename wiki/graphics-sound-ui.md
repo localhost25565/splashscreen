@@ -295,7 +295,7 @@ button shows its name and key (`ui/tips.ts`).
   whole tank and stay unculled.
 - High-quality shadows are redrawn every frame, but no more than about 60 times a second, so a 120 or 144 Hz screen
   doesn't draw every pet into the shadow map twice as often.
-- Bubbles use a small fresnel shader (clear center, bright rim, glints) and ease toward a size-based rise speed.
+- Bubbles are their real size (an air stone's are 1 to 3 mm) and rise at their real speed; the bigger ones are flattened and zigzag, and some sit on the surface a moment before bursting. Their shader is clear in the middle with a mirror-like outer ring (total internal reflection) and a thin dark edge.
 - Notifications ignore the same message for 3 s, and food drops are debounced, so mashing a button can't spam.
 
 ### Hosting (GitHub Pages)

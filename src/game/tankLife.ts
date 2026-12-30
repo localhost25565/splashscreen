@@ -135,7 +135,7 @@ export class TankLife {
       nibbleAlgae: (p) => {
         if (!cleaning.nibbleAlgae(p, 1.2, nib)) return false;
         // a happy little crunch: a few bubbles, and the glass is a touch cleaner
-        bubbles.emit(p.x, p.y, p.z, 0.03, 0.02, 0.4);
+        bubbles.emit(p.x, p.y, p.z, 0.012, 0.02, 0.4);
         state.env.cleanliness = Math.min(100, state.env.cleanliness + cleaning.cleanPerAlgae);
         this.earnGrazed(p);
         return true;
@@ -161,14 +161,14 @@ export class TankLife {
       eatEgg: (f) => this.eatEgg(f),
       fish,
       puff(x, y, z) {
-        for (let i = 0; i < 3; i++) bubbles.emit(x, y, z, 0.12, 0.05, 0.5);
+        for (let i = 0; i < 3; i++) bubbles.emit(x, y, z, 0.048, 0.05, 0.5);
         if (y > TANK.level - 0.8) ripples.emit(x, z, 0.45, 0.35); // a gulp at the surface
       },
       nibblePlant: (f, floating) => {
         if (host.visiting()) return; // a visit only looks: nobody's plants get eaten or uprooted
         // a bite: a few leaf bits drift off, now and then it fouls the water, and a well-chewed plant can come up by the roots
         const at = f.bite;
-        for (let i = 0; i < 3; i++) bubbles.emit(at.x, at.y, at.z, 0.04, 0.06, 0.3);
+        for (let i = 0; i < 3; i++) bubbles.emit(at.x, at.y, at.z, 0.016, 0.06, 0.3);
         if (Math.random() < 0.15) cleaning.addWaste(at.x, at.y - 0.2, at.z);
         if (floating) {
           // the raft shrinks a little with every bite, and is gone when it's eaten up
@@ -195,7 +195,7 @@ export class TankLife {
       digGravel: (f) => {
         if (host.visiting()) return;
         // kicks up sand, leaves extra waste, and now and then digs up a plant
-        for (let i = 0; i < 4; i++) bubbles.emit(f.pos.x, f.pos.y, f.pos.z, 0.045, 0.08, 0.3);
+        for (let i = 0; i < 4; i++) bubbles.emit(f.pos.x, f.pos.y, f.pos.z, 0.018, 0.08, 0.3);
         if (Math.random() < 0.22) cleaning.addWaste(f.pos.x, f.pos.y, f.pos.z);
         if (Math.random() < 0.06) {
           const it = items.uprootNear(f.pos, 1.0);
@@ -293,7 +293,7 @@ export class TankLife {
     for (const f of fish) {
       const controlled = rig.fish === f && (rig.mode === "play" || rig.mode === "toPlay");
       if (controlled) {
-        rig.drive(playControls.input, world, (x, y, z) => bubbles.emit(x, y, z, 0.03, 0.07, 0.25));
+        rig.drive(playControls.input, world, (x, y, z) => bubbles.emit(x, y, z, 0.012, 0.07, 0.25));
         f.sleeping = false; // the pet you play is wide awake
       } else f.think(world);
       f.updateSleep(dt);
@@ -406,7 +406,7 @@ export class TankLife {
         }
       }
       // idle bubbles
-      if (f.breathesBubbles && Math.random() < dt * 0.08) bubbles.emit(f.pos.x, f.pos.y + 0.05, f.pos.z, 0.03, 0.02, 0.5);
+      if (f.breathesBubbles && Math.random() < dt * 0.08) bubbles.emit(f.pos.x, f.pos.y + 0.05, f.pos.z, 0.012, 0.02, 0.5);
     }
 
     if (!visiting) {
@@ -800,7 +800,7 @@ export class TankLife {
       const fry = fish.find((o) => o.boxed && o.young && o.def.id === f.def.id && !o.dead && o !== this.host.rig.fish);
       if (!fry) continue;
       fish.splice(fish.indexOf(fry), 1);
-      this.tank.bubbles.emit(fry.pos.x, fry.pos.y, fry.pos.z, 0.03, 0.12, 0.5);
+      this.tank.bubbles.emit(fry.pos.x, fry.pos.y, fry.pos.z, 0.012, 0.12, 0.5);
       fry.dispose();
       this.host.hud.notify(`${f.name} ate one of the fry in the Breeder Box! Let the grown fish out once the young are born.`, "worried");
       this.host.save();
@@ -1015,7 +1015,7 @@ export class TankLife {
     const hidden = c.def.site === "plants" || c.def.site === "floaters" ? this.cover() : c.def.site === "surface" ? 0.4 : 0;
     if (Math.random() < hidden) return false;
     this.tank.eggs.eatOne(c);
-    this.tank.bubbles.emit(c.x, c.y, c.z, 0.03, 0.02, 0.3);
+    this.tank.bubbles.emit(c.x, c.y, c.z, 0.012, 0.02, 0.3);
     const key = `${c.s}:eaten`;
     if (!this.hintedLines.has(key)) {
       this.hintedLines.add(key);
@@ -1076,7 +1076,7 @@ export class TankLife {
     if (hunter.hunger > 85 && Math.random() < 0.6) return; // full up
     const victim = prey[0];
     fish.splice(fish.indexOf(victim), 1);
-    tank.bubbles.emit(victim.pos.x, victim.pos.y + 0.1, victim.pos.z, 0.03, 0.15, 0.6);
+    tank.bubbles.emit(victim.pos.x, victim.pos.y + 0.1, victim.pos.z, 0.012, 0.15, 0.6);
     tank.dropShell(victim);
     hunter.hunger = Math.min(100, hunter.hunger + 30);
     this.host.hud.notify(`🐌 ${hunter.name} the assassin snail ate a ${victim.def.name}!`);
@@ -1134,11 +1134,11 @@ export class TankLife {
         // only a nip: it hurts and upsets the fish but doesn't kill it
         victim.health = Math.max(5, victim.health - 15);
         victim.happiness = Math.max(0, victim.happiness - 20);
-        bubbles.emit(victim.pos.x, victim.pos.y, victim.pos.z, 0.03, 0.12, 0.5);
+        bubbles.emit(victim.pos.x, victim.pos.y, victim.pos.z, 0.012, 0.12, 0.5);
         hud.notify(`🦞 ${who} nipped ${victim.name}!`, "sick");
       } else {
         fish.splice(fish.indexOf(victim), 1);
-        bubbles.emit(victim.pos.x, victim.pos.y + 0.1, victim.pos.z, 0.03, 0.15, 0.6);
+        bubbles.emit(victim.pos.x, victim.pos.y + 0.1, victim.pos.z, 0.012, 0.15, 0.6);
         if (victim.remains === "shell") tank.dropShell(victim);
         else victim.dispose();
         hunter.hunger = Math.min(100, hunter.hunger + 30);

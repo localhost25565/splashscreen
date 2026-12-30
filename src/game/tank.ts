@@ -151,7 +151,7 @@ export class Tank {
 
   /** A shrimp died: it vanishes in a puff, and its remains foul the water for a while (so algae spreads). */
   shrimpGone(f: Pet) {
-    for (let i = 0; i < 6; i++) this.bubbles.emit(f.pos.x, f.pos.y + 0.05, f.pos.z, 0.025, 0.12, 0.4);
+    for (let i = 0; i < 6; i++) this.bubbles.emit(f.pos.x, f.pos.y + 0.05, f.pos.z, 0.01, 0.12, 0.4);
     f.dispose();
     this.state.env.cleanliness = Math.max(0, this.state.env.cleanliness - SHRIMP_HIT);
     (this.state.env.decay ??= []).push(SHRIMP_DECAY);

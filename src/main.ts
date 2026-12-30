@@ -606,7 +606,7 @@ const panels: Panels = new Panels({
     state.medicine--;
     f.treated = 45;
     buyFeedback();
-    for (let i = 0; i < 8; i++) tank.bubbles.emit(f.pos.x, f.pos.y, f.pos.z, 0.15, 0.1, 0.8);
+    for (let i = 0; i < 8; i++) tank.bubbles.emit(f.pos.x, f.pos.y, f.pos.z, 0.06, 0.1, 0.8);
     hud.toast(`${f.name} took their medicine. Keep the water good!`, "pill");
     save();
     return null;
@@ -617,7 +617,7 @@ const panels: Panels = new Panels({
     const e = state.env;
     e.cleanliness = Math.min(100, e.cleanliness + 20);
     e.conditionerT = 180;
-    for (let i = 0; i < 18; i++) tank.bubbles.emit((Math.random() - 0.5) * TANK.w * 0.8, TANK.sand + Math.random() * 1.5, (Math.random() - 0.5) * TANK.d * 0.6, 0.06, 0.1, 0.9);
+    for (let i = 0; i < 18; i++) tank.bubbles.emit((Math.random() - 0.5) * TANK.w * 0.8, TANK.sand + Math.random() * 1.5, (Math.random() - 0.5) * TANK.d * 0.6, 0.024, 0.1, 0.9);
     buyFeedback();
     hud.toast("Water conditioner added. The water sparkles!", "bubbles");
     save();
@@ -631,7 +631,7 @@ const panels: Panels = new Panels({
     const fresh = fish.filter((f) => !f.dead && petWater(f.def.id) === "fresh").length;
     state.saltMix!--;
     env.addSalt();
-    for (let i = 0; i < 14; i++) tank.bubbles.emit((Math.random() - 0.5) * TANK.w * 0.7, TANK.level - 0.3, (Math.random() - 0.5) * TANK.d * 0.6, 0.05, 0.06, 0.6);
+    for (let i = 0; i < 14; i++) tank.bubbles.emit((Math.random() - 0.5) * TANK.w * 0.7, TANK.level - 0.3, (Math.random() - 0.5) * TANK.d * 0.6, 0.02, 0.06, 0.6);
     buyFeedback();
     const meter = env.has("hydrometer");
     const now = meter ? ` SG ${sgText(before)} → ${sgText(env.salinity)}.` : "";
@@ -642,7 +642,7 @@ const panels: Panels = new Panels({
   },
   topOff() {
     env.topOff();
-    for (let i = 0; i < 10; i++) tank.bubbles.emit((Math.random() - 0.5) * TANK.w * 0.6, TANK.level - 0.2, (Math.random() - 0.5) * TANK.d * 0.5, 0.05, 0.05, 0.5);
+    for (let i = 0; i < 10; i++) tank.bubbles.emit((Math.random() - 0.5) * TANK.w * 0.6, TANK.level - 0.2, (Math.random() - 0.5) * TANK.d * 0.5, 0.02, 0.05, 0.5);
     tank.ripples.emit(0, 0, 0.8, 0.5);
     sound.click();
     hud.toast("Topped off with fresh water: the salt stays, so the salinity drops back.", "bubbles");
@@ -650,7 +650,7 @@ const panels: Panels = new Panels({
   },
   waterChange() {
     env.freshWaterChange();
-    for (let i = 0; i < 16; i++) tank.bubbles.emit((Math.random() - 0.5) * TANK.w * 0.8, TANK.sand + Math.random() * 2, (Math.random() - 0.5) * TANK.d * 0.6, 0.06, 0.1, 0.8);
+    for (let i = 0; i < 16; i++) tank.bubbles.emit((Math.random() - 0.5) * TANK.w * 0.8, TANK.sand + Math.random() * 2, (Math.random() - 0.5) * TANK.d * 0.6, 0.024, 0.1, 0.8);
     sound.click();
     hud.toast(env.water === "fresh" ? "Half the water swapped for fresh: it's fresh water now." : "Half the water swapped for fresh: half the salt went with it.", "bubbles");
     syncWater();
@@ -1934,23 +1934,23 @@ function frame() {
   // bubbler + filter outflow bubbles
   const bp = items.bubblerPos();
   if (bp && env.bubblerActive()) {
-    bubblerAcc += dt * 22;
+    bubblerAcc += dt * 180; // (an air stone gives off a dense column of them)
     while (bubblerAcc > 1) {
       bubblerAcc--;
-      tank.bubbles.emit(bp.x, bp.y + 0.18, bp.z, 0.055, 0.3, 1);
+      tank.bubbles.emit(bp.x, bp.y + 0.18, bp.z, 0.011, 0.3, 1);
     }
   }
   const fp = items.filterPos();
-  if (fp) filterAcc += dt * (2 + env.filterLevel * 2);
+  if (fp) filterAcc += dt * (12 + env.filterLevel * 12);
   while (fp && filterAcc > 1) {
     filterAcc--;
     const out = filterOutflow(_outflow).add(fp); // (from the spout, just under the surface)
-    tank.bubbles.emit(out.x + (Math.random() - 0.5) * 0.15, out.y - 0.04, out.z, 0.022, 0.2, 0.8);
+    tank.bubbles.emit(out.x + (Math.random() - 0.5) * 0.15, out.y - 0.04, out.z, 0.006, 0.2, 0.8);
   }
   // the pump's waterfall and fountain: rings and the odd bubble where they meet the pool
   const flowing = items.updateFlow(dt, (x, z) => {
     tank.ripples.emit(x, z, 0.28, 0.3);
-    if (Math.random() < 0.35) tank.bubbles.emit(x, TANK.level - 0.12, z, 0.018, 0.1, 0.5);
+    if (Math.random() < 0.35) tank.bubbles.emit(x, TANK.level - 0.12, z, 0.007, 0.1, 0.5);
   });
   items.updateMist(dt, env.misterActive(), env.foggerActive(), (x, z) => tank.ripples.emit(x, z, 0.12, 0.12));
   if (live) escapees.update(dt);
