@@ -75,6 +75,20 @@ Today the **Journal** holds both, as two pages (see [View mode](graphics-sound-u
 doing in each tank. In the future they may be changed, or split so each has a place of its own instead of sharing one
 panel. Still to decide: which of the two, where each one opens from, and what they are called.
 
+### Selling and gifting from a pet's page (future)
+
+Today a friend's gift or sale starts from a visit or the friend's page (see [Multiplayer](multiplayer.md)), and **Sell**
+on a pet's own page sells it to the Shop. A first version of these is on the `network-changes` branch, written before
+vivariums and not merged, so it has to be brought up to date:
+
+- **Gift to a Friend:** a button on the pet's page. Pick a friend who added you back, and the pet goes to them as a gift.
+- **Sell to a Friend:** pick the friend and set a price, from the same page.
+- **Public sale:** choose **Anyone Who Visits** instead of a friend. The pet stays in your tank with a price tag over it,
+  and the first visitor to buy it gets it. The money comes in at your next check-in. It can be taken off sale, and comes
+  off by itself after 7 days.
+- To decide: how these sit beside selling to the Shop, so it's clear who is buying. Public sales also change the server
+  and its `offers` table, so the server is deployed with the game.
+
 ### Other ideas
 
 - **Fish that jump out of an open tank** (built once, then removed for now). With the lid off, a stressed or startled fish
