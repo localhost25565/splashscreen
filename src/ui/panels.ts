@@ -191,7 +191,7 @@ export interface PanelHost {
 type Tab = "pets" | "food" | "decor" | "gear";
 // the pets, then three groups, side by side in a fixed row: what your pets need, how the tank looks, and the equipment
 const TABS: [Tab, string, IconName][] = [
-  ["pets", "Pets", "fish"],
+  ["pets", "Inhabitants", "fish"],
   ["food", "Food & Care", "feed"],
   ["decor", "Decor", "plant"],
   ["gear", "Gear", "wrench"],
@@ -578,7 +578,7 @@ export class Panels {
       return el;
     });
     const pearlSection = () => {
-      section("pearl", "Pearl Collection", pearlCards, "No pearls yet. Pearl oysters and freshwater mussels (Shop → Pets) grow them: when one's ready it glints in the open shell. Tap the shell gently while it's open to harvest it.");
+      section("pearl", "Pearl Collection", pearlCards, "No pearls yet. Pearl oysters and freshwater mussels (Shop → Inhabitants) grow them: when one's ready it glints in the open shell. Tap the shell gently while it's open to harvest it.");
       if (pearls.length < 2) return;
       // sell the lot at once
       const total = pearls.reduce((a, p) => a + worth(p), 0);
@@ -604,7 +604,7 @@ export class Panels {
     moveOn();
   }
 
-  /** one pet of the Shop's Pets page shows, in place of the tabs */
+  /** one pet of the Shop's Inhabitants page shows, in place of the tabs */
   private get shopPet() {
     return this.tab === "pets" && !!this.petShop.title;
   }

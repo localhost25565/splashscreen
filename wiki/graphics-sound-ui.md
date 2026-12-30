@@ -241,7 +241,7 @@ button shows its name and key (`ui/tips.ts`).
   - A dot on Actions says the camera is moving by itself. With reduced motion the ones you pick still run.
 - **Front view:** with no pet followed, a line in the card's place says how to look round (left out on small screens). Once you have dragged, zoomed or
   picked another angle or a motion, a **Front View** button takes its place, stops the motion and brings the camera back.
-- **Shop:** the balance in the top line opens it (`B`): a dark glass sheet over the whole screen, with the tank running behind it and **Pets** first, then
+- **Shop:** the balance in the top line opens it (`B`): a dark glass sheet over the whole screen, with the tank running behind it and **Inhabitants** first, then
   Food & Care, Decor and Gear ([the Shop page](pet-store.md#the-shop-page)). The controls go away while it is open; its header has the balance and the
   close button. `Esc` goes from a pet back to the list, then closes the sheet.
 - **Tank:** a menu like Actions, with **Inhabitants**, **Water** and **Equipment** in its first row, and **Storage**, **Collection** and

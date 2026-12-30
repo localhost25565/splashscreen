@@ -30,11 +30,12 @@ Under the pets, **Cleanup Crew** sells springtails and isopods by the culture (s
 
 Below them, **Ant Colonies** sells a queen with her first workers ([ant colonies](tank-simulation.md#the-ant-colonies)).
 
-The balance in the top line opens the Shop (`ui/petShop.ts`, on the sheet of `ui/panels.ts`) over the tank. It has **Pets**, then
+The balance in the top line opens the Shop (`ui/petShop.ts`, on the sheet of `ui/panels.ts`) over the tank. It has **Inhabitants** (the pets), then
 **Food & Care**, **Decor** and **Gear** ([what they sell](supplies.md)).
 
-- **Pets** are split into **Freshwater** and **Saltwater**, then into the groups of a real aquarium shop (`AISLES` and `AISLE_OF` in
-  `config/store.ts`; a new species needs a group there).
+- **Inhabitants** are split into **Freshwater** and **Saltwater**, each one list ordered by price, low to high or high to low. The groups of
+  a real aquarium shop (`AISLES` and `AISLE_OF` in `config/store.ts`; a new species needs one) say which water a species is in.
+- **Food & Care** shows **Food** or **Care** and **Decor** shows one type at a time; both, and **Gear**, can be ordered by price.
 - Only species in the lineup with a pet in stock are listed. A species you are looking at gets no
   delivery until you go back.
 - Saltwater pets are sold only for a salty tank.

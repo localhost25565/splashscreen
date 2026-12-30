@@ -1,5 +1,5 @@
-// The Shop's Pets page (its sheet and other tabs are ui/panels.ts): what is in stock, by the
-// groups a real aquarium shop uses (AISLES in config/store.ts). Only species that can be bought now are listed. One opens
+// The Shop's Inhabitants page (its sheet and other tabs are ui/panels.ts): what is in stock, by the
+// Freshwater or Saltwater, in order of price. Only species that can be bought now are listed. One opens
 // on the very pets that are here, each with its own look, to pick from and buy.
 // The stock (store/stock.ts) has deliveries, and a lineup that changes. The lineup is read as the
 // page opens, and a species being looked at gets no delivery, so nothing changes under the player.
@@ -43,6 +43,8 @@ function make<K extends keyof HTMLElementTagNameMap>(tag: K, cls = "", text = ""
 
 export class PetShop {
   private water: Water = "fresh";
+  /** the dearest pets first */
+  private high = false;
   /** the species on the shelves since the page was opened */
   private lineup = new Set<SpeciesId>();
   /** the species whose page shows (null: the list), and which of its pets is picked */
@@ -139,20 +141,32 @@ export class PetShop {
       });
       seg.append(b);
     }
-    page.append(seg);
-    if (!this.host.storeOpen()) page.append(make("p", "pp-note warn", "Pets are sold from 8 AM to 8 PM. You can still look around."));
-    let any = false;
-    for (const a of AISLES) {
-      if (a.water !== this.water) continue;
-      const here = (Object.keys(SPECIES) as SpeciesId[]).filter((id) => AISLE_OF[id] === a.id && this.lineup.has(id) && this.stock(id).length);
-      if (!here.length) continue;
-      any = true;
-      const sec = make("section", "ps-aisle"), grid = make("div", "ps-grid");
-      for (const id of here) grid.append(this.card(id));
-      sec.append(make("h3", "", a.name), grid);
-      page.append(sec);
+    const sort = make("div", "seg ps-water ps-sort");
+    for (const high of [false, true]) {
+      const b = make("button", high === this.high ? "on" : "", high ? "Price: High to Low" : "Price: Low to High");
+      b.dataset.key = high ? "high" : "low";
+      b.setAttribute("aria-pressed", String(high === this.high));
+      b.addEventListener("click", () => {
+        if (high === this.high) return;
+        sound.click();
+        this.high = high;
+        this.redraw();
+      });
+      sort.append(b);
     }
-    if (!any) {
+    page.append(seg, sort);
+    if (!this.host.storeOpen()) page.append(make("p", "pp-note warn", "Pets are sold from 8 AM to 8 PM. You can still look around."));
+    // one list of that water's pets, ordered by what each costs ("From …" where its pets differ)
+    const from = (id: SpeciesId) => Math.min(...this.stock(id).map((f) => stockPrice(id, f.variant)));
+    const way = this.high ? -1 : 1;
+    const here = AISLES.filter((a) => a.water === this.water)
+      .flatMap((a) => (Object.keys(SPECIES) as SpeciesId[]).filter((id) => AISLE_OF[id] === a.id && this.lineup.has(id) && this.stock(id).length))
+      .sort((a, b) => way * (from(a) - from(b)));
+    if (here.length) {
+      const grid = make("div", "ps-grid");
+      for (const id of here) grid.append(this.card(id));
+      page.append(grid);
+    } else {
       const none = make("div", "ps-none");
       none.append(make("b", "", "All Sold Out"), make("p", "", "Every pet here has found a home. The next delivery comes in a few minutes."));
       page.append(none);
