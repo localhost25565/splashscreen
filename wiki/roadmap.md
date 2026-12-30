@@ -22,12 +22,12 @@ Built so far (Phases 1 to 9, see [what changed](vivarium-changes.md)): shaping t
 level for each tank, flowing water, living plants, humidity and land pets, a cleanup crew, the poison dart frog and ant
 colonies. The plan lists what is left, such as the ecosystem balance and more tank shapes.
 
-### Splitting Messages and Pet Notes (planned)
+### Changing or splitting Messages and Pet Notes (future)
 
 Today the **Journal** holds both, as two pages (see [View mode](graphics-sound-ui.md#view-mode)). They do different jobs:
 **Messages** is an inbox of important news, sales and gifts, while **Pet Notes** is a record of what the pets were seen
-doing in each tank. The plan is to give each a place of its own instead of sharing one panel. Still to decide: where each
-one opens from, and what they are called.
+doing in each tank. In the future they may be changed, or split so each has a place of its own instead of sharing one
+panel. Still to decide: which of the two, where each one opens from, and what they are called.
 
 ### Other ideas
 
