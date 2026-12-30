@@ -22,6 +22,22 @@ Built so far (Phases 1 to 9, see [what changed](vivarium-changes.md)): shaping t
 level for each tank, flowing water, living plants, humidity and land pets, a cleanup crew, the poison dart frog and ant
 colonies. The plan lists what is left, such as the ecosystem balance and more tank shapes.
 
+### Following ants underground (future)
+
+Today an [ant colony](tank-simulation.md#the-ant-colonies) digs its nest flat against the front glass. An ant out on the
+ground can be tapped and followed, but one in a tunnel can't be picked, and when a followed ant goes down the hole the
+camera still looks from above.
+
+- **Follow ants at the glass** (a smaller first step): tap any ant, above ground or in a tunnel, to follow it.
+- **Tunnels through the whole bed:** the nest branches to the middle and back of the tank too, with some tunnels still
+  along the front glass. The nest is drawn as one flat sheet now, so this needs real depth, and has to stay light enough
+  for phones.
+- **Cutaway view:** when the followed ant goes underground, the camera swings to the side and the soil in front of it is
+  sliced away, showing its tunnel in cross-section. The slice moves with the ant and closes when it comes back out.
+- **Follow an Ant** in Habitat → Inhabitants picks one, or goes straight to the queen.
+- **A card** says what the ant is doing ("Carrying a seed home", "Digging", "Visiting the queen"); a swipe goes to the
+  next ant.
+
 ### Changing or splitting Messages and Pet Notes (future)
 
 Today the **Journal** holds both, as two pages (see [View mode](graphics-sound-ui.md#view-mode)). They do different jobs:
