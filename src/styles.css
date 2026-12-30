@@ -227,10 +227,22 @@ html.reduce-motion .pic-wait { animation: none; }
 .btn.danger { background: #ffe0e4; color: #c2253c; }
 
 /* ---------- floaters & toasts ---------- */
-.floater {
-  position: absolute; left: 0; top: 0; font-weight: 900; font-size: 15px; color: #2fd17f;
-  text-shadow: 0 2px 0 #0b3a26, 0 0 6px rgba(0, 0, 0, 0.4); white-space: nowrap; will-change: transform, opacity;
+/* what you just earned (or a pearl's size): a small pill of the HUD's night glass, readable over sand and water alike.
+   The outer element is its place, which glides along with the hand; the label in it comes and goes. (No blur: it moves
+   over the live tank, where that is slow on phones.) */
+.floater { position: absolute; left: 0; top: 0; width: 0; height: 0; display: grid; place-content: center; white-space: nowrap; transition: transform 0.45s var(--spring-smooth); will-change: transform; }
+.floater span {
+  padding: 5px 12px; border-radius: 999px; background: rgba(14, 24, 25, 0.74); color: #f0b665;
+  box-shadow: 0 4px 16px rgba(14, 24, 25, 0.35), inset 0 0 0 1px rgba(242, 237, 225, 0.16);
+  font-size: 14.5px; font-weight: 600; line-height: 1.3; font-variant-numeric: tabular-nums;
+  animation: floaterIn 0.4s var(--spring-snappy); transition: opacity 0.3s ease-in, transform 0.3s ease-in;
 }
+.floater.gone span { opacity: 0; transform: translateY(-12px); }
+@keyframes floaterIn { from { opacity: 0; transform: translateY(10px) scale(0.92); } }
+@keyframes floaterFade { from { opacity: 0; } }
+html.reduce-motion .floater { transition: none; }
+html.reduce-motion .floater span { animation-name: floaterFade; }
+html.reduce-motion .floater.gone span { transform: none; }
 /* notifications: frosted banners that drop in from the top, newest first */
 #toasts {
   position: absolute; top: calc(8px + var(--safe-t)); left: 50%; transform: translateX(-50%);

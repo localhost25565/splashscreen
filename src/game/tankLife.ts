@@ -15,7 +15,7 @@ import type { FishSave } from "#save";
 import { layerDef, substrateById } from "#scene/look";
 import { bedMaterial, surfaceMaterial } from "#scene/ground";
 import { isRestTime } from "#systems/daynight";
-import { fmtMoney, type Hud } from "#ui/hud";
+import type { Hud } from "#ui/hud";
 import { rangeText, tempText } from "#ui/temperature";
 import type { IconName } from "#ui/icons";
 import type { PlayControls } from "#ui/joystick";
@@ -276,7 +276,7 @@ export class TankLife {
     this.grazeAcc = 0;
     state.cents += cents;
     state.stats.earned += cents;
-    this.host.hud.floatAt(`+$${fmtMoney(cents)}`, at, this.host.camera);
+    this.host.hud.earned(cents, at, this.host.camera);
   }
 
   private updatePets(dt: number) {

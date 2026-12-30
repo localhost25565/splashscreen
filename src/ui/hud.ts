@@ -67,11 +67,16 @@ interface Gauge {
   lastWarn: number;
 }
 
+/** a label over the tank: its place (el), what is written on it, and the timer that ends it */
+interface Floater { el: HTMLElement; label: HTMLElement; timer: number }
+
 const _v = new Vector3();
 
 export class Hud {
   private gauges = new Map<string, Gauge>();
   private floaters = $("floaters");
+  /** the label that is counting up while you clean */
+  private tally: { f: Floater; cents: number } | null = null;
   private toasts = $("toasts");
   private lastCents = -1;
   /** where notify() keeps its messages, and the tank on screen to file them under (set by main) */
@@ -218,33 +223,57 @@ export class Hud {
     return true;
   }
 
-  /** Floating "+$0.20" at a world position (or screen point). */
-  floatAt(text: string, world: Vector3 | null, camera: Camera, sx = 0, sy = 0, color?: string) {
+  /** A small glass label ("5.2 mm pearl!") that comes up at a world position (or screen point), stays a moment and lifts away. */
+  floatAt(text: string, world: Vector3 | null, camera: Camera, sx = 0, sy = 0) {
     if (world) {
       _v.copy(world).project(camera);
-      if (_v.z > 1) return;
+      if (_v.z > 1) return null;
       sx = (_v.x * 0.5 + 0.5) * appSize.w;
       sy = (-_v.y * 0.5 + 0.5) * appSize.h;
     }
     const el = document.createElement("div");
     el.className = "floater";
-    el.textContent = text;
-    if (color) el.style.color = color;
+    const label = document.createElement("span");
+    label.textContent = text;
+    el.appendChild(label);
     this.floaters.appendChild(el);
-    // reduced motion: the +$ fades in and out where it is instead of popping and floating up
-    const still = `translate(${sx}px, ${sy - 20}px) translate(-50%, -50%)`;
-    const anim = el.animate(
-      prefs.reducedMotion
-        ? [{ transform: still, opacity: 0 }, { transform: still, opacity: 1, offset: 0.2 }, { transform: still, opacity: 0 }]
-        : [
-        { transform: `translate(${sx}px, ${sy}px) translate(-50%, -50%) scale(0.7)`, opacity: 0 },
-        { transform: `translate(${sx}px, ${sy - 20}px) translate(-50%, -50%) scale(1.1)`, opacity: 1, offset: 0.2 },
-        { transform: `translate(${sx}px, ${sy - 70}px) translate(-50%, -50%) scale(1)`, opacity: 0 },
-          ],
-      { duration: 1200, easing: "ease-out" },
-    );
-    anim.onfinish = () => el.remove();
+    const f: Floater = { el, label, timer: 0 };
+    this.placeFloater(f, sx, sy);
+    this.holdFloater(f);
     if (this.floaters.children.length > 24) this.floaters.firstChild!.remove();
+    return f;
+  }
+
+  /** Money earned: "+$0.20" where it was earned, and the balance glows. With `tally` (cleaning, which pays a few cents at a
+   *  time) one label keeps count and follows the hand, instead of a new one for every payment. */
+  earned(cents: number, world: Vector3 | null, camera: Camera, sx = 0, sy = 0, tally = false) {
+    const run = this.tally;
+    if (tally && run?.f.el.isConnected && !run.f.el.classList.contains("gone")) {
+      run.cents += cents;
+      roll(run.f.label, `+$${fmtMoney(run.cents)}`);
+      this.placeFloater(run.f, sx, sy);
+      this.holdFloater(run.f);
+    } else {
+      const f = this.floatAt(`+$${fmtMoney(cents)}`, world, camera, sx, sy);
+      if (tally && f) this.tally = { f, cents };
+    }
+    if (prefs.reducedMotion) return;
+    $("viewShop").querySelector("b")!.animate([{ color: "#ffe0a6", textShadow: "0 0 14px rgba(219, 153, 66, 0.9)" }, {}], { duration: 900, easing: "ease-out" });
+  }
+
+  /** above the point, and never off the screen */
+  private placeFloater(f: Floater, sx: number, sy: number) {
+    const x = Math.max(48, Math.min(appSize.w - 48, sx)), y = Math.max(28, sy - 30);
+    f.el.style.transform = `translate(${x}px, ${y}px)`;
+  }
+
+  /** (another) moment on screen, then it goes */
+  private holdFloater(f: Floater) {
+    clearTimeout(f.timer);
+    f.timer = window.setTimeout(() => {
+      f.el.classList.add("gone");
+      setTimeout(() => f.el.remove(), 350);
+    }, 1100);
   }
 
   show3D(on: boolean) {

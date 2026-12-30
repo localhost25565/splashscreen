@@ -267,7 +267,7 @@ function earn(cents: number, why: string | null, at: Vector3 | null, sx = 0, sy 
   if (cents <= 0 || visit) return; // nothing is earned in someone else's tank
   state.cents += cents;
   state.stats.earned += cents;
-  hud.floatAt(`+$${fmtMoney(cents)}`, at, camera, sx, sy);
+  hud.earned(cents, at, camera, sx, sy, !at && !why); // (cleaning gives no reason: it counts up)
   sound.coin();
   haptics.buzz("coin");
   if (why) hud.toast(why, ic);

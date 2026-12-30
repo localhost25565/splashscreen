@@ -168,6 +168,8 @@ not re-encoded.
   The arrows (`#playSwitch`) go on as another inhabitant: `CameraRig.switchTo()` lets the one before go and glides over.
   The pet's health, fullness and happiness (`#playStats`) are always under its name, and messages keep clear of them (except on an upright phone, where they drop over the top line).
 - Scrollbars are thin and tinted to match the game.
+- **Money earned** (`hud.earned()`) shows as a small dark glass label with honey text where it was earned, and the balance glows.
+  While you clean, one label adds up the stroke and follows the hand; it goes 1.1 s after the last payment.
 - **Toasts and messages.** Toasts are banners for quick news: they drop in from the top, last 4.2 s, and at most 3
   show at once (a 4th pushes the oldest out). Anything a player shouldn't miss also goes to the
   **Messages** page of the [journal](#view-mode), whose button shows a gold dot while there are unread ones: deaths, sickness and weakness, pets caught or
