@@ -23,6 +23,7 @@ import { ANGLES, MOTIONS, type AngleId, type MotionId, type ViewCam } from "#con
 import { activity, worthWatching } from "#game/activity";
 import type { FieldNotes } from "#game/fieldNotes";
 import { $, fmtMoney, inhabitants } from "./hud";
+import { confirmPopup } from "./popups";
 import { roll } from "./rolling";
 import { icon, iconText, type IconName } from "./icons";
 import { messageRows, when, type Inbox, type InboxHost } from "./inbox";
@@ -150,7 +151,7 @@ export class ViewMode {
     tap("wnClose", () => this.toggleNotes(false));
     tap("wnMessagesTab", () => this.turnTo("messages"));
     tap("wnPetsTab", () => this.turnTo("pets"));
-    tap("wnClear", () => (this.page === "messages" ? this.inbox.clear() : this.notes.clear(this.host.tank().index)));
+    tap("wnClear", () => this.askClear());
     tap("viewShop", () => this.toggleShop());
     tap("viewTank", () => this.toggleTank());
     for (const b of this.tankMenu.querySelectorAll<HTMLElement>("[data-page]")) b.addEventListener("click", () => {
@@ -612,6 +613,12 @@ export class ViewMode {
     this.drawNotes();
     this.drawNew();
     $("wnList").scrollTop = 0;
+  }
+  /** the trash can: delete everything on the open page, once that is confirmed */
+  private askClear() {
+    const { index, name } = this.host.tank();
+    if (this.page === "messages") confirmPopup("Delete All Messages?", "This can't be undone.", "Delete All", () => this.inbox.clear());
+    else confirmPopup("Delete All Notes?", `This deletes every note from ${name}. It can't be undone.`, "Delete All", () => this.notes.clear(index));
   }
   private drawNotes() {
     const { index, name } = this.host.tank();
