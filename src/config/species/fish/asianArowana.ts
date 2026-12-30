@@ -12,9 +12,9 @@ export const asianArowana: SpeciesDef = {
   name: "Asian Arowana",
   price: 4500,
   blurb: "The dragon fish: a deep-bodied surface cruiser with huge, metallic-rimmed scales and chin barbels.",
-  facts: ["Five rows of big scales, each rimmed with color", "Two chin barbels, held forward like whiskers", "Fathers carry the eggs and fry in their mouths"],
-  speed: 1.1,
-  turn: 2.2,
+  facts: ["Five rows of big scales, each rimmed with color.", "Two chin barbels, held forward like whiskers.", "Fathers carry the eggs and fry in their mouths."],
+  speed: 1.25,
+  turn: 1.6,
   size: 3,
   bioload: 2.4,
   hungerRate: 0.4,
@@ -39,7 +39,7 @@ export const asianArowana: SpeciesDef = {
   noBreed: "A mouthbrooder that only spawns in big farm ponds: it doesn't breed in a home tank.",
   habitat({ crowd }) {
     let need = 1, note: string | null = null;
-    if (crowd > 0.7) { need = Math.max(0.25, 1 - (crowd - 0.7) * 1.6); note = "Wants more room: arowanas need a roomy tank"; }
+    if (crowd > 0.7) { need = Math.max(0.25, 1 - (crowd - 0.7) * 1.6); note = "Wants more room: arowanas need a roomy tank."; }
     return { need, note };
   },
 };

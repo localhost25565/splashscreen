@@ -8,7 +8,7 @@
 // With neither, or when the server doesn't answer, multiplayer stays hidden and the game plays offline as before.
 
 declare const __MP_SERVER__: string | undefined;
-const SERVER_KEY = "splashscreen.server";
+const SERVER_KEY = "vivaria.server";
 const SERVER_URL = /^https?:\/\/[^\s"'<>]+$/;
 /** a test server on this computer: the only kind a production build lets `?server=` choose */
 const LOCAL_SERVER = /^https?:\/\/(localhost|127(\.\d{1,3}){3}|\[::1\])(:\d{1,5})?(\/[^\s"'<>]*)?$/i;
@@ -47,7 +47,7 @@ export class ApiError extends Error {
 }
 
 export async function api<T>(method: "GET" | "POST" | "PUT" | "DELETE", path: string, opts: { body?: unknown; token?: string; timeout?: number; keepalive?: boolean } = {}): Promise<T> {
-  if (!API_BASE) throw new ApiError(0, "No multiplayer server set up");
+  if (!API_BASE) throw new ApiError(0, "No multiplayer server set up.");
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), opts.timeout ?? 15_000);
   let res: Response;
@@ -57,7 +57,7 @@ export async function api<T>(method: "GET" | "POST" | "PUT" | "DELETE", path: st
     if (opts.token) headers.Authorization = "Bearer " + opts.token;
     res = await fetch(API_BASE + "/api" + path, { method, headers, body: opts.body === undefined ? undefined : JSON.stringify(opts.body), signal: ctl.signal, cache: "no-store", keepalive: opts.keepalive });
   } catch {
-    throw new ApiError(0, "Can't reach the server");
+    throw new ApiError(0, "Can't reach the server.");
   } finally {
     clearTimeout(timer);
   }
@@ -66,7 +66,7 @@ export async function api<T>(method: "GET" | "POST" | "PUT" | "DELETE", path: st
     data = await res.json();
   } catch {
     // not JSON: whatever answered isn't the game server (a static host's 404 page, the dev server's index.html)
-    throw new ApiError(0, "Can't reach the server");
+    throw new ApiError(0, "Can't reach the server.");
   }
   if (!res.ok) {
     const msg = data && typeof data === "object" && typeof (data as { error?: unknown }).error === "string" ? (data as { error: string }).error : `Error ${res.status}`;

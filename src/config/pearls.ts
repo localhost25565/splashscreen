@@ -4,7 +4,7 @@
 // it coats the irritant in layer after layer of nacre). The pearl's color and shape are settled when it starts (so the
 // one glinting in the open shell is the one you get), it takes the species' `grows` seconds in a well-kept tank, and
 // how well the tank was kept the whole time sets its luster. Left in after it's ready it keeps growing a little bigger.
-// Harvested pearls go into the Pearl Collection (in the storage under the tank, shared by all tanks) to keep or sell.
+// Harvested pearls go into the Pearl Collection (in the storage, shared by all tanks) to keep or sell.
 import { MathUtils } from "three";
 import type { SpeciesId } from "./species/types";
 
@@ -72,7 +72,7 @@ export const PEARL_COLORS: Record<PearlColor, { name: string; hex: number; /** t
 
 export const PEARL_SHAPES: Record<PearlShape, { name: string; value: number }> = {
   round: { name: "Round", value: 2 },
-  nearRound: { name: "Near-round", value: 1.45 },
+  nearRound: { name: "Near-Round", value: 1.45 },
   oval: { name: "Oval", value: 1 },
   drop: { name: "Drop", value: 1.15 },
   button: { name: "Button", value: 0.8 },
@@ -122,8 +122,8 @@ export function pearlValue(p: PearlSave, def: PearlDef | undefined): number {
 /** "Rosé Round Pearl" */
 export const pearlTitle = (p: Pick<PearlSave, "c" | "sh">) => `${PEARL_COLORS[p.c].name} ${PEARL_SHAPES[p.sh].name} Pearl`;
 
-/** "7.4 mm · Brilliant luster" */
-export const pearlFacts = (p: PearlSave) => `${p.mm.toFixed(1)} mm · ${lusterOf(p.q).name} luster`;
+/** "7.4 mm · Brilliant Luster" */
+export const pearlFacts = (p: PearlSave) => `${p.mm.toFixed(1)} mm · ${lusterOf(p.q).name} Luster`;
 
 export const isPearlColor = (v: unknown): v is PearlColor => typeof v === "string" && Object.prototype.hasOwnProperty.call(PEARL_COLORS, v);
 export const isPearlShape = (v: unknown): v is PearlShape => typeof v === "string" && Object.prototype.hasOwnProperty.call(PEARL_SHAPES, v);

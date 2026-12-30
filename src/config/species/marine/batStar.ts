@@ -8,7 +8,7 @@ export const patiria: SpeciesDef = {
   id: "patiria", kind: "snail", water: "salt", scientific: "Patiria pectinifera", name: "Blue Bat Star", price: 1400,
   minTank: "medium",
   blurb: "A flat, five-pointed star, blue-gray with orange-red blotches. A hardy grazer and scavenger.",
-  facts: ["Webbed, pentagon-shaped body", "Grazes film and scavenges scraps", "Colors run from slate blue to orange"],
+  facts: ["Webbed, pentagon-shaped body.", "Grazes film and scavenges scraps.", "Colors run from slate blue to orange."],
   speed: 0.08, turn: 1.6, size: 0.6, bioload: 0.3, hungerRate: 0.07, tempMin: 20, tempMax: 25, depth: [0, 0], schooling: false,
   variants: [
     { id: "blue", name: "Blue", weight: 4 },
@@ -21,8 +21,8 @@ export const patiria: SpeciesDef = {
   crawl: { speed: 0.045, turn: 1.6, climb: 0.35, hop: 0, tidy: 0.005, graze: 0.06 },
   habitat({ rock, cleanliness }) {
     let need = 1, note: string | null = null;
-    if (rock < 1) { need = 0.75; note = "Wants live rock to graze"; }
-    if (cleanliness < 50) { need = Math.min(need, 0.55); note = "Dislikes dirty water"; }
+    if (rock < 1) { need = 0.75; note = "Wants live rock to graze."; }
+    if (cleanliness < 50) { need = Math.min(need, 0.55); note = "Dislikes dirty water."; }
     return { need, note };
   },
 };

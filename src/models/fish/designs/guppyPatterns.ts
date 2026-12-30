@@ -1,14 +1,15 @@
 // Guppy color patterns: Solid · Cobra · Grass · Mosaic · Tuxedo · Half-black, in one of
-// eight colors. Each paints the body (per vertex) and the fins (per vertex, with faint rays).
+// eight colors. Each paints the body and the fins; the scales and fin rays are drawn by the material.
 // Cobra, Grass and Mosaic are one of a kind: a per-fish seed picks where the markings fall.
 import { Color, MathUtils } from "three";
 import { GUPPY_COLORS, type GuppyColorDef, type GuppyLook } from "#config";
-import { patch, rays, ss, withRings } from "./bettaPatterns";
-import type { BodySpot, FinShade } from "#models/fish/kit";
+import { patch, ss } from "./bettaPatterns";
+import type { FinPaint, SkinSpot } from "#models/fish/anatomy";
 
 export interface GuppyPaint {
-  body(spot: BodySpot, out: Color): void;
-  fin: FinShade;
+  /** colors the skin; returns how silvery it is there (0..1) */
+  body(spot: SkinSpot, out: Color): number;
+  fin: FinPaint;
   /** pectoral fin tint */
   pec: [number, number];
   main: number;
@@ -37,11 +38,16 @@ function finColor(def: GuppyColorDef, base: Color, edge: Color, y: number, u: nu
 function bodyBase(def: GuppyColorDef, tint: number, creep: number) {
   const base = new Color(def.id === "multi" ? 0xb88ad0 : def.hex);
   const fin0 = new Color(def.hex);
-  return ({ t, vy }: BodySpot, o: Color) => {
+  return (at: SkinSpot, o: Color) => {
+    const { t, v } = at;
     o.copy(SILVER).lerp(SILVER_BELLY, 1 - t * 1.6 < 0 ? 0 : Math.min(1, 1 - t * 1.6));
     o.lerp(base, tint * (0.6 + 0.4 * (1 - t)));
     if (t < creep) o.lerp(def.id === "multi" ? tmp.setHex(0xe0409a) : fin0, (creep - t) * 2);
-    o.offsetHSL(0, 0, -0.08 * vy);
+    o.offsetHSL(0, 0, -0.08 * v);
+    // the clear, brownish back of the wild fish, and blue-green flecks scattered over the flank
+    o.lerp(tmp.setHex(0x6f7058), ss(v, 0.45, 0.95) * 0.5 * (1 - tint * 0.4));
+    at.gleam = ss(patch(at.x, at.y, at.z, 9, 4), 0.42, 0.62) * ss(v, -0.7, 0.1) * 0.75;
+    return 0.55;
   };
 }
 
@@ -53,10 +59,9 @@ function solid(def: GuppyColorDef): GuppyPaint {
     main: def.hex,
     pec: [0xdfe9ee, def.edge],
     body: bb,
-    fin: withRings((y, _z, u, ang, o) => {
+    fin: (_s, u, y, _z, o) => {
       finColor(def, base, edge, y, u, o);
-      o.lerp(tmp.copy(o).offsetHSL(0, 0, -0.1), rays(u, ang) * 0.35);
-    }, 4),
+    },
   };
 }
 
@@ -73,15 +78,16 @@ function cobra(def: GuppyColorDef, seed: number): GuppyPaint {
     main: def.hex,
     pec: [0xdfe9ee, def.edge],
     body(spot, o) {
-      bb(spot, o);
+      const gloss = bb(spot, o);
       const k = ink(patch(spot.x * 1.4, spot.y, spot.z, 9, s), 0.07) * (1 - ss(spot.t, 0.35, 0.9));
       o.lerp(light ? tmp.setHex(0x70707e) : mark, k * 0.65);
+      return gloss * (1 - 0.5 * k);
     },
-    fin: withRings((y, z, u, ang, o) => {
+    fin: (_s, u, y, z, o) => {
       finColor(def, base, edge, y, u, o);
-      const k = ink(patch(0, y, z, 6.5, s), 0.085);
+      const k = ink(patch(0, y, z, 11, s), 0.095);
       o.lerp(light ? tmp.setHex(0x70707e) : mark, k * 0.7);
-    }, 14),
+    },
   };
 }
 
@@ -96,16 +102,17 @@ function grass(def: GuppyColorDef, seed: number): GuppyPaint {
     main: def.hex,
     pec: [0xdfe9ee, def.edge],
     body(sp, o) {
-      bb(sp, o);
+      const gloss = bb(sp, o);
       // a light dusting of spots where the tail color meets the body
       const k = ss(patch(sp.x, sp.y, sp.z, 24, s), 0.64, 0.74) * (1 - ss(sp.t, 0.1, 0.4));
       o.lerp(spot, k * 0.5);
+      return gloss;
     },
-    fin: withRings((y, z, u, ang, o) => {
+    fin: (_s, u, y, z, o) => {
       finColor(def, base, edge, y, u, o);
-      const k = ss(patch(0, y, z, 17, s), 0.6, 0.72) * ss(u, 0.05, 0.25);
+      const k = ss(patch(0, y, z, 27, s), 0.57, 0.68) * ss(u, 0.05, 0.25);
       o.lerp(spot, k * 0.75);
-    }, 18),
+    },
   };
 }
 
@@ -118,21 +125,21 @@ function mosaic(def: GuppyColorDef, seed: number): GuppyPaint {
   const dark = new Color(def.id === "black" ? 0x050508 : 0x1a1420);
   const pale = new Color(def.id === "black" ? 0x70707e : 0xfff6ec);
   const paint = (x: number, y: number, z: number, o: Color, soft: number) => {
-    o.lerp(pale, ss(patch(x, y, z, 4.6, s1), 0.58 - soft, 0.66 + soft) * 0.75);
-    o.lerp(dark, ss(patch(x, y, z, 5.4, s2), 0.6 - soft, 0.7 + soft) * 0.8);
+    o.lerp(pale, ss(patch(x, y, z, 7, s1), 0.56 - soft, 0.62 + soft) * 0.75);
+    o.lerp(dark, ss(patch(x, y, z, 8, s2), 0.56 - soft, 0.62 + soft) * 0.8);
   };
   return {
     main: def.hex,
     pec: [0xdfe9ee, def.edge],
     body(sp, o) {
-      bb(sp, o);
+      const gloss = bb(sp, o);
       paint(sp.x * 0.8, sp.y, sp.z, o, 0);
+      return gloss;
     },
-    fin: withRings((y, z, u, ang, o) => {
+    fin: (_s, u, y, z, o) => {
       finColor(def, base, edge, y, u, o);
-      paint(0, y, z, o, 0.04);
-      o.lerp(tmp.copy(o).offsetHSL(0, 0, -0.08), rays(u, ang) * 0.3);
-    }, 16),
+      paint(0, y, z, o, 0.02);
+    },
   };
 }
 
@@ -146,17 +153,18 @@ function tuxedo(def: GuppyColorDef): GuppyPaint {
     main: def.hex,
     pec: [0xcfd8dc, def.edge],
     body(sp, o) {
-      bb(sp, o);
+      const gloss = bb(sp, o);
       // a long soft fade: dark covers most of the rear body, thinning out toward the head
-      o.lerp(dark, (1 - ss(sp.t, 0.45, 0.78)) * 0.92);
-      o.offsetHSL(0, 0, 0.02 * sp.vy);
+      const k = 1 - ss(sp.t, 0.45, 0.78);
+      o.lerp(dark, k * 0.92);
+      sp.gleam *= 1 - 0.7 * k;
+      return gloss * (1 - 0.6 * k);
     },
-    fin: withRings((y, _z, u, ang, o) => {
+    fin: (_s, u, y, _z, o) => {
       finColor(def, base, edge, y, u, o);
       // the dark flows a little way into the fins
       o.lerp(dark, (1 - ss(u, 0.02, 0.3)) * 0.8);
-      o.lerp(tmp.copy(o).offsetHSL(0, 0, -0.08), rays(u, ang) * 0.3);
-    }, 6),
+    },
   };
 }
 
@@ -170,14 +178,16 @@ function halfblack(def: GuppyColorDef): GuppyPaint {
     pec: [0xe8eef0, def.edge],
     body(sp, o) {
       // pale pearly front; the fish's own color only shows on the tail
-      o.copy(PALE).lerp(SILVER, 0.35 * (1 - sp.t)).offsetHSL(0, 0, -0.1 * sp.vy);
-      o.lerp(dark, (1 - ss(sp.t, 0.47, 0.54)));
+      o.copy(PALE).lerp(SILVER, 0.35 * (1 - sp.t)).offsetHSL(0, 0, -0.1 * sp.v);
+      const k = 1 - ss(sp.t, 0.47, 0.54);
+      o.lerp(dark, k);
+      sp.gleam = 0.25 * k * ss(sp.v, -0.3, 0.4);
+      return 0.6 * (1 - 0.7 * k);
     },
-    fin: withRings((y, _z, u, ang, o) => {
+    fin: (_s, u, y, _z, o) => {
       finColor(def, base, edge, y, u, o);
       o.lerp(dark, (1 - ss(u, 0.0, 0.14)) * 0.9);
-      o.lerp(tmp.copy(o).offsetHSL(0, 0, -0.08), rays(u, ang) * 0.3);
-    }, 6),
+    },
   };
 }
 
@@ -209,27 +219,25 @@ const line = new Color();
 
 export function femaleGuppyPaint(look: GuppyLook, seed = 0): GuppyPaint {
   const male = guppyPaint({ ...look, sex: "m" }, seed);
-  const fin: FinShade = (y, z, u, ang, o) => {
-    male.fin(y, z, u, ang, line);
-    o.copy(F_FIN).lerp(line, 0.35 + 0.3 * u);
-    // faint rays
-    o.lerp(tmp.copy(o).offsetHSL(0, 0, -0.06), rays(u, ang) * 0.3);
-    return 0.55 + 0.35 * (1 - u);
-  };
-  fin.rings = male.fin.rings;
   return {
     main: tmp.setHex(0xc9c6b2).lerp(line.setHex(male.main), 0.3).getHex(),
     pec: [0xe2e3da, 0xd4d6c8],
     body(sp, o) {
-      const vy = sp.vy;
-      o.copy(F_FLANK);
-      if (vy > 0) o.lerp(F_BACK, ss(vy, 0.15, 0.95));
-      else o.lerp(F_BELLY, ss(-vy, 0.2, 0.85));
+      const v = sp.v;
       male.body(sp, line);
+      sp.gleam = 0;
+      o.copy(F_FLANK);
+      if (v > 0) o.lerp(F_BACK, ss(v, 0.15, 0.95));
+      else o.lerp(F_BELLY, ss(-v, 0.2, 0.85));
       o.lerp(line, 0.16);
       // the tail's color creeps a little up the peduncle
       if (sp.t < 0.18) o.lerp(line.setHex(male.main), (0.18 - sp.t) * 1.2);
+      return 0.45 + 0.25 * ss(-v, -0.1, 0.5);
     },
-    fin,
+    fin: (s, u, y, z, o) => {
+      male.fin(s, u, y, z, line);
+      o.copy(F_FIN).lerp(line, 0.35 + 0.3 * u);
+      return 0.5 + 0.3 * (1 - u);
+    },
   };
 }

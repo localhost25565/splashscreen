@@ -3,25 +3,41 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
-    <meta name="theme-color" content="#1d3b42" />
+    <meta name="theme-color" content="#0e1819" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
-    <title>Splashscreen: Pet Fish Tank</title>
-    <meta name="application-name" content="Splashscreen" />
-    <meta name="apple-mobile-web-app-title" content="Splashscreen" />
-    <style>html, body { background: #1d3b42; }</style>
+    <title>Vivaria</title>
+    <meta name="application-name" content="Vivaria" />
+    <meta name="apple-mobile-web-app-title" content="Vivaria" />
+    <style>html, body { background: #0e1819; }</style>
     <link rel="stylesheet" href="./src/styles.css" />
     <script>
-      // Reloaded behind the bubble screen (tank switch / upgrade): show the last frame of bubbles on the very first paint,
-      // until the game's own bubble screen takes over (see bubbleHandoff / bubbleBoot in src/ui/bubbleWipe.ts).
+      // The game used to be called Splashscreen: move everything it kept on this device (saves, sign-in, settings) from the
+      // "splashscreen." keys to the "vivaria." ones, before anything reads them. A key that already has its new name wins.
       (function () {
         try {
-          var snap = sessionStorage.getItem("splashscreen.wipeSnap");
+          var OLD = "splashscreen.";
+          Object.keys(localStorage).forEach(function (k) {
+            if (k.indexOf(OLD) !== 0) return;
+            var to = "vivaria." + k.slice(OLD.length), v = localStorage.getItem(k);
+            if (localStorage.getItem(to) !== null) return;
+            localStorage.removeItem(k); // (first, so a big save never needs room for two copies)
+            try { localStorage.setItem(to, v); } catch (e) { localStorage.setItem(k, v); }
+          });
+        } catch (e) {}
+      })();
+    </script>
+    <script>
+      // Reloaded behind the loading screen (a new version): show its last frame on the very first paint,
+      // until the loading screen itself takes over (see veilHandoff / veilBoot in src/ui/veil.ts).
+      (function () {
+        try {
+          var snap = sessionStorage.getItem("vivaria.wipeSnap");
           // only ever the game's own JPEG data URL (or "color"): anything else is ignored, so it can't break out of the CSS url()
           if (!snap || (snap !== "color" && !/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(snap))) return;
           var st = document.createElement("style");
           st.id = "wipeSnap";
-          st.textContent = 'html.resume::after{content:"";position:fixed;inset:0;z-index:59;background:#1a6f88' + (snap !== "color" ? ' url(' + snap + ') 0 0/100% 100% no-repeat' : '') + '}';
+          st.textContent = 'html.resume::after{content:"";position:fixed;inset:0;z-index:59;background:#0e1819' + (snap !== "color" ? ' url(' + snap + ') 0 0/100% 100% no-repeat' : '') + '}';
           document.head.appendChild(st);
           document.documentElement.classList.add("resume");
         } catch (e) {}
@@ -31,10 +47,10 @@
       // Startup watchdog: if the game hasn't drawn its first frame after 15 s (or the script throws first), reload once.
       // The flag stops a reload loop: a second failure just stays on the loading screen and logs to the console.
       (function () {
-        var KEY = "splashscreen.reloaded";
+        var KEY = "vivaria.reloaded";
         function retry(why) {
           if (window.__booted) return;
-          console.error("Splashscreen failed to start: " + why);
+          console.error("Vivaria failed to start: " + why);
           try {
             if (sessionStorage.getItem(KEY)) return;
             sessionStorage.setItem(KEY, "1");
@@ -50,114 +66,218 @@
     </script>
   </head>
   <body>
-    <i id="bubbleBoot" hidden></i>
+    <i id="veilBoot" hidden></i>
     <div id="app">
       <div id="view"></div>
       <!-- "+$" pop-ups: just above the tank, under the HUD and every panel -->
       <div id="floaters" class="layer passthrough"></div>
 
-      <!-- ===== 2D HUD ===== -->
-      <div id="hud2d" class="layer">
-        <header id="topbar">
-          <div id="leftCol">
-            <div id="clock" class="pill" aria-label="Time of day"><span id="clockIcon"></span><b id="clockText">6:00 AM</b></div>
-            <div id="btnRow">
-              <button id="btnPause" class="round" aria-label="Pause"></button>
-              <button id="btnInbox" class="round" aria-label="Inbox"><span id="inboxBadge" class="badge hidden"></span></button>
-              <button id="btnSettings" class="round" aria-label="Settings"></button>
+      <!-- the "!" over a pet that climbed out of the tank (src/game/escapees.ts): a tap puts it back -->
+      <div id="marks" class="layer passthrough"></div>
+      <div id="brush" class="hidden"></div>
+
+      <!-- ===== View mode, the game's screen: a follow camera, what the pet is doing, the actions (tools, Play mode, following a pet, the view), the tank's pages and the field journal (src/ui/viewMode.ts) ===== -->
+      <div id="viewHud" class="layer passthrough hidden">
+        <header id="viewTop">
+          <div id="viewTitle"><h1 id="viewName"></h1><p id="viewSize"></p></div>
+          <div id="viewStats">
+            <span id="vmTime" role="group" aria-label="Time of Day" data-tip="Time of Day"><b data-widest="10:00 AM"></b></span>
+            <span id="vmTemp" role="group" aria-label="Water Temperature" data-tip="Water Temperature"><b data-widest="20.0 °C"></b></span>
+            <span id="vmClean" role="group" aria-label="How Clean the Water Is" data-tip="How Clean the Water Is"><b data-widest="100% Clean"></b></span>
+          </div>
+          <button id="viewShop" aria-label="Shop" data-tip="Shop" data-key="B" data-note="Inhabitants, food, decor and gear." aria-expanded="false" aria-controls="shop"><b></b><i data-icon="shop"></i></button>
+          <button id="viewPause" class="hoop" aria-label="Pause" data-tip="Pause" data-key="P"></button>
+          <button id="viewSettings" class="hoop" aria-label="Settings" data-tip="Settings" data-key="S" aria-expanded="false" aria-controls="settingsPanel"><i data-icon="gear"></i></button>
+        </header>
+        <section id="viewCard" class="glass" hidden>
+          <header>
+            <small>Following <b id="wcCount"></b></small>
+            <button id="wcPrev" aria-label="Previous Pet" data-icon="caret"></button>
+            <button id="wcNext" aria-label="Next Pet" data-icon="caret"></button>
+            <button id="wcClose" aria-label="Stop Following" data-icon="close"></button>
+          </header>
+          <h2 id="wcName"></h2>
+          <p class="wc-kind"><span id="wcKind"></span> <i id="wcSci"></i></p>
+          <div aria-live="polite">
+            <h3 id="wcDoing"></h3>
+            <p id="wcText"></p>
+          </div>
+          <button id="wcPlay"></button>
+        </section>
+        <section id="viewNotes" class="glass" aria-label="Journal" hidden>
+          <header><div><h2>Journal</h2><small id="wnTank"><span id="wnTankName"></span><span id="wnCount"></span></small></div><button id="wnClear" aria-label="Delete All Messages" data-tip="Delete All Messages" data-icon="trash" hidden></button><button id="wnClose" aria-label="Close the Journal" data-icon="close"></button></header>
+          <div id="wnTabs" role="tablist" aria-label="Journal">
+            <button id="wnMessagesTab" role="tab" aria-controls="wnList">Messages<em id="wnUnread" aria-label="Unread" hidden></em></button>
+            <button id="wnPetsTab" role="tab" aria-controls="wnList">Pet Notes</button>
+          </div>
+          <div id="wnList" role="tabpanel"></div>
+        </section>
+        <div id="viewDock">
+          <div id="viewActions" class="glass" role="group" aria-label="Actions" hidden>
+            <div id="vmMain">
+              <div id="vmMore">
+                <button id="viewSwim"><i data-icon="gamepad"></i><span>Play</span></button>
+                <button id="viewFollow" aria-pressed="false"><i data-icon="follow"></i><span>Follow</span></button>
+                <button id="vmViewBtn" aria-controls="vmView"><i data-icon="frame"></i><span>View</span></button>
+              </div>
+              <hr />
+              <button data-tool="feed" data-tip="Feed" data-key="1"><i data-icon="feed"></i><span>Feed</span></button>
+              <button data-tool="clean" data-tip="Clean" data-key="2"><i data-icon="clean"></i><span>Clean</span></button>
+              <button data-tool="move" data-tip="Decorate" data-key="3"><i data-icon="decorate"></i><span>Decorate</span></button>
+              <button data-tool="land" data-tip="Landscape" data-key="4"><i data-icon="land"></i><span>Landscape</span></button>
+            </div>
+            <!-- the page behind View: its toggles come from ANGLES and MOTIONS (src/controls/viewMode.ts) -->
+            <div id="vmView" role="group" aria-label="View" hidden>
+              <button id="vmBack" class="vm-row" aria-label="Back to the Actions"><i class="caret" data-icon="caret"></i><span>View</span></button>
+              <hr />
+              <p id="vmAngleName">Angle</p>
+              <div id="vmAngles" class="vm-toggles" role="group" aria-labelledby="vmAngleName"></div>
+              <p id="vmMotionName">Motion</p>
+              <div id="vmMotions" class="vm-toggles" role="group" aria-labelledby="vmMotionName"></div>
             </div>
           </div>
-        </header>
-        <!-- the allowance and the Shop in one pill, top-right above Friends: a tap anywhere opens the Shop. While the Pet
-             Store is open (8 AM to 8 PM) the pill grows a Shop cart past a divider; when it closes the cart slides away (class shop-open) -->
-        <button id="money" class="pill" aria-label="Allowance. Open the Shop">
-          <span class="coin" aria-hidden="true"><i data-icon="money"></i></span><b id="moneyVal">0.00</b>
-          <span class="money-store" aria-hidden="true"><span class="money-div"></span><span class="money-shop"><i data-icon="shop"></i></span></span>
-        </button>
-        <button id="btnPlayers" class="round hidden" aria-label="Friends"><i data-icon="players"></i><span id="playersBadge" class="badge hidden"></span></button>
-        <div id="pauseOverlay" class="hidden"><div class="pill">Paused · tap anywhere to resume</div></div>
-        <div id="hint" class="hint"></div>
-        <div id="feedChooser" class="chooser hidden">
-          <button data-food="flake" class="chip active"><i data-icon="flake"></i> Flakes <b id="flakeCount">0</b></button>
-          <button data-food="pellet" class="chip"><i data-icon="pellet"></i> Pellets <b id="pelletCount">0</b></button>
-          <button data-food="brine" id="brineChip" class="chip hidden"><i data-icon="brine"></i> Fry food <b id="brineCount">0</b></button>
+          <!-- the tank's pages: each opens its sheet at the side -->
+          <div id="viewTankMenu" class="glass" role="group" aria-label="Habitat" hidden>
+            <div id="wtMain">
+              <button data-page="pets"><i data-icon="fish"></i><span>Inhabitants</span></button>
+              <button data-page="water"><i data-icon="bubbles"></i><span>Water</span></button>
+              <button data-page="equipment"><i data-icon="wrench"></i><span>Equipment</span></button>
+              <hr />
+              <button data-page="storage"><i data-icon="storage"></i><span>Storage</span></button>
+              <button data-page="collection"><i data-icon="book"></i><span>Collection</span></button>
+              <button data-page="tanks"><i data-icon="aquarium"></i><span>My Habitats</span></button>
+              <hr />
+              <!-- (only while the server can be reached: ui/players.ts) -->
+              <button id="viewFriends" class="vm-row" data-page="friends" hidden><i data-icon="players"></i><span>Friends</span><b id="playersBadge" class="badge hidden"></b></button>
+            </div>
+          </div>
+          <!-- Landscape's substrate and water: one button at the side of the screen, with one panel for both (styles.css) -->
+          <div id="landSide" class="hidden">
+            <div class="side right glass">
+            <button id="matButton" class="chip" aria-haspopup="true" aria-expanded="false" data-tip="Substrate and Water Level"><i data-icon="stream"></i><img id="matSwatch" alt=""> <span>Substrate &amp; Water</span></button>
+            <div id="matMenu" class="hidden" aria-label="Substrate and Water Level">
+              <div class="side-head">
+                <div role="tablist">
+                  <button id="subTab" role="tab" aria-selected="true" aria-controls="subPane">Substrate</button>
+                  <button id="waterTab" role="tab" aria-selected="false" aria-controls="waterMenu">Water Level</button>
+                </div>
+                <button class="side-close" aria-label="Hide"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+              </div>
+              <div class="side-body">
+                <div id="subPane" role="tabpanel" aria-labelledby="subTab">
+                  <div id="matList"></div>
+                  <button id="soilStock" class="chip"><i data-icon="shop"></i> Shop</button>
+                </div>
+                <div id="waterMenu" class="off" role="tabpanel" aria-labelledby="waterTab">
+                  <p>Level <b id="waterShare">Full</b></p>
+                  <input id="waterRange" type="range" min="0" max="100" step="1" aria-label="Water Level">
+                  <div><button id="waterDrain" class="chip">Drain</button><button id="waterFill" class="chip">Fill</button></div>
+                </div>
+              </div>
+            </div>
+            </div>
+          </div>
+          <!-- Landscape and Decorate: undo and redo, at the other side of the screen (src/game/layout.ts) -->
+          <div id="undoBar" class="glass hidden" role="group" aria-label="Undo and Redo">
+            <button id="undoBtn" class="chip" data-tip="Undo" data-key="Ctrl Z" aria-label="Undo" disabled><i data-icon="undo"></i><span>Undo</span></button>
+            <button id="redoBtn" class="chip" data-tip="Redo" data-key="Ctrl Shift Z" aria-label="Redo" disabled><i data-icon="redo"></i><span>Redo</span></button>
+          </div>
+          <!-- the tool in hand -->
+          <div id="viewTool" class="glass" hidden>
+            <span id="viewToolHint"></span>
+            <div id="feedChooser" class="chooser hidden">
+              <button data-food="flake" class="chip active"><i data-icon="flake"></i> Flakes <b id="flakeCount">0</b></button>
+              <button data-food="pellet" class="chip"><i data-icon="pellet"></i> Pellets <b id="pelletCount">0</b></button>
+              <button data-food="brine" id="brineChip" class="chip hidden"><i data-icon="brine"></i> Fry Food <b id="brineCount">0</b></button>
+            </div>
+            <div id="landChooser" class="chooser hidden">
+              <button data-sculpt="raise" class="chip active" aria-pressed="true">Raise</button>
+              <button data-sculpt="dig" class="chip" aria-pressed="false">Dig</button>
+              <button data-sculpt="smooth" class="chip" aria-pressed="false">Smooth</button>
+              <button id="brushButton" class="chip" aria-haspopup="true" aria-expanded="false" data-tip="Brush Size and Strength">Brush</button>
+              <div id="brushMenu" class="hidden" aria-label="Brush">
+                <p>Size <b id="brushSizeShare"></b></p>
+                <input id="brushSize" type="range" min="50" max="250" step="10" aria-label="Brush Size">
+                <p>Strength <b id="brushPowerShare"></b></p>
+                <input id="brushPower" type="range" min="1" max="5" step="1" aria-label="Brush Strength">
+              </div>
+            </div>
+            <div id="rotateBar" class="chooser hidden">
+              <button id="placeItem" class="chip" aria-label="Place"><i data-icon="check"></i> Place</button>
+              <button data-adjust="tz" data-step="1" class="chip" data-tip="Lean It Over" data-key="T">Lean</button>
+              <button data-adjust="tx" data-step="1" class="chip" data-tip="Tip It Forward or Back" data-key="Y">Tip</button>
+              <button data-adjust="sink" data-step="1" class="chip" data-tip="Push It Into the Ground" data-key="↓">Sink</button>
+              <button data-adjust="sink" data-step="-1" class="chip" data-tip="Pull It Back Up" data-key="↑">Lift</button>
+              <button id="trimItem" class="chip hidden" data-tip="Cut It Back" data-key="C">Trim</button>
+              <button id="delItem" class="chip" aria-label="Store"><i data-icon="storage"></i> <span id="delLabel">Store</span></button>
+              <button id="gearOff" class="chip hidden">Turn Off</button>
+            </div>
+            <button id="viewToolDone">Done</button>
+          </div>
+          <nav id="viewBar" class="glass" aria-label="View">
+            <button id="viewActionsBtn" data-tip="Actions" data-key="A" aria-expanded="false" aria-controls="viewActions"><i data-icon="actions"></i><span>Actions</span><em id="viewTouring" class="dot" aria-label="The camera is moving by itself." hidden></em></button>
+            <button id="viewTank" aria-expanded="false" aria-controls="viewTankMenu" data-tip="Habitat" data-key="E"><i data-icon="aquarium"></i><span>Habitat</span><em id="viewTankNew" class="dot" aria-label="Something New in Friends" hidden></em></button>
+            <button id="viewNotesBtn" aria-expanded="false" aria-controls="viewNotes" data-tip="Journal" data-key="J"><i data-icon="book"></i><span>Journal</span><em id="viewNew" class="dot" aria-label="Something New" hidden></em></button>
+          </nav>
         </div>
-        <div id="rotateBar" class="chooser hidden">
-          <button id="placeItem" class="chip" aria-label="Place"><i data-icon="check"></i> Place</button>
-          <button id="delItem" class="chip danger" aria-label="Remove"><i data-icon="close"></i> Remove</button>
+        <p id="viewHint"></p>
+        <button id="viewFront" aria-label="Back to the Front View" data-tip="Back to the Front View" data-key="Space" hidden><i data-icon="up"></i><span>Front<em> View</em></span></button>
+        <div id="viewCorner">
+          <button id="viewHide" class="bare" aria-label="Hide the Controls" data-tip="Hide the Controls" data-key="H"><i data-icon="look"></i><span>Hide</span></button>
+          <button id="viewFull" class="hoop" aria-label="Full Screen. Hold for Wallpaper Mode" data-tip="Full Screen" data-key="F" data-note="Hold for wallpaper mode."><i data-icon="expand"></i><svg class="hold-ring" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="23" pathLength="1"/></svg></button>
         </div>
-        <nav id="toolbar">
-          <button data-tool="feed" class="tool"><i data-icon="feed"></i><span>Feed</span></button>
-          <button data-tool="clean" class="tool"><i data-icon="clean"></i><span>Clean</span></button>
-          <button data-tool="move" class="tool"><i data-icon="move"></i><span>Move</span></button>
-          <button id="btnTank" class="tool"><i data-icon="tank"></i><span>Tank</span></button>
-        </nav>
-        <div id="brush" class="hidden"></div>
+        <div id="viewTip" aria-hidden="true"></div>
       </div>
 
-      <!-- ===== 3D POV HUD ===== -->
-      <div id="hud3d" class="layer hidden">
-        <div id="fishCard" class="pill">
-          <b id="fcName">Fish</b><small id="fcSpecies"></small><small id="fcSci" class="sci"></small>
-          <div class="mini"><span data-icon="feed"></span><div class="bar"><i id="fcHunger"></i></div></div>
-          <div class="mini"><span data-icon="heart"></span><div class="bar"><i id="fcHappy"></i></div></div>
-        </div>
-        <button id="btnExit" class="round" aria-label="Exit 3D" data-icon="close"></button>
+      <!-- ===== Play mode: swimming as a pet (src/ui/joystick.ts). Its top line, round buttons, hint and hover tips are dressed as
+           View mode's, by the same rules in styles.css ===== -->
+      <div id="hudPlay" class="layer passthrough hidden">
+        <header id="playTop">
+          <div id="playTitle"><h1 id="playName"></h1><p id="playKind"></p><i id="playSci"></i></div>
+          <div id="playStats">
+            <span id="playHealth" role="group" aria-label="Health"><small aria-hidden="true">Health</small><b data-widest="100%"></b></span>
+            <span id="playFed" role="group" aria-label="Fullness"><small aria-hidden="true">Fullness</small><b data-widest="100%"></b></span>
+            <span id="playMood" role="group" aria-label="Happiness"><small aria-hidden="true">Happiness</small><b data-widest="100%"></b></span>
+          </div>
+          <div id="playSwitch">
+            <button id="playPrev" class="hoop" aria-label="Previous Inhabitant" data-tip="Previous Inhabitant" data-key="Q"><i data-icon="caret"></i></button>
+            <button id="playNext" class="hoop" aria-label="Next Inhabitant" data-tip="Next Inhabitant" data-key="E"><i data-icon="caret"></i></button>
+          </div>
+          <button id="btnExit" class="hoop" aria-label="Stop Playing" data-tip="Stop Playing" data-key="Esc"><i data-icon="close"></i></button>
+        </header>
         <div id="joy"><div id="joyKnob"></div></div>
-        <div id="rightPad">
-          <button id="btnBoost" class="round big" aria-label="Boost">
-            <svg class="ring" viewBox="0 0 36 36"><circle cx="18" cy="18" r="16" class="ring-bg" /><circle cx="18" cy="18" r="16" class="ring-fg" id="boostRing" /></svg>
-            <span data-icon="boost"></span>
-          </button>
-        </div>
+        <!-- the action button: what this pet can do when the player asks (a dash) -->
+        <button id="btnAction" class="hoop" aria-label="Dash" data-tip="Dash" data-key="Space"><i data-icon="boost"></i><span>Dash</span><svg class="hold-ring" viewBox="0 0 48 48" aria-hidden="true"><circle id="actionRing" cx="24" cy="24" r="23" pathLength="1"/></svg></button>
+        <p id="playHint"></p>
+        <div id="playTip" aria-hidden="true"></div>
       </div>
 
       <!-- ===== visiting another player's tank: look around and swim only ===== -->
       <div id="visitHud" class="layer hidden">
         <header class="visit-top">
-          <button id="visitLeave" class="round" aria-label="Go home" data-icon="close"></button>
+          <button id="visitLeave" class="round" aria-label="Go Home" data-icon="close"></button>
           <div class="visit-title pill">
-            <button id="visitPrev" class="vt-arrow" aria-label="Their previous tank">&#8249;</button>
+            <button id="visitPrev" class="vt-arrow" aria-label="Their Previous Habitat">&#8249;</button>
             <div class="vt-text"><small id="visitWho"></small><b id="visitTank"></b></div>
-            <button id="visitNext" class="vt-arrow" aria-label="Their next tank">&#8250;</button>
+            <button id="visitNext" class="vt-arrow" aria-label="Their Next Habitat">&#8250;</button>
           </div>
         </header>
-        <div class="visit-hint pill">Drag to look around · tap a pet to swim with it</div>
+        <div class="visit-hint pill">Drag to Look Around · Tap a Pet to Swim with It</div>
         <nav class="visit-bar">
-          <button id="visitPets" class="btn"><i data-icon="fish"></i> Their pets</button>
-          <button id="visitGift" class="btn primary"><i data-icon="gift"></i> Give a pet</button>
+          <button id="visitPets" class="btn"><i data-icon="fish"></i> Their Pets</button>
+          <button id="visitGift" class="btn primary"><i data-icon="gift"></i> Give a Pet</button>
         </nav>
-      </div>
-
-      <!-- ===== pet store: browse the shop's tanks ===== -->
-      <div id="store" class="layer hidden">
-        <div id="storeTouch"></div>
-        <header class="store-top">
-          <button id="storeClose" class="round" aria-label="Leave the store" data-icon="close"></button>
-          <div class="store-title"><b>Pet Store</b><small id="storeHint">Swipe to browse the shelves</small></div>
-          <!-- your money and Supplies in one pill, like the allowance: a tap anywhere opens Supplies -->
-          <button id="storeSupplies" class="btn" aria-label="Open Supplies">
-            <span class="store-coin"><i data-icon="money"></i><b id="storeMoney">0.00</b></span><span class="money-div" aria-hidden="true"></span><i data-icon="plant"></i>
-          </button>
-        </header>
-        <div id="storeMarker" class="store-marker hidden"></div>
-        <div class="store-bottom">
-          <div id="storeCard" class="store-card"></div>
-        </div>
       </div>
 
       <!-- ===== panels ===== -->
       <div id="tankPanel" class="sheet hidden">
-        <div class="sheet-head"><button id="tankBack" class="head-back hidden" aria-label="Back to pets"></button><h2><span id="tankTitle">Tank</span><button id="tankRename" class="head-rename hidden" aria-label="Rename pet"></button> <button id="tankSwitch" class="head-switch" aria-label="My aquariums"><small id="tankName"></small></button></h2><button class="close" data-close="tankPanel" data-icon="close"></button></div>
-        <div id="tankTabs"></div>
+        <div class="sheet-head"><button id="tankBack" class="head-back hidden" aria-label="Back to Inhabitants"></button><h2><span id="tankTitle">Habitat</span><button id="tankRename" class="head-rename hidden" aria-label="Rename Pet"></button></h2><button class="close" data-close="tankPanel" data-icon="close"></button></div>
         <div id="gauges"></div>
         <div class="sheet-body" id="tankBody"></div>
-        <!-- a round book button at the bottom right of the Pets tab: opens the Collection (every species, found or not) -->
-        <button id="tankCollection" class="sheet-fab hidden" aria-label="Collection" title="Collection"><i data-icon="book"></i></button>
       </div>
 
       <div id="storagePanel" class="sheet hidden">
-        <div class="sheet-head"><h2>Storage <small>All tanks</small></h2><button class="close" data-close="storagePanel" data-icon="close"></button></div>
+        <div class="sheet-head"><h2>Storage <small>All Habitats</small></h2><button class="close" data-close="storagePanel" data-icon="close"></button></div>
         <div class="sheet-body" id="storageBody"></div>
       </div>
 
@@ -172,35 +292,36 @@
         <div class="sheet-body" id="journalBody"></div>
       </div>
 
-      <!-- the notification inbox: important messages kept to read again (src/ui/inbox.ts) -->
-      <div id="inboxPanel" class="sheet hidden">
-        <div class="sheet-head"><h2>Inbox <small>On this device</small></h2><button id="inboxClear" class="head-clear hidden" aria-label="Delete all messages"></button><button class="close" data-close="inboxPanel" data-icon="close"></button></div>
-        <div class="sheet-body" id="inboxBody"></div>
-      </div>
-
       <div id="settingsPanel" class="sheet hidden">
         <div class="sheet-head"><h2>Settings</h2><button class="close" data-close="settingsPanel" data-icon="close"></button></div>
         <div class="sheet-body" id="settingsBody"></div>
       </div>
 
+      <!-- the hidden debug panel (src/ui/debugPanel.ts) -->
+      <div id="debugPanel" class="sheet hidden">
+        <div class="sheet-head"><h2>Debug</h2><button class="close" data-close="debugPanel" data-icon="close"></button></div>
+        <div id="debugTabs"></div>
+        <div class="sheet-body" id="debugBody"></div>
+      </div>
+
       <div id="shop" class="sheet hidden">
-        <div class="sheet-head"><h2>Supplies</h2><span class="pill small-money"><i data-icon="money"></i><b id="shopMoney">0.00</b></span><button class="close" data-close="shop" data-icon="close"></button></div>
+        <div class="sheet-head"><button id="shopBack" class="head-back hidden" aria-label="Back to the Pets"></button><h2 id="shopTitle">Shop</h2><span class="pill small-money"><i data-icon="money"></i><b id="shopMoney">0.00</b></span><button class="close" data-close="shop" data-icon="close"></button></div>
         <div id="shopTabs" class="tabs"></div>
         <div class="sheet-body" id="shopGrid"></div>
       </div>
 
       <div id="gameOver" class="layer hidden">
         <div class="pill">
-          <h2>Game over</h2>
+          <h2>Game Over</h2>
           <p>No fish left in the tank, and not enough money to buy another.</p>
-          <button id="btnRestart" class="btn primary">Start over</button>
+          <button id="btnRestart" class="btn primary">Start Over</button>
         </div>
       </div>
-      <div id="pipNote" class="hidden" role="button" tabindex="0"><div class="pill"><b>Your tank is in its own window</b><small>Press P or click here to bring it back</small></div></div>
+      <div id="pipNote" class="hidden" role="button" tabindex="0"><div class="pill"><b>Your Habitat Is in Its Own Window</b><small>Press / or click here to bring it back.</small></div></div>
       <div id="toasts"></div>
       <div id="wallAlerts"></div>
-      <div id="wallClock"><b id="wallTime"></b><span id="wallDate"></span></div>
-      <div id="wallHint" class="pill" aria-live="polite">Hold the tank to leave wallpaper mode</div>
+      <div id="wallClock"><b id="wallTime"><span id="wallDigits"></span><small id="wallHalf"></small></b><span id="wallDate"></span></div>
+      <div id="wallHint" class="pill" aria-live="polite">Hold the Tank to Leave Wallpaper Mode</div>
     </div>
     <script type="module" src="./src/main.ts"></script>
   </body>

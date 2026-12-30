@@ -1,84 +1,34 @@
-// Guppy caudal (tail) fin shapes: Delta · Fan · Veil · Double Sword · Round · Lyre.
-// Each builds the tail, dorsal and anal fins for the shared guppy body.
-// Outlines are [y, z] points in the side plane (nose toward +z); the first and last
-// points sit inside the body so fins grow out of it with no visible seam.
-import type { BufferGeometry } from "three";
+// Guppy caudal (tail) fin shapes: Delta, Fan, Veil, Double Sword, Round and Lyre, with the dorsal and anal fins that go
+// with them. Edges are the points the tips of the rays pass through (anatomy.ts).
 import type { GuppyTail } from "#config";
-import { fin, place, type FinKit, type FinShade, type P2 } from "#models/fish/kit";
+import type { EdgePoint, FinPaint, RayFin } from "#models/fish/anatomy";
 
-type FinSet = (k: FinKit, shade: FinShade, segs: number) => BufferGeometry[];
+/** the upper half of a tail's edge, from its top corner to the middle, mirrored below */
+const mirror = (upper: EdgePoint[]): EdgePoint[] => [...upper, ...upper.filter(([s]) => s < 0.5).map(([s, y, z]): EdgePoint => [1 - s, -y, z]).reverse()];
 
-/** mirror the upper half of a tail (listed root → tip, then back to the center) into a full outline */
-function mirror(root: P2, endRoot: P2, upper: P2[], center: P2[] = []): P2[] {
-  const lower = upper.map(([y, z]): P2 => [-y, z]).reverse();
-  return [root, ...upper, ...center, ...lower, endRoot];
+const TAILS: Record<GuppyTail, { edge: EdgePoint[]; /** how long the dorsal and anal fins trail */ trail: number; ripple: number }> = {
+  // a broad triangle with a gently rounded rear edge
+  delta: { edge: mirror([[0, 0.43, -1.0], [0.1, 0.4, -1.07], [0.28, 0.23, -1.14], [0.5, 0, -1.16]]), trail: 1, ripple: 0.05 },
+  // wide and shallow, evenly rounded
+  fan: { edge: mirror([[0, 0.5, -0.76], [0.12, 0.48, -0.87], [0.3, 0.27, -0.965], [0.5, 0, -0.99]]), trail: 1, ripple: 0.05 },
+  // long and flowing, narrower than the delta
+  veil: { edge: mirror([[0, 0.2, -1.1], [0.1, 0.205, -1.3], [0.28, 0.125, -1.49], [0.5, 0, -1.57]]), trail: 1.35, ripple: 0.09 },
+  // a short fan whose upper and lower rays run out into two long points
+  doublesword: { edge: mirror([[0, 0.215, -1.5], [0.05, 0.205, -1.26], [0.12, 0.18, -1.0], [0.24, 0.12, -0.86], [0.5, 0, -0.82]]), trail: 1.15, ripple: 0.04 },
+  round: { edge: mirror([[0, 0.2, -0.65], [0.13, 0.25, -0.8], [0.3, 0.17, -0.935], [0.5, 0, -0.98]]), trail: 0.9, ripple: 0.05 },
+  // the outer rays bow out and end in two long tips, with a deep bay between them
+  lyre: { edge: mirror([[0, 0.29, -1.38], [0.06, 0.29, -1.2], [0.14, 0.25, -1.01], [0.28, 0.14, -0.87], [0.5, 0, -0.81]]), trail: 1.2, ripple: 0.04 },
+};
+const FEMALE = { edge: mirror([[0, 0.17, -0.66], [0.14, 0.2, -0.76], [0.32, 0.13, -0.855], [0.5, 0, -0.89]]), trail: 0.65, ripple: 0.03 };
+
+/** the fins of a guppy: `tail` null for a female, short and rounded whatever her line. `fine` for detailed patterns */
+export function guppyFins(tail: GuppyTail | null, paint: FinPaint, fine: boolean): RayFin[] {
+  const { edge, trail: k, ripple } = tail ? TAILS[tail] : FEMALE;
+  const top = 0.098, bot = -0.12;
+  return [
+    { on: "tail", from: 1, to: -1, rays: 28, rows: fine ? 58 : 13, cols: fine ? 104 : undefined, bow: 0.02, ripple, edge, paint },
+    // the dorsal: a little flag, long and pointed behind in the males
+    { on: "top", from: 0.49, to: 0.36, rays: 9, spines: 0.08, rows: fine ? 24 : 9, cols: fine ? 34 : undefined, bow: 0.12, ripple: 0.05, edge: [[0, top + 0.12 * k, -0.06 - 0.05 * k], [0.3, top + 0.16 * k, -0.08 - 0.16 * k], [0.7, top + 0.12 * k, -0.08 - 0.29 * k], [1, top + 0.045 * k, -0.1 - 0.28 * k]], paint },
+    { on: "bottom", from: 0.45, to: 0.36, rays: 8, rows: 8, bow: 0.1, edge: [[0, bot - 0.075 * k, -0.08 - 0.05 * k], [0.4, bot - 0.085 * k, -0.1 - 0.12 * k], [1, bot - 0.01 * k, -0.12 - 0.13 * k]], paint },
+  ];
 }
-
-/** small flag dorsal + tiny anal fin; `s` scales how long they trail (long tails get longer fins) */
-function dorsalAnal(k: FinKit, shade: FinShade, s: number) {
-  const { top, bot, z, DX } = k;
-  const dr: P2 = [top(0.45) - 0.03, z(0.45)];
-  const dorsal = place(
-    fin(dr, [[top(0.56) - 0.02, z(0.56)], [top(0.47) + 0.1 * s, z(0.42)], [top(0.32) + 0.17 * s, z(0.2 - 0.1 * (s - 1))], [top(0.24) + 0.1 * s, z(0.15 - 0.12 * (s - 1))], [top(0.28) - 0.01, z(0.28)]], 0, 0, 40, 0.85, shade),
-    dr,
-    DX,
-  );
-  const ar: P2 = [bot(0.35) + 0.025, z(0.35)];
-  const anal = place(
-    fin(ar, [[bot(0.44) + 0.01, z(0.44)], [bot(0.36) - 0.07 * s, z(0.3)], [bot(0.27) - 0.06 * s, z(0.2 - 0.08 * (s - 1))], [bot(0.24) + 0.01, z(0.25)]], 0, 0, 28, 0.85, shade),
-    ar,
-    -DX,
-  );
-  return [dorsal, anal];
-}
-
-const delta: FinSet = (k, shade, segs) => {
-  const { tz, tail } = k;
-  // broad, nearly triangular fan with a rounded back edge
-  const t = tail(mirror([0.045, tz - 0.01], [-0.045, tz - 0.01], [[0.18, -0.58], [0.34, -0.84], [0.4, -1.02], [0.24, -1.14]], [[0, -1.16]]), 0, 0, shade, segs);
-  return [t, ...dorsalAnal(k, shade, 1)];
-};
-
-const fan: FinSet = (k, shade, segs) => {
-  const { tz, tail } = k;
-  // wide, shallow, evenly rounded fan
-  const t = tail(mirror([0.045, tz - 0.01], [-0.045, tz - 0.01], [[0.2, -0.54], [0.42, -0.66], [0.52, -0.8], [0.44, -0.94]], [[0, -0.98]]), 0, 0, shade, segs);
-  return [t, ...dorsalAnal(k, shade, 1)];
-};
-
-const veil: FinSet = (k, shade, segs) => {
-  const { tz, tail } = k;
-  // long and flowing: narrower than a delta but trailing far behind the fish
-  const t = tail(mirror([0.04, tz - 0.01], [-0.04, tz - 0.01], [[0.12, -0.62], [0.2, -0.92], [0.19, -1.22], [0.11, -1.48]], [[0, -1.62]]), 0, 0, shade, segs);
-  return [t, ...dorsalAnal(k, shade, 1.35)];
-};
-
-const doublesword: FinSet = (k, shade, segs) => {
-  const { tz, tail } = k;
-  // short fan whose top and bottom edges are drawn out into two long pointed "swords"
-  const t = tail(mirror([0.04, tz - 0.01], [-0.04, tz - 0.01], [[0.14, -0.6], [0.24, -0.8], [0.22, -1.02], [0.17, -1.5], [0.1, -1.04], [0.05, -0.86]], [[0, -0.84]]), 0, 0, shade, segs);
-  return [t, ...dorsalAnal(k, shade, 1.15)];
-};
-
-const round: FinSet = (k, shade, segs) => {
-  const { tz, tail } = k;
-  // a compact circle
-  const t = tail(mirror([0.04, tz - 0.01], [-0.04, tz - 0.01], [[0.15, -0.56], [0.26, -0.68], [0.3, -0.82], [0.22, -0.96]], [[0, -1.0]]), 0, 0, shade, segs);
-  return [t, ...dorsalAnal(k, shade, 0.9)];
-};
-
-const lyre: FinSet = (k, shade, segs) => {
-  const { tz, tail } = k;
-  // outer edges bow out, then curve into two long tips with a deep notch between them
-  const t = tail(mirror([0.04, tz - 0.01], [-0.04, tz - 0.01], [[0.16, -0.6], [0.3, -0.78], [0.35, -1.0], [0.31, -1.22], [0.25, -1.36], [0.2, -1.14], [0.13, -0.92]], [[0, -0.84]]), 0, 0, shade, segs);
-  return [t, ...dorsalAnal(k, shade, 1.2)];
-};
-
-/** a female's tail, whatever her line: short and rounded, with small dorsal and anal fins */
-export const femaleFins: FinSet = (k, shade, segs) => {
-  const { tz, tail } = k;
-  const t = tail(mirror([0.05, tz - 0.01], [-0.05, tz - 0.01], [[0.13, -0.6], [0.2, -0.7], [0.21, -0.8], [0.15, -0.88]], [[0, -0.91]]), 0, 0, shade, segs);
-  return [t, ...dorsalAnal(k, shade, 0.65)];
-};
-
-export const GUPPY_FINS: Record<GuppyTail, FinSet> = { delta, fan, veil, doublesword, round, lyre };

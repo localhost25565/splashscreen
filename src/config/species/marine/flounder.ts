@@ -12,7 +12,7 @@ export const flounder: SpeciesDef = {
   name: "Peacock Flounder",
   price: 3600,
   blurb: "A flat fish covered in bright blue rings that lies on the sand with both eyes on top and fades to match it.",
-  facts: ["Both eyes on one side of its head", "Fades to match the sand in seconds", "Males raise a long fin like a flag"],
+  facts: ["Both eyes on one side of its head.", "Fades to match the sand in seconds.", "Males raise a long fin like a flag."],
   speed: 0.5,
   turn: 2.2,
   size: 1.5,
@@ -34,6 +34,6 @@ export const flounder: SpeciesDef = {
   rare: 0.5,
   predator: { chance: 0.25, fish: "small", shrimp: "any", verb: "snapped up" },
   habitat({ count }) {
-    return count.flounder > 1 ? { need: 0.8, note: "Wants the sand to itself" } : { need: 1, note: null };
+    return count.flounder > 1 ? { need: 0.8, note: "Wants the sand to itself." } : { need: 1, note: null };
   },
 };

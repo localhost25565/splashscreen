@@ -11,9 +11,9 @@ export const bala: SpeciesDef = {
   name: "Bala Shark",
   price: 1100,
   blurb: "A shiny silver shoaler with big eyes and black-edged fins. Not a real shark.",
-  facts: ["Silver torpedo body with big eyes", "Black-edged fins and a deeply forked tail", "Schools, and grows big"],
-  speed: 1.7,
-  turn: 3.4,
+  facts: ["Silver torpedo body with big eyes.", "Black-edged fins and a deeply forked tail.", "Schools, and grows big."],
+  speed: 1.8,
+  turn: 2.6,
   size: 1.45,
   bioload: 1.1,
   hungerRate: 0.35,
@@ -29,9 +29,9 @@ export const bala: SpeciesDef = {
   noBreed: "Bred on farms with hormones: it doesn't spawn in a home tank.",
   habitat({ count, crowd }) {
     let need = 1, note: string | null = null;
-    if (count.bala < 2) { need = 0.35; note = "Lonely! Bala sharks need a school of 3 or more"; }
-    else if (count.bala < 3) { need = 0.7; note = "Wants more bala shark friends (3 or more)"; }
-    if (crowd > 0.8) { need = Math.min(need, Math.max(0.3, 1 - (crowd - 0.8) * 1.3)); note = "Wants more room: the tank is crowded"; }
+    if (count.bala < 2) { need = 0.35; note = "Lonely! Bala sharks need a school of 3 or more."; }
+    else if (count.bala < 3) { need = 0.7; note = "Wants more bala shark friends (3 or more)."; }
+    if (crowd > 0.8) { need = Math.min(need, Math.max(0.3, 1 - (crowd - 0.8) * 1.3)); note = "Wants more room: the tank is crowded."; }
     return { need, note };
   },
 };

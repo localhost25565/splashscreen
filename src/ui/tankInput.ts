@@ -1,27 +1,37 @@
-// Input on the tank in the 2D views: what a tap, drag, hold, pinch or wheel does with each tool (Look, Feed, Clean,
-// Move), in wallpaper mode and on a visit, and the keyboard shortcuts.
+// Input on the tank from outside it: what a tap, drag, hold, pinch or wheel does with each tool (Feed, Clean, Decorate,
+// Landscape) or
+// with none, in wallpaper mode and on a visit, and the keyboard shortcuts.
+import type { GearKey } from "#systems/gearAway";
+import type { Layout, PoseWas } from "#game/layout";
 import { Box3, MathUtils, Plane, Raycaster, Vector2, Vector3 } from "three";
-import { PAY, TANK, catalogById } from "#config";
+import { PAY, TANK, bowlRim, catalogById, keepInTank } from "#config";
 import { sound } from "#audio";
 import type { CameraRig } from "#controls/player";
-import type { Noclip } from "#controls/noclip";
-import type { Pet } from "#entities/pets";
+import type { Bivalve, Pet } from "#entities/pets";
 import type { Escapees } from "#game/escapees";
 import type { Tank } from "#game/tank";
 import type { TankLife } from "#game/tankLife";
 import { haptics } from "#haptics";
-import type { ItemSave } from "#save";
-import { substrateById } from "#scene/look";
+import type { GearSpot, ItemSave } from "#save";
+import { touched } from "#models/touch";
+import { layerDef } from "#scene/look";
+import { bedMaterial, surfaceMaterial } from "#scene/ground";
 import { hangsOnGlass } from "#systems/items";
+import { canTrim, isPlant, TROUBLE_TEXT, troubleAt } from "#systems/plants";
 import type { Stage } from "#scene/stage";
-import type { PetStore } from "#store/petStore";
 import { $, appSize, type Hud } from "./hud";
+import type { LandscapeTool } from "./landscapeTool";
 import type { Panels } from "./panels";
-import { confirmPopup } from "./popups";
-import { cropPopup, isPhoto, loadPhoto, photoPopup } from "./photo";
+import { popupOpen } from "./popups";
 import type { TankPip } from "./pip";
-import type { Tool, Toolbar } from "./toolbar";
-import { WALL_EXIT_MS, WALL_HOLD_MS, WALL_SWIPE_ZONE, type Wallpaper } from "./wallpaper";
+import type { Toolbar } from "./toolbar";
+import type { ViewMode } from "./viewMode";
+import type { ViewCam } from "#controls/viewMode";
+import { WALL_EXIT_MS, WALL_SWIPE_ZONE, type Wallpaper } from "./wallpaper";
+
+const _tank = new Box3();
+/** what a tap on the lid may land on: the hood and a little round it */
+const _lid = new Box3();
 
 export interface TankInputHost {
   tank: Tank;
@@ -29,13 +39,17 @@ export interface TankInputHost {
   escapees: Escapees;
   stage: Stage;
   rig: CameraRig;
-  noclip: Noclip;
   hud: Hud;
   panels: Panels;
-  store: PetStore;
   toolbar: Toolbar;
+  landscape: LandscapeTool;
+  /** what the player did to the layout, to undo and redo */
+  layout: Layout;
   wallpaper: Wallpaper;
   pip: TankPip;
+  /** View mode, and the camera it steers */
+  viewMode: ViewMode;
+  viewCam: ViewCam;
   paused(): boolean;
   setPaused(p: boolean): void;
   /** another player's tank is on screen: look, tap the glass and swim as a pet, nothing more */
@@ -44,12 +58,11 @@ export interface TankInputHost {
   save(): void;
   /** the food stock changed (the counts on the food chips) */
   foodChanged(): void;
-  /** put a piece of decor away in the storage under the tank */
+  /** put a piece of decor away in the storage */
   storeDecor(uid: number): void;
-  enterPov(f: Pet): void;
+  enterPlay(f: Pet): void;
   /** a tap on a pearl oyster or mussel: harvest its pearl if it's ready and the shell is open (else it clamps shut) */
   tapShellfish(f: Pet, sx: number, sy: number): void;
-  openStore(): void;
   openPip(): void;
   leaveVisit(): void;
 }
@@ -58,33 +71,51 @@ export interface TankInputHost {
 const BRUSH_R = 42;
 /** screen px of finger travel per pinch while dragging in feed mode */
 const FEED_STEP = 34;
-/** how long a finger is held on a fish to swim as it (and, on the tank, the first part of the hold for wallpaper mode) */
+/** how steeply the camera must look down (the y of where it points) for a click to aim food on the water */
+const AIM_TILT = 0.35;
+const UP = new Vector3(0, 1, 0);
+/** Decorate: how far the selected item turns per px of a sideways swipe (half a turn in about 300 px) */
+const SWIPE_TURN = 0.0105;
+/** and per notch of the mouse wheel (5°; a notch scrolls about 100) */
+const WHEEL_TURN = MathUtils.degToRad(5) / 100;
+/** how long a finger is held on a fish to swim as it */
 const HOLD_MS = 420;
+/** ms within which a second finger has to follow the first for the two to be a pinch while cleaning */
+const PINCH_MS = 250;
 
 /** the key press is typing into a text field */
 const typing = (e: KeyboardEvent) => /^(INPUT|TEXTAREA|SELECT)$/.test((e.target as HTMLElement)?.tagName ?? "");
 
 export class TankInput {
-  /** Move tool: the item last tapped or dragged is "selected" for the Remove button, R key and mouse wheel */
+  /** Decorate tool: the item last tapped or dragged is "selected" for the Store / Remove button, R key and mouse wheel */
   private selected: ItemSave | null = null;
+  /** ... or the piece of gear tapped, for its Off button */
+  private gear: GearKey | null = null;
+  private adjustButtons: HTMLButtonElement[] = [];
   private readonly view = $("view");
   private readonly brush = $("brush");
   private readonly ndc = new Vector2();
   private readonly ray = new Raycaster();
   private readonly dropPlane = new Plane(new Vector3(0, 0, 1), 0);
-  /** the front glass: taps on it knock, and holding it starts wallpaper mode */
+  private readonly surface = new Plane();
+  private readonly look = new Vector3();
+  /** the front glass: taps on it knock */
   private readonly glassPlane = new Plane(new Vector3(0, 0, 1), -TANK.d / 2);
   private readonly hit = new Vector3();
-  private readonly pv = new Vector3();
   /** the finger (or mouse button) the current gesture follows */
-  private readonly press = { swipe: false, rotated: false, id: -1, x: 0, y: 0, t: 0, moved: false, dragAcc: 0, lx: 0, ly: 0, timer: 0 as unknown as ReturnType<typeof setTimeout>, consumed: false };
+  private readonly press = { swipe: false, turn: false, rotated: false, id: -1, x: 0, y: 0, t: 0, moved: false, dragAcc: 0, lx: 0, ly: 0, timer: 0 as unknown as ReturnType<typeof setTimeout>, consumed: false };
   private readonly pointers = new Map<number, { x: number; y: number }>();
   private pinchDist = 0;
   private lastStir = 0;
   private lastDrop = 0;
   /** cleaning pays in whole amounts: what has built up so far */
   private scrubAcc = 0;
-  private wheelAcc = 0;
+  /** the item being turned smoothly by a swipe or the wheel, and where it stood when the turn began */
+  private turning: { it: ItemSave; x: number; z: number; was: PoseWas } | null = null;
+  /** the same for a piece of gear (the waterfall), with its saved spot from before */
+  private turningGear: { key: GearKey; was?: GearSpot } | null = null;
+  /** how the piece being dragged stood before */
+  private dragWas: PoseWas | null = null;
   private wheelTimer = 0 as unknown as ReturnType<typeof setTimeout>;
 
   constructor(private readonly host: TankInputHost) {
@@ -93,30 +124,26 @@ export class TankInput {
     $("delItem").addEventListener("click", () => {
       const it = this.selected;
       if (!it) return;
-      const { name, kind } = catalogById(it.id);
-      // decor isn't lost: it goes into storage, so there's nothing to confirm
-      if (kind === "decor") {
-        this.stir(tank.items.posOf(it), 6, it.id);
-        host.storeDecor(it.uid);
-        this.select(null);
-        return;
-      }
-      confirmPopup(`Remove ${name}?`, "It will be taken out of the tank for good (no refund).", "Remove", () => {
-        if (this.selected !== it) return;
-        this.stir(tank.items.posOf(it), 6, it.id);
-        tank.items.remove(it.uid);
-        this.select(null);
-        tank.refreshPlants();
-        haptics.buzz("buy");
-        host.save();
-      });
+      // nothing is lost: it goes into storage, so there's nothing to confirm
+      this.stir(tank.items.posOf(it), 6, it.id);
+      host.storeDecor(it.uid);
+      this.select(null);
     });
+    $("undoBtn").addEventListener("click", () => this.step(true));
+    $("redoBtn").addEventListener("click", () => this.step(false));
+    $("trimItem").addEventListener("click", () => this.trim());
+    $("gearOff").addEventListener("click", () => {
+      if (this.gear) this.turnOff(this.gear);
+    });
+    this.adjustButtons = [...document.querySelectorAll<HTMLButtonElement>("[data-adjust]")];
+    for (const b of this.adjustButtons) b.addEventListener("click", () => this.adjust(b.dataset.adjust as "tx" | "tz" | "sink", Number(b.dataset.step)));
     const view = this.view;
     view.addEventListener("pointerdown", (e) => this.down(e));
     view.addEventListener("pointermove", (e) => this.move(e));
     const up = (e: PointerEvent) => this.up(e);
     view.addEventListener("pointerup", up);
     view.addEventListener("pointercancel", up);
+    view.addEventListener("pointerleave", () => host.landscape.hide());
     view.addEventListener("contextmenu", (e) => e.preventDefault());
     view.addEventListener("wheel", (e) => this.wheel(e), { passive: false });
     window.addEventListener("keydown", (e) => this.key(e));
@@ -127,15 +154,118 @@ export class TankInput {
     return this.press.id !== -1;
   }
 
+  /** View mode with no tool in hand: gestures steer its camera, and a tap tends to
+   *  what needs a hand, or picks a pet to follow */
+  private get viewing() {
+    return this.host.viewMode.active && this.host.toolbar.tool === "look";
+  }
+
   /** the tank was rebuilt at another size: the glass moved */
   tankChanged() {
     this.glassPlane.constant = -TANK.d / 2;
   }
 
-  select(it: ItemSave | null) {
+  select(it: ItemSave | null, gear: GearKey | null = null) {
     this.selected = it;
-    $("rotateBar").classList.toggle("hidden", this.host.toolbar.tool !== "move" || !it);
-    ($("delItem") as HTMLButtonElement).disabled = !it;
+    this.gear = gear;
+    const decorating = this.host.toolbar.tool === "move";
+    $("rotateBar").classList.toggle("hidden", !decorating || (!it && !gear));
+    $("delItem").classList.toggle("hidden", !!gear);
+    $("gearOff").classList.toggle("hidden", !gear);
+    const del = $("delItem") as HTMLButtonElement;
+    del.disabled = !it;
+    $("delLabel").textContent = it?.dead ? "Clear Away" : "Store";
+    del.setAttribute("aria-label", $("delLabel").textContent!);
+    const c = it ? catalogById(it.id) : null;
+    const trim = $("trimItem") as HTMLButtonElement;
+    trim.classList.toggle("hidden", !c?.trim || !!it!.dead);
+    if (c?.trim) {
+      trim.textContent = c.trim;
+      trim.disabled = !canTrim(it!);
+    }
+    // (what floats or hangs on the glass can't be tipped or sunk)
+    const fixed = !it || hangsOnGlass(it.id) || !!catalogById(it.id).floating;
+    for (const b of this.adjustButtons) b.classList.toggle("hidden", fixed);
+  }
+
+  /** cut the selected plant back: what comes off goes into the storage */
+  private trim() {
+    const it = this.selected;
+    if (!it) return;
+    this.endTurn();
+    const { tank, hud } = this.host;
+    const c = catalogById(it.id);
+    const n = this.host.layout.trim(it);
+    if (n === null) return;
+    tank.refreshPlants();
+    this.stir(tank.items.posOf(it), 4, it.id);
+    sound.scrub();
+    haptics.buzz("tap");
+    hud.toast(n ? `${n} ${c.name} ${n === 1 ? "cutting is" : "cuttings are"} in storage: Habitat → Storage.` : "Trimmed. Let it grow bigger to get cuttings.", "sprout");
+    this.select(it);
+    this.host.save();
+  }
+
+  /** say what is wrong with a plant that was just picked */
+  private checkPlant(it: ItemSave) {
+    if (!isPlant(it)) return;
+    const c = catalogById(it.id), trouble = it.dead ? null : troubleAt(c, this.host.tank.items.plantFoot(it), it.size);
+    if (it.dead) this.host.hud.toast(`This ${c.name} died.`, "warning");
+    else if (trouble) this.host.hud.toast(`${c.name} ${TROUBLE_TEXT[trouble].is}. ${TROUBLE_TEXT[trouble].fix}`, "warning");
+  }
+
+  /** take a piece of gear out of the tank and turn it off (Habitat → Equipment puts it back) */
+  private turnOff(key: GearKey) {
+    this.host.layout.turnOff(key);
+    sound.click();
+    haptics.buzz("tap");
+    this.select(null);
+    this.host.save();
+  }
+
+  /** lean, tip or sink the selected item by a step */
+  private adjust(what: "tx" | "tz" | "sink", steps: number) {
+    const it = this.selected;
+    if (!it) return;
+    this.endTurn();
+    const { items } = this.host.tank, was = this.host.layout.poseWas(it);
+    if (!items.adjust(it, what, steps)) return;
+    this.host.layout.posed(what === "tz" ? "Lean" : what === "tx" ? "Tip" : steps > 0 ? "Sink" : "Lift", was);
+    this.stir(items.posOf(it), 3, it.id);
+    haptics.buzz("tap");
+    this.host.save();
+  }
+
+  /** undo the last thing done to the layout, or redo it (the buttons, Ctrl+Z and Ctrl+Shift+Z) */
+  private step(back: boolean) {
+    const { host } = this;
+    if (this.press.id !== -1 || host.visiting()) return; // (a finger or button is still at it)
+    this.endTurn();
+    host.landscape.finish();
+    const { next } = host.layout;
+    if (!(back ? next.undo : next.redo)) return;
+    const why = host.layout.step(back), it = this.selected;
+    host.landscape.sync();
+    // (the piece in hand may be gone, or be another size)
+    if (it) this.select(host.tank.state.items.includes(it) ? it : null);
+    if (why) {
+      sound.nope();
+      host.hud.toast(why, "warning");
+    } else {
+      sound.click();
+      haptics.buzz("tap");
+    }
+    host.save();
+  }
+
+  /** let go of what is being dragged */
+  private endDrag() {
+    const { tank, layout } = this.host, d = tank.items.dragging, was = this.dragWas;
+    this.dragWas = null;
+    if (!d) return;
+    tank.items.endDrag();
+    if (was) layout.posed("Move", was);
+    else if (d.gear && Math.hypot(d.it.x - d.gear.x, d.it.z - d.gear.z) > 0.01) layout.gearMoved(d.gear.key, d.gear.was, d.it);
   }
 
   /** a tap on the glass: nearby fish flick away or glance at it */
@@ -144,7 +274,20 @@ export class TankInput {
     ray.setFromCamera(this.toNdc(x, y), this.host.stage.camera);
     if (!ray.ray.intersectPlane(this.glassPlane, hit)) return;
     for (const f of this.host.tank.fish) f.tapGlass(hit, 2.6);
-    this.host.tank.bubbles.emit(hit.x, hit.y, hit.z - 0.15, 0.02, 0.15, 0.4);
+    this.host.tank.bubbles.emit(hit.x, hit.y, hit.z - 0.15, 0.008, 0.15, 0.4);
+  }
+
+  /** screen point (x, y) is over the tank, from whatever side it is seen */
+  private overTank(x: number, y: number) {
+    this.ray.setFromCamera(this.toNdc(x, y), this.host.stage.camera);
+    _tank.min.set(-TANK.w / 2, 0, -TANK.d / 2);
+    _tank.max.set(TANK.w / 2, TANK.h + TANK.head, TANK.d / 2);
+    return this.ray.ray.intersectsBox(_tank);
+  }
+  /** the brush at screen point (x, y) reaches the tank: a stroke may start a little off the glass */
+  private brushOnTank(x: number, y: number) {
+    const r = BRUSH_R, d = r * Math.SQRT1_2;
+    return [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r], [d, d], [-d, d], [d, -d], [-d, -d]].some(([dx, dy]) => this.overTank(x + dx, y + dy));
   }
 
   private toNdc(x: number, y: number) {
@@ -161,34 +304,93 @@ export class TankInput {
     const r = c?.radius ?? 0.3, h = c?.height ?? 0.6;
     // bulk: footprint and height together (a shipwreck ≫ a pebble pile), 1 ≈ a typical item
     const k = MathUtils.clamp(Math.sqrt(r * (0.4 + h * 0.3)) / 0.4, 0.7, 2.4);
-    tank.silt.setColor(substrateById(tank.state.look.substrate).a);
-    tank.silt.emit(p.x, p.y + 0.05, p.z, Math.round((n + 1) * k), 0.3 * Math.sqrt(k), r * 1.4, 0.6 + 0.4 * k);
-    if (c?.kind === "plant") for (let i = 0; i < Math.ceil((n * k) / 2); i++) tank.bubbles.emit(p.x, p.y + 0.3, p.z, 0.03, r * 0.8, 0.35);
+    const of = layerDef(surfaceMaterial(p.x, p.z, bedMaterial(tank.state.look.substrate)));
+    tank.silt.emit(p.x, p.y + 0.05, p.z, Math.round((n + 1) * k), 0.3 * Math.sqrt(k), r * 1.4, 0.6 + 0.4 * k, of);
+    if (c?.kind === "plant") for (let i = 0; i < Math.ceil((n * k) / 2); i++) tank.bubbles.emit(p.x, p.y + 0.3, p.z, 0.012, r * 0.8, 0.35);
   }
 
   /** turn an item by 45° steps (+1 = clockwise from above) */
   private rotateItem(it: ItemSave, steps: number) {
     const { items } = this.host.tank;
+    const was = this.host.layout.poseWas(it);
     items.rotate(it, steps);
+    this.host.layout.posed("Turn", was);
     this.select(it);
     this.stir(items.posOf(it), 7, it.id);
     haptics.buzz("buy");
     this.host.save();
   }
 
-  /** the pet (living or not) under screen point (x, y), if any */
+  /** turn an item smoothly by `angle` (radians, + = its near side goes right), until endTurn() */
+  private turnItem(it: ItemSave, angle: number) {
+    const { items } = this.host.tank;
+    if (this.turning?.it !== it) {
+      this.endTurn();
+      this.turning = { it, x: it.x, z: it.z, was: this.host.layout.poseWas(it) };
+    }
+    if (!items.turn(it, angle, this.turning!)) {
+      this.turning = null;
+      return;
+    }
+    const now = performance.now();
+    if (now - this.lastStir > 400) { // (seldom: a cloud of sand would hide what is being aimed)
+      this.lastStir = now;
+      this.stir(items.posOf(it), 1, it.id);
+    }
+  }
+
+  private endTurn() {
+    clearTimeout(this.wheelTimer);
+    if (this.turningGear) {
+      const { key, was } = this.turningGear;
+      this.turningGear = null;
+      this.gearTurned(key, was);
+    }
+    if (!this.turning) return;
+    this.host.tank.items.turned(this.turning.it);
+    this.host.layout.posed("Turn", this.turning.was);
+    this.turning = null;
+    this.host.save();
+  }
+
+  /** turn a piece of gear by 45° steps, as rotateItem does */
+  private rotateGear(key: GearKey, steps: number) {
+    const { items } = this.host.tank, was = this.gearSpot(key);
+    if (!items.rotateGear(key, steps)) return;
+    this.gearTurned(key, was);
+    this.stir(items.gearMesh(key)!.position, 7);
+    haptics.buzz("buy");
+  }
+
+  /** turn a piece of gear smoothly, until endTurn() */
+  private turnGear(key: GearKey, angle: number) {
+    if (this.turningGear?.key !== key) {
+      this.endTurn();
+      this.turningGear = { key, was: this.gearSpot(key) };
+    }
+    this.host.tank.items.turnGear(key, angle);
+  }
+
+  private gearSpot(key: GearKey): GearSpot | undefined {
+    const spot = this.host.tank.state.gearPos?.[key];
+    return spot && { ...spot };
+  }
+
+  private gearTurned(key: GearKey, was?: GearSpot) {
+    const now = this.host.tank.state.gearPos?.[key];
+    if (!now || now.rot === was?.rot) return;
+    this.host.layout.gearMoved(key, was, now, "Turn");
+    this.host.save();
+  }
+
+  /** the pet (living or not) under screen point (x, y), if any: the tap has to land on it */
   private pickFish(x: number, y: number): Pet | null {
-    const { pv } = this;
     const { stage, tank } = this.host;
-    const camera = stage.camera;
-    let best: Pet | null = null, bestD = 1e9;
-    const pxPerUnit = appSize.h / (2 * Math.tan(MathUtils.degToRad(camera.fov / 2)) * camera.position.distanceTo(stage.front.target));
+    this.ray.setFromCamera(this.toNdc(x, y), stage.camera);
+    let best: Pet | null = null, bestD = Infinity;
     for (const f of [...tank.fish, ...tank.corpses]) {
-      pv.copy(f.pos).project(camera);
-      const sx = (pv.x * 0.5 + 0.5) * appSize.w, sy = (-pv.y * 0.5 + 0.5) * appSize.h;
-      const d = Math.hypot(sx - x, sy - y);
-      const r = Math.max(30, f.model.length * pxPerUnit * 0.75);
-      if (d < r && d < bestD) {
+      const d = touched(f.model, this.ray, !f.swims);
+      if (d !== null && d < bestD) {
         bestD = d;
         best = f;
       }
@@ -204,12 +406,24 @@ export class TankInput {
     const now = performance.now();
     if (!dragging && now - this.lastDrop < 130) return; // double-tap / mash guard: don't waste a pinch
     if (state.food[foodType] <= 0) {
-      hud.toast(`Out of ${foodType === "flake" ? "flakes" : foodType === "pellet" ? "pellets" : "fry food"}! Buy more in Supplies → Food & Care`, "shop");
+      hud.toast(`Out of ${foodType === "flake" ? "flakes" : foodType === "pellet" ? "pellets" : "fry food"}! Buy more in Shop → Food & Care.`, "shop");
       return;
     }
     ray.setFromCamera(this.toNdc(x, y), this.host.stage.camera);
-    if (!ray.ray.intersectPlane(this.dropPlane, hit)) return;
-    if (hit.y < TANK.sand - 0.5 || hit.y > TANK.h + 1.5 || Math.abs(hit.x) > TANK.w / 2 + 0.3) return;
+    // looking down into the tank, the pinch goes in where the click is on the water; from the front, a click can't say
+    // how far back, so that is left to chance
+    let aimed = false;
+    const above = this.host.stage.camera.getWorldDirection(this.look).y < -AIM_TILT;
+    // a bowl is narrower at the top than the water: from above, only a click through its opening gets food in
+    if (above && TANK.round && ray.ray.intersectPlane(this.surface.set(UP, -(TANK.h + TANK.head)), hit) && Math.hypot(hit.x, hit.z) > bowlRim()) return;
+    if (above && ray.ray.intersectPlane(this.surface.set(UP, -TANK.level), hit)) {
+      const at = keepInTank({ x: hit.x, z: hit.z }, TANK.level, 0);
+      aimed = Math.hypot(at.x - hit.x, at.z - hit.z) < 1e-6;
+    }
+    if (!aimed) {
+      if (!ray.ray.intersectPlane(this.dropPlane, hit)) return;
+      if (hit.y < -0.2 || hit.y > TANK.h + 1.5 || Math.abs(hit.x) > TANK.w / 2 + 0.3) return;
+    }
     this.lastDrop = now;
     if (tank.food.room(foodType) < 1) {
       // (the water already holds as much food as it can: a pinch now would vanish but still cost one)
@@ -219,10 +433,16 @@ export class TankInput {
     state.food[foodType]--;
     sound.plop();
     this.host.foodChanged();
-    const dz = (Math.random() - 0.3) * TANK.d * 0.5;
-    tank.food.drop(foodType, hit.x, dz);
-    tank.ripples.emit(hit.x, dz, 0.6, 0.5);
-    for (const f of tank.fish) f.notice(hit.x, dz); // nearby fish drift over to look, even when not hungry
+    let dx = hit.x, dz = aimed ? hit.z : (Math.random() - 0.3) * TANK.d * 0.5;
+    if (TANK.round && !aimed) {
+      // (left to chance, it still falls in through the opening)
+      const k = Math.min(1, (bowlRim() * 0.8) / Math.hypot(dx, dz));
+      dx *= k;
+      dz *= k;
+    }
+    tank.food.drop(foodType, dx, dz, aimed || TANK.round);
+    tank.ripples.emit(dx, dz, 0.6, 0.5);
+    for (const f of tank.fish) f.notice(dx, dz); // nearby fish drift over to look, even when not hungry
   }
 
   /** cleaning pays out in whole amounts: once a few cents have built up */
@@ -240,6 +460,11 @@ export class TankInput {
     const sh = shells.scrub(x, y, BRUSH_R, camera, appSize.w, appSize.h);
     // eggs scrub off too (unwanted snail eggs, nerite dots); no pay for them
     if (tank.eggs.scrub(x, y, BRUSH_R, camera, appSize.w, appSize.h)) {
+      sound.scrub();
+      this.host.save();
+    }
+    // dead leaves sweep up too
+    if (tank.crew.scrub(x, y, BRUSH_R, camera, appSize.w, appSize.h)) {
       sound.scrub();
       this.host.save();
     }
@@ -263,7 +488,7 @@ export class TankInput {
     if (Math.random() < 0.6) {
       const { ray, hit } = this;
       ray.setFromCamera(this.toNdc(x, y), camera);
-      if (ray.ray.intersectPlane(this.dropPlane, hit)) tank.bubbles.emit(hit.x, Math.max(hit.y, TANK.sand + 0.2), TANK.d / 2 - 0.2, 0.04, 0.3, 0.6);
+      if (ray.ray.intersectPlane(this.dropPlane, hit)) tank.bubbles.emit(hit.x, Math.max(hit.y, TANK.sand + 0.2), TANK.d / 2 - 0.2, 0.016, 0.3, 0.6);
     }
   }
 
@@ -276,12 +501,6 @@ export class TankInput {
     return Math.hypot(a.x - b.x, a.y - b.y);
   }
 
-  /** the sideboard's picture frame is under screen point (x, y) */
-  private onPhoto(x: number, y: number) {
-    this.ray.setFromCamera(this.toNdc(x, y), this.host.stage.camera);
-    return this.ray.intersectObject(this.host.stage.photoHit).length > 0;
-  }
-
   /** the tank (its glass, from the gravel up to the rim) is under screen point (x, y) */
   private onTank(x: number, y: number) {
     const { ray, hit } = this;
@@ -290,52 +509,91 @@ export class TankInput {
     return Math.abs(hit.x) <= TANK.w / 2 + 0.2 && hit.y >= -0.3 && hit.y <= TANK.h + TANK.head;
   }
 
-  /** the stand under the tank is under screen point (x, y), with neither the tank nor the photo frame in front of it */
-  private onStand(x: number, y: number) {
-    if (this.onPhoto(x, y)) return false; // (onPhoto leaves the ray set to this point)
-    const stand = this.ray.intersectObject(this.host.stage.standHit)[0];
-    if (!stand) return false;
-    const tankBox = new Box3(new Vector3(-TANK.w / 2, -0.3, -TANK.d / 2), new Vector3(TANK.w / 2, TANK.h + TANK.head, TANK.d / 2));
-    const inTank = this.ray.ray.intersectBox(tankBox, this.hit);
-    return !inTank || inTank.distanceTo(this.ray.ray.origin) > stand.distance;
+  /** the lid, or the rim it goes on, is under screen point (x, y) */
+  private onLid(x: number, y: number) {
+    const { host, ray, hit } = this, { camera } = host.stage, top = TANK.h + TANK.head, env = host.tank.env;
+    if (host.visiting() || !env.has("lid")) return false;
+    ray.setFromCamera(this.toNdc(x, y), camera);
+    _lid.min.set(-TANK.w / 2 - 0.4, top + 0.05, -TANK.d / 2 - 0.4);
+    _lid.max.set(TANK.w / 2 + 0.4, top + 1.05, TANK.d / 2 + 0.4);
+    if (!ray.ray.intersectsBox(_lid)) return false;
+    // through the open top, or up through the water, the tap was meant for what is in the tank
+    if (camera.position.y > top && env.lidActive()) return true;
+    const through = ray.ray.intersectPlane(this.surface.set(UP, -top), hit);
+    return !(through && Math.abs(hit.x) < TANK.w / 2 - 0.12 && Math.abs(hit.z) < TANK.d / 2 - 0.12); // (0.12: the rim)
   }
 
-  /** hold the sideboard frame: put your own picture in it, or bring the fish drawing back */
-  private openPhotoPopup() {
-    const { tank, stage, hud } = this.host;
-    const state = tank.state;
-    const set = (url: string | undefined) => {
-      state.photo = url;
-      stage.setPhoto(url);
-      this.host.save();
-    };
-    photoPopup(
-      !!state.photo,
-      (file) => {
-        const failed = () => hud.toast("That picture couldn't be used. Try another one.", "warning");
-        loadPhoto(file).then(
-          (img) =>
-            cropPopup(img, (url) => {
-              if (!isPhoto(url)) return failed();
-              set(url);
-              hud.toast("Your picture is in the frame!", "star");
-            }),
-          failed,
-        );
-      },
-      () => set(undefined),
-    );
+  /** a tap on the top of the tank puts the lid on or takes it off */
+  private tapLid() {
+    const { host } = this;
+    host.tank.state.env.lidOn = !host.tank.env.lidActive();
+    sound.click(); // (no message: it would come up right over the lid, in the way of the next tap)
+    host.save();
+    if (host.panels.isShown("tankPanel")) host.panels.renderTank(); // (its tile in Equipment)
+  }
+
+  /** a tap in View mode (`f`: the pet under it) */
+  private tapped(x: number, y: number, f: Pet | null) {
+    const { host } = this;
+    if (host.viewMode.wake()) return; // (the controls were hidden: the tap brings them back)
+    if (this.tend(x, y, f)) return;
+    // (looking down on the hood, it hides the pets under it)
+    const lid = this.onLid(x, y);
+    if (lid && (!f || (host.stage.camera.position.y > TANK.h + TANK.head && host.tank.env.lidActive()))) return this.tapLid();
+    if (f) return host.viewMode.tapped(f);
+    // a tap on a springtail or an isopod looks at it closely
+    const bug = host.tank.crew.pick(x, y, 22, host.stage.camera, appSize.w, appSize.h);
+    if (bug) return host.viewMode.peek(bug.pos, bug.id);
+    // ... and on the ants or their nest, at those
+    const { ants } = host.tank, ant = ants.pick(x, y, 22, host.stage.camera, appSize.w, appSize.h);
+    if (ant === "nest") host.viewMode.peekNest(ants.nestView()!, ants.kind!, ants.workers);
+    else if (ant) host.viewMode.peekAnt(ant.ant, ants.kind!, ants.workers);
+    else if (!host.paused() && host.stage.camera.position.z > TANK.d / 2 && this.onTank(x, y)) this.tapGlass(x, y);
+  }
+
+  /** a tap on something that needs a hand: a pet that climbed out goes back in, a dead one is taken out, a ready pearl is
+   *  harvested and an uprooted plant is planted again. False when there is nothing like that here */
+  private tend(x: number, y: number, f: Pet | null): boolean {
+    const { host } = this;
+    const { tank, escapees } = host;
+    const out = f ? null : escapees.pick(x, y);
+    const pearl = !!f && !f.dead && !!f.def.pearls && (f as Bivalve).pearlReady;
+    // (a dug-up plant floats about in front of the pets: it goes before one that is only there to follow)
+    const plant = out || f?.dead || pearl ? null : tank.items.pick(this.toNdc(x, y), host.stage.camera)?.it;
+    if (!out && !f?.dead && !pearl && !plant?.up) return false;
+    if (host.paused()) host.setPaused(false); // (as when a tool is picked up)
+    if (out) escapees.rescue(out);
+    else if (f?.dead) host.life.removeCorpse(f);
+    else if (f && pearl) host.tapShellfish(f, x, y);
+    else if (plant) {
+      tank.items.replant(plant);
+      tank.refreshPlants();
+      sound.buy();
+      haptics.buzz("buy");
+      host.hud.toast("Replanted!", "sprout");
+      host.save();
+    }
+    return true;
   }
 
   private down(e: PointerEvent) {
     const { press, pointers, view, host } = this;
-    const { rig, panels, wallpaper, tank, escapees } = host;
+    const { rig, panels, wallpaper, tank } = host;
     const { items } = tank;
     const camera = host.stage.camera;
-    if (host.paused()) return;
-    if (rig.inPov || panels.isOpen()) {
-      if (panels.isOpen() && !rig.inPov) panels.close();
+    if (rig.inPlay || panels.isOpen()) {
+      if (panels.isOpen() && !rig.inPlay) panels.close();
       return;
+    }
+    // a touch stops a view that is still gliding from the last swipe (and is that, not a tap on what is under it)
+    const caught = host.viewMode.active ? host.viewCam.hold() : rig.orbitHold();
+    // while cleaning, only two fingers put down together pinch: a thumb or palm that touches the screen during a stroke
+    // must not zoom the tank away from under the brush. (After one that just rests there, the new finger has the brush.)
+    if (press.id !== -1 && host.toolbar.tool === "clean" && pointers.size === 1 && (press.moved ? !press.turn : e.timeStamp - press.t > PINCH_MS)) {
+      if (press.moved) return;
+      clearTimeout(press.timer);
+      pointers.clear();
+      press.id = -1;
     }
     // a second finger starts a pinch zoom (and cancels whatever the first finger was doing)
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -343,25 +601,30 @@ export class TankInput {
       view.setPointerCapture(e.pointerId);
       clearTimeout(press.timer);
       press.consumed = true;
-      if (items.dragging) items.endDrag();
+      press.rotated = true; // (letting go of a pinch is no tap: it must not turn the selected item)
+      this.endTurn();
+      this.endDrag();
+      host.landscape.cancel();
       this.pinchDist = this.pinchGap();
       return;
     }
     if (press.id !== -1) return;
+    this.endTurn();
     view.setPointerCapture(e.pointerId);
-    Object.assign(press, { swipe: false, rotated: false, id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), moved: false, consumed: false, dragAcc: 0, lx: e.clientX, ly: e.clientY });
-    const tool = host.toolbar.tool;
-    // a snail that climbed out of the tank: tap it to put it back (Look tool only)
-    const esc = tool === "look" ? escapees.pick(e.clientX, e.clientY) : null;
-    if (esc) {
-      press.consumed = true;
-      escapees.rescue(esc);
+    if (host.viewMode.active) host.viewMode.shut();
+    if (this.viewing) {
+      Object.assign(press, { swipe: false, rotated: false, turn: false, id: e.pointerId, x: e.clientX, y: e.clientY, moved: caught, consumed: false, lx: e.clientX, ly: e.clientY });
       return;
     }
+    Object.assign(press, { swipe: false, rotated: false, turn: false, id: e.pointerId, x: e.clientX, y: e.clientY, t: e.timeStamp, moved: caught, consumed: false, dragAcc: 0, lx: e.clientX, ly: e.clientY });
+    const tool = host.toolbar.tool;
     if (wallpaper.active) wallpaper.poke();
     // wallpaper mode: a sideways swipe along the bottom strip (where the toolbar usually is) goes to the next tank
     if (wallpaper.active && tank.state.tanks.length > 1 && e.clientY > appSize.h - WALL_SWIPE_ZONE) press.swipe = true;
-    if (tool === "clean") {
+    // Feed and Clean: the right button, or a drag from beside the tank, turns the view (Landscape and Decorate, below)
+    if ((tool === "feed" || tool === "clean") && !wallpaper.active && (e.button !== 0 || !(tool === "clean" ? this.brushOnTank(e.clientX, e.clientY) : this.overTank(e.clientX, e.clientY)))) {
+      press.turn = true;
+    } else if (tool === "clean") {
       if (!press.swipe) {
         this.moveBrush(e.clientX, e.clientY);
         this.scrubAt(e.clientX, e.clientY);
@@ -375,39 +638,38 @@ export class TankInput {
           wallpaper.exit(press.x, press.y);
         }, WALL_EXIT_MS);
       }
+    } else if (tool === "land") {
+      // on the ground it shapes; beside the tank, or with the right button, a drag turns the view
+      press.turn = e.button !== 0 || !host.landscape.onGround(e.clientX, e.clientY);
+      if (!press.turn) host.landscape.start(e.clientX, e.clientY);
     } else if (tool === "move") {
-      if (items.beginDrag(this.toNdc(e.clientX, e.clientY), camera, e.clientY)) {
+      // the right button turns the view, and so does a drag that starts on nothing (with a piece selected, a swipe inside
+      // the tank turns the piece, so the view turns from beside it)
+      if (e.button !== 0) press.turn = press.rotated = true;
+      else if (items.beginDrag(this.toNdc(e.clientX, e.clientY), camera, e.clientY)) {
         press.consumed = true;
         const d = items.dragging!;
-        if (!d.gear) {
+        this.dragWas = d.gear ? null : host.layout.poseWas(d.it as ItemSave);
+        if (d.gear) {
+          const key = d.mesh.userData.gear as GearKey;
+          press.rotated = this.gear !== key;
+          this.select(null, key);
+        } else {
           // the first touch only selects a plant or decoration (no turn yet); taps after that turn it
           press.rotated = this.selected !== d.it; // this press just selected it: its release must not turn it
+          if (press.rotated) this.checkPlant(d.it as ItemSave);
           this.select(d.it as ItemSave);
         }
-      }
+      } else press.turn = (!this.selected && !this.gear) || !this.overTank(e.clientX, e.clientY);
     } else {
-      // long-press a fish to swim as it; keep holding the tank away from any fish for wallpaper mode
+      // long-press a fish to swim as it
       press.timer = setTimeout(() => {
         if (press.id === -1 || press.moved) return;
         const f = this.pickFish(press.x, press.y);
-        if (f) {
-          press.consumed = true;
-          if (f.dead) { if (!host.visiting()) host.life.removeCorpse(f); }
-          else if (f.def.pearls) host.tapShellfish(f, press.x, press.y);
-          else host.enterPov(f);
-        } else if (host.visiting()) {
-          // a visit: no photo frame or wallpaper mode
-        } else if (tool === "look" && this.onPhoto(press.x, press.y)) {
-          press.consumed = true;
-          haptics.buzz("tap");
-          this.openPhotoPopup();
-        } else if (tool === "look" && this.onTank(press.x, press.y)) {
-          press.timer = setTimeout(() => {
-            if (press.id === -1 || press.moved || pointers.size > 1) return;
-            press.consumed = true;
-            wallpaper.enter(press.x, press.y);
-          }, WALL_HOLD_MS - HOLD_MS);
-        }
+        if (!f || f.dead) return;
+        press.consumed = true;
+        if (f.def.pearls) host.tapShellfish(f, press.x, press.y);
+        else host.enterPlay(f);
       }, HOLD_MS);
     }
   }
@@ -416,21 +678,39 @@ export class TankInput {
     const { press, pointers, host } = this;
     const { rig, wallpaper, tank } = host;
     const { items } = tank;
-    if (rig.inPov) return;
+    if (rig.inPlay) return;
     const tool = host.toolbar.tool;
     if (pointers.has(e.pointerId)) pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (pointers.size >= 2) {
       // pinch: fingers apart zoom in, together zoom out
       const d = this.pinchGap();
-      if (this.pinchDist > 8 && d > 8 && !wallpaper.active) rig.zoomBy(this.pinchDist / d); // wallpaper mode stays on the front view
+      if (this.pinchDist > 8 && d > 8 && !wallpaper.active) (host.viewMode.active ? host.viewCam : rig).zoomBy(this.pinchDist / d); // wallpaper mode stays on the front view
       this.pinchDist = d;
       return;
     }
+    if (this.viewing) {
+      if (e.pointerId !== press.id || press.consumed) return;
+      if (Math.hypot(e.clientX - press.x, e.clientY - press.y) > 10) press.moved = true;
+      if (press.moved) host.viewCam.dragBy(e.clientX - press.lx, e.clientY - press.ly);
+      press.lx = e.clientX;
+      press.ly = e.clientY;
+      return;
+    }
+    if (e.pointerId === press.id && press.turn) {
+      if (Math.hypot(e.clientX - press.x, e.clientY - press.y) > 10) press.moved = true;
+      const dx = e.clientX - press.lx, dy = e.clientY - press.ly;
+      if (host.viewMode.active) host.viewCam.dragBy(dx, dy);
+      else rig.orbitBy(dx, dy, tank.env.lidActive() ? 0.3 : undefined);
+      press.lx = e.clientX;
+      press.ly = e.clientY;
+      return;
+    }
+    if (tool === "land") return host.landscape.move(e.clientX, e.clientY);
     if (e.pointerId === press.id && press.swipe) {
       if (Math.hypot(e.clientX - press.x, e.clientY - press.y) > 10) press.moved = true;
       return; // a tank swipe: no scrubbing
     }
-    if (tool === "clean") this.moveBrush(e.clientX, e.clientY);
+    if (tool === "clean" && (press.id === -1 || e.pointerId === press.id)) this.moveBrush(e.clientX, e.clientY);
     if (e.pointerId !== press.id) return;
     const wasMoved = press.moved;
     if (Math.hypot(e.clientX - press.x, e.clientY - press.y) > 10) press.moved = true;
@@ -443,13 +723,19 @@ export class TankInput {
         this.dropFood(e.clientX, e.clientY, true);
       }
     }
-    // Look tool: drag the water to swing round the tank. With the lid on you can swing round the sides and peek a little
+    // on a visit: drag the water to swing round the tank. With the lid on you can swing round the sides and peek a little
     // from above, but not look down through the hood (lid off: full top view)
     if (tool === "look" && press.moved && !press.consumed) rig.orbitBy(e.clientX - press.lx, e.clientY - press.ly, tank.env.lidActive() ? 0.3 : undefined);
+    const dx = e.clientX - press.lx;
     press.lx = e.clientX;
     press.ly = e.clientY;
     if (tool === "clean") this.scrubAt(e.clientX, e.clientY);
-    else if (tool === "move" && items.dragging && press.moved) {
+    else if (tool === "move" && !items.dragging && press.moved && !press.consumed && this.selected) {
+      // a sideways swipe on an empty spot turns the selected item: its near side goes along with the finger
+      this.turnItem(this.selected, dx * SWIPE_TURN);
+    } else if (tool === "move" && !items.dragging && press.moved && !press.consumed && this.gear) {
+      this.turnGear(this.gear, dx * SWIPE_TURN);
+    } else if (tool === "move" && items.dragging && press.moved) {
       items.drag(this.toNdc(e.clientX, e.clientY), host.stage.camera, e.clientY);
       const now = performance.now();
       if (now - this.lastStir > 70) {
@@ -462,16 +748,27 @@ export class TankInput {
   }
 
   private up(e: PointerEvent) {
-    const { press, pointers, view, host, ray } = this;
-    const { rig, wallpaper, tank, hud, stage } = host;
-    const { state, env, items } = tank;
+    const { press, pointers, view, host } = this;
+    const { rig, wallpaper, tank } = host;
+    const { items } = tank;
     pointers.delete(e.pointerId);
     if (e.type === "pointerup") wallpaper.fingerUp();
     this.pinchDist = 0;
     if (e.pointerId !== press.id) return;
     clearTimeout(press.timer);
     press.id = -1;
+    this.endTurn();
+    if (this.viewing) {
+      if (e.type !== "pointerup" || press.consumed) return;
+      if (press.moved) host.viewCam.dragEnd();
+      else this.tapped(e.clientX, e.clientY, this.pickFish(e.clientX, e.clientY));
+      return;
+    }
     const tool = host.toolbar.tool;
+    if (press.turn && press.moved) {
+      if (host.viewMode.active) host.viewCam.dragEnd();
+      else rig.orbitRelease();
+    }
     if (wallpaper.active) {
       wallpaper.poke(); // (the fish may still be reacting to the touch)
       view.classList.remove("wall-touch");
@@ -484,93 +781,121 @@ export class TankInput {
       if (e.type === "pointerup" && !press.moved && !press.consumed && tool === "clean") this.tapGlass(e.clientX, e.clientY);
       return;
     }
-    if (tool === "look" && press.moved && !press.consumed && !rig.inPov) rig.orbitRelease(); // a light peek springs back, a hard drag stays
-    // Look tool: tap the top of the tank, by the lid, to put the lid on or take it off
-    if (tool === "look" && !press.moved && !press.consumed && !rig.inPov && env.has("lid") && !host.visiting()) {
-      ray.setFromCamera(this.toNdc(e.clientX, e.clientY), stage.camera);
-      if (ray.intersectObject(stage.lidHit).length) {
-        state.env.lidOn = !env.lidActive();
-        hud.toast(state.env.lidOn ? "Lid on: keeps the heat in and snails from climbing out" : "Lid off: look in from the side and top");
-        host.save();
-        return;
-      }
+    if (tool === "look" && press.moved && !press.consumed && !rig.inPlay) {
+      if (e.type !== "pointerup") rig.orbitHold(); // (the browser took the touch away: that is no swipe)
+      rig.orbitRelease(); // a light peek springs back, a hard drag stays
+    }
+    if (tool === "land") {
+      host.landscape.end();
+      if (e.pointerType !== "mouse") host.landscape.hide();
+      return;
     }
     if (tool === "move") {
       const dragged = items.dragging;
-      if (dragged) items.endDrag();
+      this.endDrag();
       // a tap anywhere in the tank (on an item or not) turns the selected item one step clockwise
-      if (!press.moved && !press.rotated && this.selected && !dragged?.gear) this.rotateItem(this.selected, 1);
-      else if (dragged) host.save();
+      const tap = !press.moved && !press.rotated;
+      if (tap && this.selected && !dragged?.gear) this.rotateItem(this.selected, 1);
+      else {
+        if (dragged) host.save();
+        if (tap && this.gear) this.rotateGear(this.gear, 1);
+      }
       return;
     }
-    if (press.consumed || press.moved || rig.inPov) return;
+    if (press.consumed || press.moved || rig.inPlay) return;
     if (tool === "look") {
+      if (!host.visiting()) return;
       const f = this.pickFish(e.clientX, e.clientY);
-      if (f?.dead) { if (!host.visiting()) host.life.removeCorpse(f); }
-      else if (f?.def.pearls) host.tapShellfish(f, e.clientX, e.clientY);
-      else if (f) host.enterPov(f);
-      else if (host.visiting()) this.tapGlass(e.clientX, e.clientY);
-      else {
-        // tap a plant a goldfish dug up to replant it
-        const hit = items.pick(this.toNdc(e.clientX, e.clientY), stage.camera);
-        if (hit?.it.up) {
-          items.replant(hit.it);
-          tank.refreshPlants();
-          sound.buy();
-          haptics.buzz("buy");
-          hud.toast("Replanted!", "sprout");
-          host.save();
-        } else if (this.onStand(e.clientX, e.clientY)) {
-          sound.click();
-          haptics.buzz("tap");
-          host.panels.openStorage();
-        } else this.tapGlass(e.clientX, e.clientY);
-      }
-    } else if (tool === "feed" && e.type === "pointerup") {
+      if (!f) this.tapGlass(e.clientX, e.clientY);
+      else if (f.dead) return;
+      else if (f.def.pearls) host.tapShellfish(f, e.clientX, e.clientY);
+      else host.enterPlay(f);
+    } else if (tool === "feed" && e.type === "pointerup" && !press.turn) {
       this.dropFood(e.clientX, e.clientY);
     }
   }
 
-  /** mouse wheel over an item turns it, one 45° step per notch (trackpad scrolling is accumulated); otherwise it zooms */
+  /** mouse wheel over an item turns it, 5° per notch (smoothly on a trackpad); otherwise it zooms */
   private wheel(e: WheelEvent) {
     const { host } = this;
     const { rig, panels, tank } = host;
     const { items } = tank;
     if (host.wallpaper.active) return void e.preventDefault(); // no zooming in wallpaper mode
-    if (host.paused() || rig.inPov || panels.isOpen() || items.dragging) return;
+    if (this.viewing) {
+      e.preventDefault();
+      host.viewCam.zoomBy(Math.exp((e.deltaMode === 0 ? e.deltaY : e.deltaY * 40) * (e.ctrlKey ? 0.01 : 0.0015)));
+      return;
+    }
+    if (rig.inPlay || panels.isOpen() || items.dragging) return;
     const moving = host.toolbar.tool === "move" && !e.ctrlKey;
     const hit = moving ? items.pick(this.toNdc(e.clientX, e.clientY), host.stage.camera) : null;
-    const target = moving ? hit?.it ?? this.selected : null;
+    const over = moving && !hit ? (items.pickGear(this.toNdc(e.clientX, e.clientY), host.stage.camera)?.key as GearKey | undefined) : undefined;
+    // (while the wheel keeps turning a piece it stays with that one, whatever comes under the pointer)
+    const gear = !moving || this.turning ? null : this.turningGear?.key ?? (over && items.turns(over) ? over : hit ? null : this.gear);
+    const target = moving && !(gear && items.turns(gear)) ? this.turning?.it ?? hit?.it ?? this.selected : null;
+    const angle = -(e.deltaMode === 0 ? e.deltaY : e.deltaY * 40) * WHEEL_TURN;
+    if (gear && items.turns(gear)) {
+      e.preventDefault();
+      if (this.press.id !== -1) return;
+      if (gear !== this.gear) this.select(null, gear);
+      this.turnGear(gear, angle);
+      clearTimeout(this.wheelTimer);
+      this.wheelTimer = setTimeout(() => this.endTurn(), 250);
+      return;
+    }
     if (!target) {
       // otherwise the wheel (or a trackpad pinch, which arrives as ctrl + wheel) zooms the tank
       e.preventDefault();
       const dy = e.deltaMode === 0 ? e.deltaY : e.deltaY * 40;
-      rig.zoomBy(Math.exp(dy * (e.ctrlKey ? 0.01 : 0.0015)));
+      (host.viewMode.active ? host.viewCam : rig).zoomBy(Math.exp(dy * (e.ctrlKey ? 0.01 : 0.0015)));
       return;
     }
     e.preventDefault();
-    if (hit) this.select(hit.it);
-    this.wheelAcc += e.deltaMode === 0 ? e.deltaY : e.deltaY * 40;
+    if (this.press.id !== -1) return; // (a finger or button is already turning it)
+    if (target !== this.selected) this.select(target);
+    this.turnItem(target, angle);
     clearTimeout(this.wheelTimer);
-    this.wheelTimer = setTimeout(() => (this.wheelAcc = 0), 250);
-    if (Math.abs(this.wheelAcc) >= 50) {
-      this.rotateItem(target, Math.sign(this.wheelAcc));
-      this.wheelAcc = 0;
-    }
+    this.wheelTimer = setTimeout(() => this.endTurn(), 250);
   }
 
-  /** keyboard shortcuts in 2D */
+  /** keyboard shortcuts */
   private key(e: KeyboardEvent) {
     const { host } = this;
     const { pip, wallpaper, panels, toolbar } = host;
-    // P: the tank floats in its own window (desktop Chrome / Edge), and P again brings it back
+    // /: the tank floats in its own window (desktop Chrome / Edge), and / again brings it back (by what the key types: it
+    // sits elsewhere on other keyboards)
     if (pip.isOpen) {
-      if (e.code === "KeyP" && !e.repeat) pip.close();
+      if (e.key === "/" && !e.repeat) pip.close();
       return; // the page only says where the tank went
     }
-    if (e.code === "KeyP" && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && !typing(e)) return host.openPip();
-    if (host.paused()) {
-      if (e.code === "Escape") host.setPaused(false);
+    if (e.key === "/" && !e.repeat && !e.ctrlKey && !e.metaKey && !typing(e)) return host.openPip();
+    // Ctrl or Cmd + Z: undo with Landscape or Decorate in hand; with Shift (or Ctrl + Y), redo. By the letter, which sits
+    // elsewhere on other keyboards. (A slider that was just set keeps the focus: it has no undo of its own.)
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && (toolbar.tool === "move" || toolbar.tool === "land") && (!typing(e) || (e.target as HTMLInputElement).type === "range") && !popupOpen() && !panels.isOpen()) {
+      const letter = /^[a-z]$/i.test(e.key) ? e.key.toLowerCase() : e.code.replace(/^Key/, "").toLowerCase();
+      if (letter === "z" || (letter === "y" && !e.shiftKey)) {
+        e.preventDefault();
+        if (!host.paused()) this.step(letter === "z" && !e.shiftKey);
+        return;
+      }
+    }
+    // R: the item (or waterfall) selected with Decorate turns a step
+    if (e.code === "KeyR" && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && !typing(e) && toolbar.tool === "move" && (this.selected || this.gear) && this.press.id === -1 && !host.paused() && !popupOpen() && !panels.isOpen()) {
+      this.endTurn();
+      if (this.selected) return this.rotateItem(this.selected, 1);
+      return this.rotateGear(this.gear!, 1);
+    }
+    // T and Y: the selected item leans and tips a step; the down and up arrows sink it and lift it
+    const change = ({ KeyT: ["tz", 1], KeyY: ["tx", 1], ArrowDown: ["sink", 1], ArrowUp: ["sink", -1] } as const)[e.code as "KeyT"];
+    if (change && !e.ctrlKey && !e.metaKey && !e.altKey && !typing(e) && toolbar.tool === "move" && this.selected && this.press.id === -1 && !host.paused() && !popupOpen() && !panels.isOpen()) {
+      e.preventDefault();
+      return this.adjust(change[0], change[1]);
+    }
+    // C: the selected plant is cut back
+    if (e.code === "KeyC" && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && !typing(e) && toolbar.tool === "move" && this.selected && this.press.id === -1 && !host.paused() && !popupOpen() && !panels.isOpen()) return this.trim();
+    // (also while paused: you can still look round. An open popup, a slider or a text field keeps its own keys)
+    if (host.viewMode.active) {
+      if (!popupOpen() && !e.defaultPrevented && (e.code === "Escape" || !typing(e))) host.viewMode.key(e);
       return;
     }
     if (wallpaper.active) {
@@ -580,21 +905,9 @@ export class TankInput {
       else if ((e.code === "KeyD" || e.code === "ArrowRight") && !e.repeat) wallpaper.stepTank(1);
       return;
     }
-    if (host.store.isOpen || host.noclip.enabled) return; // WASD etc. fly the free camera instead
-    if (host.rig.inPov || (e.target as HTMLElement)?.tagName === "INPUT") return;
-    if (host.visiting()) {
-      // a visit has no tools, shop or tank sheets: Esc closes a sheet, or goes home
-      if (e.code === "Escape") {
-        if (panels.isOpen()) panels.close();
-        else host.leaveVisit();
-      }
-      return;
-    }
-    const map: Record<string, Tool> = { Digit1: "feed", Digit2: "clean", Digit3: "move" };
-    if (map[e.code]) toolbar.toggle(map[e.code]);
-    else if (e.code === "Escape" && toolbar.tool !== "look") toolbar.set("look");
-    if (e.code === "KeyS") host.openStore();
-    if (e.code === "Tab") { e.preventDefault(); panels.openTank(); }
-    if (e.code === "Escape") panels.close();
+    // a visit has no tools, shop or tank sheets: Esc closes a sheet, or goes home
+    if (e.code !== "Escape" || !host.visiting() || host.rig.inPlay || typing(e)) return;
+    if (panels.isOpen()) panels.close();
+    else host.leaveVisit();
   }
 }

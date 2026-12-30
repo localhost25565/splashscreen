@@ -1,4 +1,4 @@
-# Splashscreen multiplayer server (server/index.ts): API only, the game is hosted separately (Netlify).
+# Vivaria multiplayer server (server/index.ts): API only, the game is hosted separately (Netlify).
 # Needs DATABASE_URL (Postgres). Render sets PORT; elsewhere it defaults to 8787.
 # The server itself uses only Bun's built-ins (its Postgres client too). The admin page (admin/) reads the game's
 # catalog (src/config), which needs three: delete those COPY lines and the install with the admin folder.

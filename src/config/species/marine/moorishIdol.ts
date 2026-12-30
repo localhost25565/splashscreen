@@ -12,7 +12,7 @@ export const idol: SpeciesDef = {
   name: "Moorish Idol",
   price: 4500,
   blurb: "Bold black, white and yellow bands, a long snout and a white streamer trailing from its dorsal fin.",
-  facts: ["A long white streamer on its dorsal fin", "Picks at sponges and algae on the rock", "Fussy: wants a big, settled reef"],
+  facts: ["A long white streamer on its dorsal fin.", "Picks at sponges and algae on the rock.", "Fussy: wants a big, settled reef."],
   speed: 0.9,
   turn: 2.2,
   size: 1.3,
@@ -32,9 +32,9 @@ export const idol: SpeciesDef = {
   rare: 0.4,
   habitat({ rock, crowd, cleanliness }) {
     let need = 1, note: string | null = null;
-    if (rock < 2) { need = 0.7; note = "Wants plenty of live rock to pick at"; }
-    if (cleanliness < 70) { need = Math.min(need, 0.6); note = "Frets in water that isn't spotless"; }
-    if (crowd > 0.75) { need = Math.min(need, 0.5); note = "Wants room to swim"; }
+    if (rock < 2) { need = 0.7; note = "Wants plenty of live rock to pick at."; }
+    if (cleanliness < 70) { need = Math.min(need, 0.6); note = "Frets in water that isn't spotless."; }
+    if (crowd > 0.75) { need = Math.min(need, 0.5); note = "Wants room to swim."; }
     return { need, note };
   },
 };

@@ -20,8 +20,9 @@ export class TankPip {
   /** `el` is what moves into the window (the tank's canvas and its overlays); `opened` and `closed` follow it there and back */
   constructor(private el: HTMLElement, private hooks: { opened(win: Window): void; closed(): void }) {}
 
+  /** the tank is in its window, or about to be */
   get isOpen() {
-    return !!this.win;
+    return !!this.win || this.opening;
   }
 
   /** open the window and move the tank into it (needs a click or key press); false if it couldn't open */

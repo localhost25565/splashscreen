@@ -1,155 +1,115 @@
-// Java Fern: a creeping rhizome lying on the gravel, held by dark hairy roots, with long lance-shaped leaves rising
-// from it on short stalks. Each leaf has a wavy edge, a raised midrib and faint slanting side veins; the youngest is
-// small and pale at the growing end of the rhizome.
-import { BufferAttribute, BufferGeometry, CatmullRomCurve3, Color, CubicBezierCurve3, Curve, TubeGeometry, Vector3 } from "three";
-import { lerpHex, merge, rng } from "#models/geo";
+// Java Fern (Leptochilus pteropus): a rhizome creeping over the gravel on dark, hairy roots, with long lance-shaped
+// leaves on short stalks. The skin bulges up between the slanting side veins, so an old leaf looks quilted; young ones
+// are small, smooth and pale. At the tip of the oldest leaf a new plantlet grows, the way it spreads. About 22 cm tall.
+import { Color, type BufferGeometry, type Vector3 } from "three";
+import { rng } from "#models/geo";
+import { path } from "#models/scape/mesher";
+import { blend, grow, LeafMesher, rightOf, rows, smooth, v3, VEIN } from "./blade";
 
-const v = (x: number, y: number, z: number) => new Vector3(x, y, z);
-
-/** A round tube along `curve` with radius(u) and color(u, point) set along it, smooth-shaded. */
-function taper(curve: Curve<Vector3>, segs: number, radial: number, radius: (u: number) => number, color: (u: number, p: Vector3, out: Color) => void) {
-  const g = new TubeGeometry(curve, segs, 1, radial, false);
-  const pos = g.getAttribute("position") as BufferAttribute;
-  const col = new Float32Array(pos.count * 3);
-  const center = v(0, 0, 0), p = v(0, 0, 0), c = new Color();
-  for (let i = 0; i <= segs; i++) {
-    const u = i / segs;
-    curve.getPointAt(u, center);
-    for (let j = 0; j <= radial; j++) {
-      const k = i * (radial + 1) + j;
-      p.fromBufferAttribute(pos, k).sub(center).multiplyScalar(radius(u)).add(center);
-      pos.setXYZ(k, p.x, p.y, p.z);
-      color(u, p, c);
-      col.set([c.r, c.g, c.b], k * 3);
-    }
-  }
-  g.setAttribute("color", new BufferAttribute(col, 3));
-  g.deleteAttribute("uv");
-  return g.toNonIndexed();
-}
-
-/** where the columns of vertices sit across a blade: -1 and 1 are its edges, 0 the midrib */
-const ACROSS = [-1, -0.62, -0.24, 0, 0.24, 0.62, 1];
-const ROWS = 22;
-/** how far along its midline the stalk ends and the blade starts */
-const STALK = 0.08;
-
-interface Leaf {
-  /** where it sits along the rhizome, 0..1 */
+interface Frond {
+  /** where on the rhizome it grows (0..1), and which way it leans (0 = +x, half pi = +z) */
   at: number;
-  /** the way it leans (0 = +x, π/2 = +z) */
   lean: number;
-  height: number;
-  reach: number;
-  /** half the blade's widest width */
-  width: number;
-  /** how far the blade turns about its own midline, so it doesn't vanish edge-on */
+  len: number;
+  /** how far it leans out: 0 upright, 1 level */
+  out: number;
+  half: number;
   twist: number;
   young?: boolean;
 }
-
-/** One frond from `base`: the stalk and midrib (a tapering tube) and the blade on both sides of it. */
-function frond(base: Vector3, leaf: Leaf, phase: number): BufferGeometry[] {
-  const { lean, height, reach, width, twist, young } = leaf;
-  const out = v(Math.cos(lean), 0, Math.sin(lean));
-  const point = (d: number, y: number) => base.clone().addScaledVector(out, d * reach).add(v(0, y * height, 0));
-  const curve = new CubicBezierCurve3(base, point(0.28, 0.4), point(0.5, 0.98), point(1, 0.83));
-  const across = v(0, 1, 0).cross(out).normalize();
-
-  const pos: number[] = [], col: number[] = [], idx: number[] = [];
-  const t = v(0, 0, 0), back = v(0, 0, 0), side = v(0, 0, 0), face = v(0, 0, 0), p = v(0, 0, 0), c = new Color(), tint = new Color();
-  const n = ACROSS.length;
-  for (let i = 0; i <= ROWS; i++) {
-    const a = i / ROWS; // 0 at the foot of the blade, 1 at its tip
-    const u = STALK + a * (1 - STALK);
-    const mid = curve.getPointAt(u);
-    curve.getTangentAt(u, t);
-    back.crossVectors(across, t).normalize();
-    const turn = twist * (0.4 + 0.6 * a);
-    side.copy(across).multiplyScalar(Math.cos(turn)).addScaledVector(back, Math.sin(turn));
-    face.crossVectors(t, side).normalize(); // out of the upper face
-    // lance-shaped: narrow at the foot, widest before halfway, drawn out to a point
-    const half = (width / 0.86) * Math.pow(Math.max(0, Math.sin(Math.PI * Math.pow(a, 0.75))), 0.9) * (1 - 0.3 * a);
-    for (const s of ACROSS) {
-      const wave = Math.sin(a * height * 11 + phase + (s > 0 ? 1.9 : 0)) * width * 0.55 * s * s * Math.sin(Math.PI * a);
-      p.copy(mid).addScaledVector(side, s * half).addScaledVector(face, half * 0.34 * Math.abs(s) ** 1.5 + wave);
-      pos.push(p.x, p.y, p.z);
-      lerpHex(young ? 0x5c9a30 : 0x23601d, young ? 0xb2e05e : 0x57a832, 0.15 + a * 0.85, c);
-      // side veins slant forward from the midrib to the edge
-      const vein = Math.sin((a * height - Math.abs(s) * half * 1.5) * 20 + phase);
-      if (s !== 0) c.multiplyScalar(1 - 0.28 * Math.max(0, vein));
-      c.lerp(tint.setHex(0x8fcf4a), 0.35 * s ** 4); // the thin edge lets the light through
-      col.push(c.r, c.g, c.b);
-    }
-    if (i < ROWS) {
-      for (let j = 0; j + 1 < n; j++) {
-        const q = i * n + j;
-        idx.push(q, q + 1, q + n, q + 1, q + n + 1, q + n);
-      }
-    }
-  }
-  const blade = new BufferGeometry();
-  blade.setAttribute("position", new BufferAttribute(new Float32Array(pos), 3));
-  blade.setAttribute("color", new BufferAttribute(new Float32Array(col), 3));
-  blade.setIndex(idx);
-  blade.computeVertexNormals();
-
-  const thick = 0.014 + width * 0.09;
-  const olive = new Color(0x53682a);
-  const rib = taper(curve, 12, 4, (u) => (u > 0.96 ? 0.002 : thick * (1 - u) + 0.004), (u, _p, o) => {
-    // the stalk leaves the rhizome in the rhizome's own olive, then darkens into the midrib
-    lerpHex(young ? 0x5c8a2c : 0x325517, young ? 0x9cc84c : 0x3f6b1e, u, o);
-    o.lerp(olive, Math.max(0, 1 - u / 0.16));
-  });
-  return [blade.toNonIndexed(), rib];
-}
+const FRONDS: Frond[] = [
+  { at: 0.34, lean: 3.4, len: 2.2, out: 0.2, half: 0.145, twist: 0.5 },
+  { at: 0.5, lean: 1.6, len: 2.3, out: 0.1, half: 0.155, twist: -0.3 },
+  { at: 0.62, lean: 5.9, len: 2.15, out: 0.22, half: 0.15, twist: -0.5 },
+  { at: 0.45, lean: 4.5, len: 1.95, out: 0.26, half: 0.14, twist: 0.3 },
+  { at: 0.55, lean: 0.35, len: 1.85, out: 0.34, half: 0.15, twist: 0.35 },
+  { at: 0.27, lean: 2.6, len: 1.75, out: 0.36, half: 0.14, twist: -0.4 },
+  { at: 0.4, lean: 1.0, len: 1.6, out: 0.4, half: 0.135, twist: 0.5 },
+  { at: 0.7, lean: 5.1, len: 1.6, out: 0.4, half: 0.135, twist: -0.4 },
+  { at: 0.2, lean: 3.9, len: 1.5, out: 0.46, half: 0.13, twist: 0.4 },
+  { at: 0.78, lean: 0.8, len: 1.45, out: 0.44, half: 0.13, twist: 0.3 },
+  { at: 0.32, lean: 1.9, len: 1.35, out: 0.55, half: 0.125, twist: -0.3 },
+  { at: 0.58, lean: 2.2, len: 1.2, out: 0.5, half: 0.115, twist: 0.4 },
+  { at: 0.12, lean: 3.0, len: 1.3, out: 0.62, half: 0.12, twist: -0.3 },
+  { at: 0.86, lean: 6.1, len: 1.2, out: 0.55, half: 0.11, twist: 0.4 },
+  { at: 0.48, lean: 5.4, len: 2.0, out: 0.14, half: 0.14, twist: 0.4 },
+  { at: 0.38, lean: 0.2, len: 1.95, out: 0.16, half: 0.14, twist: -0.45 },
+  { at: 0.56, lean: 3.1, len: 1.8, out: 0.24, half: 0.135, twist: 0.45 },
+  { at: 0.66, lean: 4.2, len: 1.05, out: 0.55, half: 0.105, twist: -0.4 },
+  { at: 0.9, lean: 1.4, len: 0.75, out: 0.35, half: 0.07, twist: 0.3, young: true },
+  { at: 0.95, lean: 5.4, len: 0.5, out: 0.3, half: 0.05, twist: -0.3, young: true },
+  { at: 0.98, lean: 0.4, len: 0.3, out: 0.4, half: 0.032, twist: 0.2, young: true },
+];
+/** which frond carries the plantlet */
+const MOTHER = 4;
+const US = rows(26, 0.985), SMALL = rows(9, 0.96);
+const EDGE = new Color(0x8ac94a), TIP = new Color(0x6d5a26), RHIZOME = new Color(0x56702c);
 
 export function javaFern(): BufferGeometry {
-  const r = rng(7);
-  const parts: BufferGeometry[] = [];
+  const r = rng(7), m = new LeafMesher();
+  // the rhizome, green with brown scales
+  const spine = path([v3(-0.42, 0.065, 0.07), v3(-0.2, 0.085, -0.03), v3(0.02, 0.075, 0.04), v3(0.22, 0.09, -0.02), v3(0.42, 0.105, 0.05)], 44);
+  const on = (at: number) => {
+    const f = at * 44, i = Math.min(43, Math.floor(f));
+    return spine[i].clone().lerp(spine[i + 1], f - i);
+  };
+  m.skin(VEIN.WAX);
+  m.tube(spine, 12, (u, a) => 0.041 * Math.sqrt(1 - Math.abs(2 * u - 1) ** 9) * (1 + 0.09 * Math.sin(u * 47) + 0.05 * Math.sin(a * 3 + u * 60)) + 0.002, (u, a, n, _p, o) => {
+    blend(0x3c4f1e, 0x7fa53f, u ** 2, 0.8 + 0.25 * n.y, o);
+    if (Math.sin(a * 5 + Math.floor(u * 40) * 2.4) > 0.55 && u < 0.9) o.multiplyScalar(0.5);
+  });
+  m.skin(VEIN.PLAIN);
+  // dark, wiry roots holding on to the gravel
+  const root = (from: Vector3, a: number, len: number, down: number, w: number) => {
+    const b = a + (r() - 0.5) * 1.4, x = Math.cos(a), z = Math.sin(a);
+    m.tube(path([from, from.clone().add(v3(x * len * 0.45, 0.012, z * len * 0.45)), from.clone().add(v3(Math.cos(b) * len * 0.85, down * 0.55, Math.sin(b) * len * 0.85)), from.clone().add(v3(Math.cos(b) * len, down, Math.sin(b) * len))], 7), 3, (u) => w * (1 - 0.7 * u), (u, _a, _n, _p, o) => blend(0x20150c, 0x5a4024, u, 1, o));
+  };
+  for (let i = 0; i < 46; i++) {
+    const u = 0.03 + (i / 45) * 0.9;
+    root(on(u).add(v3(0, -0.015, 0)), (i % 2 ? 1 : -1) * 1.57 + (r() - 0.5) * 2.4, 0.09 + r() * 0.15, -0.09 - r() * 0.05, 0.0055);
+  }
 
-  // ---- the rhizome: a knobbly green-brown stem creeping over the gravel, rounded off at both ends
-  const spine = new CatmullRomCurve3([v(-0.3, 0.08, 0.04), v(-0.11, 0.11, -0.05), v(0.1, 0.09, 0.05), v(0.3, 0.11, -0.02)]);
-  parts.push(
-    taper(
-      spine, 30, 10,
-      (u) => 0.075 * Math.sqrt(Math.max(0, 1 - Math.abs(2 * u - 1) ** 6)) * (1 + 0.08 * Math.sin(u * 30)),
-      (u, p, o) => {
-        lerpHex(0x3f4a1c, 0x67782c, u, o);
-        if (Math.sin(p.x * 83 + p.y * 61) * Math.sin(p.z * 97 + p.x * 31) > 0.3) o.multiplyScalar(0.55); // brown scales
+  const frond = (f: Frond, foot: Vector3, us: number[], cols: number, stalk: number) => {
+    const out = v3(Math.cos(f.lean), 0, Math.sin(f.lean)), phase = r() * 6, shade = 0.84 + r() * 0.3, spots = !f.young && f.out > 0.35;
+    // up out of the rhizome, then over: the further it leans, the more its own weight bends it
+    const line = grow(foot, out.clone().multiplyScalar(0.08 + f.out * 0.6).setY(1), f.len, us, (u, du, d) => {
+      d.addScaledVector(out, du * (0.1 + 0.38 * f.out));
+      d.y -= du * u * (0.6 + 2.3 * f.out);
+      d.addScaledVector(rightOf(out), Math.sin(u * 5 + phase) * du * 0.5);
+    });
+    // lance-shaped: it runs down the stalk, is widest before the middle and drawn out to a point
+    const half = (u: number) => {
+      const t = Math.max(0, (u - stalk) / (1 - stalk));
+      return 0.012 + f.half * Math.pow(Math.max(0, Math.sin(Math.PI * Math.pow(t, 0.72))), 0.85) * (1.08 - 0.28 * t);
+    };
+    m.blade({
+      line, us, side: rightOf(out), half, cols, kind: VEIN.FERN, turn: (u) => f.twist * u,
+      lift: (u, k, w) => {
+        const e = Math.abs(k);
+        return w * 0.26 * e ** 1.4 + Math.sin(u * f.len * 9.5 + phase + (k > 0 ? 1.9 : 0)) * w * 0.27 * e * e * smooth(stalk, stalk + 0.2, u);
       },
-    ),
-  );
-
-  // ---- roots: fine dark hairs curling off its sides down into the gravel
-  for (let i = 0; i < 24; i++) {
-    const from = spine.getPointAt(0.04 + (i / 23) * 0.92);
-    const a = (i % 2 ? 1 : -1) * (Math.PI / 2) + (r() - 0.5) * 2.2;
-    const len = 0.09 + r() * 0.1;
-    const step = (d: number, turn: number, y: number) => v(from.x + Math.cos(a + turn) * d, y, from.z + Math.sin(a + turn) * d);
-    const bend = (r() - 0.5) * 1.1;
-    const root = new CatmullRomCurve3([from, step(len * 0.65, 0, from.y - 0.02 + r() * 0.04), step(len, bend * 0.5, 0.035), step(len * 1.15, bend, -0.04)]);
-    parts.push(taper(root, 4, 3, (u) => 0.01 - 0.008 * u, (u, _p, o) => lerpHex(0x2b1d10, 0x624826, u, o)));
-  }
-
-  // ---- leaves, tallest in the middle of the clump, each leaning its own way
-  const leaves: Leaf[] = [
-    { at: 0.3, lean: 3.3, height: 2.45, reach: 0.6, width: 0.15, twist: 0.9 },
-    { at: 0.5, lean: 1.65, height: 2.75, reach: 0.28, width: 0.155, twist: -0.25 },
-    { at: 0.68, lean: 5.95, height: 2.3, reach: 0.64, width: 0.145, twist: -0.9 },
-    { at: 0.42, lean: 4.55, height: 2.1, reach: 0.56, width: 0.15, twist: 0.3 },
-    { at: 0.14, lean: 2.75, height: 1.6, reach: 0.62, width: 0.14, twist: -0.8 },
-    { at: 0.8, lean: 0.4, height: 1.65, reach: 0.64, width: 0.15, twist: 0.8 },
-    { at: 0.6, lean: 1.25, height: 1.35, reach: 0.54, width: 0.125, twist: 0.6 },
-    { at: 0.24, lean: 4.1, height: 1.5, reach: 0.5, width: 0.115, twist: -0.5 },
-    { at: 0.88, lean: 5.2, height: 1.05, reach: 0.48, width: 0.105, twist: -0.6 },
-    { at: 0.09, lean: 2.2, height: 0.95, reach: 0.46, width: 0.1, twist: 0.5 },
-    { at: 0.95, lean: 0.9, height: 0.65, reach: 0.17, width: 0.062, twist: 0.4, young: true },
-  ];
-  for (const leaf of leaves) {
-    const base = spine.getPointAt(leaf.at);
-    base.y += 0.02; // the stalk starts inside the rhizome
-    parts.push(...frond(base, leaf, r() * 6));
-  }
-  return merge(parts);
+      paint: (u, k, o) => {
+        if (f.young) blend(0x5f9f2c, 0xb4e25e, 0.2 + u, shade, o);
+        else blend(0x27631a, 0x5fae30, 0.1 + u * 0.85, shade, o);
+        o.lerp(EDGE, 0.28 * Math.abs(k) ** 3);
+        o.lerp(RHIZOME, 1 - smooth(0, stalk, u));
+        if (spots) o.lerp(TIP, 0.65 * smooth(0.93, 1, u));
+      },
+    });
+    // the round stalk, running on as the midrib
+    const n = us.findIndex((u) => u > stalk + 0.34);
+    m.tube(line.slice(0, n), 6, (u) => Math.max(0.0035, (0.012 + f.half * 0.035) * (1 - 0.85 * u)), (u, _a, _n, _p, o) => blend(f.young ? 0x86ad44 : 0x3b4a1c, f.young ? 0x9ccf52 : 0x2b551a, u * 1.6, 0.95, o));
+    return line;
+  };
+  FRONDS.forEach((f, i) => {
+    const line = frond(f, on(f.at).add(v3(0, 0.012, 0)), f.len > 0.9 ? US : SMALL, f.len > 0.9 ? 3 : 2, 0.1);
+    if (i !== MOTHER) return;
+    // the plantlet: a few tiny leaves and rootlets on the leaf's tip
+    const tip = line[line.length - 2];
+    for (let k = 0; k < 5; k++) {
+      frond({ at: 0, lean: f.lean + k * 1.26, len: 0.12 + r() * 0.1, out: 0.3 + 0.3 * r(), half: 0.017 + r() * 0.007, twist: 0.2, young: true }, tip, SMALL, 1, 0.12);
+      root(tip, k * 1.3 + 0.5, 0.03 + r() * 0.04, -0.05 - r() * 0.05, 0.003);
+    }
+  });
+  return m.build();
 }

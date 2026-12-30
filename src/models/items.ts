@@ -1,8 +1,8 @@
 // Plant / decor / gear model registry. Each model lives in its own file:
-//   plants/  vallisneria · javaFern · swordPlant · javaMoss · anubias · luckyBamboo · duckweed
+//   plants/  vallisneria · javaFern · swordPlant · javaMoss · anubias · luckyBamboo · duckweed · hairgrass · rotala · fittonia · cushionMoss · bromeliad · caulerpa
 //   decor/   pebbleRocks (+ white and glow pebbles) · stoneArch · castle · driftwood · treasureChest · shipwreck · clayPot · sunkenStatue · baskingPlatform · breederBox · pirateShip · pineappleHouse · blackSeiryu
 //   reef/    liveRock · anemone · mushroomCoral · staghornCoral (salt water only)
-//   gear/    bubbler · heater · chiller · filter · light · feeder · fishbowl (the Extra Tank picture) · skimmer · ato · saltMeter
+//   gear/    bubbler · waterPump · waterfall · fountain · mister · fogger · heater · chiller · filter · light · feeder · tankPicture (the tank sizes in the Shop and My Habitats) · skimmer · ato · saltMeter
 // Every model is deterministic (same shape every time): smooth-shaded vertex colors, no textures.
 import { BufferAttribute, type BufferGeometry } from "three";
 import { baskingPlatform } from "./decor/baskingPlatform";
@@ -12,6 +12,7 @@ import { castle } from "./decor/castle";
 import { clayPot } from "./decor/clayPot";
 import { driftwood } from "./decor/driftwood";
 import { glowPebbles, whitePebbles, pebbleRocks } from "./decor/pebbleRocks";
+import { branch, dragon, dragonSmall, slate, slateSmall } from "./decor/scapeStone";
 import { pineappleHouse } from "./decor/pineappleHouse";
 import { pirateShip } from "./decor/pirateShip";
 import { shipwreck } from "./decor/shipwreck";
@@ -19,15 +20,23 @@ import { stoneArch } from "./decor/stoneArch";
 import { sunkenStatue } from "./decor/sunkenStatue";
 import { treasureChest } from "./decor/treasureChest";
 import { bubbler } from "./gear/bubbler";
+import { waterPump } from "./gear/waterPump";
+import { waterfallPipe } from "./gear/waterfall";
+import { fountain } from "./gear/fountain";
+import { mister } from "./gear/mister";
+import { fogger } from "./gear/fogger";
 import { chiller } from "./gear/chiller";
 import { feeder } from "./gear/feeder";
 import { filter } from "./gear/filter";
 import { heater } from "./gear/heater";
 import { lid } from "./gear/lid";
 import { light } from "./gear/light";
-import { fishbowl } from "./gear/fishbowl";
-import { tankKit } from "./gear/tankKit";
 import { anubias } from "./plants/anubias";
+import { bromeliad } from "./plants/bromeliad";
+import { cushionMoss } from "./plants/cushionMoss";
+import { fittonia } from "./plants/fittonia";
+import { hairgrass } from "./plants/hairgrass";
+import { rotala } from "./plants/rotala";
 import { duckweed } from "./plants/duckweed";
 import { javaFern } from "./plants/javaFern";
 import { javaMoss } from "./plants/javaMoss";
@@ -43,7 +52,7 @@ import { skimmer } from "./gear/skimmer";
 import { ato } from "./gear/ato";
 import { hydrometer, refractometer } from "./gear/saltMeter";
 
-type Builder = () => BufferGeometry;
+type Builder = (shape?: number) => BufferGeometry;
 
 /** keyed by catalog id (see config/catalog.ts CATALOG) */
 export const PLANT_MODELS: Record<string, Builder> = {
@@ -55,9 +64,19 @@ export const PLANT_MODELS: Record<string, Builder> = {
   bamboo: luckyBamboo,
   duckweed,
   caulerpa,
+  hairgrass,
+  rotala,
+  fittonia,
+  cushionmoss: cushionMoss,
+  bromeliad,
 };
 
 export const DECOR_MODELS: Record<string, Builder> = {
+  slate: (s = 0) => slate(s),
+  slatesmall: (s = 0) => slateSmall(s),
+  dragon: (s = 0) => dragon(s),
+  dragonsmall: (s = 0) => dragonSmall(s),
+  branch: (s = 0) => branch(s),
   rocks: pebbleRocks,
   whiterocks: whitePebbles,
   glowrocks: glowPebbles,
@@ -80,33 +99,34 @@ export const DECOR_MODELS: Record<string, Builder> = {
 };
 
 export const GEAR_MODELS: Record<string, Builder> = {
-  bubbler,
-  heater,
-  chiller,
+  bubbler: () => bubbler(),
+  pump: () => waterPump(),
+  waterfall: waterfallPipe,
+  fountain,
+  mister: () => mister(2, 0.62),
+  fogger: () => fogger(0.4),
+  heater: () => heater(),
+  chiller: () => chiller(),
   light: () => light(1),
   light2: () => light(2),
   light3: () => light(3),
-  feeder,
-  feeder2: feeder,
-  feeder3: feeder,
-  lid,
-  tankS: () => tankKit(3, 2.2, 1.8),
-  tankM: () => tankKit(4, 2.6, 2.2),
-  tankL: () => tankKit(5.4, 3, 2.6),
-  tankExtra: fishbowl, // an Extra Tank is a new Bowl
+  feeder: () => feeder(1),
+  feeder2: () => feeder(2),
+  feeder3: () => feeder(3),
+  lid: () => lid(),
   filter1: () => filter(1),
   filter2: () => filter(2),
   filter3: () => filter(3),
-  skimmer,
-  ato,
+  skimmer: () => skimmer(),
+  ato: () => ato(),
   hydrometer,
   refractometer,
 };
 
-function build(table: Record<string, Builder>, kind: string, id: string) {
+function build(table: Record<string, Builder>, kind: string, id: string, shape?: number) {
   const b = table[id];
   if (!b) throw new Error(`No ${kind} model for "${id}"`);
-  return b();
+  return b(shape);
 }
 
 /** A plant's model. Every one carries `aRoot`, the height each vertex sways about (plantMat): 0 (from the gravel up)
@@ -116,5 +136,5 @@ export function plantGeometry(id: string) {
   if (!g.getAttribute("aRoot")) g.setAttribute("aRoot", new BufferAttribute(new Float32Array(g.getAttribute("position").count), 1));
   return g;
 }
-export const decorGeometry = (id: string) => build(DECOR_MODELS, "decor", id);
+export const decorGeometry = (id: string, shape = 0) => build(DECOR_MODELS, "decor", id, shape);
 export const gearGeometry = (id: string) => build(GEAR_MODELS, "gear", id);

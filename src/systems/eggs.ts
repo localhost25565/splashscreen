@@ -1,6 +1,7 @@
 // Egg clutches in the tank: where they were laid, how far along they are, how many are left. Tank mates nibble at
 // them (Fish.eggRaid), guarding parents chase them off, and game/tankLife.ts hatches them. Eggs that never hatch
 // here (a nerite's) wear away on their own after a while, and the Clean tool scrubs any clutch off.
+import { floorHeight } from "#scene/ground";
 import { Camera, Group, Vector3 } from "three";
 import { SPECIES, type EggDef, type SpeciesId } from "#config";
 import { buildEggs, disposeEggs, showEggs, type EggModel } from "#models/eggs";
@@ -59,7 +60,7 @@ export class EggSystem {
     const normal = new Vector3(s.nx, s.ny, s.nz);
     if (normal.lengthSq() < 1e-6) normal.set(0, 1, 0);
     normal.normalize();
-    const model = buildEggs(def.look, def.color, s.n0, s.k, normal);
+    const model = buildEggs(def, s.n0, s.k, normal);
     model.root.position.set(s.x, s.y, s.z);
     this.group.add(model.root);
     const c: Clutch = { ...s, model, def, pos: model.root.position };
@@ -87,6 +88,14 @@ export class EggSystem {
       if (c.model.bubbles) c.model.bubbles.position.y = Math.sin(performance.now() / 900 + c.k) * 0.006;
     }
     return out;
+  }
+
+  /** the ground changed shape (by a little at a time): clutches lying on it go with it, and none ends up buried */
+  settle() {
+    for (const c of this.list) {
+      const floor = floorHeight(c.pos.x, c.pos.z);
+      if (c.pos.y < floor || (c.ny > 0.7 && c.pos.y - floor < 0.25)) c.y = c.pos.y = floor + 0.01;
+    }
   }
 
   /** one egg eaten; the clutch goes when none are left */

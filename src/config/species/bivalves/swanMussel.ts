@@ -10,7 +10,7 @@ export const swanMussel: SpeciesDef = {
   id: "swanMussel", kind: "snail", scientific: "Anodonta cygnea", name: "Swan Mussel", price: 1400,
   minTank: "small",
   blurb: "A big pond mussel that filters the water clean and now and then grows a little pearl.",
-  facts: ["Grows small, odd-shaped pearls", "Filters the water clean", "Ploughs slowly through the gravel"],
+  facts: ["Grows small, odd-shaped pearls.", "Filters the water clean.", "Ploughs slowly through the gravel."],
   speed: 0.012, turn: 0.5, size: 1, bioload: 0.6, hungerRate: 0.08, tempMin: 14, tempMax: 24, depth: [0, 0], schooling: false,
   variants: [
     { id: "olive", name: "Olive", weight: 4 },
@@ -25,6 +25,6 @@ export const swanMussel: SpeciesDef = {
     shapes: [["baroque", 5], ["rice", 3], ["oval", 2], ["button", 2], ["nearRound", 1], ["round", 0.3]],
   },
   habitat({ cleanliness }) {
-    return cleanliness < 50 ? { need: 0.5, note: "Filters the water: it's too dirty" } : { need: 1, note: null };
+    return cleanliness < 50 ? { need: 0.5, note: "Filters the water: it's too dirty." } : { need: 1, note: null };
   },
 };

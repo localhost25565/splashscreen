@@ -10,8 +10,8 @@ export const tetra: SpeciesDef = {
   name: "Neon Tetra",
   price: 400,
   blurb: "Glowing stripe. Loves to school with friends!",
-  speed: 1.2,
-  turn: 3.8,
+  speed: 0.75,
+  turn: 4.6,
   size: 0.76,
   bioload: 0.4,
   hungerRate: 0.3,
@@ -27,8 +27,8 @@ export const tetra: SpeciesDef = {
   finBeat: 8,
   habitat({ count }) {
     let need = 1, note: string | null = null;
-    if (count.tetra < 2) { need = 0.3; note = "Lonely! Neon tetras need a school of 3 or more"; }
-    else if (count.tetra < 3) { need = 0.65; note = "Wants more tetra friends (3 or more)"; }
+    if (count.tetra < 2) { need = 0.3; note = "Lonely! Neon tetras need a school of 3 or more."; }
+    else if (count.tetra < 3) { need = 0.65; note = "Wants more tetra friends (3 or more)."; }
     return { need, note };
   },
 };

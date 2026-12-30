@@ -3,8 +3,10 @@
 //
 // Species with habits of their own (territory, darting, digging…) extend this class in species/ and override the
 // protected hooks: speciesLife, cool, interrupt, stroke, sleepsAtNight, pickWander, pose and finAmp.
+import { floorHeight } from "#scene/ground";
 import { MathUtils, Vector3 } from "three";
-import { TANK, stressFrom, type SpeciesId, keepInTank, randomInTank } from "#config";
+import { TANK, bowlRadius, stressFrom, type SpeciesId, keepInTank, randomInTank } from "#config";
+import type { Doing } from "./doing";
 import { Pet } from "./pet";
 import { inRoom, type Obstacle, type PetWorld } from "./world";
 
@@ -48,8 +50,14 @@ export class Fish extends Pet {
   protected rush = 0;
   /** heading for food this frame */
   protected feeding = false;
+  /** the water is short of oxygen, and swimming in company with its own kind (each set by think) */
+  private airless = false;
+  private shoaling = false;
   /** plant nibbling (see nibbleRoutine) */
   protected nibT = 0;
+  /** coming round to food: which side of it to swim out to first (0: straight at it), then seconds left to turn to it */
+  private passSide = 0;
+  private roundT = 0;
   protected nibCool = 8 + Math.random() * 14;
   private nibTick = 0;
   private nibFloat = false;
@@ -68,16 +76,48 @@ export class Fish extends Pet {
   override get breathesBubbles() {
     return true;
   }
-  override get rideable() {
-    return true;
-  }
   protected override get glassGap() {
-    return this.idleKind === "nibble" ? 0.02 : 0.4;
+    return this.idleKind === "nibble" ? 0.02 : super.glassGap;
   }
 
   protected place() {
     this.clampToTank();
     this.pickWander();
+  }
+
+  /** what this species is up to when it is one of its own habits, else null */
+  protected get habit(): Doing | null {
+    return null;
+  }
+  // (in the order think() and relaxed() decide things)
+  override get doing(): Doing {
+    if (this.playerControlled || this.sick) return super.doing;
+    if (this.feeding) return "feed";
+    if (this.airless) return "gasp";
+    if (this.begging) return "beg";
+    if (this.fleeT > 0) return this.habit === "puff" ? "puff" : "flee";
+    if (this.glanceT > 0 || this.noticeT > 0) return "notice";
+    if (this.spawnT > 0) return "spawn";
+    if (this.chaseT > 0) return this.chaseHostile ? "fight" : "tag";
+    if (this.guardSpot) return "guard";
+    if (this.sleeping) return "sleep";
+    if (this.raidT > 0) return "eggs";
+    if (this.nibT > 0) return "leaves";
+    const own = this.habit;
+    if (own) return own;
+    if (this.curiousT > 0) return "curious";
+    if (this.idleKind) return this.idleKind === "nibble" ? "algae" : "bubbles";
+    return this.shoaling ? "school" : "wander";
+  }
+
+  protected override get fleeing() {
+    return this.rush > 0 || this.fleeT > 0;
+  }
+
+
+  /** frightened by something outside: it stays in its hideout until the fright is over */
+  protected override hidesIn(o: Obstacle) {
+    return this.fleeT > 0 && !inRoom(o, this.fleeFrom.x, this.fleeFrom.z, this.fleeFrom.y);
   }
 
   // ------------------------------------------------------------ hooks for species
@@ -101,13 +141,66 @@ export class Fish extends Pet {
   /** A new random spot in the species' depth band to swim to. */
   pickWander() {
     const [lo, hi] = this.def.depth;
-    const m = this.wallMargin + 0.2;
-    const floor = TANK.sand + this.model.down + 0.2;
-    const top = TANK.h - this.model.up - 0.15;
+    const near = this.room, m = this.wallMargin + 0.2 * near;
+    const floor = floorHeight(this.pos.x, this.pos.z) + this.model.down + 0.2 * near;
+    const top = TANK.level - this.model.up - 0.15 * near;
     const band = (v: number) => floor + (top - floor) * v;
     this.target.y = MathUtils.randFloat(band(lo), band(hi));
-    randomInTank(this.target, this.target.y, m); // anywhere across the box, or the bowl's circle at that height
+    if (this.long) {
+      // it patrols the length of the tank: on the way it faces to near the end, then back along the other side; now and
+      // then it turns early
+      _tmp2.set(0, 0, 1).applyQuaternion(this.model.root.quaternion);
+      let way = _tmp2.x < 0 ? -1 : 1;
+      if (this.pos.x * way > TANK.w / 2 - this.model.length * 0.95 || Math.random() < 0.12) way = -way;
+      this.target.x = way * TANK.w * (0.5 - Math.random() * 0.22);
+      this.target.z = (Math.random() - 0.5) * TANK.d;
+      this.target.y = MathUtils.lerp(this.pos.y, this.target.y, 0.6);
+      this.clearOfGlass(this.target, this.target.y, 0.15);
+      this.wanderTimer = MathUtils.randFloat(9, 16);
+      return;
+    } else randomInTank(this.target, this.target.y, m); // anywhere across the box, or the bowl's circle at that height
     this.wanderTimer = MathUtils.randFloat(3, 8);
+  }
+
+  /**
+   * A big fish turns slowly, and its mouth is far from its middle: it can't just head for food beside or under it. It
+   * turns to food about a nose length away where it is; from food closer than that it swims off to one side first, turns
+   * round there, and comes back mouth first. (`target` is the food; this moves it to where the middle is to go.)
+   */
+  private lineUp(dt: number) {
+    const t = this.target, nose = this.model.noseZ, far = nose * 1.6, food = t.x;
+    _tmp2.set(0, 0, 1).applyQuaternion(this.model.root.quaternion);
+    const dx = food - this.pos.x, dz = t.z - this.pos.z, d = Math.hypot(dx, dz), ahead = dx * _tmp2.x + dz * _tmp2.z;
+    // (a long fish never points straight across the tank: lying along it, the right way round, will do)
+    const facing = ahead > d * 0.8 || (this.long && dx * _tmp2.x > 0 && Math.abs(_tmp2.x) > 0.8);
+    // the spot on one side of the food: never past the end glass, or it would wait there for good
+    const spot = (side: number) => {
+      _c1.set(food + side * far, t.y, t.z);
+      this.clearOfGlass(_c1, t.y);
+      return _c1.x;
+    };
+    const space = (side: number) => side * (spot(side) - food);
+    if (this.passSide && facing && ahead > nose * 0.7) this.passSide = 0; // (another piece, right ahead of it)
+    if (this.passSide) {
+      if (d > nose * (this.long ? 1.45 : 1.2) || Math.abs(spot(this.passSide) - this.pos.x) < 0.4) {
+        this.passSide = 0;
+        this.roundT = 2.5;
+      }
+    } else if (this.roundT > 0) this.roundT = facing ? 0 : this.roundT - dt;
+    else if (d < nose * 1.15 && ahead < nose * 0.7) {
+      if (!facing && d > nose * 0.8 && !(this.long && Math.abs(dz) > Math.abs(dx) * 0.5)) this.roundT = 2.5;
+      else {
+        // go on the way it faces, unless the end glass is too close there
+        const way = _tmp2.x < 0 ? -1 : 1;
+        this.passSide = space(way) < far - 0.01 && space(-way) > space(way) ? -way : way;
+      }
+    }
+    if (this.passSide) t.x = spot(this.passSide);
+    else if (this.roundT > 0 && d > 0) {
+      // barely moving while it turns: under way it would be on top of the food again, still side-on to it
+      t.x = this.pos.x + (dx / d) * nose * 0.15;
+      t.z = this.pos.z + (dz / d) * nose * 0.15;
+    }
   }
 
   /** Autonomous swim AI. */
@@ -117,6 +210,8 @@ export class Fish extends Pet {
     this.wanderTimer -= dt;
     this.sleeping = false;
     this.nightNow = w.night;
+    this.airless = w.oxygen < 30;
+    this.shoaling = false;
     let speed = d.speed * this.computeVigor(w.temp, w.oxygen);
     let urgency = 1;
     this.begging = false;
@@ -124,26 +219,31 @@ export class Fish extends Pet {
     this.rush = 0;
     this.boltT -= dt;
 
-    if (this.hunger < 80 && w.nearestFood(this.pos, _tmp, d.diet, this.young)) {
+    // (a big fish goes by what is near its mouth, which is far ahead of its middle)
+    const big = this.model.noseZ > 0.6;
+    _c1.copy(this.pos);
+    if (big) _c1.addScaledVector(_tmp2.set(0, 0, 1).applyQuaternion(this.model.root.quaternion), this.model.noseZ);
+    if (this.hunger < 80 && w.nearestFood(_c1, _tmp, d.diet, this.young)) {
       this.target.copy(_tmp);
       // food on the sand: hover just above it (eating reaches down), never dive into the gravel
-      this.target.y = Math.max(this.target.y, w.floorAt(_tmp.x, _tmp.z) + this.model.down * 0.85 + 0.22);
+      this.target.y = Math.max(this.target.y, w.floorAt(_tmp.x, _tmp.z) + this.model.down * 0.85 + 0.22 * this.room * (1 - this.stand));
+      if (big) this.lineUp(dt);
       speed *= 1.5;
       urgency = 2.2;
       this.feeding = true;
     } else if (w.oxygen < 30) {
       // gasp near the surface
-      if (this.wanderTimer <= 0 || this.target.y < TANK.h - 0.7) {
+      if (this.wanderTimer <= 0 || this.target.y < TANK.level - 0.7) {
         this.pickWander();
-        this.target.y = TANK.h - 0.35 - Math.random() * 0.2;
+        this.target.y = TANK.level - 0.35 - Math.random() * 0.2;
       }
       speed *= 0.7;
     } else if (this.hunger < 35 && !this.sick) {
       // beg at the top front of the tank
       this.begging = true;
-      if (this.wanderTimer <= 0 || this.target.y < TANK.h - 0.9) {
-        this.target.set((Math.random() - 0.5) * TANK.w * 0.6, TANK.h - 0.45, TANK.d / 2 - 0.6);
-        keepInTank(this.target, this.target.y, this.wallMargin + 0.1); // (the bowl narrows toward the top)
+      if (this.wanderTimer <= 0 || this.target.y < TANK.level - 0.9) {
+        this.target.set((Math.random() - 0.5) * TANK.w * 0.6, TANK.level - 0.45, TANK.d / 2 - 0.6);
+        this.clearOfGlass(this.target, this.target.y, 0.1); // (the bowl narrows toward the top)
         this.wanderTimer = 2 + Math.random() * 2;
       }
     } else {
@@ -151,6 +251,7 @@ export class Fish extends Pet {
       speed *= this.paceMul;
     }
 
+    if (!this.feeding) this.passSide = this.roundT = 0;
     this.boxTarget(w); // the Breeder Box: in it, stay in; out of it, steer round it
     speed *= this.stroke(dt);
     // an attack or an escape is a sprint: top speed all the way, no easing in on arrival
@@ -164,7 +265,8 @@ export class Fish extends Pet {
     if (dist > 0.0001) _desired.multiplyScalar(Math.min(speed, dist * (this.rush ? 8 : 1.2) + 0.1) / dist);
     // walls & floor & obstacles
     this.avoid(w, _desired, speed);
-    if (d.schooling && urgency === 1 && this.fleeT <= 0 && !this.sick && this.nibT <= 0) this.flock(w, _desired, speed);
+    if (this.long) this.slant(_desired);
+    if (d.schooling && urgency === 1 && this.fleeT <= 0 && !this.sick && this.nibT <= 0 && !this.leaving) this.flock(w, _desired, speed);
     const k = Math.min(1, d.turn * urgency * dt);
     this.vel.lerp(_desired, k);
     this.integrate(w);
@@ -248,7 +350,7 @@ export class Fish extends Pet {
     if (this.curiousT > 0 && pl) {
       this.curiousT -= dt;
       const a = w.time * 0.8 + this.beatSeed * 6.28;
-      const r = 0.6 + pl.radius * 0.5 + this.radius * 0.5;
+      const r = 0.6 * Math.max(pl.room, this.room) + pl.radius * 0.5 + this.radius * 0.5;
       this.target.set(pl.pos.x + Math.cos(a) * r, pl.pos.y + Math.sin(a * 1.3) * 0.25, pl.pos.z + Math.sin(a) * r);
       this.keepTargetInside(w);
       this.paceMul = 1.15;
@@ -290,7 +392,7 @@ export class Fish extends Pet {
         } else {
           // nowhere to hide: sink down to just over the gravel, near where it is
           this.target.set(this.pos.x + (Math.random() - 0.5) * 0.6, 0, this.pos.z + (Math.random() - 0.5) * 0.4);
-          this.target.y = w.floorAt(this.target.x, this.target.z) + this.model.down + 0.4;
+          this.target.y = w.floorAt(this.target.x, this.target.z) + this.model.down + 0.4 * this.room;
         }
         this.keepTargetInside(w);
         this.wanderTimer = 5 + Math.random() * 5;
@@ -301,14 +403,15 @@ export class Fish extends Pet {
     }
 
     // 4. ordinary wandering (+ schooling)
-    if (this.wanderTimer <= 0 || this.pos.distanceToSquared(this.target) < 0.25) this.pickWander();
+    const there = this.long ? Math.max(0.5, this.model.length * 0.25) : 0.5;
+    if (this.wanderTimer <= 0 || this.pos.distanceToSquared(this.target) < there * there) this.pickWander();
     if (d.schooling) {
       const n = w.schoolCenter(d.id, _tmp);
       if (n > 1) this.target.lerp(_tmp, 0.35 * dt * 3);
     }
 
-    // maybe start something to do
-    if (this.idleCool <= 0 && this.hunger > 40 && !this.sick && Math.random() < dt * 0.06) {
+    // maybe start something to do (not in the middle of a rest)
+    if (this.idleCool <= 0 && this.habit !== "rest" && this.hunger > 40 && !this.sick && Math.random() < dt * 0.06) {
       if (w.bubblerSpot(_tmp) && Math.random() < 0.5) {
         this.idleKind = "bubbler";
         this.idleT = 6 + Math.random() * 4;
@@ -316,10 +419,12 @@ export class Fish extends Pet {
       } else if (w.nearestAlgae(this.pos, this.idleSpot)) {
         this.idleKind = "nibble";
         this.idleT = 9;
-        // swim to the glass beside the spot
+        // swim to the glass beside the spot (hair algae grows out in the tank: to just above it)
         const hw = TANK.w / 2, hd = TANK.d / 2, m = this.wallMargin + 0.05;
+        const away = TANK.round ? Math.hypot(this.idleSpot.x, this.idleSpot.z) < bowlRadius(this.idleSpot.y) - 0.05 : Math.abs(this.idleSpot.z) < hd - 0.05 && Math.abs(this.idleSpot.x) < hw - 0.05;
         this.target.copy(this.idleSpot);
-        if (TANK.round) keepInTank(this.target, this.target.y, m); // straight in from the curved glass
+        if (away) this.target.y += Math.min(m, 0.3);
+        else if (TANK.round) keepInTank(this.target, this.target.y, m); // straight in from the curved glass
         else if (Math.abs(this.idleSpot.z) > hd - 0.1) this.target.z = Math.sign(this.idleSpot.z) * (hd - m);
         else this.target.x = Math.sign(this.idleSpot.x) * (hw - m);
         this.keepTargetInside(w);
@@ -335,7 +440,7 @@ export class Fish extends Pet {
     this.noticeT = 3 + Math.random() * 3;
     this.idleKind = "";
     this.curiousT = 0;
-    this.noticeSpot.set(x + (Math.random() - 0.5) * 0.9, TANK.h - 0.7 - Math.random() * 0.7, z + (Math.random() - 0.5) * 0.6);
+    this.noticeSpot.set(x + (Math.random() - 0.5) * 0.9, TANK.level - 0.7 - Math.random() * 0.7, z + (Math.random() - 0.5) * 0.6);
   }
 
   /** A finger tapped the front glass at `at`: a fish close to it flicks away or glances at it. */
@@ -375,8 +480,8 @@ export class Fish extends Pet {
   private spawning(w: PetWorld, dt: number): boolean {
     if (this.spawnT <= 0) return false;
     this.spawnT -= dt;
-    const a = w.time * 3 + this.beatSeed * 6;
-    this.target.set(this.spawnSpot.x + Math.cos(a) * 0.12, this.spawnSpot.y + Math.sin(a * 1.7) * 0.05, this.spawnSpot.z + Math.sin(a) * 0.12);
+    const a = w.time * 3 + this.beatSeed * 6, r = 0.12 * this.room;
+    this.target.set(this.spawnSpot.x + Math.cos(a) * r, this.spawnSpot.y + Math.sin(a * 1.7) * r * 0.4, this.spawnSpot.z + Math.sin(a) * r);
     this.keepTargetInside(w);
     this.paceMul = 1.2;
     return true;
@@ -425,7 +530,7 @@ export class Fish extends Pet {
       this.keepTargetInside(w);
       this.paceMul = 0.9;
       this.biteT -= dt;
-      if (this.biteT <= 0 && this.pos.distanceTo(_tmp) < this.wallMargin + this.radius * 0.5 + 0.3) {
+      if (this.biteT <= 0 && this.pos.distanceTo(_tmp) < this.wallMargin + this.radius * 0.5 + 0.3 * this.room) {
         this.biteT = 0.9;
         w.eatEgg(this);
       }
@@ -522,7 +627,7 @@ export class Fish extends Pet {
     this.target.copy(t.pos);
     this.paceMul = 1.6;
     this.rush = this.chaseHostile ? 3.2 : 2.4;
-    if (this.chaseHostile && !this.chaseBit && this.pos.distanceTo(t.pos) < this.radius + t.radius * 0.5 + 0.3) {
+    if (this.chaseHostile && !this.chaseBit && this.pos.distanceTo(t.pos) < this.radius + t.radius * 0.5 + 0.3 * this.room) {
       // the bite: the victim bolts, and any schooling fish nearby scatter too
       if (t instanceof Fish) t.bolt(this.pos, 1.8);
       // ...fin damage and stress, like a real betta (once per chase; it keeps after them a moment)
@@ -554,7 +659,7 @@ export class Fish extends Pet {
     if (this.nibT > 0) {
       this.nibT -= dt;
       this.paceMul = 0.5;
-      if (this.pos.distanceToSquared(this.target) < 0.8 * 0.8) {
+      if (this.pos.distanceTo(this.target) < Math.max(0.8, this.model.length * 0.4)) {
         this.nibTick -= dt;
         if (this.nibTick <= 0) {
           this.nibTick = 0.8;
@@ -579,17 +684,17 @@ export class Fish extends Pet {
     return true;
   }
 
-  /** Schooling: match headings with neighbors, stay together, keep a little space. */
+  /** Schooling: match headings with neighbors, stay together, keep about a body length apart. */
   private flock(w: PetWorld, desired: Vector3, speed: number) {
     let n = 0;
     _c1.set(0, 0, 0);
     _c2.set(0, 0, 0);
-    const sep = 0.42;
+    const sep = Math.max(Math.min(0.42, this.model.length * 0.95), this.model.length * 0.4), loose = Math.max(0.9 * this.room, this.model.length * 0.7), near = Math.max(2.8, this.model.length * 1.7);
     for (const o of w.fish) {
       if (o === this || o.dead || o.def.id !== this.def.id) continue;
       const dx = o.pos.x - this.pos.x, dy = o.pos.y - this.pos.y, dz = o.pos.z - this.pos.z;
       const d2 = dx * dx + dy * dy + dz * dz;
-      if (d2 > 2.8 * 2.8) continue;
+      if (d2 > near * near) continue;
       n++;
       _c1.add(o.vel);
       _c2.add(o.pos);
@@ -600,11 +705,12 @@ export class Fish extends Pet {
         desired.z -= (dz / dd) * push;
       }
     }
+    this.shoaling = n > 1;
     if (!n) return;
     desired.addScaledVector(_c1, 0.45 / n);
     _c2.multiplyScalar(1 / n).sub(this.pos);
     const l = _c2.length();
-    if (l > 0.9) desired.addScaledVector(_c2, (speed * 0.3) / l);
+    if (l > loose) desired.addScaledVector(_c2, (speed * 0.3) / l);
   }
 
   /** A quiet spot low down behind (or beside) the nearest decor, out of view. Writes it to `out`. */
@@ -618,28 +724,27 @@ export class Fish extends Pet {
     const hw = best.hollow;
     if (hw && this.fitsIn(best)) {
       out.set(hw.x, 0, hw.z);
-      out.y = Math.min(w.floorAt(out.x, out.z) + this.model.down + 0.15, TANK.sand + hw.dh - this.model.up - 0.05);
+      out.y = Math.min(w.floorAt(out.x, out.z) + this.model.down + 0.15, floorHeight(out.x, out.z) + hw.dh - this.model.up - 0.05);
       return true;
     }
-    const gap = best.r + this.radius + 0.25;
+    const gap = best.r + this.radius + 0.25 * this.room;
     const back = -TANK.d / 2 + this.wallMargin;
     // behind it (toward the back glass) when there's room, else beside it on the side we're on
     if (best.z - gap > back) out.set(best.x, 0, best.z - gap);
     else out.set(best.x + Math.sign(this.pos.x - best.x || 1) * gap, 0, best.z);
-    out.y = w.floorAt(out.x, out.z) + this.model.down + 0.4;
+    out.y = w.floorAt(out.x, out.z) + this.model.down + 0.4 * this.room;
     return true;
   }
 
   /** Keep a swim target inside the water, off the glass and floor. */
   protected keepTargetInside(w: PetWorld) {
-    const m = this.wallMargin;
     const t = this.target;
-    keepInTank(t, t.y, m);
-    t.y = MathUtils.clamp(t.y, w.floorAt(t.x, t.z) + this.model.down + 0.3, TANK.h - this.model.up - 0.2);
-    keepInTank(t, t.y, m);
+    this.clearOfGlass(t, t.y);
+    t.y = MathUtils.clamp(t.y, this.ground(w, t.x, t.z) + this.model.down + 0.3 * this.room, TANK.level - this.model.up - 0.2 * this.room);
+    this.clearOfGlass(t, t.y);
     for (const o of w.obstacles)
-      if (o.hollow && inRoom(o, t.x, t.z, TANK.sand + 0.05) && this.fitsIn(o)) {
-        t.y = MathUtils.clamp(t.y, w.floorAt(t.x, t.z) + this.model.down + 0.08, TANK.sand + o.hollow.dh - this.model.up - 0.05);
+      if (o.hollow && inRoom(o, t.x, t.z, o.base + 0.05) && this.fitsIn(o)) {
+        t.y = MathUtils.clamp(t.y, w.floorAt(t.x, t.z) + this.model.down + 0.08, o.base + o.hollow.dh - this.model.up - 0.05);
       }
   }
 }

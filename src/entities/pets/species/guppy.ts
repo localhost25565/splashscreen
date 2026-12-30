@@ -1,6 +1,7 @@
 // Guppy: playful and zippy. Darts off in quick bursts; males court the females all day long, swinging round in front
 // of them with their fins spread. A heavily pregnant female slows down and keeps low, and the fry hide in the plants
 // (or under floating ones) until they are big enough to join in.
+import type { Doing } from "../doing";
 import { Vector3 } from "three";
 import { Fish } from "#entities/pets/fish";
 import type { Pet } from "#entities/pets/pet";
@@ -16,6 +17,10 @@ export class Guppy extends Fish {
   private courtCool = 3 + Math.random() * 6;
   private courting: Pet | null = null;
   private hideCool = 0;
+
+  protected override get habit(): Doing | null {
+    return this.grow < 0.6 ? "hide" : this.courtT > 0 ? "court" : this.dartT > 0 ? "dart" : this.brood && this.brood.t > 0.6 ? "heavy" : null;
+  }
 
   /** a newborn that still hides in the plants */
   private get small() {

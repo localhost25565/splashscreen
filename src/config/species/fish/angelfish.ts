@@ -9,7 +9,7 @@ export const angel: SpeciesDef = {
   name: "Freshwater Angelfish",
   price: 1800,
   blurb: "A graceful, sail-finned cichlid with black bars. It glides, never darts.",
-  facts: ["Tall, kite-shaped body with long trailing fins", "Likes tall plants to glide between", "Small fish can end up as snacks"],
+  facts: ["Tall, kite-shaped body with long trailing fins.", "Likes tall plants to glide between.", "Small fish can end up as snacks."],
   speed: 0.7,
   turn: 2.2,
   size: 1.4,
@@ -37,8 +37,8 @@ export const angel: SpeciesDef = {
   breeds: { when: "clean", max: 6, need: 2, style: "eggs", eggs: { site: "flat", look: "patch", color: 0xd9b46a, count: [24, 36], hatch: 150, guard: "both" }, brood: [2, 4], grows: 600 },
   habitat({ plants, crowd }) {
     let need = 1, note: string | null = null;
-    if (plants < 2) { need = 0.65; note = "Wants tall plants to glide between (2 or more)"; }
-    if (crowd > 0.8) { need = Math.min(need, Math.max(0.3, 1 - (crowd - 0.8) * 1.3)); note = "Wants more room: the tank is crowded"; }
+    if (plants < 2) { need = 0.65; note = "Wants tall plants to glide between (2 or more)."; }
+    if (crowd > 0.8) { need = Math.min(need, Math.max(0.3, 1 - (crowd - 0.8) * 1.3)); note = "Wants more room: the tank is crowded."; }
     return { need, note };
   },
 };

@@ -1,48 +1,55 @@
-// Bubble-tip Anemone (Entacmaea quadricolor): a short column gripping the rock (mostly hidden), a flat oral disc with
-// the mouth in the middle, and a dense crown of long tentacles that each swell into a bulb just below the tip. The
-// bulb is ringed in white and the tip is pink: the "rose" form. Inner tentacles stand up, outer ones lean out and droop
-// at the ends, like a real one open in good light.
-import type { BufferGeometry } from "three";
-import { Color, MathUtils } from "three";
-import { blob, combine, type V3 } from "#models/critters/kit";
+// Bubble-tip Anemone (Entacmaea quadricolor): a short, stout column gripping the bottom, a flat disc with the mouth in the
+// middle, and a dense crown of long, see-through amber tentacles. Each swells into a round bulb just below its end, with
+// white dashes running over it, and a small nub on top with a magenta tip. The inner ones stand up and the outer ones
+// arch over and turn up again, so the bulbs lie side by side in a dome. The water moves them (`flex`).
+import type { BufferGeometry, Vector3 } from "three";
 import { rng } from "#models/geo";
-import { sweep } from "./kit";
+import { blend, clamp01, REEF, ReefMesher, smooth, TAU, v3 } from "./kit";
 
-const COLUMN = 0xa8705c;
-const DISC = 0x8a5e4c;
-const TENT = 0x9aa06a; // olive-tan tentacle
-const ROSE = 0xf06a90;
-const RING = 0xfbeee6;
-const _c = new Color();
-const sm = MathUtils.smoothstep;
+const COLUMN = 0x8a4a34;
+const DISC = 0x7a5230;
+const STALK = 0x7c4e26;
+const BULB = 0xb08e56;
+const NUB = 0xb98a58;
+const TIP = 0xcf2f92;
 
 export function anemone(): BufferGeometry {
-  const parts: BufferGeometry[] = [];
-  const r = rng(77);
-  // the column: a short, slightly flared foot, sunk into the sand
-  parts.push(blob([0, 0.06, 0], [0.17, 0.11, 0.17], (_x, y, _z, o) => o.setHex(COLUMN).lerp(_c.setHex(DISC), MathUtils.clamp(y * 0.5 + 0.5, 0, 1) * 0.6), [0, 0, 0], [12, 7]));
-  // the oral disc, with a darker mouth in the middle
-  parts.push(blob([0, 0.15, 0], [0.22, 0.045, 0.22], (x, _y, z, o) => o.setHex(DISC).lerp(_c.setHex(0x4e3028), 1 - sm(Math.hypot(x, z), 0.05, 0.3)), [0, 0, 0], [14, 6]));
-  const n = 44;
+  const m = new ReefMesher(), r = rng(77);
+  // the column, flaring into the disc: one skin from the middle of the mouth, over the rim, down into the sand
+  const side: [number, number][] = [[0, 0.165], [0.02, 0.17], [0.045, 0.19], [0.09, 0.185], [0.17, 0.185], [0.25, 0.195], [0.275, 0.18], [0.26, 0.15], [0.21, 0.1], [0.18, 0.05], [0.19, -0.02], [0.21, -0.065], [0, -0.07]];
+  m.sheet(side.length - 1, 28, (i, a, p, o) => {
+    const [R, y] = side[i], w = a * TAU, k = R * (1 + 0.04 * Math.sin(w * 3 + 1) + 0.025 * Math.sin(w * 8));
+    p.set(Math.cos(w) * k, y, Math.sin(w) * k);
+    if (i < 6) blend(0x4c2c22, DISC, i / 3, 1, o);
+    else blend(DISC, COLUMN, (i - 5) / 3, 1, o);
+    m.skin(REEF.FLESH);
+  });
+  const n = 86;
   for (let i = 0; i < n; i++) {
-    const out = Math.sqrt((i + 0.5) / n); // 0 middle .. 1 rim (spread evenly over the disc)
-    const a = i * 2.39996 + r() * 0.2; // golden angle: no rows or gaps
-    const root = 0.03 + out * 0.17;
-    const lean = 0.15 + out * 1.0 + r() * 0.15;
-    const len = 0.3 + r() * 0.1 - out * 0.04;
-    const ca = Math.cos(a), sa = Math.sin(a);
-    const at = (d: number, h: number): V3 => [ca * (root + d), 0.15 + h, sa * (root + d)];
-    // out and up, the end drooping a little on the outer ones
-    const p1 = at(Math.sin(lean) * len * 0.45, Math.cos(lean) * len * 0.5);
-    const p2 = at(Math.sin(lean) * len * 0.85, Math.cos(lean) * len * 0.8 - out * 0.03);
-    const p3 = at(Math.sin(lean) * len * 1.05 + out * 0.03, Math.cos(lean) * len * 0.85 - out * 0.08);
-    // the bulb sits at u ~0.82: the stalk thickens into it, then narrows to the pink tip
-    const rad = (u: number) => 0.016 + 0.018 * Math.exp(-(((u - 0.82) / 0.08) ** 2)) - 0.004 * u;
-    parts.push(sweep([at(0, -0.04), p1, p2, p3], rad, (u, _a, o) => {
-      o.setHex(TENT);
-      o.lerp(_c.setHex(RING), sm(u, 0.74, 0.82) * 0.9);
-      o.lerp(_c.setHex(ROSE), sm(u, 0.86, 0.95));
-    }, 6, 12, 0.08));
+    const f = Math.sqrt((i + 0.7) / n), w = i * 2.39996 + (r() - 0.5) * 0.45; // golden angle: no rows or gaps
+    const lean = f * f * 0.75 + f * 0.75 + (r() - 0.5) * 0.24, len = 0.36 + r() * 0.1, big = 0.045 + r() * 0.02, twist = (r() - 0.5) * 1.3;
+    const root = 0.015 + f * 0.22, out = v3(Math.cos(w), 0, Math.sin(w)), across = v3(-Math.sin(w), 0, Math.cos(w));
+    const nub = 0.008 + r() ** 2 * 0.03, half = (big * (1 + r() * 0.12)) / len, end = 0.0145 / len, mid = 1 - end - nub / len - half; // where along it the bulb sits, and half of its length
+    const us = [0, mid * 0.45, mid - half * 1.45, mid - half * 0.93, mid - half * 0.68, mid - half * 0.32, mid + half * 0.08, mid + half * 0.48, mid + half * 0.8, mid + half * 1.02, 1 - end, 1 - end * 0.35, 1];
+    const line: Vector3[] = us.map((u) => {
+      // out and up, the end turning back up to the light
+      const s = Math.sin(lean) * (u - 0.2 * u * u), c = Math.cos(lean) * u + 0.24 * f * u * u * u;
+      return v3(0, 0.17, 0).addScaledVector(out, root + s * len).addScaledVector(across, twist * len * u * u * 0.4).add(v3(0, c * len, 0));
+    });
+    const rad = (u: number) => {
+      const q = Math.max(0, 1 - ((u - mid) / half) ** 2), stalk = u < mid ? 0.0235 - 0.006 * u : 0.0148;
+      return Math.max(stalk, Math.sqrt(q) * big) * (u > 0.9999 ? 0.02 : Math.sqrt(1 - clamp01((u - 1 + end) / end) ** 2));
+    };
+    m.round({
+      line, us, sides: 12, rad, kind: REEF.TENTACLE, phase: i * 1.7,
+      mark: (u) => smooth(mid - half * 1.15, mid - half * 0.5, u) * (1 - smooth(mid + half * 0.75, mid + half * 1.05, u)),
+      flex: (u) => 0.045 * u * u,
+      paint: (u, _a, o) => {
+        if (u <= mid) blend(STALK, BULB, smooth(mid - half * 1.4, mid - half * 0.4, u), 0.55 + 0.45 * smooth(0, 0.55, u), o);
+        else if (u < 1 - end * 0.9) blend(BULB, NUB, smooth(mid + half * 0.5, mid + half, u), 1, o);
+        else blend(NUB, TIP, u > 1 - end * 0.2 ? 0.95 : u > 1 - end * 0.5 ? 0.55 : 0.12, 1, o);
+      },
+    });
   }
-  return combine(parts);
+  return m.build();
 }

@@ -1,5 +1,5 @@
-// Snails (and octopuses) that climbed out of an open tank: they crawl slowly along the sideboard with a "!" marker above them. Tap one
-// (Look tool) to put it back, or it dries out. A lid keeps them in.
+// Snails (and octopuses) that climbed out of an open tank: they crawl slowly on the ground beside the tank with a "!" marker above them. Tap one
+// (or its marker) to put it back, or it dries out. A lid keeps them in.
 import { MathUtils, Vector3, type PerspectiveCamera } from "three";
 import { TANK, type SpeciesId } from "#config";
 import { sound } from "#audio";
@@ -7,6 +7,7 @@ import type { CameraRig } from "#controls/player";
 import { Critter, createPet } from "#entities/pets";
 import { haptics } from "#haptics";
 import type { GameState } from "#save";
+import { GROUND_Y } from "#scene/surround";
 import { castShadows } from "#scene/stage";
 import { $, appSize, type Hud } from "#ui/hud";
 import type { Tank } from "./tank";
@@ -25,8 +26,8 @@ export interface EscapeesHost {
   camera: PerspectiveCamera;
   /** the pet the player is swimming as (it never climbs out), and whether a pet's-eye view is up (the markers hide) */
   rig: CameraRig;
-  /** a tap on a marker puts its snail back (not while paused, and only with the Look tool) */
-  canRescue(): boolean;
+  /** a snail is about to be put back: a paused tank goes on */
+  resume(): void;
   /** wallpaper mode: its own alert says a snail climbed out, so no toast */
   wallpaper(): boolean;
   save(): void;
@@ -34,13 +35,11 @@ export interface EscapeesHost {
 
 /** the pets that really do climb out of open tanks, and how much likelier than a snail (an octopus is famous for it) */
 const ESCAPERS = new Map<SpeciesId, number>([["nerite", 1], ["mystery", 1], ["octopus", 2]]);
-/** top of the sideboard the tank stands on */
-const SIDEBOARD_Y = -0.33;
 /** seconds out of the water before the marker turns urgent */
 export const ESCAPE_URGENT = 45;
 
 export class Escapees {
-  /** the snails out on the sideboard right now */
+  /** the snails out of the tank right now */
   readonly list: Escapee[] = [];
   private cool = 25;
   private readonly pv = new Vector3();
@@ -78,14 +77,14 @@ export class Escapees {
     const mark = document.createElement("div");
     mark.className = "escape-mark";
     mark.textContent = "!";
-    $("hud2d").appendChild(mark);
+    $("marks").appendChild(mark);
     f.model.root.quaternion.identity();
-    const e: Escapee = { f, left, spot: new Vector3(x, SIDEBOARD_Y + 0.01, z), face, mark };
-    // the marker is a button too: when the snail is off-screen (the other tools sit in the front view) it stays on the edge of the screen
+    const e: Escapee = { f, left, spot: new Vector3(x, GROUND_Y + 0.01, z), face, mark };
+    // the marker is a button too: when the snail is off-screen it stays on the edge of the screen
     mark.addEventListener("pointerdown", (ev) => {
       ev.stopPropagation();
       ev.preventDefault();
-      if (this.host.canRescue() && this.list.includes(e)) this.rescue(e);
+      if (this.list.includes(e)) this.rescue(e);
     });
     this.list.push(e);
     return e;
@@ -97,11 +96,11 @@ export class Escapees {
     fish.splice(fish.indexOf(f), 1);
     f.sleeping = false;
     const side = Math.random() < 0.5 ? -1 : 1;
-    const x = side * (TANK.w / 2 + (side > 0 ? 1.95 : 0.9) + Math.random() * 0.7); // the picture frame stands on the right
+    const x = side * (TANK.w / 2 + 1.1 + Math.random() * 0.7);
     const z = 0.1 + Math.random() * (TANK.d / 2 - 0.3);
     this.add(f, x, z, Math.random() * 6.28, 150);
     // in wallpaper mode the pulsing marker at the top center says it (and plays the sound): no toast to pop up later
-    const msg = `${f.name} the ${f.def.name.toLowerCase()} climbed out of the open tank! Switch to the Look tool and tap ${f.name} to put them back.`;
+    const msg = `${f.name} the ${f.def.name.toLowerCase()} climbed out of the open tank! Tap ${f.name} to put them back.`;
     if (!this.host.wallpaper()) {
       this.host.hud.notify(msg, "warning");
       sound.notify();
@@ -111,6 +110,7 @@ export class Escapees {
 
   /** put a snail back in the water */
   rescue(e: Escapee) {
+    this.host.resume();
     const { list } = this;
     const { fish, ripples, bubbles } = this.tank;
     list.splice(list.indexOf(e), 1);
@@ -121,7 +121,7 @@ export class Escapees {
     f.happiness = Math.max(0, f.happiness - 8);
     fish.push(f);
     ripples.emit(x, z, 0.6, 0.5);
-    for (let i = 0; i < 4; i++) bubbles.emit(x, TANK.h - 0.3, z, 0.05, 0.2, 0.6);
+    for (let i = 0; i < 4; i++) bubbles.emit(x, TANK.level - 0.3, z, 0.02, 0.2, 0.6);
     sound.plop();
     haptics.buzz("buy");
     this.host.hud.toast(`${f.name} is back in the tank. Phew!`, "fish");
@@ -134,6 +134,7 @@ export class Escapees {
     let best: Escapee | null = null, bestD = 1e9;
     for (const e of this.list) {
       pv.copy(e.spot).project(this.host.camera);
+      if (pv.z > 1) continue; // behind the camera
       const sx = (pv.x * 0.5 + 0.5) * appSize.w, sy = (-pv.y * 0.5 + 0.5) * appSize.h;
       const d = Math.hypot(sx - x, sy - (y + 14)); // a bit generous: they're small
       if (d < 44 && d < bestD) { bestD = d; best = e; }
@@ -154,7 +155,7 @@ export class Escapees {
         if (f) this.letEscape(f as Critter);
       }
     }
-    // out of the water: crawl slowly along the sideboard, and dry out if nobody puts them back
+    // out of the water: crawl slowly beside the tank, and dry out if nobody puts them back
     for (let i = list.length - 1; i >= 0; i--) {
       const e = list[i];
       e.left -= dt;
@@ -162,7 +163,7 @@ export class Escapees {
         e.mark.remove();
         list.splice(i, 1);
         e.f.dispose();
-        this.host.hud.notify(`${e.f.name} dried out on the sideboard. An open tank is risky: a lid keeps them in.`, "sick");
+        this.host.hud.notify(`${e.f.name} dried out beside the tank. An open tank is risky: a lid keeps them in.`, "sick");
         this.host.save();
         continue;
       }
@@ -170,7 +171,7 @@ export class Escapees {
       const side = Math.sign(e.spot.x) || 1;
       e.spot.x += Math.sin(e.face) * 0.05 * dt;
       e.spot.z += Math.cos(e.face) * 0.05 * dt;
-      e.spot.x = side * MathUtils.clamp(Math.abs(e.spot.x), TANK.w / 2 + 0.6, TANK.w / 2 + 2.4);
+      e.spot.x = side * MathUtils.clamp(Math.abs(e.spot.x), TANK.w / 2 + 0.9, TANK.w / 2 + 2.4);
       e.spot.z = MathUtils.clamp(e.spot.z, 0, TANK.d / 2 - 0.1);
       e.f.model.root.position.copy(e.spot);
       e.f.model.root.rotation.set(0, e.face, 0);
@@ -183,20 +184,15 @@ export class Escapees {
     const { pv } = this;
     for (const e of this.list) {
       pv.set(e.spot.x, e.spot.y + 0.5, e.spot.z).project(this.host.camera);
-      const off = this.host.rig.inPov;
+      const off = this.host.rig.inPlay;
       e.mark.style.display = off ? "none" : "";
       let sx = (pv.x * 0.5 + 0.5) * appSize.w, sy = (-pv.y * 0.5 + 0.5) * appSize.h;
       if (pv.z > 1) { sx = appSize.w - sx; sy = appSize.h - sy; } // behind the camera: mirror it so it still points the right way
-      // off-screen (a phone's front view is narrower than the sideboard): park the marker on the nearest screen edge
+      // off-screen (a phone's front view is narrow): park the marker on the nearest screen edge
       sx = MathUtils.clamp(sx, 24, appSize.w - 24);
       sy = MathUtils.clamp(sy, 100, appSize.h - 130);
       e.mark.style.transform = `translate(${sx}px, ${sy}px) translate(-50%, -100%)`;
       e.mark.classList.toggle("urgent", e.left < ESCAPE_URGENT);
     }
-  }
-
-  /** the markers hide while the tank is off screen (the Pet Store) */
-  hideMarks() {
-    for (const e of this.list) e.mark.style.display = "none";
   }
 }

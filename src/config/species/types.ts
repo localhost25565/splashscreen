@@ -8,15 +8,15 @@ import type { PearlDef } from "#config/pearls";
 export type SpeciesId =
   | "betta" | "guppy" | "tetra" | "glow" | "barb" | "goldfish" | "kuhli" | "silver" | "dwarf" | "axolotl" | "musk" | "angel" | "arowana" | "asianArowana" | "blackArowana" | "piranha" | "bala" | "flowerhorn"
   | "cherry" | "amano" | "bamboo" | "vampire" | "ghost" | "crystal"
-  | "pompom" | "panther" | "crayfish"
+  | "pompom" | "panther" | "crayfish" | "vampireCrab" | "microCrab"
   | "nerite" | "mystery" | "ramshorn" | "mts" | "assassin" | "pond"
   | "clown" | "gramma" | "damsel" | "blenny" | "tang" | "butterfly" | "puffer" | "seahorse" | "lionfish" | "wrasse" | "lysmata" | "nardoa" | "patiria" | "mantis" | "enoplometopus" | "flounder" | "yellowTang" | "idol" | "japaneseAngel" | "mandarin" | "scarletHermit" | "octopus" | "akoya"
-  | "swanMussel" | "triangleMussel";
+  | "swanMussel" | "triangleMussel" | "dartFrog";
 
-/** fish swim; shrimp and snails crawl on the gravel and the glass (shrimp also hop-swim) */
-export type PetKind = "fish" | "shrimp" | "snail";
+/** fish swim; shrimp and snails crawl on the gravel and the glass (shrimp also hop-swim); frogs walk and hop on land */
+export type PetKind = "fish" | "shrimp" | "snail" | "frog";
 
-/** Which shelf of the pet store it is sold on (one row per section): the third shelf is for unique and rare pets. */
+/** Which section of the Shop's stock it is in: `rare` is for unique and rare pets. */
 export type StoreSection = "fish" | "invertebrates" | "rare" | "saltwater";
 
 /** One look a species comes in. Shape & colors live in src/models. */
@@ -44,6 +44,8 @@ export interface CrawlDef {
   graze: number;
   /** climbs the end glass onto a Basking Platform's deck now and then to rest there (crabs, crayfish, mystery and nerite snails) */
   bask?: boolean;
+  /** walks sideways (crabs) */
+  sideways?: boolean;
 }
 
 /**
@@ -57,12 +59,28 @@ export type EggSite = "plants" | "floaters" | "surface" | "flat" | "cave" | "ane
 /** How a clutch of eggs looks: loose scattered eggs, a snail's packed clutch, single capsules, a bubble nest, a neat
  *  patch of eggs in rows, or a few big leathery turtle eggs. */
 export type EggLook = "scatter" | "clutch" | "single" | "nest" | "patch" | "turtle";
+/**
+ * What an egg is like (scene/eggSkin.ts).
+ *   fish     a clear ball: yolk, and a fish curled round it
+ *   larva    clear jelly round a dark ball that grows into a larva (axolotls, frogs)
+ *   snail    a clear capsule with a little snail in it
+ *   chalk    a pink, chalky shell that thins before hatching (mystery snails)
+ *   hard     a hard white dot, shut for good (nerites)
+ *   leather  a turtle's white shell
+ */
+export type EggInside = "fish" | "larva" | "snail" | "chalk" | "hard" | "leather";
 
 /** An egg-laying species' eggs. */
 export interface EggDef {
   site: EggSite;
   look: EggLook;
-  /** egg color (they darken a little as the young inside develop) */
+  /** what an egg is like close up (default: a clear fish egg, or what the look says: see eggInside in models/eggs.ts) */
+  inside?: EggInside;
+  /** an egg's radius, in tank units (default: by look) */
+  r?: number;
+  /** how long an egg is, of its width, for eggs glued on by one end (clownfish: 2.1; default 1, round) */
+  tall?: number;
+  /** egg color: the yolk's, or the shell's of eggs you can't see into */
   color: number;
   /** eggs laid at once [min, max] */
   count: [number, number];
@@ -137,6 +155,12 @@ export interface HabitatContext {
   anemones: number;
   /** pieces of live rock (caves and ledges to hide under) */
   rock: number;
+  /** how much of the tank's floor is dry ground, stone or wood above the water, 0..1 */
+  land: number;
+  /** how much of it is under water, 0..1 */
+  water: number;
+  /** how damp the air above is, percent */
+  humidity: number;
 }
 
 /** How well the tank suits a pet: `need` 0..1 (1 = all good) and why, if not. */
@@ -178,7 +202,10 @@ export interface SpeciesDef {
   blurb: string;
   speed: number; // cruising speed (units / s)
   turn: number; // steering responsiveness
-  size: number; // model scale
+  /**
+   * How big it counts as in the rules (who can eat whom, waste). It is not how long it is: that is ADULT_CM (lengths.ts).
+   */
+  size: number;
   bioload: number; // how much "population" this fish counts as
   hungerRate: number; // hunger points lost per second
   tempMin: number;
@@ -193,7 +220,7 @@ export interface SpeciesDef {
   variants: Variant[];
   /** looks built from parts (bettas, guppies); species without one use `variants` */
   look?: LookCodec;
-  /** the smallest tank it can live in: the pet store only sells it for a tank this size or bigger (default: the Bowl) */
+  /** the smallest tank it can live in: the Shop only sells it for a tank this size or bigger (default: the Bowl) */
   minTank?: TankSize;
   /**
    * the smallest tank it is happy in, as keepers advise for an adult (default: minTank). In a smaller one it is
@@ -202,7 +229,7 @@ export interface SpeciesDef {
   happyTank?: TankSize;
   /** how many the store tank holds after a delivery [min, max] */
   stock: [number, number];
-  /** pet store shelf (default: fish for kind "fish", invertebrates for shrimp and snails) */
+  /** the section it is in (default: fish for kind "fish", invertebrates for shrimp and snails) */
   section?: StoreSection;
   /** the water it lives in (default: fresh): it is only sold for a tank of that water, and suffers in any other */
   water?: WaterKind;
@@ -211,11 +238,18 @@ export interface SpeciesDef {
   cleaner?: boolean;
   /** shrimp & snails only */
   crawl?: CrawlDef;
+  /** a crawler that lives on land and goes in and out of the water (the vampire crab): it needs both, and damp air */
+  land?: true;
+  /** a land pet: the driest air (percent) it can bear; `pool`: it needs water to dip into too; `warmth`: cold or heat
+   *  (outside tempMin..tempMax by a degree) wears it down */
+  climate?: { humidity: number; pool?: true; warmth?: true };
+  /** it only eats what it hunts itself, springtails and ants, never food from the Shop */
+  prey?: "insects";
+  /** a swimmer that would rather walk along the bottom (the axolotl, the musk turtle) */
+  walks?: boolean;
   breeds?: BreedDef;
   /** a species that doesn't breed in a home tank: why (shown in the Collection) */
   noBreed?: string;
-  /** big shrimp and snails can be swum / crawled as, like fish */
-  rideable?: boolean;
   /** an assassin snail: hunts pest snails */
   hunts?: boolean;
   /** a crab or crayfish that preys on tank mates now and then (checked every so often; see tryPredation in game/tankLife.ts) */

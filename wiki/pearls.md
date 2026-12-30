@@ -14,19 +14,21 @@ Harvested pearls go into the **Pearl Collection** in Storage, where you keep the
 - **Luster** follows the care while the pearl grows, most of all the care near the end (the outer layers are what shine): Brilliant (85%+), Bright (65%+), Soft (40%+) or Dull.
 - A ready pearl left inside keeps growing, up to a fifth bigger, so waiting pays a little.
 - The pet profile shows a **pearl** box (progress bar, luster so far and how to harvest), and the pet card says
-  "Pearl ready" when one is ready.
+  "Pearl Ready" when one is ready.
 - After a harvest the shellfish rests 4 min before it starts the next pearl.
 
 ## Harvesting
 
 1. When a pearl is ready it shows in the open shell and **twinkles** now and then.
-2. Use the **Look** tool and tap the shellfish (or long-press it) while its shell is **open**.
+2. With no tool in hand, tap the shellfish (or long-press it) while its shell is **open**.
 3. The shell gapes, the pearl rises out of it with a shimmer, and it goes straight to the Pearl Collection, with a toast
    showing its size, luster and value.
 
 Shellfish **filter-feed**: they can't go after food, so they draw in flakes and pellets that drift or settle within about a
 hand's width of the shell (no need to drop food right on top). A sick one doesn't feed. They also pick at the film in the
 water, which keeps them fed in a clean tank, but dirty water (cleanliness 35 or below) stops that, so keep it clean.
+
+Played in [Play mode](getting-started.md#play-mode), a mussel or oyster can clap shut itself (`Space` or the **Shut** button), which startles the pets close by.
 
 Shellfish are wary, as in life:
 
@@ -42,8 +44,8 @@ clear up like a snail's (it opens out, nacre up).
 
 ## The Pearl Collection
 
-Storage (under the tank) has a **Pearl Collection** section, shared by all your tanks. Each pearl shows its color,
-shape, size, luster, which pet grew it and what it's worth. **Sell** one, or **Sell all** at once (it asks first). The
+Storage (Habitat → Storage) has a **Pearl Collection** section, shared by all your tanks. Each pearl shows its color,
+shape, size, luster, which pet grew it and what it's worth. **Sell** one, or **Sell All** at once (it asks first). The
 collection holds up to 200 pearls; past that, the oldest is sold for you.
 
 A pearl's value is the species' base × (size / 7 mm)² × shape × luster × color:
@@ -72,9 +74,9 @@ A well-kept oyster's round, brilliant pearl fetches about $25–40; a big purple
 
 | Pet | Water | Price | Likes | Tank | What it does and wants |
 | --- | --- | --- | --- | --- | --- |
-| Akoya Pearl Oyster (*Pinctada fucata*) | Salt | $32 (+) | 20–27 °C | Small | A flattish brown or green-rayed shell with a long straight hinge and two little "ears", scaly growth frills and pale rays; mother of pearl inside. Lies on its right valve, anchored by a tuft of byssus threads, its shell open a crack and its fringed mantle showing. Never moves. Wants live rock and clean water. Only an octopus, mantis shrimp or pufferfish can get into it. Rare (3 in 4 deliveries). |
-| Swan Mussel (*Anodonta cygnea*) | Fresh | $14 (+) | 14–24 °C | Small | A big, thin olive or amber shell with growth rings, standing front end down in the gravel, its two siphons showing at the raised back end. Every few minutes it ploughs slowly through the gravel for a while (more at night) on its **foot**: a pale, blade-shaped tongue it pushes out between the valves at the front end. Each stroke the foot reaches forward into the gravel, swells its tip to anchor, then contracts and drags the shell after it in a lurch, front end dipping; a fright draws it straight back in as the shell snaps shut. |
-| Triangle Sail Mussel (*Hyriopsis cumingii*) | Fresh | $22 (+) | 18–28 °C | Medium | The pearl farmer's mussel: a dark brown or jade shell with a tall wing (sail) along its back. Ploughs the gravel like the swan mussel. Rare (4 in 5 deliveries). |
+| Akoya Pearl Oyster (*Pinctada fucata*) | Salt | $32 (+) | 20–27 °C | Small | A flattish brown or green shell with a long straight hinge and two little "ears", made of thin leaves that end in rows of flat scales, with dark rays, a worn beak and patches of pink crust and green film; mother of pearl inside, with a dark, pale-rayed border. Lies on its right valve, anchored by a tuft of byssus threads, its shell open a crack and its fringed mantle showing. Never moves. Wants live rock and clean water. Only an octopus, mantis shrimp or pufferfish can get into it. Rare (3 in 4 deliveries). |
+| Swan Mussel (*Anodonta cygnea*) | Fresh | $14 (+) | 14–24 °C | Small | A big, thin olive or amber shell with dark winter rings and a worn, pale beak, standing front end down in the gravel. At the raised back end its two siphons show: a long slit fringed with little feelers that draws water in, and a small smooth one above it that lets it out. Every few minutes it ploughs slowly through the gravel for a while (more at night) on its **foot**: a pale, blade-shaped tongue it pushes out between the valves at the front end. Each stroke the foot reaches forward into the gravel, swells its tip to anchor, then contracts and drags the shell after it in a lurch, front end dipping; a fright draws it straight back in as the shell snaps shut. |
+| Triangle Sail Mussel (*Hyriopsis cumingii*) | Fresh | $22 (+) | 18–28 °C | Medium | The pearl farmer's mussel: a flat dark brown or jade shell, its beak worn chalk white, with a tall, folded wing (sail) along its back. Ploughs the gravel like the swan mussel. Rare (4 in 5 deliveries). |
 
 All three filter the water a little and are `kind: "snail"` pets: they don't breed in a home tank (their larvae need
 fish hosts or open water), and no fresh water hunter can get into them.
@@ -83,8 +85,8 @@ fish hosts or open water), and no fresh water hunter can get into them.
 
 - `src/config/pearls.ts`: pearl colors, shapes, luster, `startPearl`, size and value.
 - `src/config/species/marine/akoya.ts`, `src/config/species/bivalves/`: the species, each with a `pearls` entry.
-- `src/models/critters/bivalve.ts`: the shell model (valves, nacre, mantle, siphons or byssus), the pearl in the gape,
-  the twinkle and the harvest pop.
+- `src/models/critters/bivalve.ts`: the oyster's shell (leafy valves, nacre, mantle, byssus, the empty shell) · `mussel.ts`: the two mussels
+  (shell, siphons, foot) · `pearl.ts`: the pearl in the gape, the twinkle and the harvest pop, for all three.
 - `src/entities/pets/species/bivalve.ts`: `Bivalve` (a `Snail`): opening and shutting, pearl growth and `harvest()`.
 - `src/game/pearls.ts`: the collection (collect, price, sell). `main.ts` `tapShellfish` runs a harvest tap;
   `ui/panels.ts` draws the Pearl Collection and the profile's pearl box.

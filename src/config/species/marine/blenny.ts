@@ -10,7 +10,7 @@ export const blenny: SpeciesDef = {
   name: "Bicolor Blenny",
   price: 1100,
   blurb: "Perches on the rocks propped on its fins, peeking about. Grazes algae.",
-  facts: ["Blue-black front, orange back half", "Rests propped on its fins on rock", "Grazes film algae"],
+  facts: ["Blue-black front, orange back half.", "Rests propped on its fins on rock.", "Grazes film algae."],
   speed: 0.7,
   turn: 4.5,
   size: 0.8,
@@ -28,6 +28,6 @@ export const blenny: SpeciesDef = {
   stock: [1, 3],
   breeds: { when: "clean", max: 4, need: 2, style: "eggs", eggs: { site: "cave", look: "patch", color: 0xe0c070, count: [16, 24], hatch: 150, guard: "male" }, brood: [1, 3], grows: 480, chance: 0.15 },
   habitat({ rock }) {
-    return rock > 0 ? { need: 1, note: null } : { need: 0.65, note: "Wants live rock to perch on" };
+    return rock > 0 ? { need: 1, note: null } : { need: 0.65, note: "Wants live rock to perch on." };
   },
 };

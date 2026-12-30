@@ -1,33 +1,46 @@
-# Pet Store
+# The Shop
 
 [← Wiki index](README.md)
 
-## Pet Store
+## Stock
 
-The Shop button opens the Pet Store: real tanks standing on wooden shelves, one tank per species, one shelf per section:
-**Fish** on top, **Invertebrates** (shrimp, snails, crabs and the freshwater mussels) in the middle and **Rare & Unique** (the freshwater angelfish, the
-silver, black and Asian arowanas, the red piranha, the flowerhorn, the African dwarf frog, the axolotl and the common musk turtle) at the bottom. The **Saltwater** pets ([saltwater pets](pets-saltwater.md)) have a block of their own to the right of those shelves, past an empty space and in front of a sea-blue wall: salt fish beside Fish, the cleaner shrimp, hermit crab, sea stars, mantis shrimp, octopus and pearl oyster beside Invertebrates, and the rarer salt fish beside Rare & Unique (`saltRow` in `store/stock.ts`: common fish on the first row, every other pet on the second, rare fish on the third). Swiping right along a shelf carries on into the saltwater block (`storeLayout` and `shelfLineup` in `store/stock.ts`). Saltwater pets are sold only for a salty tank (the card says "Needs a saltwater tank" otherwise), and their display tanks are dressed as a reef: bluer water, white sand, live rock and coral. A tag on the shelf edge under each tank names the pet in it, and the header shows which shelf you're on. A species' shelf comes
-from `section` in its data file (default: fish for fish, invertebrates for shrimp, snails, crabs and mussels; `STORE_SECTIONS` in
-`config/store.ts` lists the shelves). It is open 8 AM to 8 PM in-game; when it is closed the Shop button shows a message instead.
+What the Shop has for sale comes from `store/stock.ts`.
 
-- **Shuffled and cycled shelves:** a shelf holds at most **8 tanks** (`STORE.maxPerShelf`). Every **20 real minutes**
-  (`STORE.rotateMinutes`) each shelf is reshuffled into a new order. A shelf with more than 8 species (all three freshwater ones:
-  9 fish, 17 invertebrates and 9 rare pets) shows 8 at a time: a window that slides along a fixed shuffled order, so every species keeps coming back
-  (with 17 invertebrates, including the crabs and mussels, each one is on the shelf for about 8 rotations in every 17). The lineup follows from the clock
-  (`shelfLineup` in `store/stock.ts`), so it needs no saving and survives a reload; the shelves change when you next
-  walk in, never under you while you browse. Species off the shelves keep their stock and deliveries.
-
-- **Going in and out:** the bubble loading screen plays when you enter and leave the store, covering the switch.
-- **Browse:** swipe left/right to move along a shelf and up/down to change shelf (or use the arrow keys). Pinch, scroll or `-` / `+` to switch between one tank and a block of four.
-- **Pick:** tap a fish. It swims up to the front glass and turns side-on, a soft glow ring marks the selected fish, and a card shows its look, scientific name,
-  price and what it needs, with **Buy** or **Back**. What you see is exactly what you buy.
-- **Limited, random stock:** each tank holds a few fish. Rare species (`rare` in the data, the chance a delivery brings any: axolotl 1 in 4, silver arowana and flowerhorn 3 in 10, black and Asian arowanas 1 in 5, red piranha about 1 in 3, musk turtle 4 in 10, angelfish 1 in 2, panther crab, seahorse, cleaner wrasse and Nardoa sea star 7 in 10, blue bat star 6 in 10, butterflyfish and blue tang 8 in 10, yellow tang 9 in 10, mandarinfish 7 in 10, Moorish idol 4 in 10, Japanese angelfish about 1 in 3, porcupine puffer 6 in 10, lionfish, peacock flounder, peacock mantis shrimp and red reef lobster 1 in 2, Atlantic pygmy octopus 4 in 10) often skip a delivery. Bettas arrive with a random tail, pattern, color and band, guppies with a random tail, pattern and color.
+- **A lineup that changes:** the species are in sections: the freshwater **Fish**, **Invertebrates** and **Rare** (`section` in a species' data file,
+  `STORE_SECTIONS` in `config/store.ts`) and three for salt water (`saltRow`: common fish, every other pet, rare fish). At most **8 species** of each
+  (`STORE.maxPerShelf`) are for sale at once: a window that slides along a fixed shuffled order every **20 real minutes** (`STORE.rotateMinutes`), so
+  every species keeps coming back. The lineup follows from the clock (`shelfLineup`), so it needs no saving and survives a reload. It is read when the
+  Shop opens, never under you while you browse, and species that are away keep their stock and deliveries.
+- **Limited, random stock:** each species has a few pets. Rare species (`rare` in the data, the chance a delivery brings any: axolotl 1 in 4, silver arowana and flowerhorn 3 in 10, black and Asian arowanas 1 in 5, red piranha about 1 in 3, musk turtle 4 in 10, angelfish 1 in 2, panther crab, seahorse, cleaner wrasse and Nardoa sea star 7 in 10, blue bat star 6 in 10, butterflyfish and blue tang 8 in 10, yellow tang 9 in 10, mandarinfish 7 in 10, Moorish idol 4 in 10, Japanese angelfish about 1 in 3, porcupine puffer 6 in 10, lionfish, peacock flounder, peacock mantis shrimp and red reef lobster 1 in 2, Atlantic pygmy octopus 4 in 10) often skip a delivery. Bettas arrive with a random tail, pattern, color and band, guppies with a random tail, pattern and color.
   Rarer looks cost more (betta: Koi, Marble, Crowntail, clear band, Mustard Gas; guppy: Cobra, Mosaic, Double Sword, Lyre, Multicolored).
 - **Deliveries:** every 8 minutes each unsold pet has a 40% chance of having "sold" while the truck was away; the
-  rest stay and the tank is topped up. If every pet sold, there is a 20% chance the delivery brings none. Every tank
+  rest stay and the tank is topped up. If every pet sold, there is a 20% chance the delivery brings none. Every species
   starts stocked on your first visit.
-- **Out of stock:** an empty or sold-out tank has a big *OUT OF STOCK* tag across its glass, and its next delivery comes sooner (3 minutes; a rare pet whose delivery brought none waits the usual 8).
-  A delivery waits while you're looking at a pet in that tank.
-- **Supplies:** the button in the top-right opens the Supplies shop.
+- **Out of stock:** a sold-out species isn't listed, and its next delivery comes sooner (3 minutes; a rare pet whose delivery brought none waits the usual 8).
 
 Stock is saved, so the same fish are still there when you come back before the next delivery.
+
+## The Shop page
+
+The **Poison Dart Frog** is sold with the turtles and amphibians, a few at a time, when the tank is 15 gal or more. It
+needs dry land before it can be bought.
+
+Under the pets, **Cleanup Crew** sells springtails and isopods by the culture (see
+[the tank simulation](tank-simulation.md#the-cleanup-crew)).
+
+Below them, **Ant Colonies** sells a queen with her first workers ([ant colonies](tank-simulation.md#the-ant-colonies)).
+
+The balance in the top line opens the Shop (`ui/petShop.ts`, on the sheet of `ui/panels.ts`) over the tank. It has **Inhabitants** (the pets), then
+**Food & Care**, **Decor** and **Gear** ([what they sell](supplies.md)).
+
+- **Inhabitants** are split into **Freshwater** and **Saltwater**, each one list ordered by price, low to high or high to low. The groups of
+  a real aquarium shop (`AISLES` and `AISLE_OF` in `config/store.ts`; a new species needs one) say which water a species is in.
+- **Food & Care** shows **Food** or **Care** and **Decor** shows one type at a time; both, and **Gear**, can be ordered by price.
+- Only species in the lineup with a pet in stock are listed. A species you are looking at gets no
+  delivery until you go back.
+- Saltwater pets are sold only for a salty tank.
+- It fills the screen: more and bigger cards the wider it is. On a wide screen or a phone on its side a species has its picture beside the facts and
+  the Buy button; upright, the picture is on top. Messages land at the bottom, clear of the tabs and the Buy button. The rules are the "Shop page" block
+  at the end of `styles.css`.
+- A species opens on the very pets in stock, each with its own look, price, needs and whether it suits this tank.
+- You can look around at any hour; pets are sold from 8 AM to 8 PM. **Food & Care**, **Decor** and **Gear** are always open here.

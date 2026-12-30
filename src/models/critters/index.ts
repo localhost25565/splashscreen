@@ -1,12 +1,17 @@
 // Shrimp and snail models: assembled from the parametric builders into a small group of
 // meshes (body + a few animated parts) that share one vertex-colored material.
 import { Box3, BufferGeometry, Color, Group, MathUtils, Mesh, MeshStandardMaterial, Object3D, Vector3, Vector4 } from "three";
-import { SPECIES, type SpeciesId } from "#config";
+import { SPECIES, adultLength, sizeFromSeed, type SpeciesId } from "#config";
 import type { FishModel } from "#models/fish";
-import { buildCrab, buildCrayfish } from "./crab";
+import { buildCrab } from "./crab";
+import { buildCrayfish } from "./crayfish";
 import { buildLobster } from "./lobster";
 import { buildShrimp } from "./shrimp";
-import { buildSnail } from "./snail";
+import { buildFreshwaterShrimp } from "./freshwaterShrimp";
+import { critterSkin, skinKey, skinKinds } from "./skin";
+import { berrySkin } from "#scene/eggSkin";
+import { buildFreshwaterSnail } from "./freshwaterSnail";
+import { buildNerite } from "./nerite";
 import { buildSeaStar } from "./seaStar";
 import { buildBatStar } from "./batStar";
 import { buildMantis } from "./mantis";
@@ -24,6 +29,8 @@ export interface CritterParts {
   head?: BufferGeometry;
   /** snail: the foot, kept apart from the shell so the soft body can withdraw */
   foot?: BufferGeometry;
+  /** hermit crab: how far back into its shell the crab (`foot`) draws when it is ill: [y, z] */
+  retreat?: [number, number];
   /** snail: where the soft body shrinks to when it withdraws (inside the shell) */
   withdraw?: [number, number, number];
   /** pivot the legs / head swing around */
@@ -34,10 +41,22 @@ export interface CritterParts {
   strike?: number;
   /** shrimp and crayfish: the eggs a berried female carries under her tail (hidden until she is berried) */
   berry?: BufferGeometry;
+  /** the color of its markings (skin.ts) */
+  mark?: number;
+  /** which markings they are (PATTERN) and how fine */
+  pattern?: [number, number];
+  /** its markings fall differently on each animal */
+  varied?: boolean;
+  /** what the animal's length is measured across, if not nose to tail (a crab's shell, side to side; a snail's, base to tip) */
+  span?: number;
+  /** see-through parts (glassy shell, hair): drawn after the solid things, so what is behind them shows */
+  clear?: boolean;
 }
 
 interface Cached {
   parts: CritterParts;
+  /** what it is made of (skin.ts) */
+  kinds: number[];
   /** animated pieces are re-centered on their pivot once */
   ready: boolean;
   box: Box3;
@@ -55,30 +74,32 @@ function cached(species: SpeciesId, variant: string): Cached {
   let c = cache.get(key);
   if (c) return c;
   const parts =
-    species === "pompom" || species === "panther" ? buildCrab(species)
+    species === "pompom" || species === "panther" || species === "vampireCrab" || species === "microCrab" ? buildCrab(species)
     : species === "crayfish" ? buildCrayfish(variant)
     : species === "nardoa" ? buildSeaStar(variant)
     : species === "patiria" ? buildBatStar(variant)
     : species === "mantis" ? buildMantis()
     : species === "enoplometopus" ? buildLobster(variant)
     : species === "scarletHermit" ? buildHermit()
-    : SPECIES[species].kind === "shrimp" ? buildShrimp(species, variant)
-    : buildSnail(species, variant);
+    : species === "nerite" ? buildNerite(variant)
+    : species === "lysmata" ? buildShrimp()
+    : SPECIES[species].kind === "shrimp" ? buildFreshwaterShrimp(species, variant)
+    : buildFreshwaterSnail(species, variant);
   const box = boxOf(parts.body);
   if (parts.foot) box.union(boxOf(parts.foot));
   const bodyBox = parts.core ?? box.clone();
   if (parts.head) box.union(boxOf(parts.head));
-  c = { parts, ready: false, box, bodyBox };
+  c = { parts, kinds: skinKinds([parts.body, parts.foot, parts.head, parts.berry]), ready: false, box, bodyBox };
   cache.set(key, c);
   return c;
 }
 
-/** Create a shrimp or snail model (same interface as a fish model, so the rest of the game needs no special cases). */
-export function buildCritter(species: SpeciesId, variant?: string): FishModel {
+/** Create a shrimp or snail model (same interface as a fish model, so the rest of the game needs no special cases). `seed` picks its size. */
+export function buildCritter(species: SpeciesId, variant?: string, seed = 0): FishModel {
   // the octopus is a model of its own: arms posed in its shader (see octopus.ts)
-  if (species === "octopus") return buildOctopus();
-  // the pearl oyster and the mussels: hinged valves that gape and snap shut (see bivalve.ts)
-  if (isBivalveModel(species)) return buildBivalve(species, variant ?? SPECIES[species].variants[0].id);
+  if (species === "octopus") return buildOctopus(seed);
+  // the pearl oyster and the mussels: hinged valves that gape and snap shut (see bivalve.ts, mussel.ts)
+  if (isBivalveModel(species)) return buildBivalve(species, variant ?? SPECIES[species].variants[0].id, seed);
   const def = SPECIES[species];
   const c = cached(species, variant ?? def.variants[0].id);
   const p = c.parts;
@@ -90,27 +111,45 @@ export function buildCritter(species: SpeciesId, variant?: string): FishModel {
     for (const g of [p.body, p.foot, p.head]) if (g) padBounds(g, 1.5);
     c.ready = true;
   }
-  const uJ = { uWalk: { value: Math.random() * 10 }, uMove: { value: 0 }, uSwim: { value: 0 }, uT: { value: Math.random() * 10 }, uFan: { value: 0 }, uClaw: { value: new Vector4(...(p.claw ?? [0, 0, 0, 0])) } };
+  const uJ = { uWalk: { value: Math.random() * 10 }, uMove: { value: 0 }, uSwim: { value: 0 }, uT: { value: Math.random() * 10 }, uFan: { value: 0 }, uSick: { value: 0 }, uClaw: { value: new Vector4(...(p.claw ?? [0, 0, 0, 0])) } };
   const material = new MeshStandardMaterial({ vertexColors: true, roughness: def.kind === "snail" ? 0.42 : 0.55, metalness: 0 });
-  if (p.body.getAttribute("aJ")) jointShader(material, uJ);
+  // every part says what it is made of (aSkin, skin.ts), and the animal is as long as the real one (lengths.ts)
+  const patch = (m: MeshStandardMaterial, joints: boolean, folds = !!p.body.getAttribute("aTo")) => {
+    if (joints) jointShader(m, uJ, folds);
+    const mark = new Color(p.mark ?? 0), moved = p.varied ? new Vector3((seed % 13) * 1.7, (seed % 7) * 2.3, (seed % 11) * 1.9) : undefined, moves = m.onBeforeCompile, key = joints ? m.customProgramCacheKey() : "critter";
+    m.onBeforeCompile = (shader, r) => {
+      if (joints) moves.call(m, shader, r);
+      critterSkin(shader, c.kinds, mark, p.pattern, moved);
+    };
+    m.customProgramCacheKey = () => key + skinKey(c.kinds, p.pattern);
+  };
+  patch(material, !!p.body.getAttribute("aJ"));
+  if (p.clear) material.transparent = true;
   const root = new Group();
   const body = new Group();
   root.add(body);
   const uniforms = { uPhase: { value: 0 }, uAmp: { value: 0 }, uPec: { value: 0 }, uZ0: { value: 0 }, uZ1: { value: 0 }, uK: { value: 3.6 }, uEA: { value: 0.2 }, uWave: { value: 1 }, uBend: { value: 0 }, uClamp: { value: 0 }, uFlare: { value: 0 }, uGravid: { value: 0 } };
   const mesh = (g: BufferGeometry, parent: Object3D, at?: Vector3 | [number, number, number]) => {
     const m = new Mesh(g, material);
+    if (p.clear) m.renderOrder = 1.5; // after the water behind it, before the surface
     if (at) m.position.set(...(at instanceof Vector3 ? at.toArray() : at));
     parent.add(m);
     return m;
   };
   const shell = mesh(p.body, body);
-  // a berried female's eggs: their own material, tinted the species' egg color and darkening as the young develop
-  const eggColor = new Color(def.breeds?.berry ?? 0xd8c060);
-  const eggDark = eggColor.clone().multiplyScalar(0.55);
+  // a berried female's eggs: their own material, tinted the species' egg color; the yolk is used up and eyes appear as the
+  // young develop
+  const eggAge = { value: 0 };
   let berry: Mesh | null = null;
   if (p.berry) {
-    const m = new MeshStandardMaterial({ vertexColors: true, roughness: 0.3, metalness: 0, color: eggColor.clone() });
-    if (p.berry.getAttribute("aJ")) jointShader(m, uJ);
+    const m = new MeshStandardMaterial({ vertexColors: true, roughness: 0.3, metalness: 0, color: def.breeds?.berry ?? 0xd8c060 });
+    if (p.berry.getAttribute("aJ")) jointShader(m, uJ, false);
+    const moves = m.onBeforeCompile, key = m.customProgramCacheKey();
+    m.onBeforeCompile = (shader, r) => {
+      moves.call(m, shader, r);
+      berrySkin(shader, eggAge);
+    };
+    m.customProgramCacheKey = () => key + "berry";
     berry = new Mesh(p.berry, m);
     berry.visible = false;
     berry.userData.ownMaterial = true; // freed by releaseFish
@@ -124,7 +163,7 @@ export function buildCritter(species: SpeciesId, variant?: string): FishModel {
   if (p.foot) mesh(p.foot, soft, wd.clone().negate());
   const head = p.head ? mesh(p.head, p.withdraw ? soft : body, p.withdraw ? hip.clone().sub(wd) : hip) : null;
 
-  // animation: `move` 0..1 how busy it is walking, `swim` 0..1 swimming (shrimp)
+  // animation: `move` 0..1 how busy it is walking (a crab: below 0 toward its left), `swim` 0..1 swimming (shrimp)
   let t = uJ.uT.value;
   let walk = uJ.uWalk.value;
   /** mantis shrimp: runs the punch cycle (one punch per whole number); faster when alarmed, slow when sick */
@@ -139,9 +178,17 @@ export function buildCritter(species: SpeciesId, variant?: string): FishModel {
       shell.position.y = -0.07 * k;
       shell.rotation.z = 0.22 * k;
     }
-    walk += dt * (3 + move * 9);
+    const busy = Math.abs(move);
+    if (p.retreat) {
+      // a hermit crab: the shell rocks along behind it as it walks; ill, it draws back in and the shell sinks to the ground
+      const k = uniforms.uClamp.value;
+      soft.position.set(0, p.retreat[0] * k, p.retreat[1] * k);
+      shell.rotation.set(Math.sin(walk * 0.5) * 0.02 * busy, Math.sin(walk * 0.5 + 0.8) * 0.02 * busy, Math.sin(walk) * 0.035 * busy);
+    }
+    walk += dt * (3 + busy * 9) * (move < 0 ? -1 : 1);
     // crabs and crayfish raise their claws higher when alarmed
-    if (p.claw) uJ.uClaw.value.z = p.claw[2] + 0.6 * uniforms.uFlare.value;
+    if (p.claw) uJ.uClaw.value.z = p.claw[2] * (1 - uniforms.uClamp.value) + 0.6 * uniforms.uFlare.value;
+    uJ.uSick.value = uniforms.uClamp.value;
     if (p.strike) {
       strikeClock += dt * (0.1 + 0.55 * uniforms.uFlare.value) * (1 - 0.8 * uniforms.uClamp.value);
       uJ.uClaw.value.set(strikeClock % 1, 0, p.strike, 0);
@@ -149,26 +196,28 @@ export function buildCritter(species: SpeciesId, variant?: string): FishModel {
     // shrimp limbs are animated on the GPU (see jointShader)
     uJ.uT.value = t;
     uJ.uWalk.value = walk;
-    uJ.uMove.value = move;
+    uJ.uMove.value = busy;
     uJ.uSwim.value = swim;
     if (berry) {
-      // she carries them the whole time she's berried: they fill out quickly, then darken as the babies grow (eyed eggs)
+      // she carries them the whole time she's berried: they fill out quickly, then get their eyes
       const g = uniforms.uGravid.value;
       uJ.uFan.value = g > 0.005 ? 1 : 0;
       berry.visible = g > 0.005;
       berry.scale.setScalar(0.55 + 0.45 * MathUtils.smoothstep(g, 0, 0.2));
-      (berry.material as MeshStandardMaterial).color.copy(eggColor).lerp(eggDark, MathUtils.smoothstep(g, 0.4, 1));
+      eggAge.value = g;
     }
     if (head) {
       // the head bobs along with the gliding foot and the feelers wave about
-      head.rotation.x = Math.sin(walk * 0.5) * 0.035 * (0.4 + move) + Math.sin(t * 0.7) * 0.02;
+      head.rotation.x = Math.sin(walk * 0.5) * 0.035 * (0.4 + busy) + Math.sin(t * 0.7) * 0.02;
       head.rotation.y = Math.sin(t * 0.9) * 0.05;
     }
   };
 
-  const s = def.size;
+  const nose = c.bodyBox.max.z - c.bodyBox.min.z;
+  const s = (adultLength(species) / (p.span ?? nose)) * sizeFromSeed(seed);
   root.scale.setScalar(s);
-  const bb = c.box, nb = c.bodyBox;
+  const bb = c.box, nb = c.bodyBox, wide = nb.max.x - nb.min.x, tall = nb.max.y - nb.min.y;
+  const sea = def.water === "salt", star = sea && wide > nose * 0.8 && tall < nose * 0.4;
   return {
     root,
     body,
@@ -180,6 +229,8 @@ export function buildCritter(species: SpeciesId, variant?: string): FishModel {
     radius: Math.max(bb.max.z, -bb.min.z, bb.max.x, -bb.min.x) * s * 0.6,
     up: bb.max.y * s,
     down: Math.max(0, -bb.min.y) * s,
+    frame: sea ? { y: (nb.min.y + nb.max.y) / 2, z: (nb.min.z + nb.max.z) / 2, r: Math.max(nose, tall * 1.3) * 0.58, flat: star } : undefined,
+    solid: star || undefined, // (a tap between two arms is not on it)
     animate,
   };
 }
@@ -189,11 +240,11 @@ export function buildCritter(species: SpeciesId, variant?: string): FishModel {
  * legs swing from the hip (alternating gait, lifted when stepping forward, never below the ground),
  * swimmerets beat in a wave along the tail, antennae sway from their base, and while swimming the legs tuck back.
  */
-function jointShader(m: MeshStandardMaterial, u: Record<string, { value: number | Vector4 }>) {
+function jointShader(m: MeshStandardMaterial, u: Record<string, { value: number | Vector4 }>, folds = false) {
   m.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, u);
     shader.vertexShader = shader.vertexShader
-      .replace("#include <common>", "#include <common>\nattribute vec4 aJ; uniform float uWalk; uniform float uMove; uniform float uSwim; uniform float uT; uniform float uFan; uniform vec4 uClaw;\n" +
+      .replace("#include <common>", "#include <common>\nattribute vec4 aJ; " + (folds ? "attribute vec3 aTo; " : "") + "uniform float uWalk; uniform float uMove; uniform float uSwim; uniform float uT; uniform float uFan; uniform float uSick; uniform vec4 uClaw;\n" +
         "vec3 jRotX(vec3 p, vec2 pv, float a) { float dy = p.y - pv.x, dz = p.z - pv.y; float c = cos(a), s = sin(a); return vec3(p.x, pv.x + dy * c - dz * s, pv.y + dy * s + dz * c); }\n" +
         "vec3 jRotY(vec3 p, vec2 pv, float a) { float dx = p.x - pv.x, dz = p.z - pv.y; float c = cos(a), s = sin(a); return vec3(pv.x + dx * c + dz * s, p.y, pv.y - dx * s + dz * c); }\n" +
         "float jHash(float n) { return fract(sin(n * 127.1) * 43758.5453); }")
@@ -207,7 +258,35 @@ function jointShader(m: MeshStandardMaterial, u: Record<string, { value: number 
         "#include <begin_vertex>",
         `#include <begin_vertex>
         float jk = aJ.w;
-        if (jk > 0.5) {
+        if (jk > 15.5) {
+          // 16 = a sea star: its arms lift and swing a little, slowly, the leading ones most as it glides; ill, they curl up.
+          //      Its tube feet (aJ.z: each one's beat) hold on below and step out of time with each other
+          float far = length(transformed.xz), f = smoothstep(0.14, 0.52, far), a = atan(transformed.x, transformed.z + 1e-5), ph = 2.1 * sin(a) + 1.4 * cos(2.0 * a + 0.6);
+          float up = f * f * (0.016 + 0.014 * sin(uT * 0.4 + ph) + uMove * 0.025 * max(0.0, cos(a)) + uSick * 0.09), low = aJ.z > 0.0 ? 1.0 - smoothstep(0.003, 0.02, position.y) : 0.0;
+          transformed = jRotY(transformed, vec2(0.0), f * 0.05 * sin(uT * 0.23 + ph * 1.7));
+          transformed.xz += low * 0.006 * vec2(sin(uWalk * 0.7 + aJ.z), cos(uWalk * 0.7 + aJ.z * 1.7)) * (0.35 + 0.65 * uMove);
+          transformed.y += up - low * min(up, 0.012);
+        } else if (jk > 14.5) {
+          // 15 = a long feeler (aJ.x how far out along it, aJ.y which one): it bends and sways, most at its tip; it trails
+          //      behind while swimming, and hangs when its owner is sick
+          float f = aJ.x * aJ.x, a = uT * 0.85 + aJ.y * 2.4;
+          transformed.x += f * (sin(a) * 0.1 + sin(a * 2.7 - aJ.x * 4.0) * 0.035);
+          transformed.y += f * (sin(a * 1.3 + 0.9 - aJ.x * 1.5) * 0.085 - uSick * 0.42);
+          transformed.z += f * (sin(a * 0.9 + 2.0 - aJ.x * 2.0) * 0.07 - uSwim * 0.34);
+          transformed.y = max(transformed.y, mix(min(position.y, 0.012), -10.0, uSwim));
+        } else if (jk > 13.5) {
+          // 14 = an eye on a long stalk (aJ.z = pivot x): now and then it swings over to look somewhere else
+          float n = uT * 0.55 + aJ.z * 40.0, i0 = floor(n), u = smoothstep(0.8, 1.0, fract(n));
+          transformed = jRotY(transformed, vec2(aJ.z, aJ.y), (mix(jHash(i0), jHash(i0 + 1.0), u) - 0.5) * 0.5);
+          transformed = jRotX(transformed, aJ.xy, (mix(jHash(i0 + 17.0), jHash(i0 + 18.0), u) - 0.5) * 0.3 + uSick * 0.9);
+        } else if (jk > 12.5) {
+          // 13 = a snail's feeler (aJ.x how far out along it, aJ.y which one): rooted in the head, its tip wandering
+          float f = aJ.x * aJ.x, a = uT * 0.9 + aJ.y;
+          transformed.x += f * (sin(a) * 0.05 + sin(a * 2.3 + aJ.x * 3.0) * 0.022);
+          transformed.y += f * (sin(a * 0.8 + 1.7) * 0.035 - uSick * 0.14);
+          transformed.z += f * sin(a * 1.3 + aJ.x * 2.0) * 0.03;
+          transformed.y = max(transformed.y, min(position.y, aJ.z));
+        } else if (jk > 0.5) {
           vec2 pv = aJ.xy; // pivot (y, z)
           float ang = 0.0;
           float lift = 0.0;
@@ -235,7 +314,29 @@ function jointShader(m: MeshStandardMaterial, u: Record<string, { value: number 
             // 6 = crayfish tail (lifts and flicks from its base),
             // 7 = mantis shrimp eye (darts to a new heading every second or so, each eye on its own; aJ.z = pivot x),
             // 8 = mantis shrimp club (folded back from the elbow; punches down and forward in a blink, then folds back slowly)
-            if (jk > 7.5) {
+            // 9 = a dwarf shrimp's feeding claw (dabs at the ground, one after the other),
+            // 10 = a filter feeder's hand: holds its dish of hairs open in the current, then folds it (aTo) and wipes it at
+            //      the mouth, one hand after the other; walking and swimming, it keeps them shut
+            // 12 = a crab's walking leg (steps sideways; aJ.xy = how far out the hip is, and how high)
+            if (jk > 11.5) {
+              float far = clamp((abs(transformed.x) - aJ.x) / 0.6, 0.0, 1.4), go = uMove * (1.0 - uSwim), ph = uWalk + aJ.z;
+              transformed.x += sin(ph) * 0.15 * far * go;
+              transformed.y += max(0.0, cos(ph)) * 0.1 * far * go + uSwim * (0.16 + 0.04 * sin(uT * 9.0 + aJ.z)) * far;
+              transformed.z += sin(uT * 0.7 + aJ.z * 3.0) * 0.012 * far * (1.0 - go);
+              transformed.y = max(transformed.y, mix(0.004, -10.0, uSwim));
+            } else if (jk > 9.5) {
+              float f = fract(uT * 0.13 + aJ.z);
+              float shut = smoothstep(0.56, 0.64, f) * (1.0 - smoothstep(0.9, 1.0, f)), wipe = smoothstep(0.62, 0.72, f) * (1.0 - smoothstep(0.86, 0.94, f));
+              float busy = clamp(uMove * 1.6, 0.0, 1.0), away = max(uSwim, busy * 0.9);
+              shut = max(shut, away);
+              ${folds ? "transformed += aTo * shut;" : ""}
+              float dab = busy * (1.0 - uSwim) * pow(max(0.0, sin(uT * 3.4 + aJ.z * 12.0)), 2.0) * 0.3;
+              float sway = sin(uT * 1.1 + aJ.z * 9.0) * 0.05;
+              transformed = jRotX(transformed, pv, mix(sway + wipe * (0.15 + 0.06 * sin(uT * 7.0)), 0.45 + dab, away));
+            } else if (jk > 8.5) {
+              float dab = pow(max(0.0, sin(uT * 6.3 + aJ.z)), 3.0) * (0.35 + 0.65 * step(0.35, jHash(floor(uT * 0.45 + aJ.z))));
+              transformed = jRotX(transformed, pv, -dab * 0.4 * (1.0 - uSwim) + uSwim * 0.7);
+            } else if (jk > 7.5) {
               float f = fract(uClaw.x + aJ.z);
               float k = f < 0.012 ? f / 0.012 : f < 0.05 ? 1.0 : max(0.0, 1.0 - (f - 0.05) / 0.12);
               transformed = jRotX(transformed, pv, -k * k * (3.0 - 2.0 * k) * uClaw.z);
@@ -262,9 +363,11 @@ function jointShader(m: MeshStandardMaterial, u: Record<string, { value: number 
             transformed.x = dx * c + dz * s;
             transformed.z = aJ.y - dx * s + dz * c;
             transformed.y += sin(uT * 1.1 + transformed.x * 3.0) * 0.012 * clamp(dz, 0.0, 1.0);
+            // a sick one's feelers hang
+            transformed.y = max(min(transformed.y, 0.01), transformed.y - uSick * 0.34 * clamp(length(vec2(dx, dz)) - 0.04, 0.0, 1.0));
           }
         }`,
       );
   };
-  m.customProgramCacheKey = () => "critterJoints";
+  m.customProgramCacheKey = () => (folds ? "critterFolds" : "critterJoints");
 }

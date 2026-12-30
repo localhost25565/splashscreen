@@ -5,7 +5,7 @@ export const ramshorn: SpeciesDef = {
   needs: "Not too much food, or it multiplies.",
   id: "ramshorn", kind: "snail", scientific: "Planorbidae", name: "Ramshorn Snail", price: 150,
   blurb: "A tiny coiled snail. Eats algae and old plant bits.",
-  facts: ["Breeds fast when the tank is dirty or overfed", "Add an assassin snail to keep it in check"],
+  facts: ["Breeds fast when the tank is dirty or overfed.", "Add an assassin snail to keep it in check."],
   speed: 0.1, turn: 2.5, size: 0.24, bioload: 0.25, hungerRate: 0.1, tempMin: 20, tempMax: 28, depth: [0, 0], schooling: false,
   variants: [
     { id: "brown", name: "Brown", weight: 4 },

@@ -6,8 +6,10 @@
 export type Quality = "low" | "high";
 export type GfxMode = Quality | "auto";
 
-const KEY = "splashscreen.gfx.v1";
-const SLOW_KEY = "splashscreen.gfx.slow";
+const KEY = "vivaria.gfx.v1";
+const SLOW_KEY = "vivaria.gfx.slow";
+/** "0" = the plain, evenly lit look; anything else = the showcase look */
+const SHOWCASE_KEY = "vivaria.showcase.v1";
 
 function loadMode(): GfxMode {
   try {
@@ -23,6 +25,13 @@ function loadSlow(): boolean {
     return localStorage.getItem(SLOW_KEY) === "1";
   } catch {
     return false;
+  }
+}
+function loadShowcase(): boolean {
+  try {
+    return localStorage.getItem(SHOWCASE_KEY) !== "0";
+  } catch {
+    return true;
   }
 }
 const save = (k: string, v: string) => {
@@ -51,12 +60,15 @@ const listeners = new Set<Listener>();
 let slow = loadSlow();
 let mode: GfxMode = loadMode();
 let current: Quality = mode === "auto" ? autoPick() : mode;
+let showcase = loadShowcase();
+const showcaseListeners = new Set<(on: boolean) => void>();
 
 function apply() {
   const high = current === "high";
   gfxUniforms.rim.value = high ? 0.22 : 0;
   gfxUniforms.caustic2.value = high ? 1 : 0;
   document.documentElement.dataset.gfx = current;
+  document.documentElement.classList.toggle("showcase", showcase);
 }
 apply();
 
@@ -94,6 +106,23 @@ export const graphics = {
     save(SLOW_KEY, "1");
     resolve("low");
     return true;
+  },
+  /** the showcase look: darkness round the tank, one strong sun with real shadows, fine surface detail and a camera lens
+   *  (scene/lens.ts). On either quality; off, the tank is evenly lit as it always was. */
+  get showcase() {
+    return showcase;
+  },
+  setShowcase(on: boolean) {
+    if (on === showcase) return;
+    showcase = on;
+    save(SHOWCASE_KEY, on ? "1" : "0");
+    apply();
+    for (const l of showcaseListeners) l(on);
+  },
+  /** run `fn` now and whenever the showcase look is switched on or off */
+  onShowcase(fn: (on: boolean) => void) {
+    showcaseListeners.add(fn);
+    fn(showcase);
   },
   /** run `fn` now and whenever the quality changes */
   onChange(fn: Listener) {

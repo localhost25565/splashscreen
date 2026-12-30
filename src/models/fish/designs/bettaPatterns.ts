@@ -1,15 +1,18 @@
 // Betta color patterns: Solid · Marble · Butterfly · Koi.
-// Each pattern paints the body (per vertex) and the fins (per vertex, with fin-ray stripes).
+// Each pattern paints the body and the fins; the scales and fin rays themselves are drawn by the material.
 // Marble, Koi and Butterfly are one of a kind: a per-fish seed picks patches / band shape.
 import { Color, MathUtils } from "three";
 import { BETTA_BANDS, BETTA_COLORS, type BettaBand, type BettaColorDef, type BettaLook, type MarbleMix } from "#config";
-import type { BodySpot, FinShade } from "#models/fish/kit";
+import type { FinPaint, SkinSpot } from "#models/fish/anatomy";
 
 export interface BettaPaint {
-  body(spot: BodySpot, out: Color): void;
-  fin: FinShade;
+  /** colors the skin; returns how silvery it is there (0..1) */
+  body(spot: SkinSpot, out: Color): number;
+  fin: FinPaint;
   /** main color, used for anything that needs a single swatch */
   main: number;
+  /** the iridescent fleck on its scales */
+  gleam: number;
 }
 
 // ---------------------------------------------------------------- fixed-seed value noise
@@ -43,37 +46,39 @@ export function patch(x: number, y: number, z: number, freq: number, seed: numbe
 export const ss = MathUtils.smoothstep;
 const tmp = new Color();
 
-/** fin-ray stripes: 0..1, fading in away from the root */
-export const rays = (u: number, ang: number) => (0.5 + 0.5 * Math.cos(ang * 26)) * ss(u, 0.08, 0.45);
-
 // ---------------------------------------------------------------- patterns
-export const withRings = (f: FinShade, rings: number) => Object.assign(f, { rings });
+
+/** the head of a betta is darker than its body, most of all on top and round the mouth */
+function mask(o: Color, t: number, v: number, amt = 0.45) {
+  o.multiplyScalar(1 - amt * ss(t, 0.82, 0.95) * (0.55 + 0.45 * ss(v, -0.6, 0.5)));
+}
 
 function solid(def: BettaColorDef): BettaPaint {
   const base = new Color(def.hex);
   const hsl = base.getHSL({ h: 0, s: 0, l: 0 });
-  // very dark colors show their fin rays lighter, everything else darker
+  // very dark colors deepen toward the root of the fins, the others toward the edge
   const dark = hsl.l < 0.2;
   const light = hsl.l > 0.85;
-  const ray = base.clone().offsetHSL(0, 0, dark ? 0.07 : light ? -0.1 : -0.16);
-  const edge = base.clone().offsetHSL(0, -0.1, dark ? 0.06 : light ? -0.04 : 0.18);
-  const sheen = def.sheen !== undefined ? new Color(def.sheen) : null;
+  const deep = base.clone().offsetHSL(0, 0, dark ? 0.03 : light ? -0.06 : -0.12);
+  const sheen = new Color(def.sheen ?? base.clone().offsetHSL(0.01, 0.05, dark ? 0.24 : light ? 0.02 : 0.2));
+  const shine = def.sheen !== undefined ? 1 : dark ? 0.35 : 0.3;
   return {
     main: def.hex,
-    body({ vy, t }, o) {
+    gleam: sheen.getHex(),
+    body(at, o) {
+      const { v, t } = at;
       o.copy(base);
       // darker back, a touch lighter belly, slightly deeper toward the tail
-      o.offsetHSL(0, 0, (dark ? -0.03 : light ? -0.05 : -0.07) * vy - (1 - t) * 0.04);
-      // iridescent colors shimmer along the upper flank
-      if (sheen) o.lerp(sheen, ss(vy, -0.1, 0.6) * (1 - ss(vy, 0.75, 1)) * 0.45);
+      o.offsetHSL(0, 0, (dark ? -0.03 : light ? -0.05 : -0.07) * v - (1 - t) * 0.04);
+      mask(o, t, v, light ? 0.12 : 0.45);
+      // iridescent scales along the upper flank, thinning out over the belly and the head
+      at.gleam = shine * ss(v, -0.75, 0.1) * (1 - ss(v, 0.8, 1) * 0.6) * (1 - ss(t, 0.8, 0.95) * 0.7) * 0.8;
+      return 0.25 + 0.35 * shine;
     },
-    fin: withRings((_y, _z, u, ang, o) => {
-      o.copy(base).offsetHSL(0, 0.02, dark ? 0.02 - u * 0.02 : 0.05 - u * 0.08);
-      if (sheen) o.lerp(sheen, (1 - u) * 0.2);
-      o.lerp(ray, rays(u, ang) * 0.55);
-      // soft glow along the edge
-      o.lerp(edge, ss(u, 0.86, 1) * 0.5);
-    }, 4),
+    fin: (_s, u, _y, _z, o) => {
+      o.copy(base).lerp(deep, dark ? 1 - u : 0.25 + 0.6 * u);
+      if (def.sheen !== undefined) o.lerp(sheen, (1 - ss(u, 0.05, 0.75)) * 0.4);
+    },
   };
 }
 
@@ -87,7 +92,6 @@ function butterfly(def: BettaColorDef, bandId: BettaBand, seed: number): BettaPa
   const inner = def.finHex !== undefined ? solid({ ...def, hex: def.finHex }) : body;
   const clear = bandId === "clear";
   const band = new Color(BETTA_BANDS.find((b) => b.id === bandId)!.hex);
-  const bandRay = band.clone().offsetHSL(0, 0, -0.08);
   // every butterfly is a little different: where the band starts, how crisp it is, how wavy its edge
   const start = 0.5 + hash(1, 2, 3, seed) * 0.16;
   const width = 0.04 + hash(4, 5, 6, seed) * 0.08;
@@ -95,18 +99,17 @@ function butterfly(def: BettaColorDef, bandId: BettaBand, seed: number): BettaPa
   const sw = 31 + seed * 17;
   return {
     main: def.hex,
+    gleam: body.gleam,
     body: body.body,
-    fin: withRings((y, z, u, ang, o) => {
-      inner.fin(y, z, u, ang, o);
+    fin: (s, u, y, z, o) => {
+      inner.fin(s, u, y, z, o);
       // the band starts roughly halfway out, along a wavy edge unique to this fish
       const edge = start + (seed ? (patch(0, y, z, 3.2, sw) - 0.5) * 2 * wobble : 0);
       const w = ss(u, edge, edge + width);
-      o.lerp(tmp.copy(band).lerp(bandRay, rays(u, ang) * 0.4), w);
-      // clear edges fade to mostly see-through, keeping faint rays visible
-      if (!clear) return 1;
-      // see-through membrane: faint rays, and a slightly firmer rim so the fin outline still reads
-      return 1 - w * (0.62 - rays(u, ang) * 0.18) + ss(u, 0.93, 1) * 0.22;
-    }, 10),
+      o.lerp(band, w);
+      // a clear edge is mostly see-through; its rays still show
+      return clear ? 1 - w * 0.72 : 1;
+    },
   };
 }
 
@@ -131,17 +134,20 @@ function marble(def: BettaColorDef, seed: number): BettaPaint {
   };
   return {
     main: def.hex,
-    body({ x, y, z, vy }, o) {
+    gleam: mix.sheen ?? 0xb8d4f0,
+    body(at, o) {
+      const { x, y, z, v, t } = at;
       paint(x * 0.6, y, z, o, false);
-      o.offsetHSL(0, 0, -0.05 * vy);
-      if (sheen) o.lerp(sheen, ss(vy, -0.1, 0.6) * (1 - ss(vy, 0.75, 1)) * 0.35);
+      o.offsetHSL(0, 0, -0.05 * v);
+      // pale skin on the face shows a flesh tint
+      if (light) o.lerp(tmp.setHex(0xd8a898), ss(t, 0.86, 0.97) * 0.4);
+      at.gleam = ss(v, -0.5, 0.3) * (sheen ? 0.85 : 0.25) * (1 - ss(t, 0.82, 0.95));
+      return sheen ? 0.6 : 0.35;
     },
-    fin: withRings((y, z, u, ang, o) => {
+    fin: (_s, u, y, z, o) => {
       paint(0, y, z, o, true);
       if (sheen) o.lerp(sheen, (1 - u) * 0.15);
-      // rays streak through the splotches (pale on light bases, darker on dark ones)
-      o.lerp(tmp.copy(o).offsetHSL(0, 0, light ? 0.1 : -0.12), rays(u, ang) * 0.4);
-    }, 16),
+    },
   };
 }
 
@@ -157,15 +163,19 @@ function koi(seed: number): BettaPaint {
   };
   return {
     main: 0xff6a1c,
-    body({ x, y, z, vy }, o) {
+    gleam: 0xdfe8f4,
+    body(at, o) {
+      const { x, y, z, v, t } = at;
       paint(x * 0.6, y, z, o, 0);
-      o.offsetHSL(0, 0, -0.04 * vy);
+      o.offsetHSL(0, 0, -0.04 * v);
+      o.lerp(tmp.setHex(0xe0a890), ss(t, 0.88, 0.98) * 0.35);
+      at.gleam = ss(v, -0.4, 0.4) * 0.22;
+      return 0.3;
     },
-    fin: withRings((y, z, u, ang, o) => {
+    fin: (_s, _u, y, z, o) => {
       // fins lean orange, with black streaks
       paint(0, y, z, o, 0.12, 0.05);
-      o.lerp(tmp.copy(o).offsetHSL(0, 0, -0.12), rays(u, ang) * 0.5);
-    }, 16),
+    },
   };
 }
 
@@ -195,22 +205,26 @@ function mute(c: Color) {
  * (her ovipositor) under the belly between the ventral and anal fins.
  */
 export function femaleBettaPaint(p: BettaPaint): BettaPaint {
-  const fin: FinShade = (y, z, u, ang, out) => {
-    const a = p.fin(y, z, u, ang, out);
-    mute(out);
-    return (typeof a === "number" ? a : 0.85) * (1 - 0.3 * u);
-  };
-  fin.rings = p.fin.rings;
   return {
     main: p.main,
-    fin,
-    body(spot, out) {
-      p.body(spot, out);
+    gleam: p.gleam,
+    fin: (s, u, y, z, out) => {
+      const a = p.fin(s, u, y, z, out);
       mute(out);
+      return (typeof a === "number" ? a : 0.85) * (1 - 0.35 * u);
+    },
+    body(spot, out) {
+      const gloss = p.body(spot, out);
+      mute(out);
+      spot.gleam *= 0.7;
       // egg spot: a small soft oval on the belly midline
-      const dt = (spot.t - 0.615) / 0.035, dy = (spot.vy + 1) / 0.22;
+      const dt = (spot.t - 0.615) / 0.035, dy = (spot.v + 1) / 0.22;
       const k = MathUtils.smoothstep(1 - Math.sqrt(dt * dt + dy * dy), 0, 0.35);
-      if (k > 0) out.lerp(_white, k * 0.9);
+      if (k > 0) {
+        out.lerp(_white, k * 0.9);
+        spot.gleam *= 1 - k;
+      }
+      return gloss * (1 - k);
     },
   };
 }

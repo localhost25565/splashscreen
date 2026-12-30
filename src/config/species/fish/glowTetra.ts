@@ -20,8 +20,8 @@ export const glowTetra: SpeciesDef = {
   name: "Glow Tetra",
   price: 600,
   blurb: "A glowing tetra in a bright neon color. Loves to school!",
-  speed: 1.15,
-  turn: 3.6,
+  speed: 0.8,
+  turn: 4.4,
   size: 1.14,
   bioload: 0.5,
   hungerRate: 0.3,
@@ -38,8 +38,8 @@ export const glowTetra: SpeciesDef = {
   habitat({ count }) {
     const n = count.glow;
     let need = 1, note: string | null = null;
-    if (n < 2) { need = 0.3; note = "Lonely! Glow tetras need a school of 3 or more"; }
-    else if (n < 3) { need = 0.65; note = "Wants more glow tetra friends (3 or more)"; }
+    if (n < 2) { need = 0.3; note = "Lonely! Glow tetras need a school of 3 or more."; }
+    else if (n < 3) { need = 0.65; note = "Wants more glow tetra friends (3 or more)."; }
     return { need, note };
   },
 };

@@ -27,9 +27,9 @@ export const silver: SpeciesDef = {
   breeds: { when: "clean", max: 6, need: 2, style: "eggs", eggs: { site: "plants", look: "scatter", color: 0xe8d8a8, count: [12, 18], hatch: 150 }, brood: [2, 4], grows: 600, chance: 0.15 },
   habitat({ count, crowd }) {
     let need = 1, note: string | null = null;
-    if (count.silver < 2) { need = 0.35; note = "Lonely! Silver dollars need a school of 3 or more"; }
-    else if (count.silver < 3) { need = 0.7; note = "Wants more silver dollar friends (3 or more)"; }
-    if (crowd > 0.85) { need = Math.min(need, Math.max(0.3, 1 - (crowd - 0.85) * 1.2)); note = "Wants more room: the tank is crowded"; }
+    if (count.silver < 2) { need = 0.35; note = "Lonely! Silver dollars need a school of 3 or more."; }
+    else if (count.silver < 3) { need = 0.7; note = "Wants more silver dollar friends (3 or more)."; }
+    if (crowd > 0.85) { need = Math.min(need, Math.max(0.3, 1 - (crowd - 0.85) * 1.2)); note = "Wants more room: the tank is crowded."; }
     return { need, note };
   },
 };

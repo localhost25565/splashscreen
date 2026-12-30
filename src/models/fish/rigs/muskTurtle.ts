@@ -1,283 +1,209 @@
-// Musk turtle (Sternotherus odoratus), modeled from photographs of an adult:
-//  · a high, smooth, dark brown dome, highest toward the back, with grooved plates and a rim of small marginal scutes
-//  · a long neck and a big wedge head carried up, with a pointed snout
-//  · two thin yellow stripes down each side of the face (above and below a yellow-ringed eye) and chin barbels
-//  · sturdy, elbowed legs with broad feet and long curved claws, a small pale plastron and a stubby tail
-// The head and legs are separate pivots that animate() poses: legs walk in diagonal pairs and the head sways.
-import { BufferGeometry, Color, Float32BufferAttribute, Group, MathUtils, Mesh, MeshStandardMaterial, TorusGeometry } from "three";
+// Common musk turtle (Sternotherus odoratus), lifelike:
+//  · a high, narrow, smooth dome, dark brown and stained with algae, its horny plates ringed with growth lines (drawn per
+//    pixel: five down the back, four each side, small ones round the rim), and a small, pale belly plate
+//  · a big head on a thick neck, with a pointed snout, two thin yellow lines down each side of the face, and barbels
+//    under the chin and throat
+//  · dark, leathery, freckled skin; sturdy legs with broad webbed feet and long claws; a stub of a tail
+// One skin over bones (hide.ts). It walks the bottom in diagonal pairs, paddles when it leaves it, looks about with its
+// neck, and draws head and legs in under the shell when it is unwell. Its shell is 1 long here (that is how turtles are
+// measured); the origin is in the middle of the body.
+import { Box3, type BufferGeometry, Color, Float32BufferAttribute, MathUtils, Vector3 } from "three";
 import { SPECIES } from "#config";
-import { blob, combine, hash3, limb, tube, type V3 } from "#models/critters/kit";
-import { paint } from "#models/geo";
+import { blob, valueNoise, type V3 } from "#models/critters/kit";
+import { hull, loft } from "#models/critters/loft";
+import { HIDE, PATTERN, SCUTE, made } from "#models/critters/skin";
 import type { FishModel } from "..";
-import { bodyGeometry, sample, type Profile } from "#models/fish/kit";
+import { type HideBuilder, type Station, eyeball, hideFor, onSkin, paw, ringsOf, sheet, stamp, stationAt, wear } from "./hide";
 import { idleUniforms, rigModel } from "./kit";
 
-const sm = MathUtils.smoothstep;
-const _c = new Color();
+const { lerp } = MathUtils, sm = MathUtils.smoothstep;
+const LOOK = { shell: 0x4a3825, warm: 0x6b4d2d, rim: 0x5b452c, belly: 0x9c7c4a, skin: 0x3a342c, dark: 0x1e1a16, pale: 0x8d8570, stripe: 0xd8c66a, beak: 0x6f5d40, claw: 0x8c7252, iris: 0xa8893a };
 
-const LOOK = {
-  shell: 0x41342a,
-  /** warm rubbed patches and the dark grooves between the plates */
-  warm: 0x59402f,
-  seam: 0x1b130e,
-  skin: 0x39322b,
-  skinDark: 0x211c18,
-  stripe: 0xd9cf72,
-  belly: 0x6e5a38,
-  claw: 0x9a765c,
-};
+/** the shell: half its width and length, how high the dome stands over the rim, and where the rim and the belly lie */
+const HW = 0.345, HL = 0.5, HIGH = 0.3, RIM = -0.035, BELLY = -0.145;
 
-const SHELL_LEN = 0.6;
-/** shell half-width, half-length, dome height, rim height and center along z */
-const HW = 0.205, HL = 0.31, HIGH = 0.182, RIM = 0.058, CZ = -0.02;
-/** height of the flat underside */
-const BELLY_Y = 0.012;
-
-/** value noise, for soft mottling */
-function noise(x: number, y: number, z: number) {
-  const ix = Math.floor(x), iy = Math.floor(y), iz = Math.floor(z);
-  const f = (t: number) => t * t * (3 - 2 * t);
-  const u = f(x - ix), v = f(y - iy), w = f(z - iz);
-  const at = (a: number, b: number, c: number) => hash3(ix + a, iy + b, iz + c);
-  const l = MathUtils.lerp;
-  return l(l(l(at(0, 0, 0), at(1, 0, 0), u), l(at(0, 1, 0), at(1, 1, 0), u), v), l(l(at(0, 0, 1), at(1, 0, 1), u), l(at(0, 1, 1), at(1, 1, 1), u), v), w);
-}
-
-/** how close a point of the shell (seen from above, -1..1) is to a groove between two plates, 0..1 */
-function groove(px: number, pz: number, rho: number, angle: number) {
-  const line = (d: number, width = 0.028) => 1 - sm(Math.abs(d), width * 0.35, width);
-  // the ring of small marginal scutes round the edge
-  if (rho > 0.84) {
-    const step = (Math.PI * 2) / 22;
-    const a = ((angle % step) + step) % step;
-    return Math.max(line(rho - 0.85), line(Math.min(a, step - a) * rho, 0.022));
+/** one stretch of the shell's surface: rings of points from `from` to `to`, each placed, colored and named by `at` */
+function rings(n: number, at: (v: number, px: number, pz: number, angle: number, o: Color) => { p: V3; skin: [number, number, number, number]; rho: number }): BufferGeometry {
+  const around = 112, pos: number[] = [], col: number[] = [], skin: number[] = [], idx: number[] = [], o = new Color();
+  for (let r = 0; r <= n; r++) for (let a = 0; a < around; a++) {
+    const angle = (a / around) * Math.PI * 2, q = at(r / n, Math.sin(angle), Math.cos(angle), angle, o);
+    pos.push(...q.p);
+    col.push(o.r, o.g, o.b);
+    skin.push(...q.skin);
   }
-  // five plates down the back (hexagons) with four on each side
-  const ax = Math.abs(px);
-  const column = 0.3 + 0.07 * Math.cos((pz / 0.4) * Math.PI * 2);
-  let g = line(ax - column);
-  const cross = ax < column ? [0.56, 0.18, -0.2, -0.58] : [0.4, 0.0, -0.42];
-  for (const at of cross) g = Math.max(g, line(pz - at - (ax < column ? 0 : (ax - column) * 0.18)));
-  return Math.max(g, line(rho - 0.85));
+  for (let r = 0; r < n; r++) for (let a = 0; a < around; a++) {
+    const i = r * around + a, j = r * around + ((a + 1) % around);
+    idx.push(i, i + around, j + around, i, j + around, j);
+  }
+  const g = sheet(pos, col, idx);
+  g.setAttribute("aSkin", new Float32BufferAttribute(skin, 4));
+  return g;
 }
 
 /**
- * The whole shell as one closed surface: the dome with its plates pressed in, round the rim, and back underneath to
- * the pale belly plate. Closed, so there is nothing to see through from any angle.
+ * The shell: the horny back, over the dome, round the rim and a little way in under it; then the skin of the body, from
+ * there across underneath, closing it; and the small belly plate lying on that skin.
  */
-function carapace(sd: number) {
-  const around = 120, over = 46, under = 20;
-  const pos: number[] = [], col: number[] = [], idx: number[] = [];
-  for (let r = 0; r <= over + under; r++) {
-    for (let a = 0; a < around; a++) {
-      const angle = (a / around) * Math.PI * 2;
-      const down = r > over ? (r - over) / under : 0;
-      const rho = r > over ? Math.max(0.002, 1 - down) : Math.max(0.002, Math.sin((r / over) * (Math.PI / 2)));
-      const px = Math.sin(angle) * rho, pz = Math.cos(angle) * rho;
-      const g = down ? 0 : groove(px, pz, rho, angle);
-      const dome = Math.pow(Math.max(0, 1 - Math.pow(rho, 2.3)), 0.6) * (1 - 0.14 * pz);
-      // the front of the rim lifts to let the neck out, and the edge flares a touch behind
-      const edge = RIM + 0.028 * Math.pow(Math.max(0, Math.cos(angle)), 6);
-      const flare = 1 + 0.035 * sm(rho, 0.86, 1) * (down ? 0 : 1);
-      const top = edge * sm(rho, 0.4, 1) + RIM * (1 - sm(rho, 0.4, 1)) + HIGH * dome - 0.006 * g;
-      const y = down ? MathUtils.lerp(edge, BELLY_Y, sm(down, 0, 0.35)) : top;
-      // a little narrower at the front than at the back
-      const x = px * HW * (down ? 1 + 0.035 * (1 - sm(down, 0, 0.12)) : flare) * (1 - 0.1 * Math.max(0, pz));
-      const z = CZ + pz * HL * (down ? 1 + 0.035 * (1 - sm(down, 0, 0.12)) : flare);
-      pos.push(x, y, z);
-      _c.setHex(LOOK.shell).lerp(new Color(LOOK.warm), sm(noise(x * 13 + sd, y * 13, z * 13), 0.45, 0.8) * 0.75);
-      _c.multiplyScalar(0.86 + 0.28 * noise(x * 55, y * 55 + sd, z * 55));
-      _c.lerp(new Color(LOOK.seam), g * 0.7);
-      if (down) {
-        // underneath: the rim, then dark skin, then the plastron with a seam down its middle and across
-        _c.lerp(new Color(LOOK.skinDark), sm(down, 0.06, 0.16));
-        const plate = 1 - sm(Math.hypot(px / 0.56, pz / 0.76), 0.88, 1);
-        const seam = Math.max(1 - sm(Math.abs(px), 0.008, 0.022), 1 - sm(Math.abs(Math.abs(pz) - 0.3), 0.008, 0.022));
-        _c.lerp(new Color(LOOK.belly).multiplyScalar(0.85 + 0.3 * noise(x * 40 + sd, 0, z * 40)).lerp(new Color(LOOK.seam), seam * 0.7), plate);
-      }
-      col.push(_c.r, _c.g, _c.b);
-    }
+function shell(): BufferGeometry[] {
+  const c = new Color();
+  // seen from above it is an egg, a little narrower in front; the rim flares a touch and lifts over the neck and tail
+  const wide = (pz: number) => HW * (1 - 0.09 * Math.max(0, pz) + 0.03 * Math.max(0, -pz));
+  const rimAt = (angle: number) => RIM + 0.05 * Math.pow(Math.max(0, Math.cos(angle)), 8) + 0.02 * Math.pow(Math.max(0, -Math.cos(angle)), 10);
+  const LIP = 0.13, tuck = (angle: number): [number, number] => [0.93, rimAt(angle) - 0.03];
+  const back = rings(48, (v, dx, dz, angle, o) => {
+    const under = Math.max(0, (v - (1 - LIP)) / LIP), rho = under ? 1 : Math.max(0.002, Math.sin((v / (1 - LIP)) * (Math.PI / 2))), px = dx * rho, pz = dz * rho;
+    const dome = Math.pow(Math.max(0, 1 - Math.pow(rho, 2.25)), 0.58) * (1 - 0.13 * pz), keel = 0.012 * Math.exp(-((px / 0.05) ** 2)) * (1 - sm(rho, 0.5, 0.85));
+    // each plate swells a little between its seams
+    const flare = 1 + 0.03 * sm(rho, 0.84, 1), rim = lerp(RIM, rimAt(angle), sm(rho, 0.6, 1));
+    o.setHex(LOOK.shell).lerp(c.setHex(LOOK.warm), sm(valueNoise(px * 4, dome * 2, pz * 5, 3), 0.45, 0.75) * 0.7).lerp(c.setHex(LOOK.rim), sm(rho, 0.8, 0.95) * 0.6);
+    // the edge rolls under
+    const [inward, low] = tuck(angle), k = Math.sin(under * Math.PI / 2), out = lerp(flare, inward, 1 - Math.cos(under * Math.PI / 2));
+    o.multiplyScalar(1 - 0.45 * under);
+    return { p: [px * wide(pz) * out, under ? lerp(rim, low, k) : rim + HIGH * dome + keel, pz * HL * out], skin: [px, pz, 0, SCUTE], rho };
+  });
+  const body = rings(16, (v, dx, dz, angle, o) => {
+    const [inward, low] = tuck(angle), rho = 1 - v, k = sm(v, 0, 0.45);
+    o.setHex(LOOK.dark).lerp(c.setHex(LOOK.skin), sm(v, 0.05, 0.3));
+    return { p: [dx * Math.max(rho, 0.002) * wide(dz) * inward, lerp(low, BELLY, k), dz * Math.max(rho, 0.002) * HL * inward], skin: [0, 0, 1, HIDE], rho };
+  });
+  // the belly plate: a flat oval, narrower behind, with a waist where the legs come past
+  const P: [number, number] = [0.205, 0.39], plate = blob([0, BELLY + 0.012, -0.005], [P[0], 0.03, P[1]], (x, _y, z, o) => o.setHex(LOOK.belly).lerp(c.setHex(LOOK.shell), sm(valueNoise(x * 4, 1, z * 5, 9), 0.45, 0.8) * 0.45), [0, 0, 0], [40, 14]);
+  const at = plate.getAttribute("position"), skin: number[] = [];
+  for (let i = 0; i < at.count; i++) {
+    const x = at.getX(i), y = at.getY(i), z = at.getZ(i);
+    skin.push(x / P[0], z / P[1], 1, SCUTE);
+    at.setXYZ(i, x * (1 - 0.13 * sm(-z, 0, P[1])), y, z);
   }
-  for (let r = 0; r < over + under; r++)
-    for (let a = 0; a < around; a++) {
-      const i = r * around + a, j = r * around + ((a + 1) % around);
-      idx.push(i, i + around, j + around, i, j + around, j);
-    }
-  const geo = new BufferGeometry();
-  geo.setAttribute("position", new Float32BufferAttribute(pos, 3));
-  geo.setAttribute("color", new Float32BufferAttribute(col, 3));
-  geo.setIndex(idx);
-  geo.computeVertexNormals();
-  return geo;
+  plate.setAttribute("aSkin", new Float32BufferAttribute(skin, 4));
+  return [back, body, plate];
 }
 
-/**
- * Neck and head in one loft, from a narrow root deep inside the shell (so no end of it ever shows) to the snout.
- * `u` below measures along the part that shows: 0 where the neck leaves the shell, 1 at the snout tip.
- */
-const NECK: Profile = {
-  len: 0.42,
-  t: [0, 0.19, 0.381, 0.483, 0.631, 0.75, 0.852, 0.926, 1],
-  w: [0.025, 0.055, 0.07, 0.062, 0.063, 0.06, 0.044, 0.027, 0.013],
-  h: [0.02, 0.036, 0.052, 0.055, 0.058, 0.056, 0.043, 0.029, 0.015],
-  y: [0.002, -0.002, -0.006, -0.002, 0.019, 0.034, 0.037, 0.041, 0.047],
-};
-/** the loft's z range inside the head pivot */
-const NECK_Z0 = -0.2;
-/** z of a point `u` along the showing part, and where that is on the loft (0..1) */
-const neckZ = (u: number) => -0.09 + u * 0.31;
-const neckT = (z: number) => MathUtils.clamp((z - NECK_Z0) / NECK.len, 0, 1);
+/** neck and head, snout first; the last stretch is deep in the shell, so no end of it ever shows */
+const NECK: Station[] = [
+  [0.985, 0.052, 0.006, 0.006, 0.006],
+  [0.978, 0.052, 0.022, 0.02, 0.02],
+  [0.955, 0.052, 0.038, 0.036, 0.04],
+  [0.91, 0.05, 0.06, 0.051, 0.066],
+  [0.85, 0.044, 0.077, 0.062, 0.091],
+  [0.785, 0.034, 0.082, 0.069, 0.108],
+  [0.72, 0.022, 0.078, 0.073, 0.11],
+  [0.655, 0.01, 0.066, 0.068, 0.094],
+  [0.58, 0.0, 0.056, 0.06, 0.074],
+  [0.48, -0.008, 0.055, 0.058, 0.072],
+  [0.36, -0.014, 0.054, 0.055, 0.072],
+  [0.25, -0.018, 0.04, 0.04, 0.05],
+  [0.2, -0.018, 0.012, 0.012, 0.014],
+];
+const LEGS = [{ z: 0.27, front: true }, { z: -0.29, front: false }];
+/** bones: the shell, two in the neck and the head; then each leg's shoulder, elbow and foot (right side first); the tail */
+const NECK1 = 1, NECK2 = 2, HEAD = 3, LEG = (s: number, k: number) => 4 + (s > 0 ? 0 : 6) + k * 3, TAIL = 16;
 
-function neckAndHead(sd: number) {
-  const g = bodyGeometry(NECK, 150, 90);
-  g.translate(0, 0, NECK.len / 2 + NECK_Z0);
-  return paint(
-    g,
-    (x, y, z, o) => {
-      const k = neckT(z);
-      const t = MathUtils.clamp((z - neckZ(0)) / 0.31, 0, 1);
-      const hh = sample(NECK.h, NECK.t, k) || 0.01;
-      const vy = MathUtils.clamp((y - sample(NECK.y!, NECK.t, k)) / hh, -1, 1);
-      o.setHex(LOOK.skin).lerp(_c.setHex(LOOK.skinDark), sm(vy, 0.2, 0.9) * 0.8);
-      o.multiplyScalar(0.85 + 0.3 * noise(x * 120 + sd, y * 120, z * 120));
-      const side = sm(Math.abs(x) / (sample(NECK.w, NECK.t, k) || 0.01), 0.3, 0.6);
-      // upper stripe: snout, over the eye, back along the neck
-      const upper = 0.66 - 0.34 * sm(0.74 - t, 0, 0.4);
-      // lower stripe: snout, under the eye, along the jaw and down the neck
-      const lower = 0.04 - 0.4 * sm(0.78 - t, 0, 0.35);
-      const stripe = (at: number, w: number) => 1 - sm(Math.abs(vy - at), w * 0.5, w);
-      o.lerp(_c.setHex(LOOK.stripe), side * Math.max(stripe(upper, 0.085), stripe(lower, 0.075)) * sm(t, 0.12, 0.5));
-      // freckles on the throat
-      if (vy < -0.3 && hash3(Math.floor(x * 170), Math.floor(y * 170), Math.floor(z * 170) + sd) > 0.95) o.lerp(_c.setHex(0xa8a488), 0.4);
-      // the mouth: a dark line that turns down at the back
-      const mouth = -0.34 - 0.22 * sm(0.74 - t, 0, 0.1);
-      if (t > 0.66) o.lerp(_c.setHex(0x0e0b09), (1 - sm(Math.abs(vy - mouth), 0.035, 0.09)) * 0.9);
+function build(b: HideBuilder) {
+  const c = new Color(), body = b.bone([0, 0, 0]);
+  b.bone([0, -0.014, 0.36], body);
+  b.bone([0, -0.006, 0.52], NECK1);
+  b.bone([0, 0.012, 0.67], NECK2);
+  b.on(body, ...shell());
+
+  // ---- neck and head. The yellow lines are drawn per pixel (PATTERN.face)
+  const freckle = (x: number, y: number, z: number) => sm(valueNoise(x, y, z, 11), 0.66, 0.8);
+  const head = hull(ringsOf(NECK, 110), 60, (k, up, o, side) => {
+    const z = stationAt(NECK, k).z;
+    o.setHex(LOOK.skin).lerp(c.setHex(LOOK.dark), sm(up, 0.1, 0.9) * 0.7);
+    o.lerp(c.setHex(LOOK.pale), freckle(z * 60, up * 5, side * 5) * (0.18 + 0.3 * sm(-up, 0, 0.6)));
+    // the horny beak, pale at its cutting edge, and the line of the mouth, turned down at the back
+    const jaw = -0.3 - 0.24 * sm(0.86 - z, 0, 0.06), at = sm(z, 0.795, 0.83);
+    o.lerp(c.setHex(LOOK.beak), sm(z, 0.9, 0.955) * 0.6 * sm(-up, -0.5, 0.1));
+    o.multiplyScalar(1 - 0.78 * Math.exp(-(((up - jaw) / 0.055) ** 2)) * at);
+  }, {
+    kind: HIDE, thin: 1, marked: true, square: 0.9,
+    bump: (k, up) => {
+      const z = stationAt(NECK, k).z, jaw = -0.3 - 0.24 * sm(0.86 - z, 0, 0.06);
+      // soft folds of loose skin round the neck, and the mouth's crease
+      const fold = 0.022 * Math.sin(z * 118 + Math.sin(up * 3) * 0.8) * (1 - sm(z, 0.6, 0.68));
+      return 1 + fold - 0.045 * Math.exp(-(((up - jaw) / 0.07) ** 2)) * sm(z, 0.795, 0.83);
     },
-    true,
-  );
+  });
+  b.along([[0, -0.018, 0.2], [0, -0.014, 0.36], [0, -0.006, 0.52], [0, 0.012, 0.67], [0, 0.05, 0.98]], [body, NECK1, NECK2, HEAD], 0.42, head);
+  for (const s of [1, -1] as const) {
+    const e = onSkin(NECK, 0.873, s * 0.98, 0.9), dir: V3 = [s * 0.9, 0.34, 0.34];
+    // the eye under its heavy lids
+    b.on(HEAD, ...made([blob([e[0] - s * 0.006, e[1], e[2]], [0.023, 0.025, 0.029], LOOK.dark, [0, 0, 0], [14, 10])], HIDE, 1), eyeball([e[0] + s * 0.003, e[1] + 0.001, e[2] + 0.001], 0.0205, dir, LOOK.iris, 0.44));
+    // nostrils at the very tip, and the barbels
+    b.on(HEAD, ...made([blob([s * 0.0085, 0.062, 0.98], [0.0045, 0.004, 0.005], 0x080605, [0, 0, 0], [7, 5])], HIDE, 1));
+    for (const [z, x, len] of [[0.845, 0.02, 0.02], [0.715, 0.028, 0.017]] as const) {
+      const at = onSkin(NECK, z, Math.PI - s * (x / 0.07), 0.94);
+      const thread = stamp(loft({ pts: [at, [at[0], at[1] - len * 0.55, at[2] + 0.002], [at[0], at[1] - len, at[2] + 0.007]], r: [0.0062, 0.0042, 0.0014], radial: 8, rings: 3, up: [0, 0, 1], paint: 0x655d49 }), HIDE, 1);
+      b.on(z > 0.8 ? HEAD : NECK2, thread);
+    }
+
+    // ---- legs: out from under the rim, down from the elbow to a broad webbed foot with long claws
+    LEGS.forEach(({ z, front }, k) => {
+      const dir = front ? 1 : -1, root: V3 = [s * 0.175, -0.078, z], elbow: V3 = [s * 0.335, -0.092, z + 0.055 * dir], wrist: V3 = [s * 0.37, -0.176, z + 0.085 * dir];
+      const iSh = b.bone(root, body), iElbow = b.bone(elbow, iSh), iFoot = b.bone(wrist, iElbow);
+      if (iSh !== LEG(s, k)) throw new Error("turtle bones out of order");
+      const mid = (a: V3, q: V3, t: number, up = 0): V3 => [lerp(a[0], q[0], t), lerp(a[1], q[1], t) + up, lerp(a[2], q[2], t)];
+      const paint = (u: number, x: number, y: number, o: Color) => {
+        o.setHex(LOOK.skin).lerp(c.setHex(LOOK.dark), sm(y, -0.2, 0.9) * 0.6);
+        o.lerp(c.setHex(LOOK.pale), freckle(u * 16 + k * 7, x * 3, y * 3) * 0.3);
+      };
+      const fat = front ? 1 : 1.1;
+      const limb = stamp(loft({
+        pts: [root, mid(root, elbow, 0.5, 0.006), elbow, mid(elbow, wrist, 0.5), wrist], r: [[0.062, 0.05], [0.068, 0.056], [0.06, 0.054], [0.05, 0.046], [0.042, 0.03]].map(([w, h]): [number, number] => [w * fat, h * fat]), radial: 18, rings: 7, up: [0, 0.3, 1], paint,
+        bump: (u, _x, y) => 1 + 0.024 * Math.sin(u * 62) * sm(Math.abs(y), 0, 0.6) * (1 - sm(u, 0.7, 0.9)), // creases
+      }), HIDE, 1);
+      const heading = s * (front ? 0.5 : 0.95);
+      b.along([root, elbow, wrist, [wrist[0], wrist[1] - 0.04, wrist[2] + 0.01]], [iSh, iElbow, iFoot], 0.32, limb);
+      b.on(iFoot, ...paw({
+        at: [wrist[0], wrist[1] - 0.004, wrist[2]], heading, side: s, spread: front ? 0.72 : 0.8, r: [0.026, 0.0115], drop: 0.014, thin: 1, color: LOOK.skin, tip: LOOK.dark,
+        toes: front ? [0.076, 0.098, 0.106, 0.1, 0.08] : [0.084, 0.112, 0.122, 0.114, 0.088], web: { reach: 0.9, color: LOOK.dark, solid: 1 }, claw: { color: LOOK.claw, len: front ? 0.046 : 0.04, count: front ? 5 : 4 },
+      }));
+    });
+  }
+  // ---- a stub of a tail, its root buried in the body
+  const tail = b.bone([0, -0.07, -0.42], body);
+  if (tail !== TAIL) throw new Error("turtle bones out of order");
+  b.on(tail, stamp(loft({ pts: [[0, -0.07, -0.36], [0, -0.075, -0.46], [0, -0.09, -0.55], [0, -0.108, -0.6]], r: [[0.05, 0.036], [0.038, 0.03], [0.021, 0.019], [0.007, 0.007]], radial: 14, rings: 5, paint: (u, _x, y, o) => o.setHex(LOOK.skin).lerp(c.setHex(LOOK.dark), sm(y, -0.2, 0.8) * 0.6).lerp(c.setHex(LOOK.claw), sm(u, 0.93, 1) * 0.5) }), HIDE, 1));
 }
 
 export function buildMuskTurtle(seed?: number): FishModel {
-  const sd = (seed ?? 0) % 997;
-  const def = SPECIES.musk;
-  const mat = new MeshStandardMaterial({ vertexColors: true, roughness: 0.52, metalness: 0 });
-  const root = new Group();
-  const body = new Group();
-  root.add(body);
-  // every part is rigid on its pivot, so normal frustum culling is safe
-  const put = (parts: BufferGeometry[], parent: Group) => {
-    parent.add(new Mesh(combine(parts), mat));
-  };
-  /** mottled dark skin for blobs and legs */
-  const skin = (x: number, y: number, z: number, o: Color) => {
-    o.setHex(LOOK.skin).lerp(_c.setHex(LOOK.skinDark), noise(x * 6 + sd, y * 6, z * 6));
-  };
+  const { root, body, bones, material } = wear(hideFor("musk", build), { mark: LOOK.stripe, pattern: [PATTERN.face, 1], seed: 0 }, new Box3(new Vector3(-0.62, -0.32, -0.72), new Vector3(0.62, 0.36, 1.15)));
+  const legs = [1, -1].flatMap((s) => LEGS.map(({ front }, k) => ({ s, front, sh: bones[LEG(s, k)], elbow: bones[LEG(s, k) + 1], foot: bones[LEG(s, k) + 2], x: bones[LEG(s, k)].position.x, y: bones[LEG(s, k)].position.y })));
+  const reach = [NECK1, NECK2, HEAD].map((i) => ({ b: bones[i], y: bones[i].position.y, z: bones[i].position.z }));
 
-  // ---- shell and belly, one closed shape
-  put([carapace(sd)], body);
-
-  // ---- head and neck on one pivot, so it can sway and poke out
-  const head = new Group();
-  head.position.set(0, 0.07, 0.27);
-  const face: BufferGeometry[] = [neckAndHead(sd)];
-  const at = (u: number) => {
-    const z = neckZ(u), k = neckT(z);
-    return { z, y: sample(NECK.y!, NECK.t, k), w: sample(NECK.w, NECK.t, k), h: sample(NECK.h, NECK.t, k) };
-  };
-  const eye = at(0.76);
-  for (const s of [1, -1] as const) {
-    const c: V3 = [s * eye.w * 0.82, eye.y + eye.h * 0.34, eye.z];
-    face.push(blob(c, [0.0135, 0.0155, 0.0155], LOOK.stripe, [0, 0, 0], [9, 7]));
-    face.push(blob([c[0] + s * 0.0085, c[1], c[2] + 0.001], [0.0065, 0.0085, 0.0085], 0x0c0a07, [0, 0, 0], [7, 5]));
-    face.push(blob([c[0] + s * 0.0145, c[1] + 0.004, c[2] + 0.004], [0.0023, 0.0023, 0.0023], 0xffffff, [0, 0, 0], [4, 3]));
-    // the heavy lid round the eye
-    const lid = paint(new TorusGeometry(0.0158, 0.0045, 8, 20), (_x, _y, _z, o) => o.setHex(LOOK.skinDark), true);
-    lid.rotateY(Math.PI / 2 + s * 0.22);
-    lid.translate(c[0] + s * 0.005, c[1], c[2]);
-    face.push(lid);
-    // nostrils at the tip of the snout, barbels under the chin
-    const tip = at(0.99);
-    face.push(blob([s * 0.0055, tip.y + 0.005, tip.z + 0.004], [0.0035, 0.0035, 0.003], 0x050403, [0, 0, 0], [5, 4]));
-    const chin = at(0.8);
-    face.push(blob([s * 0.009, chin.y - chin.h * 0.96, chin.z], [0.0035, 0.005, 0.0035], 0x8a8266, [0, 0, 0], [5, 4]));
-  }
-  put(face, head);
-  body.add(head);
-
-  // ---- four legs on pivots under the rim: out to the elbow, down to a broad foot with long curved claws
-  const legs: { g: Group; s: 1 | -1; front: boolean }[] = [];
-  for (const front of [true, false]) {
-    for (const s of [1, -1] as const) {
-      const g = new Group();
-      g.position.set(s * 0.115, 0.056, front ? 0.15 : -0.17);
-      const dir = front ? 1 : -1;
-      const elbow: V3 = [s * 0.082, -0.023, 0.022 * dir + (front ? -0.008 : 0.004)];
-      const wrist: V3 = [s * 0.092, -0.083, 0.05 * dir];
-      const parts: BufferGeometry[] = [
-        // each leg starts exactly on its pivot (as the shrimp's do), so the root stays put however it swings and
-        // can never poke out through the belly
-        ...tube([[0, 0, 0], [s * 0.042, -0.006, 0.006 * dir], elbow], 0.031, 0.032, LOOK.skin, 8),
-        blob([0, 0, 0], [0.031, 0.031, 0.031], skin, [0, 0, 0], [12, 9]),
-        ...tube([elbow, [s * 0.096, -0.056, 0.04 * dir], wrist], 0.033, 0.025, LOOK.skin, 8),
-      ];
-      // toes fan forward and out, resting on the ground
-      const heading = s * (front ? 0.45 : 0.85);
-      const foot: V3 = [wrist[0] + Math.sin(heading) * 0.016, -0.09, wrist[2] + Math.cos(heading) * 0.016];
-      parts.push(blob(foot, [0.034, 0.014, 0.036], skin, [0, heading, 0], [12, 8]));
-      for (let k = -2; k <= 2; k++) {
-        const a = heading + k * 0.36;
-        const dx = Math.sin(a), dz = Math.cos(a);
-        const knuckle: V3 = [foot[0] + dx * 0.042, -0.092, foot[2] + dz * 0.042];
-        const bend: V3 = [foot[0] + dx * 0.056, -0.092, foot[2] + dz * 0.056];
-        const claw: V3 = [foot[0] + dx * 0.067, -0.101, foot[2] + dz * 0.067];
-        parts.push(...tube([foot, knuckle], 0.011, 0.007, LOOK.skin, 5));
-        parts.push(limb(knuckle, bend, 0.005, 0.0036, LOOK.claw, 5), limb(bend, claw, 0.0036, 0.0006, LOOK.claw, 5));
-      }
-      put(parts, g);
-      body.add(g);
-      legs.push({ g, s, front });
-    }
-  }
-
-  // ---- short stubby tail
-  const tail = new Group();
-  tail.position.set(0, 0.042, -0.3);
-  put(tube([[0, 0.004, 0.03], [0, -0.002, -0.035], [0, -0.012, -0.075]], 0.022, 0.005, LOOK.skin, 6), tail);
-  body.add(tail);
-
-  // ---- animation: `move` is how fast it goes (0 = still). Legs walk in diagonal pairs, the head sways and pokes out.
-  let t = Math.random() * 10;
-  let phase = 0;
-  let afloat = 0; // eased 0..1: off the bottom and paddling
+  // ---- `move` is how fast it goes (0 = still). Legs walk in diagonal pairs, or row when it is off the bottom (`swim`)
+  let t = Math.random() * 10, phase = 0, afloat = 0;
   const animate = (dt: number, move: number, swim = 0) => {
     t += dt;
     const sp = Math.min(1, Math.max(0, move));
     afloat += (swim - afloat) * Math.min(1, dt * 2.5);
-    // paddle strokes in open water are quicker than steps, and it keeps sculling gently while it floats
-    phase += dt * MathUtils.lerp(1.2 + sp * 5, 2.2 + sp * 6, afloat);
+    // rowing strokes are quicker than steps, and it keeps sculling gently while it floats
+    phase += dt * lerp(0.4 + sp * 8.6, 2.2 + sp * 6, afloat);
     // mood: stressed or sick, head, legs and tail draw into the shell; excited, it stretches its neck out
-    const low = uniforms.uClamp.value, hi = uniforms.uFlare.value;
-    const amt = sm(sp, 0.02, 0.35);
-    for (const { g, s, front } of legs) {
-      g.scale.setScalar(1 - 0.4 * low);
-      g.position.x = s * (0.115 - 0.035 * low);
-      const diag = (front ? 0 : Math.PI) + (s > 0 ? 0 : Math.PI);
-      const w = Math.sin(phase + diag);
-      const idle = Math.sin(t * 1.3 + diag) * 0.07; // resting paddling
-      // swimming: each webbed foot pushes right back, then comes forward lifted and tucked
-      const power = 0.25 + 0.75 * sp;
-      const sweep = 0.25 + w * 0.8 * power;
-      const lift = 0.2 + Math.max(0, -Math.cos(phase + diag)) * 0.55 * power;
-      g.rotation.y = s * MathUtils.lerp(-(0.1 + (w * 0.5 * amt + idle)), sweep, afloat);
-      g.rotation.z = s * MathUtils.lerp(0.05 + Math.max(0, Math.cos(phase + diag)) * 0.3 * amt, lift, afloat);
+    const low = uniforms.uClamp.value, hi = uniforms.uFlare.value, amt = sm(sp, 0.02, 0.35), turn = uniforms.uHead?.value ?? 0;
+    for (const { s, front, sh, elbow, foot, x, y } of legs) {
+      const ph = phase + (front ? 0 : Math.PI) + (s > 0 ? 0 : Math.PI), w = Math.sin(ph), up = Math.max(0, Math.cos(ph)), idle = Math.sin(t * 1.1 + ph) * 0.05;
+      sh.position.set(x - s * 0.1 * low, y + 0.012 * low, sh.position.z);
+      // on the ground: swing forward lifted, push back flat. Afloat: a wide sweep back with the web open, then tucked forward
+      const power = 0.3 + 0.7 * sp;
+      const walkY = -(w * 0.42 * amt + idle), rowY = (front ? 0.3 : 0.45) - w * 0.62 * power;
+      sh.rotation.y = s * (lerp(walkY, rowY, afloat) + (front ? -0.75 : 0.8) * low);
+      sh.rotation.z = s * (lerp(up * 0.3 * amt, 0.14 + up * 0.3 * power, afloat) + 0.1 * low);
+      elbow.rotation.z = s * lerp(-up * 0.18 * amt, 0.42 - up * 0.3 * power, afloat);
+      elbow.rotation.y = s * lerp(-w * 0.12 * amt, 0.3, afloat);
+      foot.rotation.x = lerp(up * 0.3 * amt, 0.55 + w * 0.35 * power, afloat);
     }
-    head.rotation.y = Math.sin(t * 0.8) * 0.14 + Math.sin(phase * 0.5) * 0.12 * amt;
-    head.rotation.x = -0.05 + Math.sin(t * 0.55) * 0.03 - 0.07 * amt - 0.08 * hi;
-    head.position.z = 0.27 + (0.03 + Math.sin(t * 0.55) * 0.012) * (0.5 + amt * 0.5) * (1 - low) - 0.16 * low + 0.04 * hi + 0.025 * afloat * (1 - low);
-    tail.scale.setScalar(1 - 0.5 * low);
-    tail.rotation.y = Math.sin(phase * 0.5) * 0.3 * Math.max(amt, afloat);
+    // the neck reaches and looks about; it leads into turns. Pulled in, it folds away under the shell, head last and lowest
+    const rest = 0.24 - 0.1 * Math.sin(t * 0.43) * (1 - amt) - 0.1 * amt - 0.24 * hi - 0.08 * afloat, inside = lerp(Math.max(0, rest), 1, low);
+    reach.forEach(({ b, z, y }, i) => b.position.set(0, y - [0.045, 0.02, 0.012][i] * inside * inside, z - [0.05, 0.13, 0.13][i] * inside));
+    const look = Math.sin(t * 0.5) * 0.16 + Math.sin(t * 0.21 + 2) * 0.12;
+    bones[NECK1].rotation.set(-0.05 * hi - 0.06 * afloat + 0.04 * low, (look * (1 - amt * 0.6) * 0.8 + turn * 0.9) * (1 - low), 0);
+    bones[NECK2].rotation.set(-0.06 * hi + Math.sin(t * 0.37) * 0.05, (look * 0.8 + turn * 0.9 + Math.sin(phase * 0.5) * 0.06 * amt) * (1 - low), 0);
+    bones[HEAD].rotation.set(0.05 * hi + 0.06 * afloat + Math.sin(t * 0.61) * 0.05, (look * 0.7 + turn * 0.6) * (1 - 0.7 * low), Math.sin(t * 0.33) * 0.05);
+    bones[TAIL].rotation.y = Math.sin(phase * 0.5) * 0.3 * Math.max(amt, afloat) - turn * 0.5;
+    bones[TAIL].scale.setScalar(1 - 0.35 * low);
   };
 
   const uniforms = idleUniforms();
-  return rigModel(def, seed, { root, body, material: mat, uniforms, animate }, { length: SHELL_LEN, total: SHELL_LEN + 0.2, noseZ: 0.46, radius: 0.3, up: 0.24, down: 0.09 });
+  return rigModel(SPECIES.musk, seed, { root, body, material, uniforms, animate }, { length: 1, total: 1.55, noseZ: 0.985, radius: 0.72, up: 0.285, down: 0.205, real: 1 });
 }

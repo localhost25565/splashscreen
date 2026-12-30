@@ -11,7 +11,7 @@ export const wrasse: SpeciesDef = {
   name: "Bluestreak Cleaner Wrasse",
   price: 1800,
   blurb: "Slim, with a black stripe nose to tail. Dances up to other fish and picks them clean.",
-  facts: ["Black stripe nose to tail, bluer toward the back", "Visits every fish to clean it", "Needs plenty of fish to clean"],
+  facts: ["Black stripe nose to tail, bluer toward the back.", "Visits every fish to clean it.", "Needs plenty of fish to clean."],
   speed: 1.0,
   turn: 4.5,
   size: 0.85,
@@ -33,6 +33,6 @@ export const wrasse: SpeciesDef = {
   habitat({ count }) {
     let fish = 0;
     for (const [id, n] of Object.entries(count)) if (id !== "wrasse" && id !== "lysmata" && id !== "nardoa" && id !== "patiria") fish += n;
-    return fish >= 3 ? { need: 1, note: null } : { need: 0.65, note: "Wants more fish to clean (3 or more)" };
+    return fish >= 3 ? { need: 1, note: null } : { need: 0.65, note: "Wants more fish to clean (3 or more)." };
   },
 };

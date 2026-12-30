@@ -5,7 +5,7 @@ export const pond: SpeciesDef = {
   needs: "Not too much food, or it multiplies.",
   id: "pond", kind: "snail", scientific: "Physa & Lymnaea spp.", name: "Bladder & Pond Snail", price: 80,
   blurb: "Small hitchhiker snails that eat algae and waste.",
-  facts: ["Often sneak in on live plants", "Overfeeding makes them boom"],
+  facts: ["Often sneak in on live plants.", "Overfeeding makes them boom."],
   speed: 0.1, turn: 2.5, size: 0.2, bioload: 0.25, hungerRate: 0.1, tempMin: 18, tempMax: 26, depth: [0, 0], schooling: false,
   variants: [{ id: "pond", name: "Pond" }],
   stock: [3, 6],

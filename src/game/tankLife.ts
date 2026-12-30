@@ -1,5 +1,8 @@
 // Life in the tank, tick by tick: what each pet sees of the tank (PetWorld), its needs, eating, health, sickness and
 // dying of neglect; babies, assassin snails, predators and cleaners; and duckweed spreading over the surface.
+import { GROW_RATE, isPlant, PLANT_DIES, PLANT_FULL, PLANT_WARNS, TROUBLE_TEXT, troubleAt, wiltOf } from "#systems/plants";
+import { tankFull } from "#config";
+import { growthOn, wildFood } from "#config/ecosystem";
 import { MathUtils, Vector3, type Camera } from "three";
 import { HUNGER_PACE, PAY, pearlMm, pearlTitle, SG_RANGE, SPECIES, TANK, WATER_NAMES, bowlRadius, catalogById, crossLooks, keepInTank, maxItems, maxPets, mixedTank, petHappyTank, randomSeed, sgText, sizeFromSeed, tankOrBigger, tankSize, tankSteps, type EggSite, type FoodType, type SpeciesId, type WaterKind } from "#config";
 import type { Bivalve, Pet, PetWorld } from "#entities/pets";
@@ -9,10 +12,13 @@ import type { Clutch } from "#systems/eggs";
 import { sound } from "#audio";
 import type { CameraRig } from "#controls/player";
 import type { FishSave } from "#save";
+import { layerDef, substrateById } from "#scene/look";
+import { bedMaterial, surfaceMaterial } from "#scene/ground";
 import { isRestTime } from "#systems/daynight";
 import { fmtMoney, type Hud } from "#ui/hud";
+import { rangeText, tempText } from "#ui/temperature";
 import type { IconName } from "#ui/icons";
-import type { PovControls } from "#ui/joystick";
+import type { PlayControls } from "#ui/joystick";
 import { nameList, unusedName } from "./names";
 import type { Tank } from "./tank";
 
@@ -22,7 +28,7 @@ export interface TankLifeHost {
   camera: Camera;
   /** the camera rig and controls: the pet the player is swimming as is theirs to steer */
   rig: CameraRig;
-  pov: PovControls;
+  playControls: PlayControls;
   /** another player's tank is on screen: its pets swim, rest and animate, but nothing in it changes, earns or saves */
   visiting(): boolean;
   earn(cents: number, why: string | null, at: Vector3 | null, sx?: number, sy?: number, ic?: IconName): void;
@@ -34,6 +40,7 @@ const BREED_EVERY = 25, HUNT_EVERY = 40;
 /** seconds a livebearer mother rests after a brood before she can carry another */
 /** what the first young of a species are like, when it isn't just "their colors come in" */
 const YOUNG_NOTE: Partial<Record<SpeciesId, string>> = {
+  vampireCrab: "The babies are tiny copies of their parents, walking from the start. Give them land and hiding places.",
   cherry: "The shrimplets are tiny copies of their parents, each taking one parent's color. Moss and plants keep them safe.",
   crystal: "The shrimplets are tiny copies of their parents. Crystals are fussy: keep the water spotless while they grow.",
   ghost: "The shrimplets are tiny and glass-clear.",
@@ -52,6 +59,9 @@ const MOTHER_REST = 150;
 /** seconds an egg-laying pair rests after spawning before they can spawn again */
 const SPAWN_REST = 240;
 const _n = new Vector3();
+const _sep = new Vector3();
+const _alongA = new Vector3();
+const _alongB = new Vector3();
 /** what breeding takes, in % (the same numbers show in the Breeding card on a pet's profile; see breedInfo) */
 const BREED_HAPPY = 65, BREED_FED = 40, BREED_CLEAN = 60, BREED_HEALTH = 60;
 /** pest snails multiply below this cleanliness, or with this many leftovers on the gravel */
@@ -71,6 +81,15 @@ export interface BreedInfo {
 /** cleanliness below which the water itself wears pets down */
 const FILTHY = 25;
 
+type LandTrouble = "drowning" | "dry" | "arid" | "cold" | "hot";
+const LAND_WARNINGS: Record<LandTrouble, (who: string) => string> = {
+  drowning: (who) => `${who} can't get out of the water! Lower the water or build land above it. You have a few minutes.`,
+  dry: (who) => `${who} has no water to dip into. Raise the water or dig a pool. You have a few minutes.`,
+  arid: (who) => `The air is too dry for ${who}. Put the lid on, or add water and plants. You have a few minutes.`,
+  cold: (who) => `It's too cold for ${who}. Turn on a heater. You have a few minutes.`,
+  hot: (who) => `It's too hot for ${who}. Turn down the heater, or take the lid off for a while. You have a few minutes.`,
+};
+
 export class TankLife {
   /** what the pets can see and do in the tank (dt, time, temp, oxygen are set by the frame loop each frame) */
   readonly world: PetWorld;
@@ -86,6 +105,9 @@ export class TankLife {
   /** algae grazed off since the last little payout */
   private grazeAcc = 0;
   private coverWarned = false;
+  /** how long each land pet has been badly off (pet id -> seconds), and the troubles already warned about */
+  private readonly landSecs = new Map<number, number>();
+  private readonly landWarned = new Set<string>();
   private readonly nib = new Vector3();
   private readonly fwd = new Vector3();
   private readonly mouth = new Vector3();
@@ -104,6 +126,16 @@ export class TankLife {
       time: 0,
       obstacles: items.obstacles,
       floorAt: (x, z) => items.surfaceAt(x, z),
+      standAt: (x, z) => items.surfaceAt(x, z, true),
+      landAt: (x, z) => items.landAt(x, z),
+      prey: (p, maxD) => {
+        // (springtails and ants alike, whichever it happens to spot)
+        const tail = tank.crew.prey(p, maxD), ant = tank.ants.prey(p, maxD);
+        return tail && ant ? (Math.random() < 0.5 ? tail : ant) : tail ?? ant;
+      },
+      // (on a visit the frogs only look as if they hunt)
+      catchPrey: (prey) => !host.visiting() && (tank.crew.eaten(prey) || tank.ants.eaten(prey)),
+      perch: (p, out) => items.perch(p, out),
       breederBox: (out) => items.breederBox(out),
       nearestFood: (p, out, diet, young) => food.nearest(p, out, 7, false, diet, young),
       schoolCenter(species, out) {
@@ -125,7 +157,7 @@ export class TankLife {
       nibbleAlgae: (p) => {
         if (!cleaning.nibbleAlgae(p, 1.2, nib)) return false;
         // a happy little crunch: a few bubbles, and the glass is a touch cleaner
-        bubbles.emit(p.x, p.y, p.z, 0.03, 0.02, 0.4);
+        bubbles.emit(p.x, p.y, p.z, 0.012, 0.02, 0.4);
         state.env.cleanliness = Math.min(100, state.env.cleanliness + cleaning.cleanPerAlgae);
         this.earnGrazed(p);
         return true;
@@ -139,6 +171,7 @@ export class TankLife {
       nearestPlant: (p, out) => items.nearestPlant(p, out),
       baskingSpot: (p, out, path) => items.baskingSpot(p, out, path),
       baskingDeck: (p, out) => items.baskingDeck(p, out),
+      holdOn: (p, out, how) => items.holdOn(p, out, how),
       nearestFloater: (p, out) => items.nearestFloater(p, out),
       nearestReef: (p, out, what) => items.nearestReef(p, out, what),
       nearestEggs: (p, out, maxD, parent) => {
@@ -150,23 +183,24 @@ export class TankLife {
       eatEgg: (f) => this.eatEgg(f),
       fish,
       puff(x, y, z) {
-        for (let i = 0; i < 3; i++) bubbles.emit(x, y, z, 0.12, 0.05, 0.5);
-        if (y > TANK.h - 0.8) ripples.emit(x, z, 0.45, 0.35); // a gulp at the surface
+        for (let i = 0; i < 3; i++) bubbles.emit(x, y, z, 0.048, 0.05, 0.5);
+        if (y > TANK.level - 0.8) ripples.emit(x, z, 0.45, 0.35); // a gulp at the surface
       },
       nibblePlant: (f, floating) => {
         if (host.visiting()) return; // a visit only looks: nobody's plants get eaten or uprooted
         // a bite: a few leaf bits drift off, now and then it fouls the water, and a well-chewed plant can come up by the roots
-        for (let i = 0; i < 3; i++) bubbles.emit(f.pos.x, f.pos.y, f.pos.z, 0.04, 0.06, 0.3);
-        if (Math.random() < 0.15) cleaning.addWaste(f.pos.x, f.pos.y - 0.2, f.pos.z);
+        const at = f.bite;
+        for (let i = 0; i < 3; i++) bubbles.emit(at.x, at.y, at.z, 0.016, 0.06, 0.3);
+        if (Math.random() < 0.15) cleaning.addWaste(at.x, at.y - 0.2, at.z);
         if (floating) {
           // the raft shrinks a little with every bite, and is gone when it's eaten up
-          if (items.nibbleFloater(f.pos, 1.2)) {
+          if (items.nibbleFloater(at, 1.2)) {
             tank.refreshPlants();
             hud.toast(`${f.name} ate a whole raft of duckweed.`, "sprout");
             host.save();
           } else tank.refreshPlants();
         } else if (Math.random() < 0.04) {
-          const it = items.uprootNear(f.pos, 0.8);
+          const it = items.uprootNear(at, 0.8);
           if (it) {
             tank.refreshPlants();
             sound.nope();
@@ -175,10 +209,14 @@ export class TankLife {
           }
         }
       },
+      stirSand: (x, z, r, amount) => {
+        tank.silt.emit(x, items.surfaceAt(x, z), z, amount, 0.26, r, 0.5, layerDef(surfaceMaterial(x, z, bedMaterial(state.look.substrate))));
+      },
+      floorLook: () => substrateById(state.look.substrate),
       digGravel: (f) => {
         if (host.visiting()) return;
         // kicks up sand, leaves extra waste, and now and then digs up a plant
-        for (let i = 0; i < 4; i++) bubbles.emit(f.pos.x, f.pos.y, f.pos.z, 0.045, 0.08, 0.3);
+        for (let i = 0; i < 4; i++) bubbles.emit(f.pos.x, f.pos.y, f.pos.z, 0.018, 0.08, 0.3);
         if (Math.random() < 0.22) cleaning.addWaste(f.pos.x, f.pos.y, f.pos.z);
         if (Math.random() < 0.06) {
           const it = items.uprootNear(f.pos, 1.0);
@@ -201,6 +239,8 @@ export class TankLife {
   /** a new tank was loaded: hunger hints start afresh */
   reset() {
     this.hungerHinted.clear();
+    this.landSecs.clear();
+    this.landWarned.clear();
   }
 
   /** One tick for every pet, then the tank's own events. `live` is false on a visit: needs, babies and hunts stand still. */
@@ -242,7 +282,7 @@ export class TankLife {
   private updatePets(dt: number) {
     const { tank, world, schoolSum, hungerHinted, fwd, mouth } = this;
     const { state, env, fish, corpses, food, bubbles, ripples } = tank;
-    const { hud, rig, pov } = this.host;
+    const { hud, rig, playControls } = this.host;
     const visiting = this.host.visiting();
     for (const s of schoolSum.values()) s.x = s.y = s.z = s.n = 0;
     for (const f of fish) {
@@ -250,7 +290,7 @@ export class TankLife {
       s.x += f.pos.x; s.y += f.pos.y; s.z += f.pos.z; s.n++;
     }
     world.night = isRestTime(state.time); // in-game 9pm–7am
-    world.player = rig.inPov && rig.fish && !rig.fish.dead ? rig.fish : null;
+    world.player = rig.inPlay && rig.fish && !rig.fish.dead ? rig.fish : null;
     const inp = tank.envInputs();
     const ratio = env.crowd(inp);
     const crowdScore = ratio <= 1 ? 1 : Math.max(0, 1 - (ratio - 1) * 1.5);
@@ -262,14 +302,19 @@ export class TankLife {
       species[f.def.id]++;
       if (f.sex === "m" && f.grow >= 0.6) males[f.def.id]++;
     }
-    const o2Score = MathUtils.clamp((e.oxygen - 15) / 45, 0, 1);
+    // (what lives on land breathes the air, the rest the water)
+    const breath = (v: number) => MathUtils.clamp((v - 15) / 45, 0, 1);
+    const waterScore = breath(e.oxygen), airScore = breath(e.air ?? 100);
 
     const dying: Pet[] = [];
+    const shares = tank.items.shares();
+    const troubles = new Map<LandTrouble, string[]>();
+    const huntless: string[] = [];
     const hungryNow: string[] = [];
     for (const f of fish) {
-      const controlled = rig.fish === f && (rig.mode === "pov" || rig.mode === "toPov");
+      const controlled = rig.fish === f && (rig.mode === "play" || rig.mode === "toPlay");
       if (controlled) {
-        rig.drive(pov.input, world, (x, y, z) => bubbles.emit(x, y, z, 0.03, 0.07, 0.25));
+        rig.drive(playControls.input, world, (x, y, z) => bubbles.emit(x, y, z, 0.012, 0.07, 0.25));
         f.sleeping = false; // the pet you play is wide awake
       } else f.think(world);
       f.updateSleep(dt);
@@ -283,26 +328,28 @@ export class TankLife {
 
       // eating
       // (the pet you're playing gulps anything that touches its mouth or head, even when nearly full)
-      if (f.hunger < (controlled ? 100 : 97)) {
+      // (a hunter of the cleanup crew takes nothing from the Shop)
+      if (f.hunger < (controlled ? 100 : 97) && !f.def.prey) {
         fwd.set(0, 0, 1).applyQuaternion(f.model.root.quaternion);
         mouth.copy(f.pos).addScaledVector(fwd, f.model.noseZ * 0.92);
-        const r = Math.max(0.2, f.model.length * 0.35);
+        const r = Math.max(0.12, Math.min(f.model.length * 0.35, 0.3 + f.model.length * 0.08));
         let ate = food.eatAt(mouth, controlled ? r * 1.6 : r, f.model.down + 0.3, f.def.diet, f.young);
         if (!ate && controlled) {
           mouth.copy(f.pos).addScaledVector(fwd, f.model.noseZ * 0.45); // the head
-          ate = food.eatAt(mouth, Math.max(0.25, f.model.radius * 1.2), f.model.down + 0.3, f.def.diet, f.young);
+          ate = food.eatAt(mouth, Math.max(0.15, Math.min(f.model.radius * 1.2, 0.5 + f.model.radius * 0.35)), f.model.down + 0.3, f.def.diet, f.young);
         }
         // filter feeders (the pearl shellfish) can't go after food: they draw in whatever drifts or settles near their shell
         if (!ate && f.def.pearls && !f.sick) ate = food.eatAt(_filterAt.copy(f.pos).setY(f.pos.y + 0.3), FILTER_REACH, 0.5, f.def.diet, f.young);
         if (ate) {
           this.onEat(f, ate);
-          if (mouth.y > TANK.h - 0.5) ripples.emit(mouth.x, mouth.z, 0.32, 0.4); // snapped it up at the surface
+          if (mouth.y > TANK.level - 0.5) ripples.emit(mouth.x, mouth.z, 0.32, 0.4); // snapped it up at the surface
         }
       }
 
       // stats
       f.tick(dt);
-      f.hunger = Math.max(0, f.hunger - f.def.hungerRate * HUNGER_PACE * dt);
+      // (in a balanced tank the little ones find some of their food themselves)
+      f.hunger = Math.max(0, f.hunger - f.def.hungerRate * HUNGER_PACE * (f.def.prey || f.def.crawl ? 1 : 1 - wildFood(e.balance, f.def.bioload)) * dt);
       const crawl = f.def.crawl;
       if (crawl) {
         // shrimp & snails graze film off everything: a little free cleaning, and they never starve in a healthy tank
@@ -311,18 +358,29 @@ export class TankLife {
       }
       // the wrong salinity drags everything down: a pet in water far from its own can't be happy however well it's kept
       const salty = env.salinityScore(f.def);
-      const target = 100 * (0.3 * MathUtils.clamp(f.hunger / 60, 0, 1) + 0.2 * cleanScore + 0.2 * o2Score + 0.2 * env.tempScore(f.def.tempMin, f.def.tempMax) + 0.1 * crowdScore) * (0.35 + 0.65 * salty);
+      const target = 100 * (0.3 * MathUtils.clamp(f.hunger / 60, 0, 1) + 0.2 * cleanScore + 0.2 * (f.onLand ? airScore : waterScore) + 0.2 * env.tempScore(f.def.tempMin, f.def.tempMax) + 0.1 * crowdScore) * (0.35 + 0.65 * salty);
       this.speciesNeeds(f, species, males, ratio, salty);
       // a fish whose species needs aren't met is less happy (up to 30%)
       f.happiness += (target * (0.7 + 0.3 * f.need) - f.happiness) * Math.min(1, dt * 0.06);
       // trouble drains health gently and in proportion: starving or gasping hurts most, a gloomy mood only a little (a pet takes ~15 min to wear down)
       let drain = 0;
       if (f.hunger <= 0) drain += 0.1;
-      if (e.oxygen < 10) drain += 0.15;
+      if (e.oxygen < 10 && !f.onLand) drain += 0.15;
       // osmotic shock: a freshwater pet in salt water (or the other way round) wears down fast
       if (salty < 0.5) drain += 0.12 * (1 - salty / 0.5);
       if (this.filthyFor(f)) drain += 0.02 + (1 - e.cleanliness / FILTHY) * 0.04;
       if (f.happiness < 30) drain += 0.03 + ((30 - f.happiness) / 30) * 0.04;
+      // a land pet with no dry ground, no water or air too dry (or, a frog, too cold or hot): a minute's warning before
+      // it starts to hurt
+      const need = f.onLand ? f.def.climate : undefined;
+      const stuck: LandTrouble | null = !need ? null : shares.land < 0.008 ? "drowning" : need.pool && shares.water < 0.03 ? "dry" : env.humidity < need.humidity ? "arid"
+        : need.warmth && e.temp < f.def.tempMin - 1 ? "cold" : need.warmth && e.temp > f.def.tempMax + 1 ? "hot" : null;
+      if (stuck) {
+        const secs = (this.landSecs.get(f.id) ?? 0) + dt;
+        this.landSecs.set(f.id, secs);
+        if (secs > 5) (troubles.get(stuck) ?? troubles.set(stuck, []).get(stuck)!).push(f.name);
+        if (secs > 60) drain += stuck === "drowning" ? 0.1 : 0.05;
+      } else this.landSecs.delete(f.id);
       const suffering = drain > 0;
       // a sick fish heals slowly in good care, and quickly with medicine
       const mend = f.sick ? (f.treated > 0 ? 0.8 : 0.05) : 0.25;
@@ -330,7 +388,7 @@ export class TankLife {
       f.health = MathUtils.clamp(f.health + (suffering ? -drain : mend) * dt, 0, 100);
       if (!f.sick && f.health < 30) {
         f.sick = true;
-        hud.notify(`${f.name} is sick! Fix the tank, then give medicine (Tank → Pets).`, "sick", { go: { pet: f.id } });
+        hud.notify(`${f.name} is sick! Fix the tank, then give medicine (Habitat → Inhabitants).`, "sick", { go: { pet: f.id } });
       } else if (f.sick && f.health > 55) {
         f.sick = false;
         f.treated = 0;
@@ -340,7 +398,7 @@ export class TankLife {
       // a friendly heads-up long before hunger can hurt
       if (f.hunger < 30 && !f.dead && !hungerHinted.has(f.id)) {
         hungerHinted.add(f.id);
-        hungryNow.push(f.name);
+        (f.def.prey ? huntless : hungryNow).push(f.name);
       } else if (f.hunger > 55) hungerHinted.delete(f.id);
 
       // neglect: zero health for a long stretch (with a warning first) is fatal
@@ -348,7 +406,7 @@ export class TankLife {
         f.critical += dt;
         if (f.critical > 90 && !f.warned) {
           f.warned = true;
-          hud.notify(`${f.name} is very weak! Feed them and fix the water, quick!`, "warning", { go: { pet: f.id } });
+          hud.notify(f.def.prey ? `${f.name} is very weak! Add springtails and check the air and warmth, quick!` : `${f.name} is very weak! Feed them and fix the water, quick!`, "warning", { go: { pet: f.id } });
         }
         if (f.critical > 240) dying.push(f);
       } else {
@@ -365,13 +423,29 @@ export class TankLife {
           const poopAt = this.poopAt.set(0, -f.model.down * 0.3, f.model.noseZ - f.model.length * 0.95);
           f.model.root.updateWorldMatrix(true, false);
           f.model.root.localToWorld(poopAt);
-          tank.cleaning.addWaste(poopAt.x, poopAt.y, poopAt.z, MathUtils.clamp((f.def.size * sizeFromSeed(f.seed)) / 0.8, 0.55, 1.7));
+          tank.cleaning.addWaste(poopAt.x, poopAt.y, poopAt.z, MathUtils.clamp((f.def.size * sizeFromSeed(f.seed)) / 0.8, 0.55, 1.7), MathUtils.clamp(f.model.length / 0.7, 0.25, 1.9));
         }
       }
       // idle bubbles
-      if (f.breathesBubbles && Math.random() < dt * 0.08) bubbles.emit(f.pos.x, f.pos.y + 0.05, f.pos.z, 0.03, 0.02, 0.5);
+      if (f.breathesBubbles && Math.random() < dt * 0.08) bubbles.emit(f.pos.x, f.pos.y + 0.05, f.pos.z, 0.012, 0.02, 0.5);
     }
 
+    if (!visiting) {
+      for (const [t, names] of troubles)
+        if (!this.landWarned.has(t)) {
+          this.landWarned.add(t);
+          hud.notify(LAND_WARNINGS[t](nameList(names)), "warning");
+        }
+      // (a pet that has left the tank doesn't count: the next one in trouble is warned about again)
+      if (!fish.some((f) => this.landSecs.has(f.id))) {
+        this.landSecs.clear();
+        this.landWarned.clear();
+      }
+    }
+
+    if (!visiting && huntless.length) {
+      hud.notify(`${nameList(huntless)} ${huntless.length === 1 ? "is" : "are"} getting hungry. There isn't enough to hunt: add springtails from the Shop.`, "feed");
+    }
     if (!visiting && hungryNow.length) {
       hud.notify(`${nameList(hungryNow)} ${hungryNow.length === 1 ? "is" : "are"} getting hungry. Drop in a pinch of food!`, "feed");
     }
@@ -420,18 +494,19 @@ export class TankLife {
   /** What each species needs from the tank (plants, friends, space, no bullies) → f.need 0..1 and a note for the info card. */
   private speciesNeeds(f: Pet, count: Record<SpeciesId, number>, males: Record<SpeciesId, number>, crowd: number, salty = 1) {
     const { state, plants } = this.tank;
-    const r = f.def.habitat?.({ count, males, me: f.sex ?? undefined, plants: plants.count, crowd, cleanliness: state.env.cleanliness, corals: plants.corals, anemones: plants.anemones, rock: plants.rock }) ?? { need: 1, note: null };
+    const r = f.def.habitat?.({ count, males, me: f.sex ?? undefined, plants: plants.count, crowd, cleanliness: state.env.cleanliness, corals: plants.corals, anemones: plants.anemones, rock: plants.rock, ...this.tank.items.shares(), humidity: this.tank.env.humidity }) ?? { need: 1, note: null };
     const mix = mixedTank(f.def, count); // bullies and hunters in the same tank (config/species/interactions.ts)
     // a tank smaller than it's happy in: cramped, more so for each size it is short of
     const short = tankSteps(tankSize(), petHappyTank(f.def.id));
     if (short > 0) {
       const cramp = Math.min(0.6, short * 0.3);
-      if (cramp > Math.max(1 - r.need, mix.penalty)) { r.note = `Cramped: wants ${tankOrBigger(petHappyTank(f.def.id))}`; }
+      if (cramp > Math.max(1 - r.need, mix.penalty)) { r.note = `Cramped: wants ${tankOrBigger(petHappyTank(f.def.id))}.`; }
       r.need -= cramp;
     }
     f.need = Math.max(0.2, r.need - mix.penalty);
     f.note = f.need < 0.95 ? (mix.note && mix.penalty >= 1 - r.need ? mix.note : r.note ?? mix.note) : null; // whichever problem is the bigger one
-    if (this.filthyFor(f)) f.note = "Suffering: the water is filthy. Scrub the tank";
+    if (f.onLand && !f.note && (state.env.air ?? 100) < 45) f.note = "The air is stale: add plants to freshen it.";
+    if (this.filthyFor(f)) f.note = "Suffering: the water is filthy. Scrub the tank.";
     // the wrong water outranks everything else on the card
     if (salty < 0.95) f.note = this.salinityNote(f.def.water ?? "fresh", salty);
   }
@@ -440,9 +515,9 @@ export class TankLife {
   private salinityNote(want: WaterKind, salty: number) {
     const sg = this.tank.env.salinity, [lo, hi] = SG_RANGE[want];
     const bad = salty < 0.5;
-    if (want === "fresh") return bad ? "Suffering: the water is salty, it needs fresh water" : "The water is a little salty for it";
-    if (sg < lo) return bad ? `Suffering: it needs ${WATER_NAMES[want]} (SG ${sgText(lo)}–${sgText(hi)})` : "The water isn't quite salty enough: add salt mix";
-    return bad ? "Suffering: the water is far too salty. Top it off or do a fresh water change" : "The water is too salty: top it off with fresh water";
+    if (want === "fresh") return bad ? "Suffering: the water is salty, it needs fresh water." : "The water is a little salty for it.";
+    if (sg < lo) return bad ? `Suffering: it needs ${WATER_NAMES[want]} (SG ${sgText(lo)}–${sgText(hi)}).` : "The water isn't quite salty enough: add salt mix.";
+    return bad ? "Suffering: the water is far too salty. Top it off or do a fresh water change." : "The water is too salty: top it off with fresh water.";
   }
 
   /** Gently push overlapping fish apart so bodies don't pass through each other. */
@@ -455,7 +530,11 @@ export class TankLife {
         const b = fish[j];
         // swimmers and crawlers share the tank without shoving each other; crawlers only mind their own surface
         if (a.surface !== b.surface) continue;
-        const min = (a.model.radius + b.model.radius) * 0.5;
+        if (a.swims && b.swims && (a.model.length > 1.6 || b.model.length > 1.6)) {
+          this.partLong(a, b);
+          continue;
+        }
+        const min = Math.min(a.model.radius, a.radius) * 0.5 + Math.min(b.model.radius, b.radius) * 0.5;
         const dx = b.pos.x - a.pos.x, dy = b.pos.y - a.pos.y, dz = b.pos.z - a.pos.z;
         const d2 = dx * dx + dy * dy * 2 + dz * dz;
         if (d2 >= min * min || d2 < 1e-8) continue;
@@ -469,6 +548,32 @@ export class TankLife {
       }
     }
     for (const f of fish) f.clampToTank(this.world);
+  }
+
+  /** big fish keep apart along the whole of their bodies: each is a line from nose to tail root, as thick as the fish */
+  private partLong(a: Pet, b: Pet) {
+    const la = a.model.length * 0.42, lb = b.model.length * 0.42, min = 0.05 + (a.model.length + b.model.length) * 0.095;
+    _sep.subVectors(a.pos, b.pos);
+    if (_sep.lengthSq() > (la + lb + min) ** 2) return;
+    _alongA.set(0, 0, 1).applyQuaternion(a.model.root.quaternion);
+    _alongB.set(0, 0, 1).applyQuaternion(b.model.root.quaternion);
+    // where the two lines come closest
+    const ab = _alongA.dot(_alongB), pa = _alongA.dot(_sep), pb = _alongB.dot(_sep), den = 1 - ab * ab;
+    let s = den > 1e-4 ? MathUtils.clamp((ab * pb - pa) / den, -la, la) : 0;
+    const t = MathUtils.clamp(ab * s + pb, -lb, lb);
+    s = MathUtils.clamp(ab * t - pa, -la, la);
+    _sep.addScaledVector(_alongA, s).addScaledVector(_alongB, -t);
+    const d = _sep.length();
+    if (d >= min) return;
+    if (d < 1e-3) _sep.set(0, a.id < b.id ? 1 : -1, 0);
+    else _sep.divideScalar(d);
+    // (up or down more than sideways: that is where there is room; and gently, so neither jumps aside)
+    const push = (min - d) * 0.12, whole = a.model.length + b.model.length;
+    const wa = a.playerControlled ? 0 : b.playerControlled ? 1 : b.model.length / whole, wb = b.playerControlled ? 0 : a.playerControlled ? 1 : a.model.length / whole;
+    a.pos.addScaledVector(_sep, push * wa);
+    b.pos.addScaledVector(_sep, -push * wb);
+    a.pos.y += Math.sign(_sep.y || 1) * push * 0.4 * wa;
+    b.pos.y -= Math.sign(_sep.y || 1) * push * 0.4 * wb;
   }
 
   private onEat(f: Pet, type: FoodType) {
@@ -556,10 +661,10 @@ export class TankLife {
     const avg = mine.length > 1 ? " on average" : "";
     // (rounded down, so a number just short of the mark never reads as if it were there)
     return [
-      { ok: happy >= BREED_HAPPY, text: `Happiness ${Math.floor(happy)}%${avg} (needs ${BREED_HAPPY}%)` },
-      { ok: fed >= BREED_FED, text: `Fullness ${Math.floor(fed)}%${avg} (needs ${BREED_FED}%)` },
-      { ok: state.env.cleanliness >= clean, text: `Water ${Math.floor(state.env.cleanliness)}% clean (needs ${clean}%)` },
-      { ok: env.tempScore(tempMin, tempMax) >= 1, text: `Water at ${state.env.temp.toFixed(1)}°C (needs ${tempMin}–${tempMax}°C)` },
+      { ok: happy >= BREED_HAPPY, text: `Happiness ${Math.floor(happy)}%${avg} (needs ${BREED_HAPPY}%).` },
+      { ok: fed >= BREED_FED, text: `Fullness ${Math.floor(fed)}%${avg} (needs ${BREED_FED}%).` },
+      { ok: state.env.cleanliness >= clean, text: `Water ${Math.floor(state.env.cleanliness)}% clean (needs ${clean}%).` },
+      { ok: env.tempScore(tempMin, tempMax) >= 1, text: `Water at ${tempText(state.env.temp)} (needs ${rangeText(tempMin, tempMax)}).` },
     ];
   }
 
@@ -607,28 +712,28 @@ export class TankLife {
     if (f.brood) {
       const what = b.style === "berried" ? "Carrying eggs" : "Expecting";
       now = f.sick || f.hunger < 10
-        ? `${what}, but on hold until ${f.name} is ${f.sick ? "well again" : "fed"}`
-        : `${what}: ${left((1 - f.brood.t) * (b.gestation ?? 240))} to go`;
-    } else if (clutch) now = `Eggs in the tank: they hatch in ${left((1 - clutch.t) * clutch.def.hatch)}`;
-    else if (f.young) now = `Still growing up (${Math.floor(f.grow * 100)}%): only adults breed`;
-    else if (f.broodRest > 0) now = `Resting before the next brood: ${left(f.broodRest)}`;
+        ? `${what}, but on hold until ${f.name} is ${f.sick ? "well again" : "fed"}.`
+        : `${what}: ${left((1 - f.brood.t) * (b.gestation ?? 240))} to go.`;
+    } else if (clutch) now = `Eggs in the tank: they hatch in ${left((1 - clutch.t) * clutch.def.hatch)}.`;
+    else if (f.young) now = `Still growing up (${Math.floor(f.grow * 100)}%): only adults breed.`;
+    else if (f.broodRest > 0) now = `Resting before the next brood: ${left(f.broodRest)}.`;
 
     const room: BreedCheck = fish.length >= maxPets()
-      ? { ok: false, text: "The tank is full: no room for babies" }
+      ? { ok: false, text: "The tank is full: no room for babies." }
       : this.atCap(id, mine)
-        ? { ok: false, text: `At the limit of ${b.max} of this kind (counting young on the way)` }
-        : { ok: true, text: `Room for babies (${mine.length} of up to ${b.max} of this kind)` };
+        ? { ok: false, text: `At the limit of ${b.max} of this kind (counting young on the way).` }
+        : { ok: true, text: `Room for babies (${mine.length} of up to ${b.max} of this kind).` };
     const fit: BreedCheck = f.young
-      ? { ok: false, text: `${f.name} is not grown up yet` }
+      ? { ok: false, text: `${f.name} is not grown up yet.` }
       : f.sick || (b.when === "clean" && f.health < BREED_HEALTH)
-        ? { ok: false, text: `${f.name} is not healthy enough` }
+        ? { ok: false, text: `${f.name} is not healthy enough.` }
         : f.boxed
-          ? { ok: false, text: `${f.name} is in the Breeder Box: let it out to find a mate` }
-          : { ok: true, text: `${f.name} is grown and healthy` };
+          ? { ok: false, text: `${f.name} is in the Breeder Box: let it out to find a mate.` }
+          : { ok: true, text: `${f.name} is grown and healthy.` };
 
     if (b.when === "dirty") {
       const pests = this.goodForPests();
-      return { now, checks: [fit, { ok: pests, text: pests ? "Dirty water or leftover food to feed on" : `Water under ${PEST_CLEAN}% clean, or lots of leftover food` }, room] };
+      return { now, checks: [fit, { ok: pests, text: pests ? "Dirty water or leftover food to feed on." : `Water under ${PEST_CLEAN}% clean, or lots of leftover food.` }, room] };
     }
 
     const checks = [fit];
@@ -639,16 +744,16 @@ export class TankLife {
       const mate = mates.find((o) => this.readyParent(o)) ?? mates.find((o) => this.fitParent(o));
       checks.push(
         mate
-          ? { ok: true, text: `A grown ${want}mate: ${mate.name}` }
-          : { ok: false, text: mates.length ? `Its ${want}mate must be grown, healthy and out of the Breeder Box` : `Needs a ${want}mate in this tank` },
+          ? { ok: true, text: `A grown ${want}mate: ${mate.name}.` }
+          : { ok: false, text: mates.length ? `Its ${want}mate must be grown, healthy and out of the Breeder Box.` : `Needs a ${want}mate in this tank.` },
       );
     }
     checks.push(...this.careChecks(id, mine));
     if (b.eggs?.site === "deck") {
       const deck = this.world.baskingDeck(f.pos, { x0: 0, z0: 0, dir: 1, y: 0, len: 1, hw: 0.5 });
-      checks.push({ ok: deck, text: deck ? "A Basking Platform to lay on" : "Needs a Basking Platform to lay on" });
+      checks.push({ ok: deck, text: deck ? "A Basking Platform to lay on." : "Needs a Basking Platform to lay on." });
     }
-    checks.push(room.ok && this.crowded() ? { ok: false, text: "The tank is too crowded" } : room);
+    checks.push(room.ok && this.crowded() ? { ok: false, text: "The tank is too crowded." } : room);
     return { now, checks };
   }
 
@@ -776,29 +881,28 @@ export class TankLife {
   private boxTimer = 20;
 
   /**
-   * The Breeder Box: grown fry let themselves out (the slots open at the bottom, as the real boxes have a release), and
-   * now and then a grown fish left in with fry of its own kind eats one, as parents do.
+   * The Breeder Box: fry let themselves out once they are grown or too big for it (the slots open at the bottom, as the
+   * real boxes have a release), and now and then a grown fish left in with fry of its own kind eats one, as parents do.
    */
   private tendBreederBox(dt: number) {
     const { fish } = this.tank;
-    const out: string[] = [];
+    const grown: string[] = [], big: string[] = [];
     for (const f of fish) {
       if (!f.boxed || f.dead) continue;
-      if (f.young) this.boxYoung.add(f.id);
-      else if (this.boxYoung.delete(f.id)) {
+      if (f.young && f.fitsBox) this.boxYoung.add(f.id); // (a young axolotl outgrows the box long before it is grown)
+      else if (this.boxYoung.delete(f.id) || f.young) {
         f.boxed = false;
         f.pos.y -= 0.6;
-        out.push(f.name);
+        (f.young ? big : grown).push(f.name);
       }
     }
     // (forget fry that were eaten, sold or taken out of the box by hand)
     if (this.boxYoung.size) for (const id of this.boxYoung) if (!fish.some((f) => f.id === id && f.boxed)) this.boxYoung.delete(id);
-    if (out.length) {
-      // a brood grows up together: one message for all of them
-      const who = out.length === 1 ? `${out[0]} is` : out.length === 2 ? `${out[0]} and ${out[1]} are` : `${out.length} young fish are`;
-      this.host.hud.notify(`🛟 ${who} grown and swam out of the Breeder Box.`);
-      this.host.save();
-    }
+    // a brood grows up together: one message for all of them
+    const who = (l: string[]) => (l.length === 1 ? l[0] : l.length === 2 ? `${l[0]} and ${l[1]}` : `${l.length} young fish`);
+    if (grown.length) this.host.hud.notify(`🛟 ${who(grown)} ${grown.length === 1 ? "is" : "are"} grown and swam out of the Breeder Box.`);
+    if (big.length) this.host.hud.notify(`🛟 ${who(big)} ${big.length === 1 ? "has" : "have"} outgrown the Breeder Box and swam out.`);
+    if (grown.length || big.length) this.host.save();
     this.boxTimer -= dt;
     if (this.boxTimer > 0) return;
     this.boxTimer = 25 + Math.random() * 15;
@@ -807,7 +911,7 @@ export class TankLife {
       const fry = fish.find((o) => o.boxed && o.young && o.def.id === f.def.id && !o.dead && o !== this.host.rig.fish);
       if (!fry) continue;
       fish.splice(fish.indexOf(fry), 1);
-      this.tank.bubbles.emit(fry.pos.x, fry.pos.y, fry.pos.z, 0.03, 0.12, 0.5);
+      this.tank.bubbles.emit(fry.pos.x, fry.pos.y, fry.pos.z, 0.012, 0.12, 0.5);
       fry.dispose();
       this.host.hud.notify(`${f.name} ate one of the fry in the Breeder Box! Let the grown fish out once the young are born.`, "worried");
       this.host.save();
@@ -894,7 +998,7 @@ export class TankLife {
     if (def.dud) return `🥚 ${mom.name} laid little white eggs. Nerite eggs only hatch in brackish water, so these never will: they wear away in time, or scrub them off with the Clean tool.`;
     switch (def.site) {
       case "aboveWater": return `🥚 ${mom.name} climbed out and laid a clutch on the glass above the water! Leave it to hatch (the babies drop in), or scrub it off with the Clean tool.`;
-      case "surface": return `🫧 ${dad.name} built a bubble nest, and ${mom.name} spawned with him under it. He guards the eggs and chases everyone off, her too: move her to another tank if he gets rough.`;
+      case "surface": return `🫧 ${dad.name} built a bubble nest, and ${mom.name} spawned with him under it. He guards the eggs and chases everyone off, her too: move her to another habitat if he gets rough.`;
       case "deck": return `🥚 ${mom.name} dug in on the Basking Platform and laid her eggs. They take a long while to hatch.`;
       case "plants": case "floaters": return `🥚 ${who} scattered eggs in the plants. ${sp}s don't look after their eggs: the more plants, the fewer get eaten.`;
       default: return `🥚 ${who} laid a clutch of eggs${def.guard === "both" ? " and are guarding it together" : def.guard ? `, and ${def.guard === "male" ? dad.name : mom.name} guards it` : ""}. Guarding parents chase other fish away.`;
@@ -937,7 +1041,7 @@ export class TankLife {
       if (n.lengthSq() < 1e-4) n.set(0, 0, 1);
       n.normalize();
       at.set(best.x + n.x * best.r, 0, best.z + n.z * best.r);
-      at.y = base ? w.floorAt(at.x, at.z) + 0.04 : TANK.sand + Math.min(best.h * 0.6, 1.2);
+      at.y = base ? w.floorAt(at.x, at.z) + 0.04 : best.base + Math.min(best.h * 0.6, 1.2);
       return true;
     };
     const glass = (y: number) => {
@@ -973,13 +1077,13 @@ export class TankLife {
       case "surface": {
         // a male betta builds under floating plants if he can, else among a plant's top leaves, else where he is
         if (!w.nearestFloater(p, at) && !w.nearestPlant(p, at)) at.copy(p);
-        at.y = TANK.h - 0.03;
+        at.y = TANK.level - 0.03;
         keepInTank(at, at.y, 0.35);
         n.set(0, -1, 0);
         return true;
       }
       case "flat":
-        return (Math.random() < 0.6 && plantSpot()) || decorSide(false) || glass(MathUtils.clamp(p.y, TANK.sand + 0.4, TANK.h - 0.4));
+        return (Math.random() < 0.6 && plantSpot()) || decorSide(false) || glass(MathUtils.clamp(p.y, TANK.sand + 0.4, TANK.level - 0.4));
       case "cave":
         if (w.nearestReef(p, at, "rock")) {
           at.y = w.floorAt(at.x, at.z) + 0.02;
@@ -989,19 +1093,19 @@ export class TankLife {
         return decorSide(true) || floorSpot();
       case "anemone":
         if (w.nearestReef(p, at, "anemone") || w.nearestReef(p, at, "rock")) {
-          // on the rock beside it, a short way toward where the pair swims
+          // at its foot, under the edge of the tentacles on the side where the pair swims
           const dx = p.x - at.x, dz = p.z - at.z, d = Math.hypot(dx, dz) || 1;
-          at.x += (dx / d) * 0.25;
-          at.z += (dz / d) * 0.25;
+          at.x += (dx / d) * 0.42;
+          at.z += (dz / d) * 0.42;
           at.y = w.floorAt(at.x, at.z) + 0.03;
           n.set(0, 1, 0);
           return true;
         }
         return decorSide(false) || floorSpot();
       case "glass":
-        return glass(MathUtils.clamp(p.y, TANK.sand + 0.3, TANK.h - 0.3));
+        return glass(MathUtils.clamp(p.y, TANK.sand + 0.3, TANK.level - 0.3));
       case "aboveWater":
-        return glass(TANK.h + Math.min(0.18, TANK.head * 0.4));
+        return glass(TANK.level + Math.min(0.18, TANK.head * 0.4));
       case "gravel":
         return floorSpot();
       case "deck": {
@@ -1017,12 +1121,12 @@ export class TankLife {
   /** a fish snaps at eggs near it: among dense plants it may not find them; a nest's eggs are tucked in the bubbles */
   private eatEgg(f: Pet): boolean {
     if (this.host.visiting()) return false;
-    const c = this.tank.eggs.nearest(f.pos, f.radius * 0.5 + 0.75, f.id);
+    const c = this.tank.eggs.nearest(f.pos, f.radius * 0.5 + 0.75 * f.room, f.id);
     if (!c) return false;
     const hidden = c.def.site === "plants" || c.def.site === "floaters" ? this.cover() : c.def.site === "surface" ? 0.4 : 0;
     if (Math.random() < hidden) return false;
     this.tank.eggs.eatOne(c);
-    this.tank.bubbles.emit(c.x, c.y, c.z, 0.03, 0.02, 0.3);
+    this.tank.bubbles.emit(c.x, c.y, c.z, 0.012, 0.02, 0.3);
     const key = `${c.s}:eaten`;
     if (!this.hintedLines.has(key)) {
       this.hintedLines.add(key);
@@ -1058,7 +1162,7 @@ export class TankLife {
     const n = Math.min(c.n, most);
     const at = c.pos.clone();
     // babies hatched above the water drop in; turtles hatch on the deck and slip into the water
-    if (c.def.site === "aboveWater" || c.def.site === "deck") at.y = TANK.h - 0.35;
+    if (c.def.site === "aboveWater" || c.def.site === "deck") at.y = TANK.level - 0.35;
     else at.addScaledVector(_n.set(c.nx, c.ny, c.nz), 0.1);
     keepInTank(at, at.y, 0.3);
     let born = 0;
@@ -1083,7 +1187,7 @@ export class TankLife {
     if (hunter.hunger > 85 && Math.random() < 0.6) return; // full up
     const victim = prey[0];
     fish.splice(fish.indexOf(victim), 1);
-    tank.bubbles.emit(victim.pos.x, victim.pos.y + 0.1, victim.pos.z, 0.03, 0.15, 0.6);
+    tank.bubbles.emit(victim.pos.x, victim.pos.y + 0.1, victim.pos.z, 0.012, 0.15, 0.6);
     tank.dropShell(victim);
     hunter.hunger = Math.min(100, hunter.hunger + 30);
     this.host.hud.notify(`🐌 ${hunter.name} the assassin snail ate a ${victim.def.name}!`);
@@ -1100,7 +1204,7 @@ export class TankLife {
     if (!cleaners.length) return;
     for (const f of fish) {
       if (f.dead || f.def.kind !== "fish" || f.def.cleaner) continue;
-      const by = cleaners.some((c) => c.pos.distanceToSquared(f.pos) < (c.radius + f.radius + 0.35) ** 2);
+      const by = cleaners.some((c) => c.pos.distanceToSquared(f.pos) < (c.radius + f.radius + 0.35 * f.room) ** 2);
       if (!by) continue;
       f.health = Math.min(100, f.health + dt * 0.8);
       f.happiness = Math.min(100, f.happiness + dt * 0.4);
@@ -1141,11 +1245,11 @@ export class TankLife {
         // only a nip: it hurts and upsets the fish but doesn't kill it
         victim.health = Math.max(5, victim.health - 15);
         victim.happiness = Math.max(0, victim.happiness - 20);
-        bubbles.emit(victim.pos.x, victim.pos.y, victim.pos.z, 0.03, 0.12, 0.5);
+        bubbles.emit(victim.pos.x, victim.pos.y, victim.pos.z, 0.012, 0.12, 0.5);
         hud.notify(`🦞 ${who} nipped ${victim.name}!`, "sick");
       } else {
         fish.splice(fish.indexOf(victim), 1);
-        bubbles.emit(victim.pos.x, victim.pos.y + 0.1, victim.pos.z, 0.03, 0.15, 0.6);
+        bubbles.emit(victim.pos.x, victim.pos.y + 0.1, victim.pos.z, 0.012, 0.15, 0.6);
         if (victim.remains === "shell") tank.dropShell(victim);
         else victim.dispose();
         hunter.hunger = Math.min(100, hunter.hunger + 30);
@@ -1155,12 +1259,66 @@ export class TankLife {
     }
   }
 
+  /** plants grow, spread and suffer (systems/plants.ts), a step a second */
+  growPlants(dt: number) {
+    if ((this.plantClock += dt) < 1) return;
+    const step = this.plantClock;
+    this.plantClock = 0;
+    const { tank } = this;
+    const { state, env, items, hud } = { ...tank, hud: this.host.hud };
+    const rate = GROW_RATE * growthOn(state.env.nutrients) * (0.5 + 0.5 * (state.env.cleanliness / 100)) * (1 + 0.4 * env.lightPower * env.lightK(state.time));
+    let changed = false;
+    for (const it of [...state.items]) {
+      if (!isPlant(it) || it.dead) continue;
+      const c = catalogById(it.id), trouble = troubleAt(c, items.plantFoot(it), it.size, env.humidity), was = it.ill ?? 0, look = wiltOf(it);
+      if (trouble) {
+        it.ill = Math.min(PLANT_DIES, was + step);
+        const key = `${it.uid}:${it.ill >= PLANT_WARNS[1] ? 2 : 1}`;
+        if (it.ill >= PLANT_DIES) {
+          it.dead = true;
+          delete it.ill;
+          changed = true;
+          hud.notify(`Your ${c.name} died. Clear it away in Decorate.`, "warning");
+        } else if (it.ill >= PLANT_WARNS[0] && !this.plantWarned.has(key)) {
+          this.plantWarned.add(key);
+          const t = TROUBLE_TEXT[trouble], mins = Math.max(1, Math.round((PLANT_DIES - it.ill) / 60));
+          hud.notify(`Your ${c.name} ${t.is}. ${t.fix} It has about ${mins} min.`, "warning");
+        }
+      } else {
+        if (was) {
+          it.ill = was - step * 4 > 0 ? was - step * 4 : undefined;
+          if (!it.ill) for (const n of [1, 2]) this.plantWarned.delete(`${it.uid}:${n}`);
+        }
+        if (!it.up && !c.floating && !was) {
+          const size = it.size ?? 1;
+          if (size < PLANT_FULL) {
+            it.size = +Math.min(PLANT_FULL, size + rate * step).toFixed(4);
+            items.dress(it);
+          } else if (c.spreads && Math.random() < step / 120 && !tankFull(it.id, state.items) && state.items.filter((o) => o.id === it.id).length < 6 && items.spread(it)) {
+            changed = true;
+            hud.notify(`Your ${c.name} put out a young plant.`, "sprout");
+          }
+        }
+      }
+      items.dress(it); // (the water may have risen over it or left it dry)
+      if (wiltOf(it) !== look) {
+        changed = true;
+      }
+    }
+    // growth and trouble feed the oxygen total
+    if (changed || Math.random() < 0.1) tank.refreshPlants();
+    if (changed) this.host.save();
+  }
+
+  private plantClock = 0;
+  private readonly plantWarned = new Set<string>();
+
   /** duckweed grows faster in clean, lit water, buds new rafts, and smothers the surface when left alone */
   growDuckweed(dt: number) {
     const { tank } = this;
     const { state, env, items } = tank;
     if (!state.items.some((it) => catalogById(it.id).floating)) return;
-    const rate = (0.4 + 0.6 * (state.env.cleanliness / 100)) * (1 + 0.25 * env.lightPower * env.lightK(state.time));
+    const rate = growthOn(state.env.nutrients) * (0.4 + 0.6 * (state.env.cleanliness / 100)) * (1 + 0.25 * env.lightPower * env.lightK(state.time));
     const born = items.growFloaters(dt, rate, 6, maxItems());
     if (born) {
       tank.refreshPlants();

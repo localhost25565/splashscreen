@@ -23,7 +23,7 @@ export const GUPPY_PATTERNS: { id: GuppyPattern; name: string; note: string; see
   { id: "grass", name: "Grass", note: "Small, fine spots on the tail, unique to each fish", seeded: true },
   { id: "mosaic", name: "Mosaic", note: "Large irregular patches and markings, unique to each fish", seeded: true },
   { id: "tuxedo", name: "Tuxedo", note: "Dark coloration covering much of the rear body", seeded: false },
-  { id: "halfblack", name: "Half-black", note: "Dark rear half contrasting with the front", seeded: false },
+  { id: "halfblack", name: "Half-Black", note: "Dark rear half contrasting with the front", seeded: false },
 ];
 export interface GuppyColorDef {
   id: GuppyColor;
@@ -38,7 +38,7 @@ export interface GuppyColorDef {
   swatch?: number[];
 }
 export const GUPPY_COLORS: GuppyColorDef[] = [
-  { id: "red", name: "Red", hex: 0xe0301f, edge: 0xff8a4a },
+  { id: "red", name: "Red", hex: 0xd8241a, edge: 0xee4a30 },
   { id: "blue", name: "Blue", hex: 0x2a5fd8, edge: 0x7ab8ff },
   { id: "yellow", name: "Yellow / Gold", short: "Gold", hex: 0xf2b822, edge: 0xfff0a0 },
   { id: "green", name: "Green", hex: 0x2fa860, edge: 0x9be8a0 },
@@ -115,8 +115,8 @@ const guppyLook: LookCodec = {
     const l = parseGuppy(variant);
     const t = GUPPY_TAILS.find((x) => x.id === l.tail)!;
     const p = GUPPY_PATTERNS.find((x) => x.id === l.pattern)!;
-    if (l.sex === "f") return ["Female: bigger and plainer, with a short tail", `From a ${t.name} ${p.name} line: her fry can take after it`];
-    return [`${t.name} tail: ${t.note}`, `${p.name}: ${p.note}`];
+    if (l.sex === "f") return ["Female: bigger and plainer, with a short tail.", `From a ${t.name} ${p.name} line: her fry can take after it.`];
+    return [`${t.name} tail: ${t.note}.`, `${p.name}: ${p.note}.`];
   },
   extra(variant) {
     const g = parseGuppy(variant);
@@ -140,8 +140,8 @@ export const guppy: SpeciesDef = {
   name: "Fancy Guppy",
   price: 600,
   blurb: "Tiny & zippy with a big painted tail.",
-  speed: 1.05,
-  turn: 3.2,
+  speed: 0.7,
+  turn: 4,
   size: 0.75,
   bioload: 0.6,
   hungerRate: 0.33,
@@ -159,7 +159,7 @@ export const guppy: SpeciesDef = {
   breeds: { when: "clean", max: 14, need: 2, style: "livebearer", brood: [2, 4], gestation: 240, grows: 420 },
   habitat({ plants }) {
     let need = 1, note: string | null = null;
-    if (plants < 1) { need -= 0.3; note = "Wants plants for cover"; }
+    if (plants < 1) { need -= 0.3; note = "Wants plants for cover."; }
     return { need, note };
   },
 };

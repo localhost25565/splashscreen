@@ -1,13 +1,16 @@
-// Collection: every species in the game, found or not (opened from the button at the bottom of Tank → Pets). Species the player has had (bought, bred, gifted or the
-// starters) show their picture; the rest are sand-colored silhouettes. Tap one for its page: what it is and needs, and
+// Collection: every species in the game, found or not (opened from the Habitat menu). Species the player has had (bought, bred, gifted or the
+// starters) show their picture; the rest are sand-colored silhouettes. Grouped as the Shop groups them (AISLES). Tap one for its page: what it is and needs, and
 // every look it comes in that has been found.
 //
 // What counts as found is the save's `journal` list (save.ts: noteJournal), filled in on every save from every tank.
+import { emptyState } from "./emptyState";
+import { inMyUnit, rangeText } from "./temperature";
 import type { WebGLRenderer } from "three";
 import {
+  AISLES,
+  AISLE_OF,
   SPECIES,
   SPECIES_IDS,
-  STORE_SECTIONS,
   TANK_SIZES,
   WATER_NAMES,
   breedText,
@@ -16,15 +19,17 @@ import {
   petHappyTank,
   petTitle,
   petWater,
-  sectionOf,
+  tankWater,
   variantName,
   withLookPart,
   type SpeciesId,
 } from "#config";
 import { journalEntry, type GameState } from "#save";
 import { fmtMoney } from "./hud";
-import { fishThumb, showThumb, silhouetteThumb } from "./thumbs";
+import { showFish, showSilhouette } from "./thumbs";
 import { icon, iconText } from "./icons";
+import { roll } from "./rolling";
+import { titleCase } from "./text";
 import { swipeBack } from "./swipeTabs";
 import { CHEV_LEFT } from "./panels";
 import { sound } from "#audio";
@@ -34,8 +39,6 @@ export interface JournalHost {
   renderer: WebGLRenderer;
   /** write the pets the player has now into the journal (and say which species are new) */
   note(): void;
-  /** leave the list: back to where the Collection was opened from (Tank → Pets) */
-  back(): void;
 }
 
 type Filter = "all" | "found" | "missing";
@@ -43,7 +46,7 @@ const FILTERS: [Filter, string][] = [["all", "All"], ["found", "Found"], ["missi
 
 /** How hard a species is to come by: how rarely the store gets any in, then how dear it is. */
 export type Rarity = "common" | "uncommon" | "rare" | "legendary";
-const RARITY_NAME: Record<Rarity, string> = { common: "Common", uncommon: "Uncommon", rare: "Rare", legendary: "Very rare" };
+const RARITY_NAME: Record<Rarity, string> = { common: "Common", uncommon: "Uncommon", rare: "Rare", legendary: "Very Rare" };
 export function rarityOf(id: SpeciesId): Rarity {
   const sp = SPECIES[id];
   if (sp.rare !== undefined) return sp.rare < 0.35 ? "legendary" : sp.rare < 0.6 ? "rare" : "uncommon";
@@ -90,29 +93,21 @@ function allParts(id: SpeciesId) {
   return parts;
 }
 
-/** a picture still to draw: its <img>, and the drawing */
-interface PicJob {
-  img: HTMLImageElement;
-  run: () => void;
-}
-
 export class Journal {
   private filter: Filter = "all";
+  private water: "fresh" | "salt" = "fresh";
   /** the species whose page shows, or null for the list */
   private species: SpeciesId | null = null;
   private tab: "about" | "looks" = "about";
   /** the look shown big on a species page */
   private pick: string | null = null;
   private listScroll = 0;
-  /** bumped on every render, so pictures still being drawn for an old page stop */
-  private gen = 0;
   private body = document.getElementById("journalBody")!;
 
   constructor(private host: JournalHost) {
     const back = document.getElementById("journalBack")!;
     back.innerHTML = CHEV_LEFT;
-    // on a species page: back to the list; on the list: back to Tank → Pets
-    back.addEventListener("click", () => (this.species === null ? this.host.back() : this.show(null)));
+    back.addEventListener("click", () => this.show(null)); // (only on a species page)
     swipeBack(this.body, () => this.species !== null, (dx) => this.show(null, dx));
   }
 
@@ -120,6 +115,7 @@ export class Journal {
   opened() {
     this.host.note();
     this.species = null;
+    this.water = tankWater() === "salt" ? "salt" : "fresh";
     this.render();
     this.body.scrollTop = 0;
   }
@@ -144,52 +140,45 @@ export class Journal {
   }
 
   render() {
-    const gen = ++this.gen;
     const have = found(this.host.state);
     const page = document.createElement("div");
     page.className = "jr-page";
-    document.getElementById("journalBack")!.setAttribute("aria-label", this.species === null ? "Back to pets" : "Back to all species");
-    document.getElementById("journalCount")!.textContent = `${have.size} / ${SPECIES_IDS.length}`;
-    if (this.species) this.speciesPage(page, this.species, have.get(this.species) ?? [], gen);
-    else this.listPage(page, have, gen);
+    document.getElementById("journalBack")!.classList.toggle("hidden", this.species === null);
+    document.getElementById("journalBack")!.setAttribute("aria-label", this.species === null ? "Back to Inhabitants" : "Back to All Species");
+    roll(document.getElementById("journalCount")!, `${have.size} / ${SPECIES_IDS.length}`);
+    if (this.species) this.speciesPage(page, this.species, have.get(this.species) ?? []);
+    else this.listPage(page, have);
     const y = this.body.scrollTop;
     this.body.replaceChildren(page);
     this.body.scrollTop = y;
   }
 
-  /**
-   * Draw pictures a few at a time, so opening the journal never stalls the game (each is built from its 3D model):
-   * the tiles in view first (looked at again each frame, as the list scrolls), then the rest.
-   */
-  private draw(jobs: PicJob[], gen: number) {
-    const step = () => {
-      if (gen !== this.gen) return;
-      const view = this.body.getBoundingClientRect();
-      const inView = (j: PicJob) => {
-        const r = j.img.getBoundingClientRect();
-        return r.height > 0 && r.bottom > view.top && r.top < view.bottom;
-      };
-      // (one look at the layout per frame: the order holds while this frame's pictures are drawn)
-      const order = [...jobs.filter(inView), ...jobs.filter((j) => !inView(j))];
-      const t0 = performance.now();
-      let done = 0;
-      while (done < order.length && performance.now() - t0 < 12) order[done++].run();
-      jobs = order.slice(done);
-      if (jobs.length) requestAnimationFrame(step);
-    };
-    step();
-  }
-
   // ------------------------------------------------------------------ the list
-  private listPage(page: HTMLElement, have: Map<SpeciesId, string[]>, gen: number) {
+  private listPage(page: HTMLElement, have: Map<SpeciesId, string[]>) {
     const looks = [...have.values()].reduce((n, l) => n + l.length, 0);
     const pct = Math.round((have.size / SPECIES_IDS.length) * 100);
     const sum = document.createElement("section");
     sum.className = "jr-summary";
     sum.innerHTML = `<div class="jr-sum-top"><b></b><small></small></div><div class="jr-bar"><i style="width:${pct}%"></i></div>`;
-    sum.querySelector("b")!.textContent = `${have.size} of ${SPECIES_IDS.length} species found`;
-    sum.querySelector("small")!.textContent = `${looks} look${looks === 1 ? "" : "s"}`;
+    sum.querySelector("b")!.textContent = `${have.size} of ${SPECIES_IDS.length} Species Found`;
+    sum.querySelector("small")!.textContent = `${looks} ${looks === 1 ? "Look" : "Looks"}`;
     page.appendChild(sum);
+
+    const water = document.createElement("div");
+    water.className = "seg jr-filter";
+    for (const w of ["fresh", "salt"] as const) {
+      const b = document.createElement("button");
+      b.textContent = w === "fresh" ? "Freshwater" : "Saltwater";
+      b.classList.toggle("on", w === this.water);
+      b.addEventListener("click", () => {
+        if (this.water === w) return;
+        sound.click();
+        this.water = w;
+        this.render();
+      });
+      water.appendChild(b);
+    }
+    page.appendChild(water);
 
     const seg = document.createElement("div");
     seg.className = "seg jr-filter";
@@ -207,10 +196,10 @@ export class Journal {
     }
     page.appendChild(seg);
 
-    const jobs: PicJob[] = [];
     let shown = 0;
-    for (const sec of STORE_SECTIONS) {
-      const all = SPECIES_IDS.filter((id) => sectionOf(id) === sec.id);
+    for (const sec of AISLES) {
+      if (sec.water !== this.water) continue;
+      const all = SPECIES_IDS.filter((id) => AISLE_OF[id] === sec.id);
       const ids = all.filter((id) => this.filter === "all" || (this.filter === "found") === have.has(id));
       if (!ids.length) continue;
       shown += ids.length;
@@ -226,10 +215,11 @@ export class Journal {
         const looks = have.get(id);
         const tile = document.createElement("button");
         tile.className = "jr-tile" + (looks ? "" : " missing");
-        tile.setAttribute("aria-label", looks ? SPECIES[id].name : "Not found yet");
+        tile.setAttribute("aria-label", looks ? SPECIES[id].name : "Not Found Yet");
         tile.innerHTML = `<img alt=""><i class="jr-dot ${rarityOf(id)}" title="${RARITY_NAME[rarityOf(id)]}"></i>`;
         const img = tile.querySelector("img")!;
-        jobs.push({ img, run: () => showThumb(img, looks ? fishThumb(this.host.renderer, id, looks[0]) : silhouetteThumb(this.host.renderer, id)) });
+        if (looks) showFish(img, this.host.renderer, id, looks[0]);
+        else showSilhouette(img, this.host.renderer, id);
         tile.addEventListener("click", () => {
           sound.click();
           this.show(id);
@@ -239,16 +229,12 @@ export class Journal {
       page.appendChild(grid);
     }
     if (!shown) {
-      const p = document.createElement("p");
-      p.className = "pets-empty";
-      p.textContent = this.filter === "found" ? "Nothing found yet: every pet you get is written in here." : "You've found every species!";
-      page.appendChild(p);
+      page.appendChild(this.filter === "found" ? emptyState("Nothing Found Yet", "Every pet you get is written in here.") : emptyState("All Found", "You've found every species here!"));
     }
-    this.draw(jobs, gen);
   }
 
   // ------------------------------------------------------------------ one species
-  private speciesPage(page: HTMLElement, id: SpeciesId, looks: string[], gen: number) {
+  private speciesPage(page: HTMLElement, id: SpeciesId, looks: string[]) {
     const sp = SPECIES[id];
     const got = looks.length > 0;
     const pick = this.pick && looks.includes(this.pick) ? this.pick : looks[0];
@@ -266,10 +252,11 @@ export class Journal {
           <span class="jr-rarity ${r}"></span>
         </div>`;
     const img = hero.querySelector("img")!;
-    showThumb(img, got ? fishThumb(this.host.renderer, id, pick, true) : silhouetteThumb(this.host.renderer, id, undefined, true));
+    if (got) showFish(img, this.host.renderer, id, pick, true);
+    else showSilhouette(img, this.host.renderer, id, undefined, true);
     const tags = hero.querySelector(".pp-tags")!;
     const pw = petWater(id);
-    for (const t of [cap(WATER_NAMES[pw]), got ? "" : "Not found yet"]) {
+    for (const t of [titleCase(WATER_NAMES[pw]), got ? "" : "Not Found Yet"]) {
       if (!t) continue;
       const c = document.createElement("span");
       c.textContent = t;
@@ -300,7 +287,7 @@ export class Journal {
     page.appendChild(seg);
 
     if (this.tab === "about") this.about(page, id);
-    else this.looks(page, id, looks, pick, gen);
+    else this.looks(page, id, looks, pick);
   }
 
   private about(page: HTMLElement, id: SpeciesId) {
@@ -308,29 +295,27 @@ export class Journal {
     const card = section("info", "About");
     card.insertAdjacentHTML("beforeend", `<blockquote class="pp-lore"></blockquote><p class="pp-needs"></p>`);
     card.querySelector(".pp-lore")!.textContent = sp.lore;
-    card.querySelector(".pp-needs")!.textContent = "Needs: " + sp.needs;
+    card.querySelector(".pp-needs")!.textContent = "Needs: " + inMyUnit(sp.needs);
     page.appendChild(card);
 
-    const facts = section("aquarium", "Keeping it");
+    const facts = section("aquarium", "Keeping It");
     const fact = (ic: Parameters<typeof icon>[0], text: string) => {
       const p = document.createElement("p");
       p.className = "temp-need";
       p.innerHTML = iconText(ic, text);
       facts.appendChild(p);
     };
-    const shelf = STORE_SECTIONS.find((s) => s.id === sectionOf(id))!.name;
-    fact("shop", `Pet Store, ${shelf} shelf · from ${fmtMoney(sp.price)}`);
-    fact("temp", `Likes ${sp.tempMin}–${sp.tempMax}°C`);
-    fact("aquarium", `Happy in a ${TANK_SIZES[petHappyTank(id)].gallons} gal tank or bigger`);
-    fact("salt", `Lives in ${WATER_NAMES[petWater(id)]}`);
-    if (sp.schooling) fact("fish", "Lives in a group: keep a few together");
-    if (sp.diet) fact(sp.diet === "flake" ? "flake" : "pellet", `Eats only ${sp.diet === "flake" ? "flakes" : "pellets"}`);
+    fact("shop", `Comes in at the Shop, from $${fmtMoney(sp.price)}.`);
+    fact("temp", `Likes ${rangeText(sp.tempMin, sp.tempMax)}.`);
+    fact("aquarium", `Happy in a ${TANK_SIZES[petHappyTank(id)].gallons} gal tank or bigger.`);
+    fact("salt", `Lives in ${WATER_NAMES[petWater(id)]}.`);
+    if (sp.schooling) fact("fish", "Lives in a group: keep a few together.");
+    if (sp.diet) fact(sp.diet === "flake" ? "flake" : "pellet", `Eats only ${sp.diet === "flake" ? "flakes" : "pellets"}.`);
     fact("heart", breedText(id));
     page.appendChild(facts);
   }
 
-  private looks(page: HTMLElement, id: SpeciesId, looks: string[], pick: string | undefined, gen: number) {
-    const jobs: PicJob[] = [];
+  private looks(page: HTMLElement, id: SpeciesId, looks: string[], pick: string | undefined) {
     const list = lookList(id);
     const tile = (v: string, has: boolean) => {
       const t = document.createElement("button");
@@ -338,7 +323,8 @@ export class Journal {
       t.innerHTML = `<img alt=""><span></span>`;
       t.querySelector("span")!.textContent = has ? variantName(id, v) : "?";
       const img = t.querySelector("img")!;
-      jobs.push({ img, run: () => showThumb(img, has ? fishThumb(this.host.renderer, id, v) : silhouetteThumb(this.host.renderer, id, v)) });
+      if (has) showFish(img, this.host.renderer, id, v);
+      else showSilhouette(img, this.host.renderer, id, v);
       if (has) {
         t.setAttribute("aria-pressed", String(v === pick));
         t.addEventListener("click", () => {
@@ -348,7 +334,7 @@ export class Journal {
         });
       } else {
         t.disabled = true;
-        t.setAttribute("aria-label", "Not found yet");
+        t.setAttribute("aria-label", "Not Found Yet");
       }
       return t;
     };
@@ -370,7 +356,7 @@ export class Journal {
     } else {
       const note = document.createElement("p");
       note.className = "pp-needs";
-      note.textContent = "None found yet. Get one from the Pet Store, or from a friend.";
+      note.textContent = "None found yet. Get one from the Shop, or from a friend.";
       mine.appendChild(note);
     }
     page.appendChild(mine);
@@ -378,10 +364,10 @@ export class Journal {
     // a short list: the looks still missing, as silhouettes
     const left = list?.filter((v) => !looks.includes(v)) ?? [];
     if (left.length) {
-      const c = section("sparkle", `Still to find · ${left.length}`);
+      const c = section("sparkle", `Still to Find · ${left.length}`);
       const note = document.createElement("p");
       note.className = "pp-needs";
-      note.textContent = "These come in at the Pet Store now and then, or are bred in your tanks.";
+      note.textContent = "These come in at the Shop now and then, or are bred in your habitats.";
       c.appendChild(note);
       c.appendChild(grid(left, false));
       page.appendChild(c);
@@ -407,7 +393,6 @@ export class Journal {
         page.appendChild(c);
       }
     }
-    this.draw(jobs, gen);
   }
 }
 
@@ -420,4 +405,3 @@ function section(ic: Parameters<typeof icon>[0], title: string) {
 }
 
 /** "fresh water" → "Fresh water" */
-const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);

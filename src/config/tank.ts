@@ -3,10 +3,10 @@
 export type TankSize = "tiny" | "small" | "medium" | "large";
 
 /**
- * The four sizes, upgraded in order (Bowl → Small → Medium → Large). New games and every Extra Tank start as the Bowl.
+ * The four sizes, upgraded in order (Bowl → Small → Medium → Large). New games and every Extra Habitat start as the Bowl.
  * The ids are what saves store: "tiny" is the Bowl (it was called the Tiny Tank before the sizes got real gallons).
  *
- * Sizes are real: one world unit is 10 cm (the room is built to the same scale), so for the tanks w × h × d is the
+ * Sizes are real: one world unit is 10 cm (everything is built to the same scale), so for the tanks w × h × d is the
  * water in liters (the h runs from the floor of the tank to the water line). Each matches a common real tank:
  * - Bowl, 5 gal (19 L): a round fishbowl, a glass ball 35 cm across with its bottom flattened and its top cut open.
  *   w and d are its widest diameter; see `round` and bowlRadius()
@@ -39,7 +39,7 @@ export const TANK_SIZES: Record<TankSize, TankSizeDef> = {
   medium: { name: "Medium Tank", gallons: 40, w: 9.1, h: 3.6, d: 4.6, maxPets: 30, maxItems: 16, capacity: 1 },
   large: { name: "Large Tank", gallons: 125, w: 18.3, h: 5.6, d: 4.6, maxPets: 50, maxItems: 28, capacity: 2.6 },
 };
-/** the tank size upgrades in Supplies → Gear, and the size each one grows the tank to */
+/** the tank size upgrades in Shop → Gear, and the size each one grows the tank to */
 export const TANK_UPGRADES: Record<string, TankSize> = { tankS: "small", tankM: "medium", tankL: "large" };
 /** "5 gal Bowl", "40 gal Medium Tank" */
 export const tankLabel = (size: TankSize) => `${TANK_SIZES[size].gallons} gal ${TANK_SIZES[size].name}`;
@@ -47,30 +47,17 @@ export const tankLabel = (size: TankSize) => `${TANK_SIZES[size].gallons} gal ${
 export const tankOrBigger = (size: TankSize) => (size === "large" ? `a ${tankLabel(size)}` : `a ${tankLabel(size)} or bigger`);
 
 /**
- * MIGRATION (remove after 2027-01-01, see README: Temporary code to remove):
- * Marks a save whose Tiny Tanks were already made Small Tanks, when the Tiny Tank became the Bowl (save.ts loadState).
- * It is kept in the save's list of owned looks rather than a field of its own: a copy of the game from before then,
- * still open on another device until it updates, keeps that list as it is when it saves (it would drop a field it
- * doesn't know), so the free upgrade can't run a second time and turn new Bowls into Small Tanks.
- */
-export const TINY_GROWN = "tinyGrown";
-
-/**
  * The size of the active tank in this device's save, read at load. Switching to another tank changes it in place
  * (setTankSize), as does upgrading to a bigger one.
  */
 function savedTankSize(): TankSize {
   try {
-    const raw = localStorage.getItem("splashscreen.save.v1") ?? localStorage.getItem("fishtank.save.v1");
+    const raw = localStorage.getItem("vivaria.save.v1") ?? localStorage.getItem("fishtank.save.v1");
     if (!raw) return "tiny"; // a brand-new game starts with the Bowl
     const s = JSON.parse(raw);
     // version 2 keeps every tank in a list; version 1 had one tank with its size at the top
     const tk = s?.version === 2 ? s.tanks?.[Math.min(Math.max(0, s.active | 0), (s.tanks?.length ?? 1) - 1)] : s;
     const t = tk?.tank;
-    // MIGRATION (remove after 2027-01-01, see README: Temporary code to remove):
-    // a Tiny Tank saved before it became the Bowl is given the Small Tank on load (save.ts loadState: TINY_GROWN)
-    const owned = s?.look?.owned;
-    if (t === "tiny" && !(Array.isArray(owned) && owned.includes(TINY_GROWN))) return "small";
     return t === "tiny" || t === "small" || t === "large" ? t : "medium"; // older saves: the original (medium) tank
   } catch {
     return "tiny";
@@ -93,6 +80,8 @@ export const TANK = {
   w: SIZE.w,
   h: SIZE.h,
   d: SIZE.d,
+  /** how high the water stands now, from 0 (dry) to h (full): set per tank by scene/water.ts */
+  level: SIZE.h,
   head: 0.45, // air gap between the water line and the tank rim: room for the Tank Light and a lid
   sand: 0.35, // substrate height at the middle
   margin: 0.35, // how close fish may get to the glass
@@ -187,6 +176,7 @@ export function setTankSize(size: TankSize) {
   TANK.w = s.w;
   TANK.h = s.h;
   TANK.d = s.d;
+  TANK.level = s.h;
   TANK.round = !!s.round;
   TANK.R = s.w / 2;
   TANK.cy = s.round?.cy ?? 0;

@@ -12,9 +12,9 @@ export const blackArowana: SpeciesDef = {
   name: "Black Arowana",
   price: 5000,
   blurb: "The silver arowana's dark cousin from the Rio Negro: deep charcoal, with dark fins and metallic highlights.",
-  facts: ["Deep charcoal scales flash silver, blue or violet in the light", "No two are quite the same shade", "Upturned mouth and two chin barbels, like the silver"],
-  speed: 1.2,
-  turn: 2.2,
+  facts: ["Deep charcoal scales flash silver, blue or violet in the light.", "No two are quite the same shade.", "Upturned mouth and two chin barbels, like the silver."],
+  speed: 1.3,
+  turn: 1.6,
   size: 3.1,
   bioload: 2.2,
   hungerRate: 0.4,
@@ -38,7 +38,7 @@ export const blackArowana: SpeciesDef = {
   noBreed: "A mouthbrooder that only spawns in huge ponds: it doesn't breed in a home tank.",
   habitat({ crowd }) {
     let need = 1, note: string | null = null;
-    if (crowd > 0.7) { need = Math.max(0.25, 1 - (crowd - 0.7) * 1.6); note = "Wants more room: arowanas need a roomy tank"; }
+    if (crowd > 0.7) { need = Math.max(0.25, 1 - (crowd - 0.7) * 1.6); note = "Wants more room: arowanas need a roomy tank."; }
     return { need, note };
   },
 };
