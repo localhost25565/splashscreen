@@ -234,7 +234,7 @@ export class TankInput {
 
   private scrubAt(x: number, y: number) {
     const { tank, stage } = this.host;
-    const { state, cleaning, shells, items } = tank;
+    const { state, cleaning, shells } = tank;
     const camera = stage.camera;
     const r = cleaning.scrub(x, y, BRUSH_R, camera, appSize.w, appSize.h);
     const sh = shells.scrub(x, y, BRUSH_R, camera, appSize.w, appSize.h);
@@ -242,15 +242,6 @@ export class TankInput {
     if (tank.eggs.scrub(x, y, BRUSH_R, camera, appSize.w, appSize.h)) {
       sound.scrub();
       this.host.save();
-    }
-    const sk = items.skim(x, y, BRUSH_R, camera, appSize.w, appSize.h);
-    if (sk.touched) {
-      tank.refreshPlants();
-      sound.scrub();
-      if (sk.removed) this.host.save();
-      // skimming duckweed pays a little, in proportion to how much came off
-      this.scrubAcc += sk.amount * PAY.duckweed;
-      this.payScrubbed(x, y);
     }
     if (!r.algae && !r.waste && !sh) return;
     const e = state.env;

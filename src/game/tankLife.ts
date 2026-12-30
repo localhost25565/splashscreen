@@ -1170,7 +1170,7 @@ export class TankLife {
     const cover = items.surfaceCover();
     if (cover > 3.2 && !this.coverWarned) {
       this.coverWarned = true;
-      this.host.hud.notify("Duckweed is covering the surface and blocking air. Skim it with the Clean tool!", "sprout");
+      this.host.hud.notify("Duckweed is covering the surface and blocking air. Take a raft out with the Move tool!", "sprout");
     } else if (cover < 2.4) this.coverWarned = false;
     // sizes feed the oxygen total, so keep it fresh now and then
     if (Math.random() < dt * 0.2) tank.refreshPlants();

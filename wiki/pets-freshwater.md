@@ -186,9 +186,10 @@ water (up to about 2.5× slower in dirty water, and 25% faster under the Tank Li
 new raft nearby (up to 6 rafts, and only while there is a free item slot) and shrinks back a little. With no room to
 bud it keeps swelling, up to 1.6× size. Bigger rafts make more oxygen, but when the rafts cover more than about 2
 "rafts' worth" of the surface they smother the water's gas exchange (up to −60% surface oxygen), and a toast tells
-you to skim it. Keep it in check by:
+you to thin it out. Keep it in check by:
 
-- **Skimming:** with the Clean tool, brush over a raft. Each pass shrinks it, and a raft that gets too small is removed. It pays a little (see [Money](economy.md#money-allowance)) but doesn't add cleanliness.
+- **The Move tool:** tap a raft, then Remove, to take the whole raft out. The Clean tool leaves duckweed alone, so
+  scrubbing near the surface never thins it by accident.
 - **Fish:** silver dollars (and, less often, goldfish) swim up and nibble it. Each bite shrinks a raft, and one that is
   eaten up disappears.
 

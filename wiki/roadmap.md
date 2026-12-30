@@ -13,6 +13,15 @@ Every pet now breeds the way it does in life or says why it can't (see [Breeding
 shrimp and crayfish carry their eggs under the tail, and pest snails just multiply. Baby Brine Shrimp makes the young
 grow faster, and a Breeder Box keeps them safe from tank mates.
 
+### Duckweed control
+
+The Clean tool no longer touches duckweed, so removing it is always on purpose.
+
+- **A 3D net** (being tried on its own branch, `3d-net`): an aquarium net you steer through the tank to scoop duckweed off
+  the surface, sold in a new Tools category in Supplies.
+- **A surface skimmer:** gear you buy once that slowly draws floating duckweed in and clears it by itself, for players
+  who want it handled hands-off. Not the same as the Protein Skimmer, which takes waste out of salt water.
+
 ### Other ideas
 
 - **Fish that jump out of an open tank** (built once, then removed for now). With the lid off, a stressed or startled fish

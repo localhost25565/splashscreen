@@ -27,7 +27,6 @@ export const PAY = {
   grazed: 1, // per algae spot a pet eats by itself (paid out quietly every 5¢); algae only regrows as the tank gets dirtier, so it can't be farmed
   waste: 10,
   shell: 20, // an empty snail shell scrubbed off the gravel
-  duckweed: 8, // per full raft's worth of duckweed skimmed off (small, so growing it to skim isn't a money printer)
   checkinBase: 180, // the parents' allowance for a tank...
   checkinPerPet: 10, // ...plus this per healthy pet in it that you bought, weighted by the pet's bioload (see checkinWeight)...
   checkinMax: 800, // ...up to this (about a full Large Tank)
