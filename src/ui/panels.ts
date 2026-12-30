@@ -245,7 +245,8 @@ function showAsPage(sheet: HTMLElement, on: boolean) {
 // the Tank menu's pages about this tank: your pets, how the water is doing, and the equipment
 export type TankTab = "Inhabitants" | "Water" | "Equipment";
 
-/** what Shop → Decor can be narrowed to */
+/** what Shop → Food & Care and Shop → Decor are narrowed to */
+const FOOD_TYPES = ["Food", "Care"] as const;
 const DECOR_TYPES = ["Plants", "Decorations", "Substrates", "Backdrops"] as const;
 
 export class Panels {
@@ -1136,9 +1137,8 @@ export class Panels {
   // ------------------------------------------------------------ shop
   /** the card the last purchase came from: it pops once the page is redrawn */
   private justBought: string | null = null;
-  /** Shop → Decor: which type is shown (an index into DECOR_TYPES), and whether the dearest come first */
-  private decorType = 0;
-  private decorHigh = false;
+  /** Shop → Food & Care and Decor: which type each shows (an index into its types), and whether the dearest come first */
+  private readonly shopPick = { food: { type: 0, high: false }, decor: { type: 0, high: false } };
   /** Shop sections folded shut ("tab:Title"), remembered on this device */
   private shopFolded = new Set<string>(readList(SHOP_FOLD_KEY));
 
@@ -1191,8 +1191,37 @@ export class Panels {
       for (const sec of grid.querySelectorAll(".shop-sec")) sec.querySelector("small")!.textContent = String(sec.querySelectorAll(".shop-sec-grid > :not(.shop-note)").length);
     };
     const of = (kinds: string[]) => CATALOG.filter((x) => kinds.includes(x.kind));
-    const items = (list: CatalogItem[]) => {
-      for (const c of list) into.appendChild(this.itemCard(c));
+    /** a type filter and a price sort, then the chosen type's cards in order of price */
+    const sorted = <T extends string>(pick: { type: number; high: boolean }, types: readonly T[], all: { type: T; price: number; card: () => HTMLElement }[], note?: string | null) => {
+      const filters = document.createElement("div");
+      filters.className = "shop-filters";
+      const control = (label: string, key: string, names: readonly string[], cur: number, set: (i: number) => void) => {
+        const box = document.createElement("div");
+        box.className = "seg " + key;
+        box.setAttribute("role", "radiogroup");
+        box.setAttribute("aria-label", label);
+        radios(box, names, cur, (i) => {
+          sound.click();
+          set(i);
+          this.renderShop();
+        });
+        box.querySelectorAll("button").forEach((b, i) => (b.dataset.key = `${key}:${i}`));
+        filters.appendChild(box);
+      };
+      control("Type", "shop-types", types, pick.type, (i) => (pick.type = i));
+      control("Price", "shop-sort", ["Price: Low to High", "Price: High to Low"], +pick.high, (i) => (pick.high = !!i));
+      grid.appendChild(filters);
+      const list = document.createElement("div");
+      list.className = "shop-sec-grid shop-list";
+      if (note) {
+        const p = document.createElement("p");
+        p.className = "shop-note";
+        p.textContent = note;
+        list.appendChild(p);
+      }
+      const way = pick.high ? -1 : 1;
+      for (const e of all.filter((e) => e.type === types[pick.type]).sort((a, b) => way * (a.price - b.price))) list.appendChild(e.card());
+      grid.appendChild(list);
     };
     const backdrop = (d: (typeof BACKGROUNDS)[number]) => {
       const key = "bg:" + d.id;
@@ -1215,10 +1244,8 @@ export class Panels {
       return el;
     };
     if (this.tab === "food") {
-      section("feed", "Food");
-      items(of(["food"]));
-      section("pill", "Care");
-      items(of(["care"]));
+      const entries = (kind: "food" | "care", type: (typeof FOOD_TYPES)[number]) => of([kind]).map((c) => ({ type, price: c.price, card: () => this.itemCard(c) }));
+      sorted(this.shopPick.food, FOOD_TYPES, [...entries("food", "Food"), ...entries("care", "Care")]);
     } else if (this.tab === "gear") {
       // what you can still buy first; what you have already sinks to the bottom
       // leveled gear (Lv 1 → 2 → 3, tank sizes) is one card that turns into the next upgrade as you buy each level
@@ -1273,37 +1300,9 @@ export class Panels {
         ...LAYABLE.map((d): Entry => ({ type: "Substrates", price: d.price, card: () => substrate(d) })),
         ...BACKGROUNDS.map((d): Entry => ({ type: "Backdrops", price: d.price, card: () => backdrop(d) })),
       ];
-      const type = DECOR_TYPES[this.decorType];
-      const filters = document.createElement("div");
-      filters.className = "shop-filters";
-      const control = (label: string, key: string, names: readonly string[], cur: number, pick: (i: number) => void) => {
-        const box = document.createElement("div");
-        box.className = "seg " + key;
-        box.setAttribute("role", "radiogroup");
-        box.setAttribute("aria-label", label);
-        radios(box, names, cur, (i) => {
-          sound.click();
-          pick(i);
-          this.renderShop();
-        });
-        box.querySelectorAll("button").forEach((b, i) => (b.dataset.key = `${key}:${i}`));
-        filters.appendChild(box);
-      };
-      control("Type", "shop-types", DECOR_TYPES, this.decorType, (i) => (this.decorType = i));
-      control("Price", "shop-sort", ["Price: Low to High", "Price: High to Low"], +this.decorHigh, (i) => (this.decorHigh = !!i));
-      grid.appendChild(filters);
-      const list = document.createElement("div");
-      list.className = "shop-sec-grid shop-list";
-      if (type === "Backdrops" && TANK.round) {
-        // the bowl is clear all round: say so above the cards (they can still be bought for a box tank)
-        const note = document.createElement("p");
-        note.className = "shop-note";
-        note.textContent = "A round bowl has no back panel, so it takes no backdrop. Backdrops you buy go up in a Small Tank or bigger.";
-        list.appendChild(note);
-      }
-      const way = this.decorHigh ? -1 : 1;
-      for (const e of all.filter((e) => e.type === type).sort((a, b) => way * (a.price - b.price))) list.appendChild(e.card());
-      grid.appendChild(list);
+      const pick = this.shopPick.decor;
+      // the bowl is clear all round: say so above the backdrops (they can still be bought for a box tank)
+      sorted(pick, DECOR_TYPES, all, DECOR_TYPES[pick.type] === "Backdrops" && TANK.round ? "A round bowl has no back panel, so it takes no backdrop. Backdrops you buy go up in a Small Tank or bigger." : null);
     }
     counts();
     this.fillShop(grid);
