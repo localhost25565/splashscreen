@@ -59,6 +59,10 @@ panel. Still to decide: which of the two, where each one opens from, and what th
   Partly built: a pet's profile shows its size and age ("Joined 3 Days Ago", "Born 4 min ago"), and the Collection lists
   every species and look you've had. Still missing: a favorite food, and a memorial for pets that died.
 - **A first-time tutorial,** since death makes the game less forgiving.
+- **A backdrop for the stage:** something to choose for the space around the tank, which floats in the dark now
+  (`scene/surround.ts`), apart from the backdrops inside the tank. To decide: what there is to choose from (colors and
+  soft light, or whole scenes) and whether it's bought in the Shop or a free setting. It has to look right from every
+  side, since the camera goes all the way round.
 - **App icon badge:** when the game is installed as an app (PWA), show the number of unread messages on its icon
   with the Badging API (`navigator.setAppBadge`, cleared once they're read). Works in Chrome and Edge on desktop, and on
   iPhone and iPad from iOS 16.4 when the game is on the Home Screen and notifications are allowed. Android has no number
