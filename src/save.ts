@@ -185,7 +185,7 @@ export interface GameState {
     eggs?: EggSave[];
     /** food in the water or on the gravel (see FoodSystem.toSave) */
     food?: number[];
-    /** the cleanup crew: how many springtails, isopods (systems/crew.ts) */
+    /** the cleanup crew: how many of each kind, in the order of CREW_IDS (config/crew.ts) */
     crew?: number[];
     /** dead leaves lying about, flattened: x, z, how much is left 0..1, turn */
     litter?: number[];

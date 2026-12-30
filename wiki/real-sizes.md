@@ -172,8 +172,9 @@ In millimeters. Every piece has a size of its own.
 | Mystery snail egg | 2–4 | 3.5 |
 | Nerite egg | 1–2 | 2 |
 | Dropping | goes by the pet | a tetra's a few, an arowana's about 20 |
-| Springtail | 1.5–3 | 2.2 |
-| Powder orange isopod | 8–12 | 11 |
+| White springtail | 1.5–3 | 2.2 |
+| Orange and blue springtails | 2.8–4 | 3 |
+| Powder isopod, any color | 8–12 | 11 |
 | Harvester ant: queen, major, worker | 14–16, 9–12, 4–8 | 15, 12, 6 |
 | Black garden ant: queen, worker | 8–10, 3–5 | 9, 4.2 |
 | Dead leaf | 20–40 | 20–28 |

@@ -25,7 +25,7 @@ Stock is saved, so the same fish are still there when you come back before the n
 The **Poison Dart Frog** is sold with the turtles and amphibians, a few at a time, when the tank is 15 gal or more. It
 needs dry land before it can be bought.
 
-Under the pets, **Cleanup Crew** sells springtails and isopods by the culture (see
+Under the pets, **Cleanup Crew** sells three springtails and three colors of isopod by the culture (see
 [the tank simulation](tank-simulation.md#the-cleanup-crew)).
 
 Below them, **Ant Colonies** sells a queen with her first workers ([ant colonies](tank-simulation.md#the-ant-colonies)).

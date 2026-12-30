@@ -45,6 +45,23 @@ adds `walkPace`, long rests (`restPending`, `resting`) and leaning along the slo
 Always make pets with `createPet(save)`, never `new`: it picks the species' class (or its kind's), then calls
 `init()`, which places it once every subclass field exists.
 
+### Photos first
+
+For **anything with a model**, new or changed (a pet, a plant, a coral, a stone, an ornament, gear), research photos of the
+real thing before writing code. A written description is not enough: the first ants and isopods were made from descriptions,
+and both ant species came out with the same body.
+
+1. **Find several photos** of the exact species or product: from above, the side and the front, the face close up, and young,
+   female or color forms if they are to be sold. Check the name on each: lookalikes are common.
+2. **Look at them** and note the outline and proportions, the parts that tell it from its relatives, then color and
+   surface. Only add a color or form you have seen in a photo.
+3. **Use text for numbers only:** real size, habits, food, climate.
+4. **Compare** renders of the model with the photos side by side (above, side, front, below), and fix what differs.
+
+Good sources: iNaturalist, museum collections and keepers' or shops' own photos. If a site can't be reached from where you
+work, iNaturalist's open data can: `https://inaturalist-open-data.s3.amazonaws.com/photos/<photo id>/medium.jpg` (its
+`taxa`, `observations` and `photos` tables, in the same place, list the ids). Photos are for looking at: never commit them or use them in the game.
+
 ### Adding a new pet
 
 1. **Data:** a file in `src/config/species/<kind>/` exporting a `SpeciesDef`: stats, `size` (only how much it counts in the rules: who can eat whom, waste; how long it is comes in step 3), `lore`, `needs`, `variants`,
@@ -60,7 +77,7 @@ Always make pets with `createPet(save)`, never `new`: it picks the species' clas
    fish from nose to tail tip, a shrimp or crayfish without its feelers, and a snail, mussel, turtle or crab by its shell.
    Then its **care guide** row in `CARE` (`species/care.ts`, asked for too): difficulty, temperament, diet and how easy it is
    to buy in real life (`trade`), each with a few words that agree with its `needs`, `predator`, `nips` and the mixed-tank rules.
-4. **Model:** realistic, from photos of the real animal (see the [art style](../README.md#art-style)):
+4. **Model:** realistic, from [photos of the real animal](#photos-first) (see the [art style](../README.md#art-style)):
    - **A fish:** a `LifeDesign` (`src/models/fish/anatomy.ts`) in `src/models/fish/designs/`, registered in `LIFE_DESIGNS`
      (`src/models/fish/index.ts`). It describes the animal and `buildLife()` builds it: the outline of the body in body lengths
      (`shape`), its `scales`, `gill` cover, `mouth` and `eye`, the color of the `skin` point by point, and the `fins` with
@@ -88,6 +105,10 @@ above so the game handles its death, dash and collisions correctly.
 
 ### Other content
 
+Its model starts from [photos](#photos-first) too.
+
+- **A cleanup crew animal:** an entry in `config/crew.ts` (add its id to the **end** of `CREW_IDS`: saves count on the order), a body in
+  `models/crew.ts` and a surface in `scene/crewSkin.ts`. Its `group` decides how it moves and whom it shares its room with.
 - **A new shop item:** add an entry to `CATALOG` in `src/config/catalog.ts` and a model in `src/models/`. A coral or a plant with
   branches or blades a seahorse could hold on to lists them as `Stem`s (`models/grips.ts`; see `models/reef/staghornCoral.ts`) and goes in `GRIPS`
   in `src/systems/items.ts`.

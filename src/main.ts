@@ -872,7 +872,7 @@ const panels: Panels = new Panels({
     if (visit) return "Not Here";
     if (trouble === "salt") return sound.nope(), "Needs Fresh Water";
     if (trouble === "land") return sound.nope(), "Needs Dry Land";
-    if (crew.count(id) >= c.max) return sound.nope(), "Enough Already";
+    if (crew.full(id)) return sound.nope(), "Enough Already";
     if (!canPay(state, c.price)) return sound.nope(), "Not Enough";
     charge(state, c.price);
     crew.add(id);
@@ -881,7 +881,7 @@ const panels: Panels = new Panels({
     save();
     return null;
   },
-  crew: (id) => ({ count: tank.crew.count(id), trouble: tank.crew.trouble(id, env.humidity) }),
+  crew: (id) => ({ count: tank.crew.count(id), full: tank.crew.full(id), trouble: tank.crew.trouble(id, env.humidity) }),
   buyAnts(id) {
     const def = ANTS[id], ants = tank.ants;
     if (visit) return "Not Here";

@@ -126,7 +126,7 @@ at least 70% (80% to be content) and 22 to 27 °C: with no land, air under 70%, 
 the same warning comes first, then after a minute its health slowly drops. It can only be bought or moved in when there
 is dry land. It is a poor swimmer: in deep water it paddles for the nearest dry spot.
 
-- **Hunting:** it eats nothing from the Shop, only the [springtails](#the-cleanup-crew) and the workers of an
+- **Hunting:** it eats nothing from the Shop, only the [white springtails](#the-cleanup-crew) and the workers of an
   [ant colony](#the-ant-colonies) that are out on the ground. It walks up to one, taps a toe, and flicks out its tongue.
   An ant fills it more than twice as much as a springtail. It leaves the big-headed majors alone, and always the last 5
   springtails and 10 ants, hidden in the soil, so the colony can grow back. When there
@@ -182,14 +182,25 @@ Floating rafts bob, tilt and drift with the rippling water surface (`surfaceWave
 
 ## The cleanup crew
 
-**Springtails** (*Folsomia candida*, 2 mm) and **Powder Orange Isopods** (*Porcellionides pruinosus*, 11 mm) live on the
-dry land as colonies. Buy them in the Shop, under the pets: 20 springtails for $3, 6 isopods for $5. One tank holds up
-to 150 springtails and 30 isopods, and they need dry land and fresh water.
+Springtails and isopods live on the dry land as colonies. Buy them in the Shop, under the pets. They need dry land and
+fresh water.
+
+| | Species | Length | Price | Fills a tank | Driest air |
+|---|---|---|---|---|---|
+| White Springtails | *Folsomia candida* | 2 mm | 20 for $3 | 150 | 70% |
+| Orange Springtails | *Bilobella braunerae* | 3 mm | 8 for $5 | 60 | 75% |
+| Blue Springtails | *Neanura muscorum* | 3 mm | 8 for $5 | 60 | 75% |
+| Powder Orange Isopods | *Porcellionides pruinosus* | 11 mm | 6 for $5 | 30 | 60% |
+| Powder Blue Isopods | the same species, its wild color | 11 mm | 6 for $5 | 30 | 60% |
+| Piebald Isopods | the same species, each patched differently | 11 mm | 6 for $7 | 30 | 60% |
+
+The isopods share one tank's room between them, and so do the springtails: 15 orange isopods leave room for 15 others. Each
+color breeds true. The plump orange and blue springtails are slow and can't jump.
 
 - **What they eat:** droppings and rotted food on the land, dead leaves and dead land plants. Living plants out of the
   water drop an old leaf now and then; the Clean tool sweeps leaves up too.
 - **Breeding:** they multiply while their air is damp, more with more to eat and more land.
-- **Trouble:** in dry air (springtails below 70%, isopods below 60%), with no dry land or with salt water, a colony dies
+- **Trouble:** in air drier than they need, with no dry land or with salt water, a colony dies
   slowly, over many minutes, with a warning first. Nothing happens to them while the game is closed.
 - **Seeing them:** tap one, or use **Look Closer** in Habitat → Inhabitants, then zoom. **Front View** goes back.
 

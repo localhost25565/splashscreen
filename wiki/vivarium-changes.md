@@ -78,6 +78,7 @@ A plain summary of the vivarium work so far, on the `vivarium` branch. The plan 
 ## Phase 7: Cleanup Crew
 - Springtails ($3) and isopods ($5) eat droppings, dead leaves and dead plants on the land,
   and breed there.
+- Isopods also come in Powder Blue and Piebald ($7), and there are plump Orange and Blue Springtails ($5).
 - See [The cleanup crew](tank-simulation.md#the-cleanup-crew).
 
 ## Phase 8: Poison Dart Frog

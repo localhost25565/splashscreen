@@ -25,12 +25,17 @@ function chitin(key: string, params: ConstructorParameters<typeof MeshStandardMa
   return mat;
 }
 
-/** harvester ants: smooth and glossy, finely pitted */
-export const harvesterMat = chitin("harvester", { roughness: 0.3 }, `diffuseColor.rgb *= 0.85 + 0.3 * sdNoise(antAt * 90.0).x;`);
-/** garden ants: duller, under a fine pale down */
-export const gardenMat = chitin("garden", { roughness: 0.48 }, `{
-  float down = smoothstep(0.62, 0.82, sdNoise(antAt * vec3(70.0, 130.0, 130.0)).x);
-  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.30, 0.25, 0.19), down * 0.55);
+/** harvester ants: smooth, hard and glossy, finely grained close up */
+export const harvesterMat = chitin("harvester", { roughness: 0.3 }, `{
+  float fine = 1.0 - smoothstep(0.25, 0.9, length(fwidth(antAt)) * 170.0);
+  diffuseColor.rgb *= 1.0 + (sdNoise(antAt * vec3(60.0, 170.0, 170.0)).x - 0.5) * 0.5 * fine;
+}`);
+/** garden ants: a silky down of hairs lying toward the tail, too fine to see one by one, that shines silver along the edges */
+export const gardenMat = chitin("garden", { roughness: 0.42 }, `{
+  float fine = 1.0 - smoothstep(0.25, 0.9, length(fwidth(antAt)) * 210.0);
+  float down = mix(0.5, sdNoise(antAt * vec3(50.0, 210.0, 210.0)).x, fine);
+  float edge = 1.0 - abs(dot(normalize(vNormal), normalize(vViewPosition)));
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.36, 0.32, 0.27), (0.05 + 0.4 * edge * edge) * (0.55 + 0.9 * down));
 }`);
 export const broodMat = chitin("brood", { roughness: 0.55, emissive: 0x1a1712 }, `diffuseColor.rgb *= 0.9 + 0.18 * sdNoise(antAt * 14.0).x;`, false);
 export const seedMat = chitin("seed", { roughness: 0.75 }, `diffuseColor.rgb *= 0.82 + 0.36 * sdNoise(antAt * vec3(5.0, 22.0, 22.0)).x;`, false);

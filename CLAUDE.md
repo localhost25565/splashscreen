@@ -39,7 +39,10 @@ The same style is described for players and contributors in `README.md` (Art sty
 Follow this when adding or reshaping a pet. Each rule comes from a fault the owner spotted in an earlier model.
 
 **Start from the animal**
-- Work from photos (ask the owner for some, or search). Match silhouette first, then face, then pattern and color.
+- **Photos first, never a written description alone.** Before making or changing any model (animal, plant, stone, ornament),
+  find photos of the real thing and look at them: whole body from above, the side and the front, plus the face. Ask the
+  owner for some, or search; how to find them is in `wiki/adding-content.md` (Photos first). Text is only for sizes and habits.
+- Then compare renders of the model with those photos side by side before calling it done. Match silhouette first, then face, then pattern and color.
 - Copy the features that identify the species (the musk turtle's face stripes, barbels, scutes and claws; where a
   snail's eyes sit).
 

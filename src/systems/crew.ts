@@ -8,7 +8,7 @@ import { ECO } from "#config/ecosystem";
 import { CREW, CREW_IDS, LITTER_MAX, type CrewId } from "#config/crew";
 import { CREW_GEO, LEAF_GEO } from "#models/crew";
 import type { GameState } from "#save";
-import { isopodMat, leafMat, springtailMat } from "#scene/crewSkin";
+import { CREW_MAT, leafMat } from "#scene/crewSkin";
 import { floorHeight, floorSlope } from "#scene/stage";
 import type { CleaningSystem } from "./cleaning";
 import type { ItemSystem } from "./items";
@@ -41,10 +41,15 @@ export const CREW_TROUBLE: Record<Exclude<CrewTrouble, null>, { is: string; fix:
   dry: { is: "are drying out", fix: "Put the lid on, or add water and plants." },
 };
 
-const PACE: Record<CrewId, { speed: number; rest: [number, number]; roam: number }> = {
+const PACE: Record<"springtail" | "plump" | "isopod", { speed: number; rest: [number, number]; roam: number }> = {
   springtail: { speed: 0.03, rest: [0.3, 3], roam: 0.35 },
+  plump: { speed: 0.014, rest: [1, 6], roam: 0.25 },
   isopod: { speed: 0.13, rest: [1, 7], roam: 1.2 },
 };
+
+const paceOf = (id: CrewId) => PACE[CREW[id].plump ? "plump" : CREW[id].group];
+/** a value for each kind of crew */
+const each = <T>(make: (id: CrewId) => T) => Object.fromEntries(CREW_IDS.map((id) => [id, make(id)])) as Record<CrewId, T>;
 
 const _m = new Matrix4(), _q = new Quaternion(), _tilt = new Quaternion(), _s = new Vector3(), _n = new Vector3(), _p = new Vector3();
 const UP = new Vector3(0, 1, 0);
@@ -68,19 +73,19 @@ export class CrewSystem {
   private readonly meshes: Record<CrewId, InstancedMesh>;
   private readonly gait = {} as Record<CrewId, InstancedBufferAttribute>;
   private readonly leaves = instances(LEAF_GEO, leafMat, LITTER_MAX);
-  private readonly bugs: Record<CrewId, Bug[]> = { springtail: [], isopod: [] };
+  private readonly bugs = each<Bug[]>(() => []);
   private spots: Spot[] = [];
   private readonly warned = new Set<string>();
   private clock = 0;
 
   constructor(private readonly s: GameState, private readonly items: ItemSystem, private readonly cleaning: CleaningSystem) {
-    this.meshes = { springtail: instances(CREW_GEO.springtail, springtailMat, CREW.springtail.max), isopod: instances(CREW_GEO.isopod, isopodMat, CREW.isopod.max) };
-    this.meshes.isopod.castShadow = true;
+    this.meshes = each((id) => instances(CREW_GEO[id], CREW_MAT[id], CREW[id].max));
     for (const id of CREW_IDS) {
       const a = new InstancedBufferAttribute(new Float32Array(CREW[id].max * 2), 2);
       a.setUsage(DynamicDrawUsage);
       this.meshes[id].geometry.setAttribute("aGait", a);
       this.gait[id] = a;
+      this.meshes[id].castShadow = CREW[id].group === "isopod";
       this.group.add(this.meshes[id]);
     }
     this.leaves.castShadow = true;
@@ -95,17 +100,27 @@ export class CrewSystem {
 
   /** what the whole crew can eat a second */
   appetite() {
-    return this.count("springtail") * CREW.springtail.eats + this.count("isopod") * CREW.isopod.eats;
+    return CREW_IDS.reduce((sum, id) => sum + this.count(id) * CREW[id].eats, 0);
   }
 
   private set(id: CrewId, n: number) {
-    const all = (this.s.env.crew ??= [0, 0]);
+    const all = (this.s.env.crew ??= []);
+    while (all.length < CREW_IDS.length) all.push(0); // (a save from before there were this many kinds)
     all[CREW_IDS.indexOf(id)] = +Math.min(CREW[id].max, Math.max(0, n)).toFixed(3);
   }
 
-  /** a bought culture goes in */
+  /** how much of its tank's room a kind leaves the others of its group: 0 none of it is taken .. 1 full */
+  private taken(id: CrewId) {
+    return CREW_IDS.reduce((sum, o) => (CREW[o].group === CREW[id].group ? sum + this.count(o) / CREW[o].max : sum), 0);
+  }
+  /** its group has filled the tank */
+  full(id: CrewId) {
+    return this.taken(id) >= 0.999;
+  }
+
+  /** a bought culture goes in (as many as there is room for) */
   add(id: CrewId) {
-    this.set(id, this.count(id) + CREW[id].culture);
+    this.set(id, this.count(id) + Math.min(CREW[id].culture, Math.ceil((1 - this.taken(id)) * CREW[id].max)));
   }
 
   trouble(id: CrewId, humidity: number): CrewTrouble {
@@ -196,10 +211,12 @@ export class CrewSystem {
           news.push(`Your ${c.plural.toLowerCase()} ${CREW_TROUBLE[trouble].is}. ${CREW_TROUBLE[trouble].fix}`);
         }
       } else {
-        for (const k of this.warned) if (k.startsWith(id)) this.warned.delete(k);
+        for (const k of this.warned) if (k.startsWith(`${id}:`)) this.warned.delete(k);
         appetite += n * c.eats;
         // more to eat, more of them; a bit of mold and old matter in the soil keeps a small colony going
-        const most = Math.min(c.max, ((id === "springtail" ? 45 : 9) + this.spots.length * (id === "springtail" ? 22 : 5)) * room);
+        // (kinds that live alike share the room there is)
+        const share = Math.min(1, (0.3 + this.spots.length * 0.155) * room), others = this.taken(id) - this.count(id) / c.max;
+        const most = c.max * Math.max(0, share - others);
         if (n >= 2 && n < most) n += ((n * (1 - n / most)) / c.breeds) * step;
       }
       this.set(id, n);
@@ -226,19 +243,19 @@ export class CrewSystem {
       if (y !== null) pos = new Vector3(x, y, z);
     }
     pos ??= this.somewhere();
-    return pos && { pos, head: Math.random() * 6.28, tx: pos.x, tz: pos.z, wait: Math.random() * PACE[id].rest[1], amp: 0, stride: Math.random() * 6, size: between(0.75, 1.15), hop: 0 };
+    return pos && { pos, head: Math.random() * 6.28, tx: pos.x, tz: pos.z, wait: Math.random() * paceOf(id).rest[1], amp: 0, stride: Math.random() * 6, size: between(0.75, 1.15), hop: 0 };
   }
 
   private retarget(id: CrewId, b: Bug) {
     const spot = this.spots.length && Math.random() < 0.65 ? this.spots[Math.floor(Math.random() * Math.min(3, this.spots.length))] : null;
-    const reach = spot ? (id === "isopod" ? 0.16 : 0.09) : PACE[id].roam;
+    const reach = spot ? (CREW[id].group === "isopod" ? 0.16 : 0.09) : paceOf(id).roam;
     const at = keepInTank({ x: (spot?.x ?? b.pos.x) + between(-reach, reach), z: (spot?.z ?? b.pos.z) + between(-reach, reach) }, TANK.level, 0.1);
     b.tx = at.x;
     b.tz = at.z;
   }
 
   private walk(id: CrewId, b: Bug, dt: number) {
-    const pace = PACE[id];
+    const pace = paceOf(id);
     let walking = 0;
     if (b.hop > 0) {
       // a springtail flicks its tail and is flung a few body lengths
@@ -354,7 +371,7 @@ export class CrewSystem {
     return n;
   }
 
-  /** A springtail a frog can see within `maxD` of p: one of the few nearest, and none when only a handful are left (they
+  /** A white springtail (the plump ones are not hunted) a frog can see within `maxD` of p: one of the few nearest, and none when only a handful are left (they
    *  keep down in the soil, so a colony is never hunted out). */
   prey(p: Vector3, maxD: number): Prey | null {
     const list = this.bugs.springtail;

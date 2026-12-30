@@ -180,7 +180,7 @@ export interface PanelHost {
   /** a culture of springtails or isopods; returns why not, or null */
   buyCrew(id: CrewId): string | null;
   /** how many the tank on screen holds, and what is wrong for them */
-  crew(id: CrewId): { count: number; trouble: CrewTrouble };
+  crew(id: CrewId): { count: number; /** no room for more of its kind */ full: boolean; trouble: CrewTrouble };
   /** close in on one of them */
   lookAtCrew(id: CrewId): void;
   /** an ant queen and her first workers; returns why not, or null */
@@ -1341,7 +1341,7 @@ export class Panels {
     const grid = document.createElement("div");
     grid.className = "shop-sec-grid";
     for (const id of CREW_IDS) {
-      const c = CREW[id], { count, trouble } = this.host.crew(id);
+      const c = CREW[id], { count, trouble, full } = this.host.crew(id);
       grid.appendChild(this.card({
         key: "crew:" + id,
         tone: "look",
@@ -1351,7 +1351,7 @@ export class Panels {
         blurb: c.blurb,
         meta: `${c.culture} to a culture · You have ${count}`,
         price: c.price,
-        block: trouble === "salt" ? "Needs Fresh Water" : trouble === "land" ? "Needs Dry Land" : count >= c.max ? "Enough Already" : null,
+        block: trouble === "salt" ? "Needs Fresh Water" : trouble === "land" ? "Needs Dry Land" : full ? "Enough Already" : null,
         buy: () => this.host.buyCrew(id),
       }));
     }

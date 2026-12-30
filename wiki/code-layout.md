@@ -123,8 +123,8 @@ src/
   models/eggs.ts         egg clutches as each kind lays them: scattered eggs, clutches, a betta's bubble nest
   models/food.ts         a flake, a pellet and a few baby brine shrimp
   models/waste.ts        droppings (four shapes) and mulm, the heap that rotted food leaves
-  config/crew.ts         springtails and isopods: size, price, humidity, appetite, breeding
-  models/crew.ts         the two of them and the dead leaf, legs marked for walking (surface: scene/crewSkin.ts)
+  config/crew.ts         the springtails and isopods: size, price, humidity, appetite, breeding
+  models/crew.ts         their bodies and the dead leaf, legs marked for walking (surface: scene/crewSkin.ts)
   systems/crew.ts        the cleanup crew: instanced animals on the land, eating, breeding, leaf fall
   config/ecosystem.ts    plant food, what plants take up, and how the Balance is made up and what it eases
   config/ants.ts         the two ant species: sizes, price, temper, humidity, growth, and who may share with them

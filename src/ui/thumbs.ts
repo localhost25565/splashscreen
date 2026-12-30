@@ -4,7 +4,7 @@ import type { CrewId } from "#config/crew";
 import { ANT_GEO } from "#models/ants";
 import { gardenMat, harvesterMat } from "#scene/antSkin";
 import { CREW_GEO } from "#models/crew";
-import { isopodMat, springtailMat } from "#scene/crewSkin";
+import { CREW_MAT } from "#scene/crewSkin";
 import { Box3, BufferAttribute, BufferGeometry, Color, DirectionalLight, DoubleSide, Group, HemisphereLight, MathUtils, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PerspectiveCamera, Scene, SkinnedMesh, Sphere, SRGBColorSpace, WebGLRenderer, WebGLRenderTarget, Vector3 } from "three";
 import { MATERIALS, type Material } from "#scene/ground";
 import { heapPieces } from "#scene/substratePieces";
@@ -342,7 +342,7 @@ export function crewThumb(renderer: WebGLRenderer, id: CrewId): Thumb {
   let url: Thumb | undefined = cachedThumb(key);
   if (!url) {
     if (!scene) setup();
-    const m = new Mesh(CREW_GEO[id], id === "isopod" ? isopodMat : springtailMat);
+    const m = new Mesh(CREW_GEO[id], CREW_MAT[id]);
     m.rotation.set(0.75, -0.55, 0, "XYZ");
     url = snap(key, renderer, m, false, 4); // (shared geometry and material: nothing to free)
   }
