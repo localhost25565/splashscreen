@@ -188,6 +188,7 @@ src/
   ui/veilLooks.ts        its three looks as shaders: misted glass, leaves parting, lights on
   ui/logo.ts             the logo (the Glass V and the name) worked out as shapes, for the loading screen and the icons
   ui/veilBoot.ts         inlined boot script that puts the loading screen up before the game loads
+  ui/dropdown.ts         the dropdown in the game's own look (grouped options, keyboard, type to find), used by the Debug panel
   ui/hud.ts              gauges (shown in the Habitat panel), gauge warnings, money, notification banners (tap or flick up to dismiss; notify() also keeps a copy in the journal), floating +$
   ui/rolling.ts          numbers that roll to their new value (roll(), and keepNumbers() for pages that are built again)
   ui/text.ts             Title Case for words that also turn up inside sentences

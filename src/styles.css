@@ -110,7 +110,7 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .escape-mark::after { content: ""; position: absolute; inset: -4px; border-radius: 50%; border: 2px solid rgba(255, 90, 95, 0.7); animation: escPulse 1.4s ease-out infinite; }
 .escape-mark.urgent::after { animation-duration: 0.6s; }
 @keyframes escPulse { from { transform: scale(0.8); opacity: 1; } to { transform: scale(1.7); opacity: 0; } }
-/* the My Tanks page: one card per tank */
+/* the My Habitats page: one card per tank */
 .tank-card { display: flex; gap: 12px; align-items: center; padding: 10px; margin: 0 0 10px; border-radius: 18px; background: #f3f8f9; }
 .tank-card.here { background: #e3f7ee; box-shadow: 0 0 0 2px #9fe3c3 inset; }
 .tank-card img { width: 72px; height: 72px; flex: none; border-radius: 14px; background: var(--water); object-fit: cover; /* the 4:3 picture, cropped at the sides rather than squeezed (a squeezed bowl looks like an egg) */ }
@@ -327,7 +327,7 @@ html.pip #marks, html.pip #hudPlay, html.pip #wallHint, html.pip #wallClock { vi
 #nightTintTank { display: none; }
 
 
-/* gauges live in the Tank panel */
+/* gauges live in the Habitat panel */
 #tankPanel #gauges { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; padding: 4px 0 8px; margin: 0; width: auto; }
 #tankPanel .gauge { box-shadow: none; background: #eef6f8; padding: 7px 10px 7px 8px; font-size: 13px; }
 #tankPanel .gauge.warn { box-shadow: 0 0 0 2px var(--warn); }
@@ -444,7 +444,7 @@ input[type="range"]:disabled { opacity: 0.4; }
 .btn.big { display: block; width: 100%; padding: 14px 16px; font-size: 16px; border-radius: 14px; }
 .btn.danger.big:active { background: #ffc9d0; }
 
-/* ---------- Tank → Inhabitants: summary chips + one card per pet ---------- */
+/* ---------- Habitat → Inhabitants: summary chips + one card per pet ---------- */
 .pet-summary { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 12px; }
 .pchip { display: inline-flex; align-items: center; gap: 5px; padding: 6px 11px; border-radius: 999px; background: #e9f1f3; font-size: 13px; font-weight: 700; color: var(--ink); }
 .pchip .ic { width: 16px; height: 16px; }
@@ -507,8 +507,8 @@ input[type="range"]:disabled { opacity: 0.4; }
 .pet-main > .chev { width: 20px; height: 20px; flex: none; color: var(--muted); }
 .pet-name b { font-size: 17px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 
-/* Tank → a pet's profile page */
-/* the Tank sheet's back arrow (shown on a pet's profile), left of the title */
+/* Habitat → a pet's profile page */
+/* the Habitat sheet's back arrow (shown on a pet's profile), left of the title */
 .head-back { flex: none; display: grid; place-items: center; width: 36px; height: 36px; margin-right: -2px; border-radius: 50%; background: #e6eef0; color: var(--ink); }
 .head-back .chev { width: 18px; height: 18px; color: inherit; }
 .pet-profile { touch-action: pan-y; }
@@ -608,8 +608,11 @@ html.reduce-motion .sheet.closing { animation: fadeOut 0.2s linear forwards !imp
 .dbg-label, .dbg-range-head label { font-weight: 700; }
 .dbg-label { display: block; }
 .dbg-note { margin: 10px 0 0; color: var(--muted); font-size: 13px; line-height: 1.35; }
-.dbg-btns { display: flex; flex-wrap: wrap; gap: 8px; }
-.dbg-btns .btn { flex: 1 1 auto; padding: 9px 12px; border-radius: 12px; font-size: 13.5px; }
+/* three in a row, under the three tiles; a last row of one or two fills the width */
+.dbg-btns { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
+.dbg-btns .btn { grid-column: span 2; min-width: 0; padding: 9px 6px; border-radius: 12px; font-size: 13.5px; line-height: 1.2; white-space: normal; }
+.dbg-btns .btn:nth-child(3n + 1):nth-last-child(2), .dbg-btns .btn:nth-child(3n + 1):nth-last-child(2) + .btn { grid-column: span 3; }
+.dbg-btns .btn:nth-child(3n + 1):last-child { grid-column: 1 / -1; }
 .dbg-btns .btn:disabled { opacity: 0.4; cursor: default; }
 .dbg-group .seg { width: 100%; }
 /* a reading: its name, Hold, and the number (to type), over a slider */
@@ -639,6 +642,21 @@ h4 + .dbg-pet { border-top: 0; }
 .dbg-pet-body { padding: 2px 0 14px; }
 .dbg-pet-body > * + * { margin-top: 8px; }
 .dbg-select { display: block; width: 100%; min-width: 0; padding: 8px 10px; border-radius: 10px; border: 1px solid #c9d6d9; background: #fff; color: inherit; font: inherit; font-size: 14px; }
+/* a dropdown (ui/dropdown.ts): its button, and the list over the panel */
+.drop { display: flex; align-items: center; gap: 8px; text-align: left; font-weight: 600; }
+.drop .cut { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.drop .chev { width: 15px; height: 15px; flex: none; transition: transform 0.2s var(--spring-smooth); }
+.drop[aria-expanded="true"] .chev { transform: rotate(180deg); }
+.drop-list { position: absolute; z-index: 80; box-sizing: border-box; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; padding: 0 5px 5px; border: 1px solid #c9d6d9; border-radius: 14px; background: #fff; box-shadow: 0 12px 34px rgba(0, 20, 28, 0.3); pointer-events: auto; animation: fadeIn 0.12s linear; font-size: 14px; }
+.drop-list > :first-child { padding-top: 5px; }
+.drop-list > :has(> small) { padding-top: 0; }
+.drop-list small { position: sticky; top: 0; display: block; margin: 0 -5px; padding: 9px 15px 5px; background: inherit; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.drop-list > div { background: inherit; }
+.drop-row { display: flex; align-items: center; gap: 8px; min-height: 38px; box-sizing: border-box; padding: 6px 10px; border-radius: 10px; cursor: pointer; }
+.drop-row span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.drop-row .ic { width: 16px; height: 16px; flex: none; }
+.drop-row.at { background: #e6f0f2; }
+.drop-row[aria-selected="true"] { font-weight: 700; }
 .dbg-preview { display: flex; align-items: center; gap: 12px; padding: 8px; border-radius: 14px; background: #eef5f6; }
 .dbg-preview img { width: 84px; height: 84px; object-fit: contain; flex: none; }
 .dbg-preview > div { min-width: 0; display: grid; gap: 2px; }
@@ -676,7 +694,7 @@ h4 + .dbg-pet { border-top: 0; }
 .pstatus, .pchip { line-height: 1; }
 .ic { vertical-align: -0.22em; }
 
-/* sheet header: title with a quiet subtitle (the Tank sheet names the tank you're looking at) */
+/* sheet header: title with a quiet subtitle (the Habitat sheet names the tank you're looking at) */
 .sheet-head { padding: 12px 16px 8px; min-height: 56px; }
 .sheet-head h2 { display: flex; align-items: baseline; gap: 8px; min-width: 0; line-height: 1.2; }
 .sheet-head h2 small { font-size: 14px; font-weight: 700; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
@@ -694,7 +712,7 @@ h4 + .dbg-pet { border-top: 0; }
 .tab .ic { width: 19px; height: 19px; }
 @media (max-width: 359px) { .tab { flex-direction: column; gap: 2px; padding: 6px 2px; font-size: 12.5px; } }
 
-/* Tank → Water / Equipment: titled cards instead of one long list */
+/* Habitat → Water / Equipment: titled cards instead of one long list */
 .tgroup { background: #fff; border-radius: 18px; padding: 4px 14px; margin: 0 0 12px; box-shadow: 0 2px 10px rgba(0, 30, 40, 0.06); }
 .tgroup > h4 { display: flex; align-items: center; gap: 7px; margin: 10px 0 2px; font-size: 12px; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); }
 .tgroup > h4 .ic { width: 16px; height: 16px; vertical-align: 0; }
@@ -723,7 +741,7 @@ h4 + .dbg-pet { border-top: 0; }
 .pbar { grid-template-columns: 16px 68px 1fr 36px; }
 .pet-summary { margin: 0 0 10px; justify-content: center; }
 
-/* My Tanks: tidy cards, one info line that doesn't wrap mid-phrase */
+/* My Habitats: tidy cards, one info line that doesn't wrap mid-phrase */
 .tank-card { gap: 12px; padding: 10px 12px 10px 10px; }
 .tank-card img { width: 64px; height: 64px; }
 .tank-card h3 { gap: 2px; line-height: 1.2; }
@@ -747,7 +765,7 @@ h4 + .dbg-pet { border-top: 0; }
 .small-money.spent { animation: spent 0.35s ease-in-out; }
 @keyframes spent { 35% { transform: scale(0.95); } }
 
-/* section headings: like the Tank sheet's group titles, with a quiet count */
+/* section headings: like the Habitat sheet's group titles, with a quiet count */
 .shop-grid { gap: 10px; padding-bottom: 8px; }
 .shop-section { display: flex; align-items: center; gap: 7px; margin: 12px 2px 0; font-size: 12px; letter-spacing: 0.05em; }
 .shop-section .ic { width: 16px; height: 16px; vertical-align: 0; }
@@ -923,7 +941,7 @@ html[data-clock="bottom center"]:not(.no-wall-clock) #wallHint { bottom: calc(56
 .scape-grid button.on { background: #fff; color: var(--ink); box-shadow: 0 2px 8px rgba(0, 30, 40, 0.18); }
 
 /* ---------- multiplayer (src/ui/players.ts) ---------- */
-/* Friends is in the Tank menu while the server can be reached; the badge counts offers for you and new friend adds */
+/* Friends is in the Habitat menu while the server can be reached; the badge counts offers for you and new friend adds */
 .badge { position: absolute; top: -5px; right: -4px; min-width: 20px; height: 20px; padding: 0 5px; box-sizing: border-box; border-radius: 10px; background: var(--bad); color: #fff; font-size: 12px; font-weight: 900; display: grid; place-items: center; box-shadow: 0 2px 6px rgba(0, 20, 30, 0.3); }
 .mp-me { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 18px; background: #e3f7ee; margin: 0 0 10px; }
 .mp-me-main { flex: 1; min-width: 0; }
@@ -1507,7 +1525,7 @@ html.pointer-hidden, html.pointer-hidden * { cursor: none !important; }
 .sheet .sheet-body { padding-right: max(0px, calc(max(var(--side), 50% - var(--col)) - var(--bar, 0px))); }
 
 /* ---------- Collection (src/ui/journal.ts) ---------- */
-/* opened from the button floating at the bottom of Tank → Inhabitants (.sheet-fab) */
+/* opened from the button floating at the bottom of Habitat → Inhabitants (.sheet-fab) */
 .jr-count { height: 36px; padding: 0 12px; display: inline-flex; align-items: center; font-weight: 800; font-variant-numeric: tabular-nums; }
 .jr-summary { background: #fff; border-radius: 18px; padding: 12px 14px; margin: 0 0 10px; box-shadow: 0 2px 10px rgba(0, 30, 40, 0.08); }
 .jr-sum-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
@@ -1547,7 +1565,7 @@ html.pointer-hidden, html.pointer-hidden * { cursor: none !important; }
 .jr-chip.on { border: 1.5px solid #9cc9a8; background: #e6f8ee; color: #1e7a4b; }
 .jr-chip .ic { width: 14px; height: 14px; }
 
-/* My Tanks: refreshed cards. A big rounded picture, the name with the tank's size under it, two fill meters (pets,
+/* My Habitats: refreshed cards. A big rounded picture, the name with the tank's size under it, two fill meters (pets,
    plants & decor) and a footer with the last visit (or You're here) and the friends switch */
 .tank-card.mine { position: relative; overflow: hidden; align-items: stretch; gap: 14px; padding: 0 12px 0 0; margin: 0 0 12px; border-radius: 22px; background: linear-gradient(180deg, #f7fbfc, #eef6f8); box-shadow: 0 1px 0 rgba(255, 255, 255, 0.9) inset, 0 2px 10px rgba(0, 40, 55, 0.07); transition: transform 0.2s var(--spring-snappy), box-shadow 0.2s; }
 .tank-card.mine.here { background: linear-gradient(180deg, #effbf5, #e1f6eb); box-shadow: 0 2px 12px rgba(31, 157, 99, 0.14); }
@@ -1627,7 +1645,6 @@ html.viewing :is(.sheet, #confirmPopup) .mp-avatar { background: rgba(219, 153, 
 html.viewing :is(.sheet, #confirmPopup) :is(.mp-offer-pics, .mp-strip, .mp-pet, .mp-choice) img { background: var(--water); }
 html.viewing .sheet .mp-add input { background: rgba(0, 0, 0, 0.22); border: 1px solid var(--line); color: var(--cream); }
 html.viewing .sheet .mp-add input::placeholder { color: var(--dim); }
-html.viewing .sheet .mp-add input:focus { border-color: var(--gold); }
 html.viewing .sheet .mp-price { background: rgba(219, 153, 66, 0.15); color: var(--gold); }
 html.viewing .sheet :is(.mp-note.warn) { color: var(--warn); }
 html.viewing .sheet :is(.mp-add-msg, .mp-seen.on, .tank-card .mp-visit) { color: #c3d9a0; }
@@ -1767,7 +1784,14 @@ html.viewing .sheet .breed-check.todo, html.viewing .sheet .breed-check.todo .ic
 html.viewing .sheet .pp-lore { border-left-color: var(--gold); font-family: var(--serif); font-size: 15.5px; }
 /* fields */
 html.viewing :is(.sheet .dbg-select, .sheet .dbg-num, .sheet .data-btns input, #confirmPopup input[type="text"]) { background: rgba(0, 0, 0, 0.22); border: 1px solid var(--line); color: var(--cream); }
-html.viewing .sheet .dbg-select :is(option, optgroup) { background: #16272a; }
+html.viewing .sheet .drop:hover { background: rgba(242, 237, 225, 0.08); }
+html.viewing .drop-list { background: #16272a; border-color: var(--line); color: var(--cream); }
+html.viewing .drop-list small { color: var(--gold); }
+html.viewing .drop-row.at { background: rgba(242, 237, 225, 0.1); }
+html.viewing .drop-row[aria-selected="true"], html.viewing .drop-row .ic { color: var(--gold); }
+/* the field in focus: a honey edge and a soft glow, in every text field and dropdown */
+html.viewing :is(.sheet, #confirmPopup) input:is([type="text"], [type="number"]) { caret-color: var(--gold); transition: border-color 0.15s, box-shadow 0.15s; }
+html.viewing :is(.sheet, #confirmPopup) input:is([type="text"], [type="number"]):focus, html.viewing .sheet .drop:is(:focus-visible, [aria-expanded="true"]) { outline: none; border-color: var(--gold); box-shadow: 0 0 0 3px rgba(219, 153, 66, 0.28); }
 html.viewing .sheet .dbg-hold { background: var(--soft); color: var(--dim); }
 html.viewing .sheet .dbg-hold.on { background: var(--gold); color: var(--night); }
 html.viewing .sheet .dbg-pet { border-color: rgba(242, 237, 225, 0.12); }

@@ -15,6 +15,7 @@ import { clockInfo, gameHour, GAME_HOUR } from "#systems/daynight";
 import { $, fmtMoney } from "./hud";
 import { freeShop } from "#systems/freeShop";
 import { fillRange, radios, type Panels } from "./panels";
+import { Dropdown } from "./dropdown";
 import { confirmPopup } from "./popups";
 import { SwipeTabs } from "./swipeTabs";
 import { fishThumb, showThumb } from "./thumbs";
@@ -109,7 +110,7 @@ export class DebugPanel {
     this.tabs = new SwipeTabs($("debugTabs"), this.body, [["Game", "clock"], ["Water", "bubbles"], ["Pets", "fish"], ["Spawn", "sparkle"], ["Items", "wrench"]], () => this.render());
     // typing and arrow keys in the panel are not game shortcuts (Escape still closes it)
     this.body.addEventListener("keydown", (e) => {
-      if (e.key !== "Escape" && (e.target as HTMLElement).matches("input, select")) e.stopPropagation();
+      if (e.key !== "Escape" && (e.target as HTMLElement).matches("input")) e.stopPropagation();
     });
   }
 
@@ -329,27 +330,13 @@ export class DebugPanel {
     this.into.append(box);
     return out;
   }
-  private select(label: string, groups: Record<string, [id: string, name: string][]>) {
-    const s = this.el("select", "dbg-select");
-    s.setAttribute("aria-label", label);
-    for (const [name, list] of Object.entries(groups)) {
-      if (!list.length) continue;
-      const g = this.el("optgroup");
-      g.label = name;
-      g.append(...list.map(([id, n]) => new Option(n, id)));
-      s.append(g);
-    }
-    return s;
-  }
   /** one list per part of a look (a betta's tail, pattern, color) */
   private lookEditor(species: SpeciesId, variant: string, change: (variant: string) => void) {
     const box = this.el("div", "dbg-parts");
     for (const part of lookParts(species, variant)) {
-      const lab = this.el("label", "dbg-part"), sel = this.el("select", "dbg-select");
-      lab.append(this.el("span", "", part.label), sel);
-      for (const o of part.options) sel.add(new Option(o.name, o.id));
-      sel.value = part.value;
-      sel.addEventListener("change", () => change(withLookPart(species, variant, part.key, sel.value)));
+      const lab = this.el("div", "dbg-part"), sel = new Dropdown(part.label, { "": part.options.map((o): [string, string] => [o.id, o.name]) }, part.value);
+      lab.append(this.el("span", "", part.label), sel.el);
+      sel.el.addEventListener("change", () => change(withLookPart(species, variant, part.key, sel.value)));
       box.append(lab);
     }
     return box;
@@ -383,7 +370,7 @@ export class DebugPanel {
     this.counter("Balance", () => +fmtMoney(state.cents).replace(/,/g, ""), (v) => (state.cents = Math.round(v * 100)), 10, "$");
     const pay = (d: number) => this.act(() => (state.cents += d * 100));
     this.toggle("Infinite Money", () => freeShop.on, (on) => (freeShop.on = on), () => "Buy anything, in the Shop or from a player: nothing is taken from the balance, and tank size, needed gear and pet hours don't matter. Off again when the page reloads.");
-    this.buttons(["+$100", pay(100)], ["+$1,000", pay(1000)], ["Midnight Payout Now", () => h.payoutNow()]);
+    this.buttons(["+$100", pay(100)], ["+$1,000", pay(1000)], ["Payout Now", () => h.payoutNow()]);
 
     this.group("Camera");
     this.toggle("Free-Fly Camera", () => h.noclip(), (on) => {
@@ -407,7 +394,7 @@ export class DebugPanel {
     }], ["Go Back to It", () => {
       const s = read();
       if (!s) return;
-      confirmPopup("Go Back to the Snapshot", "Everything since then is lost, in all your tanks. The page reloads.", "Go Back", () => {
+      confirmPopup("Go Back to the Snapshot", "Everything since then is lost, in all your habitats. The page reloads.", "Go Back", () => {
         const err = h.importSave(s.save);
         if (err) h.toast(err);
       });
@@ -441,9 +428,10 @@ export class DebugPanel {
       if (salt !== undefined) Object.assign(e, { salt, evap: 0 });
     });
     this.buttons(
-      ["Fresh Water", all(100, 100, 25, 0)], [`Sea Water (SG ${sgText(1.024)})`, all(100, 100, 25, 0.024)],
+      ["Fresh Water", all(100, 100, 25, 0)], ["Sea Water", all(100, 100, 25, 0.024)],
       ["Filthy", all(10, e.oxygen, e.temp)], ["Airless", all(e.cleanliness, 5, e.temp)], ["Cold", all(e.cleanliness, e.oxygen, 16)], ["Hot", all(e.cleanliness, e.oxygen, 33)],
     );
+    this.note(`Sea Water is SG ${sgText(1.024)}.`);
 
     this.group("Mess");
     const [algae, waste, food] = this.tiles(["Algae Spots", "Waste", "Settled Food"]);
@@ -460,7 +448,7 @@ export class DebugPanel {
         }
       })],
       ["Grow Algae", this.act(() => tank.cleaning.growAlgae(10, tank.brownShare()))],
-      ["Clean It All Up", this.act(() => {
+      ["Clean Up", this.act(() => {
         tank.cleaning.wipe();
         tank.shells.clear();
         tank.food.clear();
@@ -577,14 +565,13 @@ export class DebugPanel {
     showThumb(img, fishThumb(h.renderer, pick.species, pick.variant, true, pick.seed));
     words.append(this.el("b", "", petTitle(pick.species, pick.variant)), this.el("small", "", `${pick.variant} · seed ${pick.seed}`));
     top.append(img, words);
-    const sp = this.select("Species", speciesGroups());
-    sp.value = pick.species;
-    sp.addEventListener("change", () => {
+    const sp = new Dropdown("Species", speciesGroups(), pick.species);
+    sp.el.addEventListener("change", () => {
       pick.species = sp.value as SpeciesId;
       pick.variant = randomVariant(pick.species);
       this.render();
     });
-    this.into.append(top, sp, this.lookEditor(pick.species, pick.variant, (v) => { pick.variant = v; this.render(); }));
+    this.into.append(top, sp.el, this.lookEditor(pick.species, pick.variant, (v) => { pick.variant = v; this.render(); }));
     this.buttons(["Random Look", () => { pick.variant = randomVariant(pick.species); pick.seed = randomSeed(); this.render(); }], ["New Pattern", () => { pick.seed = randomSeed(); this.render(); }]);
 
     this.group("How");
@@ -618,8 +605,8 @@ export class DebugPanel {
 
     this.group("Plants and Decor");
     const all = (kind: string) => CATALOG.filter((c) => c.kind === kind).map((c): [string, string] => [c.id, c.name]);
-    const sel = this.select("Item", { Plants: all("plant"), Decor: all("decor") });
-    this.into.append(sel);
+    const sel = new Dropdown("Item", { Plants: all("plant"), Decor: all("decor") });
+    this.into.append(sel.el);
     this.buttons(["Add to Tank", this.act(() => {
       tank.items.add(sel.value);
       tank.refreshPlants();
