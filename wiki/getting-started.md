@@ -33,6 +33,7 @@ With no tool in hand, a tap does what the thing under it needs:
 | A pet that died | You say goodbye, and it is taken out |
 | A pearl oyster or mussel with a ready pearl | You harvest the pearl, if the shell is open (with no pearl ready, the camera follows it) |
 | A plant that was dug up | It is planted again |
+| The top of the tank, once you own a Tank Lid | The lid goes on or comes off |
 | The front glass, with nothing under it | A knock: nearby fish dart off or come to look |
 
 In a paused tank, a tap on something that needs a hand starts it again. With the controls hidden, the first tap only brings them back. Drag to look

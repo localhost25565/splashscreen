@@ -30,6 +30,8 @@ import type { ViewCam } from "#controls/viewMode";
 import { WALL_EXIT_MS, WALL_SWIPE_ZONE, type Wallpaper } from "./wallpaper";
 
 const _tank = new Box3();
+/** what a tap on the lid may land on: the hood and a little round it */
+const _lid = new Box3();
 
 export interface TankInputHost {
   tank: Tank;
@@ -500,11 +502,37 @@ export class TankInput {
     return Math.abs(hit.x) <= TANK.w / 2 + 0.2 && hit.y >= -0.3 && hit.y <= TANK.h + TANK.head;
   }
 
+  /** the lid, or the rim it goes on, is under screen point (x, y) */
+  private onLid(x: number, y: number) {
+    const { host, ray, hit } = this, { camera } = host.stage, top = TANK.h + TANK.head, env = host.tank.env;
+    if (host.visiting() || !env.has("lid")) return false;
+    ray.setFromCamera(this.toNdc(x, y), camera);
+    _lid.min.set(-TANK.w / 2 - 0.4, top + 0.05, -TANK.d / 2 - 0.4);
+    _lid.max.set(TANK.w / 2 + 0.4, top + 1.05, TANK.d / 2 + 0.4);
+    if (!ray.ray.intersectsBox(_lid)) return false;
+    // through the open top, or up through the water, the tap was meant for what is in the tank
+    if (camera.position.y > top && env.lidActive()) return true;
+    const through = ray.ray.intersectPlane(this.surface.set(UP, -top), hit);
+    return !(through && Math.abs(hit.x) < TANK.w / 2 - 0.12 && Math.abs(hit.z) < TANK.d / 2 - 0.12); // (0.12: the rim)
+  }
+
+  /** a tap on the top of the tank puts the lid on or takes it off */
+  private tapLid() {
+    const { host } = this;
+    host.tank.state.env.lidOn = !host.tank.env.lidActive();
+    sound.click(); // (no message: it would come up right over the lid, in the way of the next tap)
+    host.save();
+    if (host.panels.isShown("tankPanel")) host.panels.renderTank(); // (its tile in Equipment)
+  }
+
   /** a tap in View mode (`f`: the pet under it) */
   private tapped(x: number, y: number, f: Pet | null) {
     const { host } = this;
     if (host.viewMode.wake()) return; // (the controls were hidden: the tap brings them back)
     if (this.tend(x, y, f)) return;
+    // (looking down on the hood, it hides the pets under it)
+    const lid = this.onLid(x, y);
+    if (lid && (!f || (host.stage.camera.position.y > TANK.h + TANK.head && host.tank.env.lidActive()))) return this.tapLid();
     if (f) return host.viewMode.tapped(f);
     // a tap on a springtail or an isopod looks at it closely
     const bug = host.tank.crew.pick(x, y, 22, host.stage.camera, appSize.w, appSize.h);
