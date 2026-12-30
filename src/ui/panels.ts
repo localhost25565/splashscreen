@@ -246,7 +246,7 @@ function showAsPage(sheet: HTMLElement, on: boolean) {
 export type TankTab = "Inhabitants" | "Water" | "Equipment";
 
 /** what Shop → Decor can be narrowed to */
-const DECOR_TYPES = ["All", "Plants", "Decorations", "Substrates", "Backdrops"] as const;
+const DECOR_TYPES = ["Plants", "Decorations", "Substrates", "Backdrops"] as const;
 
 export class Panels {
   private shopTabs: SwipeTabs;
@@ -1250,7 +1250,7 @@ export class Panels {
       room.insertAdjacentHTML("beforeend", `<small>Stone & Wood: ${hard.used} / ${hard.max}</small>`);
       room.querySelector<HTMLElement>(".bar i")!.style.width = `${Math.min(100, (used / max) * 100)}%`;
       grid.appendChild(room);
-      // everything in one list, narrowed by type and ordered by price
+      // one list of the chosen type, ordered by price
       const substrate = (d: (typeof LAYABLE)[number]) => {
         const el = this.card({
           key: "sub:" + d.id,
@@ -1302,7 +1302,7 @@ export class Panels {
         list.appendChild(note);
       }
       const way = this.decorHigh ? -1 : 1;
-      for (const e of all.filter((e) => type === "All" || e.type === type).sort((a, b) => way * (a.price - b.price))) list.appendChild(e.card());
+      for (const e of all.filter((e) => e.type === type).sort((a, b) => way * (a.price - b.price))) list.appendChild(e.card());
       grid.appendChild(list);
     }
     counts();
