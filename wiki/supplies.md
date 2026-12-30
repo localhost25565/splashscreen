@@ -212,7 +212,11 @@ Soil and substrates are sold in 5 L bags in Shop → Decor:
 | River Pebbles | $3.50 |
 | Volcanic Red | $3.50 |
 | Ocean Blue | $3.50 |
+| Aqua Soil | $4 |
 | Neon Beads | $4 |
+
+Aqua Soil is dark baked soil in small round granules, as used in planted tanks. For now it is only a look: plants grow
+the same in every substrate. Ants can't nest in it; they need Soil or Sand.
 
 The stock is shared by all tanks. The ground can be heaped to a little over half the water's depth and dug almost to the
 glass. A size upgrade keeps the shape and spreads the same amounts over the bigger floor. Removing a tank returns what

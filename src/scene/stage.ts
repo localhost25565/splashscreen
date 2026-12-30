@@ -1,6 +1,6 @@
 // Renderer, camera, lights, tank frame, gravel floor, water surface and fog.
 import { floorHeight, floorSlope, groundTop, layerOrder, MATERIALS, strata, glassFloor, bedMaterial } from "./ground";
-import { bedKind } from "./substrateSkin";
+import { bedKind, SHARE_ATTRIBUTES } from "./substrateSkin";
 import { createPieces } from "./substratePieces";
 import { BackSide, PCFShadowMap, SpotLight, BoxGeometry, BufferAttribute, BufferGeometry, Color, Float32BufferAttribute, LatheGeometry, Vector2, DirectionalLight, DoubleSide, Fog, Group, HemisphereLight, MathUtils, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PerspectiveCamera, PlaneGeometry, SRGBColorSpace, Scene, ShaderMaterial, Vector3, WebGLRenderer } from "three";
 import { BOWL_FOOT, TANK, bowlRadius, bowlRim } from "#config";
@@ -731,13 +731,13 @@ export function createStage(container: HTMLElement): Stage {
       const [floor, ...skirts] = t.bedMeshes.map((m) => m.geometry);
       // what lies on top at each point, blending over one grid cell where two materials meet (substrateSkin.ts draws it)
       const bedAt = MATERIALS.indexOf(bedMaterial(id)), fp = floor.getAttribute("position");
-      const mix = [0, 1, 2].map(() => new Float32Array(fp.count * 3));
+      const mix = SHARE_ATTRIBUTES.map(() => new Float32Array(fp.count * 3));
       for (let i = 0; i < fp.count; i++)
         for (const [m, w] of groundTop(fp.getX(i), fp.getZ(i))) {
           const k = m < 0 ? bedAt : m;
           mix[Math.floor(k / 3)][i * 3 + (k % 3)] += w;
         }
-      mix.forEach((values, n) => floor.setAttribute(`aK${"abc"[n]}`, new BufferAttribute(values, 3)));
+      mix.forEach((values, n) => floor.setAttribute(SHARE_ATTRIBUTES[n], new BufferAttribute(values, 3)));
       bedKind.value = bedAt;
       // the sides: each layer in its own color, the starting bed at the bottom
       for (const g of skirts) {

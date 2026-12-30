@@ -442,7 +442,8 @@ export class BubbleSystem {
 }
 
 // ---------------------------------------------------------------- silt (sand & debris kicked up by moving things)
-// What comes up depends on what is stirred, as in a real tank: soil clouds the water dark and hangs there, sand puffs up
+// What comes up depends on what is stirred, as in a real tank: soil clouds the water dark and hangs there, aqua soil gives off
+// a thinner dust, sand puffs up
 // and settles in a second or two, gravel mostly drops straight back with a little silt, river pebbles barely give off a
 // wisp and glass beads only hop.
 
@@ -455,6 +456,7 @@ interface Stir {
 const SAND: Stir = { haze: { alpha: 0.95, size: 1.3, life: 1.6, sink: 0.11 }, grain: { n: 3, size: 0.012, sink: 0.45 } };
 const STIRS: Record<string, Stir> = {
   soil: { haze: { alpha: 1, size: 1.7, life: 3, sink: 0.03 }, grain: { n: 1, size: 0.016, sink: 0.3 } },
+  aqua: { haze: { alpha: 0.7, size: 1.3, life: 2, sink: 0.07 }, grain: { n: 3, size: 0.026, sink: 0.8 } },
   gravel: { haze: { alpha: 0.5, size: 1, life: 1.1, sink: 0.18 }, grain: { n: 4, size: 0.032, sink: 1.1 } },
   river: { haze: { alpha: 0.4, size: 1.2, life: 1.5, sink: 0.09 } },
   neon: { grain: { n: 3, size: 0.045, sink: 1.4 } },

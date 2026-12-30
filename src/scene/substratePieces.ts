@@ -4,6 +4,7 @@
 import { BufferAttribute, Color, Group, IcosahedronGeometry, InstancedMesh, MeshStandardMaterial, Object3D, type Mesh } from "three";
 import { MATERIALS, floorHeight, glassFloor, groundTop, type Material } from "./ground";
 import { layerDef } from "./look";
+import { SHARE_ATTRIBUTES } from "./substrateSkin";
 
 /** step: from one piece to the next; flat: how squashed; rough: lumps on it */
 const KINDS: Partial<Record<Material, { step: number; flat: number; rough: number; detail: number; shine: number }>> = {
@@ -11,6 +12,7 @@ const KINDS: Partial<Record<Material, { step: number; flat: number; rough: numbe
   neon: { step: 0.095, flat: 1, rough: 0, detail: 1, shine: 0.12 },
   volcanic: { step: 0.095, flat: 0.8, rough: 0.4, detail: 1, shine: 0.95 },
   gravel: { step: 0.085, flat: 0.7, rough: 0.35, detail: 0, shine: 0.75 },
+  aqua: { step: 0.08, flat: 0.9, rough: 0, detail: 1, shine: 1 },
   soil: { step: 0.075, flat: 0.85, rough: 0.4, detail: 0, shine: 1 },
 };
 /** most pieces of one kind (on a bigger floor they are a little bigger and further apart) */
@@ -112,7 +114,7 @@ export function createPieces() {
     for (const m of meshes.keys()) {
       const index = MATERIALS.indexOf(m), s = step(m);
       // (only what has been laid somewhere: looking over the floor for each kind would slow sculpting)
-      const laid = floor.geometry.getAttribute(`aK${"abc"[Math.floor(index / 3)]}`);
+      const laid = floor.geometry.getAttribute(SHARE_ATTRIBUTES[Math.floor(index / 3)]);
       let any = false;
       for (let i = 0; i < laid.count && !any; i++) any = laid.getComponent(i, index % 3) > 0;
       if (!any) continue;

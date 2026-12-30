@@ -28,7 +28,7 @@ const SKIN = 0.14;
 export const maxGround = () => TANK.h * 0.6;
 
 /** what can be laid on the bed: soil and every substrate (scene/look.ts). Their place in this list is saved: only add to the end */
-export const MATERIALS = ["soil", "sand", "gravel", "black", "white", "river", "neon", "volcanic", "blue"] as const;
+export const MATERIALS = ["soil", "sand", "gravel", "black", "white", "river", "neon", "volcanic", "blue", "aqua"] as const;
 export type Material = (typeof MATERIALS)[number];
 export type Liters = Record<Material, number>;
 const noLiters = () => Object.fromEntries(MATERIALS.map((m) => [m, 0])) as Liters;

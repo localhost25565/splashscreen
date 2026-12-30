@@ -8,7 +8,7 @@ import { isopodMat, springtailMat } from "#scene/crewSkin";
 import { Box3, BufferAttribute, BufferGeometry, Color, DirectionalLight, DoubleSide, Group, HemisphereLight, MathUtils, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PerspectiveCamera, Scene, SkinnedMesh, Sphere, SRGBColorSpace, WebGLRenderer, WebGLRenderTarget, Vector3 } from "three";
 import { MATERIALS, type Material } from "#scene/ground";
 import { heapPieces } from "#scene/substratePieces";
-import { addGrains } from "#scene/substrateSkin";
+import { addGrains, SHARE_ATTRIBUTES } from "#scene/substrateSkin";
 import { catalogById, fryShade, SPECIES, lookAtAge, TANK, type SpeciesId } from "#config";
 import { buildFish, releaseFish, type FishModel } from "#models/fish";
 import { isMussel } from "#models/critters/mussel";
@@ -256,7 +256,7 @@ function heapGeometry(m: Material) {
     }
   const g = new BufferGeometry(), n = pos.length / 3, k = MATERIALS.indexOf(m);
   g.setAttribute("position", new BufferAttribute(new Float32Array(pos), 3));
-  ["aKa", "aKb", "aKc"].forEach((name, set) => {
+  SHARE_ATTRIBUTES.forEach((name, set) => {
     const a = new Float32Array(n * 3);
     if (Math.floor(k / 3) === set) for (let i = 0; i < n; i++) a[i * 3 + (k % 3)] = 1;
     g.setAttribute(name, new BufferAttribute(a, 3));

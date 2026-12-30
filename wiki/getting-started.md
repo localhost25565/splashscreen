@@ -180,6 +180,7 @@ The gear opens Settings, a side panel on desktop and a full-screen page on phone
 
 **Saves and Updates**
 
+- **Version:** the version of the game you are playing stands in small print at the very bottom, under Start Over (it comes from `package.json`).
 - **Updates:** **Check for Updates** saves your tank and reloads the game, picking up the newest version if there is one.
 - **Online** (while the multiplayer server is set up): **Sync Now** and **Same Game on All Your Devices**, and a
   **Transfer Code** to sign in another device (see [Multiplayer](multiplayer.md#cloud-save-the-same-game-on-all-your-devices)).

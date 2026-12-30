@@ -1,4 +1,5 @@
-// What each substrate is made of, drawn per pixel on the bed: sand's fine grains, soil's crumbs, gravel's chips, river
+// What each substrate is made of, drawn per pixel on the bed: sand's fine grains, soil's crumbs, aqua soil's
+// baked granules, gravel's chips, river
 // pebbles, glass beads and porous lava. Where two meet, the bigger pieces lie scattered in the finer one, as in a real
 // tank. No texture files. Sizes are a little over life (1 unit = 10 cm), so each still reads from across the room.
 import { Color, type Material, type WebGLProgramParametersWithUniforms } from "three";
@@ -18,9 +19,14 @@ const colors = () =>
     return [0, 1, 2, 3].map((i) => new Color(four[i % four.length]));
   }));
 
+/** the materials' shares of a spot travel as attributes of three each: aKa, aKb, … (vKa, vKb, … in the pixels) */
+const SETS = Array.from({ length: Math.ceil(MATERIALS.length / 3) }, (_, i) => "abcdefgh"[i]);
+export const SHARE_ATTRIBUTES = SETS.map((s) => `aK${s}`);
+const each = (name: string) => SETS.map((s) => name + s).join(", ");
+
 const COMMON = /* glsl */ `
 uniform vec3 uGrain[${MATERIALS.length * 4}];
-varying vec3 vKa, vKb, vKc; // how much of each material is here
+varying vec3 ${each("vK")}; // how much of each material is here
 varying vec3 vGp;
 vec2 grHash(vec2 p) { return fract(sin(vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)))) * 43758.5453); }
 /** the nearest piece: the way from its middle (in cells), and its cell */
@@ -36,11 +42,11 @@ vec3 grColor(int m, float h) { return uGrain[m * 4 + int(min(3.0, floor(h * 4.0)
 `;
 
 /** [material, piece size, how round (0 chips .. 1 balls), roughness, height] for what is made of pieces, biggest first */
-const PIECES = [["river", 0.17, 0.75, 0.55, 0.9], ["neon", 0.095, 1, 0.15, 1], ["volcanic", 0.09, 0.15, 0.95, 0.9], ["gravel", 0.075, 0.3, 0.8, 0.8], ["soil", 0.05, 0.2, 1, 0.6]] as const;
+const PIECES = [["river", 0.17, 0.75, 0.55, 0.9], ["neon", 0.095, 1, 0.15, 1], ["volcanic", 0.09, 0.15, 0.95, 0.9], ["gravel", 0.075, 0.3, 0.8, 0.8], ["aqua", 0.065, 0.9, 1, 0.9], ["soil", 0.05, 0.2, 1, 0.6]] as const;
 const FINE = ["sand", "black", "white", "blue"] as const;
 const weight = (m: (typeof MATERIALS)[number]) => {
   const i = MATERIALS.indexOf(m);
-  return `vK${"abc"[Math.floor(i / 3)]}.${"xyz"[i % 3]}`;
+  return `vK${SETS[Math.floor(i / 3)]}.${"xyz"[i % 3]}`;
 };
 
 const DRAW = /* glsl */ `
@@ -97,15 +103,15 @@ export function addGrains(mat: Material, kind: "floor" | "edge") {
     before(shader, renderer);
     shader.uniforms.uGrain = { value: colors() };
     shader.uniforms.uBedKind = bedKind;
-    const edge = kind === "edge", split = (from: string) => `vKa = ${from}(0.0); vKb = ${from}(3.0); vKc = ${from}(6.0);`;
+    const edge = kind === "edge", split = (from: string) => SETS.map((s, i) => `vK${s} = ${from}(${i * 3}.0);`).join(" ");
     shader.vertexShader = shader.vertexShader
       .replace("#include <common>", `#include <common>
-varying vec3 vKa, vKb, vKc;
+varying vec3 ${each("vK")};
 varying vec3 vGp;
-${edge ? "attribute float aMat;\nuniform float uBedKind;\nvec3 grOne(float from) { float m = aMat < -0.5 ? uBedKind : aMat; return vec3(equal(vec3(floor(m + 0.5)), from + vec3(0.0, 1.0, 2.0))); }" : "attribute vec3 aKa, aKb, aKc;"}`)
+${edge ? "attribute float aMat;\nuniform float uBedKind;\nvec3 grOne(float from) { float m = aMat < -0.5 ? uBedKind : aMat; return vec3(equal(vec3(floor(m + 0.5)), from + vec3(0.0, 1.0, 2.0))); }" : `attribute vec3 ${each("aK")};`}`)
       .replace("#include <project_vertex>", `#include <project_vertex>
 vGp = (modelMatrix * vec4(transformed, 1.0)).xyz;
-${edge ? split("grOne") : "vKa = aKa; vKb = aKb; vKc = aKc;"}`);
+${edge ? split("grOne") : SETS.map((s) => `vK${s} = aK${s};`).join(" ")}`);
     shader.fragmentShader = shader.fragmentShader
       .replace("#include <common>", `#include <common>\n#define GR_AT ${edge ? "vec2(vGp.x + vGp.z, vGp.y)" : "vGp.xz"}\n${COMMON}`)
       .replace("#include <color_fragment>", `#include <color_fragment>\n${DRAW}`)

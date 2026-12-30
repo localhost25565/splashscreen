@@ -73,6 +73,7 @@ import { $, fmtMoney, inhabitants } from "./hud";
 import { BEAM_RANGE, lightBarLength } from "#scene/stage";
 import { BACKGROUNDS, BAG_LITERS, LAYABLE, backgroundTexture } from "#scene/look";
 import { bedMaterial } from "#scene/ground";
+import { version } from "../../package.json";
 import { liters } from "./landscapeTool";
 import { fishThumb, showItem, showSubstrate, showThumb, type Thumb } from "./thumbs";
 import { icon, iconLine, iconText, type IconName } from "./icons";
@@ -766,7 +767,7 @@ export class Panels {
     this.renderSettings();
   }
 
-  /** Settings sheet: titled cards (Display, Controls, Sound, Saves and updates), then Start Over in a card of its own */
+  /** Settings sheet: titled cards (Display, Controls, Sound, Saves and updates), then Start Over in a card of its own and the game's version */
   renderSettings() {
     const body = $("settingsBody");
     body.innerHTML = "";
@@ -976,6 +977,10 @@ export class Panels {
       confirmPopup("Reset Habitat?", "Everything will be erased and you'll start a brand new habitat.", "Reset", () => this.host.resetGame());
     });
     body.appendChild(zone);
+    const about = document.createElement("p");
+    about.className = "game-version";
+    about.textContent = `Version ${version}`;
+    body.appendChild(about);
   }
 
   /** Settings → Online: send your tanks and your cloud save now and fetch the latest offers; switch the cloud save
