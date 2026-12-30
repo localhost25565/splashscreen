@@ -13,6 +13,7 @@ import type { Pet } from "#entities/pets";
 import type { Tank } from "#game/tank";
 import { clockInfo, gameHour, GAME_HOUR } from "#systems/daynight";
 import { $, fmtMoney } from "./hud";
+import { freeShop } from "#systems/freeShop";
 import { fillRange, radios, type Panels } from "./panels";
 import { confirmPopup } from "./popups";
 import { SwipeTabs } from "./swipeTabs";
@@ -381,6 +382,7 @@ export class DebugPanel {
     this.group("Money");
     this.counter("Balance", () => +fmtMoney(state.cents).replace(/,/g, ""), (v) => (state.cents = Math.round(v * 100)), 10, "$");
     const pay = (d: number) => this.act(() => (state.cents += d * 100));
+    this.toggle("Infinite Money", () => freeShop.on, (on) => (freeShop.on = on), () => "Buy anything in the Shop: nothing is taken from the balance. Off again when the page reloads.");
     this.buttons(["+$100", pay(100)], ["+$1,000", pay(1000)], ["Midnight Payout Now", () => h.payoutNow()]);
 
     this.group("Camera");

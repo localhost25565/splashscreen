@@ -202,7 +202,7 @@ src/
   ui/settingsButton.ts   the Settings buttons (the HUD's and View mode's), and the hidden debug mode behind them (hold 4 s, then double tap or press Ctrl)
   ui/icons.ts            SVG icon set, soft duotone (all UI icons; no emoji)
   ui/panels.ts           the Shop's sheet, the Tank menu's pages (Inhabitants cards, Water gauges, Equipment), My Tanks (every tank: go, rename, remove) + Settings (graphics, sound, updates, start over); Storage's Pearl Collection
-  ui/debugPanel.ts       the hidden Debug panel, live tabs: Game (performance, time, speed, money, free-fly camera, snapshot), Water (every reading, with Hold), Pets (each pet's
+  ui/debugPanel.ts       the hidden Debug panel, live tabs: Game (performance, time, speed, money and Infinite Money, free-fly camera, snapshot), Water (every reading, with Hold), Pets (each pet's
                          needs, growth, young and look), Spawn (any pet and look) and Items (tank size, plants and decor, supplies, gear); main.ts `debugHost` does the work
   ui/balanceCard.ts      the Balance card on Tank → Water, updated live
   ui/petShop.ts          the Shop page's Pets in View mode: the species in stock by group, and one species' own page with the very pets for sale

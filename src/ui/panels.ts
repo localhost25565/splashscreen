@@ -1,4 +1,5 @@
 // The Shop (its Pets page is ui/petShop.ts), the Tank sheets, Storage and Settings.
+import { canPay } from "#systems/freeShop";
 import { ANTS, ANT_IDS, ANT_FOUNDERS, type AntId } from "#config/ants";
 import { CREW, CREW_IDS, type CrewId } from "#config/crew";
 import { ANT_TROUBLE, type AntTrouble } from "#systems/ants";
@@ -1530,7 +1531,7 @@ export class Panels {
     const el = document.createElement("div");
     el.className = `card shop-card tone-${o.tone}`;
     el.dataset.key = o.key;
-    const short = !o.block && !o.action && this.host.state.cents < o.price;
+    const short = !o.block && !o.action && !canPay(this.host.state, o.price);
     el.innerHTML = `<div class="stage"><img class="thumb" alt=""></div><div class="info"><h3></h3><p></p></div><button class="buy"></button>`;
     const stage = el.querySelector(".stage")!, info = el.querySelector(".info")!;
     const pic = el.querySelector("img")!;

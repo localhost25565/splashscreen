@@ -3,6 +3,7 @@
 // on the very pets that are here, each with its own look, to pick from and buy.
 // The stock (store/stock.ts) has deliveries, and a lineup that changes. The lineup is read as the
 // page opens, and a species being looked at gets no delivery, so nothing changes under the player.
+import { canPay, freeShop } from "#systems/freeShop";
 import { inMyUnit, rangeText } from "./temperature";
 import type { WebGLRenderer } from "three";
 import {
@@ -103,7 +104,7 @@ export class PetShop {
     const { state } = this.host, id = this.species;
     const on = id ? [id] : [...this.lineup];
     return [
-      id, this.seed, this.water, state.cents, state.tank, tankWater(), this.host.petCount(), this.host.storeOpen(), id && this.worries(id).join(),
+      id, this.seed, this.water, freeShop.on, state.cents, state.tank, tankWater(), this.host.petCount(), this.host.storeOpen(), id && this.worries(id).join(),
       ...on.map((x) => this.stock(x).map((f) => f.seed).join(".")),
     ].join("|");
   }
@@ -287,7 +288,7 @@ export class PetShop {
     // ---- buying it: always in reach at the bottom
     const bar = make("div", "ps-buy"), buy = make("button", "buy");
     const cents = host.state.cents;
-    const stop = no ?? (!host.storeOpen() ? "Opens at 8 AM" : host.petCount() >= maxPets() ? "Your Tank Is Full" : cents < price ? `Need ${dollars(price - cents)} More` : null);
+    const stop = no ?? (!host.storeOpen() ? "Opens at 8 AM" : host.petCount() >= maxPets() ? "Your Tank Is Full" : !canPay(host.state, price) ? `Need ${dollars(price - cents)} More` : null);
     buy.textContent = stop ?? `Buy ${title}`;
     buy.disabled = !!stop;
     buy.dataset.key = "buy";

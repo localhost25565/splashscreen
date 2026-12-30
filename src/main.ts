@@ -1,5 +1,6 @@
 // Vivaria: pet vivarium game. Bootstrap + main loop: builds the scene, the tank and the UI, wires them to each
 // other, handles input, and runs the frame loop. The rules of the game live in game/ (see wiki/code-layout.md).
+import { canPay, charge } from "#systems/freeShop";
 import { ANTS, ANT_SHARE_SIZE, antKind, antsBarPet } from "#config/ants";
 import { CREW } from "#config/crew";
 import { ECO } from "#config/ecosystem";
@@ -389,8 +390,8 @@ function addFish(species: SpeciesId, variant: string, seed: number, price: numbe
     const ants = antsBarPet(state.env, tankAtLeast(ANT_SHARE_SIZE));
     if (ants) return sound.nope(), ants;
   } else if (fish.length >= 100) return sound.nope(), "A save holds 100 pets at most."; // (save.ts drops the rest)
-  if (state.cents < price) return sound.nope(), "Not Enough";
-  state.cents -= price;
+  if (!canPay(state, price)) return sound.nope(), "Not Enough";
+  charge(state, price);
   const s: FishSave = {
     id: state.nextId++,
     species,
@@ -541,8 +542,8 @@ const panels: Panels = new Panels({
       // a whole new tank: added to the list (the player goes to it from Tank → My Tanks)
       const price = extraTankPrice(state.tanks.length);
       if (state.tanks.length >= MAX_TANKS) return sound.nope(), "Owned";
-      if (state.cents < price) return sound.nope(), "Not Enough";
-      state.cents -= price;
+      if (!canPay(state, price)) return sound.nope(), "Not Enough";
+      charge(state, price);
       const name = `Tank ${state.tanks.length + 1}`;
       state.tanks.push(newTank(name));
       buyFeedback();
@@ -554,8 +555,8 @@ const panels: Panels = new Panels({
     // plants and reef pieces only live in their own water (gear for salt water can be bought ahead, and waits packed away)
     const iw = itemWater(c);
     if (iw && iw !== env.water && (c.kind === "plant" || c.kind === "decor")) return sound.nope(), `Needs ${WATER_TANK[iw]}`;
-    if (state.cents < c.price) return sound.nope(), "Not Enough";
-    state.cents -= c.price;
+    if (!canPay(state, c.price)) return sound.nope(), "Not Enough";
+    charge(state, c.price);
     if (c.kind === "food") {
       state.food[c.food!.type] += c.food!.amount;
       updateFoodChips();
@@ -851,8 +852,8 @@ const panels: Panels = new Panels({
   resetGame: () => restartGame(),
   buySubstrate(id) {
     const def = layerDef(id), m = bedMaterial(def.id);
-    if (state.cents < def.price) return sound.nope(), "Not Enough";
-    state.cents -= def.price;
+    if (!canPay(state, def.price)) return sound.nope(), "Not Enough";
+    charge(state, def.price);
     setStock(state, m, stockOf(state, m) + BAG_LITERS);
     landscape.refresh();
     buyFeedback();
@@ -867,8 +868,8 @@ const panels: Panels = new Panels({
     if (trouble === "salt") return sound.nope(), "Needs Fresh Water";
     if (trouble === "land") return sound.nope(), "Needs Dry Land";
     if (crew.count(id) >= c.max) return sound.nope(), "Enough Already";
-    if (state.cents < c.price) return sound.nope(), "Not Enough";
-    state.cents -= c.price;
+    if (!canPay(state, c.price)) return sound.nope(), "Not Enough";
+    charge(state, c.price);
     crew.add(id);
     buyFeedback();
     hud.toast(`${c.plural} are in!${trouble ? " Their air is too dry: put the lid on, or add a Mister or Fogger." : ""}`, "check");
@@ -885,8 +886,8 @@ const panels: Panels = new Panels({
     if (trouble === "land") return sound.nope(), "Needs Dry Land";
     if (trouble === "soil") return sound.nope(), "Needs Soil or Sand";
     if (trouble === "crowded") return sound.nope(), def.peaceful ? "Needs an Empty or 40 gal Tank" : "Needs a Tank Without Pets";
-    if (state.cents < def.price) return sound.nope(), "Not Enough";
-    state.cents -= def.price;
+    if (!canPay(state, def.price)) return sound.nope(), "Not Enough";
+    charge(state, def.price);
     ants.found(id);
     buyFeedback();
     hud.toast(`${def.name} moved in!${trouble === "dry" ? " Their air is too dry: put the lid on, or add a Mister or Fogger." : " Watch them dig by the front glass."}`, "check");
@@ -922,8 +923,8 @@ const panels: Panels = new Panels({
   },
   buyLook(id) {
     const def = backgroundById(id);
-    if (state.cents < def.price) return "Not Enough";
-    state.cents -= def.price;
+    if (!canPay(state, def.price)) return "Not Enough";
+    charge(state, def.price);
     state.look.owned.push("bg:" + id);
     this.setLook(id);
     hud.toast(`Bought ${def.name}!`);
