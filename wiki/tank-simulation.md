@@ -12,7 +12,7 @@ trouble ("Your fish are getting hungry. Time to feed them!"), at most once every
 - **Cleanliness** drains from fish waste (bioload), poop on the gravel and rotting food, and faster when overcrowded
   or when a dead fish is still in the tank. What the animals and leftovers put in is diluted by the tank's capacity
   (see Population below), so a full Large Tank dirties at about the pace of a full Bowl. Below **25% clean** the water
-  is filthy and wears pets' health down (the pest snails that breed in dirty water don't mind). A filter slows it (with none, the water gets dirty noticeably faster). Algae on the glass, the wood and the stones, and a green water tint,
+  is filthy and wears pets' health down (the pest snails that breed in dirty water don't mind). A filter slows it (with none, or with it switched off in **Habitat → Equipment**, the water gets dirty noticeably faster). Algae on the glass, the wood and the stones, and a green water tint,
   follow it (algae only starts below 90%; a starter tank takes about an hour to get really dirty). Scrubbing
   restores it, and so does a fish nibbling algae.
   **Two kinds of algae** need different care. **Green algae** comes from too much light for your plants (add
@@ -29,7 +29,7 @@ trouble ("Your fish are getting hungry. Time to feed them!"), at most once every
   bubbler, plants and corals all make 2.6× as much oxygen there. When oxygen is low, fish gasp at the surface and move sluggishly.
 - **Temperature** drifts with the room's day cycle. The heater and chiller pull it toward your target. Cold makes
   fish slow. Hot makes them jittery and stressed, and uses more oxygen. Each species has its own comfort range.
-- **Population** is total fish bioload against capacity. Capacity is `4 + 2.5 × (filter level − 1) + 0.5 × plants`, or `3 + 0.5 × plants` with no filter
+- **Population** is total fish bioload against capacity. Capacity is `4 + 2.5 × (filter level − 1) + 0.5 × plants`, or `3 + 0.5 × plants` with no filter running
   (up to 8 plants count), times the tank size's capacity (Bowl 0.5×, Small 0.7×, Medium 1×, Large 2.6×), less about
   15% for each plant or decor piece too big to sit comfortably in the tank (half at most). Overcrowding speeds up dirt, drains oxygen, lowers happiness and cuts the midnight payout.
 - **Salinity** (salt water only): see [Saltwater](saltwater.md). Live rock and a protein skimmer add capacity there.

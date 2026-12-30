@@ -571,6 +571,7 @@ const panels: Panels = new Panels({
         state.tank = TANK_UPGRADES[id];
       }
       if (id === "lid") state.env.lidOn = true;
+      if (id.startsWith("filter")) state.env.filterOn = true;
       items.rebuildGear();
       // (under a full tank neither has anywhere to run)
       if ((id === "waterfall" || id === "fountain") && TANK.level > TANK.h * 0.6) hud.toast("Lower the water to see it run: Landscape → Water.", "swirl");
@@ -1950,7 +1951,7 @@ function frame() {
     }
   }
   const fp = items.filterPos();
-  if (fp) filterAcc += dt * (12 + env.filterLevel * 12);
+  if (fp && env.filterLevel) filterAcc += dt * (12 + env.filterLevel * 12); // (none while it is switched off)
   while (fp && filterAcc > 1) {
     filterAcc--;
     const out = filterOutflow(_outflow).add(fp); // (from the spout, just under the surface)

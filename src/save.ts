@@ -119,6 +119,8 @@ export interface GameState {
     temp: number;
     targetTemp: number;
     bubblerOn: boolean;
+    /** the filter's switch (missing: on) */
+    filterOn?: boolean;
     /** the water pump's switch (missing: on) */
     pumpOn?: boolean;
     /** the mister's and the fogger's switches (missing: on) */

@@ -57,7 +57,9 @@ export class Environment {
     return this.s.gear.includes(gear) && gearFits(gear) && !isAway(this.e, gear);
   }
 
+  /** the level of the filter that is running, or 0 */
   get filterLevel() {
+    if (this.e.filterOn === false) return 0;
     return this.has("filter3") ? 3 : this.has("filter2") ? 2 : this.has("filter1") ? 1 : 0;
   }
 

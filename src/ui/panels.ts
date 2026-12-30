@@ -1730,9 +1730,12 @@ export class Panels {
     const info = this.host.envInfo();
     r.body.append(this.gaugesEl, this.host.balanceCard);
     r.group("swirl", "Water Care");
+    const owned = ["filter1", "filter2", "filter3"].some((g) => s.gear.includes(g) && gearFits(g));
     r.row(info.filter
       ? `<div><label>${icon("swirl")} Filter Level ${info.filter}</label><small>Slows dirt buildup. Upgrade it in Shop → Gear.</small></div>`
-      : `<div><label>${icon("swirl")} No Filter</label><small>The water gets dirty fast. Buy a filter in Shop → Gear.</small></div>`);
+      : owned
+        ? `<div><label>${icon("swirl")} Filter Is Off</label><small>The water gets dirty fast, and there is room for fewer pets. Switch it on in Habitat → Equipment.</small></div>`
+        : `<div><label>${icon("swirl")} No Filter</label><small>The water gets dirty fast. Buy a filter in Shop → Gear.</small></div>`);
     const cn = s.conditioner ?? 0;
     const cr = r.row(`<div style="flex:1;min-width:0"><label>${icon("bubbles")} ${counted("Water Conditioner:", "conditioner", cn)}</label><small>${(e.conditionerT ?? 0) > 0 ? "Working: dirt builds up slowly." : "+20% clean and slower dirt for 3 minutes."}</small></div><button class="btn"></button>`);
     const cb = cr.querySelector("button")!;
@@ -1760,7 +1763,7 @@ export class Panels {
   /** the gear as a board of tiles, lit while it runs. A tap switches it (the rows further down
    *  leave their switches to it, see TankRows.device); what isn't owned yet leads to the Shop */
   private deviceBoard(r: TankRows) {
-    const s = this.host.state, filter = this.host.envInfo().filter;
+    const s = this.host.state;
     const board = document.createElement("div");
     board.className = "devices";
     r.body.appendChild(board);
@@ -1794,13 +1797,10 @@ export class Panels {
         this.host.onChange();
       });
     };
-    if (!filter) missing("swirl", "Filter", "filter1");
-    else if (isAway(s.env, "filter")) awayTile("filter");
-    else tile("swirl", "Filter", `Level ${filter} · Always on`, "on");
     for (const key of ["skimmer", "ato", "waterfall", "fountain"] as const)
       if (s.gear.includes(key) && gearFits(key) && isAway(s.env, key)) awayTile(key);
     r.device = (gear, ic, name, on, owned, set) => {
-      if (!owned) return missing(ic, name, gear);
+      if (!owned) return missing(ic, name, gear === "filter" ? "filter1" : gear);
       const level = [3, 2].find((n) => s.gear.includes(gear + n) && gearFits(gear + n));
       on &&= !isAway(s.env, gear); // (turned off from Decorate)
       const text = () => (level ? `Level ${level} · ` : "") + (on ? "On" : "Off");
@@ -1816,6 +1816,7 @@ export class Panels {
       });
       b.setAttribute("aria-pressed", String(on));
     };
+    r.device("filter", "swirl", "Filter", s.env.filterOn !== false, s.gear.includes("filter1") && gearFits("filter1"), (v) => (s.env.filterOn = v));
     r.device("lid", "lid", "Lid", s.env.lidOn !== false, s.gear.includes("lid") && gearFits("lid"), (v) => (s.env.lidOn = v));
   }
 
