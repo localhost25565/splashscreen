@@ -181,7 +181,7 @@ const mins = (secs: number) => `${Math.floor(secs / 60) || ""}${secs % 60 >= 30 
 export function breedTips(species: SpeciesId): { icon: "clock" | "sprout" | "plant" | "heart" | "brine" | "clean"; text: string }[] {
   const sp = SPECIES[species], b = sp.breeds;
   if (!b) return [];
-  if (b.eggs?.dud) return [{ icon: "clean", text: "The eggs wear away in time, or scrub them off with the Clean tool." }];
+  if (b.eggs?.dud) return [{ icon: "clean", text: "The eggs wear away in time, or scrub them off with the Sponge." }];
   const grown = `Babies grow up in ${mins(b.grows ?? 180)}.`;
   if (b.when === "dirty") return [
     { icon: "sprout", text: grown },

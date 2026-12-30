@@ -178,7 +178,7 @@ Decor and the sword plant are blocked by several tight circles that follow the m
 
 ### Duckweed rides the waves and shades the tank
 
-Floating rafts bob, tilt and drift with the rippling water surface (`surfaceWave` in `scene/waterSurface.ts`, applied by `ItemSystem.updateFloaters`). Once they cover more than about one raft's worth of the surface they also **shade the tank** (`matShade` in `systems/environment.ts`, up to 60% at about 4 rafts): the Tank Light's beam, glow and light shafts weaken, the light's oxygen bonus for plants shrinks, and plants make up to about 20% less oxygen. Skim the surface with the Clean tool to bring the light back.
+Floating rafts bob, tilt and drift with the rippling water surface (`surfaceWave` in `scene/waterSurface.ts`, applied by `ItemSystem.updateFloaters`). Once they cover more than about one raft's worth of the surface they also **shade the tank** (`matShade` in `systems/environment.ts`, up to 60% at about 4 rafts): the Tank Light's beam, glow and light shafts weaken, the light's oxygen bonus for plants shrinks, and plants make up to about 20% less oxygen. Skim the surface with the Net to bring the light back.
 
 ## The cleanup crew
 
@@ -198,7 +198,7 @@ The isopods share one tank's room between them, and so do the springtails: 15 or
 color breeds true. The plump orange and blue springtails are slow and can't jump.
 
 - **What they eat:** droppings and rotted food on the land, dead leaves and dead land plants. Living plants out of the
-  water drop an old leaf now and then; the Clean tool sweeps leaves up too.
+  water drop an old leaf now and then; the Vacuum takes leaves up too.
 - **Breeding:** they multiply while their air is damp, more with more to eat and more land.
 - **Trouble:** in air drier than they need, with no dry land or with salt water, a colony dies
   slowly, over many minutes, with a warning first. Nothing happens to them while the game is closed.

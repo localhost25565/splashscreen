@@ -27,7 +27,7 @@ import { confirmPopup } from "./popups";
 import { roll } from "./rolling";
 import { icon, iconText, type IconName } from "./icons";
 import { messageRows, when, type Inbox, type InboxHost } from "./inbox";
-import type { Tool } from "./toolbar";
+import { HAND_TOOLS, type Tool } from "./toolbar";
 import { followOpen } from "./tabbing";
 import { hoverTips } from "./tips";
 import { WALL_HOLD_MS, type WallpaperFrom } from "./wallpaper";
@@ -57,8 +57,8 @@ export interface ViewModeHost {
   /** the tool in hand ("look": none); `setTool` comes back through `toolSet` */
   tool(): Tool;
   setTool(t: Tool): void;
-  /** the net was bought */
-  ownsNet(): boolean;
+  /** as a tap on its button: on, or off again (the net opens the Shop until it is bought) */
+  toggleTool(t: Tool): void;
   /** Play mode: swim as this pet, and come back here afterward */
   swim(p: Pet): void;
   /** start wallpaper mode, with its ripple rolling out from a point of the screen */
@@ -69,7 +69,7 @@ export type TankPage = "pets" | "water" | "equipment" | "storage" | "collection"
 const TANK_SHEETS = ["tankPanel", "storagePanel", "journalPanel", "playersPanel"];
 
 /** what the line over the bar says about the tool in hand (Feed shows its foods there instead) */
-const TOOL_HINT: Record<Tool, string> = { look: "", feed: "", clean: "Drag to Scrub and Vacuum", move: "Drag to Move, Swipe Beside It to Turn", land: "", net: "Sweep Up Duckweed, Lift Out to Empty" };
+const TOOL_HINT: Record<Tool, string> = { look: "", feed: "", clean: "", sponge: "", vac: "", move: "Drag to Move, Swipe Beside It to Turn", land: "", net: "" };
 /** how long the tour stays with a subject (s), and with one that is doing something special */
 const STAY = 11, STAY_LONG = 17;
 /** a new activity has to last this long (s) before the card changes, so it doesn't flicker between two */
@@ -135,8 +135,10 @@ export class ViewMode {
       shut();
     });
     tap("viewActionsBtn", () => this.toggleActions());
-    tap("vmViewBtn", () => this.viewPage(true));
-    tap("vmBack", () => this.viewPage(false));
+    tap("vmViewBtn", () => this.turnPage("vmView"));
+    tap("vmBack", () => this.turnPage("vmMain"));
+    tap("vmToolsBtn", () => this.turnPage("vmTools"));
+    tap("vmToolsBack", () => this.turnPage("vmMain"));
     tap("viewToolDone", () => this.host.setTool("look"));
     tap("viewSwim", () => {
       // the pet on the card, else the best one there is
@@ -283,7 +285,7 @@ export class ViewMode {
     if (this.hidden) this.setHidden(false); // (the key, with the controls hidden)
     this.host.closeSheet();
     this.closeNotes();
-    this.viewPage(false);
+    this.turnPage("vmMain");
     this.toggleTank(false);
     this.toggle(this.actions, "viewActionsBtn");
   }
@@ -306,12 +308,18 @@ export class ViewMode {
     $("viewSettings").classList.toggle("on", sheet === "settingsPanel" || sheet === "debugPanel");
     $("viewSettings").setAttribute("aria-expanded", String(sheet === "settingsPanel"));
   }
-  /** the menu's View page, or back to its first page */
-  private viewPage(on: boolean) {
-    const had = this.actions.contains(document.activeElement);
-    $("vmMain").hidden = on;
-    $("vmView").hidden = !on;
-    if (had) $(on ? "vmBack" : "vmViewBtn").focus({ preventScroll: true });
+  /** the menu's page: its first one, View or Tools */
+  private turnPage(to: "vmMain" | "vmView" | "vmTools") {
+    const had = this.actions.contains(document.activeElement), from = $("vmTools").hidden ? "vmViewBtn" : "vmToolsBtn";
+    for (const id of ["vmMain", "vmView", "vmTools"]) $(id).hidden = id !== to;
+    if (had) $(to === "vmView" ? "vmBack" : to === "vmTools" ? "vmToolsBack" : from).focus({ preventScroll: true });
+  }
+  /** the 2 key: the Tools page, or the tool in hand goes away */
+  private toolsKey() {
+    if (HAND_TOOLS.includes(this.host.tool())) return this.host.setTool("look");
+    if (!this.actions.hidden && !$("vmTools").hidden) return this.shut();
+    if (this.actions.hidden) this.toggleActions();
+    this.turnPage("vmTools");
   }
 
   // ------------------------------------------------------------ what to look at
@@ -777,13 +785,15 @@ export class ViewMode {
         if (this.host.sheet()) return void (this.host.sheetBack() || this.host.closeSheet());
         if (!this.notesPanel.hidden) return this.toggleNotes(false);
         if (!this.tankMenu.hidden) return this.shut();
-        if (!this.actions.hidden) return $("vmView").hidden ? this.shut() : this.viewPage(false);
+        if (!this.actions.hidden) return $("vmMain").hidden ? this.turnPage("vmMain") : this.shut();
         return this.putAway();
       case "Digit1": return this.host.setTool(this.host.tool() === "feed" ? "look" : "feed");
-      case "Digit2": return this.host.setTool(this.host.tool() === "clean" ? "look" : "clean");
+      case "Digit2": return this.toolsKey();
       case "Digit3": return this.host.setTool(this.host.tool() === "move" ? "look" : "move");
       case "Digit4": return this.host.setTool(this.host.tool() === "land" ? "look" : "land");
-      case "Digit5": return this.host.ownsNet() ? this.host.setTool(this.host.tool() === "net" ? "look" : "net") : undefined;
+      case "Digit5": return this.host.toggleTool("sponge");
+      case "Digit6": return this.host.toggleTool("vac");
+      case "Digit7": return this.host.toggleTool("net");
       case "ArrowLeft": return this.step(-1);
       case "ArrowRight": return this.step(1);
       case "KeyA": return this.toggleActions();

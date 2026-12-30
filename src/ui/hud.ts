@@ -83,7 +83,7 @@ export class Hud {
   constructor() {
     const g = $("gauges");
     const defs: [string, IconName, string, string][] = [
-      ["clean", "sparkle", "Cleanliness", "The water is getting dirty. Scrub the glass and pick up poop!"],
+      ["clean", "sparkle", "Cleanliness", "The water is getting dirty. Wipe the glass with the Sponge and Vacuum up the poop!"],
       ["o2", "bubbles", "Oxygen", "Oxygen is running low. Add plants or an air bubbler."],
       ["temp", "temp", "Temperature", "The water temperature isn't right for your fish."],
       ["humid", "bubbles", "Humidity", "The air is too dry for what lives on land. Put the lid on, run a Mister or Fogger, or add water and plants."],

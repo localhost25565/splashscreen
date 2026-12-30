@@ -126,7 +126,7 @@ and a parent rests afterwards. Grown young can be sold
   through dark at the end. Shrimp and crayfish mothers' eggs get eye spots too (`scene/eggSkin.ts`).
 - **Raiders:** grown tank mates swim over now and then to eat eggs (not their own). Eggs among plants are hidden by
   cover (as for guppy fry). Guarding parents hover by the clutch and chase off anything that comes close.
-- **Clean tool:** scrubbing over a clutch removes it (for nerite eggs, or a clutch you don't want).
+- **Sponge:** wiping over a clutch removes it (for nerite eggs, or a clutch you don't want).
 - **Hatching:** as many young as there is room for (the species' `brood`) come out at the clutch, or drop into the
   water from above it, at 20 to 35% size, and grow up over 5 to 15 minutes.
 - **Young:** fish fry are see-through and colorless at first; dwarf frogs start as **tadpoles** (a round body and a

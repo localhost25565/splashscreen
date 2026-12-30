@@ -171,6 +171,8 @@ src/
   systems/freeShop.ts    the Debug panel's Infinite Money: what a purchase takes, and which of the Shop's locks it skips
   systems/daynight.ts    20-minute day/night cycle (day 10, dusk 1.5, night 7, dawn 1.5), night tint, in-game clock
   systems/particles.ts   food + bubble instanced pools (food is saved)
+  systems/handTools.ts   the Sponge and the Vacuum in the tank: where they go under the pointer, the hose, dirt on its way up it
+  models/gear/handTools.ts  their models (the net is models/gear/net.ts, moved by systems/net.ts)
   systems/cleaning.ts    algae (glass film and hair algae) + waste, scrubbing, nibbling
   systems/hardGround.ts  finds places on wood and stone for hair algae, and keeps a tuft on its piece as it moves
   systems/fishGlow.ts    night glow for glow tetras, GFP axolotls and Glow Pebbles: their own shapes drawn again, blurred, above the night tint (`soft` keeps a stone's outline; `ItemSystem.glowers()` lists the pebbles)

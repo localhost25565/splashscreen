@@ -17,6 +17,7 @@ import { touched } from "#models/touch";
 import { layerDef } from "#scene/look";
 import { bedMaterial, surfaceMaterial } from "#scene/ground";
 import { hangsOnGlass } from "#systems/items";
+import type { HandTools } from "#systems/handTools";
 import type { NetSystem } from "#systems/net";
 import { canTrim, isPlant, TROUBLE_TEXT, troubleAt } from "#systems/plants";
 import type { Stage } from "#scene/stage";
@@ -25,7 +26,7 @@ import type { LandscapeTool } from "./landscapeTool";
 import type { Panels } from "./panels";
 import { popupOpen } from "./popups";
 import type { TankPip } from "./pip";
-import type { Toolbar } from "./toolbar";
+import { wipes, type Toolbar } from "./toolbar";
 import type { ViewMode } from "./viewMode";
 import type { ViewCam } from "#controls/viewMode";
 import { WALL_EXIT_MS, WALL_SWIPE_ZONE, type Wallpaper } from "./wallpaper";
@@ -63,6 +64,8 @@ export interface TankInputHost {
   storeDecor(uid: number): void;
   /** the 3D net follows the pointer while the Net tool is on */
   net: NetSystem;
+  /** ... and so do the sponge and the vacuum */
+  hands: HandTools;
   enterPlay(f: Pet): void;
   /** a tap on a pearl oyster or mussel: harvest its pearl if it's ready and the shell is open (else it clamps shut) */
   tapShellfish(f: Pet, sx: number, sy: number): void;
@@ -459,15 +462,17 @@ export class TankInput {
     const { tank, stage } = this.host;
     const { state, cleaning, shells } = tank;
     const camera = stage.camera;
-    const r = cleaning.scrub(x, y, BRUSH_R, camera, appSize.w, appSize.h);
-    const sh = shells.scrub(x, y, BRUSH_R, camera, appSize.w, appSize.h);
+    // the sponge takes what sticks, the vacuum what lies about; wallpaper mode's brush takes both
+    const tool = this.host.toolbar.tool, wipe = tool !== "vac", suck = tool !== "sponge";
+    const r = cleaning.scrub(x, y, BRUSH_R, camera, appSize.w, appSize.h, tool === "vac" ? "waste" : tool === "sponge" ? "algae" : "all", (wx, wy, wz, k) => this.host.hands.suck(wx, wy, wz, k));
+    const sh = suck ? shells.scrub(x, y, BRUSH_R, camera, appSize.w, appSize.h) : 0;
     // eggs scrub off too (unwanted snail eggs, nerite dots); no pay for them
-    if (tank.eggs.scrub(x, y, BRUSH_R, camera, appSize.w, appSize.h)) {
+    if (wipe && tank.eggs.scrub(x, y, BRUSH_R, camera, appSize.w, appSize.h)) {
       sound.scrub();
       this.host.save();
     }
     // dead leaves sweep up too
-    if (tank.crew.scrub(x, y, BRUSH_R, camera, appSize.w, appSize.h)) {
+    if (suck && tank.crew.scrub(x, y, BRUSH_R, camera, appSize.w, appSize.h)) {
       sound.scrub();
       this.host.save();
     }
@@ -488,6 +493,11 @@ export class TankInput {
 
   private moveBrush(x: number, y: number) {
     this.brush.style.transform = `translate(${x}px, ${y}px)`;
+    const { tank, stage, toolbar, hands } = this.host;
+    if (toolbar.tool === "clean") return;
+    // (the sponge reaches for the algae under it, wherever in the tank that is)
+    const algae = toolbar.tool === "sponge" ? tank.cleaning.under(x, y, BRUSH_R, stage.camera, appSize.w, appSize.h, this.hit) : null;
+    hands.pointTo(this.toNdc(x, y), algae);
   }
 
   private steerNet(e: PointerEvent) {
@@ -588,7 +598,7 @@ export class TankInput {
     const caught = host.viewMode.active ? host.viewCam.hold() : rig.orbitHold();
     // while cleaning, only two fingers put down together pinch: a thumb or palm that touches the screen during a stroke
     // must not zoom the tank away from under the brush. (After one that just rests there, the new finger has the brush.)
-    if (press.id !== -1 && host.toolbar.tool === "clean" && pointers.size === 1 && (press.moved ? !press.turn : e.timeStamp - press.t > PINCH_MS)) {
+    if (press.id !== -1 && wipes(host.toolbar.tool) && pointers.size === 1 && (press.moved ? !press.turn : e.timeStamp - press.t > PINCH_MS)) {
       if (press.moved) return;
       clearTimeout(press.timer);
       pointers.clear();
@@ -604,6 +614,7 @@ export class TankInput {
       this.endTurn();
       this.endDrag();
       host.landscape.cancel();
+      host.hands.hold(false);
       this.pinchDist = this.pinchGap();
       return;
     }
@@ -621,10 +632,11 @@ export class TankInput {
     // wallpaper mode: a sideways swipe along the bottom strip (where the toolbar usually is) goes to the next tank
     if (wallpaper.active && tank.state.tanks.length > 1 && e.clientY > appSize.h - WALL_SWIPE_ZONE) press.swipe = true;
     // Feed and Clean: the right button, or a drag from beside the tank, turns the view (Landscape and Decorate, below)
-    if ((tool === "feed" || tool === "clean") && !wallpaper.active && (e.button !== 0 || !(tool === "clean" ? this.brushOnTank(e.clientX, e.clientY) : this.overTank(e.clientX, e.clientY)))) {
+    if ((tool === "feed" || wipes(tool)) && !wallpaper.active && (e.button !== 0 || !(wipes(tool) ? this.brushOnTank(e.clientX, e.clientY) : this.overTank(e.clientX, e.clientY)))) {
       press.turn = true;
-    } else if (tool === "clean") {
+    } else if (wipes(tool)) {
       if (!press.swipe) {
+        host.hands.hold(true);
         this.moveBrush(e.clientX, e.clientY);
         this.scrubAt(e.clientX, e.clientY);
       }
@@ -714,7 +726,7 @@ export class TankInput {
       if (Math.hypot(e.clientX - press.x, e.clientY - press.y) > 10) press.moved = true;
       return; // a tank swipe: no scrubbing
     }
-    if (tool === "clean" && (press.id === -1 || e.pointerId === press.id)) this.moveBrush(e.clientX, e.clientY);
+    if (wipes(tool) && (press.id === -1 || e.pointerId === press.id)) this.moveBrush(e.clientX, e.clientY);
     if (e.pointerId !== press.id) return;
     const wasMoved = press.moved;
     if (Math.hypot(e.clientX - press.x, e.clientY - press.y) > 10) press.moved = true;
@@ -733,7 +745,7 @@ export class TankInput {
     const dx = e.clientX - press.lx;
     press.lx = e.clientX;
     press.ly = e.clientY;
-    if (tool === "clean") this.scrubAt(e.clientX, e.clientY);
+    if (wipes(tool)) this.scrubAt(e.clientX, e.clientY);
     else if (tool === "move" && !items.dragging && press.moved && !press.consumed && this.selected) {
       // a sideways swipe on an empty spot turns the selected item: its near side goes along with the finger
       this.turnItem(this.selected, dx * SWIPE_TURN);
@@ -761,6 +773,7 @@ export class TankInput {
     if (e.pointerId !== press.id) return;
     clearTimeout(press.timer);
     press.id = -1;
+    host.hands.hold(false);
     this.endTurn();
     if (this.viewing) {
       if (e.type !== "pointerup" || press.consumed) return;

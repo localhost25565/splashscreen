@@ -1,0 +1,374 @@
+// The Sponge and the Vacuum of the Tools menu, in the tank: they follow the finger (or mouse). The sponge lies against the
+// glass under the pointer, or reaches in to the algae there; the vacuum stands on the ground under it and its hose runs
+// up over the back rim. What they take away is worked out on screen (ui/tankInput.ts), as with the brush before them. The
+// models are models/gear/handTools.ts; the net is systems/net.ts.
+import { BufferAttribute, BufferGeometry, Camera, CatmullRomCurve3, Color, DynamicDrawUsage, Group, IcosahedronGeometry, InstancedMesh, MathUtils, Matrix4, Mesh, MeshStandardMaterial, Quaternion, Raycaster, Scene, Vector2, Vector3 } from "three";
+import { TANK, bowlRadius, bowlRim, keepInTank } from "#config";
+import { knuckle, pole, spongePad, vacuumTube } from "#models/gear/handTools";
+import { GEAR_SKIN, gearMat } from "#scene/materials";
+import type { Tank } from "#game/tank";
+
+export type HandTool = "sponge" | "vac";
+
+const Y = new Vector3(0, 1, 0), Z = new Vector3(0, 0, 1);
+/** points along the hose, and round it */
+const LONG = 44, ROUND = 10;
+const BITS = 36;
+/** seconds a bit of dirt takes up the tube and along the hose, out of the tank */
+const RIDE = 1.5;
+/** how long the sponge stays with algae away from the near glass once that is gone, in seconds */
+const LINGER = 0.6;
+
+const _m = new Matrix4(), _q = new Quaternion(), _v = new Vector3(), _w = new Vector3(), _n = new Vector3(), _s = new Vector3();
+
+/** the hose's skin: laid out again as it moves */
+class Hose {
+  readonly mesh: Mesh;
+  readonly curve = new CatmullRomCurve3([], false, "centripetal");
+  private readonly geo = new BufferGeometry();
+  private readonly pos = new BufferAttribute(new Float32Array((LONG + 1) * ROUND * 3), 3).setUsage(DynamicDrawUsage);
+  private readonly nor = new BufferAttribute(new Float32Array((LONG + 1) * ROUND * 3), 3).setUsage(DynamicDrawUsage);
+
+  constructor(private readonly r: number) {
+    const idx: number[] = [];
+    for (let i = 0; i < LONG; i++) for (let j = 0; j < ROUND; j++) {
+      const a = i * ROUND + j, b = i * ROUND + ((j + 1) % ROUND);
+      idx.push(a, b, a + ROUND, b, b + ROUND, a + ROUND);
+    }
+    this.geo.setAttribute("position", this.pos).setAttribute("normal", this.nor).setIndex(idx);
+    this.mesh = new Mesh(this.geo, new MeshStandardMaterial({ color: 0x9dbdb8, roughness: 0.25, transparent: true, opacity: 0.38, depthWrite: false }));
+    this.mesh.frustumCulled = false;
+  }
+
+  lay(pts: Vector3[]) {
+    this.curve.points = pts;
+    const up = new Vector3(1, 0, 0), t = new Vector3(), b = new Vector3();
+    for (let i = 0; i <= LONG; i++) {
+      this.curve.getPoint(i / LONG, _v);
+      this.curve.getPoint(Math.min(1, i / LONG + 0.004), t).sub(this.curve.getPoint(Math.max(0, i / LONG - 0.004), b)).normalize();
+      up.addScaledVector(t, -up.dot(t)).normalize(); // (carried along, so it never twists)
+      b.crossVectors(t, up);
+      for (let j = 0; j < ROUND; j++) {
+        const a = (j / ROUND) * Math.PI * 2;
+        _n.copy(up).multiplyScalar(Math.cos(a)).addScaledVector(b, Math.sin(a));
+        this.nor.setXYZ(i * ROUND + j, _n.x, _n.y, _n.z);
+        this.pos.setXYZ(i * ROUND + j, _v.x + _n.x * this.r, _v.y + _n.y * this.r, _v.z + _n.z * this.r);
+      }
+    }
+    this.pos.needsUpdate = this.nor.needsUpdate = true;
+  }
+
+  dispose() {
+    this.geo.dispose();
+    (this.mesh.material as MeshStandardMaterial).dispose();
+  }
+}
+
+export class HandTools {
+  private tool: HandTool | null = null;
+  /** the one on screen: it stays a moment after it is put away, on its way out */
+  private shown: HandTool | null = null;
+  private builtFor = "";
+  private readonly root = new Group();
+  private pad!: Mesh;
+  private rod!: Mesh;
+  private tube!: Mesh;
+  private hose!: Hose;
+  /** the sponge's width, the tube's radius and length, for this tank */
+  private wide = 1;
+  private r = 0.2;
+  private len = 2;
+  private aim: Vector2 | null = null;
+  /** algae under the pointer that is not on the near glass, and how long it still counts */
+  private readonly spot = new Vector3();
+  private spotT = 0;
+  private pressed = false;
+  private press = 0;
+  private readonly pos = new Vector3();
+  private readonly target = new Vector3();
+  /** the way the sponge faces */
+  private readonly face = new Vector3(0, 0, 1);
+  private readonly turn = new Quaternion();
+  private readonly dir = new Vector3(0, 1, 0);
+  private readonly top = new Vector3();
+  private readonly ray = new Raycaster();
+  private readonly bits: InstancedMesh;
+  private readonly bit = Array.from({ length: BITS }, () => ({ t: 2, k: 0, from: new Vector3(), off: Math.random() * 6 }));
+
+  constructor(private readonly tank: Tank, private readonly scene: Scene) {
+    this.bits = new InstancedMesh(new IcosahedronGeometry(1, 1), new MeshStandardMaterial({ roughness: 0.95 }), BITS);
+    const c = new Color();
+    for (let i = 0; i < BITS; i++) this.bits.setColorAt(i, c.setHex(0x4a3a22).lerp(_c.setHex(0x7a6238), Math.random()));
+    this.bits.frustumCulled = this.bits.visible = this.root.visible = false;
+    scene.add(this.root, this.bits);
+  }
+
+  /** a tool is in the tank, or still on its way out */
+  get showing() {
+    return this.root.visible;
+  }
+
+  /** pick a tool up, or put it away (null): it lifts out */
+  use(tool: HandTool | null) {
+    if (tool === this.tool) return;
+    this.tool = tool;
+    this.aim = null;
+    this.pressed = false;
+    this.spotT = 0;
+    if (!tool) return;
+    this.build();
+    if (!this.root.visible || this.shown !== tool) this.pos.set(0, TANK.h + TANK.head + 0.8, this.frontZ() - (tool === "sponge" ? 0.1 : 0.45));
+    this.shown = tool;
+    this.root.visible = true;
+    this.pad.visible = this.rod.visible = tool === "sponge";
+    this.tube.visible = this.hose.mesh.visible = tool === "vac";
+  }
+
+  /** the scene was rebuilt (another tank or size): drop everything at once */
+  reset() {
+    this.tool = this.shown = null;
+    this.root.visible = this.bits.visible = false;
+    for (const b of this.bit) b.t = 2;
+  }
+
+  /** follow the pointer at (x, y), in screen coordinates from -1 to 1; `algae`: where the algae under it is, if any */
+  pointTo(ndc: Vector2, algae: Vector3 | null) {
+    (this.aim ??= new Vector2()).copy(ndc);
+    if (!algae) return;
+    this.spot.copy(algae);
+    this.spotT = LINGER;
+  }
+
+  /** the tool is pressed down (scrubbing, or sucking) or let go */
+  hold(on: boolean) {
+    this.pressed = on;
+  }
+
+  /** a piece of dirt of size k at (x, y, z) goes up the tube */
+  suck(x: number, y: number, z: number, k: number) {
+    if (this.shown !== "vac") return;
+    for (let n = 0; n < 3; n++) {
+      const b = this.bit.find((o) => o.t >= 1);
+      if (!b) return;
+      b.t = -n * 0.05;
+      b.k = MathUtils.clamp(0.022 + 0.02 * k, 0.02, 0.05) * (1 - n * 0.2);
+      b.from.set(x + (Math.random() - 0.5) * 0.08, y, z + (Math.random() - 0.5) * 0.08);
+    }
+  }
+
+  private frontZ() {
+    return TANK.round ? bowlRim() - 0.25 : TANK.d / 2 - 0.15;
+  }
+
+  private build() {
+    const key = `${TANK.w}/${TANK.h}`;
+    if (key === this.builtFor) return;
+    if (this.builtFor) {
+      for (const m of [this.pad, this.rod, this.tube]) m.geometry.dispose();
+      this.hose.dispose();
+      this.root.clear();
+    }
+    this.builtFor = key;
+    // (small ones for the bowl, whose opening is narrow)
+    this.wide = TANK.round ? 0.62 : 0.85;
+    this.r = TANK.round ? 0.17 : 0.23;
+    this.len = Math.min(2.5, TANK.h * 0.6);
+    this.pad = new Mesh(spongePad(this.wide), gearMat);
+    this.rod = new Mesh(pole(TANK.h + 1.7), gearMat);
+    this.tube = new Mesh(vacuumTube(this.r, this.len), GEAR_SKIN);
+    this.hose = new Hose(this.r * 0.42);
+    // (the clear parts go in before the water's surface)
+    this.tube.renderOrder = this.hose.mesh.renderOrder = 1;
+    for (const m of [this.pad, this.rod]) m.castShadow = m.receiveShadow = true;
+    this.tube.frustumCulled = this.rod.frustumCulled = false;
+    this.root.add(this.pad, this.rod, this.tube, this.hose.mesh);
+  }
+
+  /** where the pointer's ray meets the glass (`far`: on its way out again), and the way that glass faces (outward). True when
+   *  it came in through the side, false from above or when it misses the tank (then the nearest place on the near glass) */
+  private onGlass(far: boolean, at: Vector3, out: Vector3): boolean {
+    const { origin: o, direction: d } = this.ray.ray, top = TANK.h + TANK.head;
+    if (TANK.round) {
+      let first = -1, last = -1;
+      for (let t = 0; t < 40; t += 0.05) {
+        const x = o.x + d.x * t, y = o.y + d.y * t, z = o.z + d.z * t;
+        if (y < 0 || y > top || Math.hypot(x, z) > bowlRadius(y)) {
+          if (first >= 0) break;
+          continue;
+        }
+        if (first < 0) first = t;
+        last = t;
+      }
+      const hit = first >= 0, t = hit ? (far ? last : first) : Math.max(0, _v.set(0, TANK.cy, 0).sub(o).dot(d));
+      at.copy(d).multiplyScalar(t).add(o);
+      out.set(at.x, 0, at.z).normalize();
+      return hit && at.y < top - 0.08;
+    }
+    const half = [TANK.w / 2, top / 2, TANK.d / 2], mid = [0, top / 2, 0], O = [o.x, o.y, o.z], D = [d.x, d.y, d.z];
+    let near = -Infinity, exit = Infinity, nearAxis = 2, exitAxis = 2;
+    for (let i = 0; i < 3; i++) {
+      const k = Math.abs(D[i]) < 1e-6 ? 1e-6 : D[i], a = (mid[i] - half[i] - O[i]) / k, b = (mid[i] + half[i] - O[i]) / k;
+      if (Math.min(a, b) > near) (near = Math.min(a, b)), (nearAxis = i);
+      if (Math.max(a, b) < exit) (exit = Math.max(a, b)), (exitAxis = i);
+    }
+    const hit = near < exit && exit > 0;
+    if (hit) {
+      const axis = far ? exitAxis : nearAxis;
+      at.copy(d).multiplyScalar(far ? exit : near).add(o);
+      if (axis === 1) out.set(d.x, 0, d.z).normalize();
+      else out.set(axis === 0 ? Math.sign(at.x) : 0, 0, axis === 2 ? Math.sign(at.z) : 0);
+      return axis !== 1;
+    }
+    // beside the tank: along the pane that faces the camera most
+    const axis = Math.abs(d.x) > Math.abs(d.z) ? 0 : 2, side = -Math.sign(D[axis]) || 1, t = (side * half[axis] - O[axis]) / (Math.abs(D[axis]) < 1e-6 ? 1e-6 : D[axis]);
+    at.copy(d).multiplyScalar(t).add(o);
+    out.set(axis === 0 ? side : 0, 0, axis === 2 ? side : 0);
+    return false;
+  }
+
+  /** the ground (or the top of a stone) under the pointer; past it all, the far glass */
+  private onGround(at: Vector3) {
+    this.onGlass(false, at, _n);
+    this.onGlass(true, _w, _n);
+    const n = 60, from = _s.copy(at);
+    for (let i = 0; i <= n; i++) {
+      at.lerpVectors(from, _w, i / n);
+      if (at.y <= this.ground(at.x, at.z)) return;
+    }
+  }
+  private ground(x: number, z: number) {
+    return this.tank.items.surfaceAt(x, z);
+  }
+
+  private aimSponge(camera: Camera, dt: number) {
+    const { target } = this, h = this.wide * 0.62;
+    this.ray.setFromCamera(this.aim ?? _mid, camera);
+    this.spotT -= dt;
+    const side = this.onGlass(false, target, _n);
+    // looking in from above, it works on the glass across from you
+    if (!side && this.ray.ray.direction.y < -0.35) this.onGlass(true, target, _n);
+    if (this.spotT > 0 && this.spot.distanceTo(target) > 0.6) {
+      // algae on the back glass, or on a stone: it reaches in, facing away from you
+      target.copy(this.spot);
+      _n.copy(this.ray.ray.direction).setY(0).normalize();
+    }
+    if (!this.aim) target.set(0, TANK.h * 0.6, this.frontZ()), _n.copy(Z);
+    target.addScaledVector(_n, -0.05);
+    const low = this.ground(MathUtils.clamp(target.x, -TANK.w / 2, TANK.w / 2), target.z);
+    target.y = MathUtils.clamp(target.y, Math.min(low + h * 0.55, TANK.h), TANK.h + TANK.head * 0.5);
+    if (TANK.round) {
+      // (a flat sponge on round glass touches at its ends; one that faces along the glass needs half its width)
+      const flush = Math.abs(target.x * _n.x + target.z * _n.z) / Math.max(1e-6, Math.hypot(target.x, target.z));
+      keepInTank(target, target.y, 0.09 + this.wide * MathUtils.lerp(0.52, 0.09, flush));
+    } else {
+      const x = Math.abs(_n.x) > 0.7 ? 0.05 : this.wide * 0.53, z = Math.abs(_n.z) > 0.7 ? 0.05 : this.wide * 0.53;
+      target.x = MathUtils.clamp(target.x, -TANK.w / 2 + x, TANK.w / 2 - x);
+      target.z = MathUtils.clamp(target.z, -TANK.d / 2 + z, TANK.d / 2 - z);
+    }
+    this.face.lerp(_n, Math.min(1, dt * 10)).normalize();
+  }
+
+  private aimVacuum(camera: Camera) {
+    const { target, r } = this;
+    if (!this.aim) target.set(0, TANK.h * 0.45, TANK.d * 0.15);
+    else {
+      this.ray.setFromCamera(this.aim, camera);
+      this.onGround(target);
+    }
+    keepInTank(target, MathUtils.clamp(target.y, 0.2, TANK.h), r + 0.12);
+    const floor = this.ground(target.x, target.z);
+    target.y = MathUtils.clamp(target.y, floor, TANK.h * 0.6) + 0.09;
+  }
+
+  update(dt: number, time: number, camera: Camera) {
+    this.moveBits(dt);
+    if (!this.root.visible || dt <= 0) return;
+    const { pos, target } = this, out = !this.tool, gone = TANK.h + TANK.head + 0.7;
+    if (out) {
+      target.copy(pos).y = gone + 1;
+      // (clear of the light bar on its way up)
+      const bar = TANK.round ? null : this.tank.items.lightBarZ();
+      if (bar !== null && Math.abs(target.z - bar) < 0.6) target.z = bar + (bar < TANK.d / 2 - 0.9 ? 0.6 : -0.6);
+    } else if (this.shown === "sponge") this.aimSponge(camera, dt);
+    else this.aimVacuum(camera);
+    pos.lerp(target, 1 - Math.exp(-dt * (out ? 4 : 14)));
+    if (out && pos.y > gone) {
+      this.root.visible = false;
+      this.shown = null;
+      return;
+    }
+    this.press += ((this.pressed ? 1 : 0) - this.press) * Math.min(1, dt * 14);
+    if (this.shown === "sponge") this.poseSponge(time);
+    else this.poseVacuum(dt, time);
+  }
+
+  private poseSponge(time: number) {
+    const { pad, rod, pos, face, press, dir } = this;
+    pad.position.copy(pos);
+    // rubbing in small circles, squeezed against the glass
+    _w.crossVectors(Y, face).normalize();
+    pad.position.addScaledVector(_w, Math.sin(time * 17) * 0.035 * press);
+    pad.position.y += Math.cos(time * 17) * 0.03 * press;
+    pad.quaternion.copy(this.turn.setFromUnitVectors(Z, face));
+    if (face.z < -0.999) pad.quaternion.setFromAxisAngle(Y, Math.PI);
+    pad.scale.set(1 + 0.02 * press, 1 + 0.02 * press, 1 - 0.2 * press);
+    // the pole leans out through the open top, past the light bar
+    const root = rod.position.copy(pad.position).addScaledVector(face, -knuckle(this.wide) * pad.scale.z);
+    const top = TANK.h + TANK.head, up = Math.max(0.6, top - root.y);
+    if (TANK.round) dir.set(MathUtils.clamp(root.x * 0.5, -0.4, 0.4) - root.x, Math.max(0.6, up + 0.1), bowlRim() - 0.35 - root.z);
+    else {
+      const bar = this.tank.items.lightBarZ() ?? 0, edge = TANK.d / 2 - 0.3;
+      const z = root.z > bar - 0.3 ? Math.min(edge, Math.max(bar + 0.36, root.z)) : Math.max(-edge, Math.min(bar - 0.36, root.z));
+      dir.set(-Math.sign(root.x) * Math.min(0.14 * up, Math.abs(root.x) * 0.3), up, z - root.z);
+    }
+    rod.quaternion.setFromUnitVectors(Y, dir.normalize());
+  }
+
+  private poseVacuum(dt: number, time: number) {
+    const { tube, pos, press, dir, top, len } = this;
+    // pushed into the gravel and lifted, over and over, as you would
+    tube.position.copy(pos);
+    tube.position.y -= press * (0.1 + 0.035 * Math.sin(time * 9));
+    _w.set(-pos.x * 0.12, len, TANK.round ? -pos.z * 0.45 : -0.3 - pos.z * 0.08);
+    if (TANK.round) _w.x = -pos.x * 0.45;
+    dir.lerp(_w.normalize(), Math.min(1, dt * 8)).normalize();
+    tube.quaternion.setFromUnitVectors(Y, dir);
+    top.copy(dir).multiplyScalar(len).add(tube.position);
+    // the hose: up out of the tube, over the back rim, and down behind the tank
+    const rim = TANK.h + TANK.head, x = top.x * 0.7, r = this.r * 0.42, back = TANK.round ? -bowlRim() : -TANK.d / 2;
+    const path = [top.clone().addScaledVector(dir, -0.16), top.clone().addScaledVector(dir, 0.12)];
+    if (TANK.round) {
+      const g = TANK.R + 0.12;
+      path.push(new Vector3(x * 0.6, Math.max(rim - 0.35, top.y + 0.1), back * 0.55), new Vector3(x * 0.4, rim + r + 0.1, back), new Vector3(x * 0.4, rim - 0.5, -bowlRadius(rim - 0.5) - r - 0.12), new Vector3(x * 0.4, TANK.cy, -g - r), new Vector3(x * 0.4, -0.3, -g));
+    } else {
+      const y = Math.max(top.y + 0.1, rim - 0.55);
+      path.push(new Vector3(x, y, MathUtils.lerp(top.z, back, 0.6)), new Vector3(x, rim + 0.02, back + 0.16), new Vector3(x, rim + r + 0.16, back - 0.03), new Vector3(x, rim - 0.12, back - 0.2), new Vector3(x, rim * 0.5, back - 0.22), new Vector3(x, -0.4, back - 0.2));
+    }
+    this.hose.lay(path);
+  }
+
+  /** dirt on its way up the tube and along the hose */
+  private moveBits(dt: number) {
+    let any = false;
+    const { bits, tube, dir, len } = this;
+    this.bit.forEach((b, i) => {
+      if (b.t < 1) b.t += dt / RIDE;
+      let k = 0;
+      if (b.t >= 0 && b.t < 1 && this.shown === "vac") {
+        any = true;
+        k = b.k;
+        if (b.t < 0.12) _v.lerpVectors(b.from, tube.position, b.t / 0.12);
+        else if (b.t < 0.5) {
+          const u = (b.t - 0.12) / 0.38, wide = this.r * 0.55 * (1 - u * u * 0.8);
+          _v.copy(dir).multiplyScalar(u * len).add(tube.position);
+          _v.x += Math.cos(b.off + u * 9) * wide;
+          _v.z += Math.sin(b.off + u * 9) * wide;
+        } else this.hose.curve.getPoint(Math.min(1, (b.t - 0.5) / 0.5), _v);
+      }
+      bits.setMatrixAt(i, _m.compose(_v, _q.setFromAxisAngle(Y, b.off + b.t * 12), _s.set(k, k * 0.8, k * 1.5)));
+    });
+    bits.visible = any;
+    bits.instanceMatrix.needsUpdate = true;
+  }
+}
+const _c = new Color(), _mid = new Vector2();

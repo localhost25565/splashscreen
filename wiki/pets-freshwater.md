@@ -195,7 +195,7 @@ the pom pom crab waves its tufts high and often, the panther crab and the crayfi
   smallest first, unless it is full. Nerites and mystery snails are safe. The victim's empty shell sinks to the gravel.
 - **Empty shells:** a snail that dies (of neglect, or eaten by an assassin snail) leaves no body. Its empty shell,
   in the snail's own colors, sinks and lies on the gravel. Each shell dirties the water like two poops until you
-  scrub it up with the Clean tool for $0.20 (and a little cleanliness).
+  pick it up with the Vacuum for $0.20 (and a little cleanliness).
 - **When a shrimp dies** it vanishes in a little puff of bubbles: nothing to remove. But its remains break down
   unseen: cleanliness drops 6 points at once, and for the next 2 minutes the water dirties as fast as with a
   floating dead fish, so algae spreads on the glass. Several dead shrimp stack. A dead shrimp in an older save
@@ -222,8 +222,8 @@ bud it keeps swelling, up to 1.6× size. Bigger rafts make more oxygen, but when
 you to scoop some out. Keep it in check by:
 
 - **The net:** buy the Aquarium Net (Shop → Tools) and sweep it through a raft. The raft shrinks as you scoop, and one
-  that gets too small is gone. It pays a little (see [Money](economy.md#money)) but doesn't add cleanliness. The Clean tool
-  leaves duckweed alone.
+  that gets too small is gone. It pays a little (see [Money](economy.md#money)) but doesn't add cleanliness. The Sponge and Vacuum
+  leave duckweed alone.
 - **Decorate:** pick a raft and **Store** it.
 - **Fish:** silver dollars (and, less often, goldfish) swim up and nibble it. Each bite shrinks a raft, and one that is
   eaten up disappears.

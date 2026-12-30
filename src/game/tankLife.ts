@@ -460,7 +460,7 @@ export class TankLife {
         const g = f.def.pearls ? (f as Bivalve).pearl : null;
         const found = g && g.t >= 1 ? collectPearl(tank.state, { sp: f.def.id, c: g.c, sh: g.sh, mm: pearlMm(f.def.pearls!, g, sizeFromSeed(f.seed)), q: +g.q.toFixed(3), from: f.name }).pearl : null;
         tank.dropShell(f);
-        hud.notify(`${f.name} passed away from neglect. Their empty shell sank to the gravel: scrub it up with the cleaning tool.${found ? ` Their ${pearlTitle(found)} was inside: it's in your Pearl Collection.` : ""}`, "heartBroken");
+        hud.notify(`${f.name} passed away from neglect. Their empty shell sank to the gravel: pick it up with the Vacuum.${found ? ` Their ${pearlTitle(found)} was inside: it's in your Pearl Collection.` : ""}`, "heartBroken");
       } else {
         corpses.push(f);
         f.die();
@@ -995,9 +995,9 @@ export class TankLife {
     const def = mom.def.breeds!.eggs!;
     const who = mom === dad ? mom.name : `${mom.name} and ${dad.name}`;
     const sp = mom.def.name;
-    if (def.dud) return `🥚 ${mom.name} laid little white eggs. Nerite eggs only hatch in brackish water, so these never will: they wear away in time, or scrub them off with the Clean tool.`;
+    if (def.dud) return `🥚 ${mom.name} laid little white eggs. Nerite eggs only hatch in brackish water, so these never will: they wear away in time, or scrub them off with the Sponge.`;
     switch (def.site) {
-      case "aboveWater": return `🥚 ${mom.name} climbed out and laid a clutch on the glass above the water! Leave it to hatch (the babies drop in), or scrub it off with the Clean tool.`;
+      case "aboveWater": return `🥚 ${mom.name} climbed out and laid a clutch on the glass above the water! Leave it to hatch (the babies drop in), or scrub it off with the Sponge.`;
       case "surface": return `🫧 ${dad.name} built a bubble nest, and ${mom.name} spawned with him under it. He guards the eggs and chases everyone off, her too: move her to another habitat if he gets rough.`;
       case "deck": return `🥚 ${mom.name} dug in on the Basking Platform and laid her eggs. They take a long while to hatch.`;
       case "plants": case "floaters": return `🥚 ${who} scattered eggs in the plants. ${sp}s don't look after their eggs: the more plants, the fewer get eaten.`;

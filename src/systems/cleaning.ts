@@ -553,10 +553,26 @@ export class CleaningSystem {
    * Scrub at a screen point. Removes algae & settled waste whose projections fall
    * inside the brush. Returns counts removed.
    */
-  scrub(px: number, py: number, radius: number, camera: Camera, w: number, h: number) {
+  /** the algae nearest to screen point (px, py), within `radius` pixels (and a bit for its size): where it is */
+  under(px: number, py: number, radius: number, camera: Camera, w: number, h: number, out: Vector3): Vector3 | null {
+    let best = 1, found = false;
+    for (let i = 0; i < this.algae; i++) {
+      if (this.ag[i] < 0.15 || this.dry(i)) continue;
+      _v.set(this.ax[i], this.ay[i], this.az[i]).project(camera);
+      const d = Math.hypot((_v.x * 0.5 + 0.5) * w - px, (-_v.y * 0.5 + 0.5) * h - py) / (radius + this.as[i] * 40);
+      if (d >= best) continue;
+      best = d;
+      found = true;
+      out.set(this.ax[i], this.ay[i], this.az[i]);
+    }
+    return found ? out : null;
+  }
+
+  /** `what`: which of the two it takes (the sponge only algae, the vacuum only waste); `took` hears of each piece of waste */
+  scrub(px: number, py: number, radius: number, camera: Camera, w: number, h: number, what: "all" | "algae" | "waste" = "all", took?: (x: number, y: number, z: number, k: number) => void) {
     let algae = 0, waste = 0, algaeK = 0, wasteK = 0;
     const r2 = radius * radius;
-    for (let i = this.algae - 1; i >= 0; i--) {
+    for (let i = what === "waste" ? -1 : this.algae - 1; i >= 0; i--) {
       if (this.ag[i] < 0.15 || this.dry(i)) continue;
       _v.set(this.ax[i], this.ay[i], this.az[i]).project(camera);
       const sx = (_v.x * 0.5 + 0.5) * w, sy = (-_v.y * 0.5 + 0.5) * h;
@@ -567,12 +583,13 @@ export class CleaningSystem {
         algae++;
       }
     }
-    for (let i = this.waste - 1; i >= 0; i--) {
+    for (let i = what === "algae" ? -1 : this.waste - 1; i >= 0; i--) {
       if (!this.wset[i]) continue; // only settled waste can be scrubbed up
       _v.set(this.wx[i], this.wy[i], this.wz[i]).project(camera);
       const sx = (_v.x * 0.5 + 0.5) * w, sy = (-_v.y * 0.5 + 0.5) * h;
       if ((sx - px) ** 2 + (sy - py) ** 2 < r2 * 1.5) {
         wasteK += this.wk[i];
+        took?.(this.wx[i], this.wy[i], this.wz[i], this.wk[i]);
         this.removeWaste(i);
         waste++;
       }

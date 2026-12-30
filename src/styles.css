@@ -1161,12 +1161,19 @@ html.reduce-motion #viewFront { animation: none; }
 /* Play, Follow and View sit on top, plain icons and words (a pill shows under the mouse); under a divider the tools are tiles two by two */
 #viewActions:has(#vmMain:not([hidden])) { width: min(316px, calc(100vw - 16px)); padding: 7px; }
 #vmMain { grid-template-columns: repeat(2, 1fr); gap: 6px; }
-#vmMain button[data-tool] { background: rgba(242, 237, 225, 0.065); border-radius: 14px; gap: 5px; padding: 10px 4px 9px; font-size: 13.5px; }
-#vmMain button[data-tool] .ic { width: 22px; height: 22px; }
-#vmMain button[data-tool]:hover { background: rgba(242, 237, 225, 0.13); }
-#vmMain button[data-tool]:is(.on, .active) { background: rgba(219, 153, 66, 0.2); }
+#vmMain button:is([data-tool], .vm-tool) { background: rgba(242, 237, 225, 0.065); border-radius: 14px; gap: 5px; padding: 10px 4px 9px; font-size: 13.5px; }
+#vmMain button:is([data-tool], .vm-tool) .ic { width: 22px; height: 22px; }
+#vmMain button:is([data-tool], .vm-tool):hover { background: rgba(242, 237, 225, 0.13); }
+#vmMain button:is([data-tool], .vm-tool):is(.on, .active) { background: rgba(219, 153, 66, 0.2); }
 #vmMain hr { margin: 0 auto; }
-#vmMain #btnNet { grid-column: 1 / -1; flex-direction: row; justify-content: center; } /* (a fifth tool, once the net is bought) */
+/* the page behind Tools: a row for each, with what it is for */
+#vmTools { display: grid; gap: 4px; }
+#vmTools[hidden] { display: none; }
+#vmTools small { display: block; margin-top: 1px; font-size: 12px; font-weight: 500; color: var(--dim); }
+#vmTools .vm-row[data-tool] .ic { width: 24px; height: 24px; }
+/* (on a phone the three of them and Done stay on one row) */
+@media (max-width: 420px) { #handChooser { flex-wrap: nowrap; } #handChooser .chip { padding-left: 10px; padding-right: 10px; } #handChooser .chip .ic { display: none; } }
+#vmToolsBack .caret { transform: rotate(-90deg); }
 #vmMore { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
 #vmMain #vmMore button { flex-direction: row; justify-content: center; gap: 6px; height: 32px; padding: 0 4px; border-radius: 999px; font-size: 13px; }
 #vmMain #vmMore .ic { width: 17px; height: 17px; }

@@ -1,5 +1,6 @@
 // Vivaria: pet vivarium game. Bootstrap + main loop: builds the scene, the tank and the UI, wires them to each
 // other, handles input, and runs the frame loop. The rules of the game live in game/ (see wiki/code-layout.md).
+import { HandTools } from "#systems/handTools";
 import { NetSystem } from "#systems/net";
 import { canPay, charge, freeShop } from "#systems/freeShop";
 import { ANTS, ANT_SHARE_SIZE, antKind, antsBarPet } from "#config/ants";
@@ -1010,9 +1011,9 @@ function fitWater(sliding = false) {
   items.rebuildGear();
   items.refreshObstacles();
 }
-/** the lid is off while you landscape or have the net in: it is out of the way */
+/** the lid is off while you landscape or have a tool in the tank: it is out of the way */
 function lidShown() {
-  return env.lidActive() && toolbar.tool !== "land" && !net.showing;
+  return env.lidActive() && toolbar.tool !== "land" && !net.showing && !hands.showing;
 }
 // (a new pet can need more water than the tank holds)
 setInterval(() => fitWater(), 500);
@@ -1021,8 +1022,16 @@ const toolbar = new Toolbar((t) => {
   if (t !== "look") rig.orbitReset(); // the other tools work from the front
   landscape.setOn(t === "land"); // cleaning and moving need to reach the gravel
   net.use(t === "net");
+  hands.use(t === "sponge" || t === "vac" ? t : null);
   viewMode.toolSet(t);
+}, (t) => {
+  if (t !== "net" || state.tools?.includes("net")) return true;
+  viewMode.makeRoom();
+  panels.openShop("tools"); // (no net yet: this is where they are sold)
+  return false;
 });
+/** the sponge and the vacuum of the Tools page (systems/handTools.ts) */
+const hands = new HandTools(tank, scene);
 /** the 3D net the Net tool steers (systems/net.ts) */
 const net = new NetSystem(tank, scene, {
   emptied(amount, at) {
@@ -1041,9 +1050,11 @@ const net = new NetSystem(tank, scene, {
   dipped: () => sound.plop(),
 });
 let netPay = 0;
-/** the Net button shows once the net is bought */
+/** the net can be swapped to once it is bought; until then its row in the Tools page leads to the Shop */
 function showTools() {
-  $("btnNet").classList.toggle("hidden", !state.tools?.includes("net"));
+  const own = !!state.tools?.includes("net");
+  $("netChip").classList.toggle("hidden", !own);
+  $("netNote").textContent = own ? "Sweep up duckweed, lift out to empty" : `Duckweed · $${(catalogById("net").price / 100).toFixed(2)} in the Shop`;
 }
 showTools();
 const setTool = (t: Tool) => toolbar.set(t);
@@ -1101,7 +1112,7 @@ const viewMode: ViewMode = new ViewMode(viewCam, notes, inbox, inboxHost, {
     rig.orbitReset();
     rig.zoomReset();
   },
-  ownsNet: () => !!state.tools?.includes("net"),
+  toggleTool: (t) => toolbar.toggle(t),
   pets: () => fish,
   toast: (msg) => hud.toast(msg),
   tank: () => ({ index: state.active, name: state.tanks[state.active]?.name ?? "Habitat" }),
@@ -1226,6 +1237,7 @@ const input: TankInput = new TankInput({
   foodChanged: () => updateFoodChips(),
   storeDecor,
   net,
+  hands,
   enterPlay: (f) => enterPlay(f),
   tapShellfish,
   openPip: () => openPip(),
@@ -1377,6 +1389,7 @@ function rebuildActiveTank() {
   outliner.place();
   input.tankChanged();
   net.reset();
+  hands.reset();
   items.rebuild();
   // ---- the new tank's world, as a page load would build it
   loadWorld();
@@ -2011,6 +2024,7 @@ function frame() {
   sound.setAmbience(!!fp, (!!bp && env.bubblerActive()) || flowing);
   tank.silt.update(dt);
   net.update(dt, state.time, camera);
+  hands.update(dt, state.time, camera);
   items.updateFloaters(state.time); // duckweed rides the same waves
   if (graphics.high || ((surfTick = !surfTick))) stage.updateSurface(state.time); // Low: ripple at half rate
 
@@ -2080,6 +2094,7 @@ if (process.env.NODE_ENV !== "production") {
     items,
     sound,
     net,
+    hands,
     ripples: tank.ripples,
     escaped: escapees.list,
     letEscape: (f: Parameters<Escapees["letEscape"]>[0]) => escapees.letEscape(f),

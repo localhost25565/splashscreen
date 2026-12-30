@@ -95,7 +95,7 @@ vivariums and not merged, so it has to be brought up to date:
 
 ### Tools for the hand (in progress)
 
-- **A 3D net** (built on the `3d-net` branch, being tried): an aquarium net you steer through the tank to scoop duckweed off
+- **A 3D net** (built; the Sponge and Vacuum join it on the `3d-tools` branch, being tried): an aquarium net you steer through the tank to scoop duckweed off
   the surface, sold in the Shop's Tools tab. Later it could scoop leftover food or move pets.
 - **A surface skimmer**: bought once, it slowly clears duckweed off the surface by itself.
 
