@@ -33,3 +33,8 @@ grow faster, and a Breeder Box keeps them safe from tank mates.
   instead of a separate Supplies button. Cheapest version: keep the 2D shop grid and make the shelf a tappable sign or
   crate that opens it. Full version: 3D jars, medicine, plants and gear on the shelf with stock cards. That takes
   more bespoke 3D work for every item, so it's parked for now.
+- **App icon badge:** when the game is installed as an app (PWA), show the number of unread inbox messages on its icon
+  with the Badging API (`navigator.setAppBadge`, cleared once they're read). Works in Chrome and Edge on desktop, and on
+  iPhone and iPad from iOS 16.4 when the game is on the Home Screen and notifications are allowed. Android has no number
+  set by the app, only its own dot while a notification is waiting. Changing the badge while the game is closed would
+  also need push notifications from the server.
