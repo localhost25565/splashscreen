@@ -7,7 +7,7 @@ kind of water has its own page:
 
 | Page | Who's on it |
 | --- | --- |
-| [Freshwater pets](pets-freshwater.md) | Fish, the axolotl, frog and turtle, shrimp, snails, crabs, crayfish and pearl mussels |
+| [Freshwater pets](pets-freshwater.md) | Fish, the axolotl, frogs and turtle, shrimp, snails, crabs, crayfish and pearl mussels |
 | [Saltwater pets](pets-saltwater.md) | Reef fish, the cleaner shrimp, the hermit crab, the sea star, the mantis shrimp, the reef lobster, the octopus and the pearl oyster ([pearls](pearls.md)) |
 
 This page covers what they all share. For the water itself, see [Saltwater](saltwater.md).
@@ -59,7 +59,7 @@ stress from all of these adds up to at most 0.6 need points. Beyond stress, two 
 piranhas, flowerhorns and four-stripe damsels **nip** (`nips` on the species: now and then one chases a fish it stresses and bites once;
 barbs −3 health, −9 happiness, damsels −3 and −8, piranhas and flowerhorns −4 and −10), and the betta, goldfish, axolotl, musk
 turtle, porcupine puffer, lionfish, peacock flounder, mantis shrimp, reef lobster and octopus have `predator` data too (betta: baby shrimp; goldfish and axolotl: small shrimp and
-fry; turtle: snails, small shrimp and fry; puffer: snails and any shrimp; lionfish and flounder: any shrimp and small fish; mantis and reef lobster: snails, any shrimp and slow fish; octopus: snails and any shrimp), run by the same `tryPredation` as the crabs. Crabs and crayfish still never eat each other.
+fry; turtle: snails, small shrimp and fry; vampire crab: baby shrimp; puffer: snails and any shrimp; lionfish and flounder: any shrimp and small fish; mantis and reef lobster: snails, any shrimp and slow fish; octopus: snails and any shrimp), run by the same `tryPredation` as the crabs. Crabs and crayfish still never eat each other.
 
 ## Everyday behavior and night rest
 
@@ -110,9 +110,9 @@ and a parent rests afterwards. Grown young can be sold
 | **Guarding pairs** (`flat`, `cave`, `gravel`, `anemone`) | Angelfish and flowerhorn (both parents, on a flat leaf, stone or the glass); royal gramma, blenny (in a cave), damselfish (on a flat surface) and red piranha (a pit in the gravel), guarded by the male; clownfish beside their anemone, guarded by both (any two clownfish can pair) |
 | **Snail eggs** | Mystery snail: a pink clutch on the glass **above** the water; the babies drop in. Nerite: single white eggs on the glass and decor that never hatch in fresh water and wear away in about 15 minutes. Assassin snail: a few single eggs on the glass |
 | **Turtle eggs** (`deck`) | Musk turtle: only on a Basking Platform (without one she drops the eggs in the water, where they can't hatch). They hatch after 10 minutes |
-| **Berried females** (`berried`) | Cherry, crystal and ghost shrimp and dwarf crayfish: a pair mates, and she carries her eggs under her tail until they hatch (see [Shrimp & snails](pets-freshwater.md#shrimp--snails)) |
+| **Berried females** (`berried`) | Cherry, crystal and ghost shrimp, dwarf crayfish and the vampire crab: a pair mates, and she carries her eggs under her tail until they hatch (see [Shrimp & snails](pets-freshwater.md#shrimp--snails)) |
 | **Clones** | Ramshorn, trumpet and pond snails just add babies when the tank is dirty |
-| **Doesn't breed** | Arowanas (mouthbrooders that need ponds), bala shark (farm-bred with hormones), amano, bamboo and vampire shrimp and the freshwater crabs (larvae need brackish water or the sea), and the open-water spawners: tangs, butterflyfish, wrasse, Moorish idol, Japanese angelfish, mandarin, puffer, lionfish, flounder, cleaner shrimp, reef lobster, scarlet hermit crab, mantis shrimp and sea stars (the blue bat star too); the octopus (one clutch, then the mother dies), the pearl oyster and the freshwater mussels (their larvae need open water or a fish's gills), and the poison dart frog (it carries each tadpole to its own pool) |
+| **Doesn't breed** | Arowanas (mouthbrooders that need ponds), bala shark (farm-bred with hormones), amano, bamboo and vampire shrimp and the pom pom and panther crabs (see their Collection pages for why), the Thai micro crab (its tiny larvae hardly ever survive in a home tank), and the open-water spawners: tangs, butterflyfish, wrasse, Moorish idol, Japanese angelfish, mandarin, puffer, lionfish, flounder, cleaner shrimp, reef lobster, scarlet hermit crab, mantis shrimp and sea stars (the blue bat star too); the octopus (one clutch, then the mother dies), the pearl oyster and the freshwater mussels (their larvae need open water or a fish's gills), and the poison dart frog (it carries each tadpole to its own pool) |
 
 - **Breeding card:** a pet's profile shows these rules as a live checklist (`TankLife.breedInfo`, the same checks
   `tryBreed` uses) with timings and tips from the species' config (`breedTips`).

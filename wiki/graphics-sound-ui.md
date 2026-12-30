@@ -57,7 +57,7 @@ textures, and looks the same with the showcase look on or off:
 outline. The lip is a rolled round of solid glass and the foot a heavy lens that picks up the gravel's color. It has no
 backdrop: the dark shows through its far side. Everything that keeps things inside the tank (`keepInTank`, `pastGlass`,
 `randomInTank`, `glassZ`) handles both shapes. The bowl has no frame, so Habitat → Equipment shows a note in place of the
-Tank style switch (the tank keeps its setting).
+Tank Style switch (the tank keeps its setting).
 
 **Round the tank** (`scene/surround.ts`) there is no room: the tank floats over a faint pool of light with its own soft shadow in it,
 and a shader fills the rest of the view with soft, smoky darkness (a fine grain keeps it from banding).
@@ -97,7 +97,7 @@ has no inlined script, `main.ts` puts it up first thing), and stays at least 1.7
 the logo, for tank upgrades and switching tanks (in wallpaper mode a tank switch uses the ripple instead).
 Upgrades and switches rebuild the scene in place, without reloading the page. Its clock waits while the game is busy loading, so the
 movement never jumps, and it draws at a lower resolution on a device that can't keep up. Until the game has drawn its first frame the
-page background is a plain night green; the dark round the tank (`html.booted`) only comes in after. With Settings → Reduce motion on
+page background is a plain night green; the dark round the tank (`html.booted`) only comes in after. With Settings → Reduce Motion on
 (or without WebGL) it's a plain fade.
 
 ---
@@ -194,7 +194,7 @@ not re-encoded.
 - **Sentences are written as sentences**, and end in a period, `!` or `?`: messages, notes, descriptions, facts and the small line under a
   setting.
 - **Numbers that change roll** to the new value, digit by digit: up when they grow, down when they fall, a clock always up. Use `roll()`
-  (`ui/rolling.ts`) in place of `textContent`. For a page that is built again when something changes (Tank, Storage, the Shop), mark
+  (`ui/rolling.ts`) in place of `textContent`. For a page that is built again when something changes (Habitat, Storage, the Shop), mark
   the number or the bar's fill with `data-roll="a name"`: `keepNumbers()` carries it over from the old page. A roll takes 0.38 s, less than a
   minute of the game's clock (0.5 s). With Reduce Motion on, the new number is simply there.
 
@@ -244,9 +244,9 @@ button shows its name and key (`ui/tips.ts`).
 - **Shop:** the balance in the top line opens it (`B`): a dark glass sheet over the whole screen, with the tank running behind it and **Inhabitants** first, then
   Food & Care, Decor and Gear ([the Shop page](pet-store.md#the-shop-page)). The controls go away while it is open; its header has the balance and the
   close button. `Esc` goes from a pet back to the list, then closes the sheet.
-- **Tank:** a menu like Actions, with **Inhabitants**, **Water** and **Equipment** in its first row, and **Storage**, **Collection** and
+- **Habitat:** a menu like Actions, with **Inhabitants**, **Water** and **Equipment** in its first row, and **Storage**, **Collection** and
   **My Habitats** in its second. **Friends** has a row of its own under them while the server can be reached, with a red count of offers and new friends (and a
-  dot on the Tank button). Each is a panel of its own (no tabs), and the button stays lit while one is open:
+  dot on the Habitat button). Each is a panel of its own (no tabs), and the button stays lit while one is open:
   - **Inhabitants:** population, fullness and happiness in a row over the pet cards.
   - **Water:** cleanliness, oxygen, temperature (and salinity) as dials, then water care and salt.
   - **Equipment:** a board of tiles (the lid among them), lit while the gear runs. Tap one to switch it; a tile for gear you don't own leads to
@@ -275,6 +275,24 @@ button shows its name and key (`ui/tips.ts`).
 - Keys: `1` `2` `3` `4` feed, clean, decorate, landscape, `Ctrl`/`Cmd`+`Z` undo and `Ctrl`/`Cmd`+`Shift`+`Z` (or `Ctrl`+`Y`) redo with one of the last two in hand, `←` `→` previous / next pet, `A` actions, `E` habitat menu, `J` journal, `P` pause, `S` settings, `B` shop, `H` hide the controls, `Space` front view (while the button shows),
   `F` full screen (held: wallpaper mode, like the button). `Esc` closes what is open: a sheet, the journal, a menu, a tool.
   `Tab` goes into the menu or panel that is open, then on from its button (`ui/tabbing.ts`).
+
+---
+
+## The Debug panel
+
+A hidden panel for testing (`ui/debugPanel.ts`, `ui/settingsButton.ts`). **Hold the Settings button for 4 seconds** to switch debug
+mode on: the button turns red and the panel opens. After that a double tap on it, or `Ctrl` by itself, opens and closes the panel (a single
+tap is still Settings). Hold again to switch it off. It lasts until the browser tab is closed, and doesn't work on a visit.
+
+| Tab | What it does |
+|---|---|
+| **Game** | Frame rate, draw calls and triangles; time of day and game speed; money, a payout now, and **Infinite Money** (nothing you buy costs anything, from other players too, and the Shop's locks on tank size, needed gear and opening hours are skipped; `systems/freeShop.ts`); a free-flying camera; a snapshot of the whole game to go back to |
+| **Water** | Every reading, with **Hold** to keep it there; all of them at once; adding waste, settled food and algae |
+| **Pets** | Everyone at once, or one pet: its needs, growth and look, making it sick, breeding, hatching eggs |
+| **Spawn** | Any pet in any look, up to 10 at a time, grown or young, past the tank's rules if you like |
+| **Items** | Tank size, plants and decor, supplies and gear |
+
+What it changes is your real saved game, so take a snapshot first.
 
 ---
 

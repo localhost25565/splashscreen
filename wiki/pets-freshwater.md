@@ -47,9 +47,9 @@ The smallest tank each species is sold for and happy in (see [Tank size](pets.md
 
 | Sold for | Happy in | Species |
 | --- | --- | --- |
-| any tank | 5 gal Bowl | betta, fancy guppy, cherry, crystal and ghost shrimp, every freshwater snail |
+| any tank | 5 gal Bowl | betta, fancy guppy, cherry, crystal and ghost shrimp, Thai micro crab, every freshwater snail |
 | any tank | 15 gal | African dwarf frog, Amano shrimp, pom pom crab, dwarf crayfish |
-| 15 gal | 15 gal | neon tetra, glow tetra, bamboo shrimp, swan mussel |
+| 15 gal | 15 gal | neon tetra, glow tetra, bamboo shrimp, swan mussel, vampire crab, poison dart frog |
 | 15 gal | 40 gal | tiger barb, fancy goldfish, kuhli loach, vampire shrimp, panther crab |
 | 40 gal | 40 gal | axolotl, musk turtle, freshwater angelfish, triangle sail mussel |
 | 40 gal | 125 gal | silver dollar, red piranha, bala shark, flowerhorn |
@@ -104,6 +104,12 @@ hunters come from the [mixed-tank rules](pets.md#mixed-tank-rules), and a tank s
 - **Bala shark:** drops to 0.35 if alone, 0.7 with only two (it wants 3 or more), and falls as the tank gets crowded past 80% of capacity.
 - **Silver, black and Asian arowana:** falls as the tank gets crowded past 70% of capacity.
 - **Crystal shrimp (red or black):** falls as cleanliness drops below 75% (up to −0.6).
+- **Swan and triangle sail mussels:** drop to 0.5 when the water is under 50% clean.
+- **Thai micro crab:** drops to 0.65 with no plants, 0.85 with only one.
+- **Vampire crab:** drops to 0.3 with no dry land, 0.4 with no water to dip into, 0.6 in air under 75%, 0.8 with little land (under a
+  fifth of the floor) and 0.85 with no plants.
+- **Poison dart frog:** drops to 0.3 with no dry land, 0.4 in air under 70%, 0.75 in air under 80%, 0.7 with land on under 30% of the floor and
+  0.8 with no plants.
 
 ## Shrimp, snails and crabs
 
@@ -111,7 +117,7 @@ hunters come from the [mixed-tank rules](pets.md#mixed-tank-rules), and a tank s
 
 Shrimp, snails, crabs and crayfish are pets too. They share the fish stats (hunger, happiness, health, sickness) and the Shop, but
 crawl on the gravel and the glass instead of swimming. Models are built in code (`src/models/critters/`: `freshwaterShrimp.ts` all six shrimp,
-`crab.ts` the two crabs, `crayfish.ts`, `nerite.ts` the nerite, `freshwaterSnail.ts` the other snails on the coiled shells of `coil.ts`, and `snail.ts` the empty shells) and their
+`crab.ts` the four crabs, `crayfish.ts`, `nerite.ts` the nerite, `freshwaterSnail.ts` the other snails on the coiled shells of `coil.ts`, and `snail.ts` the empty shells) and their
 behavior lives in `src/entities/pets/critter.ts` (with `shrimp.ts` and `snail.ts` for what differs; crabs and crayfish use the shrimp class).
 
 **Models and animation.** A shrimp, crab or crayfish is one merged mesh (a berried female's eggs are a second); a snail is a few, so its soft body can
@@ -157,6 +163,7 @@ the pom pom crab waves its tufts high and often, the panther crab and the crayfi
 | Vampire Crab | *Geosesarma dennerle* | $9 | 22–28 °C | 0.25 | A land crab: violet in front, cream behind, yellow eyes, 1.6 cm. Needs land, water and damp air. Sold for the Small Tank up. See [Land and shore](tank-simulation.md#land-and-shore) |
 | Thai Micro Crab | *Limnopilos naiyanetri* | $3.50 | 22–28 °C | 0.1 | Fully aquatic, 1 cm, sandy, on long hairy legs. Shy (wants 2 plants), peaceful, easily eaten. Doesn't breed |
 | Dwarf Crayfish | *Cambarellus species* | $9 (+) | 18–26 °C | 0.35 | Orange (+$0.50), Brown / Tan, Chocolate (+$0.50), Blue (+$1.50, rare); striped or marbled. May nip slow long-finned fish or baby shrimp. Breeds in a clean tank |
+| Poison Dart Frog | *Dendrobates tinctorius* | $25 (+) | 22–27 °C | 0.5 | Azure, Cobalt (+$3) or Citronella (+$5). Lives on land and hunts springtails and ants; not a shrimp or snail, but listed here with the land pets. Doesn't breed. See [Land and shore](tank-simulation.md#land-and-shore) |
 | Swan Mussel | *Anodonta cygnea* | $14 (+) | 14–24 °C | 0.6 | Olive or Amber (+$1.50). A big pond mussel standing front end down in the gravel, siphons showing; now and then ploughs slowly about on its pale foot (reach, anchor, pull). Grows small baroque pearls ([pearls](pearls.md)) |
 | Triangle Sail Mussel | *Hyriopsis cumingii* | $22 (+) | 18–28 °C | 0.8 | Brown or Jade (+$2), a tall sail along its back. Medium tank. Rare. Grows big pink, peach and lavender pearls ([pearls](pearls.md)) |
 
@@ -180,9 +187,10 @@ the pom pom crab waves its tufts high and often, the panther crab and the crayfi
   shrimp, amber on crystals, green on ghost shrimp, brown on crayfish) and fanning them with fast swimmeret beats. The
   eggs darken as the babies develop, and hatch after 3 to 5 minutes into shrimplets that take one parent's look. The
   pet card shows each one's sex, and "Berried" while she carries eggs. Babies start at 40% size and grow up in about
-  5 to 6 minutes. Each species has a cap (8 of each pest snail, 10 cherry or crystal shrimp, 8 ghost shrimp, 8 crayfish) and the tank still has
+  5 to 6 minutes. The vampire crab does the same on its shore, more slowly: its eggs take
+  about 7 minutes to hatch and the young 10 to grow up, and it wants the water 70% clean. Each species has a cap (8 of each pest snail, 10 cherry or crystal shrimp, 8 ghost shrimp, 8 crayfish, 8 vampire crabs) and the tank still has
   the overall pet limit for its size. A check runs about every 25 seconds. Mystery, nerite and assassin snails lay eggs
-  instead (see [Breeding](pets.md#breeding)); amano, bamboo and vampire shrimp and the crabs don't breed in fresh water.
+  instead (see [Breeding](pets.md#breeding)); amano, bamboo and vampire shrimp and the pom pom, panther and Thai micro crabs don't breed here.
 - **Assassin snails:** about every 40 seconds an assassin snail may eat a pest snail (ramshorn, trumpet or pond),
   smallest first, unless it is full. Nerites and mystery snails are safe. The victim's empty shell sinks to the gravel.
 - **Empty shells:** a snail that dies (of neglect, or eaten by an assassin snail) leaves no body. Its empty shell,
@@ -192,11 +200,11 @@ the pom pom crab waves its tufts high and often, the panther crab and the crayfi
   unseen: cleanliness drops 6 points at once, and for the next 2 minutes the water dirties as fast as with a
   floating dead fish, so algae spreads on the glass. Several dead shrimp stack. A dead shrimp in an older save
   is removed on load.
-- **Crabs and crayfish hunt:** the crabs and the dwarf crayfish are `kind: "shrimp"` pets with a `predator` entry in their data.
-  About every so often (`tryPredation` in `game/tankLife.ts`) each healthy, grown one that isn't full may go hunting, with its own
-  `chance` per check (pom pom 25%, crayfish 20%, panther 50%). What it may catch depends on the species: the **pom pom crab**
+- **Crabs and crayfish hunt:** the crabs (but not the peaceful Thai micro crab) and the dwarf crayfish are `kind: "shrimp"` pets with a `predator` entry in their data.
+  About every 40 seconds (`tryPredation` in `game/tankLife.ts`) each healthy, grown one that isn't full may go hunting, with its own
+  `chance` per check (pom pom 25%, crayfish 20%, panther 50%, vampire crab 12%). What it may catch depends on the species: the **pom pom crab**
   takes growing fry and baby or tiny shrimp; the **panther crab** takes snails (leaving their empty shell), any shrimp and slow or
-  bottom-dwelling fish; the **dwarf crayfish** only grabs baby shrimp and *nips* slow long-finned fish (−15 health, −20 happiness, never fatal).
+  bottom-dwelling fish; the **vampire crab** takes baby shrimp; the **dwarf crayfish** only grabs baby shrimp and *nips* slow long-finned fish (−15 health, −20 happiness, never fatal).
   A catch fills the hunter's hunger by 30 and shows a toast. Other crabs and crayfish are never prey, and the panther crab is a rare store delivery (70% chance).
 - **Playing them (Play mode):** every one can be played. Walk with the joystick or keys and turn with the view. Shrimp swim when you push forward while
   looking up, or boost with a tail flick; snails can't dash (the action button is hidden). A mussel ploughs along on its foot, very slowly; the pearl
@@ -205,7 +213,7 @@ the pom pom crab waves its tufts high and often, the panther crab and the crayfi
 
 ## Duckweed growth
 
-Duckweed is the one plant that grows, leaf by leaf: a raft gains or loses little plants at its edge, and every leaf keeps its
+[Other plants](tank-simulation.md#living-plants) grow bigger. Duckweed spreads leaf by leaf: a raft gains or loses little plants at its edge, and every leaf keeps its
 real size (`raft()` in `models/plants/duckweed.ts`). Each raft swells from a small patch to full size in about 6 minutes in clean
 water (up to about 2.5× slower in dirty water, and 25% faster under the Tank Light). At full size it **buds** a small
 new raft nearby (up to 6 rafts, and only while there is a free item slot) and shrinks back a little. With no room to
@@ -213,7 +221,7 @@ bud it keeps swelling, up to 1.6× size. Bigger rafts make more oxygen, but when
 "rafts' worth" of the surface they smother the water's gas exchange (up to −60% surface oxygen), and a toast tells
 you to skim it. Keep it in check by:
 
-- **Skimming:** with the Clean tool, brush over a raft. Each pass shrinks it, and a raft that gets too small is removed. It pays a little (see [Money](economy.md#money-allowance)) but doesn't add cleanliness.
+- **Skimming:** with the Clean tool, brush over a raft. Each pass shrinks it, and a raft that gets too small is removed. It pays a little (see [Money](economy.md#money)) but doesn't add cleanliness.
 - **Fish:** silver dollars (and, less often, goldfish) swim up and nibble it. Each bite shrinks a raft, and one that is
   eaten up disappears.
 
@@ -314,7 +322,7 @@ Six colors (`GLOW_COLORS` in `config/species/fish/glowTetra.ts`): red, blue, gre
 
 ### Glow and shimmer
 
-Two optional effects on a fish's design, done in the fish fragment shader (`models/fish/lifeMaterial.ts` for the remade fish, `models/fish/swimMaterial.ts` for the rest). Both read `fishFx`, a pair of shared uniforms that `main.ts` updates every frame: how brightly the Tank Light shines (0 to 1, after duckweed shade), how strongly it shines blue and the clock.
+Two optional effects on a fish's design, done in the fish fragment shader (`models/fish/lifeMaterial.ts`). Both read `fishFx` (`models/fish/swimMaterial.ts`), a pair of shared uniforms that `main.ts` updates every frame: how brightly the Tank Light shines (0 to 1, after duckweed shade), how strongly it shines blue and the clock.
 
 - **`glow`** (glow tetras, 1): the body color lights itself. A little shows all the time and much more under the Tank Light, with a slow pulse along the body. **Under blue light they fluoresce:** with Lv 3 Moonlight, or a blue or violet Lv 2 color, the body gives off its own pure color whatever the lamp's color (a red fish burns red under blue). `blueLight()` in `systems/environment.ts` says how blue a color is: teal counts a little, white and warm colors not at all.
 - **`shine`** (silver dollar 1, bala shark 0.9, silver arowana 0.8 (Platinum 1, Albino 0.6, Snow White 0.55), black arowana 0.6 (Blue and Purple Iridescent 0.7, Silver-Grey 0.75), Asian arowana 0.5 to 0.65 (Green least, Crossback Golden most), neon tetra 0.55, silver and zebra angelfish 0.5, red piranha 0.45, tiger barb and flowerhorn 0.35, goldfish 0.3, guppy, glow tetra and the other angelfish 0.25, kuhli loach 0.1): glints that sweep along the flank as the fish moves. They show **only under the Tank Light** (no light, no shimmer).

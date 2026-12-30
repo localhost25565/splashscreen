@@ -139,7 +139,7 @@ Width × height. Ornaments are sold in many sizes, so "real" is the usual range 
 | Pineapple House | 15–20 tall | 13 × 20 | **11 × 18** | done |
 | Black Seiryu Stone | 10–25 wide | 15 × 13 | **17 × 13** | done |
 | Live Rock | 15–30 wide | 18 × 10 | **17 × 10** | done |
-| Bubble-tip Anemone | 10–30 across | 11 × 5 | **11 × 6** | done |
+| Bubble-Tip Anemone | 10–30 across | 11 × 5 | **11 × 6** | done |
 | Mushroom Coral | discs 3–8 across | 8 × 3 | **10 × 4, discs 2–5** | done |
 | Staghorn Coral | colonies 15–30 wide | 12 × 15 | **13 × 14**, a young colony | done |
 | Basking Platform | 25–35 long | 29 × 7 | **30 × 7** | done |

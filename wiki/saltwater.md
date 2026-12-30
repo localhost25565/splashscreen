@@ -18,10 +18,10 @@ Salinity is measured as **specific gravity (SG)**, as reef keepers do: fresh wat
   raises the SG by 0.004, so six doses turn fresh water into a reef at 1.024. A toast says when the tank turns
   brackish and then salty, and freshwater plants wilt (they stop making oxygen) once it does.
 - **Evaporation:** water evaporates from a salt tank but the salt stays behind, so the SG creeps up as the level drops
-  (`SG = 1 + salt / (1 − evaporated)`). An open tank at 24 °C loses about 0.5% of its water per in-game hour; a lid
+  (`SG = 1 + salt / (1 − evaporated)`). An open tank at 24 °C loses about 0.4% of its water per in-game hour; a lid
   halves that and warm water speeds it up. **Top Off** (Habitat → Water) refills with fresh water and puts the SG back.
   The **Auto Top-Off** does it for you. Time away evaporates too (see [saving](saving.md)).
-- **Going back to fresh:** each **Fresh water change** swaps half the water and takes out half the salt; a trace that
+- **Going back to fresh:** each **Fresh Water Change** swaps half the water and takes out half the salt; a trace that
   small counts as fresh.
 - **Reading it:** without a meter the Water tab only shows "?". The **Hydrometer** adds a Salinity gauge (the SG and
   whether it's fresh, brackish or salt); the **Refractometer** reads it exactly, adds parts per thousand and the reef
@@ -45,7 +45,7 @@ See [Saltwater pets](pets-saltwater.md) for the species, their prices and needs.
 | Reef Salt Mix ×6 | Care | $6 | Turns a tank salty (see [Salinity](#salinity)) |
 | Caulerpa | Plant (salt) | $5 | A macroalga: makes oxygen like a plant; blue tangs graze it |
 | Live Rock | Decor (salt) | $9 | Porous rock that filters the water: each piece adds capacity (up to three count). Caves and ledges for grammas, blennies, butterflyfish, sea stars, mantis shrimp, reef lobsters, lionfish and the octopus (its den) |
-| Bubble-tip Anemone | Reef (salt) | $18 | A clownfish's home. Makes a little oxygen under the Tank Light |
+| Bubble-Tip Anemone | Reef (salt) | $18 | A clownfish's home. Makes a little oxygen under the Tank Light |
 | Mushroom Coral, Staghorn Coral | Reef (salt) | $12, $22 | Make oxygen under the Tank Light. Seahorses hitch to coral |
 | Hydrometer, Refractometer | Gear | $5, $15 | Read the salinity (see above); the Refractometer needs the Hydrometer |
 | Auto Top-Off | Gear (salt, Small+) | $25 | Keeps the water level, and so the salinity, steady |

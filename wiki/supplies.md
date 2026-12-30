@@ -4,17 +4,18 @@
 
 ## Supplies
 
-Beside [Pets](pet-store.md), the Shop has three tabs, in this order: **Food & Care** (food, medicine, water conditioner and salt mix), **Decor** (sections for plants,
-decorations, backdrops and substrates) and **Gear**. They share one row of tabs with Pets at the top of the
+Beside [Inhabitants](pet-store.md) (the pets), the Shop has three tabs, in this order: **Food & Care** (food, medicine, water conditioner and salt mix), **Decor** (plants,
+decorations, substrates and backdrops) and **Gear**. They share one row of tabs with Inhabitants at the top of the
 Shop. Tap a tab, or **swipe the items left or right** to move to the next one: the highlight follows your
 finger and the new page slides in from that side. The first time the Shop opens on a device, the items nudge
 sideways with a "Swipe to Switch Tabs" tip. Plants show their scientific name on the card.
 
 Each card shows the item's picture, a "You Have N" tag on food and care, an "Owned" / "In Use" tag on things you have, and a price
 button. If you can't afford it, the button grays out and the card says how much more you need. Buying pops the card
-and dips the balance. Food & Care is split into Food and Care; Decor starts with a "Room in This Tank" bar
-(plants + decor used of the tank's limit); Gear lists what's **For Sale** first and shrinks gear you already own to
-slim rows under **Already Yours**. Every section heading shows how many items it holds; tap it to fold the section shut
+and dips the balance. Food & Care shows **Food** or **Care**, and Decor one of **Plants**, **Decorations**, **Substrates** and **Backdrops**; they and Gear can be
+sorted by price, low to high or high to low. Decor starts with a "Room in This Habitat" bar
+(plants + decor used of the tank's limit, with stone and wood counted apart); Gear lists what's **For Sale** first and shrinks gear you already own to
+slim rows under **Already Yours**. Gear's two section headings show how many items they hold; tap one to fold the section shut
 (the chevron turns sideways) and tap again to open it. Folded sections are remembered on the device.
 
 Gear with levels (Tank Light, Auto Feeder and Filter Lv 1–3, and the Small → Medium → Large tank sizes) is **one card**
@@ -51,8 +52,8 @@ sizes say Upgrade from the start, since they grow the tank you already have. The
 | | Basking Platform | $7 | A turtle ramp of turf on a dark slab, held by clear acrylic brackets on the **left or right end glass** with four suction cups. A long flat deck juts out just under the water line (a turtle on it is mostly out of the water) and a short, gentle ramp (about 22°) slopes down from its end into the water. Drag it to slide it along the glass, or to the other half of the tank to move it to the other glass; it can't be turned. **Needs a Medium or Large Tank** (too big for the small ones). Musk turtles swim to the foot of the ramp, walk up it and rest on the deck, one at a time; African dwarf frogs live entirely in water, so they rest in the shelter just under the deck; pom pom and panther crabs, dwarf crayfish and mystery and nerite snails climb the end glass beside it and wander on the deck for a while (by day, when fed). See [Pets](pets.md) |
 | | Pirate Ship | $15 | A painted wooden ship model: planked hull with gun ports, a carved sheep's head with ridged horns for a figurehead, a pale-green sail with a skull and crossbones, striped back sail, crow's nests, rigging and an anchor at each bow |
 | | Pineapple House | $11 | A hut made of a whole pineapple: ripe rind with its eyes in spirals, a crown of stiff leaves, an arched doorway and round windows in navy studded frames, a blue pipe. It is hollow: small pets swim in through the doorway, and rest inside at night |
-| | Slate | $3.50 | A stack of flat slabs |
-| | Small Slate | $1.50 | A few small flat stones |
+| | Slate Stone | $3.50 | A stack of flat slabs |
+| | Small Slate Stone | $1.50 | A few small flat stones |
 | | Dragon Stone | $4.50 | A pitted tan rock |
 | | Small Dragon Stone | $2 | A small pitted tan rock |
 | | Spider Wood | $6 | A branching root with thin arms |
@@ -96,8 +97,8 @@ Gear is one per kind **in each tank** (owned gear shows *Owned* with a tick); th
 Open **Storage** from the **Habitat** menu. It is one cupboard shared by all your habitats. It holds
 plants and decor (not gear), with no limit on how much.
 
-- **Put away:** press **Store** under *In this tank*, or pick a piece with the Decorate tool and press **Store**.
-- **Take out:** press **Put in Tank** under *In storage*. The piece goes into the tank you're looking at, on the same
+- **Put away:** press **Store** under *In This Habitat*, or pick a piece with the Decorate tool and press **Store**.
+- **Take out:** press **Put in Habitat** under *In Storage*. The piece goes into the tank you're looking at, on the same
   rules as buying it: the tank needs a free spot, must be big enough, and reef pieces need salt water.
 
 Storing is free and keeps the piece.
@@ -139,7 +140,7 @@ full (its size's pet limit) can't be picked. The pet turns up in the middle of t
 
 ### Living plants
 
-See [Living plants](tank-simulation.md#living-plants) for how they grow and what they need. Each card says where the plant lives: **Under Water**, **On Land** or **Water or Land**.
+See [Living plants](tank-simulation.md#living-plants) for how they grow and what they need. Each card says where the plant lives: **Under Water**, **On Land**, **Water or Land** or **Leaves Above Water**.
 
 ## Tank sizes and the lid
 
@@ -161,7 +162,7 @@ spend on pets.
 **What fits where.** Pets, plants and decor each have a smallest tank they're sold for, and a (sometimes bigger) tank
 they're happy or roomy in; the Shop's cards show both ("15 gal+, happiest in 40 gal+").
 
-- **Pets** below their smallest size aren't sold (the Buy button says *Needs a 15 gal+ tank*), and can't be moved there
+- **Pets** below their smallest size aren't sold (the Buy button says which size it needs), and can't be moved there
   from My Habitats; a gift from a friend goes to one of your tanks big enough for it when there is one. In a tank smaller
   than the one they're happy in they're **cramped**: −30% happiness need for each size short (−60% at most), shown on
   their card. See [Tank size](pets.md#tank-size) for how to find each species' sizes.
@@ -188,7 +189,7 @@ around them.
   from the front. On a visit a light drag is only a peek, which springs back when you let go.
 - **Zoom:** scroll the mouse wheel (or pinch the trackpad) over the tank, or pinch with two fingers on a phone, to zoom in and out. It works with every tool except Decorate over an item, where the wheel turns the item (hold Ctrl to zoom there). Play mode has its own fixed view.
 - **The Tank lid** is a $6 gear item. Once bought, **tap the top of the tank** to put it on or take it off, or use its tile in **Habitat → Equipment**. (With the lid off, looking down, tap the rim: a tap on the water is for what is in it.) With the lid on, the
-  dark hood is on the tank and you can swing round the sides but not look down through it. With it off (or before you buy it) you get the full top view. ([View mode](graphics-sound-ui.md#view-mode) has no such limit: from above, you see the hood.)
+  dark hood is on the tank and hides the water from above; with it off (or before you buy it) you can look down into the tank. It is off by itself while you use Landscape.
 - **Escaping snails:** with the lid off, nerite and mystery snails (the ones that really climb out of open tanks) may go over
   the top, about 6% per 20 seconds each, or 12% when the water is under 50% clean, and the octopus twice as often (babies, sick snails and the one you're
   controlling stay put). The snail turns up on the ground beside the tank with a red "!" over it. **Tap it**

@@ -60,8 +60,8 @@ Your pets live in the water, so it never drains below what the biggest of them n
 **Water** (the water gauges, the filter, water conditioner and [salt water](saltwater.md) care), the **Equipment**, [Storage](supplies.md#storage), the
 Collection, [My Habitats](supplies.md#more-tanks) and, when you're online, [Friends](multiplayer.md). `Esc` closes whatever is open.
 
-**Equipment** starts with a tile for each piece of gear (filter, lid, heater, chiller, air bubbler, water pump, auto feeder and tank light): tap one to switch it on
-or off, or **Get One** to buy it. Below are the settings of what is on, then the **Tank Style** (**Framed** with dark trim, or rimless **Glass** with
+**Equipment** starts with a tile for each piece of gear (filter, lid, heater, chiller, air bubbler, water pump, mister, fogger, auto feeder and tank light; anything else you turned off from Decorate shows here too): tap one to switch it on
+or off, or **Get One** to buy it. Below are the settings of what is on: the **Target Temperature** the heater and chiller aim for (18 to 30 °C), the feeder's and the [light's](supplies.md#supplies). Then comes the **Tank Style** (**Framed** with dark trim, or rimless **Glass** with
 teal-tinted glass edges).
 
 ### Undo and redo
@@ -84,7 +84,7 @@ the glass** so nearby fish dart off or come to look. **Hold still for 0.8 s** an
 screen to go back to where you were, and to the pet you were following.
 
 - **Clock:** the device's time, with the date under it. Settings → **Wallpaper Clock** turns it off, and **Clock
-  position** puts it in one of nine spots (top center to start with).
+  Position** puts it in one of nine spots (top center to start with).
 - **Other tanks:** with more than one tank, swipe left/right along the bottom of the screen (where the bar usually
   is), or press `A`/`D` (or `←`/`→`), to go to the next or previous tank. It changes in place under a ripple, so full
   screen stays on; the tank's name shows for a moment.
@@ -135,7 +135,7 @@ shows "Your Tank Is in Its Own Window" in its place. The camera goes back to the
 ### Pause
 
 The pause button (or `P`) freezes the whole game: fish, hunger, water, food and the day's clock. The tank
-stands still, but you can go on looking round it, follow a pet and open its pages; press `P` or the button again to resume. Picking up a tool, starting 3D
+stands still, but you can go on looking round it, follow a pet and open its pages; press `P` or the button again to resume. Picking up a tool, starting Play
 mode or helping a pet resumes it too. Pause is saved: a game closed while paused reopens paused, and the
 time it was closed doesn't count against the tank (no [time-away](saving.md#saving-and-time-away) catch-up). The
 pause covers every tank: your other tanks don't count paused time as time away either.
@@ -154,11 +154,11 @@ The gear opens Settings, a side panel on desktop and a full-screen page on phone
   device's own reduced-motion setting.
 - **Wallpaper Clock:** on/off switch for the time and date in [wallpaper mode](#wallpaper-mode).
 - **Clock Position** (while the clock is on): picks one of nine spots on the screen for it.
+- **Temperature Unit:** **Celsius** (to start with) or **Fahrenheit**: how every temperature is shown, on the top line, in
+  the Habitat panel and on pet cards. It is kept on this device.
 
 **Controls**
 
-- **Temperature Unit:** **Celsius** (to start with) or **Fahrenheit**: how every temperature is shown, on the top line, in
-  the Habitat panel and on pet cards. It is kept on this device.
 - **Camera Speed:** **Slow**, **Normal** or **Fast**: how fast the view turns when you drag it, on your tank, on a
   visit and in Play mode. It also sets the pace of the [motions](graphics-sound-ui.md#view-mode) (turntable, cinematic
   and tour) and of the move to another angle. Zooming, the keys and the joystick are not affected.
@@ -197,12 +197,23 @@ At the top, chips show how many pets you have, how many need care, and your medi
 (sick, then getting better, then hungry or unhappy, then happy ones). Each pet has a card with its picture, name,
 species, a status badge (**Sick**, **Getting Better**, **Hungry**, **Unhappy** or **Happy**) and three color-coded bars with percentages: **Health**, **Fullness** and
 **Happiness** (green, amber below 45%, red below 25%). If something is bothering the pet, an amber line under the
-bars says what (for example "Wants more room: the tank is crowded").
+bars says what (for example "Wants more room: the tank is crowded"). A sick pet's card also has its medicine button.
+Below the pets are the [ant colony](tank-simulation.md#the-ant-colonies) and the [cleanup crew](tank-simulation.md#the-cleanup-crew), if the tank has them.
 
 Tap a card to open that pet's **profile**: its name heads the page, with a pencil beside it to **rename** it (up to 16
-characters), and the actions below are on the profile. Under its picture, a tile gives its **Age** (Fry, Tadpole or
+characters). Under its picture, a tile gives its **Age** (Fry, Tadpole or
 Baby, then Juvenile, then Adult, by how grown it is, beside "Joined 3 Days Ago" or, for one bred in your tank, "Born 4
 Min Ago"). Pets from before this was kept say "With You from Early On". The date is the pet's `since` in the save.
+
+Next come its actions:
+
+- **Give Medicine · N Left** (big red button): on a sick, untreated pet when you have medicine.
+- **Buy Medicine · None Left**: the same spot when you have none; it opens Shop → Food & Care.
+- **Medicine Working**: once treated, a blue bar fills as the pet heals. Keep the water clean meanwhile.
+- **Play as {name}**: enter Play mode as that pet. Every pet can be played, the young and the tiny ones too.
+- **Pearl Growing** (pearl oysters and mussels): how far along the [pearl](pearls.md) is and its luster so far, or **Pearl Ready!**
+
+Then **How They're Doing** (the three bars and what is bothering it, if anything) and **Look** (its sex, tail, pattern, color and so on).
 
 The profile's **Care Guide** has six tiles, each with a few words under it that say why:
 
@@ -217,22 +228,32 @@ The profile's **Care Guide** has six tiles, each with a few words under it that 
 
 The words are in `config/species/care.ts` and lengths in `config/species/lengths.ts`.
 
-Under the Care Guide, the species and its home comes the **Breeding** card. It is folded until you tap its heading, which shows how
+Under the Care Guide are **Species** (what it is like and what it needs) and **Home** (the tank size and water it wants, beside
+what this tank is; red when that doesn't suit it). Then comes the **Breeding** card. It is folded until you tap its heading, which shows how
 much of the checklist is met. It is a guide for that pet: how its kind breeds (or why it doesn't in a home tank), what
 it is busy with now (expecting, eggs about to hatch, resting, still growing), a checklist of **What It Takes** with a
 tick for everything this tank already has (a mate, happiness, fullness, clean and warm water, room), and how long eggs
 and babies take and how to keep them safe. See [Breeding](pets.md#breeding).
 
-The **Collection** is in the Habitat menu. It opens every species in the game: the ones you've
-had show their picture, the rest are silhouettes, grouped as the Shop groups them, freshwater and saltwater apart (see [Saving](saving.md)).
+At the end of the profile:
 
-- **Give Medicine · N Left** (big red button): on a sick, untreated pet when you have medicine.
-- **Buy Medicine · None Left**: the same spot when you have none; it opens Shop → Food & Care.
-- **Medicine Working**: once treated, a blue bar fills as the pet heals. Keep the water clean meanwhile.
-- **Play as {name}**: enter Play mode as that pet. Every pet can be played, the young and the tiny ones too.
-- **More** (or tap the picture): opens the details: scientific name, the species' traits and what it needs, plus
-  **Rename**, **Move {name}** (to another tank, when you have more than one) and **Sell** (to the Shop, for a
-  [price](economy.md#selling-pets) that goes by its health, happiness and size). **Less** closes them.
+- **Into Breeder Box** / **Let Out of Breeder Box**: for a pet that fits, when the tank has a [Breeder Box](pets.md#breeding).
+- **Move {name}**: to another tank, when you have more than one.
+- **Sell**: to the Shop, for a [price](economy.md#selling-pets) that goes by its health, happiness and size.
+
+### Habitat → Collection
+
+Every species in the game, found or not. The ones you've had show their picture, the rest are silhouettes, grouped as the
+Shop groups them. At the top is how many species and looks you have found.
+
+- **Freshwater** / **Saltwater**, and **All**, **Found** or **Missing**, pick what is listed.
+- The dot on each tile is its rarity in the Shop: **Common**, **Uncommon**, **Rare** or **Very Rare** (by how seldom a delivery
+  brings any, then by price; `rarityOf` in `ui/journal.ts`).
+- Tap a species for its page, found or not. **About** has what it is like, its price, temperature, tank size and water, whether it lives in a
+  group, and how it breeds. **Looks** shows the looks you've had, with a **?** for the ones still to find; for bettas,
+  guppies and crayfish it counts each part (tail, pattern, color) instead. Tap a look to see it big.
+
+What counts as found is under [Saving](saving.md).
 
 ### Play mode
 
@@ -264,11 +285,11 @@ you swoop past fast.
 
 ### Panels
 
-- The Shop fills the screen. The Tank pages, Settings and the Collection open at the side, so the tank stays in view.
+- The Shop fills the screen. The Habitat pages, Settings and the Collection open at the side, so the tank stays in view.
 - **On a visit (mouse, 700px+):** panels are docked to the right
   edge. **Pull the panel left** by the grip on its edge (or its header), or click the grip, to turn it into a full-screen
   page. Pull it right to turn it back into a panel, and right again to close it.
   Each panel remembers its size and opens that way next time.
 - **Phones and touch screens:** they open as full-screen pages. Close one with its **X**, or pull its header down.
 - **One at a time:** opening a panel closes whichever one was open, and tapping the button that opened a panel
-  (Tank, Settings) closes it again.
+  (Habitat, Settings) closes it again.

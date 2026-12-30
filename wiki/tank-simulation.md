@@ -24,7 +24,7 @@ trouble ("Your fish are getting hungry. Time to feed them!"), at most once every
   problem is bigger. Each spot carries a little of the other color, and the murky water and the film over the glass drift
   toward tea-brown when overfeeding is the bigger problem and toward green when too much light is.
 - **Oxygen** is used by fish (more when hot or crowded). It returns from surface exchange (better with a stronger
-  filter), live plants (×1.3 / ×1.5 / ×1.7 with the Tank Light on at Low / Medium / High) the air bubbler, and a little from a running waterfall or fountain. The
+  filter), live plants (×1.3 / ×1.5 / ×1.7 with the Tank Light on at Low / Medium / High), the air bubbler, and a little from a running waterfall or fountain. The
   Large Tank has more surface, a bigger air pump and room for bigger plants and corals, so surface exchange, the air
   bubbler, plants and corals all make 2.6× as much oxygen there. When oxygen is low, fish gasp at the surface and move sluggishly.
 - **Temperature** drifts with the room's day cycle. The heater and chiller pull it toward your target. Cold makes
@@ -97,7 +97,7 @@ again after 10 minutes, and at once when you buy or place one where it can't liv
 it built up. **No plant dies while the game is closed.** A dead plant stays until you clear it away (Decorate → Clear Away).
 
 **Cutting back:** select a plant with Decorate and press **Trim** or **Cut** (key `C`). It shrinks back; a plant of 1.05 or
-more gives 1 cutting, 1.3 or more gives 2. Cuttings go into storage (Habitat → Storage → Put in Tank).
+more gives 1 cutting, 1.3 or more gives 2. Cuttings go into storage (Habitat → Storage → Put in Habitat).
 
 **Spreading:** a full-grown Vallisneria, Java Moss, Dwarf Hairgrass, Cushion Moss, Bromeliad or Caulerpa puts out a young one beside
 it now and then, only where it can live, while the tank has room, and up to 6 of a kind. Move, cut or store it like any other.
@@ -160,8 +160,8 @@ The **Shop sells pets from 8 AM to 8 PM** in-game; outside those hours you can s
 
 1. **Getting sick.** When a fish's health falls below 30 it turns sick: pale, listing and slower. Health drops when a
    fish is suffering (very unhappy, starving, low oxygen, filthy water or water of the wrong salinity).
-2. **Medicine.** A sick fish does **not** recover by waiting. Good care keeps it from getting worse, but it needs
-   medicine. Buy **Fish Medicine ×2** ($4) in Shop → Food & Care, then press **Give Medicine** on the fish's card in Habitat → Inhabitants.
+2. **Medicine.** In good care, with nothing hurting it, a sick fish gets better by itself, but only slowly (8 minutes or more).
+   Medicine heals it 16 times as fast. Buy **Fish Medicine ×2** ($4) in Shop → Food & Care, then press **Give Medicine** on the fish's card in Habitat → Inhabitants.
    Treatment lasts 45 seconds and heals fast while the water is good. At 55% health the fish is well again. Bad
    water still hurts a medicated fish.
 3. **Very weak.** If health stays at zero for 90 seconds you get a warning.
@@ -178,7 +178,7 @@ Decor and the sword plant are blocked by several tight circles that follow the m
 
 ### Duckweed rides the waves and shades the tank
 
-Floating rafts bob, tilt and drift with the rippling water surface (`surfaceWave` in `scene/stage.ts`, applied by `ItemSystem.updateFloaters`). Once they cover more than about one raft's worth of the surface they also **shade the tank** (`matShade` in `systems/environment.ts`, up to 60% at about 4 rafts): the Tank Light's beam, glow and light shafts weaken, the light's oxygen bonus for plants shrinks, and plants make up to about 20% less oxygen. Skim the surface with the Clean tool to bring the light back.
+Floating rafts bob, tilt and drift with the rippling water surface (`surfaceWave` in `scene/waterSurface.ts`, applied by `ItemSystem.updateFloaters`). Once they cover more than about one raft's worth of the surface they also **shade the tank** (`matShade` in `systems/environment.ts`, up to 60% at about 4 rafts): the Tank Light's beam, glow and light shafts weaken, the light's oxygen bonus for plants shrinks, and plants make up to about 20% less oxygen. Skim the surface with the Clean tool to bring the light back.
 
 ## The cleanup crew
 

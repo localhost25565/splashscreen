@@ -18,9 +18,10 @@ grow faster, and a Breeder Box keeps them safe from tank mates.
 Tanks that hold a habitat, not only water, shaped and planted by the player (see the
 [vivarium plan](vivarium-plan.md)):
 
-Built so far (Phases 1 to 9, see [what changed](vivarium-changes.md)): shaping the ground, stones and wood, a water
-level for each tank, flowing water, living plants, humidity and land pets, a cleanup crew, the poison dart frog and ant
-colonies. The plan lists what is left, such as the ecosystem balance and more tank shapes.
+Built so far (Phases 1 to 10, see [what changed](vivarium-changes.md)): shaping the ground, stones and wood, a water
+level for each tank, flowing water, living plants, humidity and land pets, a cleanup crew, the poison dart frog, ant
+colonies and an ecosystem with a Balance reading. The plan lists what is left: more tank shapes, ready-made pictures, a
+hose and ponds, and drag handles.
 
 ### Following ants underground (future)
 

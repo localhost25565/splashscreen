@@ -39,6 +39,7 @@ bun run dev          # dev server with hot reload → open the printed URL
 bun run build        # production build → ./dist
 bun run preview      # serve ./dist at http://localhost:4173
 bun run typecheck    # TypeScript check
+bun run gallery      # every pet and item model on one page, for development → http://localhost:3001
 bun run server       # multiplayer server (needs DATABASE_URL; see wiki/multiplayer.md)
 ```
 
@@ -46,7 +47,7 @@ bun run server       # multiplayer server (needs DATABASE_URL; see wiki/multipla
 
 - The game opens on your tank. **Tap a pet** to follow it close up, with a card that says what it is doing right now; drag to go all the way round the tank, scroll or pinch to zoom. A tap also puts back a snail that climbed out, takes out a pet that died, harvests a ready pearl and replants a dug-up plant.
 - **Actions** has the tools (**Feed** tap or drag over the water · **Clean** drag to scrub · **Decorate** drag, turn, tilt, stack and sink decor and gear · **Landscape** raise, dig and smooth the ground with soil and substrates you own, and set the water from full to dry; the last two have **Undo** and **Redo**), Play mode, following a pet, and **View**: six camera angles, and a turntable, cinematic or tour motion.
-- **Habitat** has your pets (Inhabitants), the Water, the Equipment (a tile switches each piece of gear, the lid included), Storage (plants and decor put away, shared by all tanks), the Collection, My Habitats and, online, Friends. **Journal** has your messages and what your pets have been up to.
+- **Habitat** has your pets (Inhabitants), the Water, the Equipment (a tile switches each piece of gear, the lid included), Storage (plants and decor put away, shared by all tanks), the Collection (every species, found or still missing), My Habitats and, online, Friends. **Journal** has your messages and what your pets have been up to.
 - The balance at the top opens the **Shop**: pets, food and care, decor and gear. Pause and Settings are beside it: paused, the tank stands still while you keep looking round. The buttons at the bottom right hide the controls and go full screen.
 - Tanks come in real sizes, grown in order from Shop → Gear: the round **5 gal Bowl** you start with, then a 15, 40
   and 125 gal tank. Each pet, plant and decor piece has a smallest tank it's sold for and a size it's happy in (smaller
@@ -167,7 +168,7 @@ src/
   soundscapes/    the music and nature sounds to pick from: Calm (generated in code) and recordings of Ocean, Rain, Stream, Quiet Night and Fire
   graphics.ts     Auto / Low / High quality and the showcase look
   haptics.ts      vibration feedback on supported phones
-  prefs.ts        reduce motion, camera (speed, glide, invert) and left-handed Play mode layout settings
+  prefs.ts        reduce motion, camera (speed, glide, invert), wallpaper clock, temperature unit and left-handed Play mode layout settings
   styles.css      HUD and panel styles
   scene/          renderer and tank, the showcase look (sun, surface detail, lens), the dark and the pool of light round the tank, backdrops and substrates, water look, light shafts and other effects, adaptive resolution
   controls/       2D / 3D camera rig, the View mode camera and player swim controller
@@ -195,4 +196,4 @@ lens. Off brings back the plain, evenly lit tank, with the same pets in it.
 
 ### Auto graphics & haptics
 
-Graphics defaults to **Auto**: phones start on Low, everything else on High, and if High can't hold the frame rate even at the lowest resolution the game drops to Low and remembers it (picking Auto again resets that). **Haptics** (Settings) gives a short vibration on feeding, buying and earning; Android vibrates, iPhone (iOS 18+) gets a light system tick, and elsewhere the switch is grayed out. Settings also has **Reduce Motion** (follows the device setting until changed) and, on touch screens, **Left-handed Play mode controls**.
+Graphics defaults to **Auto**: phones start on Low, everything else on High, and if High can't hold the frame rate even at the lowest resolution the game drops to Low and remembers it (picking Auto again resets that). **Haptics** (Settings) gives a short vibration on feeding, buying and earning; Android vibrates, iPhone (iOS 18+) gets a light system tick, and elsewhere the switch is grayed out. Settings also has **Reduce Motion** (follows the device setting until changed) and, on touch screens, **Controls on the Left** for Play mode; **Temperature Unit** switches between Celsius and Fahrenheit.

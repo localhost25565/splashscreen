@@ -37,7 +37,7 @@ sold only for a salty tank.
 
 | Pet | Tank (sold / happy) | What it does and wants |
 | --- | --- | --- |
-| Ocellaris Clownfish (orange, black, snowflake) | Small | Lives in a **Bubble-tip Anemone**: with one in the tank it spends most of its time nestled down among the tentacles or hovering over them. Wants one. |
+| Ocellaris Clownfish (orange, black, snowflake) | Small | Lives in a **Bubble-Tip Anemone**: with one in the tank it spends most of its time nestled down among the tentacles or hovering over them. Wants one. |
 | Royal Gramma | Small | Keeps to **live rock**, hovering at a ledge, often rolled over upside down under it. Wants rock. |
 | Four-Stripe Damselfish | Small / Medium | Hardy and bold. Nips smaller, gentler reef fish (clowns, grammas, blennies, seahorses, wrasses) and gets scrappy when crowded. |
 | Bicolor Blenny | Small | No swim bladder: hops from perch to perch (right on top of the live rock, else on the gravel), props itself up on its fins and looks about. Wants rock. |
@@ -75,7 +75,7 @@ pair needs clean water, and the young are born or hatch at about a fifth to a th
 | Pet | How |
 | --- | --- |
 | Seahorse | The **male** carries the young: after a pair meets, his brood pouch (on his front, below the belly) swells over 5 minutes and he gives birth to 2–4 tiny seahorses. The pet card says "Expecting" on him. Up to 8 in a tank |
-| Ocellaris Clownfish | Any two clownfish can pair. They lay an orange patch of eggs at the foot of their **Bubble-tip Anemone**, under the edge of its tentacles, and **both** parents guard it, chasing off tank mates, until it hatches after about 2½ minutes. Up to 4 |
+| Ocellaris Clownfish | Any two clownfish can pair. They lay an orange patch of eggs at the foot of their **Bubble-Tip Anemone**, under the edge of its tentacles, and **both** parents guard it, chasing off tank mates, until it hatches after about 2½ minutes. Up to 4 |
 | Royal Gramma | Lays a pale patch of eggs in a **live rock** cave, guarded by the male. Up to 6 |
 | Bicolor Blenny | Lays a golden patch of eggs in a **live rock** cave, guarded by the male. Up to 4 |
 | Four-Stripe Damselfish | Lays a pinkish patch on a flat surface (rock, coral or the glass), guarded by the male. Up to 6 |

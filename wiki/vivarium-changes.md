@@ -1,4 +1,4 @@
-# What changed: Phases 1 to 9 and the adjustments
+# What changed: Phases 1 to 10 and the adjustments
 
 [← Wiki index](README.md)
 
@@ -42,7 +42,7 @@ A plain summary of the vivarium work so far, on the `vivarium` branch. The plan 
 
 ### Gear
 - In Decorate, tap a piece of gear and press **Turn Off**.
-- Switch it back on in **Tank → Equipment**.
+- Switch it back on in **Habitat → Equipment**.
 
 ### Algae
 - Algae on the glass stays above the ground and under the water, so it no longer clips.
@@ -64,10 +64,8 @@ A plain summary of the vivarium work so far, on the `vivarium` branch. The plan 
 - See [Living plants](tank-simulation.md#living-plants).
 
 ## Phase 6: Land and Shore
-- Humidity, set by the lid, the water, plants and falling water. Read it in Tank → Water.
+- Humidity, set by the lid, the water, plants and falling water. Read it in Habitat → Water.
 - **Vampire Crab** ($9, Small Tank up): walks on land, stones and wood and dips into the water.
-- **Cleanup crew** (Phase 7): springtails ($3) and isopods ($5) eat droppings, dead leaves and dead plants on the land,
-  and breed there.
 - **Midnight payout:** the parents' check-ins are gone. Once a day, at 12 AM in-game, you're paid by how clean the tank
   is and how happy and healthy its pets are: up to $25 plus $1.50 or so per pet, $100 at most.
 - **Substrate and Water:** one button at the side of the screen opens into a panel with a tab for each, which you hide when you like
@@ -77,9 +75,14 @@ A plain summary of the vivarium work so far, on the `vivarium` branch. The plan 
 - Nerve Plant and Cushion Moss wilt in very dry air.
 - See [Land and shore](tank-simulation.md#land-and-shore).
 
+## Phase 7: Cleanup Crew
+- Springtails ($3) and isopods ($5) eat droppings, dead leaves and dead plants on the land,
+  and breed there.
+- See [The cleanup crew](tank-simulation.md#the-cleanup-crew).
+
 ## Phase 8: Poison Dart Frog
 - **Poison Dart Frog** ($25 and up, Small Tank up): Azure, Citronella or Cobalt, at real size (about 4.5 cm).
-- It hunts the springtails, hops, sleeps at night, and can be played.
+- It hunts the springtails (and, since Phase 9, ants), hops, sleeps at night, and can be played.
 - Needs dry land, warm and very humid air; a warning comes before any harm.
 - See [Land and shore](tank-simulation.md#land-and-shore).
 
@@ -87,13 +90,13 @@ A plain summary of the vivarium work so far, on the `vivarium` branch. The plan 
 - **Harvester Ants** ($15) and **Black Garden Ants** ($10): a queen and her workers, who dig a nest you can see behind
   the front glass, forage, raise brood and grow.
 - Harvesters are peaceful and can share a 40 gal tank or bigger; garden ants live alone.
-- Feed them from Tank → Inhabitants. Trouble is warned about early and takes many minutes to do harm.
+- Feed them from Habitat → Inhabitants. Trouble is warned about early and takes many minutes to do harm.
 - See [Ant colonies](tank-simulation.md#the-ant-colonies).
 
 ## Phase 10: Ecosystem
 - Waste turns into plant food. Plants take it up, grow on it and clean the water; droppings rot away; algae starve.
-- Plants freshen the air for land pets under a lid (**Fresh Air** in Tank → Water).
-- **Balance** in Tank → Water: how well the tank keeps itself going, and what would help most. A balanced tank needs less
+- Plants freshen the air for land pets under a lid (**Fresh Air** in Habitat → Water).
+- **Balance** in Habitat → Water: how well the tank keeps itself going, and what would help most. A balanced tank needs less
   feeding and cleaning, and stays in good shape while you're away.
 - A tank without plants still gets dirty at the pace it always did.
 - See [The ecosystem](tank-simulation.md#the-ecosystem).
@@ -112,6 +115,16 @@ A plain summary of the vivarium work so far, on the `vivarium` branch. The plan 
 
 ## Temperature unit
 - **Settings → Temperature Unit** switches between Celsius and Fahrenheit.
+
+## Other changes since
+- Your tanks are called **Habitats**, and My Habitats shows when each was created.
+- **Shop:** the pets tab is **Inhabitants**, one list for each water; Food & Care and Decor show one type at a time; everything sorts by price.
+- **Aqua Soil** ($4): a new substrate, for looks.
+- The filter can be switched off in **Habitat → Equipment**, and tapping the top of the tank puts the lid on or takes it off.
+- The waterfall turns like a decoration. The pump, waterfall and fountain are easier to carry.
+- Bubbles are true to life, and digging stirs up a cloud that suits each substrate.
+- **Journal:** Pet Notes can be deleted one by one or all at once, like Messages.
+- The game's version is in small print at the bottom of Settings.
 
 ## Not checked yet
 - Nothing here has been tried on a real phone, including how the 3D pebbles run on one.

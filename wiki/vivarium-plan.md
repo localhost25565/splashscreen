@@ -85,7 +85,7 @@ Read `CLAUDE.md` and this file first. Mark the phase in the Done column when it 
 - **1:** floor height is `floorHeight` / `floorSlope` in `scene/stage.ts`, but much code reads the flat `TANK.sand`
   (about 100 uses in 28 files). Move those to the floor functions. Store the ground per tank in `TankSave` (`save.ts`).
   Keep the stock of soil and sand in the save and sell it in
-  the Shop. Add a Landscape tool beside Feed / Clean / Decorate (`ui/toolbar.ts`, `ui/tankInput.ts`). The scenery (`scene/scape.ts`)
+  the Shop. Add a Landscape tool beside Feed / Clean / Decorate (`ui/toolbar.ts`, `ui/tankInput.ts`). The scenery (`scene/scape.ts`, removed in phase 2)
   must follow the ground.
 - **2:** `systems/items.ts` (placing, dragging), `systems/heightField.ts` (standing on shapes), `scene/look.ts` (substrates).
   Remove the automatic scenery (`scene/scape.ts`, the Landscape setting `look.scape`) and update the art style notes in
