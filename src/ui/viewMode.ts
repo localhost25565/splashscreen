@@ -10,6 +10,7 @@
 // the middle at the bottom, with the pet being followed (or how to look round, then the way back to the front) to its left, and hiding everything or full
 // screen to its right. The settings and the tank's own panel (pets, water, equipment) are the game's usual sheets, dressed
 // as dark glass (styles.css) and kept to the side, so the tank stays in view.
+import { emptyState } from "./emptyState";
 import { tempText } from "./temperature";
 import { petTitle } from "#config";
 import { ANTS, type AntId } from "#config/ants";
@@ -653,10 +654,7 @@ export class ViewMode {
       rows.push(row);
     }
     if (!rows.length) {
-      const none = document.createElement("p");
-      none.className = "wn-none";
-      none.textContent = "Nothing noted yet. Watch for a while: what your pets get up to is written down here.";
-      rows.push(none);
+      rows.push(emptyState("No Notes Yet", "Watch for a while: what your pets get up to is written down here."));
     }
     $("wnList").replaceChildren(...rows);
   }

@@ -1,5 +1,6 @@
 // Multiplayer UI: the name prompt, the Friends sheet (friends list with an "add friend" box, and offers), the visit
 // HUD and pet pickers. The networking and the gift / trade steps live in net/multiplayer.ts; visits are done by main.ts.
+import { emptyState } from "./emptyState";
 import type { WebGLRenderer } from "three";
 import { SPECIES, TANK_SIZES, type SpeciesId } from "#config";
 import type { FishSave, TankSave } from "#save";
@@ -285,7 +286,7 @@ export class PlayersUi {
     page.appendChild(rows);
     if (this.loading && !this.friends) return void rows.appendChild(el("p", "mp-note", "Waking up the server… this can take up to a minute the first time."));
     if (this.listError) return void rows.appendChild(el("p", "mp-note warn", this.listError));
-    if (!this.friends?.length) return void rows.appendChild(el("p", "mp-note", "No friends yet. Ask a friend for their player name and add it above."));
+    if (!this.friends?.length) return void rows.appendChild(emptyState("No Friends Yet", "Ask a friend for their player name and add it above."));
     for (const p of this.friends) rows.appendChild(this.playerRow(p));
   }
 
@@ -300,7 +301,7 @@ export class PlayersUi {
       page.appendChild(el("h3", "mp-h", "Waiting for an Answer"));
       for (const o of outgoing) page.appendChild(this.offerCard(o));
     }
-    if (!incoming.length && !outgoing.length) page.appendChild(el("p", "mp-note", "No offers right now. Open a friend to give, sell or trade them a pet."));
+    if (!incoming.length && !outgoing.length) page.appendChild(emptyState("No Offers", "Open a friend to give, sell or trade them a pet."));
   }
 
   /** one player: their initial, name, tanks and pets, and whether they're online (tap to see their tanks). A friend
@@ -463,7 +464,7 @@ export class PlayersUi {
     const seen = el("p", "mp-note", seenText(p.lastSeen, p.online));
     body.appendChild(seen);
     if (!p.tanks.length) {
-      body.appendChild(el("p", "mp-note", `${p.name} hasn't shared a tank yet.`));
+      body.appendChild(emptyState("No Tanks Yet", `${p.name} hasn't shared a tank yet.`));
       return this.friendButton(body, p);
     }
     p.tanks.forEach((t, i) => body.appendChild(this.tankCard(p, t, i)));
@@ -520,7 +521,7 @@ export class PlayersUi {
     if (this.mp.profile) {
       body.appendChild(this.sendButtons(v.player));
     } else body.appendChild(el("p", "mp-note", "Pick a player name (Friends button) to send gifts, sales and trades."));
-    if (!pets.length) return void body.appendChild(el("p", "mp-note", "No inhabitants in this tank."));
+    if (!pets.length) return void body.appendChild(emptyState("No Inhabitants Yet", "No inhabitants in this tank."));
     body.appendChild(el("p", "mp-note", `Like one of ${v.player.name}'s pets? Offer one of yours for it.`));
     for (const f of pets) {
       const row = el("div", "mp-pet");

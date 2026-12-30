@@ -3,6 +3,7 @@
 // every look it comes in that has been found.
 //
 // What counts as found is the save's `journal` list (save.ts: noteJournal), filled in on every save from every tank.
+import { emptyState } from "./emptyState";
 import { inMyUnit, rangeText } from "./temperature";
 import type { WebGLRenderer } from "three";
 import {
@@ -228,10 +229,7 @@ export class Journal {
       page.appendChild(grid);
     }
     if (!shown) {
-      const p = document.createElement("p");
-      p.className = "pets-empty";
-      p.textContent = this.filter === "found" ? "Nothing found here yet: every pet you get is written in here." : "You've found every species here!";
-      page.appendChild(p);
+      page.appendChild(this.filter === "found" ? emptyState("Nothing Found Yet", "Every pet you get is written in here.") : emptyState("All Found", "You've found every species here!"));
     }
   }
 

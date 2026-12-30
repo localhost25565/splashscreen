@@ -1,4 +1,5 @@
 // The Shop (its Pets page is ui/petShop.ts), the Tank sheets, Storage and Settings.
+import { emptyState } from "./emptyState";
 import { canPay } from "#systems/freeShop";
 import { ANTS, ANT_IDS, ANT_FOUNDERS, type AntId } from "#config/ants";
 import { CREW, CREW_IDS, type CrewId } from "#config/crew";
@@ -499,7 +500,7 @@ export class Panels {
     grid.appendChild(room);
 
     // a heading over its cards, or over a line saying why there are none
-    const section = (ic: IconName, title: string, cards: HTMLElement[], empty: string) => {
+    const section = (ic: IconName, title: string, cards: HTMLElement[], empty: [heading: string, message: string]) => {
       const sec = document.createElement("section");
       const h = document.createElement("div");
       h.className = "shop-section";
@@ -509,10 +510,7 @@ export class Panels {
       inner.className = "shop-sec-grid";
       if (cards.length) inner.append(...cards);
       else {
-        const note = document.createElement("p");
-        note.className = "shop-note";
-        note.textContent = empty;
-        inner.appendChild(note);
+        inner.appendChild(emptyState(...empty));
       }
       sec.append(h, inner);
       grid.appendChild(sec);
@@ -579,7 +577,7 @@ export class Panels {
       return el;
     });
     const pearlSection = () => {
-      section("pearl", "Pearl Collection", pearlCards, "No pearls yet. Pearl oysters and freshwater mussels (Shop → Inhabitants) grow them: when one's ready it glints in the open shell. Tap the shell gently while it's open to harvest it.");
+      section("pearl", "Pearl Collection", pearlCards, ["No Pearls Yet", "Pearl oysters and freshwater mussels (Shop → Inhabitants) grow them: when one's ready it glints in the open shell. Tap the shell gently while it's open to harvest it."]);
       if (pearls.length < 2) return;
       // sell the lot at once
       const total = pearls.reduce((a, p) => a + worth(p), 0);
@@ -595,8 +593,8 @@ export class Panels {
       grid.lastElementChild!.querySelector(".shop-section")!.appendChild(all);
     };
     if (pearls.length) pearlSection();
-    section("storage", "In Storage", stored, "Nothing put away yet. Decor you store here can go into any of your tanks.");
-    section("decor", "In This Tank", out, "This tank has no decor out.");
+    section("storage", "In Storage", stored, ["Nothing Put Away", "Decor you store here can go into any of your tanks."]);
+    section("decor", "In This Tank", out, ["No Decor Out", "Decor you place in this tank shows here."]);
     if (!pearls.length) pearlSection();
     const body = $("storageBody");
     const y = body.scrollTop, moveOn = keepNumbers(body);
@@ -2121,10 +2119,7 @@ export class Panels {
     if (pets.length) body.appendChild(sum); // (an empty tank has nothing to sum up: the line below says it)
     if (!pets.length) {
       this.gaugesEl.remove();
-      const empty = document.createElement("p");
-      empty.className = "pets-empty";
-      empty.textContent = "No inhabitants yet. Open the Shop to bring one home!";
-      if (!this.host.ants().id) body.appendChild(empty);
+      if (!this.host.ants().id) body.appendChild(emptyState("No Inhabitants Yet", "Open the Shop to bring one home!"));
     }
     if (pets.length) body.appendChild(this.gaugesEl); // how they are doing together
     for (const { f, st } of sorted) body.appendChild(this.petCard(f, st));

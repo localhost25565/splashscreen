@@ -2,6 +2,7 @@
 // read again. Quick feedback ("Bought it!", "Replanted!") stays a toast only; hud.notify() shows the toast and keeps a
 // copy here, so a banner pushed out by the next ones, or shown while you looked away, isn't lost.
 // Kept on this device only, like the comfort settings: it isn't part of the save, so backups and cloud sync leave it out.
+import { emptyState } from "./emptyState";
 import { sound } from "#audio";
 import { icon, iconLine, isIcon, type IconName } from "./icons";
 
@@ -183,9 +184,7 @@ export function messageRows(inbox: Inbox, fresh: ReadonlySet<number>, host: Inbo
   const list = inbox.entries;
   const rows = document.createElement("div");
   if (!list.length) {
-    rows.className = "ib-empty";
-    rows.innerHTML = `${icon("bell")}<b>No Messages</b><p>Important news about your pets lands here, so you can read it again later.</p>`;
-    return rows;
+    return emptyState("No Messages", "Important news about your pets lands here, so you can read it again later.");
   }
   // name the tank only once messages from more than one tank are in the list
   const manyTanks = new Set(list.map((e) => e.tank).filter((t) => t !== undefined)).size > 1;
