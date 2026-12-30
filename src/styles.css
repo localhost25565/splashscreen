@@ -1905,3 +1905,10 @@ html.viewing .sheet :is(.ps-card, .ps-mates button):focus-visible { outline: 2px
   .ps-stage.big { width: 100%; max-height: calc(100dvh - 170px); }
   html.viewing #app:has(#shop:not(.hidden)) #toasts { bottom: calc(14px + var(--safe-b)); left: calc(20px + var(--safe-l)); transform: none; width: min(340px, 50% - 28px); }
 }
+
+/* empty screens sit in the middle: a whole page's (Inhabitants, Collection, the journal's messages) in the middle of
+   its sheet or card, a section's (Storage) in the middle of its section */
+.pets-empty:only-child, #wnList > .ib-empty { box-sizing: border-box; height: 100%; margin: 0; display: grid; place-content: center; justify-items: center; }
+.tank-page:has(> .pets-empty:only-child) { height: 100%; }
+.jr-page > .pets-empty:not(:only-child) { margin: 0; padding: 72px 24px; }
+#storageBody .shop-note { padding: 22px 16px; text-align: center; }
