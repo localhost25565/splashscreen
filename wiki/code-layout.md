@@ -133,10 +133,11 @@ src/
   systems/ripples.ts     surface ripples: food landing, gulps, bubble pops (instanced shader wave packets that ride the surface and bounce off the glass)
   systems/shells.ts      empty shells left by snails that died: sink, save, scrub for coins
   systems/items.ts       placing plants/decor/gear, obstacles, drag-to-move (decor and gear), uprooting
+  systems/net.ts         the Net tool: the 3D net follows the pointer, scoops duckweed and is emptied out of the water (model: models/gear/net.ts)
   ui/bubbleWipe.ts       bubble loading screen (start, Pet Store doors, switching tanks)
   ui/bubbleBoot.ts       inlined boot script that puts the bubble screen up before the game loads
   ui/hud.ts              gauges (shown in the Tank panel), gauge warnings, money, notification banners (tap or flick up to dismiss; notify() also keeps a copy in the Inbox), floating +$
-  ui/toolbar.ts          the Feed / Clean / Move toggles and the food chooser
+  ui/toolbar.ts          the Feed / Clean / Move / Net toggles and the food chooser
   ui/tankInput.ts        taps, drags, holds, pinches and the wheel on the tank for each tool; keyboard shortcuts; the photo frame
   ui/wallpaper.ts        wallpaper mode: full screen, the clock, alerts, swiping between tanks, keeping the screen awake, 30 fps when idle
   ui/settingsButton.ts   the Settings button, and the hidden debug mode behind it (hold 4 s)

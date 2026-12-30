@@ -21,6 +21,7 @@ export const FISH_NAMES = [
 export const HUNGER_PACE = 0.3;
 
 export const PAY = {
+  duckweed: 8, // per full raft's worth of duckweed netted (small, so growing it to scoop isn't a money printer)
   feedFlake: 1, // per flake piece eaten while hungry (4 pieces per pinch, below the 6¢ a pinch costs)
   feedPellet: 20, // below the 25¢ a pellet costs, so feeding never turns a profit
   algae: 5,

@@ -156,6 +156,8 @@ export interface GameState {
   };
   /** the Pearl Collection: pearls harvested from oysters and mussels, kept in the storage (shared by all tanks) to sell */
   pearls?: PearlSave[];
+  /** hand tools bought in Supplies (the net), shared by all tanks: catalog ids */
+  tools?: string[];
   /** decor put away in the stand under the tank, shared by all tanks: catalog id -> how many */
   storage?: Record<string, number>;
   /** snails that climbed out of an open tank: waiting on the sideboard to be tapped back in, or they dry out */
@@ -372,6 +374,7 @@ const SIZES = Object.keys(TANK_SIZES);
 const ITEM_KINDS = new Set(["plant", "decor"]);
 const GEAR_IDS = new Set(CATALOG.filter((c) => c.kind === "gear" && !c.extraTank).map((c) => c.id));
 const ITEM_IDS = new Set(CATALOG.filter((c) => ITEM_KINDS.has(c.kind)).map((c) => c.id));
+const TOOL_IDS = new Set(CATALOG.filter((c) => c.kind === "tool").map((c) => c.id));
 /** what the storage holds (decor only, for now) */
 const STORABLE_IDS = new Set(CATALOG.filter((c) => c.kind === "decor").map((c) => c.id));
 
@@ -552,6 +555,7 @@ export function sanitizeSave(raw: unknown): any | null {
   if (raw.saltMix !== undefined) out.saltMix = int(raw.saltMix, 0, 0, 9999);
   if (raw.paused === true) out.paused = true;
   if (out.paused && typeof raw.pausedAt === "number") out.pausedAt = num(raw.pausedAt, Date.now(), 0, Date.now());
+  if (Array.isArray(raw.tools)) out.tools = [...new Set(raw.tools.filter((x): x is string => typeof x === "string" && TOOL_IDS.has(x)))];
   if (isPhoto(raw.photo)) out.photo = raw.photo;
   if (isObj(raw.storage)) {
     const stored: Record<string, number> = {};

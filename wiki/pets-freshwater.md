@@ -188,6 +188,8 @@ bud it keeps swelling, up to 1.6× size. Bigger rafts make more oxygen, but when
 "rafts' worth" of the surface they smother the water's gas exchange (up to −60% surface oxygen), and a toast tells
 you to thin it out. Keep it in check by:
 
+- **The net:** buy the Aquarium Net (Supplies → Tools) and sweep it through a raft. The raft shrinks as you scoop, and one
+  that gets too small is gone. It pays a little (see [Money](economy.md#money-allowance)).
 - **The Move tool:** tap a raft, then Remove, to take the whole raft out. The Clean tool leaves duckweed alone, so
   scrubbing near the surface never thins it by accident.
 - **Fish:** silver dollars (and, less often, goldfish) swim up and nibble it. Each bite shrinks a raft, and one that is

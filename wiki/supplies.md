@@ -4,8 +4,8 @@
 
 ## Supplies
 
-The shop has three tabs, in this order: **Food & Care** (food, medicine, water conditioner and salt mix), **Decor** (sections for plants,
-decorations, backdrops and substrates) and **Gear**. They sit side by side in one fixed row (icon over a label)
+The shop has four tabs, in this order: **Food & Care** (food, medicine, water conditioner and salt mix), **Decor** (sections for plants,
+decorations, backdrops and substrates), **Gear** and **Tools** (things you hold in your hand, shared by all your tanks). They sit side by side in one fixed row (icon over a label)
 that always fits the screen. Tap a tab, or **swipe the items left or right** to move to the next one: the dark highlight follows your
 finger and the new page slides in from that side. The first time Supplies opens on a device, the items nudge
 sideways with a "Swipe to switch tabs" tip. Plants show their scientific name on the card.
@@ -71,6 +71,7 @@ sizes say Upgrade from the start, since they grow the tank you already have. The
 | | Baby Brine Shrimp ×10 | $3 | Fine pink specks that drift down slowly. Only young pets (fry, shrimplets, tadpoles) eat them, and a young pet that has eaten them grows **twice as fast** for up to 90 seconds. Grown pets ignore them, and specks nobody eats rot after about 12 seconds and dirty the water faster than flakes. Its chip on the Feed bar appears once you own some |
 | | Water Conditioner ×3 | $3 | Use in Tank → Water: +20% cleanliness at once and dirt builds up at about a third of the speed for 3 minutes |
 | | Fish Medicine ×2 | $4 | Cures a sick fish |
+| Tools | Aquarium Net | $2.50 | Adds the **Net** tool: scoops [duckweed](pets-freshwater.md#duckweed-growth) off the surface. Bought once, works in every tank |
 
 The saltwater items (salt mix, Caulerpa, live rock, the reef pieces and the salt gear) are listed under
 [Reef supplies](saltwater.md#reef-supplies).

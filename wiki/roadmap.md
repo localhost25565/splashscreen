@@ -17,8 +17,8 @@ grow faster, and a Breeder Box keeps them safe from tank mates.
 
 The Clean tool no longer touches duckweed, so removing it is always on purpose.
 
-- **A 3D net** (being tried on its own branch, `3d-net`): an aquarium net you steer through the tank to scoop duckweed off
-  the surface, sold in a new Tools category in Supplies.
+- **A 3D net** (built on the `3d-net` branch, being tried): an aquarium net you steer through the tank to scoop duckweed off
+  the surface, sold in a new Tools category in Supplies. Later it could scoop leftover food or move pets.
 - **A surface skimmer:** gear you buy once that slowly draws floating duckweed in and clears it by itself, for players
   who want it handled hands-off. Not the same as the Protein Skimmer, which takes waste out of salt water.
 

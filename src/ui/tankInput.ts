@@ -13,6 +13,7 @@ import { haptics } from "#haptics";
 import type { ItemSave } from "#save";
 import { substrateById } from "#scene/look";
 import { hangsOnGlass } from "#systems/items";
+import type { NetSystem } from "#systems/net";
 import type { Stage } from "#scene/stage";
 import type { PetStore } from "#store/petStore";
 import { $, appSize, type Hud } from "./hud";
@@ -46,6 +47,8 @@ export interface TankInputHost {
   foodChanged(): void;
   /** put a piece of decor away in the storage under the tank */
   storeDecor(uid: number): void;
+  /** the 3D net follows the pointer while the Net tool is on */
+  net: NetSystem;
   enterPov(f: Pet): void;
   /** a tap on a pearl oyster or mussel: harvest its pearl if it's ready and the shell is open (else it clamps shut) */
   tapShellfish(f: Pet, sx: number, sy: number): void;
@@ -262,6 +265,11 @@ export class TankInput {
     this.brush.style.transform = `translate(${x}px, ${y}px)`;
   }
 
+  private steerNet(e: PointerEvent) {
+    // a finger would hide the net: it rides a little above it
+    this.host.net.pointTo(this.toNdc(e.clientX, e.clientY - (e.pointerType === "touch" ? 46 : 0)));
+  }
+
   private pinchGap() {
     const [a, b] = [...this.pointers.values()];
     return Math.hypot(a.x - b.x, a.y - b.y);
@@ -366,6 +374,8 @@ export class TankInput {
           wallpaper.exit(press.x, press.y);
         }, WALL_EXIT_MS);
       }
+    } else if (tool === "net") {
+      this.steerNet(e);
     } else if (tool === "move") {
       if (items.beginDrag(this.toNdc(e.clientX, e.clientY), camera, e.clientY)) {
         press.consumed = true;
@@ -422,6 +432,7 @@ export class TankInput {
       return; // a tank swipe: no scrubbing
     }
     if (tool === "clean") this.moveBrush(e.clientX, e.clientY);
+    if (tool === "net") this.steerNet(e); // (a mouse steers it without a button held)
     if (e.pointerId !== press.id) return;
     const wasMoved = press.moved;
     if (Math.hypot(e.clientX - press.x, e.clientY - press.y) > 10) press.moved = true;
@@ -581,7 +592,7 @@ export class TankInput {
       }
       return;
     }
-    const map: Record<string, Tool> = { Digit1: "feed", Digit2: "clean", Digit3: "move" };
+    const map: Record<string, Tool> = { Digit1: "feed", Digit2: "clean", Digit3: "move", ...(host.tank.state.tools?.includes("net") && { Digit4: "net" as const }) };
     if (map[e.code]) toolbar.toggle(map[e.code]);
     else if (e.code === "Escape" && toolbar.tool !== "look") toolbar.set("look");
     if (e.code === "KeyS") host.openStore();

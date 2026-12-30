@@ -933,9 +933,10 @@ html.reduce-motion .sheet.closing { animation: fadeOut 0.2s linear forwards !imp
 .shop-card.compact .info { padding: 0; min-width: 0; }
 .shop-card.compact h3 { font-size: 13.5px; }
 .shop-card.compact::after { content: ""; flex: none; width: 22px; height: 22px; margin-left: auto; border-radius: 50%; background: #c9f0dc url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231f8a4f' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 12.5l4 4L18 8'/%3E%3C/svg%3E") center / 15px no-repeat; }
+.shop-card.compact.tone-tool { grid-column: 1 / -1; }
 
 @media (max-width: 380px) { .shop-sec-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } }
-@media (max-width: 420px) { #shopTabs .tab { gap: 4px; padding-left: 2px; padding-right: 2px; font-size: 12.5px; } #shopTabs .tab .ic { width: 16px; height: 16px; } }
+@media (max-width: 420px) { #shopTabs .tab { flex-direction: column; gap: 2px; padding: 6px 1px; font-size: 12px; } #shopTabs .tab .ic { width: 18px; height: 18px; } }
 @media (prefers-reduced-motion: reduce) { .shop-card.bought, .small-money.spent { animation: none; } }
 
 /* money pills in the Pet Store and Supplies: the coin icon and dark number of the HUD money pill */

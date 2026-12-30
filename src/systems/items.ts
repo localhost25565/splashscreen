@@ -436,7 +436,7 @@ export class ItemSystem {
     m.scale.set(k, 1, k);
   }
 
-  private floaters() {
+  floaters() {
     return this.s.items.filter((it) => catalogById(it.id).floating);
   }
 
@@ -502,7 +502,8 @@ export class ItemSystem {
 
   private tmpV = new Vector3();
 
-  private shrinkRaft(it: ItemSave, by: number): boolean {
+  /** take `by` off a raft; one that gets too small is removed (returns true then) */
+  shrinkRaft(it: ItemSave, by: number): boolean {
     const next = (it.size ?? 1) - by;
     if (next < 0.2) {
       this.remove(it.uid);

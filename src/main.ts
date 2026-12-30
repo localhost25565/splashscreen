@@ -1,5 +1,6 @@
 // Splashscreen: pet fish tank game. Bootstrap + main loop: builds the scene, the tank and the UI, wires them to each
 // other, handles input, and runs the frame loop. The rules of the game live in game/ (see wiki/code-layout.md).
+import { NetSystem } from "#systems/net";
 import { Box3, Color, MathUtils, MeshBasicMaterial, Vector3 } from "three";
 import {
   LIGHT_MOON,
@@ -432,6 +433,9 @@ const panels: Panels = new Panels({
       if (c.care!.type === "conditioner") state.conditioner = (state.conditioner ?? 0) + c.care!.amount;
       else if (c.care!.type === "salt") state.saltMix = (state.saltMix ?? 0) + c.care!.amount;
       else state.medicine += c.care!.amount;
+    } else if (c.kind === "tool") {
+      (state.tools ??= []).push(id);
+      showTools();
     } else if (c.kind === "gear") {
       state.gear.push(id);
       if (TANK_UPGRADES[id]) state.tank = TANK_UPGRADES[id];
@@ -797,8 +801,32 @@ const feeder = new AutoFeeder(tank, { toast: (msg, ic) => hud.notify(msg, ic, { 
 // ------------------------------------------------------------------ 2D tools & input
 const toolbar = new Toolbar((t) => {
   input.select(null);
+  net.use(t === "net");
   if (t !== "look") rig.orbitReset(); // the other tools work from the front
 });
+/** the 3D net the Net tool steers (systems/net.ts) */
+const net = new NetSystem(tank, scene, {
+  emptied(amount, at) {
+    tank.refreshPlants();
+    netPay += amount * PAY.duckweed;
+    earn(Math.floor(netPay), null, at);
+    netPay %= 1; // the odd part of a cent waits for the next netful
+    save();
+  },
+  cleared() {
+    tank.refreshPlants();
+    save();
+  },
+  full: () => hud.toast("The net is full: lift it out of the water to empty it", "net"),
+  scooping: () => sound.scrub(),
+  dipped: () => sound.plop(),
+});
+let netPay = 0;
+/** the Net button shows once the net is bought */
+function showTools() {
+  $("btnNet").classList.toggle("hidden", !state.tools?.includes("net"));
+}
+showTools();
 const setTool = (t: Tool) => toolbar.set(t);
 $("money").addEventListener("click", () => openStore()); // the allowance pill is the Shop button
 $("btnTank").addEventListener("click", () => (panels.isShown("tankPanel") ? panels.close("tankPanel") : panels.openTank()));
@@ -909,6 +937,7 @@ const input: TankInput = new TankInput({
   save: () => save(),
   foodChanged: () => updateFoodChips(),
   storeDecor,
+  net,
   enterPov: (f) => enterPov(f),
   tapShellfish,
   openStore: () => openStore(),
@@ -1014,6 +1043,7 @@ function rebuildActiveTank() {
   fx.resize();
   outliner.place();
   input.tankChanged();
+  net.reset();
   items.rebuild();
   // ---- the new tank's world, as a page load would build it
   loadWorld();
@@ -1297,6 +1327,7 @@ function restoreHome() {
   Object.assign(state, home, { time, savedAt: Date.now() });
   $("app").classList.remove("visiting");
   playersUi.showVisit(null);
+  showTools();
   stage.setPhoto(state.photo); // your own picture back in the frame
   rebuildActiveTank();
   setTool("look");
@@ -1550,7 +1581,7 @@ function frame() {
   }
   // the lid: shown only when it's bought and switched on. With it on you can swing round the sides but not look down through it.
   const lidOn = env.lidActive();
-  stage.setLid(lidOn);
+  stage.setLid(lidOn && !net.showing); // (the hood comes off while the net is in)
   if (lidOn !== lastLid) {
     lastLid = lidOn;
     if (lidOn) rig.orbitReset(); // a view from above the hood would look down through it
@@ -1631,6 +1662,7 @@ function frame() {
   if (live) life.growDuckweed(dt);
   sound.setAmbience(!store.isOpen && !!fp, !store.isOpen && !!bp && env.bubblerActive());
   tank.silt.update(dt);
+  net.update(dt, state.time, camera);
   items.updateFloaters(state.time); // duckweed rides the same waves
   if (graphics.high || ((surfTick = !surfTick))) stage.updateSurface(state.time); // Low: ripple at half rate
 
@@ -1706,6 +1738,7 @@ if (process.env.NODE_ENV !== "production") {
     life,
     items,
     sound,
+    net,
     ripples: tank.ripples,
     escaped: escapees.list,
     letEscape: (f: Parameters<Escapees["letEscape"]>[0]) => escapees.letEscape(f),

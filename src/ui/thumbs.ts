@@ -6,6 +6,7 @@ import { meshFor } from "#systems/items";
 import { bubbler } from "#models/gear/bubbler";
 import { saltBucket } from "#models/gear/saltBucket";
 import { bowlLamp } from "#models/gear/bowlLamp";
+import { NetModel } from "#models/gear/net";
 import { decorMat } from "#scene/materials";
 
 import { cachedThumb, storeThumb, type Thumb } from "./thumbStore";
@@ -31,7 +32,7 @@ function setup() {
 }
 
 /** the backdrop behind each kind of shop item (fish and tanks keep the water blue) */
-const KIND_BG: Partial<Record<string, number>> = { food: 0xffe0bd, care: 0xc8f0de, plant: 0xd3efc0, decor: 0xe0d6f7, gear: 0xd2e1ec };
+const KIND_BG: Partial<Record<string, number>> = { food: 0xffe0bd, care: 0xc8f0de, plant: 0xd3efc0, decor: 0xe0d6f7, gear: 0xd2e1ec, tool: 0xcdeee6 };
 const WATER_BG = 0xa8dceb;
 
 /** `ink`: draw the picture's pixels over before it is taken (a silhouette) */
@@ -191,6 +192,11 @@ export function itemThumb(renderer: WebGLRenderer, id: string): Thumb {
         obj.add(bottle, neck, cap, label, drop);
       } else obj.add(bottle, neck, cap, label, crossH, crossV);
       free = freeAll;
+    } else if (id === "net") {
+      const net = new NetModel(0.52, 0.75); // a short handle, so the bag shows
+      net.root.rotation.set(0.25, 0.5, -0.55);
+      obj = net.root;
+      free = () => net.dispose();
     } else if (id === "bubbler") {
       // the bubbler's air line runs the full tank height, which shrinks the stone to a speck: show a short one
       const geo = bubbler(0.75);

@@ -179,12 +179,13 @@ export interface DebugHost {
   setNeeds(hunger: number, happiness: number): void;
 }
 
-type Tab = "food" | "decor" | "gear";
-// three groups, side by side in a fixed row: what your pets need, how the tank looks, and the equipment
+type Tab = "food" | "decor" | "gear" | "tools";
+// side by side in a fixed row: what your pets need, how the tank looks, the equipment, and what you hold in your hand
 const TABS: [Tab, string, IconName][] = [
   ["food", "Food & Care", "feed"],
   ["decor", "Decor", "plant"],
   ["gear", "Gear", "wrench"],
+  ["tools", "Tools", "net"],
 ];
 const SWIPE_HINT_KEY = "splashscreen.swipeHint";
 const SHOP_FOLD_KEY = "splashscreen.shopFolded";
@@ -1289,6 +1290,16 @@ export class Panels {
         section("check", "Already yours");
         into.append(...have);
       }
+    } else if (this.tab === "tools") {
+      const all = of(["tool"]), have = all.filter((c) => s.tools?.includes(c.id)), shop = all.filter((c) => !have.includes(c));
+      if (shop.length) {
+        section("shop", "For sale");
+        items(shop);
+      }
+      if (have.length) {
+        section("check", "Already yours");
+        items(have);
+      }
     } else {
       const used = s.items.length;
       const room = document.createElement("div");
@@ -1334,7 +1345,7 @@ export class Panels {
       else if (!tankAtLeast(itemMinTank(c))) block = `Needs ${tankOrBigger(itemMinTank(c))}`; // the next level is too big for this tank
     } else if (c.extraTank) {
       if (s.tanks.length >= MAX_TANKS) block = ribbon = "Owned";
-    } else if (c.unique && s.gear.includes(c.id)) block = ribbon = "Owned";
+    } else if (c.unique && (s.gear.includes(c.id) || s.tools?.includes(c.id))) block = ribbon = "Owned";
     else if (c.requires && !s.gear.includes(c.requires)) block = "Needs " + catalogById(c.requires).name;
     else if (!tankAtLeast(itemMinTank(c))) block = `Needs ${tankOrBigger(itemMinTank(c))}`;
     else if ((c.kind === "plant" || c.kind === "decor") && itemWater(c) && itemWater(c) !== tankWater()) block = `Needs ${WATER_TANK[itemWater(c)!]}`;
@@ -1378,7 +1389,7 @@ export class Panels {
       buy: () => this.host.buyItem(c.id),
     });
     // gear you already have: a slim row, so what's still for sale stays in view
-    if (ribbon && c.kind === "gear") el.classList.add("compact");
+    if (ribbon && (c.kind === "gear" || c.kind === "tool")) el.classList.add("compact");
     return el;
   }
 

@@ -187,7 +187,7 @@ function makeGift(g: Save, tanks: number): Gift {
   }
   if (g.item) {
     const c = byId.get(String(g.item.id));
-    if (!c || c.kind === "food" || c.kind === "care") throw new HttpError(400, "Unknown item");
+    if (!c || c.kind === "food" || c.kind === "care" || c.kind === "tool") throw new HttpError(400, "Unknown item");
     const n = c.kind === "gear" ? 1 : int(g.item.n ?? 1, 1, 50, "How many");
     const tank = int(g.item.tank, 0, Math.max(0, tanks - 1), "Tank");
     const storage = c.kind === "decor" && g.item.where === "storage";
