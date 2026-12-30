@@ -1604,6 +1604,28 @@ html.viewing :is(.sheet, #confirmPopup) {
   --good: #a9c77a; --warn: #e8ac5c; --bad: #e6a093; --soft: rgba(242, 237, 225, 0.07); --card: rgba(242, 237, 225, 0.055);
   color: var(--cream);
 }
+/* Friends: its cards, boxes and pictures (ui/players.ts) */
+html.viewing :is(.sheet, #confirmPopup) :is(.mp-me, .mp-row, .mp-pet, .mp-offer) { background: var(--card); box-shadow: inset 0 0 0 1px rgba(242, 237, 225, 0.09); }
+html.viewing .sheet .mp-row:active { background: var(--soft); }
+html.viewing .sheet .mp-offer { box-shadow: inset 0 0 0 1px rgba(219, 153, 66, 0.4); }
+html.viewing :is(.sheet, #confirmPopup) .mp-avatar { background: rgba(219, 153, 66, 0.18); color: var(--gold); }
+html.viewing :is(.sheet, #confirmPopup) :is(.mp-offer-pics, .mp-strip, .mp-pet, .mp-choice) img { background: var(--water); }
+html.viewing .sheet .mp-add input { background: rgba(0, 0, 0, 0.22); border: 1px solid var(--line); color: var(--cream); }
+html.viewing .sheet .mp-add input::placeholder { color: var(--dim); }
+html.viewing .sheet .mp-add input:focus { border-color: var(--gold); }
+html.viewing .sheet .mp-price { background: rgba(219, 153, 66, 0.15); color: var(--gold); }
+html.viewing .sheet :is(.mp-note.warn) { color: var(--warn); }
+html.viewing .sheet :is(.mp-add-msg, .mp-seen.on, .tank-card .mp-visit) { color: #c3d9a0; }
+html.viewing :is(.sheet, #confirmPopup) :is(.mp-add-msg.bad, .mp-err) { color: var(--bad); }
+html.viewing .sheet .mp-friend.ghost { color: var(--bad); }
+html.viewing .sheet .mp-back .chev { color: inherit; }
+/* a visit's bar over their tank */
+html.viewing #visitHud { --ink: var(--cream); --muted: var(--dim); color: var(--cream); }
+html.viewing #visitHud :is(#visitLeave, .visit-title, .visit-hint, .visit-bar .btn:not(.primary)) { background: rgba(14, 24, 25, 0.8); color: var(--cream); box-shadow: 0 8px 28px rgba(14, 24, 25, 0.42), inset 0 0 0 1px rgba(255, 255, 255, 0.1); }
+html.viewing #visitHud #visitLeave .ic { color: var(--cream); }
+html.viewing #visitHud .vt-text b { font: 500 19px/1.2 var(--serif); }
+html.viewing #visitHud .vt-arrow { background: var(--soft, rgba(242, 237, 225, 0.07)); color: var(--gold); }
+html.viewing #visitHud .visit-bar .btn.primary { background: var(--gold); color: var(--night); box-shadow: 0 8px 28px rgba(14, 24, 25, 0.42); }
 html.viewing .sheet {
   inset: calc(104px + var(--safe-t)) calc(var(--edge) + var(--safe-r)) calc(104px + var(--safe-b)) auto; z-index: 4;
   width: min(430px, calc(100% - 36px)); padding: 6px 0 0; overflow: hidden;

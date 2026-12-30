@@ -1601,6 +1601,8 @@ function visitTank(player: VisitedPlayer, i: number) {
       state.look = { ...c.look, owned: state.look.owned };
       $("app").classList.add("visiting");
       rebuildActiveTank();
+      // View mode is left for a visit, but not its look: the visit's bar, sheets and popups wear it too
+      document.documentElement.classList.add("viewing");
       playersUi.showVisit(visit);
     } catch (err) {
       // a tank this game can't show: straight back home rather than a half-built copy of theirs
@@ -1620,6 +1622,7 @@ function restoreHome() {
   for (const k of Object.keys(state)) delete (state as unknown as Record<string, unknown>)[k];
   Object.assign(state, home, { time, savedAt: Date.now() });
   $("app").classList.remove("visiting");
+  document.documentElement.classList.remove("viewing");
   playersUi.showVisit(null);
   rebuildActiveTank();
   setTool("look");
