@@ -38,7 +38,7 @@ await Bun.write(
     {
       name: "Vivaria",
       short_name: "Vivaria",
-      description: "Feed your fish, keep the tank clean, earn allowance and swim with them in 3D.",
+      description: "A vivarium simulator: build a living tank, look after your pets and explore it as one of them in 3D.",
       id: "./",
       start_url: "./",
       scope: "./",
@@ -47,7 +47,7 @@ await Bun.write(
       orientation: "any",
       background_color: THEME,
       theme_color: THEME,
-      categories: ["games", "kids"],
+      categories: ["games"],
       icons: [
         { src: "icons/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
         { src: "icons/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },

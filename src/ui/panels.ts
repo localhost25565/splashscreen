@@ -46,6 +46,8 @@ import {
   petSellPrice,
   petTitle,
   sexOf,
+  breedText,
+  breedTips,
   grownCm,
   biggestCm,
   cmText,
@@ -65,6 +67,7 @@ import {
   type SpeciesId,
   type WaterKind,
 } from "#config";
+import type { BreedInfo } from "#game/tankLife";
 import { stockOf, type GameState } from "#save";
 import { $, fmtMoney, inhabitants } from "./hud";
 import { BEAM_RANGE, lightBarLength } from "#scene/stage";
@@ -104,6 +107,8 @@ export interface PanelHost {
   swimAs(id: number): void;
   /** sell a pet to the Shop for `cents` (petSellPrice, as the player was shown it) */
   sellPet(id: number, cents: number): void;
+  /** how this pet stands with breeding right now (see TankLife.breedInfo), or null if its kind has no young here */
+  breedInfo(id: number): BreedInfo | null;
   /** the Breeder Box for this pet: "in" it, "out" of it (and it could go in), or null (no box, or it can't use one) */
   breederState(id: number): "in" | "out" | null;
   /** move a pet into the Breeder Box or let it out; an error message, or null */
@@ -265,6 +270,8 @@ export class Panels {
   }
   /** the pet whose profile page shows on the Tank sheet (in place of the page it was opened from), or null */
   private profilePet: number | null = null;
+  /** the Breeding card on that profile is unfolded (kept while the page redraws) */
+  private breedOpen = false;
   /** the Tank sheet shows My Tanks */
   private tanksPage = false;
   /** the gauges: on Water, and the ones about the pets on Inhabitants; detached while another page shows */
@@ -1710,6 +1717,7 @@ export class Panels {
     const tb = $("tankBody");
     if (id !== null) this.listScroll = tb.scrollTop;
     this.profilePet = id;
+    this.breedOpen = false; // folded each time a profile opens
     this.renderTank();
     tb.scrollTop = id === null ? this.listScroll : 0;
     this.slideIn(id !== null, from);
@@ -2352,6 +2360,8 @@ export class Panels {
     }
     body.appendChild(home);
 
+    this.breedingCard(body, f);
+
     // ---- the rarely used actions
     const more = document.createElement("div");
     more.className = "pet-more-actions";
@@ -2390,6 +2400,55 @@ export class Panels {
       });
     });
   }
+
+  /** the breeding guide on a pet's profile: how its kind breeds, what is ready in this tank and what isn't yet, and
+   *  what to expect (or why it doesn't breed). Folded until its heading is tapped */
+  private breedingCard(body: HTMLElement, f: PetInfo) {
+    const info = this.host.breedInfo(f.id);
+    const card = section("heart", "Breeding");
+    card.classList.add("pp-fold");
+    const met = info?.checks.filter((c) => c.ok).length ?? 0;
+    card.querySelector("h4")!.innerHTML = `<button type="button" aria-controls="breedGuide">${iconText("heart", "Breeding")}<span class="pp-fold-n">${info ? `${met} / ${info.checks.length}` : ""}</span>${CHEV_DOWN}</button>`;
+    card.insertAdjacentHTML("beforeend", `<div class="pp-fold-body" id="breedGuide"><div></div></div>`);
+    const wrap = card.querySelector<HTMLElement>(".pp-fold-body")!, inner = wrap.firstElementChild!;
+    const head = card.querySelector("h4 button")!;
+    const sync = () => {
+      card.classList.toggle("folded", !this.breedOpen);
+      head.setAttribute("aria-expanded", String(this.breedOpen));
+      wrap.inert = !this.breedOpen;
+    };
+    head.addEventListener("click", () => {
+      sound.click();
+      this.breedOpen = !this.breedOpen;
+      sync();
+    });
+    sync();
+    const line = (cls: string, ic: IconName, text: string) => {
+      const p = document.createElement("p");
+      p.className = cls;
+      p.innerHTML = `${icon(ic)}<span></span>`;
+      p.querySelector("span")!.textContent = text;
+      inner.appendChild(p);
+    };
+    const sub = (text: string) => {
+      const h = document.createElement("h5");
+      h.textContent = text;
+      inner.appendChild(h);
+    };
+    const how = document.createElement("p");
+    how.className = "pp-needs";
+    how.textContent = breedText(f.species);
+    inner.appendChild(how);
+    if (info?.now) line("pp-note", "clock", info.now);
+    if (info) {
+      sub("What It Takes");
+      for (const c of info.checks) line("breed-check" + (c.ok ? "" : " todo"), c.ok ? "check" : "warning", c.text);
+    }
+    const tips = breedTips(f.species);
+    if (tips.length) sub("Good to Know");
+    for (const t of tips) line("temp-need", t.icon, t.text);
+    body.appendChild(card);
+  }
 }
 
 /** a pet as the Tank sheet lists it */
@@ -2409,6 +2468,7 @@ function petStatus(f: PetInfo): PetStatus {
 const chev = (d: string) => `<svg class="ic chev" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 export const CHEV_LEFT = chev("M15 5.5l-6.5 6.5 6.5 6.5");
 export const CHEV_RIGHT = chev("M9 5.5l6.5 6.5-6.5 6.5");
+const CHEV_DOWN = chev("M6.5 9.5l5.5 5.5 5.5-5.5");
 
 /** a pet's stage of life, by how grown it is: fry (tadpoles, shrimplets, hatchlings) are babies, then young, then grown */
 function lifeStage(species: SpeciesId, grow: number): string {

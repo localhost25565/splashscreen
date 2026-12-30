@@ -1,16 +1,17 @@
 # Vivaria
 
-A mobile-friendly pet care game, growing from fish tanks into vivariums, built with **Bun + Three.js only**. Every visual (fish, plants, decor,
+A vivarium simulator game for phones and desktop, built with **Bun + Three.js only**. Every visual (pets, plants, land, decor,
 bubbles, water, even the logo and app icon) is generated in code. There are **no image, texture or model files**. The sound
 effects and the music are made in code too; the nature sounds are real recordings ([sources](wiki/graphics-sound-ui.md#sources)).
 
-You're a kid looking after a fish tank: feed your fish, scrub the glass and keep the water healthy. At midnight
-(in-game) you're paid for good care, and you spend it at the Shop on new fish, shrimp and snails, plants,
+As the player, you build and look after your own vivarium, from a full freshwater or saltwater tank to a planted shore or dry land: feed
+your pets, keep the glass clean and the water healthy, and shape the ground they live on. At midnight
+(in-game) you're paid for good care, and you spend it at the Shop on new pets (fish, shrimp, snails, crabs, frogs and more), plants,
 decor, tank backgrounds, substrates, gear, food and medicine.
 Neglected pets get sick, and can die: a dead snail leaves its empty shell to scrub up, and a dead shrimp quietly fouls the water.
-The tank has a 20-minute day/night cycle (10 minutes of day, 7 of night, with a dusk and a dawn between); at night pets rest among the plants, behind decor or tucked into a corner
+The vivarium has a 20-minute day/night cycle (10 minutes of day, 7 of night, with a dusk and a dawn between); at night pets rest among the plants, behind decor or tucked into a corner
 (snails pull into their shells). You start with one
-random fish (a betta or a guppy) in an empty round 5 gal Bowl, with no filter (the Lv 1 filter is your first gear to buy). Lose every fish and can't afford another, and it's game over.
+random fish (a betta or a guppy) in an empty round 5 gal Bowl, with no filter (the Lv 1 filter is your first gear to buy). Lose every pet and can't afford another, and it's game over.
 
 **Everything about the game is in the [wiki](wiki/README.md)**: how to play, the simulation, species behavior,
 the shop, the code layout and the roadmap.

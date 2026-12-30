@@ -267,7 +267,7 @@ button shows its name and key (`ui/tips.ts`).
 - **Icons:** few, and on purpose. One is there only when it is quicker to find than its word (the menus, a **Sick** badge, the
   kind of message), saves room there isn't, or backs up an action (**Give Medicine**, **Sell**), and it has a word beside it
   unless everybody knows it: close, back, pause, settings, delete, rename, full screen. Headings, settings, readings and notes are
-  words alone. The sheets are shared with a visit, which keeps their icons; `styles.css` hides them
+  words alone (the Breeding card's checklist keeps its ticks and warnings: they say what is done). The sheets are shared with a visit, which keeps their icons; `styles.css` hides them
   here (the rule under "the words' own icons are gold"). In Play mode, health, fullness and happiness are words too.
 - **Colors:** this screen has a palette of its own (`html.viewing` in `styles.css`): night `#0E1819` (the glass), a faint tint of cream
   `#F2EDE1` (quiet buttons), moss `#4E6133` (switched on) and honey `#DB9942` (picked, and the icons). The rest of the game keeps its colors.

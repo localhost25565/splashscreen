@@ -4,13 +4,14 @@
 
 ## What the game is
 
-A mobile-friendly pet fish care game built with **Bun + Three.js only**. Every visual (fish, plants, rocks,
+A vivarium simulator game for phones and desktop, built with **Bun + Three.js only**. Every visual (pets, plants, rocks,
 castle, bubbles, food, algae, gravel, water, even the logo and app icon) is generated in code: shapes built from geometry, with
 their colors and fine detail worked out on the points and in the shaders. There are **no image, texture or model files** in
 the project. The pets are realistic and as big as the real animals (see [Real sizes](real-sizes.md)).
 
-You're a kid looking after a fish tank. Feed your fish, scrub the glass and keep the water healthy. At midnight
-(in-game) you're paid for good care. Spend it at the Shop on new fish, shrimp and snails, or on
+As the player, you build and look after your own vivarium, from a full freshwater or saltwater tank to a planted shore or dry land. Feed
+your pets, keep the glass clean and the water healthy, and shape the ground they live on. At midnight
+(in-game) you're paid for good care. Spend it at the Shop on new pets (fish, shrimp, snails, crabs, frogs and more), or on
 plants, decor, tank backgrounds, substrates, gear, food and medicine. Neglect has consequences: pets
 get sick, and if it goes on long enough they can die. A new game starts with **one random fish** (a betta or a guppy, the original fish that are happy in a bowl) in an empty 5 gal **Bowl** with **no filter**, **no lid** and $5.00, so every plant, decor piece and bit of gear (the Lv 1 filter included) is something you buy. If your tank is
 empty and you can't afford even the cheapest pet, it's [game over](economy.md#game-over).
@@ -213,6 +214,12 @@ The profile's **Care Guide** has six tiles, each with a few words under it that 
 - **Temperature:** the range it likes, and what the tank is now (red when that is too cold or too warm).
 
 The words are in `config/species/care.ts` and lengths in `config/species/lengths.ts`.
+
+Under the Care Guide, the species and its home comes the **Breeding** card. It is folded until you tap its heading, which shows how
+much of the checklist is met. It is a guide for that pet: how its kind breeds (or why it doesn't in a home tank), what
+it is busy with now (expecting, eggs about to hatch, resting, still growing), a checklist of **What It Takes** with a
+tick for everything this tank already has (a mate, happiness, fullness, clean and warm water, room), and how long eggs
+and babies take and how to keep them safe. See [Breeding](pets.md#breeding).
 
 The **Collection** is in the Tank menu. It opens every species in the game: the ones you've
 had show their picture, the rest are silhouettes, grouped as the Shop groups them, freshwater and saltwater apart (see [Saving](saving.md)).

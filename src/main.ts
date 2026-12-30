@@ -670,6 +670,10 @@ const panels: Panels = new Panels({
     earn(cents, `Sold ${f.name} to the Shop. Bye ${f.name}!`, null, window.innerWidth / 2, 80, "money");
     save();
   },
+  breedInfo(id) {
+    const f = fish.find((x) => x.id === id);
+    return f ? life.breedInfo(f) : null;
+  },
   breederState(id) {
     const f = fish.find((x) => x.id === id);
     if (!f || f.dead || !tank.items.breederBox(_breeder)) return null;
