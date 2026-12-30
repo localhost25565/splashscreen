@@ -973,6 +973,7 @@ const feeder = new AutoFeeder(tank, { toast: (msg, ic) => hud.notify(msg, ic, { 
 
 // ------------------------------------------------------------------ tools & input
 const landscape = new LandscapeTool({
+  renderer,
   state,
   stage,
   tank,

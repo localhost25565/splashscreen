@@ -66,10 +66,10 @@ import {
 import { stockOf, type GameState } from "#save";
 import { $, fmtMoney, inhabitants } from "./hud";
 import { BEAM_RANGE, lightBarLength } from "#scene/stage";
-import { BACKGROUNDS, BAG_LITERS, LAYABLE, backgroundTexture, substrateThumb } from "#scene/look";
+import { BACKGROUNDS, BAG_LITERS, LAYABLE, backgroundTexture } from "#scene/look";
 import { bedMaterial } from "#scene/ground";
 import { liters } from "./landscapeTool";
-import { fishThumb, showItem, showThumb, type Thumb } from "./thumbs";
+import { fishThumb, showItem, showSubstrate, showThumb, type Thumb } from "./thumbs";
 import { icon, iconLine, iconText, type IconName } from "./icons";
 import { counted, keepNumbers, roll } from "./rolling";
 import { titleCase } from "./text";
@@ -1282,7 +1282,7 @@ export class Panels {
         const el = this.card({
           key: "sub:" + d.id,
           tone: "look",
-          img: substrateThumb(d),
+          img: (el) => showSubstrate(el, this.host.renderer, bedMaterial(d.id)),
           name: d.name,
           blurb: `${d.blurb} A ${BAG_LITERS} L bag.`,
           meta: `You have ${liters(stockOf(s, bedMaterial(d.id))).replace("None", "none")}`,

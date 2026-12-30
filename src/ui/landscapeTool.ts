@@ -1,5 +1,6 @@
 // The Landscape tool: hold or drag on the ground to raise, dig or smooth it (scene/ground.ts). Raising lays soil or
 // another substrate from the player's stock and digging puts it back; reshaping what they own is free. Input arrives from tankInput.ts.
+import type { WebGLRenderer } from "three";
 import { BufferAttribute, BufferGeometry, LineBasicMaterial, LineLoop, MathUtils, Plane, Raycaster, Vector2, Vector3, type Scene } from "three";
 import { TANK, keepInTank } from "#config";
 import { shareOf, waterNeed } from "#scene/water";
@@ -8,11 +9,13 @@ import type { GroundWas, Layout } from "#game/layout";
 import type { Tank } from "#game/tank";
 import { setStock, stockOf, type GameState } from "#save";
 import { bedMaterial, floorHeight, MATERIALS, saveGround, sculpt, surfaceMaterial, type Material, type SculptMode } from "#scene/ground";
-import { LAYABLE, layerDef, substrateThumb } from "#scene/look";
+import { LAYABLE, layerDef } from "#scene/look";
+import { showSubstrate } from "./thumbs";
 import type { Stage } from "#scene/stage";
 import { $, appSize, type Hud } from "./hud";
 
 export interface LandscapeHost {
+  renderer: WebGLRenderer;
   state: GameState;
   stage: Stage;
   tank: Tank;
@@ -56,7 +59,6 @@ export class LandscapeTool {
   /** what Raise lays; null once it runs out, until the player picks another */
   private material: Material | null = "sand";
   /** each substrate's picture, drawn once */
-  private readonly swatches = new Map<string, string>();
   private readonly ring: LineLoop;
   private readonly ray = new Raycaster();
   private readonly ndc = new Vector2();
@@ -101,7 +103,7 @@ export class LandscapeTool {
       const b = document.createElement("button");
       b.dataset.lay = def.id;
       b.innerHTML = `<img alt=""><span></span><b></b>`;
-      b.querySelector("img")!.src = this.swatch(def.id);
+      this.swatch(b.querySelector("img")!, def.id);
       b.querySelector("span")!.textContent = def.name;
       b.addEventListener("click", () => {
         const id = def.id as Material;
@@ -171,10 +173,8 @@ export class LandscapeTool {
     $("brushButton").setAttribute("aria-expanded", String(open));
   }
 
-  private swatch(id: string) {
-    let url = this.swatches.get(id);
-    if (!url) this.swatches.set(id, (url = substrateThumb(layerDef(id))));
-    return url;
+  private swatch(img: HTMLImageElement, id: string) {
+    showSubstrate(img, this.host.renderer, bedMaterial(id));
   }
 
   /** the side button (with what is laid now) and its panel's list of substrates. Run out, and it lets go */
@@ -183,7 +183,7 @@ export class LandscapeTool {
     if (this.material && liters(stockOf(state, this.material)) === "None") this.material = null;
     const m = this.material;
     $("matSwatch").hidden = !m;
-    if (m) $<HTMLImageElement>("matSwatch").src = this.swatch(m);
+    if (m) this.swatch($<HTMLImageElement>("matSwatch"), m);
     for (const b of $("matList").querySelectorAll<HTMLButtonElement>("button")) {
       const id = b.dataset.lay as Material, have = stockOf(state, id);
       b.classList.toggle("active", id === m);

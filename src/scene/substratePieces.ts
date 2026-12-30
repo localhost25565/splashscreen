@@ -21,6 +21,51 @@ const rand = (a: number, b: number, c: number) => {
   return s - Math.floor(s);
 };
 
+/** an instanced mesh of one kind's pieces, room for `max` */
+function pieceMesh(k: NonNullable<(typeof KINDS)[Material]>, max: number) {
+  const geo = new IcosahedronGeometry(1, k.detail), p = geo.getAttribute("position") as BufferAttribute;
+  for (let i = 0; i < p.count; i++) {
+    // (the same lump for every copy of a corner, so it stays closed)
+    const f = 1 + (rand(Math.round(p.getX(i) * 50), Math.round(p.getY(i) * 50), Math.round(p.getZ(i) * 50)) - 0.5) * k.rough * 2;
+    p.setXYZ(i, p.getX(i) * f, p.getY(i) * f, p.getZ(i) * f);
+  }
+  if (k.rough) geo.computeVertexNormals();
+  return new InstancedMesh(geo, new MeshStandardMaterial({ roughness: k.shine }), max);
+}
+
+/** the colors one kind's pieces come in, and the one `seed` gets */
+function pieceColor(m: Material, seed: number, out: Color) {
+  const d = layerDef(m), tones = m === "neon" || m === "river" ? d.speck! : [d.a, d.b, ...(d.speck ?? [d.accent])];
+  return out.setHex(tones[Math.floor(rand(seed, 13, 14) * tones.length)]).multiplyScalar(0.8 + 0.35 * rand(seed, 15, 16));
+}
+
+/** the pieces lying on a small heap of `m` (the pictures in the Shop), `height(x, z)` its surface; null for sand, which
+ *  is too fine to model */
+export function heapPieces(m: Material, radius: number, height: (x: number, z: number) => number): InstancedMesh | null {
+  const k = KINDS[m];
+  if (!k) return null;
+  const s = k.step, n = Math.ceil(radius / s), mesh = pieceMesh(k, (2 * n + 1) ** 2);
+  const dummy = new Object3D(), color = new Color();
+  let count = 0;
+  for (let i = -n; i <= n; i++)
+    for (let j = -n; j <= n; j++) {
+      const seed = (i + n) * 131 + j + n;
+      const x = (i + (rand(i, j, 1) - 0.5) * 0.8) * s, z = (j + (rand(j, i, 2) - 0.5) * 0.8) * s;
+      // (a ragged foot: the last ring only here and there)
+      if (Math.hypot(x, z) > radius * (0.94 + 0.14 * rand(seed, 3, 4))) continue;
+      const r = s * (0.5 + 0.22 * rand(seed, 1, 2)), long = 0.85 + 0.35 * rand(seed, 11, 12);
+      dummy.position.set(x, height(x, z) + s * 0.12, z);
+      dummy.rotation.set((rand(seed, 5, 6) - 0.5) * 0.8, rand(seed, 7, 8) * 6.3, (rand(seed, 9, 10) - 0.5) * 0.8);
+      dummy.scale.set(r * long, r * k.flat, r / long);
+      dummy.updateMatrix();
+      mesh.setMatrixAt(count, dummy.matrix);
+      mesh.setColorAt(count, pieceColor(m, seed, color));
+      count++;
+    }
+  mesh.count = count;
+  return mesh;
+}
+
 export function createPieces() {
   const group = new Group();
   const dummy = new Object3D(), color = new Color();
@@ -28,14 +73,7 @@ export function createPieces() {
   for (const m of MATERIALS) {
     const k = KINDS[m];
     if (!k) continue;
-    const geo = new IcosahedronGeometry(1, k.detail), p = geo.getAttribute("position") as BufferAttribute;
-    for (let i = 0; i < p.count; i++) {
-      // (the same lump for every copy of a corner, so it stays closed)
-      const f = 1 + (rand(Math.round(p.getX(i) * 50), Math.round(p.getY(i) * 50), Math.round(p.getZ(i) * 50)) - 0.5) * k.rough * 2;
-      p.setXYZ(i, p.getX(i) * f, p.getY(i) * f, p.getZ(i) * f);
-    }
-    if (k.rough) geo.computeVertexNormals();
-    const mesh = new InstancedMesh(geo, new MeshStandardMaterial({ roughness: k.shine }), MAX);
+    const mesh = pieceMesh(k, MAX);
     mesh.count = 0;
     mesh.receiveShadow = true;
     mesh.frustumCulled = false;
@@ -55,7 +93,7 @@ export function createPieces() {
     function put(m: Material, x: number, y: number, z: number, seed: number, turn: number, depth: number) {
       const mesh = meshes.get(m)!, n = counts.get(m) ?? 0;
       if (n >= MAX) return;
-      const k = KINDS[m]!, d = layerDef(m), tones = m === "neon" || m === "river" ? d.speck! : [d.a, d.b, ...(d.speck ?? [d.accent])];
+      const k = KINDS[m]!;
       const r = step(m) * (0.5 + 0.22 * rand(seed, 1, 2));
       dummy.position.set(x, y, z);
       // (on top they tumble; against the glass they lie flat to it)
@@ -66,7 +104,7 @@ export function createPieces() {
       else dummy.scale.set(r * long, r * k.flat, r / long);
       dummy.updateMatrix();
       mesh.setMatrixAt(n, dummy.matrix);
-      mesh.setColorAt(n, color.setHex(tones[Math.floor(rand(seed, 13, 14) * tones.length)]).multiplyScalar(0.8 + 0.35 * rand(seed, 15, 16)));
+      mesh.setColorAt(n, pieceColor(m, seed, color));
       counts.set(m, n + 1);
     }
 

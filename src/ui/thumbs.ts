@@ -5,7 +5,10 @@ import { ANT_GEO } from "#models/ants";
 import { gardenMat, harvesterMat } from "#scene/antSkin";
 import { CREW_GEO } from "#models/crew";
 import { isopodMat, springtailMat } from "#scene/crewSkin";
-import { Box3, BoxGeometry, CircleGeometry, Color, CylinderGeometry, DirectionalLight, DoubleSide, Group, HemisphereLight, IcosahedronGeometry, MathUtils, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PerspectiveCamera, Scene, SkinnedMesh, Sphere, SphereGeometry, SRGBColorSpace, WebGLRenderer, WebGLRenderTarget, Vector3 } from "three";
+import { Box3, BoxGeometry, BufferAttribute, BufferGeometry, CircleGeometry, Color, CylinderGeometry, DirectionalLight, DoubleSide, Group, HemisphereLight, IcosahedronGeometry, MathUtils, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PerspectiveCamera, Scene, SkinnedMesh, Sphere, SphereGeometry, SRGBColorSpace, WebGLRenderer, WebGLRenderTarget, Vector3 } from "three";
+import { MATERIALS, type Material } from "#scene/ground";
+import { heapPieces } from "#scene/substratePieces";
+import { addGrains } from "#scene/substrateSkin";
 import { catalogById, fryShade, SPECIES, lookAtAge, TANK, type SpeciesId } from "#config";
 import { buildFish, releaseFish, type FishModel } from "#models/fish";
 import { isMussel } from "#models/critters/mussel";
@@ -272,6 +275,60 @@ export function itemThumb(renderer: WebGLRenderer, id: string, big = false): Thu
   }
   return url;
 }
+
+// ------------------------------------------------------------------ substrates
+
+const HEAP_R = 0.55, HEAP_H = 0.26;
+const heapHeight = (x: number, z: number) => {
+  const u = Math.min(1, Math.hypot(x, z) / HEAP_R);
+  // a poured heap: rounded on top, running out thin at the foot, never quite even
+  return HEAP_H * (1 - u * u) ** 1.3 * (1 + 0.1 * Math.sin(x * 17 + z * 9) * Math.sin(z * 13 - x * 7));
+};
+
+/** the heap itself, wearing the floor's own grains (substrateSkin.ts) */
+function heapGeometry(m: Material) {
+  const RINGS = 24, AROUND = 64, pos: number[] = [], index: number[] = [];
+  for (let i = 0; i <= RINGS; i++)
+    for (let j = 0; j <= AROUND; j++) {
+      const a = (j / AROUND) * Math.PI * 2, r = (i / RINGS) * HEAP_R, x = Math.cos(a) * r, z = Math.sin(a) * r;
+      pos.push(x, heapHeight(x, z), z);
+      if (i < RINGS && j < AROUND) {
+        const v = i * (AROUND + 1) + j, w = v + AROUND + 1;
+        index.push(v, v + 1, w, v + 1, w + 1, w);
+      }
+    }
+  const g = new BufferGeometry(), n = pos.length / 3, k = MATERIALS.indexOf(m);
+  g.setAttribute("position", new BufferAttribute(new Float32Array(pos), 3));
+  ["aKa", "aKb", "aKc"].forEach((name, set) => {
+    const a = new Float32Array(n * 3);
+    if (Math.floor(k / 3) === set) for (let i = 0; i < n; i++) a[i * 3 + (k % 3)] = 1;
+    g.setAttribute(name, new BufferAttribute(a, 3));
+  });
+  g.setIndex(index);
+  g.computeVertexNormals();
+  return g;
+}
+
+let heapMat: MeshStandardMaterial | null = null;
+const subKey = (m: Material) => "sub:" + m;
+
+/** a little heap of a soil or substrate, as it lies on the floor */
+function substrateThumb(renderer: WebGLRenderer, m: Material): Thumb {
+  const key = subKey(m), had = cachedThumb(key);
+  if (had) return had;
+  if (!heapMat) addGrains((heapMat = new MeshStandardMaterial()), "floor");
+  const heap = new Group(), geo = heapGeometry(m), pieces = heapPieces(m, HEAP_R, heapHeight);
+  heap.add(new Mesh(geo, heapMat));
+  if (pieces) heap.add(pieces);
+  heap.rotation.x = 0.22; // (tipped toward you, so its top shows)
+  // (framed close: a low heap is much wider than it is tall)
+  const url = snap(key, renderer, heap, false, 4, null, undefined, { y: HEAP_H * 0.3, z: 0, r: HEAP_R * 1.02 } as FishModel["frame"]);
+  geo.dispose();
+  pieces?.geometry.dispose();
+  (pieces?.material as MeshStandardMaterial | undefined)?.dispose();
+  return url;
+}
+export const showSubstrate = (img: HTMLImageElement, renderer: WebGLRenderer, m: Material) => lazy(img, subKey(m), () => substrateThumb(renderer, m));
 
 // ------------------------------------------------------------------ pictures for lists
 // Drawing a picture builds its model, so a list shows at once with its pictures still to come: they are drawn a few each

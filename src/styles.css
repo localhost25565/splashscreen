@@ -1178,7 +1178,8 @@ html #matMenu::-webkit-scrollbar { display: none; }
 #matList button { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 5px 2px; border-radius: 14px; font-size: 12px; line-height: 1.25; white-space: nowrap; transition: background 0.2s; }
 #matList button:hover { background: rgba(242, 237, 225, 0.07); }
 #matList button.active { background: rgba(219, 153, 66, 0.16); color: var(--honey); }
-#matList img { width: 38px; height: 38px; margin-bottom: 3px; border-radius: 50%; object-fit: cover; box-shadow: inset 0 0 0 1px rgba(242, 237, 225, 0.2); }
+#matList img { width: 38px; height: 38px; margin-bottom: 3px; border-radius: 50%; object-fit: cover; box-shadow: inset 0 0 0 1px rgba(242, 237, 225, 0.2); background: var(--water); }
+#matSwatch { width: 22px; height: 22px; border-radius: 50%; object-fit: cover; background: var(--water); }
 #matList .active img { outline: 2px solid var(--honey); outline-offset: 2px; }
 #matList b { font-size: 11.5px; font-weight: 600; opacity: 0.65; }
 #matList .none :is(img, span, b) { opacity: 0.4; }
