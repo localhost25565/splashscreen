@@ -75,7 +75,7 @@ Today the **Journal** holds both, as two pages (see [View mode](graphics-sound-u
 doing in each tank. In the future they may be changed, or split so each has a place of its own instead of sharing one
 panel. Still to decide: which of the two, where each one opens from, and what they are called.
 
-### Selling and gifting from a pet's page (future)
+### Selling, gifting and visiting (future)
 
 Today a friend's gift or sale starts from a visit or the friend's page (see [Multiplayer](multiplayer.md)), and **Sell**
 on a pet's own page sells it to the Shop. A first version of these is on the `network-changes` branch, written before
@@ -86,6 +86,10 @@ vivariums and not merged, so it has to be brought up to date:
 - **Public sale:** choose **Anyone Who Visits** instead of a friend. The pet stays in your tank with a price tag over it,
   and the first visitor to buy it gets it. The money comes in at your next check-in. It can be taken off sale, and comes
   off by itself after 7 days.
+- **Price tag placement:** the tag sits just above the pet as it is posed at that moment, so it doesn't land on tilted or
+  very big pets (kuhli loach, arowanas) or clip a puffer. Check it on the land pets too, which came later.
+- **Visits by day:** another player's tank always shows in daylight, whatever your own clock says, and their pets don't
+  go to rest. Your own clock keeps running, so nothing has changed when you go home.
 - To decide: how these sit beside selling to the Shop, so it's clear who is buying. Public sales also change the server
   and its `offers` table, so the server is deployed with the game.
 
