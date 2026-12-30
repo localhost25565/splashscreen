@@ -520,7 +520,7 @@ export class PlayersUi {
     if (this.mp.profile) {
       body.appendChild(this.sendButtons(v.player));
     } else body.appendChild(el("p", "mp-note", "Pick a player name (Friends button) to send gifts, sales and trades."));
-    if (!pets.length) return void body.appendChild(el("p", "mp-note", "No pets in this tank."));
+    if (!pets.length) return void body.appendChild(el("p", "mp-note", "No inhabitants in this tank."));
     body.appendChild(el("p", "mp-note", `Like one of ${v.player.name}'s pets? Offer one of yours for it.`));
     for (const f of pets) {
       const row = el("div", "mp-pet");
