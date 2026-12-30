@@ -452,16 +452,16 @@ interface Stir {
   haze?: { alpha: number; size: number; life: number; sink: number };
   grain?: { n: number; size: number; sink: number };
 }
-const SAND: Stir = { haze: { alpha: 0.7, size: 0.9, life: 1, sink: 0.14 }, grain: { n: 3, size: 0.01, sink: 0.45 } };
+const SAND: Stir = { haze: { alpha: 0.95, size: 1.3, life: 1.6, sink: 0.11 }, grain: { n: 3, size: 0.012, sink: 0.45 } };
 const STIRS: Record<string, Stir> = {
-  soil: { haze: { alpha: 0.95, size: 1.2, life: 2.4, sink: 0.04 }, grain: { n: 1, size: 0.014, sink: 0.3 } },
-  gravel: { haze: { alpha: 0.22, size: 0.7, life: 0.7, sink: 0.2 }, grain: { n: 4, size: 0.03, sink: 1.1 } },
-  river: { haze: { alpha: 0.16, size: 0.9, life: 1.1, sink: 0.1 } },
+  soil: { haze: { alpha: 1, size: 1.7, life: 3, sink: 0.03 }, grain: { n: 1, size: 0.016, sink: 0.3 } },
+  gravel: { haze: { alpha: 0.5, size: 1, life: 1.1, sink: 0.18 }, grain: { n: 4, size: 0.032, sink: 1.1 } },
+  river: { haze: { alpha: 0.4, size: 1.2, life: 1.5, sink: 0.09 } },
   neon: { grain: { n: 3, size: 0.045, sink: 1.4 } },
 };
 
 export class SiltSystem {
-  readonly max = 600;
+  readonly max = 900;
   readonly mesh: InstancedMesh;
   n = 0;
   private x = new Float32Array(this.max);
@@ -559,7 +559,7 @@ export class SiltSystem {
     };
     for (let k = 0; k < count; k++) {
       const h = stir.haze, g = stir.grain;
-      if (h) one(false, size * h.size * (0.6 + Math.random() * 0.9), (1.4 + Math.random() * 0.9) * h.life, h.sink, h.alpha, of.a);
+      if (h) for (let j = 0; j < 2; j++) one(false, size * h.size * (0.6 + Math.random() * 0.9), (1.4 + Math.random() * 0.9) * h.life, h.sink, h.alpha, of.a);
       if (g) for (let j = 0; j < g.n; j++) one(true, g.size * (0.6 + Math.random() * 0.8), 0.9 + Math.random() * 0.8, g.sink, 1, tones[Math.floor(Math.random() * tones.length)]);
     }
   }
@@ -598,7 +598,7 @@ export class SiltSystem {
       _s.setScalar(this.r[i] * 2 * (g ? 1 : 0.7 + u * 1.1));
       _q.identity();
       this.mesh.setMatrixAt(i, _m.compose(_p, _q, _s));
-      this.alpha[i] = g ? Math.min(1, (1 - u) * 3) : this.thick[i] * Math.min(1, u * 10) * (1 - u) * (1 - u);
+      this.alpha[i] = g ? Math.min(1, (1 - u) * 3) : this.thick[i] * Math.min(1, u * 10) * Math.pow(1 - u, 1.2);
     }
     this.mesh.count = this.n;
     this.mesh.instanceMatrix.needsUpdate = true;
