@@ -1246,6 +1246,10 @@ export class Panels {
       room.insertAdjacentHTML("beforeend", `<small>Stone & Wood: ${hard.used} / ${hard.max}</small>`);
       room.querySelector<HTMLElement>(".bar i")!.style.width = `${Math.min(100, (used / max) * 100)}%`;
       grid.appendChild(room);
+      section("plant", "Plants");
+      items(of(["plant"]));
+      section("decor", "Decorations");
+      items(of(["decor"]));
       section("sparkle", "Substrates");
       for (const d of LAYABLE) {
         const el = this.card({
@@ -1262,10 +1266,6 @@ export class Panels {
         el.classList.add("look");
         into.appendChild(el);
       }
-      section("plant", "Plants");
-      items(of(["plant"]));
-      section("decor", "Decorations");
-      items(of(["decor"]));
       section("look", "Backdrops");
       if (TANK.round) {
         // the bowl is clear all round: say so above the cards (they can still be bought for a box tank)
