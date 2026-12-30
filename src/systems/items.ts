@@ -165,6 +165,9 @@ const MOVABLE_GEAR: Record<string, { free: boolean; /** it can also be turned, l
   ato: { free: false },
 };
 
+/** gear that is carried without its hose and cord: they are run again where it is put down */
+const BARE_GEAR: Record<string, () => BufferGeometry> = { pump: () => waterPump(undefined, true) };
+
 /** a tap turns an item in 45° steps: 8 directions, north to north-east and so on all the way round */
 const ROT_STEPS = 8;
 const ROT_STEP = (Math.PI * 2) / ROT_STEPS;
@@ -535,7 +538,7 @@ export class ItemSystem {
       // (on a new one: in the pool, wherever that is, if the usual corner is dry land)
       if (TANK.level - floorHeight(spot.x, spot.z) < 0.4) spot.set(deepSpot().x, 0, deepSpot().z);
       spot.y = floorHeight(spot.x, spot.z) - 0.04;
-      add("pump", spot, waterPump);
+      add("pump", spot, (way) => waterPump(way));
     }
     for (const key of ["waterfall", "fountain"] as const) {
       if (!has(key)) continue;
@@ -1059,7 +1062,7 @@ export class ItemSystem {
     startY: number;
     ext: { x0: number; x1: number; z0: number; z1: number; y0: number; y1: number };
     /** gear: its key, and whether it may leave the back glass */
-    gear?: { key: string; free: boolean; /** its saved spot before (none: it stood where it comes), and where it stood */ was?: { x: number; z: number }; x: number; z: number };
+    gear?: { key: string; free: boolean; /** its hose and cord are off while it is carried */ bare?: boolean; /** its saved spot before (none: it stood where it comes), and where it stood */ was?: { x: number; z: number }; x: number; z: number };
   } | null = null;
 
   pick(ndc: Vector2, camera: Camera) {
@@ -1112,6 +1115,11 @@ export class ItemSystem {
   drag(ndc: Vector2, camera: Camera, screenY: number) {
     const d = this.dragging;
     if (!d) return;
+    if (d.gear && !d.gear.bare && BARE_GEAR[d.gear.key]) {
+      d.gear.bare = true; // (endDrag builds the gear again, hose and cord and all)
+      d.mesh.geometry.dispose();
+      d.mesh.geometry = BARE_GEAR[d.gear.key]();
+    }
     // across the screen goes the way the view's right points, and down it comes toward the viewer (2 mm a pixel or so)
     camera.getWorldDirection(_n);
     const far = _spot.copy(d.mesh.position).sub(camera.position).dot(_n);
