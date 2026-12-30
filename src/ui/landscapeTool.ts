@@ -7,7 +7,7 @@ import { sound } from "#audio";
 import type { GroundWas, Layout } from "#game/layout";
 import type { Tank } from "#game/tank";
 import { setStock, stockOf, type GameState } from "#save";
-import { bedMaterial, floorHeight, MATERIALS, saveGround, sculpt, type Material, type SculptMode } from "#scene/ground";
+import { bedMaterial, floorHeight, MATERIALS, saveGround, sculpt, surfaceMaterial, type Material, type SculptMode } from "#scene/ground";
 import { LAYABLE, layerDef, substrateThumb } from "#scene/look";
 import type { Stage } from "#scene/stage";
 import { $, appSize, type Hud } from "./hud";
@@ -356,8 +356,9 @@ export class LandscapeTool {
     this.drawRing(at);
     if ((this.dust += dt) > 0.25) {
       this.dust = 0;
-      tank.silt.setColor(layerDef(material ?? bedMaterial(state.look.substrate)).a);
-      tank.silt.emit(at.x, floorHeight(at.x, at.z) + 0.05, at.z, 3, 0.25, this.radius * 0.5, 0.6);
+      // (laying throws up what is poured; digging and smoothing, what is on top)
+      const of = layerDef(this.mode === "raise" && material ? material : surfaceMaterial(at.x, at.z, bedMaterial(state.look.substrate)));
+      tank.silt.emit(at.x, floorHeight(at.x, at.z) + 0.05, at.z, 3, 0.25, this.radius * 0.5, 0.6, of);
     }
   };
 

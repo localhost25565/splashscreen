@@ -14,7 +14,8 @@ import type { TankLife } from "#game/tankLife";
 import { haptics } from "#haptics";
 import type { GearSpot, ItemSave } from "#save";
 import { touched } from "#models/touch";
-import { substrateById } from "#scene/look";
+import { layerDef } from "#scene/look";
+import { bedMaterial, surfaceMaterial } from "#scene/ground";
 import { hangsOnGlass } from "#systems/items";
 import { canTrim, isPlant, TROUBLE_TEXT, troubleAt } from "#systems/plants";
 import type { Stage } from "#scene/stage";
@@ -294,8 +295,8 @@ export class TankInput {
     const r = c?.radius ?? 0.3, h = c?.height ?? 0.6;
     // bulk: footprint and height together (a shipwreck ≫ a pebble pile), 1 ≈ a typical item
     const k = MathUtils.clamp(Math.sqrt(r * (0.4 + h * 0.3)) / 0.4, 0.7, 2.4);
-    tank.silt.setColor(substrateById(tank.state.look.substrate).a);
-    tank.silt.emit(p.x, p.y + 0.05, p.z, Math.round((n + 1) * k), 0.3 * Math.sqrt(k), r * 1.4, 0.6 + 0.4 * k);
+    const of = layerDef(surfaceMaterial(p.x, p.z, bedMaterial(tank.state.look.substrate)));
+    tank.silt.emit(p.x, p.y + 0.05, p.z, Math.round((n + 1) * k), 0.3 * Math.sqrt(k), r * 1.4, 0.6 + 0.4 * k, of);
     if (c?.kind === "plant") for (let i = 0; i < Math.ceil((n * k) / 2); i++) tank.bubbles.emit(p.x, p.y + 0.3, p.z, 0.012, r * 0.8, 0.35);
   }
 

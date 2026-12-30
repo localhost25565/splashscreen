@@ -210,6 +210,12 @@ export function groundTop(x: number, z: number): [number, number][] {
   });
 }
 
+/** the name of what lies on top at (x, z); `base`: the starting bed's */
+export function surfaceMaterial(x: number, z: number, base: Material): Material {
+  const [m] = groundTop(x, z).reduce((a, b) => (b[1] > a[1] ? b : a));
+  return m < 0 ? base : MATERIALS[m];
+}
+
 /** the order the materials lie in at (x, z), from the bottom up (the nearest grid point says what lies on what) */
 export function layerOrder(x: number, z: number) {
   const order: number[] = [];

@@ -12,7 +12,8 @@ import type { Clutch } from "#systems/eggs";
 import { sound } from "#audio";
 import type { CameraRig } from "#controls/player";
 import type { FishSave } from "#save";
-import { substrateById } from "#scene/look";
+import { layerDef, substrateById } from "#scene/look";
+import { bedMaterial, surfaceMaterial } from "#scene/ground";
 import { isRestTime } from "#systems/daynight";
 import { fmtMoney, type Hud } from "#ui/hud";
 import type { IconName } from "#ui/icons";
@@ -188,8 +189,7 @@ export class TankLife {
         }
       },
       stirSand: (x, z, r, amount) => {
-        tank.silt.setColor(substrateById(state.look.substrate).a);
-        tank.silt.emit(x, items.surfaceAt(x, z), z, amount, 0.26, r, 0.5);
+        tank.silt.emit(x, items.surfaceAt(x, z), z, amount, 0.26, r, 0.5, layerDef(surfaceMaterial(x, z, bedMaterial(state.look.substrate))));
       },
       floorLook: () => substrateById(state.look.substrate),
       digGravel: (f) => {

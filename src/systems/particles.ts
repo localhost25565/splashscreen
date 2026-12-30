@@ -4,6 +4,7 @@ import { TANK, keepInTank, type FoodType } from "#config";
 import { FOOD } from "#models/food";
 import { SHARED } from "#models/particles";
 import { brineMat, flakeMat, pelletMat } from "#scene/crumbSkin";
+import type { SubstrateDef } from "#scene/look";
 import { floorHeight, floorSlope } from "#scene/stage";
 
 const _m = new Matrix4();
@@ -12,6 +13,7 @@ const _e = new Euler();
 const _s = new Vector3();
 const _p = new Vector3();
 const _c = new Color();
+const _c2 = new Color();
 const _q2 = new Quaternion();
 const _n = new Vector3();
 const _up = new Vector3(0, 1, 0);
@@ -440,8 +442,26 @@ export class BubbleSystem {
 }
 
 // ---------------------------------------------------------------- silt (sand & debris kicked up by moving things)
+// What comes up depends on what is stirred, as in a real tank: soil clouds the water dark and hangs there, sand puffs up
+// and settles in a second or two, gravel mostly drops straight back with a little silt, river pebbles barely give off a
+// wisp and glass beads only hop.
+
+/** `haze`: the cloud (how thick, how wide, how long it hangs, how fast it sinks); `grain`: the bits thrown with it
+ *  (how many a puff, how big, how fast they fall) */
+interface Stir {
+  haze?: { alpha: number; size: number; life: number; sink: number };
+  grain?: { n: number; size: number; sink: number };
+}
+const SAND: Stir = { haze: { alpha: 0.7, size: 0.9, life: 1, sink: 0.14 }, grain: { n: 3, size: 0.01, sink: 0.45 } };
+const STIRS: Record<string, Stir> = {
+  soil: { haze: { alpha: 0.95, size: 1.2, life: 2.4, sink: 0.04 }, grain: { n: 1, size: 0.014, sink: 0.3 } },
+  gravel: { haze: { alpha: 0.22, size: 0.7, life: 0.7, sink: 0.2 }, grain: { n: 4, size: 0.03, sink: 1.1 } },
+  river: { haze: { alpha: 0.16, size: 0.9, life: 1.1, sink: 0.1 } },
+  neon: { grain: { n: 3, size: 0.045, sink: 1.4 } },
+};
+
 export class SiltSystem {
-  readonly max = 320;
+  readonly max = 600;
   readonly mesh: InstancedMesh;
   n = 0;
   private x = new Float32Array(this.max);
@@ -453,105 +473,136 @@ export class SiltSystem {
   private r = new Float32Array(this.max);
   private age = new Float32Array(this.max);
   private life = new Float32Array(this.max);
+  private sink = new Float32Array(this.max);
+  private thick = new Float32Array(this.max);
   private alpha = new Float32Array(this.max);
+  private grain = new Float32Array(this.max); // 1: a bit of the stuff itself, 0: a puff of cloud
+  private color = new Float32Array(this.max * 3);
   private alphaAttr = new InstancedBufferAttribute(this.alpha, 1);
-  // soft camera-facing puffs: a radial falloff, no hard edge (so it reads as a cloud of sand, not a bubble)
+  private grainAttr = new InstancedBufferAttribute(this.grain, 1);
+  private colorAttr = new InstancedBufferAttribute(this.color, 3);
+  // camera-facing: a puff falls off softly to nothing (so it reads as a cloud, not a bubble), a grain has an edge
   private mat = new ShaderMaterial({
     transparent: true,
     depthWrite: false,
-    uniforms: { uColor: { value: new Color(0xe8d3a2) } },
     vertexShader: `
       attribute float aAlpha;
+      attribute float aGrain;
+      attribute vec3 aColor;
       varying vec2 vUv;
       varying float vA;
+      varying float vG;
+      varying vec3 vC;
       void main() {
         vUv = uv;
         vA = aAlpha;
+        vG = aGrain;
+        vC = aColor;
         vec4 c = modelViewMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0);
         c.xy += position.xy * length(instanceMatrix[0].xyz);
         gl_Position = projectionMatrix * c;
       }`,
     fragmentShader: `
-      uniform vec3 uColor;
       varying vec2 vUv;
       varying float vA;
+      varying float vG;
+      varying vec3 vC;
       void main() {
         float d = length(vUv - 0.5) * 2.0;
-        float a = 1.0 - smoothstep(0.0, 1.0, d);
-        a *= a;
-        gl_FragColor = vec4(uColor, a * vA);
+        float soft = 1.0 - smoothstep(0.0, 1.0, d);
+        float a = mix(soft * soft, 1.0 - smoothstep(0.75, 1.0, d), vG);
+        gl_FragColor = vec4(vC, a * vA);
       }`,
   });
 
   constructor() {
     this.mesh = new InstancedMesh(new PlaneGeometry(1, 1), this.mat, this.max);
-    this.mesh.geometry.setAttribute("aAlpha", this.alphaAttr);
-    this.alphaAttr.setUsage(DynamicDrawUsage);
+    for (const [name, a] of [["aAlpha", this.alphaAttr], ["aGrain", this.grainAttr], ["aColor", this.colorAttr]] as const) {
+      this.mesh.geometry.setAttribute(name, a);
+      a.setUsage(DynamicDrawUsage);
+    }
     this.mesh.count = 0;
     this.mesh.frustumCulled = false;
     this.mesh.renderOrder = 3;
     this.mesh.instanceMatrix.setUsage(DynamicDrawUsage);
   }
 
-  /** tint the cloud (the substrate color) */
   clear() {
     this.n = 0;
     this.mesh.count = 0;
   }
 
-  setColor(hex: number) {
-    (this.mat.uniforms.uColor.value as Color).setHex(hex).lerp(_c.setHex(0xffffff), 0.1);
-  }
-
-  /** a soft puff at (x, y, z): drifts outward, then settles back down */
-  /** `spread` = footprint radius to puff out of, `power` scales the outward/upward kick (bigger things throw more sand) */
-  emit(x: number, y: number, z: number, count = 2, size = 0.3, spread = 0.1, power = 1) {
-    for (let k = 0; k < count && this.n < this.max; k++) {
+  /** what was stirred at (x, y, z). `spread` = footprint radius to puff out of, `power` scales the outward/upward kick
+   *  (bigger things throw more); `of`: the soil or substrate there, which decides what comes up */
+  emit(x: number, y: number, z: number, count: number, size: number, spread: number, power: number, of: SubstrateDef) {
+    const stir = STIRS[of.id] ?? SAND;
+    const tones = [of.a, of.b, ...(of.speck ?? [])];
+    const one = (grain: boolean, r: number, life: number, sink: number, thick: number, tone: number) => {
+      if (this.n >= this.max) return;
       const i = this.n++;
       const a = Math.random() * Math.PI * 2, sp = (0.1 + Math.random() * 0.25) * power;
       this.x[i] = x + (Math.random() - 0.5) * 2 * spread;
-      this.y[i] = y + 0.05 + Math.random() * 0.2 * power;
+      this.y[i] = y + 0.05 + Math.random() * (grain ? 0.04 : 0.2 * power);
       this.z[i] = z + (Math.random() - 0.5) * 2 * spread * 0.6;
       this.vx[i] = Math.cos(a) * sp;
       this.vz[i] = Math.sin(a) * sp * 0.6;
-      this.vy[i] = (0.1 + Math.random() * 0.25) * power;
-      this.r[i] = size * (0.6 + Math.random() * 0.9);
+      this.vy[i] = grain ? (0.25 + Math.random() * 0.45) * power : (0.1 + Math.random() * 0.25) * power;
+      this.r[i] = r;
       this.age[i] = 0;
-      this.life[i] = 1.4 + Math.random() * 0.9;
+      this.life[i] = life;
+      this.sink[i] = sink;
+      this.thick[i] = thick;
+      this.grain[i] = grain ? 1 : 0;
+      _c.setHex(tone);
+      if (!grain) _c.lerp(_c2.setHex(0xffffff), 0.1);
+      this.color.set([_c.r, _c.g, _c.b], i * 3);
+    };
+    for (let k = 0; k < count; k++) {
+      const h = stir.haze, g = stir.grain;
+      if (h) one(false, size * h.size * (0.6 + Math.random() * 0.9), (1.4 + Math.random() * 0.9) * h.life, h.sink, h.alpha, of.a);
+      if (g) for (let j = 0; j < g.n; j++) one(true, g.size * (0.6 + Math.random() * 0.8), 0.9 + Math.random() * 0.8, g.sink, 1, tones[Math.floor(Math.random() * tones.length)]);
     }
+  }
+
+  private drop(i: number) {
+    const j = --this.n;
+    for (const a of [this.x, this.y, this.z, this.vx, this.vy, this.vz, this.r, this.age, this.life, this.sink, this.thick, this.grain]) a[i] = a[j];
+    this.color.copyWithin(i * 3, j * 3, j * 3 + 3);
   }
 
   update(dt: number) {
     const drag = Math.max(0, 1 - dt * 2.2);
     for (let i = this.n - 1; i >= 0; i--) {
       this.age[i] += dt;
+      if (this.age[i] >= this.life[i]) {
+        this.drop(i);
+        continue;
+      }
       this.vx[i] *= drag;
       this.vz[i] *= drag;
-      this.vy[i] += (-0.12 - this.vy[i]) * Math.min(1, dt * 1.8); // rises a touch, then sinks slowly
+      // thrown up a touch, then sinking: a grain soon falls, a cloud drifts down
+      this.vy[i] += (-this.sink[i] - this.vy[i]) * Math.min(1, dt * (this.grain[i] ? 4 : 1.8));
       this.x[i] += this.vx[i] * dt;
       this.y[i] += this.vy[i] * dt;
       this.z[i] += this.vz[i] * dt;
       const floor = floorHeight(this.x[i], this.z[i]);
-      if (this.y[i] < floor) this.y[i] = floor;
-      if (this.age[i] >= this.life[i]) {
-        const j = --this.n;
-        this.x[i] = this.x[j]; this.y[i] = this.y[j]; this.z[i] = this.z[j];
-        this.vx[i] = this.vx[j]; this.vy[i] = this.vy[j]; this.vz[i] = this.vz[j];
-        this.r[i] = this.r[j]; this.age[i] = this.age[j]; this.life[i] = this.life[j];
+      if (this.y[i] < floor) {
+        this.y[i] = floor;
+        if (this.grain[i]) this.vx[i] = this.vz[i] = 0;
       }
     }
     for (let i = 0; i < this.n; i++) {
-      const u = this.age[i] / this.life[i];
-      // grows into a cloud, then thins away
+      const u = this.age[i] / this.life[i], g = this.grain[i];
       _p.set(this.x[i], this.y[i], this.z[i]);
-      _s.setScalar(this.r[i] * 2 * (0.7 + u * 1.1));
+      // a puff grows into a cloud, then thins away; a grain keeps its size and is gone once it has settled
+      _s.setScalar(this.r[i] * 2 * (g ? 1 : 0.7 + u * 1.1));
       _q.identity();
       this.mesh.setMatrixAt(i, _m.compose(_p, _q, _s));
-      this.alpha[i] = 0.85 * Math.min(1, u * 10) * (1 - u) * (1 - u);
+      this.alpha[i] = g ? Math.min(1, (1 - u) * 3) : this.thick[i] * Math.min(1, u * 10) * (1 - u) * (1 - u);
     }
     this.mesh.count = this.n;
     this.mesh.instanceMatrix.needsUpdate = true;
-    this.alphaAttr.needsUpdate = true;
+    this.alphaAttr.needsUpdate = this.grainAttr.needsUpdate = this.colorAttr.needsUpdate = true;
   }
 }
 
