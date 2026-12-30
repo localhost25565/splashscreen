@@ -408,7 +408,8 @@ export class ItemSystem {
     const ground = (x: number, z: number) => this.surfaceAt(x, z), sources: FlowSource[] = [];
     for (const kind of ["waterfall", "fountain"] as const) {
       const m = this.gearMeshes.get(kind);
-      if (!m) continue;
+      // (no water from what is being carried: it starts again where it is put down)
+      if (!m || (this.dragging?.gear?.carried && this.dragging.gear.key === kind)) continue;
       const { x, z } = m.position;
       // the way that drops away most, leaning to the front and the middle
       let best = Infinity, dir = { x: 0, z: 1 };
@@ -1062,7 +1063,7 @@ export class ItemSystem {
     startY: number;
     ext: { x0: number; x1: number; z0: number; z1: number; y0: number; y1: number };
     /** gear: its key, and whether it may leave the back glass */
-    gear?: { key: string; free: boolean; /** its hose and cord are off while it is carried */ bare?: boolean; /** its saved spot before (none: it stood where it comes), and where it stood */ was?: { x: number; z: number }; x: number; z: number };
+    gear?: { key: string; free: boolean; /** it has been moved: it is being carried */ carried?: boolean; /** its saved spot before (none: it stood where it comes), and where it stood */ was?: { x: number; z: number }; x: number; z: number };
   } | null = null;
 
   pick(ndc: Vector2, camera: Camera) {
@@ -1115,10 +1116,14 @@ export class ItemSystem {
   drag(ndc: Vector2, camera: Camera, screenY: number) {
     const d = this.dragging;
     if (!d) return;
-    if (d.gear && !d.gear.bare && BARE_GEAR[d.gear.key]) {
-      d.gear.bare = true; // (endDrag builds the gear again, hose and cord and all)
-      d.mesh.geometry.dispose();
-      d.mesh.geometry = BARE_GEAR[d.gear.key]();
+    if (d.gear && !d.gear.carried) {
+      d.gear.carried = true; // (endDrag builds the gear again, with its cord and its water)
+      const bare = BARE_GEAR[d.gear.key];
+      if (bare) {
+        d.mesh.geometry.dispose();
+        d.mesh.geometry = bare();
+      }
+      this.placeFlow();
     }
     // across the screen goes the way the view's right points, and down it comes toward the viewer (2 mm a pixel or so)
     camera.getWorldDirection(_n);
