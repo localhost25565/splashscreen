@@ -1137,8 +1137,9 @@ export class Panels {
   // ------------------------------------------------------------ shop
   /** the card the last purchase came from: it pops once the page is redrawn */
   private justBought: string | null = null;
-  /** Shop → Food & Care and Decor: which type each shows (an index into its types), and whether the dearest come first */
-  private readonly shopPick = { food: { type: 0, high: false }, decor: { type: 0, high: false } };
+  /** Shop → Food & Care and Decor: which type each shows (an index into its types); there and in Gear, whether the
+   *  dearest come first */
+  private readonly shopPick = { food: { type: 0, high: false }, decor: { type: 0, high: false }, gear: { high: false } };
   /** Shop sections folded shut ("tab:Title"), remembered on this device */
   private shopFolded = new Set<string>(readList(SHOP_FOLD_KEY));
 
@@ -1191,25 +1192,26 @@ export class Panels {
       for (const sec of grid.querySelectorAll(".shop-sec")) sec.querySelector("small")!.textContent = String(sec.querySelectorAll(".shop-sec-grid > :not(.shop-note)").length);
     };
     const of = (kinds: string[]) => CATALOG.filter((x) => kinds.includes(x.kind));
+    const control = (into: HTMLElement, label: string, key: string, names: readonly string[], cur: number, set: (i: number) => void) => {
+      const box = document.createElement("div");
+      box.className = "seg " + key;
+      box.setAttribute("role", "radiogroup");
+      box.setAttribute("aria-label", label);
+      radios(box, names, cur, (i) => {
+        sound.click();
+        set(i);
+        this.renderShop();
+      });
+      box.querySelectorAll("button").forEach((b, i) => (b.dataset.key = `${key}:${i}`));
+      into.appendChild(box);
+    };
+    const priceSort = (into: HTMLElement, pick: { high: boolean }) => control(into, "Price", "shop-sort", ["Price: Low to High", "Price: High to Low"], +pick.high, (i) => (pick.high = !!i));
     /** a type filter and a price sort, then the chosen type's cards in order of price */
     const sorted = <T extends string>(pick: { type: number; high: boolean }, types: readonly T[], all: { type: T; price: number; card: () => HTMLElement }[], note?: string | null) => {
       const filters = document.createElement("div");
       filters.className = "shop-filters";
-      const control = (label: string, key: string, names: readonly string[], cur: number, set: (i: number) => void) => {
-        const box = document.createElement("div");
-        box.className = "seg " + key;
-        box.setAttribute("role", "radiogroup");
-        box.setAttribute("aria-label", label);
-        radios(box, names, cur, (i) => {
-          sound.click();
-          set(i);
-          this.renderShop();
-        });
-        box.querySelectorAll("button").forEach((b, i) => (b.dataset.key = `${key}:${i}`));
-        filters.appendChild(box);
-      };
-      control("Type", "shop-types", types, pick.type, (i) => (pick.type = i));
-      control("Price", "shop-sort", ["Price: Low to High", "Price: High to Low"], +pick.high, (i) => (pick.high = !!i));
+      control(filters, "Type", "shop-types", types, pick.type, (i) => (pick.type = i));
+      priceSort(filters, pick);
       grid.appendChild(filters);
       const list = document.createElement("div");
       list.className = "shop-sec-grid shop-list";
@@ -1249,24 +1251,31 @@ export class Panels {
     } else if (this.tab === "gear") {
       // what you can still buy first; what you have already sinks to the bottom
       // leveled gear (Lv 1 → 2 → 3, tank sizes) is one card that turns into the next upgrade as you buy each level
-      const shop: HTMLElement[] = [], have: HTMLElement[] = [];
+      const shop: { price: number; card: HTMLElement }[] = [], have: typeof shop = [];
       for (const chain of upgradeChains(of(["gear"]))) {
         if (chain.length > 1) {
           const got = chain.filter((c) => s.gear.includes(c.id)).length;
-          (got === chain.length ? have : shop).push(this.itemCard(chain[Math.min(got, chain.length - 1)], { chain, got }));
+          const next = chain[Math.min(got, chain.length - 1)];
+          (got === chain.length ? have : shop).push({ price: next.price, card: this.itemCard(next, { chain, got }) });
           continue;
         }
         const c = chain[0];
         const owned = c.extraTank ? s.tanks.length >= MAX_TANKS : !!c.unique && s.gear.includes(c.id);
-        (owned ? have : shop).push(this.itemCard(c));
+        (owned ? have : shop).push({ price: c.price, card: this.itemCard(c) });
       }
+      const filters = document.createElement("div");
+      filters.className = "shop-filters";
+      priceSort(filters, this.shopPick.gear);
+      grid.appendChild(filters);
+      const way = this.shopPick.gear.high ? -1 : 1;
+      const cards = (list: typeof shop) => list.sort((a, b) => way * (a.price - b.price)).map((e) => e.card);
       if (shop.length) {
         section("shop", "For Sale");
-        into.append(...shop);
+        into.append(...cards(shop));
       }
       if (have.length) {
         section("check", "Already Yours");
-        into.append(...have);
+        into.append(...cards(have));
       }
     } else {
       const { used, max } = roomFor(s.items), hard = roomFor(s.items, true);
