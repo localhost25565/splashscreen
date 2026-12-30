@@ -80,6 +80,8 @@ const SWIPE_TURN = 0.0105;
 const WHEEL_TURN = MathUtils.degToRad(5) / 100;
 /** how long a finger is held on a fish to swim as it */
 const HOLD_MS = 420;
+/** ms within which a second finger has to follow the first for the two to be a pinch while cleaning */
+const PINCH_MS = 250;
 
 /** the key press is typing into a text field */
 const typing = (e: KeyboardEvent) => /^(INPUT|TEXTAREA|SELECT)$/.test((e.target as HTMLElement)?.tagName ?? "");
@@ -281,6 +283,11 @@ export class TankInput {
     _tank.min.set(-TANK.w / 2, 0, -TANK.d / 2);
     _tank.max.set(TANK.w / 2, TANK.h + TANK.head, TANK.d / 2);
     return this.ray.ray.intersectsBox(_tank);
+  }
+  /** the brush at screen point (x, y) reaches the tank: a stroke may start a little off the glass */
+  private brushOnTank(x: number, y: number) {
+    const r = BRUSH_R, d = r * Math.SQRT1_2;
+    return [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r], [d, d], [-d, d], [d, -d], [-d, -d]].some(([dx, dy]) => this.overTank(x + dx, y + dy));
   }
 
   private toNdc(x: number, y: number) {
@@ -580,6 +587,14 @@ export class TankInput {
     }
     // a touch stops a view that is still gliding from the last swipe (and is that, not a tap on what is under it)
     const caught = host.viewMode.active ? host.viewCam.hold() : rig.orbitHold();
+    // while cleaning, only two fingers put down together pinch: a thumb or palm that touches the screen during a stroke
+    // must not zoom the tank away from under the brush. (After one that just rests there, the new finger has the brush.)
+    if (press.id !== -1 && host.toolbar.tool === "clean" && pointers.size === 1 && (press.moved ? !press.turn : e.timeStamp - press.t > PINCH_MS)) {
+      if (press.moved) return;
+      clearTimeout(press.timer);
+      pointers.clear();
+      press.id = -1;
+    }
     // a second finger starts a pinch zoom (and cancels whatever the first finger was doing)
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (pointers.size === 2) {
@@ -601,13 +616,13 @@ export class TankInput {
       Object.assign(press, { swipe: false, rotated: false, turn: false, id: e.pointerId, x: e.clientX, y: e.clientY, moved: caught, consumed: false, lx: e.clientX, ly: e.clientY });
       return;
     }
-    Object.assign(press, { swipe: false, rotated: false, turn: false, id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), moved: caught, consumed: false, dragAcc: 0, lx: e.clientX, ly: e.clientY });
+    Object.assign(press, { swipe: false, rotated: false, turn: false, id: e.pointerId, x: e.clientX, y: e.clientY, t: e.timeStamp, moved: caught, consumed: false, dragAcc: 0, lx: e.clientX, ly: e.clientY });
     const tool = host.toolbar.tool;
     if (wallpaper.active) wallpaper.poke();
     // wallpaper mode: a sideways swipe along the bottom strip (where the toolbar usually is) goes to the next tank
     if (wallpaper.active && tank.state.tanks.length > 1 && e.clientY > appSize.h - WALL_SWIPE_ZONE) press.swipe = true;
     // Feed and Clean: the right button, or a drag from beside the tank, turns the view (Landscape and Decorate, below)
-    if ((tool === "feed" || tool === "clean") && !wallpaper.active && (e.button !== 0 || !this.overTank(e.clientX, e.clientY))) {
+    if ((tool === "feed" || tool === "clean") && !wallpaper.active && (e.button !== 0 || !(tool === "clean" ? this.brushOnTank(e.clientX, e.clientY) : this.overTank(e.clientX, e.clientY)))) {
       press.turn = true;
     } else if (tool === "clean") {
       if (!press.swipe) {
@@ -695,7 +710,7 @@ export class TankInput {
       if (Math.hypot(e.clientX - press.x, e.clientY - press.y) > 10) press.moved = true;
       return; // a tank swipe: no scrubbing
     }
-    if (tool === "clean") this.moveBrush(e.clientX, e.clientY);
+    if (tool === "clean" && (press.id === -1 || e.pointerId === press.id)) this.moveBrush(e.clientX, e.clientY);
     if (e.pointerId !== press.id) return;
     const wasMoved = press.moved;
     if (Math.hypot(e.clientX - press.x, e.clientY - press.y) > 10) press.moved = true;
