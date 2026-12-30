@@ -2117,12 +2117,12 @@ export class Panels {
     if (needCare) chip("warn", "warning", `${needCare} ${needCare === 1 ? "Needs" : "Need"} Care`);
     else if (pets.length) chip("good", "happy", "All Doing Well");
     chip(s.medicine ? "" : "muted", "pill", counted("Medicine:", "medicine", s.medicine));
-    body.appendChild(sum);
+    if (pets.length) body.appendChild(sum); // (an empty tank has nothing to sum up: the line below says it)
     if (!pets.length) {
       this.gaugesEl.remove();
       const empty = document.createElement("p");
       empty.className = "pets-empty";
-      empty.textContent = "No pets yet. Open the Shop to bring one home!";
+      empty.textContent = "No inhabitants yet. Open the Shop to bring one home!";
       if (!this.host.ants().id) body.appendChild(empty);
     }
     if (pets.length) body.appendChild(this.gaugesEl); // how they are doing together
