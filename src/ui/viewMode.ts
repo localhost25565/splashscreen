@@ -150,7 +150,7 @@ export class ViewMode {
     tap("wnClose", () => this.toggleNotes(false));
     tap("wnMessagesTab", () => this.turnTo("messages"));
     tap("wnPetsTab", () => this.turnTo("pets"));
-    tap("wnClear", () => this.inbox.clear());
+    tap("wnClear", () => (this.page === "messages" ? this.inbox.clear() : this.notes.clear(this.host.tank().index)));
     tap("viewShop", () => this.toggleShop());
     tap("viewTank", () => this.toggleTank());
     for (const b of this.tankMenu.querySelectorAll<HTMLElement>("[data-page]")) b.addEventListener("click", () => {
@@ -618,7 +618,10 @@ export class ViewMode {
     const pets = this.living();
     $("wnTankName").textContent = name;
     roll($("wnCount"), ` · ${inhabitants(pets.length)}`);
-    $("wnClear").hidden = this.page !== "messages" || !this.inbox.entries.length;
+    const msgs = this.page === "messages", del = $("wnClear"), label = msgs ? "Delete All Messages" : "Delete All Notes";
+    del.hidden = !(msgs ? this.inbox.entries : this.notes.of(index)).length;
+    del.setAttribute("aria-label", label);
+    del.dataset.tip = label;
     if (this.page === "messages") {
       for (const e of this.inbox.entries) if (!e.read) this.fresh.add(e.id);
       $("wnList").replaceChildren(messageRows(this.inbox, this.fresh, {
@@ -651,7 +654,18 @@ export class ViewMode {
         this.endTour();
         this.follow(p);
       });
-      rows.push(row);
+      const del = document.createElement("button");
+      del.className = "ib-del";
+      del.setAttribute("aria-label", "Delete Note");
+      del.innerHTML = icon("close");
+      del.addEventListener("click", () => {
+        sound.click();
+        this.notes.remove(e.id);
+      });
+      const item = document.createElement("div"); // (a button can't hold another: they sit side by side)
+      item.className = "wn-item";
+      item.append(row, del);
+      rows.push(item);
     }
     if (!rows.length) {
       rows.push(emptyState("No Notes Yet", "Watch for a while: what your pets get up to is written down here."));

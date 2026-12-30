@@ -1277,6 +1277,8 @@ html #matMenu::-webkit-scrollbar { display: none; }
 .wn-row { display: block; width: 100%; padding: 8px 11px; border-radius: 13px; text-align: left; }
 .wn-row time { display: block; font-size: 12px; font-weight: 600; color: var(--gold); font-variant-numeric: tabular-nums; }
 .wn-row span { font-size: 13.5px; line-height: 1.45; }
+.wn-item { position: relative; flex: none; }
+.wn-item .wn-row { padding-right: 38px; }
 @media (min-width: 700px) and (max-width: 900px) and (min-height: 501px) {
   /* a tablet: the readings go under the name, as on a phone, and what hangs below them starts lower */
   #viewTop { display: grid; grid-template-columns: 1fr repeat(4, auto); gap: 8px 14px; }

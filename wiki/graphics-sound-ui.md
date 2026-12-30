@@ -263,7 +263,7 @@ button shows its name and key (`ui/tips.ts`).
 - **Field journal** (`game/fieldNotes.ts`): what pets were seen doing and the tank's news, newest first, per tank. Kept on
   this device only (`vivaria.fieldNotes.v1`, the newest 160), like the messages. A gold dot on Journal means there are unread messages or new notes: a soft halo pulses out of it every two seconds until you open the journal (it stays still with reduced motion);
   tap a note about a pet that is in the tank to follow it. The journal has two pages: **Messages** and **Pet Notes**. It opens on Messages while there are unread ones; one that comes in while you are on Pet Notes puts a
-  dot on the Messages tab. **See {name}** follows the pet; **Open Shop** and **Open Friends** open those.
+  dot on the Messages tab. On either page the × deletes one line and the trash can all of them (Pet Notes: this tank's only). **See {name}** follows the pet; **Open Shop** and **Open Friends** open those.
 - **Icons:** few, and on purpose. One is there only when it is quicker to find than its word (the menus, a **Sick** badge, the
   kind of message), saves room there isn't, or backs up an action (**Give Medicine**, **Sell**), and it has a word beside it
   unless everybody knows it: close, back, pause, settings, delete, rename, full screen. Headings, settings, readings and notes are

@@ -75,6 +75,16 @@ export class FieldNotes {
     return this.list.filter((e) => e.tank === tank);
   }
 
+  remove(id: number) {
+    this.list = this.list.filter((e) => e.id !== id);
+    this.changed();
+  }
+  /** delete tank `tank`'s notes; the other tanks keep theirs */
+  clear(tank: number) {
+    this.list = this.list.filter((e) => e.tank !== tank);
+    this.changed();
+  }
+
   /** another tank is on screen: its pets are met afresh */
   reset() {
     this.seen.clear();
