@@ -13,8 +13,8 @@ Your balance is in the line at the top of the screen; tap it to open the Shop. W
 | Scrubbing an algae spot | $0.02–$0.08 (about $0.05 for an average spot; bigger spots pay more) |
 | A pet eating an algae spot by itself (fish nibbling, snails and shrimp grazing the glass) | $0.01 (paid quietly as a +$0.05 above the pet every fifth spot, without the coin sound) |
 | Vacuuming a poop | about $0.06–$0.17 (about $0.10 average; bigger fish leave bigger poop that pays more) |
+| Netting duckweed | $0.08 per full raft's worth, paid when the net is lifted out and emptied |
 | Scrubbing up an empty snail shell | $0.20 |
-| Skimming duckweed | $0.08 per full raft's worth skimmed off (paid in small steps as you brush) |
 | Selling a **pearl** from the Pearl Collection in Storage ([pearls](pearls.md)) | about $1–$5 for a small mussel pearl, $25–$40 for a fine round oyster pearl; big, rare-colored ones more |
 | Selling a **pet** to the Shop ([selling pets](#selling-pets)) | up to 80% of its store price, by its health and happiness; one you bred, up to 50% ([breeding for money](#breeding-for-money)) |
 | **Midnight payout**, once a day as the in-game clock passes 12 AM | up to $25, plus $0.75–$4.50 for each healthy pet you bought (bigger pets count more), $100 at most |

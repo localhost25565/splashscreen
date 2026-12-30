@@ -1,9 +1,9 @@
-// The tools in the Actions menu: Feed / Clean / Decorate / Landscape are toggles (tap one to switch it on, tap it again to switch it off; with none on,
+// The tools in the Actions menu: Feed / Clean / Decorate / Landscape (and Net, once bought) are toggles (tap one to switch it on, tap it again to switch it off; with none on,
 // the game is in "look" mode), and the food chooser that shows with Feed.
 import type { FoodType } from "#config";
 import { $ } from "./hud";
 
-export type Tool = "look" | "feed" | "clean" | "move" | "land";
+export type Tool = "look" | "feed" | "clean" | "move" | "land" | "net";
 
 export class Toolbar {
   tool: Tool = "look";

@@ -17,6 +17,7 @@ import { touched } from "#models/touch";
 import { layerDef } from "#scene/look";
 import { bedMaterial, surfaceMaterial } from "#scene/ground";
 import { hangsOnGlass } from "#systems/items";
+import type { NetSystem } from "#systems/net";
 import { canTrim, isPlant, TROUBLE_TEXT, troubleAt } from "#systems/plants";
 import type { Stage } from "#scene/stage";
 import { $, appSize, type Hud } from "./hud";
@@ -60,6 +61,8 @@ export interface TankInputHost {
   foodChanged(): void;
   /** put a piece of decor away in the storage */
   storeDecor(uid: number): void;
+  /** the 3D net follows the pointer while the Net tool is on */
+  net: NetSystem;
   enterPlay(f: Pet): void;
   /** a tap on a pearl oyster or mussel: harvest its pearl if it's ready and the shell is open (else it clamps shut) */
   tapShellfish(f: Pet, sx: number, sy: number): void;
@@ -454,7 +457,7 @@ export class TankInput {
 
   private scrubAt(x: number, y: number) {
     const { tank, stage } = this.host;
-    const { state, cleaning, shells, items } = tank;
+    const { state, cleaning, shells } = tank;
     const camera = stage.camera;
     const r = cleaning.scrub(x, y, BRUSH_R, camera, appSize.w, appSize.h);
     const sh = shells.scrub(x, y, BRUSH_R, camera, appSize.w, appSize.h);
@@ -467,15 +470,6 @@ export class TankInput {
     if (tank.crew.scrub(x, y, BRUSH_R, camera, appSize.w, appSize.h)) {
       sound.scrub();
       this.host.save();
-    }
-    const sk = items.skim(x, y, BRUSH_R, camera, appSize.w, appSize.h);
-    if (sk.touched) {
-      tank.refreshPlants();
-      sound.scrub();
-      if (sk.removed) this.host.save();
-      // skimming duckweed pays a little, in proportion to how much came off
-      this.scrubAcc += sk.amount * PAY.duckweed;
-      this.payScrubbed(x, y);
     }
     if (!r.algae && !r.waste && !sh) return;
     const e = state.env;
@@ -494,6 +488,11 @@ export class TankInput {
 
   private moveBrush(x: number, y: number) {
     this.brush.style.transform = `translate(${x}px, ${y}px)`;
+  }
+
+  private steerNet(e: PointerEvent) {
+    // a finger would hide the net: it rides a little above it
+    this.host.net.pointTo(this.toNdc(e.clientX, e.clientY - (e.pointerType === "touch" ? 46 : 0)));
   }
 
   private pinchGap() {
@@ -638,6 +637,10 @@ export class TankInput {
           wallpaper.exit(press.x, press.y);
         }, WALL_EXIT_MS);
       }
+    } else if (tool === "net") {
+      // the right button turns the view, and so does a drag that starts beside the tank
+      press.turn = e.button !== 0 || !this.overTank(e.clientX, e.clientY);
+      if (!press.turn) this.steerNet(e);
     } else if (tool === "land") {
       // on the ground it shapes; beside the tank, or with the right button, a drag turns the view
       press.turn = e.button !== 0 || !host.landscape.onGround(e.clientX, e.clientY);
@@ -706,6 +709,7 @@ export class TankInput {
       return;
     }
     if (tool === "land") return host.landscape.move(e.clientX, e.clientY);
+    if (tool === "net" && (press.id === -1 || e.pointerId === press.id)) this.steerNet(e); // (a mouse steers it without a button held)
     if (e.pointerId === press.id && press.swipe) {
       if (Math.hypot(e.clientX - press.x, e.clientY - press.y) > 10) press.moved = true;
       return; // a tank swipe: no scrubbing

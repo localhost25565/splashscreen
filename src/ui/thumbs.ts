@@ -17,6 +17,7 @@ import { bubbler } from "#models/gear/bubbler";
 import { CARE_PACKS } from "#models/gear/carePacks";
 import { saltBucket } from "#models/gear/saltBucket";
 import { bowlLamp } from "#models/gear/bowlLamp";
+import { NetModel } from "#models/gear/net";
 import { tankPicture } from "#models/gear/tankPicture";
 
 import { cachedThumb, showThumb, storeThumb, type Thumb } from "./thumbStore";
@@ -226,6 +227,11 @@ export function itemThumb(renderer: WebGLRenderer, id: string, big = false): Thu
     } else if (id.startsWith("tank")) {
       obj = tankPicture(id);
       free = () => obj.traverse((o) => (o as Mesh).geometry?.dispose());
+    } else if (id === "net") {
+      const net = new NetModel(0.52, 0.75); // a short handle, so the bag shows
+      net.root.rotation.set(0.25, 0.5, -0.55);
+      obj = net.root;
+      free = () => net.dispose();
     } else obj = meshFor(id); // (shared geometry and material: nothing to free)
     url = snap(key, renderer, obj, c.kind === "gear", big ? 4 : 1);
     free();

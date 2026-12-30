@@ -93,6 +93,12 @@ vivariums and not merged, so it has to be brought up to date:
 - To decide: how these sit beside selling to the Shop, so it's clear who is buying. Public sales also change the server
   and its `offers` table, so the server is deployed with the game.
 
+### Tools for the hand (in progress)
+
+- **A 3D net** (built on the `3d-net` branch, being tried): an aquarium net you steer through the tank to scoop duckweed off
+  the surface, sold in the Shop's Tools tab. Later it could scoop leftover food or move pets.
+- **A surface skimmer**: bought once, it slowly clears duckweed off the surface by itself.
+
 ### Other ideas
 
 - **Fish that jump out of an open tank** (built once, then removed for now). With the lid off, a stressed or startled fish

@@ -4,8 +4,8 @@
 
 ## Supplies
 
-Beside [Inhabitants](pet-store.md) (the pets), the Shop has three tabs, in this order: **Food & Care** (food, medicine, water conditioner and salt mix), **Decor** (plants,
-decorations, substrates and backdrops) and **Gear**. They share one row of tabs with Inhabitants at the top of the
+Beside [Inhabitants](pet-store.md) (the pets), the Shop has four tabs, in this order: **Food & Care** (food, medicine, water conditioner and salt mix), **Decor** (plants,
+decorations, substrates and backdrops), **Gear** and **Tools** (things you hold in your hand, shared by all your habitats). They share one row of tabs with Inhabitants at the top of the
 Shop. Tap a tab, or **swipe the items left or right** to move to the next one: the highlight follows your
 finger and the new page slides in from that side. The first time the Shop opens on a device, the items nudge
 sideways with a "Swipe to Switch Tabs" tip. Plants show their scientific name on the card.
@@ -81,6 +81,7 @@ sizes say Upgrade from the start, since they grow the tank you already have. The
 | | Filter Lv 1 | $4 | Cleaner water, more capacity (you start without one) |
 | | Filter Lv 2 | $10 | Cleaner water, more capacity (needs Lv 1) |
 | | Filter Lv 3 | $20 | Best filter (needs Lv 2) |
+| Tools | Aquarium Net | $2.50 | Adds the **Net** tool: scoops [duckweed](pets-freshwater.md#duckweed-growth) off the surface. Bought once, works in every habitat |
 | Food & Care | Flakes ×25 | $1.50 | Floats, then drifts down slowly |
 | | Pellets ×10 | $2.50 | Sinks fast, extra filling and happy |
 | | Baby Brine Shrimp ×10 | $3 | Fine pink specks that drift down slowly. Only young pets (fry, shrimplets, tadpoles) eat them, and a young pet that has eaten them grows **twice as fast** for up to 90 seconds. Grown pets ignore them, and specks nobody eats rot after about 12 seconds and dirty the water faster than flakes. Its chip on the Feed bar appears once you own some |

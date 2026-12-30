@@ -177,6 +177,7 @@ src/
   systems/ripples.ts     surface ripples: food landing, gulps, bubble pops (instanced shader wave packets that ride the surface and bounce off the glass)
   systems/eggs.ts        egg clutches in the tank: where they were laid, how far along they are, how many are left
   systems/shells.ts      empty shells left by snails that died: sink, save, scrub for coins
+  systems/net.ts         the Net tool: the 3D net follows the pointer, scoops duckweed and is emptied out of the water (model: models/gear/net.ts)
   systems/plants.ts      living plants: where each can live, growth, trouble and cuttings
   systems/items.ts       placing plants/decor/gear, obstacles, drag-to-move (decor and gear), uprooting
   scene/substrateSkin.ts each substrate's grains, pebbles and beads, per pixel on the bed
@@ -195,7 +196,7 @@ src/
   ui/rolling.ts          numbers that roll to their new value (roll(), and keepNumbers() for pages that are built again)
   ui/text.ts             Title Case for words that also turn up inside sentences
   ui/temperature.ts      temperatures shown in Celsius or Fahrenheit, as picked in Settings
-  ui/toolbar.ts          the Feed / Clean / Decorate / Landscape toggles and the food chooser
+  ui/toolbar.ts          the Feed / Clean / Decorate / Landscape / Net toggles and the food chooser
   ui/landscapeTool.ts    the Landscape tool: the brush ring, raising, digging and smoothing, the Substrate and Water pop-ups
   ui/tankInput.ts        taps, drags, holds, pinches and the wheel on the tank for each tool; keyboard shortcuts
   ui/viewMode.ts            View mode: the top and bottom bars, the follow card, the actions menu (tools, Play mode, following a pet, the view's angles and motions), field journal panel, its keys

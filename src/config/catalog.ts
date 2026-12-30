@@ -3,7 +3,7 @@
 import { maxItems, tankAtLeast, type TankSize } from "./tank";
 import { tankWater, type WaterKind } from "./water";
 
-export type ItemKind = "plant" | "decor" | "gear" | "food" | "care";
+export type ItemKind = "plant" | "decor" | "gear" | "food" | "care" | "tool";
 /** "brine": baby brine shrimp, a fine live food only young pets eat */
 export type FoodType = "flake" | "pellet" | "brine";
 
@@ -161,6 +161,7 @@ export const CATALOG: CatalogItem[] = [
   { id: "ato", kind: "gear", name: "Auto Top-Off", price: 2500, blurb: "A float sensor at the water line and a reservoir of fresh water: tops off what evaporates, so the salinity stays steady. Salt water only.", unique: true, water: "salt", minTank: "small" },
   { id: "skimmer", kind: "gear", name: "Protein Skimmer", price: 3000, blurb: "Foams waste out of salt water before it rots: cleaner water, more oxygen and room for more fish. Salt water only.", unique: true, water: "salt", minTank: "small" },
   { id: "tankExtra", kind: "gear", name: "Extra Habitat", price: 1000, blurb: "A new 5 gallon Bowl with its own pets, gear and look, ready to grow with the tank upgrades. Switch habitats from Habitat → My Habitats.", extraTank: true },
+  { id: "net", kind: "tool", name: "Aquarium Net", price: 250, blurb: "Scoops duckweed off the surface. Pick Net under Actions, sweep it through a raft, then lift it out of the water to empty it. Works in all your habitats.", unique: true },
   { id: "flakes", kind: "food", name: "Flakes ×25", price: 150, blurb: "Floats, then drifts down slowly.", food: { type: "flake", amount: 25 } },
   { id: "pellets", kind: "food", name: "Pellets ×10", price: 250, blurb: "Sinks fast. Extra filling + happy!", food: { type: "pellet", amount: 10 } },
   { id: "brine", kind: "food", name: "Baby Brine Shrimp ×10", price: 300, blurb: "Tiny live food for fry, shrimplets and tadpoles: babies that eat it grow twice as fast for a while. Grown pets ignore it, and what nobody eats sours the water fast.", food: { type: "brine", amount: 10 } },

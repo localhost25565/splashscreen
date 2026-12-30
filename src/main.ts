@@ -1,5 +1,6 @@
 // Vivaria: pet vivarium game. Bootstrap + main loop: builds the scene, the tank and the UI, wires them to each
 // other, handles input, and runs the frame loop. The rules of the game live in game/ (see wiki/code-layout.md).
+import { NetSystem } from "#systems/net";
 import { canPay, charge, freeShop } from "#systems/freeShop";
 import { ANTS, ANT_SHARE_SIZE, antKind, antsBarPet } from "#config/ants";
 import { CREW } from "#config/crew";
@@ -16,6 +17,7 @@ import {
   adultLength,
   TANK,
   TANK_SIZES,
+  PAY,
   TANK_UPGRADES,
   WATER_NAMES,
   WATER_TANK,
@@ -564,6 +566,9 @@ const panels: Panels = new Panels({
       if (c.care!.type === "conditioner") state.conditioner = (state.conditioner ?? 0) + c.care!.amount;
       else if (c.care!.type === "salt") state.saltMix = (state.saltMix ?? 0) + c.care!.amount;
       else state.medicine += c.care!.amount;
+    } else if (c.kind === "tool") {
+      (state.tools ??= []).push(id);
+      showTools();
     } else if (c.kind === "gear") {
       state.gear.push(id);
       if (TANK_UPGRADES[id]) {
@@ -1005,9 +1010,9 @@ function fitWater(sliding = false) {
   items.rebuildGear();
   items.refreshObstacles();
 }
-/** the lid is off while you landscape: it is out of the way of the ground */
+/** the lid is off while you landscape or have the net in: it is out of the way */
 function lidShown() {
-  return env.lidActive() && toolbar.tool !== "land";
+  return env.lidActive() && toolbar.tool !== "land" && !net.showing;
 }
 // (a new pet can need more water than the tank holds)
 setInterval(() => fitWater(), 500);
@@ -1015,8 +1020,32 @@ const toolbar = new Toolbar((t) => {
   input.select(null);
   if (t !== "look") rig.orbitReset(); // the other tools work from the front
   landscape.setOn(t === "land"); // cleaning and moving need to reach the gravel
+  net.use(t === "net");
   viewMode.toolSet(t);
 });
+/** the 3D net the Net tool steers (systems/net.ts) */
+const net = new NetSystem(tank, scene, {
+  emptied(amount, at) {
+    tank.refreshPlants();
+    netPay += amount * PAY.duckweed;
+    earn(Math.floor(netPay), null, at);
+    netPay %= 1; // the odd part of a cent waits for the next netful
+    save();
+  },
+  cleared() {
+    tank.refreshPlants();
+    save();
+  },
+  full: () => hud.toast("The net is full: lift it out of the water to empty it.", "net"),
+  scooping: () => sound.scrub(),
+  dipped: () => sound.plop(),
+});
+let netPay = 0;
+/** the Net button shows once the net is bought */
+function showTools() {
+  $("btnNet").classList.toggle("hidden", !state.tools?.includes("net"));
+}
+showTools();
 const setTool = (t: Tool) => toolbar.set(t);
 /** the Breeder Box: a small fish or its fry fits (shrimp, snails, crawlers and big fish don't); a few grown ones at once */
 const _breeder = new Box3();
@@ -1072,6 +1101,7 @@ const viewMode: ViewMode = new ViewMode(viewCam, notes, inbox, inboxHost, {
     rig.orbitReset();
     rig.zoomReset();
   },
+  ownsNet: () => !!state.tools?.includes("net"),
   pets: () => fish,
   toast: (msg) => hud.toast(msg),
   tank: () => ({ index: state.active, name: state.tanks[state.active]?.name ?? "Habitat" }),
@@ -1195,6 +1225,7 @@ const input: TankInput = new TankInput({
   save: () => save(),
   foodChanged: () => updateFoodChips(),
   storeDecor,
+  net,
   enterPlay: (f) => enterPlay(f),
   tapShellfish,
   openPip: () => openPip(),
@@ -1345,6 +1376,7 @@ function rebuildActiveTank() {
   fx.resize();
   outliner.place();
   input.tankChanged();
+  net.reset();
   items.rebuild();
   // ---- the new tank's world, as a page load would build it
   loadWorld();
@@ -1631,6 +1663,7 @@ function restoreHome() {
   $("app").classList.remove("visiting");
   document.documentElement.classList.remove("viewing");
   playersUi.showVisit(null);
+  showTools();
   rebuildActiveTank();
   setTool("look");
   mp.kick(500); // offers that arrived during the visit
@@ -1977,6 +2010,7 @@ function frame() {
   }
   sound.setAmbience(!!fp, (!!bp && env.bubblerActive()) || flowing);
   tank.silt.update(dt);
+  net.update(dt, state.time, camera);
   items.updateFloaters(state.time); // duckweed rides the same waves
   if (graphics.high || ((surfTick = !surfTick))) stage.updateSurface(state.time); // Low: ripple at half rate
 
@@ -2045,6 +2079,7 @@ if (process.env.NODE_ENV !== "production") {
     setSpeed: (k: number) => (debugSpeed = k),
     items,
     sound,
+    net,
     ripples: tank.ripples,
     escaped: escapees.list,
     letEscape: (f: Parameters<Escapees["letEscape"]>[0]) => escapees.letEscape(f),

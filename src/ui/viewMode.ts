@@ -57,6 +57,8 @@ export interface ViewModeHost {
   /** the tool in hand ("look": none); `setTool` comes back through `toolSet` */
   tool(): Tool;
   setTool(t: Tool): void;
+  /** the net was bought */
+  ownsNet(): boolean;
   /** Play mode: swim as this pet, and come back here afterward */
   swim(p: Pet): void;
   /** start wallpaper mode, with its ripple rolling out from a point of the screen */
@@ -67,7 +69,7 @@ export type TankPage = "pets" | "water" | "equipment" | "storage" | "collection"
 const TANK_SHEETS = ["tankPanel", "storagePanel", "journalPanel", "playersPanel"];
 
 /** what the line over the bar says about the tool in hand (Feed shows its foods there instead) */
-const TOOL_HINT: Record<Tool, string> = { look: "", feed: "", clean: "Drag to Scrub and Vacuum", move: "Drag to Move, Swipe Beside It to Turn", land: "" };
+const TOOL_HINT: Record<Tool, string> = { look: "", feed: "", clean: "Drag to Scrub and Vacuum", move: "Drag to Move, Swipe Beside It to Turn", land: "", net: "Sweep Up Duckweed, Lift Out to Empty" };
 /** how long the tour stays with a subject (s), and with one that is doing something special */
 const STAY = 11, STAY_LONG = 17;
 /** a new activity has to last this long (s) before the card changes, so it doesn't flicker between two */
@@ -781,6 +783,7 @@ export class ViewMode {
       case "Digit2": return this.host.setTool(this.host.tool() === "clean" ? "look" : "clean");
       case "Digit3": return this.host.setTool(this.host.tool() === "move" ? "look" : "move");
       case "Digit4": return this.host.setTool(this.host.tool() === "land" ? "look" : "land");
+      case "Digit5": return this.host.ownsNet() ? this.host.setTool(this.host.tool() === "net" ? "look" : "net") : undefined;
       case "ArrowLeft": return this.step(-1);
       case "ArrowRight": return this.step(1);
       case "KeyA": return this.toggleActions();

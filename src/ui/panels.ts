@@ -196,13 +196,14 @@ export interface PanelHost {
   gearBack(): void;
 }
 
-type Tab = "pets" | "food" | "decor" | "gear";
-// the pets, then three groups, side by side in a fixed row: what your pets need, how the tank looks, and the equipment
+type Tab = "pets" | "food" | "decor" | "gear" | "tools";
+// side by side in a fixed row: the pets, what they need, how the tank looks, the equipment, and what you hold in your hand
 const TABS: [Tab, string, IconName][] = [
   ["pets", "Inhabitants", "fish"],
   ["food", "Food & Care", "feed"],
   ["decor", "Decor", "plant"],
   ["gear", "Gear", "wrench"],
+  ["tools", "Tools", "net"],
 ];
 const SWIPE_HINT_KEY = "vivaria.swipeHint";
 const SHOP_FOLD_KEY = "vivaria.shopFolded";
@@ -1288,6 +1289,16 @@ export class Panels {
         section("check", "Already Yours");
         into.append(...cards(have));
       }
+    } else if (this.tab === "tools") {
+      const all = of(["tool"]), have = all.filter((c) => s.tools?.includes(c.id)), shop = all.filter((c) => !have.includes(c));
+      if (shop.length) {
+        section("shop", "For Sale");
+        into.append(...shop.map((c) => this.itemCard(c)));
+      }
+      if (have.length) {
+        section("check", "Already Yours");
+        into.append(...have.map((c) => this.itemCard(c)));
+      }
     } else {
       const { used, max } = roomFor(s.items), hard = roomFor(s.items, true);
       const room = document.createElement("div");
@@ -1466,7 +1477,7 @@ export class Panels {
       else if (!freeShop.on && !tankAtLeast(itemMinTank(c))) block = titleCase(`Needs ${tankOrBigger(itemMinTank(c))}`); // the next level is too big for this tank
     } else if (c.extraTank) {
       if (s.tanks.length >= MAX_TANKS) block = ribbon = "Owned";
-    } else if (c.unique && s.gear.includes(c.id)) block = ribbon = "Owned";
+    } else if (c.unique && (s.gear.includes(c.id) || s.tools?.includes(c.id))) block = ribbon = "Owned";
     else if (!freeShop.on && c.requires && !s.gear.includes(c.requires)) block = "Needs " + catalogById(c.requires).name;
     else if (!freeShop.on && c.needs && !s.gear.includes(c.needs)) block = "Needs " + catalogById(c.needs).name;
     else if (!freeShop.on && !tankAtLeast(itemMinTank(c))) block = titleCase(`Needs ${tankOrBigger(itemMinTank(c))}`);
@@ -1511,7 +1522,7 @@ export class Panels {
       buy: () => this.host.buyItem(c.id),
     });
     // gear you already have: a slim row, so what's still for sale stays in view
-    if (ribbon && c.kind === "gear") el.classList.add("compact");
+    if (ribbon && (c.kind === "gear" || c.kind === "tool")) el.classList.add("compact");
     return el;
   }
 
