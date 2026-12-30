@@ -211,11 +211,6 @@ export class GearMesher extends CraftMesher {
     this.tube(line, r, o.sides ?? 8, paint);
   }
 
-  /** a rough little cube: a grain of salt */
-  grain(p: Vector3, r: number, turn: number, paint: Paint) {
-    this.moved(new Matrix4().makeRotationY(turn).premultiply(new Matrix4().makeRotationX(turn * 1.7)).setPosition(p), () => this.beam([v3(0, 0, -r), v3(0, 0, r)], r * 1.7, r * 1.9, Y, paint, 0.3));
-  }
-
   /** the piece itself ends here: what comes after (cords) is left out of its size */
   stop() {
     if (this.body) return;

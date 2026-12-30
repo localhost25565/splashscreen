@@ -26,8 +26,6 @@ export const GEAR = {
   GLOW: 10,
   /** bamboo board (x along the grain, y across it) */
   BAMBOO: 11,
-  /** grains of salt */
-  SALT: 12,
   /** clear acrylic, glass, or soft clear vinyl (z: how much it covers what is behind it, face on) */
   CLEAR: 20,
 } as const;
@@ -272,7 +270,7 @@ const COLOR = /* glsl */ `
   } else if (kind < 10.5) {
     grLit = vGear.z;
     grRough = 0.3;
-  } else if (kind < 11.5) {
+  } else {
     // strips glued side by side, each crossed by its own nodes
     float strip = floor(vGear.y / 0.19), f = fract(vGear.y / 0.19), s = sdHash(vec3(strip, 3.1, 1.7));
     float grain = sdNoise(vec3(vGear.x * 1.3, vGear.y * 70.0, s * 9.0)).x * 0.6 + sdNoise(vec3(vGear.x * 3.0, vGear.y * 190.0, s * 7.0)).x * 0.4;
@@ -283,10 +281,6 @@ const COLOR = /* glsl */ `
     grH = grain * 0.0008 * near;
     grRough = 0.45;
     grShine = 0.5;
-  } else {
-    float spark = pow(sdHash(floor(p * 260.0)), 9.0);
-    col *= 0.86 + 0.2 * fine.x + 0.8 * spark * near;
-    grRough = 0.3;
   }
   diffuseColor.rgb = col;
 }`;
