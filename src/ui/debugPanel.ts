@@ -371,7 +371,8 @@ export class DebugPanel {
     });
 
     this.group("Time");
-    this.range({ label: "Time of Day", min: 0, max: 23.75, step: 0.25, get: () => gameHour(state.time), set: (v) => h.setHour(v), text: hourText, late: true });
+    // (in minutes, so it reaches every minute up to 11:59 PM; the hundredth keeps rounding off the minute before)
+    this.range({ label: "Time of Day", min: 0, max: 24 * 60 - 1, step: 1, get: () => Math.floor(gameHour(state.time) * 60 + 0.01), set: (v) => h.setHour((v + 0.01) / 60), text: (v) => hourText(v / 60), late: true });
     this.buttons(["Dawn", () => h.setHour(5)], ["Morning", () => h.setHour(8)], ["Noon", () => h.setHour(12)], ["Dusk", () => h.setHour(19)], ["Night", () => h.setHour(22)]);
     this.into.append(this.el("label", "dbg-label", "Game Speed"));
     this.seg("Game Speed", SPEEDS.map((k) => `${k}×`), SPEEDS.indexOf(h.speed()), (i) => h.setSpeed(SPEEDS[i]));
