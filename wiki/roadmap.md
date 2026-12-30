@@ -38,6 +38,35 @@ camera still looks from above.
 - **A card** says what the ant is doing ("Carrying a seed home", "Digging", "Visiting the queen"); a swipe goes to the
   next ant.
 
+### Through the animal's eyes (future)
+
+In [Play mode](getting-started.md#play-mode) the camera stays behind the pet, looking over its back. Two buttons would
+bring the player into its head:
+
+- **Eye View:** the camera glides forward to the pet's own eyes, and back out when pressed again. Steering stays the
+  same, the pet's own body is hidden, and the choice is remembered. Each kind of pet needs its own eye position, the
+  camera must not poke through gravel, plants or glass, and the swimming wobble is left out for comfort.
+- **Animal Vision** (shown while in Eye View): the picture changes to how that animal sees, in color, sharpness and
+  brightness, with a line saying what is different. It can be switched off to see with human eyes from the same place.
+
+How they see, as a starting point (check each species before building it):
+
+| Animal | What changes |
+|---|---|
+| Goldfish, guppies and many other fish | More kinds of color receptor than people, ultraviolet included |
+| Turtles | Rich color, with strong reds and ultraviolet |
+| Frogs | Good sight in dim light; moving things stand out |
+| Crabs and shrimp | Fewer colors, a coarse picture from compound eyes, a very wide view |
+| Mantis shrimp | About 12 kinds of color receptor, and polarized light |
+| Octopus | Probably no color at all, but it sees polarized light |
+| Axolotls and snails | Weak sight: blurry, mostly light and dark |
+| Sea stars | A very coarse picture from a simple eye at the tip of each arm |
+| Mussels and oysters | No picture at all, only light and passing shadows |
+
+- A screen can't show ultraviolet or polarized light, so those are drawn as a made-up glow or tint, and the game says so.
+- It is one color and blur filter over the finished picture, set per kind of animal, so it stays light enough for phones.
+- Ants can't be played. An ant's view could come with [following ants underground](#following-ants-underground-future).
+
 ### Changing or splitting Messages and Pet Notes (future)
 
 Today the **Journal** holds both, as two pages (see [View mode](graphics-sound-ui.md#view-mode)). They do different jobs:
