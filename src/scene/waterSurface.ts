@@ -106,7 +106,7 @@ void main() {
     float flake = 0.45 * sin(q.y * 7.0 + 1.6 * sin(q.x * 1.7 + uTime * 0.7) + uTime * 1.1) + 0.3 * sin(q.y * 15.0 - q.x * 3.0 + 2.0 * sin(q.x * 2.9 - uTime * 0.9)) + 3.0 * (n.x + n.z);
     if (uMirror > 0.01 && mirror > 0.05) {
       // (the plants and pets under it, broken up by the ripples)
-      vec4 s = tankSeen(vW - vec3(0.0, 0.01, 0.0), normalize(vec3(r.x, min(r.y, -0.01), r.z)));
+      vec4 s = tankSeen(vW - vec3(0.0, 0.01, 0.0), normalize(vec3(r.x, min(r.y, -0.01), r.z)), 0.0);
       seen = mix(seen, s.rgb * 1.08, s.a * uMirror * 0.8);
       flake *= 1.0 - 0.45 * s.a * uMirror;
     }
