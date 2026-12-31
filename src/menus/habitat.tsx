@@ -312,11 +312,11 @@ function Tanks({ host, changed }: PageProps) {
 }
 
 function Small({ label, pressed, press, children }: { label: string; pressed?: boolean; press(): void; children: React.ReactNode }) {
-  return <button type="button" aria-label={label} title={label} aria-pressed={pressed} onClick={press} className="tw:grid tw:size-11 tw:place-items-center tw:rounded-[13px] tw:text-[18px] tw:text-dim tw:transition-colors tw:hover:bg-ink/10 tw:hover:text-ink tw:pointer-fine:size-9">{children}</button>;
+  return <button type="button" aria-label={label} data-tip="" aria-pressed={pressed} onClick={press} className="tw:grid tw:size-11 tw:place-items-center tw:rounded-[13px] tw:text-[18px] tw:text-dim tw:transition-colors tw:hover:bg-ink/10 tw:hover:text-ink tw:pointer-fine:size-9">{children}</button>;
 }
 
 const Full = ({ label, n, max }: { label: string; n: number; max: number }) => (
-  <span className="tw:mt-1 tw:flex tw:items-center tw:gap-2 tw:text-[12.5px]" title={`${n} of ${max} ${label}`}>
+  <span className="tw:mt-1 tw:flex tw:items-center tw:gap-2 tw:text-[12.5px]">
     <span className="tw:w-25 tw:text-dim">{label}</span>
     <Bar pct={(n / Math.max(1, max)) * 100} tone={n >= max ? "warn" : "good"} />
     <span className="tw:w-10 tw:text-right tw:font-semibold tw:tabular-nums">{n}/{max}</span>

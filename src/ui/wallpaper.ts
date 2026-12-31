@@ -96,6 +96,7 @@ export class Wallpaper {
       b.dataset.alert = id;
       b.style.setProperty("--c", d.color);
       b.setAttribute("aria-label", `${d.label} Tap to leave wallpaper mode.`);
+      b.dataset.tip = d.label;
       b.innerHTML = d.html;
       b.addEventListener("pointerdown", (ev) => {
         ev.stopPropagation();

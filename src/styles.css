@@ -758,12 +758,12 @@ html.reduce-motion .glass { animation: none; }
 #viewFull.holding .hold-ring circle { stroke-dashoffset: 0; opacity: 1; transition: stroke-dashoffset calc(var(--hold) - var(--wait)) linear var(--wait), opacity 0.05s linear var(--wait); }
 html.reduce-motion #viewFull.holding .hold-ring circle { transition-duration: calc(var(--hold) - var(--wait)), 0.05s !important; } /* (it says how long to hold) */
 /* hover tips (ui/tips.ts): what a button is called, its key and what else it does */
-:is(#viewTip, #playTip) { position: absolute; z-index: 5; left: 0; top: 0; width: max-content; max-width: 260px; padding: 8px 12px; border-radius: 12px; background: rgba(14, 24, 25, 0.92); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35), inset 0 0 0 1px var(--line); pointer-events: none; opacity: 0; visibility: hidden; transform: translateY(-4px); transition: opacity 0.14s, transform 0.14s, visibility 0s 0.14s; }
-:is(#viewTip, #playTip).up { transform: translateY(4px); }
-:is(#viewTip, #playTip).show { opacity: 1; visibility: visible; transform: none; transition: opacity 0.14s, transform 0.14s; }
-:is(#viewTip, #playTip) b { display: flex; align-items: center; gap: 9px; font-size: 13.5px; font-weight: 600; line-height: 1.35; }
-:is(#viewTip, #playTip) kbd { min-width: 20px; padding: 1px 6px; border-radius: 6px; background: rgba(242, 232, 192, 0.1); color: #ffe0a6; font: inherit; font-size: 11.5px; text-align: center; }
-:is(#viewTip, #playTip) small { display: block; margin-top: 2px; font-size: 12.5px; color: var(--dim); }
+#tip { --line: rgba(242, 237, 225, 0.2); --dim: rgba(242, 237, 225, 0.66); position: absolute; z-index: 120; color: #f2ede1; left: 0; top: 0; width: max-content; max-width: 260px; padding: 8px 12px; border-radius: 12px; background: rgba(14, 24, 25, 0.92); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35), inset 0 0 0 1px var(--line); pointer-events: none; opacity: 0; visibility: hidden; transform: translateY(-4px); transition: opacity 0.14s, transform 0.14s, visibility 0s 0.14s; }
+#tip.up { transform: translateY(4px); }
+#tip.show { opacity: 1; visibility: visible; transform: none; transition: opacity 0.14s, transform 0.14s; }
+#tip b { display: flex; align-items: center; gap: 9px; font-size: 13.5px; font-weight: 600; line-height: 1.35; }
+#tip kbd { min-width: 20px; padding: 1px 6px; border-radius: 6px; background: rgba(242, 232, 192, 0.1); color: #ffe0a6; font: inherit; font-size: 11.5px; text-align: center; }
+#tip small { display: block; margin-top: 2px; font-size: 12.5px; color: var(--dim); }
 :is(#viewHint, #playHint) { position: absolute; left: calc(var(--edge) + var(--safe-l)); bottom: calc(40px + var(--safe-b)); margin: 0; font-size: 14.5px; color: var(--dim); }
 #viewHint[hidden], #viewFront[hidden] { display: none; }
 #viewFront { position: absolute; left: calc(var(--edge) - 14px + var(--safe-l)); bottom: calc(26px + var(--safe-b)); display: flex; align-items: center; gap: 11px; height: 48px; padding: 0 18px 0 14px; border-radius: 999px; font-size: 15px; font-weight: 500; white-space: nowrap; pointer-events: auto; transition: background 0.2s, color 0.2s; animation: glassIn 0.4s var(--spring-smooth); }

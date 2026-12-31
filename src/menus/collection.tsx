@@ -163,7 +163,7 @@ export class Collection {
               {g.ids.map((id) => {
                 const has = have.get(id), rarity = RARITY[rarityOf(id)].name;
                 return (
-                  <button key={id} type="button" data-found={has ? id : undefined} aria-label={`${has ? SPECIES[id].name : "Not Found Yet"}, ${rarity}`} title={has ? SPECIES[id].name : `${rarity}: Not Found Yet`} onClick={() => {
+                  <button key={id} type="button" data-found={has ? id : undefined} aria-label={`${has ? SPECIES[id].name : "Not Found Yet"}, ${rarity}`} data-tip={has ? SPECIES[id].name : `${rarity}: Not Found Yet`} onClick={() => {
                     sound.click();
                     this.show(id);
                   }} className={`tw:relative tw:rounded-[15px] tw:p-1 tw:inset-ring tw:transition-colors tw:hover:bg-ink/12 ${has ? "tw:bg-card tw:inset-ring-line" : "tw:inset-ring-ink/8"}`}>

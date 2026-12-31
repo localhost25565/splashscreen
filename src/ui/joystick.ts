@@ -3,7 +3,6 @@
 import { Glide } from "#controls/glide";
 import type { PlayerInput } from "#controls/player";
 import { $ } from "./hud";
-import { hoverTips } from "./tips";
 
 /** how long the mouse lies still before its pointer hides (ms) */
 const POINTER_REST = 1500;
@@ -65,7 +64,6 @@ export class PlayControls {
     $("playPrev").addEventListener("click", () => this.onSwitch(-1));
     $("playNext").addEventListener("click", () => this.onSwitch(1));
     $("btnExit").addEventListener("click", () => this.onExit());
-    hoverTips($("hudPlay"), $("playTip"));
 
     // drag anywhere on the 3D view to look around
     view.addEventListener("pointerdown", (e) => {

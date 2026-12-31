@@ -205,6 +205,7 @@ export class Panels {
     const side = matchMedia("(min-width: 700px) and (pointer: fine)");
     const grip = document.createElement("button");
     grip.className = "sheet-grip";
+    grip.dataset.tip = ""; // (its name: showAsPage)
     sheet.appendChild(grip);
     const setPage = (on: boolean) => {
       showAsPage(sheet, on);
