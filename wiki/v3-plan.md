@@ -73,9 +73,9 @@ From step 3 on, a step is finished only when High looks the way the owner wants 
 | The bars round the tank, the field journal, the debug panel | Left as they were: they already look like the new screens, and work by touch |
 
 Still to check by the owner, on the laptop and the iPhone: that it is as smooth as before (test 5 below, against test 1), that a real
-saved game opens, and that Settings feels right. Only then is a part finished.
+saved game opens, and that the new menus feel right by touch and by mouse. Only then is a part finished.
 
-React, React Three Fiber and React DOM add about 0.2 MB to the game's 2.2 MB of code (before compression).
+The game's code went from 2.2 MB to 2.6 MB (before compression) with React, React Three Fiber, React DOM and the new menus.
 
 ## The step 1 tests
 
