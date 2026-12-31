@@ -43,7 +43,7 @@
   window.cancelIdleCallback = window.clearTimeout;
 
   // ---- the network
-  var asking = 0, realFetch = window.fetch.bind(window), problems = [];
+  var asking = 0, line = Promise.resolve(), realFetch = window.fetch.bind(window), problems = [];
   window.fetch = function (to, how) {
     var url = new URL(typeof to === "string" ? to : to.url, location.href);
     if (url.origin !== location.origin) {
@@ -54,10 +54,13 @@
     how = Object.assign({}, how);
     how.headers = Object.assign({ "x-test-now": String(now) }, how.headers);
     asking++;
-    // (the whole answer is here before the game gets it, so a frame never falls in between)
-    return realFetch(to, how).then(function (r) {
+    // (one at a time: two sent together would reach the server in either order. The whole answer is here before the game gets
+    // it, so a frame never falls in between)
+    var answer = line.then(function () { return realFetch(to, how); }).then(function (r) {
       return r.text().then(function (t) { return new Response(t, { status: r.status }); });
     }).finally(function () { asking--; });
+    line = answer.catch(function () {});
+    return answer;
   };
   if (navigator.serviceWorker) navigator.serviceWorker.register = function () { return Promise.reject(new Error("off in the tests")); };
   window.addEventListener("error", function (e) { problems.push(String(e.message)); });
@@ -124,6 +127,8 @@
       await settle();
       return now;
     },
+    /** wait for the answers still on their way, with the clock standing still */
+    settled: settle,
     /** wait for a promise of the game's, playing on meanwhile */
     until: async function (p) {
       var out, done = false, failed = null;

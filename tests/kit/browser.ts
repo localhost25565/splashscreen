@@ -79,6 +79,10 @@ export class BrowserGame {
   ask<T = any>(expression: string): Promise<T> {
     return this.view.evaluate<T>(expression.replace(/\bgame\b/g, "window.__game"));
   }
+  /** wait for the answers still on their way, with the clock standing still (after a press that asks the server something) */
+  async settled() {
+    await this.ask("__test.settled()");
+  }
   async play(seconds: number) {
     const now = await this.ask<number>(`__test.play(${seconds})`);
     this.clock.now = Math.max(this.clock.now, Math.floor(now));
