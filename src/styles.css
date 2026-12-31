@@ -1838,7 +1838,7 @@ html.viewing #confirmPopup .choice { background: var(--soft); color: var(--cream
   html.viewing #app:has(.sheet:not(.hidden)) :is(#viewDock, #viewCorner, #viewFront) { opacity: 0; pointer-events: none; }
 }
 
-/* ---------- the Shop page (View mode): the sheet over the whole screen, with the pets on its first tab (ui/petShop.ts) ---------- */
+/* ---------- the Shop page (View mode): the sheet over the whole screen, with the pets on its first tab (menus/petShop.tsx) ---------- */
 html.viewing #shop { --gap: 24px; --side: 28px; inset: calc(var(--gap) + var(--safe-t)) calc(var(--gap) + var(--safe-r)) calc(var(--gap) + var(--safe-b)) calc(var(--gap) + var(--safe-l)); width: auto; padding-top: 10px; }
 html.viewing #shop :is(.sheet-head, #shopGrid) { --col: 1100px; }
 /* (it covers the controls: they go away rather than peek out round its edge) */

@@ -17,6 +17,8 @@
   --color-moss: var(--moss);
   --color-night: var(--night);
   --color-bad: #ecb7ae;
+  --color-warn: #efc48a;
+  --color-leaf: #c3d9a0;
   --color-black: #000;
 }
 /* a phone held on its side: hardly any height */

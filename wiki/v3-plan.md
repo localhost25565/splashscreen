@@ -63,8 +63,10 @@ From step 3 on, a step is finished only when High looks the way the owner wants 
 | --- | --- |
 | The 3D scene | Moved: React Three Fiber runs the canvas, and everything in the scene is put there by React components. Pictures before and after are the same to the dot, or within 5 dots of 921,600 (High and Low, showcase look on and off, 40 and 125 gal, laptop and phone sizes) |
 | Auto check | Built: it draws the tank a few times behind the loading screen and measures it. A Low result is checked again the next time the game opens. Its limits (`src/config/autoGraphics.ts`) are **provisional** until step 1's numbers are in |
-| Settings | Redesigned in React and Tailwind: four short pages instead of one long list. **Waiting for the owner's opinion** before the other screens follow |
-| Shop, Habitat, Storage, Friends, Collection, View mode's bars, popups | Not moved yet: they work as before |
+| Settings | Redesigned in React and Tailwind: four short pages instead of one long list. The other screens follow it |
+| Storage | Redesigned: a short row for each thing instead of cards |
+| Shop | Redesigned: one row of filters instead of two, a description opens with a tap, gear you own is a short list |
+| Habitat, Friends, Collection, View mode's bars, popups | Not moved yet: they work as before |
 
 Still to check by the owner, on the laptop and the iPhone: that it is as smooth as before (test 5 below, against test 1), that a real
 saved game opens, and that Settings feels right. Only then is a part finished.

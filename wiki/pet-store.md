@@ -30,7 +30,7 @@ Under the pets, **Cleanup Crew** sells three springtails and three colors of iso
 
 Below them, **Ant Colonies** sells a queen with her first workers ([ant colonies](tank-simulation.md#the-ant-colonies)).
 
-The balance in the top line opens the Shop (`ui/petShop.ts`, on the sheet of `ui/panels.ts`) over the tank. It has **Inhabitants** (the pets), then
+The balance in the top line opens the Shop (`menus/petShop.tsx`, on the sheet of `menus/shop.tsx`) over the tank. It has **Inhabitants** (the pets), then
 **Food & Care**, **Decor** and **Gear** ([what they sell](supplies.md)).
 
 - **Inhabitants** are split into **Freshwater** and **Saltwater**, each one list ordered by price, low to high or high to low. The groups of

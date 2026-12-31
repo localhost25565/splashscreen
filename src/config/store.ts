@@ -29,7 +29,7 @@ export const STORE = {
   stock: Object.fromEntries(SPECIES_IDS.map((id) => [id, SPECIES[id].stock])) as Record<SpeciesId, [number, number]>,
 };
 
-/** The Shop page's pet groups (ui/petShop.ts): the racks of a real aquarium shop, by what the animals are and how they are
+/** The Shop page's pet groups (menus/petShop.tsx): the racks of a real aquarium shop, by what the animals are and how they are
  *  kept, fresh water first. In the order they are listed. */
 export const AISLES = [
   { id: "starter", water: "fresh", name: "Bettas, Guppies & Goldfish" },

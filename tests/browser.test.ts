@@ -109,6 +109,43 @@ else describe("the real page", () => {
     expect(await g.ask("game.fish.length")).toBe(3);
   });
 
+  vivaria("the Shop sells and Storage keeps", async (w) => {
+    const g = await BrowserGame.open(w, "Page", { "vivaria.save.v1": save(), "vivaria.player": { skipped: true } });
+    const state = (what: string) => g.ask(`game.state.${what}`);
+    const text = (id: string) => g.ask(`document.getElementById("${id}").textContent`);
+    const press = (id: string, name: string) => g.ask(`void [...document.getElementById("${id}").querySelectorAll("button")].find((b) => (b.getAttribute("aria-label") ?? b.textContent).startsWith("${name}")).click()`);
+    await g.ask("void (game.state.cents = 100000)");
+    // food: the price is paid, and the card counts what you have
+    await g.ask(`void game.panels.openShop("food")`);
+    const flakes = await state("food.flake ?? 0");
+    await press("shopGrid", "Buy Flakes");
+    const now = await state("food.flake");
+    expect(now).toBeGreaterThan(flakes);
+    expect(await text("shopGrid")).toContain(`You Have ${now}`);
+    expect(await state("cents")).toBeLessThan(100000);
+    // a tool turns into a row under "Already Yours"
+    await g.ask(`void game.panels.openShop("tools")`);
+    await press("shopGrid", "Buy Aquarium Net");
+    expect(await state("tools")).toEqual(["net"]);
+    expect(await text("shopGrid")).toContain("Already Yours");
+    // a pet: its own page, and back to the list
+    await g.ask(`void game.panels.openShop("pets")`);
+    await g.ask(`void document.querySelector('#shopGrid button[data-key="ghost"], #shopGrid button[data-key]:not([data-key="sort"])').click()`);
+    expect(await text("shopGrid")).toContain("Temperament");
+    await g.ask(`void document.getElementById("shopBack").click()`);
+    expect(await text("shopGrid")).toContain("Cleanup Crew");
+    // decor goes to Storage and out again
+    await g.ask(`void game.panels.openShop("decor")`);
+    const out = await state("items.length");
+    await press("shopGrid", "Buy Duckweed");
+    expect(await state("items.length")).toBe(out + 1);
+    await g.ask("void game.panels.openStorage()");
+    await press("storageBody", "Store");
+    expect(await state("items.length")).toBe(out);
+    await press("storageBody", "Put in Habitat");
+    expect(await state("items.length")).toBe(out + 1);
+  });
+
   vivaria("the same start gives the same saved game", async (w) => {
     const left: string[] = [];
     for (let i = 0; i < 2; i++) {

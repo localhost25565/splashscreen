@@ -1,8 +1,9 @@
 // The pieces the React menus are made of: rows, switches, choices, sliders and buttons. Each is at least 44 px to a finger
 // and tighter under a mouse; every one works from the keyboard. Classes are Tailwind's (tailwind.css).
-import { type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import { sound } from "#audio";
 import { icon, type IconName } from "#ui/icons";
+import { roll } from "#ui/rolling";
 
 export function Icon({ name, big }: { name: IconName; big?: boolean }) {
   return <span className={big ? "tw:flex tw:text-[19px]" : "tw:flex"} aria-hidden dangerouslySetInnerHTML={{ __html: icon(name) }} />;
@@ -68,12 +69,12 @@ function arrows(e: KeyboardEvent<HTMLElement>, columns: number) {
 
 interface Choices<T extends string> { label: string; options: readonly (readonly [value: T, name: string, icon?: IconName])[]; value: T; pick(v: T): void }
 
-/** one of a few, side by side */
-export function Choice<T extends string>({ label, options, value, pick }: Choices<T>) {
+/** one of a few, side by side; `wide`: as wide as there is room */
+export function Choice<T extends string>({ label, options, value, pick, wide }: Choices<T> & { wide?: boolean }) {
   return (
-    <div role="radiogroup" aria-label={label} onKeyDown={(e) => arrows(e, 1)} className={`${BOX} tw:flex-none tw:auto-cols-fr tw:grid-flow-col`}>
+    <div role="radiogroup" aria-label={label} onKeyDown={(e) => arrows(e, 1)} className={`${BOX} ${wide ? "tw:min-w-0 tw:flex-1" : "tw:flex-none"} ${options.length > 3 ? "tw:auto-cols-auto" : "tw:auto-cols-fr"} tw:grid-flow-col`}>
       {options.map(([v, name]) => (
-        <button key={v} type="button" role="radio" aria-checked={v === value} onClick={() => pick(v)} className={`tw:min-h-10 tw:min-w-14 tw:rounded-[11px] tw:px-2 tw:text-[13.5px] tw:font-semibold tw:transition-colors tw:pointer-fine:min-h-8 ${picked(v === value)}`}>{name}</button>
+        <button key={v} type="button" role="radio" aria-checked={v === value} onClick={() => pick(v)} className={`tw:min-h-10 ${wide ? "tw:min-w-0 tw:px-1 tw:text-[12.5px] tw:sm:text-[13.5px]" : "tw:min-w-14 tw:px-2 tw:text-[13.5px]"} tw:rounded-[11px] tw:font-semibold tw:transition-colors tw:pointer-fine:min-h-8 ${picked(v === value)}`}>{name}</button>
       ))}
     </div>
   );
@@ -118,3 +119,116 @@ export function Field({ label, value, set, go, placeholder, max }: { label: stri
 }
 
 export const Buttons = ({ children }: { children: ReactNode }) => <div className="tw:flex tw:gap-2">{children}</div>;
+
+/** a picture drawn by ui/thumbs.ts: `draw` puts it in the <img>, again whenever `id` says it is another one */
+export function Pic({ id, draw, cover }: { id: string; draw(img: HTMLImageElement): void; cover?: boolean }) {
+  const img = useRef<HTMLImageElement>(null);
+  useLayoutEffect(() => void draw(img.current!), [id]);
+  return <img ref={img} alt="" className={`tw:block tw:size-full ${cover ? "tw:object-cover" : "tw:object-contain"}`} />;
+}
+/** what a picture stands in */
+export const STAGE = "tw:relative tw:block tw:flex-none tw:overflow-hidden tw:bg-(image:--water)";
+
+/** a number (with its words) that rolls to its new value. React leaves the text alone: ui/rolling.ts writes it */
+export function Roll({ text, className }: { text: string; className?: string }) {
+  const el = useRef<HTMLSpanElement>(null), first = useRef(true);
+  useLayoutEffect(() => {
+    if (first.current) el.current!.textContent = text;
+    else roll(el.current!, text);
+    first.current = false;
+  }, [text]);
+  return <span ref={el} className={className} />;
+}
+
+export type Tone = "good" | "warn" | "bad";
+/** how full something is, 0 to 100 */
+export function Bar({ pct, tone = "good" }: { pct: number; tone?: Tone }) {
+  return (
+    <span className="tw:block tw:h-1.5 tw:min-w-0 tw:flex-1 tw:overflow-hidden tw:rounded-full tw:bg-ink/14">
+      <span style={{ width: `${Math.max(0, Math.min(100, pct))}%` }} className={`tw:block tw:h-full tw:rounded-full tw:transition-[width] tw:duration-500 ${{ good: "tw:bg-moss", warn: "tw:bg-warn", bad: "tw:bg-bad" }[tone]}`} />
+    </span>
+  );
+}
+
+/** a small tag: a state or a count */
+export function Tag({ children, tone }: { children: ReactNode; tone?: Tone }) {
+  const look = tone ? { good: "tw:bg-moss/16 tw:text-leaf", warn: "tw:bg-warn/16 tw:text-warn", bad: "tw:bg-bad/17 tw:text-bad" }[tone] : "tw:bg-soft tw:text-ink";
+  return <span className={`tw:inline-flex tw:flex-none tw:items-center tw:gap-1 tw:rounded-full tw:px-2 tw:py-1 tw:text-[11.5px] tw:leading-none tw:font-semibold tw:whitespace-nowrap ${look}`}>{children}</span>;
+}
+/** a line that tells the player something about this very thing */
+export function Note({ children, tone }: { children: ReactNode; tone: Tone }) {
+  return <span className={`tw:block tw:rounded-xl tw:px-3 tw:py-2 tw:text-[13px] tw:leading-snug tw:font-medium ${{ good: "tw:bg-moss/16 tw:text-leaf", warn: "tw:bg-warn/16 tw:text-warn", bad: "tw:bg-bad/17 tw:text-bad" }[tone]}`}>{children}</span>;
+}
+
+/** a heading over what belongs together, with a count and something to press at its right */
+export function Section({ title, count, aside, children }: { title: string; count?: ReactNode; aside?: ReactNode; children: ReactNode }) {
+  return (
+    <section className="tw:mb-4">
+      <div className="tw:mb-2 tw:flex tw:min-h-8 tw:items-center tw:gap-2 tw:px-1">
+        <span role="heading" aria-level={3} className={HEADING}>{title}</span>
+        {count !== undefined && <span className="tw:text-[13px] tw:font-semibold tw:text-dim tw:tabular-nums">{count}</span>}
+        <span className="tw:flex-1" />
+        {aside}
+      </div>
+      {children}
+    </section>
+  );
+}
+export const HEADING = "tw:text-[15px] tw:font-semibold tw:text-ink";
+
+/** nothing here: why, and what would fill it */
+export const Empty = ({ title, children }: { title: string; children: ReactNode }) => (
+  <div className="tw:grid tw:justify-items-center tw:gap-1.5 tw:rounded-[18px] tw:px-6 tw:py-6 tw:text-center tw:inset-ring tw:inset-ring-line">
+    <span className="tw:text-[15px] tw:font-semibold">{title}</span>
+    <span className="tw:max-w-75 tw:text-[13.5px] tw:leading-snug tw:text-dim">{children}</span>
+  </div>
+);
+
+/** facts in small tiles, two or more to a row: a label, the answer, and a line about it */
+export function Facts({ items }: { items: (readonly [label: string, value: ReactNode, sub?: string])[] }) {
+  return (
+    <div className="tw:grid tw:grid-cols-[repeat(auto-fill,minmax(150px,1fr))] tw:gap-2">
+      {items.map(([label, value, sub]) => (
+        <div key={label} className="tw:rounded-[14px] tw:bg-card tw:px-3 tw:py-2.5 tw:inset-ring tw:inset-ring-line">
+          <span className="tw:block tw:text-[12px] tw:text-dim">{label}</span>
+          <span className="tw:block tw:text-[14.5px] tw:leading-snug tw:font-semibold">{value}</span>
+          {sub && <span className="tw:mt-0.5 tw:block tw:text-[12.5px] tw:leading-snug tw:text-dim">{sub}</span>}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** a description cut short; a tap shows the rest of it */
+export function Blurb({ text }: { text: string }) {
+  const [all, setAll] = useState(false);
+  return <button type="button" aria-expanded={all} onClick={() => setAll(!all)} className={`tw:p-0 tw:text-left tw:text-[12.5px] tw:leading-snug tw:text-dim tw:sm:text-[13.5px] ${all ? "" : "tw:line-clamp-2 tw:sm:line-clamp-3"}`}>{text}</button>;
+}
+
+/** which end of the prices comes first */
+export function PriceSort({ high, set }: { high: boolean; set(high: boolean): void }) {
+  return (
+    <button type="button" data-key="sort" aria-label={high ? "Price: High to Low" : "Price: Low to High"} title={high ? "Price: High to Low" : "Price: Low to High"} onClick={() => set(!high)} className="tw:flex tw:min-h-12 tw:flex-none tw:items-center tw:gap-0.5 tw:rounded-[14px] tw:bg-soft tw:px-2.5 tw:sm:px-3 tw:text-[13px] tw:font-semibold tw:text-ink tw:inset-ring tw:inset-ring-line tw:hover:bg-ink/13 tw:pointer-fine:min-h-10">
+      <span className="tw:sm:hidden">$</span><span className="tw:max-sm:hidden">Price</span>
+      <svg viewBox="0 0 24 24" aria-hidden className={`tw:size-4 tw:fill-none tw:stroke-gold tw:stroke-[2.6] tw:transition-transform tw:duration-300 ${high ? "tw:rotate-180" : ""}`} strokeLinecap="round" strokeLinejoin="round"><path d="M12 19V5M6 11l6-6 6 6" /></svg>
+    </button>
+  );
+}
+
+/** the cards of the Shop: as many to a row as there is room for */
+export const Cards = ({ children }: { children: ReactNode }) => <div className="tw:grid tw:grid-cols-[repeat(auto-fill,minmax(var(--card-w,148px),1fr))] tw:gap-[var(--card-gap,10px)]">{children}</div>;
+export const CARD = "tw:flex tw:flex-col tw:rounded-[18px] tw:bg-card tw:p-2 tw:text-left tw:inset-ring tw:inset-ring-line";
+
+/** the room left for plants and decor in this habitat */
+export function Room({ used, max, hard }: { used: number; max: number; hard?: { used: number; max: number } }) {
+  return (
+    <div className="tw:mb-3 tw:rounded-[14px] tw:bg-card tw:px-3.5 tw:py-2.5 tw:text-[13px] tw:font-semibold tw:inset-ring tw:inset-ring-line">
+      <span className="tw:flex tw:items-center tw:gap-3">
+        <span>Room Here</span>
+        <Bar pct={(used / max) * 100} tone={used >= max ? "bad" : "good"} />
+        <Roll text={`${used} / ${max}`} className={used >= max ? "tw:text-bad" : "tw:text-dim"} />
+      </span>
+      {hard && <span className="tw:mt-1 tw:block tw:text-[12.5px] tw:font-medium tw:text-dim">Stone & Wood: <Roll text={`${hard.used} / ${hard.max}`} /></span>}
+    </div>
+  );
+}

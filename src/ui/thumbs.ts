@@ -141,7 +141,7 @@ function unmultiply(d: Uint8ClampedArray) {
 }
 const own = new Color();
 
-/** the Shop's own picture of a pet in stock (ui/petShop.ts).
+/** the Shop's own picture of a pet in stock (menus/petShop.tsx).
  *  Larger than the other pictures, so kept apart from them */
 const shopKey = (species: SpeciesId, variant: string, seed: number, big: boolean) => `shop:${species}:${variant}:${seed}${big ? ":big" : ""}`;
 export function shopThumb(renderer: WebGLRenderer, species: SpeciesId, variant: string, seed: number, big: boolean): Thumb {

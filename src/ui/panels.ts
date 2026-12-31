@@ -1,47 +1,32 @@
-// The Shop (its Pets page is ui/petShop.ts), the Habitat sheets and Storage. (Settings is menus/settings.tsx)
+// The sheets (opening, closing and pulling them) and the Habitat pages. What is in the Shop, Storage and Settings is
+// made in React: src/menus.
 import { emptyState } from "./emptyState";
-import { canPay, freeShop } from "#systems/freeShop";
-import { ANTS, ANT_IDS, ANT_FOUNDERS, type AntId } from "#config/ants";
+import { ANTS, type AntId } from "#config/ants";
 import { CREW, CREW_IDS, type CrewId } from "#config/crew";
 import { ANT_TROUBLE, type AntTrouble } from "#systems/ants";
 import { CREW_TROUBLE, type CrewTrouble } from "#systems/crew";
-import { showAnt, showCrew } from "./thumbs";
 import { inMyUnit, rangeText, tempText } from "./temperature";
-import { habitatName } from "#systems/plants";
 import { GEAR_NAMES, isAway, setAway, type GearKey } from "#systems/gearAway";
 import type { WebGLRenderer } from "three";
 import {
-  CATALOG,
-  PEARL_COLORS,
   lusterOf,
-  pearlFacts,
-  pearlTitle,
-  pearlValue,
   LIGHT_COLORS,
   LIGHT_LEVELS,
   MOON_LEVELS,
   LIGHT_WHITE,
-  maxItems,
   roomFor,
-  tankFull,
   tankAtLeast,
   tankLabel,
   sizeAtLeast,
-  tankOrBigger,
   gearFits,
-  itemMinTank,
-  itemHappyTank,
   petMinTank,
   petHappyTank,
   tankSize,
   MAX_TANKS,
-  extraTankPrice,
   CARE,
   SPECIES,
   TANK,
   TANK_SIZES,
-  TANK_UPGRADES,
-  catalogById,
   lookParts,
   petSellPrice,
   petTitle,
@@ -51,8 +36,6 @@ import {
   grownCm,
   biggestCm,
   cmText,
-  itemWater,
-  tankWater,
   pptOf,
   sgText,
   petWater,
@@ -60,26 +43,22 @@ import {
   SG_TARGET,
   EVAP_MAX,
   WATER_NAMES,
-  WATER_TANK,
   sgOf,
   waterKind,
-  type CatalogItem,
   type SpeciesId,
   type WaterKind,
 } from "#config";
 import type { BreedInfo } from "#game/tankLife";
-import { stockOf, type GameState } from "#save";
+import { type GameState } from "#save";
 import { $, fmtMoney, inhabitants } from "./hud";
 import { BEAM_RANGE, lightBarLength } from "#scene/stage";
-import { BACKGROUNDS, BAG_LITERS, LAYABLE, backgroundTexture } from "#scene/look";
-import { bedMaterial } from "#scene/ground";
-import { liters } from "./landscapeTool";
-import { fishThumb, showItem, showSubstrate, showThumb, type Thumb } from "./thumbs";
+import { fishThumb, showItem, showThumb } from "./thumbs";
 import { icon, iconLine, iconText, type IconName } from "./icons";
 import { counted, keepNumbers, roll } from "./rolling";
 import { titleCase } from "./text";
-import { PetShop } from "./petShop";
-import { SwipeTabs, swipeBack } from "./swipeTabs";
+import { swipeBack } from "./swipeTabs";
+import { ShopMenu, type ShopTab } from "#menus/shop";
+import { StorageMenu } from "#menus/storage";
 import { SettingsMenu } from "#menus/settings";
 import { sound } from "#audio";
 import { choicePopup, confirmPopup } from "./popups";
@@ -192,33 +171,6 @@ export interface PanelHost {
   gearBack(): void;
 }
 
-type Tab = "pets" | "food" | "decor" | "gear" | "tools";
-// side by side in a fixed row: the pets, what they need, how the tank looks, the equipment, and what you hold in your hand
-const TABS: [Tab, string, IconName][] = [
-  ["pets", "Inhabitants", "fish"],
-  ["food", "Food & Care", "feed"],
-  ["decor", "Decor", "plant"],
-  ["gear", "Gear", "wrench"],
-  ["tools", "Tools", "net"],
-];
-const SWIPE_HINT_KEY = "vivaria.swipeHint";
-const SHOP_FOLD_KEY = "vivaria.shopFolded";
-/**
- * Gear grouped into upgrade chains by `requires` (Lv 1 → Lv 2 → Lv 3, Small → Medium → Large Tank), in catalog order;
- * gear outside any chain is a chain of one.
- */
-function upgradeChains(gear: CatalogItem[]): CatalogItem[][] {
-  const next = new Map<string, CatalogItem>();
-  for (const c of gear) if (c.requires) next.set(c.requires, c);
-  const out: CatalogItem[][] = [];
-  for (const c of gear) {
-    if (c.requires && gear.some((x) => x.id === c.requires)) continue; // a later level: it joins its first level's chain
-    const chain = [c];
-    for (let n = next.get(c.id); n; n = next.get(n.id)) chain.push(n);
-    out.push(chain);
-  }
-  return out;
-}
 /** a list of strings kept on this device under `key` (empty when there is none, or it can't be read) */
 function readList(key: string): string[] {
   try {
@@ -250,13 +202,9 @@ function showAsPage(sheet: HTMLElement, on: boolean) {
 // the Habitat menu's pages about this tank: your pets, how the water is doing, and the equipment
 export type TankTab = "Inhabitants" | "Water" | "Equipment";
 
-/** what Shop → Food & Care and Shop → Decor are narrowed to */
-const FOOD_TYPES = ["Food", "Care"] as const;
-const DECOR_TYPES = ["Plants", "Decorations", "Substrates", "Backdrops"] as const;
-
 export class Panels {
-  private shopTabs: SwipeTabs;
-  private petShop: PetShop;
+  private readonly shop: ShopMenu;
+  private readonly storage: StorageMenu;
   /** the page the Habitat sheet is on */
   private tankTab: TankTab = "Inhabitants";
   private readonly settings: SettingsMenu;
@@ -277,15 +225,14 @@ export class Panels {
       b.addEventListener("click", () => this.close(b.dataset.close!)),
     );
     for (const id of SHEETS) this.pullable($(id), id);
-    this.shopTabs = new SwipeTabs($("shopTabs"), $("shopGrid"), TABS.map(([, l, ic]) => [l, ic]), () => this.renderShop());
-    this.petShop = new PetShop({ ...host, petCount: () => host.fishList().length }, () => this.isShown("shop") && this.tab === "pets", () => this.renderShop());
-    this.shopTabs.enabled = () => !this.shopPet;
+    this.shop = new ShopMenu(host, () => this.isShown("shop"));
+    this.storage = new StorageMenu(host);
     $("shopBack").innerHTML = CHEV_LEFT;
     $("shopBack").addEventListener("click", () => {
       sound.click();
       this.shopBack();
     });
-    swipeBack($("shopGrid"), () => this.shopPet, () => this.shopBack());
+    swipeBack($("shopGrid"), () => this.shop.onPet, () => this.shopBack());
     $("tankBack").innerHTML = CHEV_LEFT;
     $("tankBack").addEventListener("click", () => this.showPet(null));
     // on a pet's profile the header is its name, with a pencil beside it to rename it
@@ -300,28 +247,6 @@ export class Panels {
     });
     swipeBack($("tankBody"), () => this.profilePet !== null, (dx) => this.showPet(null, dx));
     this.settings = new SettingsMenu(host);
-  }
-
-  private get tab(): Tab {
-    return TABS[this.shopTabs.index][0];
-  }
-
-  /** first time the Shop opens on this device: nudge the grid sideways with a "swipe" tip */
-  private swipeHint() {
-    try {
-      if (localStorage.getItem(SWIPE_HINT_KEY)) return;
-      localStorage.setItem(SWIPE_HINT_KEY, "1");
-    } catch {
-      return;
-    }
-    const sheet = $("shop");
-    const tip = document.createElement("div");
-    tip.className = "swipe-tip";
-    tip.innerHTML = iconText("wave", "Swipe to Switch Tabs");
-    sheet.appendChild(tip);
-    setTimeout(() => $("shopGrid").querySelector(".grid")?.classList.add("nudge"), 350);
-    setTimeout(() => tip.classList.add("out"), 3200);
-    setTimeout(() => tip.remove(), 3700);
   }
 
   /**
@@ -487,141 +412,20 @@ export class Panels {
   /** the storage (from the Habitat menu): decor put away, shared by all tanks, and the decor this tank has out */
   openStorage() {
     this.reveal("storagePanel");
-    this.renderStorage();
+    this.storage.render();
   }
 
-  renderStorage() {
-    const s = this.host.state;
-    const grid = document.createElement("div");
-    grid.className = "grid shop-grid";
-    const { used, max } = roomFor(s.items);
-    const room = document.createElement("div");
-    room.className = "shop-room" + (used >= max ? " full" : "");
-    room.innerHTML = `<span>${iconText("aquarium", "Room in This Habitat")}</span><b data-roll="room"></b><div class="bar"><i data-roll="roomBar"></i></div>`;
-    room.querySelector("b")!.textContent = `${used} / ${max}`;
-    room.querySelector<HTMLElement>(".bar i")!.style.width = `${Math.min(100, (used / max) * 100)}%`;
-    grid.appendChild(room);
-
-    // a heading over its cards, or over a line saying why there are none
-    const section = (ic: IconName, title: string, cards: HTMLElement[], empty: [heading: string, message: string]) => {
-      const sec = document.createElement("section");
-      const h = document.createElement("div");
-      h.className = "shop-section";
-      h.innerHTML = `${iconText(ic, title)}<small></small>`;
-      h.querySelector("small")!.textContent = String(cards.length);
-      const inner = document.createElement("div");
-      inner.className = "shop-sec-grid";
-      if (cards.length) inner.append(...cards);
-      else {
-        inner.appendChild(emptyState(...empty));
-      }
-      sec.append(h, inner);
-      grid.appendChild(sec);
-    };
-    const card = (c: CatalogItem, count: number, label: string, block: string | null, act: () => void) => {
-      const el = document.createElement("div");
-      el.className = "card shop-card";
-      el.innerHTML = `<div class="stage"><img class="thumb" alt=""><span class="have"></span></div><div class="info"><h3></h3></div><button class="buy use"></button>`;
-      showItem(el.querySelector("img")!, this.host.renderer, c.id);
-      const have = el.querySelector<HTMLElement>(".have")!;
-      have.textContent = `× ${count}`;
-      have.dataset.roll = `${label}:${c.id}`;
-      el.querySelector("h3")!.textContent = c.name;
-      const b = el.querySelector("button")!;
-      b.textContent = block ?? label;
-      if (block) {
-        b.disabled = true;
-        b.classList.add("blocked");
-      }
-      b.addEventListener("click", () => {
-        sound.click();
-        act();
-        this.renderStorage();
-      });
-      return el;
-    };
-    const decor = CATALOG.filter((c) => c.kind === "decor" || c.kind === "plant");
-    const stored = decor.flatMap((c) => {
-      const n = s.storage?.[c.id] ?? 0;
-      return n ? [card(c, n, "Put in Habitat", this.host.placeBlock(c.id), () => {
-        const err = this.host.placeStored(c.id);
-        if (err) this.host.toast(err);
-      })] : [];
-    });
-    const out = decor.flatMap((c) => {
-      const mine = s.items.filter((it) => it.id === c.id);
-      return mine.length ? [card(c, mine.length, "Store", null, () => this.host.storeDecor(mine[mine.length - 1].uid))] : [];
-    });
-    // the Pearl Collection: each pearl (a pearly ball drawn in CSS, its size, shape and luster) to keep or sell
-    const pearls = [...(s.pearls ?? [])].reverse(); // newest first
-    const worth = (p: (typeof pearls)[number]) => pearlValue(p, SPECIES[p.sp]?.pearls);
-    const pearlCards = pearls.map((p) => {
-      const el = document.createElement("div");
-      el.className = "card shop-card pearl-card";
-      el.innerHTML = `<div class="stage pearl-stage"><span class="pearl-gem"></span><span class="have"></span></div><div class="info"><h3></h3><small class="need"></small><small class="need from"></small></div><button class="buy"></button>`;
-      const c = PEARL_COLORS[p.c];
-      const gem = el.querySelector<HTMLElement>(".pearl-gem")!;
-      gem.classList.add(`sh-${p.sh}`, `lu-${lusterOf(p.q).name.toLowerCase()}`);
-      gem.style.setProperty("--pc", `#${c.hex.toString(16).padStart(6, "0")}`);
-      gem.style.setProperty("--pg", `#${c.glow.toString(16).padStart(6, "0")}`);
-      // bigger pearls look bigger
-      gem.style.setProperty("--ps", String(Math.min(1.25, Math.max(0.55, p.mm / 8))));
-      el.querySelector(".have")!.textContent = `${p.mm.toFixed(1)} mm`;
-      el.querySelector("h3")!.textContent = pearlTitle(p);
-      el.querySelector(".need")!.textContent = pearlFacts(p).split(" · ")[1];
-      el.querySelector(".from")!.textContent = `From ${p.from} the ${SPECIES[p.sp]?.name ?? "shellfish"}`;
-      const b = el.querySelector("button")!;
-      b.innerHTML = `${icon("money")} Sell $${fmtMoney(worth(p))}`;
-      b.addEventListener("click", () => {
-        sound.click();
-        this.host.sellPearls([p.id]);
-        this.renderStorage();
-      });
-      return el;
-    });
-    const pearlSection = () => {
-      section("pearl", "Pearl Collection", pearlCards, ["No Pearls Yet", "Pearl oysters and freshwater mussels (Shop → Inhabitants) grow them: when one's ready it glints in the open shell. Tap the shell gently while it's open to harvest it."]);
-      if (pearls.length < 2) return;
-      // sell the lot at once
-      const total = pearls.reduce((a, p) => a + worth(p), 0);
-      const all = document.createElement("button");
-      all.className = "btn pearl-sell-all";
-      all.innerHTML = `${icon("money")} Sell All ${pearls.length} · $${fmtMoney(total)}`;
-      all.addEventListener("click", () => {
-        confirmPopup(`Sell All ${pearls.length} Pearls?`, `The jeweler pays $${fmtMoney(total)} for the whole collection.`, "Sell All", () => {
-          this.host.sellPearls(pearls.map((p) => p.id));
-          this.renderStorage();
-        });
-      });
-      grid.lastElementChild!.querySelector(".shop-section")!.appendChild(all);
-    };
-    if (pearls.length) pearlSection();
-    section("storage", "In Storage", stored, ["Nothing Put Away", "Decor you store here can go into any of your habitats."]);
-    section("decor", "In This Habitat", out, ["No Decor Out", "Decor you place in this habitat shows here."]);
-    if (!pearls.length) pearlSection();
-    const body = $("storageBody");
-    const y = body.scrollTop, moveOn = keepNumbers(body);
-    body.replaceChildren(grid);
-    body.scrollTop = y;
-    moveOn();
-  }
-
-  /** one pet of the Shop's Inhabitants page shows, in place of the tabs */
-  private get shopPet() {
-    return this.tab === "pets" && !!this.petShop.title;
-  }
   /** from a pet in the Shop back to the list; false when there is nothing to go back to */
   shopBack() {
-    return this.isShown("shop") && this.shopPet && this.petShop.back();
+    return this.shop.back();
   }
 
   /** the Shop: pets, food and care, plants and decor, gear */
-  openShop(tab?: Tab) {
-    if (tab) this.shopTabs.index = TABS.findIndex(([t]) => t === tab);
-    this.petShop.opened();
+  openShop(tab?: ShopTab) {
+    this.shop.opened(tab);
     this.reveal("shop");
-    this.renderShop();
-    this.swipeHint();
+    this.shop.render();
+    this.shop.swipeHint();
   }
 
   /** the Habitat sheet, open on one of its pages */
@@ -770,258 +574,6 @@ export class Panels {
     $("tankBody").scrollTop = 0;
   }
 
-  // ------------------------------------------------------------ shop
-  /** the card the last purchase came from: it pops once the page is redrawn */
-  private justBought: string | null = null;
-  /** Shop → Food & Care and Decor: which type each shows (an index into its types); there and in Gear, whether the
-   *  dearest come first */
-  private readonly shopPick = { food: { type: 0, high: false }, decor: { type: 0, high: false }, gear: { high: false } };
-  /** Shop sections folded shut ("tab:Title"), remembered on this device */
-  private shopFolded = new Set<string>(readList(SHOP_FOLD_KEY));
-
-  renderShop() {
-    const s = this.host.state;
-    this.shopTabs.sync();
-    const pet = this.shopPet ? this.petShop.title : null;
-    $("shopTitle").textContent = pet ?? "Shop";
-    $("shopBack").classList.toggle("hidden", !pet);
-    $("shopTabs").classList.toggle("hidden", !!pet);
-    if (this.tab === "pets") {
-      const page = this.petShop.render();
-      if (!pet) page.append(this.crewShelf(), this.antShelf());
-      return this.fillShop(page);
-    }
-    const grid = document.createElement("div");
-    grid.className = "grid shop-grid";
-    /** where the next cards go: the open section's own grid */
-    let into: HTMLElement = grid;
-    // a section: a heading you can tap to fold it away (remembered per device), over its own grid of cards
-    const section = (ic: IconName, title: string) => {
-      const key = `${this.tab}:${title}`;
-      const sec = document.createElement("section");
-      sec.className = "shop-sec" + (this.shopFolded.has(key) ? " folded" : "");
-      const h = document.createElement("button");
-      h.className = "shop-section";
-      h.setAttribute("aria-expanded", String(!this.shopFolded.has(key)));
-      h.innerHTML = `${iconText(ic, title)}<small></small><svg class="chev" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9.5l6 6 6-6"/></svg>`;
-      const body = document.createElement("div");
-      body.className = "shop-sec-body";
-      const inner = document.createElement("div");
-      inner.className = "shop-sec-grid";
-      body.appendChild(inner);
-      h.addEventListener("click", () => {
-        const fold = !this.shopFolded.has(key);
-        if (fold) this.shopFolded.add(key);
-        else this.shopFolded.delete(key);
-        sec.classList.toggle("folded", fold);
-        h.setAttribute("aria-expanded", String(!fold));
-        try {
-          localStorage.setItem(SHOP_FOLD_KEY, JSON.stringify([...this.shopFolded]));
-        } catch {}
-      });
-      sec.append(h, body);
-      grid.appendChild(sec);
-      into = inner;
-    };
-    /** fill in each section's count once its cards are in */
-    const counts = () => {
-      for (const sec of grid.querySelectorAll(".shop-sec")) sec.querySelector("small")!.textContent = String(sec.querySelectorAll(".shop-sec-grid > :not(.shop-note)").length);
-    };
-    const of = (kinds: string[]) => CATALOG.filter((x) => kinds.includes(x.kind));
-    const control = (into: HTMLElement, label: string, key: string, names: readonly string[], cur: number, set: (i: number) => void) => {
-      const box = document.createElement("div");
-      box.className = "seg " + key;
-      box.setAttribute("role", "radiogroup");
-      box.setAttribute("aria-label", label);
-      radios(box, names, cur, (i) => {
-        sound.click();
-        set(i);
-        this.renderShop();
-      });
-      box.querySelectorAll("button").forEach((b, i) => (b.dataset.key = `${key}:${i}`));
-      into.appendChild(box);
-    };
-    const priceSort = (into: HTMLElement, pick: { high: boolean }) => control(into, "Price", "shop-sort", ["Price: Low to High", "Price: High to Low"], +pick.high, (i) => (pick.high = !!i));
-    /** a type filter and a price sort, then the chosen type's cards in order of price */
-    const sorted = <T extends string>(pick: { type: number; high: boolean }, types: readonly T[], all: { type: T; price: number; card: () => HTMLElement }[], note?: string | null) => {
-      const filters = document.createElement("div");
-      filters.className = "shop-filters";
-      control(filters, "Type", "shop-types", types, pick.type, (i) => (pick.type = i));
-      priceSort(filters, pick);
-      grid.appendChild(filters);
-      const list = document.createElement("div");
-      list.className = "shop-sec-grid shop-list";
-      if (note) {
-        const p = document.createElement("p");
-        p.className = "shop-note";
-        p.textContent = note;
-        list.appendChild(p);
-      }
-      const way = pick.high ? -1 : 1;
-      for (const e of all.filter((e) => e.type === types[pick.type]).sort((a, b) => way * (a.price - b.price))) list.appendChild(e.card());
-      grid.appendChild(list);
-    };
-    const backdrop = (d: (typeof BACKGROUNDS)[number]) => {
-      const key = "bg:" + d.id;
-      const owned = s.look.owned.includes(key);
-      // a bowl is clear all round: backdrops can be bought (for a box tank) but not put up in it
-      const inUse = s.look.background === d.id && !TANK.round;
-      const el = this.card({
-        key,
-        tone: "look",
-        img: (backgroundTexture(d.id).image as HTMLCanvasElement).toDataURL(),
-        name: d.name,
-        blurb: d.blurb,
-        price: d.price,
-        block: inUse ? "In Use" : TANK.round && owned ? "Not for a Bowl" : null,
-        ribbon: inUse ? "In Use" : owned ? "Owned" : undefined,
-        action: owned && !inUse && !TANK.round ? "Use" : undefined,
-        buy: () => (owned ? (this.host.setLook(d.id), null) : this.host.buyLook(d.id)),
-      });
-      el.classList.add("look");
-      return el;
-    };
-    if (this.tab === "food") {
-      const entries = (kind: "food" | "care", type: (typeof FOOD_TYPES)[number]) => of([kind]).map((c) => ({ type, price: c.price, card: () => this.itemCard(c) }));
-      sorted(this.shopPick.food, FOOD_TYPES, [...entries("food", "Food"), ...entries("care", "Care")]);
-    } else if (this.tab === "gear") {
-      // what you can still buy first; what you have already sinks to the bottom
-      // leveled gear (Lv 1 → 2 → 3, tank sizes) is one card that turns into the next upgrade as you buy each level
-      const shop: { price: number; card: HTMLElement }[] = [], have: typeof shop = [];
-      for (const chain of upgradeChains(of(["gear"]))) {
-        if (chain.length > 1) {
-          const got = chain.filter((c) => s.gear.includes(c.id)).length;
-          const next = chain[Math.min(got, chain.length - 1)];
-          (got === chain.length ? have : shop).push({ price: next.price, card: this.itemCard(next, { chain, got }) });
-          continue;
-        }
-        const c = chain[0];
-        const owned = c.extraTank ? s.tanks.length >= MAX_TANKS : !!c.unique && s.gear.includes(c.id);
-        (owned ? have : shop).push({ price: c.price, card: this.itemCard(c) });
-      }
-      const filters = document.createElement("div");
-      filters.className = "shop-filters";
-      priceSort(filters, this.shopPick.gear);
-      grid.appendChild(filters);
-      const way = this.shopPick.gear.high ? -1 : 1;
-      const cards = (list: typeof shop) => list.sort((a, b) => way * (a.price - b.price)).map((e) => e.card);
-      if (shop.length) {
-        section("shop", "For Sale");
-        into.append(...cards(shop));
-      }
-      if (have.length) {
-        section("check", "Already Yours");
-        into.append(...cards(have));
-      }
-    } else if (this.tab === "tools") {
-      const all = of(["tool"]), have = all.filter((c) => s.tools?.includes(c.id)), shop = all.filter((c) => !have.includes(c));
-      if (shop.length) {
-        section("shop", "For Sale");
-        into.append(...shop.map((c) => this.itemCard(c)));
-      }
-      if (have.length) {
-        section("check", "Already Yours");
-        into.append(...have.map((c) => this.itemCard(c)));
-      }
-    } else {
-      const { used, max } = roomFor(s.items), hard = roomFor(s.items, true);
-      const room = document.createElement("div");
-      room.className = "shop-room" + (used >= max ? " full" : "");
-      room.innerHTML = `<span>${iconText("aquarium", "Room in This Habitat")}</span><b data-roll="room"></b><div class="bar"><i data-roll="roomBar"></i></div>`;
-      room.querySelector("b")!.textContent = `${used} / ${max}`;
-      room.insertAdjacentHTML("beforeend", `<small>Stone & Wood: ${hard.used} / ${hard.max}</small>`);
-      room.querySelector<HTMLElement>(".bar i")!.style.width = `${Math.min(100, (used / max) * 100)}%`;
-      grid.appendChild(room);
-      // one list of the chosen type, ordered by price
-      const substrate = (d: (typeof LAYABLE)[number]) => {
-        const el = this.card({
-          key: "sub:" + d.id,
-          tone: "look",
-          img: (el) => showSubstrate(el, this.host.renderer, bedMaterial(d.id)),
-          name: d.name,
-          blurb: `${d.blurb} A ${BAG_LITERS} L bag.`,
-          meta: `You have ${liters(stockOf(s, bedMaterial(d.id))).replace("None", "none")}`,
-          price: d.price,
-          block: null,
-          buy: () => this.host.buySubstrate(d.id),
-        });
-        el.classList.add("look");
-        return el;
-      };
-      type Entry = { type: (typeof DECOR_TYPES)[number]; price: number; card: () => HTMLElement };
-      const all: Entry[] = [
-        ...of(["plant"]).map((c): Entry => ({ type: "Plants", price: c.price, card: () => this.itemCard(c) })),
-        ...of(["decor"]).map((c): Entry => ({ type: "Decorations", price: c.price, card: () => this.itemCard(c) })),
-        ...LAYABLE.map((d): Entry => ({ type: "Substrates", price: d.price, card: () => substrate(d) })),
-        ...BACKGROUNDS.map((d): Entry => ({ type: "Backdrops", price: d.price, card: () => backdrop(d) })),
-      ];
-      const pick = this.shopPick.decor;
-      // the bowl is clear all round: say so above the backdrops (they can still be bought for a box tank)
-      sorted(pick, DECOR_TYPES, all, DECOR_TYPES[pick.type] === "Backdrops" && TANK.round ? "A round bowl has no back panel, so it takes no backdrop. Backdrops you buy go up in a Small Tank or bigger." : null);
-    }
-    counts();
-    this.fillShop(grid);
-    if (this.justBought) {
-      grid.querySelector<HTMLElement>(`[data-key="${CSS.escape(this.justBought)}"]`)?.classList.add("bought");
-      this.justBought = null;
-    }
-  }
-
-  /** springtails and isopods, under the pets */
-  private crewShelf() {
-    const sec = document.createElement("section");
-    sec.className = "ps-aisle";
-    const h = document.createElement("h3");
-    h.textContent = "Cleanup Crew";
-    const grid = document.createElement("div");
-    grid.className = "shop-sec-grid";
-    for (const id of CREW_IDS) {
-      const c = CREW[id], { count, trouble, full } = this.host.crew(id);
-      grid.appendChild(this.card({
-        key: "crew:" + id,
-        tone: "look",
-        img: (el) => showCrew(el, this.host.renderer, id),
-        name: c.plural,
-        scientific: c.scientific,
-        blurb: c.blurb,
-        meta: `${c.culture} to a culture · You have ${count}`,
-        price: c.price,
-        block: trouble === "salt" ? "Needs Fresh Water" : trouble === "land" ? "Needs Dry Land" : full ? "Enough Already" : null,
-        buy: () => this.host.buyCrew(id),
-      }));
-    }
-    sec.append(h, grid);
-    return sec;
-  }
-
-  /** ant colonies, under the cleanup crew */
-  private antShelf() {
-    const sec = document.createElement("section");
-    sec.className = "ps-aisle";
-    const h = document.createElement("h3");
-    h.textContent = "Ant Colonies";
-    const grid = document.createElement("div");
-    grid.className = "shop-sec-grid";
-    const here = this.host.ants();
-    for (const id of ANT_IDS) {
-      const a = ANTS[id], trouble = here.id ? null : here.check(id);
-      grid.appendChild(this.card({
-        key: "ants:" + id,
-        tone: "look",
-        img: (el) => showAnt(el, this.host.renderer, id),
-        name: a.name,
-        scientific: a.scientific,
-        blurb: a.blurb,
-        meta: `A queen and ${ANT_FOUNDERS} workers · ${a.peaceful ? "Peaceful" : "Lives Alone"}`,
-        price: a.price,
-        block: here.id ? "One Colony to a Tank" : trouble === "salt" ? "Needs Fresh Water" : trouble === "land" ? "Needs Dry Land" : trouble === "soil" ? "Needs Soil or Sand" : trouble === "crowded" ? (a.peaceful ? "Needs an Empty or 40 gal Tank" : "Needs a Tank Without Pets") : null,
-        buy: () => this.host.buyAnts(id),
-      }));
-    }
-    sec.append(h, grid);
-    return sec;
-  }
-
   /** the ant colony's row on Habitat → Inhabitants */
   private antRow(body: HTMLElement) {
     const { id, workers, food, health, trouble } = this.host.ants();
@@ -1078,185 +630,6 @@ export class Panels {
       row.append(text, look);
       body.appendChild(row);
     }
-  }
-
-  /** put the redrawn page in, scrolled and focused as the old one was */
-  private fillShop(page: HTMLElement) {
-    const body = $("shopGrid"), at = document.activeElement as HTMLElement | null;
-    const key = at && body.contains(at) ? at.dataset.key : undefined;
-    const y = body.scrollTop, moveOn = keepNumbers(body);
-    body.replaceChildren(page);
-    body.scrollTop = y;
-    moveOn();
-    if (key) body.querySelector<HTMLElement>(`button[data-key="${CSS.escape(key)}"]`)?.focus({ preventScroll: true });
-  }
-
-  /** one shop card; `level` makes it the card of an upgrade chain (`got` = levels already bought, `c` = the next or the top one) */
-  private itemCard(c: CatalogItem, level?: { chain: CatalogItem[]; got: number }) {
-    const s = this.host.state;
-    let block: string | null = null;
-    let ribbon: string | undefined;
-    if (level) {
-      if (level.got === level.chain.length) block = ribbon = "Owned";
-      else if (!freeShop.on && !tankAtLeast(itemMinTank(c))) block = titleCase(`Needs ${tankOrBigger(itemMinTank(c))}`); // the next level is too big for this tank
-    } else if (c.extraTank) {
-      if (s.tanks.length >= MAX_TANKS) block = ribbon = "Owned";
-    } else if (c.unique && (s.gear.includes(c.id) || s.tools?.includes(c.id))) block = ribbon = "Owned";
-    else if (!freeShop.on && c.requires && !s.gear.includes(c.requires)) block = "Needs " + catalogById(c.requires).name;
-    else if (!freeShop.on && c.needs && !s.gear.includes(c.needs)) block = "Needs " + catalogById(c.needs).name;
-    else if (!freeShop.on && !tankAtLeast(itemMinTank(c))) block = titleCase(`Needs ${tankOrBigger(itemMinTank(c))}`);
-    else if ((c.kind === "plant" || c.kind === "decor") && itemWater(c) && itemWater(c) !== tankWater()) block = titleCase(`Needs ${WATER_TANK[itemWater(c)!]}`);
-    else if ((c.kind === "plant" || c.kind === "decor") && tankFull(c.id, s.items)) block = "No Room";
-    let meta: string | undefined;
-    let have: number | undefined;
-    if (c.kind === "plant") meta = `${habitatName(c)} · +${(c.o2! * 60).toFixed(0)} O₂/min`;
-    if (c.kind === "food") have = s.food[c.food!.type] ?? 0;
-    if (c.kind === "care") have = c.care!.type === "conditioner" ? s.conditioner ?? 0 : c.care!.type === "salt" ? s.saltMix ?? 0 : s.medicine;
-    if (c.extraTank) meta = `${s.tanks.length} of ${MAX_TANKS} Habitats`;
-    // how big a tank it wants: plants and decor fit from their smallest size and sit comfortably from another
-    if (c.kind === "plant" || c.kind === "decor") {
-      const min = itemMinTank(c), happy = itemHappyTank(c);
-      const fit = min === "tiny" ? "Any Tank" : `${TANK_SIZES[min].gallons} gal+`;
-      const room = happy !== min ? ` · Roomy in ${TANK_SIZES[happy].gallons} gal+` : "";
-      const tight = tankAtLeast(min) && !tankAtLeast(happy) ? " (Cramps This Tank)" : "";
-      meta = [meta, fit + room + tight].filter(Boolean).join(" · ");
-    } else if (c.kind === "gear" && !(c.id in TANK_UPGRADES) && !c.extraTank && c.minTank) {
-      // gear that doesn't suit a bowl: say so, and whether yours is packed away until the tank grows
-      meta = s.gear.includes(c.id) && !gearFits(c.id) ? `Packed Away: Needs ${TANK_SIZES[c.minTank].gallons} gal+` : `For ${TANK_SIZES[c.minTank].gallons} gal Tanks and Up`;
-    }
-    // gear for salt water: say so, and whether yours waits packed away until the water is salty
-    if (c.kind === "gear" && c.water && !level) meta = s.gear.includes(c.id) && c.water !== tankWater() ? titleCase(`Packed Away: Needs ${WATER_NAMES[c.water]}`) : [c.minTank ? `${TANK_SIZES[c.minTank].gallons} gal+` : "", titleCase(`${WATER_NAMES[c.water]} only`)].filter(Boolean).join(" · ");
-    if ((c.kind === "plant" || c.kind === "decor") && c.water === "salt") meta = ["Salt Water", meta].filter(Boolean).join(" · ");
-    const price = c.extraTank ? extraTankPrice(s.tanks.length) : c.price;
-    // the tank sizes grow the tank you already have, so even the first one is an upgrade
-    const upgrade = !!level && level.got < level.chain.length && (level.got > 0 || level.chain[0].id in TANK_UPGRADES);
-    const el = this.card({
-      key: level ? level.chain[0].id : c.id,
-      level: level && { got: level.got, n: level.chain.length, upgrade },
-      tone: c.kind,
-      img: (el) => showItem(el, this.host.renderer, c.id, true),
-      name: c.name,
-      scientific: c.scientific,
-      blurb: c.blurb,
-      meta,
-      have,
-      price,
-      block,
-      ribbon,
-      buy: () => this.host.buyItem(c.id),
-    });
-    // gear you already have: a slim row, so what's still for sale stays in view
-    if (ribbon && (c.kind === "gear" || c.kind === "tool")) el.classList.add("compact");
-    return el;
-  }
-
-  private card(o: {
-    key: string;
-    /** an upgrade chain: levels bought of n; `upgrade` = the button upgrades what you have */
-    level?: { got: number; n: number; upgrade: boolean };
-    /** tints the picture's backdrop by what kind of thing it is */
-    tone: string;
-    /** a picture, or what puts one in */
-    img: Thumb | ((el: HTMLImageElement) => void);
-    name: string;
-    scientific?: string;
-    blurb: string;
-    meta?: string;
-    /** how many you already have (food, care) */
-    have?: number;
-    price: number;
-    /** why it can't be bought (the button shows this instead of the price) */
-    block: string | null;
-    /** a corner tag on the picture */
-    ribbon?: string;
-    /** a button label in place of the price (e.g. "Use" for a backdrop you own) */
-    action?: string;
-    buy: () => string | null;
-  }) {
-    const el = document.createElement("div");
-    el.className = `card shop-card tone-${o.tone}`;
-    el.dataset.key = o.key;
-    const short = !o.block && !o.action && !canPay(this.host.state, o.price);
-    el.innerHTML = `<div class="stage"><img class="thumb" alt=""></div><div class="info"><h3></h3><p></p></div><button class="buy"></button>`;
-    const stage = el.querySelector(".stage")!, info = el.querySelector(".info")!;
-    const pic = el.querySelector("img")!;
-    if (typeof o.img === "function") o.img(pic);
-    else showThumb(pic, o.img);
-    el.querySelector("h3")!.textContent = o.name;
-    if (o.scientific) el.querySelector("h3")!.after(sciLabel(o.scientific));
-    el.querySelector("p")!.textContent = o.blurb;
-    if (o.ribbon) {
-      const r = document.createElement("span");
-      r.className = "ribbon";
-      r.innerHTML = iconText("check", o.ribbon);
-      stage.appendChild(r);
-      el.classList.add("owned");
-    }
-    if (o.have !== undefined) {
-      const h = document.createElement("span");
-      h.className = "have" + (o.have ? "" : " none");
-      h.textContent = o.have ? `You Have ${o.have}` : "None Left";
-      h.dataset.roll = `have:${o.key}`;
-      stage.appendChild(h);
-    }
-    if (o.level) {
-      // one pip per level: bought ones filled, the next one ringed
-      const { got, n } = o.level;
-      const lv = document.createElement("div");
-      lv.className = "lv";
-      for (let i = 0; i < n; i++) {
-        const pip = document.createElement("i");
-        if (i < got) pip.className = "on";
-        else if (i === got) pip.className = "next";
-        lv.appendChild(pip);
-      }
-      const t = document.createElement("span");
-      t.textContent = got >= n ? "Max Level" : got ? `Lv ${got} → ${got + 1}` : `Lv 1 of ${n}`;
-      lv.appendChild(t);
-      info.insertBefore(lv, info.querySelector("p"));
-    }
-    if (o.meta) {
-      const m = document.createElement("div");
-      m.className = "meta";
-      m.textContent = o.meta;
-      info.appendChild(m);
-    }
-    const b = el.querySelector("button")!;
-    if (o.block) {
-      b.disabled = true;
-      b.classList.add("blocked");
-      b.textContent = o.block;
-      if (o.ribbon) b.innerHTML = iconText("check", o.block);
-    } else if (o.action) {
-      b.classList.add("use");
-      b.textContent = o.action;
-    } else {
-      const up = !!o.level?.upgrade;
-      b.innerHTML = up ? `${icon("up")}<span class="up-word">Upgrade</span><span></span>` : `${icon("shop")}<span></span>`;
-      if (up) b.classList.add("upgrade");
-      b.querySelector("span:last-child")!.textContent = "$" + fmtMoney(o.price);
-      if (short) {
-        b.disabled = true;
-        el.classList.add("short");
-        const need = document.createElement("small");
-        need.className = "need";
-        need.textContent = `Need $${fmtMoney(o.price - this.host.state.cents)} More`;
-        info.appendChild(need);
-      }
-    }
-    b.addEventListener("click", () => {
-      const err = o.buy();
-      if (!err) {
-        this.justBought = o.key;
-        this.host.onChange();
-        this.renderShop();
-        const pill = $("shopMoney").parentElement!;
-        pill.classList.remove("spent");
-        void pill.offsetWidth;
-        pill.classList.add("spent");
-      }
-    });
-    return el;
   }
 
   /** Habitat → Water: the salinity reading, salt mix, topping off and water changes (see config/water.ts) */
