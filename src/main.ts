@@ -89,6 +89,8 @@ import { WaterLook } from "./scene/waterLook";
 import { Lens, type LensSettings } from "./scene/lens";
 import { startCanvas } from "#world/canvas";
 import { AdaptiveResolution } from "./scene/adaptiveResolution";
+import { drawCost } from "./scene/drawCost";
+import { AUTO } from "./config/autoGraphics";
 import { SettingsButton } from "./ui/settingsButton";
 import { roll } from "./ui/rolling";
 import { titleCase } from "./ui/text";
@@ -192,6 +194,8 @@ const { fish, corpses, items } = tank;
 let lampK = env.lightK(state.time);
 /** the tank's outline on screen, for the night tint */
 const outliner = new TankOutliner(camera);
+/** the Tank Light is bright enough to throw shadows */
+let lampShines = false;
 let shadeK = 0; // how much the duckweed mat shades the tank right now
 const LID_ON = new Color(0xfff0c0);
 const lampCol = new Color();
@@ -1671,7 +1675,37 @@ function onResize() {
 window.addEventListener("resize", onResize);
 watchViewport(onResize);
 onResize();
-const resolution = new AdaptiveResolution(stage, () => hud.toast("Switched graphics to Low to keep things smooth.", "sparkle"));
+/** ms the last frames kept this page busy, smoothed */
+let busyMs = 0;
+const resolution = new AdaptiveResolution({
+  ceiling: () => graphics.maxPixelRatio(),
+  set: (ratio) => stage.setPixelRatio(ratio),
+  frameCost: () => Math.max(busyMs, drawCost(renderer, drawFresh, 60)),
+  canStepDown: () => graphics.mode === "auto" && graphics.high,
+  stepDown() {
+    graphics.found("low");
+    hud.toast("Switched graphics to Low to keep things smooth.", "sparkle");
+  },
+});
+graphics.onChange(() => resolution.start());
+/** draw the tank as a frame in play does, its shadows included */
+function drawFresh() {
+  stage.setShadows(lampShines);
+  drawTank();
+}
+/** Auto graphics: draw the tank on High a few times and see if that is fast enough (config/autoGraphics.ts) */
+function checkSpeed() {
+  if (!graphics.unchecked) return;
+  drawFresh(); // (the first one also gets the drawing code ready: not counted)
+  const sharpest = graphics.maxPixelRatio();
+  for (const ratio of new Set([sharpest, Math.min(sharpest, AUTO.softest)])) {
+    resolution.start(ratio);
+    drawFresh();
+    if (drawCost(renderer, drawFresh, AUTO.tryMs, AUTO.highMs * 4) <= AUTO.highMs) return graphics.found("high");
+  }
+  graphics.found("low");
+}
+graphics.onCheck = checkSpeed;
 
 // ------------------------------------------------------------------ main loop
 let last = performance.now();
@@ -1748,7 +1782,9 @@ function loopIn(win: Window) {
 const tankShown = () => (tankPip.win ? !tankPip.win.document.hidden : !document.hidden);
 function frame() {
   nextFrame();
+  const from = performance.now();
   canvas.turn();
+  busyMs += (performance.now() - from - busyMs) * 0.05;
 }
 /** one frame of the game: called by React Three Fiber on each turn */
 function playFrame() {
@@ -1762,7 +1798,7 @@ function playFrame() {
   framesDrawn++;
   const frameDt = Math.min(0.05, rawDt);
   // (not while capped: 30 fps on purpose must not look like a slow device and cost resolution or quality)
-  if (tankShown() && !capped) resolution.update(Math.min(rawDt, 0.1), state.time);
+  if (tankShown() && !capped) resolution.update(Math.min(rawDt, 0.1));
 
   if (paused) {
     // the tank stands still, but you can still look round it, follow a pet or change the view
@@ -1808,7 +1844,8 @@ function playFrame() {
   // a thick mat of duckweed shades the water: the lamp's beam, glow and light shafts all weaken under it
   shadeK += (matShade(items.surfaceCover()) - shadeK) * Math.min(1, dt * 1.5);
   const lampShown = lampPower * (1 - shadeK);
-  stage.setShadows(lampK * lampShown > 0.02);
+  lampShines = lampK * lampShown > 0.02;
+  stage.setShadows(lampShines);
   stage.setBeamSpot(env.lightSpotX, env.lightSpotZ, env.lightWidth);
   items.setLightBarZ(BEAM.pos.z - 0.2);
   stage.setLightRig(lampColor, lampK * lampShown);
@@ -2006,6 +2043,7 @@ requestAnimationFrame(() => {
   // the page has been covered since it first loaded
   requestAnimationFrame(() =>
     requestAnimationFrame(() => {
+      checkSpeed();
       void veilOpen();
       const from = cloud.takeLoaded();
       if (from) setTimeout(() => hud.toast(`Picked up your game from ${from}.`, "cloudSync"), 700);

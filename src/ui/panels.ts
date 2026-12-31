@@ -815,7 +815,7 @@ export class Panels {
     const sub = gr.querySelector("small")!;
     const seg = gr.querySelector(".seg")!;
     const SUBS = {
-      auto: "Picks for your device and drops to Low if the game gets slow",
+      auto: "Checks how fast this device draws the tank, and picks High or Low",
       low: "Light and smooth: best for phones and older devices",
       high: "Prettier water: light shafts, floating motes, sharper caustics",
     };

@@ -4,7 +4,7 @@
 
 ## What the game is
 
-A vivarium simulator game for phones and desktop, built with **Bun + Three.js only**. Every visual (pets, plants, rocks,
+A vivarium simulator game for phones and desktop, built with **Bun, Three.js and React** (React Three Fiber runs the 3D scene). Every visual (pets, plants, rocks,
 castle, bubbles, food, algae, gravel, water, even the logo and app icon) is generated in code: shapes built from geometry, with
 their colors and fine detail worked out on the points and in the shaders. There are **no image, texture or model files** in
 the project. The pets are realistic and as big as the real animals (see [Real sizes](real-sizes.md)).

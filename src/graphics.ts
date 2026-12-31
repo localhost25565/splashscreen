@@ -1,5 +1,6 @@
 // Graphics quality (Auto / Low / High): one saved preference plus the knobs the renderer reads.
-//   Auto - picks Low or High for the device and drops to Low (for good) if the game runs slow.
+//   Auto - picks High if a quick speed check says this device can draw it, else Low. Low is never for good: the check runs
+//          again the next time the game opens (an iPhone in Low Power Mode is slow today, not for ever).
 //   Low  - clean and light: grounding shadows, soft vignette, capped resolution. Easy on phones.
 //   High - adds light shafts, drifting motes, finer caustics, rim-lit fish and full resolution.
 // Everything stays procedural (no textures) and the adaptive resolution still guards the frame rate.
@@ -7,7 +8,8 @@ export type Quality = "low" | "high";
 export type GfxMode = Quality | "auto";
 
 const KEY = "vivaria.gfx.v1";
-const SLOW_KEY = "vivaria.gfx.slow";
+/** what Auto found last: "high" is trusted from then on (the frame loop still watches it), "low" is checked again */
+const AUTO_KEY = "vivaria.gfx.auto.v1";
 /** "0" = the plain, evenly lit look; anything else = the showcase look */
 const SHOWCASE_KEY = "vivaria.showcase.v1";
 
@@ -20,11 +22,12 @@ function loadMode(): GfxMode {
   }
   return "auto"; // first run: let the game decide
 }
-function loadSlow(): boolean {
+function loadFound(): Quality | null {
   try {
-    return localStorage.getItem(SLOW_KEY) === "1";
+    const v = localStorage.getItem(AUTO_KEY);
+    return v === "high" || v === "low" ? v : null;
   } catch {
-    return false;
+    return null;
   }
 }
 function loadShowcase(): boolean {
@@ -41,11 +44,6 @@ const save = (k: string, v: string) => {
     /* ignore */
   }
 };
-/** what Auto picks: phones start on Low, everything else on High, unless this device already proved slow */
-function autoPick(): Quality {
-  if (slow) return "low";
-  return window.matchMedia?.("(pointer: coarse)").matches ? "low" : "high";
-}
 
 /** shared uniforms the shaders read (changing .value switches an effect on or off live, no recompile) */
 export const gfxUniforms = {
@@ -57,9 +55,12 @@ export const gfxUniforms = {
 
 type Listener = (q: Quality) => void;
 const listeners = new Set<Listener>();
-let slow = loadSlow();
 let mode: GfxMode = loadMode();
-let current: Quality = mode === "auto" ? autoPick() : mode;
+/** Auto still has to check this device's speed. It starts on High for that, behind the loading screen */
+let unchecked = mode === "auto" && loadFound() !== "high";
+let current: Quality = mode === "auto" ? "high" : mode;
+/** runs the speed check (main.ts), once the game can draw */
+let check: (() => void) | null = null;
 let showcase = loadShowcase();
 const showcaseListeners = new Set<(on: boolean) => void>();
 
@@ -93,19 +94,24 @@ export const graphics = {
   setMode(m: GfxMode) {
     mode = m;
     save(KEY, m);
-    if (m === "auto") {
-      slow = false; // choosing Auto again gives the device a fresh try
-      save(SLOW_KEY, "0");
-    }
-    resolve(m === "auto" ? autoPick() : m);
+    unchecked = m === "auto"; // choosing Auto (again) checks the device afresh
+    resolve(m === "auto" ? "high" : m);
+    if (unchecked) check?.();
   },
-  /** the frame loop calls this when High can't keep up: in Auto mode, step down to Low. Returns true if it did. */
-  reportSlow() {
-    if (mode !== "auto" || current !== "high") return false;
-    slow = true;
-    save(SLOW_KEY, "1");
-    resolve("low");
-    return true;
+  /** Auto hasn't found out yet what this device can draw: it is on High, to be measured */
+  get unchecked() {
+    return unchecked;
+  },
+  /** how to run the check when Auto is chosen while the game is open (it ends with `found`) */
+  set onCheck(run: () => void) {
+    check = run;
+  },
+  /** in Auto: what this device can draw, from the speed check, or from the frame loop when High turned out too heavy */
+  found(q: Quality) {
+    if (mode !== "auto") return;
+    unchecked = false;
+    save(AUTO_KEY, q);
+    resolve(q);
   },
   /** the showcase look: darkness round the tank, one strong sun with real shadows, fine surface detail and a camera lens
    *  (scene/lens.ts). On either quality; off, the tank is evenly lit as it always was. */

@@ -55,7 +55,7 @@ src/
   dev/gallery/          the dev-only model gallery (`bun run gallery`, http://localhost:3001; never shipped): every pet with its looks, an
                          Age picker (newborn, young, grown), moods and animations (including the breeding ones: pregnant or berried,
                          spawning, guarding, eggs developing and hatching), plus every plant and decor piece
-  dev/v3/               throwaway tests for the rework (`bun run v3`, http://localhost:3005; never shipped): speed, look, touch and
+  dev/v3/               throwaway tests for the rework (`bun run v3`, http://localhost:3005; never shipped): speed before and after the move, look, touch and
                         React Three Fiber ([V3 plan](v3-plan.md#the-step-1-tests))
   audio.ts               sound effects (wallpaper mode's splash in and drain out too), generated in code, volumes and the chosen soundscape; recovers when the phone pauses audio (calls, lock screen, other apps)
   soundscapes/           what plays in the background (see graphics-sound-ui.md#soundscapes)
@@ -123,6 +123,11 @@ src/
                          also as seen from inside the water
   scene/tankOutline.ts   the tank's outline on screen, for the night tint
   scene/adaptiveResolution.ts  render resolution that steps down while frames are slow and back up while they're steady
+  scene/drawCost.ts      how long this device takes to draw a frame, for Auto graphics
+  scene/shown.ts         Shown: a list of what to show, which React puts in the scene
+  config/autoGraphics.ts the numbers behind Auto graphics and the adaptive resolution (provisional)
+  world/canvas.tsx       the 3D canvas, run by React Three Fiber: size, sharpness, and the game's turn each frame
+  world/vivarium.tsx     everything in the 3D scene as React components (lights, case, pets, what is in the water, effects, tools)
   models/geo.ts          vertex-color painting & merge helpers, roundBar (smooth rounded bars: the Tank Light)
   models/touch.ts        is a tap on this pet? (it must land on the pet itself; every tap on the tank asks)
   models/wet.ts          how wet, living surfaces take the light: shader code shared by the fish and critter materials

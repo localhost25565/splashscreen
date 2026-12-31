@@ -1,6 +1,6 @@
 # Vivaria
 
-A vivarium simulator game for phones and desktop, built with **Bun + Three.js only**. Every visual (pets, plants, land, decor,
+A vivarium simulator game for phones and desktop, built with **Bun, Three.js and React** (React Three Fiber runs the 3D scene). Every visual (pets, plants, land, decor,
 bubbles, water, even the logo and app icon) is generated in code. There are **no image, texture or model files**. The sound
 effects and the music are made in code too; the nature sounds are real recordings ([sources](wiki/graphics-sound-ui.md#sources)).
 
@@ -186,7 +186,7 @@ The full file-by-file layout and how to add a species or shop item are in the [w
 
 ## Graphics: Auto / Low / High
 
-**⚙️ Settings → Graphics** switches quality live (saved on the device; phones start on Low, everything else on High).
+**⚙️ Settings → Graphics** switches quality live (saved on the device).
 
 - **Low**: light and smooth. Soft grounding shadows under pets, a gentle vignette, resolution capped at 1.25×, half-rate water ripples.
 - **High**: everything in Low plus slow light shafts from the lid when the Tank Light is bought and on (dimmer at night and in dirty water), drifting motes, a finer second caustic layer on the gravel, rim-lit fish, a warm top glow and up to full device resolution.
@@ -198,4 +198,4 @@ lens. Off brings back the plain, evenly lit tank, with the same pets in it.
 
 ### Auto graphics & haptics
 
-Graphics defaults to **Auto**: phones start on Low, everything else on High, and if High can't hold the frame rate even at the lowest resolution the game drops to Low and remembers it (picking Auto again resets that). **Haptics** (Settings) gives a short vibration on feeding, buying and earning; Android vibrates, iPhone (iOS 18+) gets a light system tick, and elsewhere the switch is grayed out. Settings also has **Reduce Motion** (follows the device setting until changed) and, on touch screens, **Controls on the Left** for Play mode; **Temperature Unit** switches between Celsius and Fahrenheit.
+Graphics defaults to **Auto**: the first time it opens, the game draws the tank a few times behind the loading screen and picks High if that is fast enough, else Low. If High later can't hold the frame rate even at the lowest resolution it drops to Low. Low is never for good: the check runs again the next time the game opens, or when Auto is picked again. **Haptics** (Settings) gives a short vibration on feeding, buying and earning; Android vibrates, iPhone (iOS 18+) gets a light system tick, and elsewhere the switch is grayed out. Settings also has **Reduce Motion** (follows the device setting until changed) and, on touch screens, **Controls on the Left** for Play mode; **Temperature Unit** switches between Celsius and Fahrenheit.

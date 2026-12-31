@@ -12,8 +12,14 @@ and puffs. With **Reduce Motion** no droplets fly: a soft haze comes and goes un
 
 **Graphics** (`src/graphics.ts`, Settings → Graphics) is one saved preference with three modes:
 
-- **Auto** (default): phones (coarse pointer) start on Low, everything else on High. If High can't hold about 40 fps even at the
-  lowest resolution for a few seconds, the game switches to Low, remembers it and shows a notice. Picking Auto again resets that.
+- **Auto** (default) checks the device instead of guessing from its type. Behind the loading screen it draws the tank on High a
+  few times (under a second in all) and picks High if a frame takes 11 ms or less, at full sharpness or else at 1.25×; if
+  neither is fast enough, Low. A High result is kept and not checked again; after a Low one the check runs again the next time
+  the game opens, or when Auto is picked again. If High can't hold about 40 fps even at the lowest resolution for a few seconds,
+  the game switches to Low and shows a notice.
+- **iPhone Low Power Mode** shows 30 frames a second however little there is to draw. So when frames come slowly the game first
+  measures how long one takes to make: if the device could go faster (14 ms or less), neither sharpness nor quality is lowered.
+- These numbers are **provisional** until the owner's devices have been measured ([V3 plan](v3-plan.md)): all are in `config/autoGraphics.ts`.
 - **Low:** soft grounding shadows under pets, a gentle vignette, resolution capped at 1.25×.
 - **High:** adds light shafts from the lid (when the Tank Light is on), drifting motes, a finer second caustic layer on the gravel, rim-lit fish
   and up to full device resolution (capped at 2×, or 1.75× on touch screens). The fish shimmer and glow tetra glow work on both modes ([Glow and shimmer](pets-freshwater.md#glow-and-shimmer)).
@@ -301,7 +307,12 @@ What it changes is your real saved game, so take a snapshot first.
 ## Technical notes
 
 - Resolution is capped by the [graphics mode](#graphics-sound-and-haptics) and MSAA is always on. It steps down 0.25 at a
-  time (never below 1) when frames average slower than 50 fps, steps back up after about 7 s of steady 57+ fps, and stops retrying a level that failed soon after a raise.
+  time (never below 1) when frames average slower than 50 fps (unless [something else holds them back](#graphics-sound-and-haptics)), steps back up after about 7 s of steady 57+ fps, and stops retrying a level that failed soon after a raise.
+- **React Three Fiber** (`src/world/`) owns the canvas: its size, its sharpness (the renderer's pixel ratio is set nowhere else)
+  and the game's turn each frame. When a frame comes is the game's choice (`frame()` in `main.ts`), so the loop can move to the
+  picture-in-picture window. What is in the scene is put there by components (`world/vivarium.tsx`): something that comes and
+  goes is added to a list (`scene/shown.ts`: `tank.shown` for pets), never to the scene itself, and is in the picture at once.
+  React does nothing on an ordinary frame, and never frees a model: the game does (`dispose()`).
 - `InstancedMesh` for bubbles, flakes, pellets, eggs, algae and waste. What is inside an egg is worked out per pixel, so a
   clutch is still one draw call; hair algae's threads turn to face the camera in the vertex shader. Preallocated typed arrays, swap-remove pools and
   reused vectors/quaternions/matrices, so the frame loop doesn't allocate.

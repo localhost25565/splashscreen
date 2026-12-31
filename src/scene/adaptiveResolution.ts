@@ -1,63 +1,98 @@
-// Adaptive resolution: the frame loop reports each frame's time, and the render resolution steps down while frames are
-// slow and back up while they are steady. Each graphics quality (graphics.ts) has its own ceiling, and Auto mode drops
-// to Low when even the lowest resolution can't keep up.
-import { graphics } from "#graphics";
-import type { Stage } from "./stage";
+// Adaptive resolution: the frame loop reports each frame's time, and the picture is drawn a step softer while frames are slow
+// and a step sharper again while they are steady. Each graphics quality (graphics.ts) has its own ceiling, and Auto drops from
+// High to Low when even the softest picture can't keep up. Frames that come slowly for another reason (iPhone Low Power Mode)
+// change nothing. The numbers are in config/autoGraphics.ts.
+import { AUTO } from "#config/autoGraphics";
+
+export interface ResolutionHost {
+  /** the sharpest this quality may draw (device pixels per point) */
+  ceiling(): number;
+  /** draw this sharp from now on */
+  set(ratio: number): void;
+  /** ms this device needs to make one frame as it is drawn now (measured on the spot: it takes a few frames' time) */
+  frameCost(): number;
+  /** Auto is on High, so it could go down to Low */
+  canStepDown(): boolean;
+  stepDown(): void;
+}
+
+/** frames in each look at the speed */
+const WINDOW = 90;
 
 export class AdaptiveResolution {
-  private pr: number;
+  private ratio = 1;
   /** highest ratio we are still willing to try */
-  private prCeil: number;
+  private ceiling = 1;
   private frameAcc = 0;
   private frameN = 0;
-  private prCooldown = 4;
+  /** seconds since the start, and until the next change may come */
+  private clock = 0;
+  private cooldown = 4;
   private goodWindows = 0;
-  private lastRaise = -99;
   private slowWindows = 0;
+  private lastRaise = -99;
+  /** something else held frames back at this pace (seconds a frame), when that was last found out */
+  private held = { pace: 0, at: -99 };
 
-  /** `onLowered` is told when Auto graphics stepped down to Low */
-  constructor(private readonly stage: Stage, private readonly onLowered: () => void) {
-    this.pr = this.prCeil = stage.maxPixelRatio;
-    // Low / High graphics: each quality has its own resolution ceiling; the adaptive loop works below it
-    graphics.onChange(() => {
-      this.pr = this.prCeil = graphics.maxPixelRatio();
-      stage.setPixelRatio(this.pr);
-      this.prCooldown = 4;
-      this.goodWindows = 0;
-    });
+  constructor(private readonly host: ResolutionHost) {}
+
+  /** the quality changed (or the game begins): start from its sharpest, or from `ratio` */
+  start(ratio = Infinity) {
+    this.ceiling = this.host.ceiling();
+    this.change(Math.min(this.ceiling, ratio), 4);
+    this.slowWindows = 0;
+    this.held.pace = 0;
   }
 
-  /** one frame took `rawDt` seconds; `time` is the game clock (state.time) */
-  update(rawDt: number, time: number) {
-    const stage = this.stage;
-    this.frameAcc += rawDt;
-    this.frameN++;
-    this.prCooldown -= rawDt;
-    if (this.frameN < 90) return;
-    const avg = this.frameAcc / this.frameN;
-    // already at the lowest resolution and still under ~40 fps for ~3 windows in a row: High is too heavy here (Auto only)
-    this.slowWindows = this.pr <= 1 && this.prCooldown <= 0 && avg > 1 / 40 ? this.slowWindows + 1 : 0;
-    if (this.slowWindows >= 3 && graphics.reportSlow()) {
+  private change(ratio: number, wait: number) {
+    this.ratio = ratio;
+    this.host.set(ratio);
+    this.cooldown = wait;
+    this.goodWindows = 0;
+  }
+
+  /** frames come this slowly, but this device could make them faster: something else holds them back */
+  private heldBack(pace: number) {
+    const { held } = this;
+    // (known already: measuring it again would cost a hitch each time. Once a minute is enough)
+    if (held.pace && Math.abs(pace / held.pace - 1) < 0.15 && this.clock - held.at < 60) return true;
+    const is = this.host.frameCost() <= AUTO.heldMs;
+    this.held = { pace: is ? pace : 0, at: this.clock };
+    return is;
+  }
+
+  /** one frame took `dt` seconds */
+  update(dt: number) {
+    this.frameAcc += dt;
+    this.clock += dt;
+    this.cooldown -= dt;
+    if (++this.frameN < WINDOW) return;
+    const pace = this.frameAcc / this.frameN;
+    this.frameAcc = this.frameN = 0;
+    const ready = this.cooldown <= 0, softest = this.ratio <= 1;
+    if (pace < 1 / AUTO.sharpenFrom) {
       this.slowWindows = 0;
-      this.onLowered();
-    } else if (this.prCooldown <= 0 && avg > 1 / 50 && this.pr > 1) {
-      // dropped soon after a raise: that level is too heavy, stop trying it
-      if (time - this.lastRaise < 30) this.prCeil = Math.max(1, this.pr - 0.25);
-      this.pr = Math.max(1, this.pr - 0.25);
-      stage.setPixelRatio(this.pr);
-      this.prCooldown = 3;
-      this.goodWindows = 0;
-    } else if (avg < 1 / 57 && this.pr < this.prCeil) {
-      // steady 57+ fps for ~7s: win the sharpness back
-      if (++this.goodWindows >= 5 && this.prCooldown <= 0) {
-        this.pr = Math.min(this.prCeil, this.pr + 0.25);
-        stage.setPixelRatio(this.pr);
-        this.prCooldown = 4;
-        this.goodWindows = 0;
-        this.lastRaise = time;
+      if (this.ratio >= this.ceiling) return void (this.goodWindows = 0);
+      // steady for ~7s: win the sharpness back
+      if (++this.goodWindows >= 5 && ready) {
+        this.change(Math.min(this.ceiling, this.ratio + 0.25), 4);
+        this.lastRaise = this.clock;
       }
-    } else this.goodWindows = 0;
-    this.frameAcc = 0;
-    this.frameN = 0;
+      return;
+    }
+    this.goodWindows = 0;
+    if (!ready) return;
+    if (!softest) {
+      this.slowWindows = 0;
+      if (pace <= 1 / AUTO.softenBelow || this.heldBack(pace)) return;
+      // dropped soon after a raise: that level is too heavy, stop trying it
+      if (this.clock - this.lastRaise < 30) this.ceiling = Math.max(1, this.ratio - 0.25);
+      return this.change(Math.max(1, this.ratio - 0.25), 3);
+    }
+    // the softest picture and still slow, ~3 windows in a row: High is too heavy here
+    this.slowWindows = pace > 1 / AUTO.lowBelow && this.host.canStepDown() ? this.slowWindows + 1 : 0;
+    if (this.slowWindows < 3) return;
+    this.slowWindows = 0;
+    if (!this.heldBack(pace)) this.host.stepDown();
   }
 }

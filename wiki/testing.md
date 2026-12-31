@@ -29,7 +29,8 @@ address is one that can't exist, and `DATABASE_URL` is ignored.
 | `devices.test.ts` | One player on two devices: cloud save, transfer codes, choosing which game to keep, trading on both |
 | `server.test.ts` | The server's rules: names, who sees what, limits, what runs out, cleaning up, admin gifts |
 | `life.test.ts` | Pets and water in equal steps: a cared-for day, neglect, limits, the same start giving the same tank |
-| `browser.test.ts` | The real page (`main.ts`) in a real browser: opens, draws, saves, buys and sends pets |
+| `graphics.test.ts` | Auto graphics: when the picture gets softer, sharper or drops to Low, on pretend fast, slow and Low Power Mode devices |
+| `browser.test.ts` | The real page (`main.ts`) in a real browser: opens, draws, saves, buys and sends pets; the 3D scene and canvas follow the game |
 
 **Not tested:** how things look, touch and mouse input, menus, sound, the service worker, speed, Safari, and two requests
 that overlap inside the server (they are taken one at a time, in either order). The Shop's buying and selling isn't either: it is part of `main.ts`.
