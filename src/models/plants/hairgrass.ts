@@ -20,7 +20,9 @@ export function hairgrass(): BufferGeometry {
         d.z += Math.sin(a) * du * bend * u;
         d.y -= du * bend * u * u;
       });
+      const start = m.count;
       m.tube(line, 3, (u) => 0.0052 * (1 - 0.7 * u), (u, _a, _n, _p, o) => o.copy(blend(0x3d7d26, 0x9ed852, u, shade, c)));
+      m.strand(start, line, 2);
     }
   });
   return m.build();

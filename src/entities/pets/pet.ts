@@ -205,6 +205,10 @@ export abstract class Pet {
     return this.def.bioload * (0.35 + 0.65 * this.grow);
   }
 
+  /** the item it holds on to with its tail, if it does */
+  get holds(): number | undefined {
+    return undefined;
+  }
   /** body radius used for decor collisions: half its length, but a long fish is slim, so it needs less room than that */
   get radius() {
     const l = this.model.length;

@@ -59,6 +59,7 @@ export function anubias(): BufferGeometry {
     const out = v3(Math.cos(p.lean), 0, Math.sin(p.lean)), young = p.young ?? 0, foot = on(p.at), phase = r() * 6, hang = 0.6 + r() * 0.8, shade = 0.85 + r() * 0.3;
     const end = foot.clone().addScaledVector(out, p.out).setY(foot.y + p.up);
     const stalk = path([foot, foot.clone().addScaledVector(out, p.out * 0.3 + 0.03).setY(foot.y + p.up * 0.45), end], 9);
+    const start = m.count;
     m.skin(VEIN.WAX);
     m.tube(stalk, 7, (u) => (0.018 - 0.006 * u) * (1 - 0.25 * young) + 0.009 * (1 - smooth(0, 0.18, u)), (u, _a, n, _p, o) => blend(0x47732a, 0x7fae46, 0.3 + 0.5 * u + young * 0.4, 0.84 + 0.2 * n.y, o));
     // the blade turns away from the stalk and curves down toward its tip
@@ -82,6 +83,7 @@ export function anubias(): BufferGeometry {
         o.lerp(EDGE, 0.22 * Math.abs(k) ** 6);
       },
     });
+    m.strand(start, [...stalk, ...line.slice(1)], 5);
   }
   return m.build();
 }

@@ -102,14 +102,15 @@ export function javaFern(): BufferGeometry {
     return line;
   };
   FRONDS.forEach((f, i) => {
-    const line = frond(f, on(f.at).add(v3(0, 0.012, 0)), f.len > 0.9 ? US : SMALL, f.len > 0.9 ? 3 : 2, 0.1);
-    if (i !== MOTHER) return;
+    const start = m.count, line = frond(f, on(f.at).add(v3(0, 0.012, 0)), f.len > 0.9 ? US : SMALL, f.len > 0.9 ? 3 : 2, 0.1);
+    if (i !== MOTHER) return m.strand(start, line, 2.5);
     // the plantlet: a few tiny leaves and rootlets on the leaf's tip
     const tip = line[line.length - 2];
     for (let k = 0; k < 5; k++) {
       frond({ at: 0, lean: f.lean + k * 1.26, len: 0.12 + r() * 0.1, out: 0.3 + 0.3 * r(), half: 0.017 + r() * 0.007, twist: 0.2, young: true }, tip, SMALL, 1, 0.12);
       root(tip, k * 1.3 + 0.5, 0.03 + r() * 0.04, -0.05 - r() * 0.05, 0.003);
     }
+    m.strand(start, line, 2.5);
   });
   return m.build();
 }

@@ -3,7 +3,7 @@
 // 19 cm tall: a plant a few months old, before it outgrows the tank.
 import { Vector3, type BufferGeometry, Color } from "three";
 import { rng } from "#models/geo";
-import { Mesher, path } from "#models/scape/mesher";
+import { type LeafSpec, Mesher, path } from "#models/scape/mesher";
 
 export function swordPlant(): BufferGeometry {
   const r = rng(207), m = new Mesher(), c = new Color(), rib = new Color(0xa6cf72);
@@ -17,13 +17,18 @@ export function swordPlant(): BufferGeometry {
     // the stalk leaves nearly upright and leans over as it lengthens
     const line = path([foot, foot.clone().addScaledVector(dir, stalk * 0.45).add(new Vector3(0, stalk * 0.08, 0)), foot.clone().addScaledVector(dir, stalk)], 6);
     const shade = 0.8 + r() * 0.32, warm = (1 - age) * 0.5 + r() * 0.2;
+    const start = m.count;
     m.tube(line, 6, (u) => 0.0155 - 0.005 * u, (u, _a, n, _p, o) => o.setHex(tint(0x3f7a30, shade, 0.2)).lerp(rib, 0.25 + 0.3 * u).multiplyScalar(0.85 + 0.2 * n.y));
     const end = line[6], way = end.clone().sub(line[5]).normalize();
-    m.leaf({
+    const blade: LeafSpec = {
       at: end.clone().addScaledVector(way, -0.02), dir: way, len: len - stalk, width: (0.2 + 0.09 * Math.sin(Math.PI * Math.min(1, age * 1.4 + 0.1))) * (0.9 + r() * 0.2),
       droop: 0.06 + age * 0.4 + r() * 0.06, wave: 0.05 + r() * 0.09, segs: 18, across: 4, fold: 0.34 - 0.12 * age, belly: 0.42, tip: 0.85, twist: (r() - 0.5) * 0.7,
       lo: tint(0x245a20, shade, 0), hi: tint(0x5f9a34, shade * (1.12 - 0.22 * age), warm), rib: rib.getHex(), old: age > 0.72 ? (age - 0.6) * (0.8 + r()) : 0,
-    });
+    };
+    m.leaf(blade);
+    // (its middle, as leaf() lays it)
+    const mid = Array.from({ length: 6 }, (_, k) => blade.at.clone().addScaledVector(way, (blade.len * (k + 1)) / 6).add(new Vector3(0, -blade.droop! * blade.len * ((k + 1) / 6) ** 2, 0)));
+    m.strand(start, [...line, ...mid], 2.5);
   }
   // the crown they grow from, and a few pale roots running into the gravel
   m.tube(path([new Vector3(0, -0.09, 0), new Vector3(0, 0, 0), new Vector3(0.01, 0.05, 0)], 4), 10, (u) => 0.065 * (1 - 0.5 * u), (_u, _a, _n, _p, o) => o.setHex(0x8a8a56));

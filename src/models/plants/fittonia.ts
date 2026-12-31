@@ -2,17 +2,19 @@
 // dark olive with a net of pink veins (drawn per pixel: scene/leafVeins.ts). About 7 cm tall.
 import type { BufferGeometry } from "three";
 import { rng } from "#models/geo";
+import { path } from "#models/scape/mesher";
 import { blend, grow, LeafMesher, rightOf, rows, TAU, v3, VEIN } from "./blade";
 
 const US = rows(9, 0.03, 0.93, 0.98);
 
 export function fittonia(): BufferGeometry {
   const r = rng(58), m = new LeafMesher();
-  m.sway = (y) => y; // out of the water: it holds still
+  m.soft = 0; // out of the water: it holds still
   for (let s = 0; s < 8; s++) {
     const a = s * 2.39996, far = 0.08 + 0.24 * Math.sqrt(s / 8), up = 0.46 - far * 0.9 + r() * 0.08;
     const end = v3(Math.cos(a) * far, up, Math.sin(a) * far);
     const stem = [v3(0, -0.03, 0), v3(end.x * 0.4, up * 0.65, end.z * 0.4), v3(end.x * 0.75, up * 0.92, end.z * 0.75), end];
+    const start = m.count;
     m.skin(VEIN.PLAIN);
     m.tube(stem, 6, (u) => 0.022 * (1 - 0.45 * u), (_u, _a, n, _p, o) => blend(0x8a6a4a, 0x8f9a55, n.y, 1, o));
     // two pairs a stem: the older, bigger one lower down, the new one at its tip
@@ -29,6 +31,7 @@ export function fittonia(): BufferGeometry {
         });
       }
     }
+    m.strand(start, path(stem, 6), 5);
   }
   return m.build();
 }

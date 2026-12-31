@@ -17,6 +17,7 @@ import { canTrim, cuttingsOf, isPlant, PLANT_CUT, PLANT_FULL, PLANT_YOUNG, troub
 import { castShadows, floorHeight, lightBarLength } from "#scene/stage";
 import { glassFloor } from "#scene/ground";
 import { dropCopy, withoutBuried } from "./buried";
+import { type Bar, LeafBend, straighten } from "./leafBend";
 import { surfaceWave } from "#scene/waterSurface";
 import { light, lightFace } from "#models/gear/light";
 import { bowlLamp, bowlLampFace } from "#models/gear/bowlLamp";
@@ -244,6 +245,8 @@ export class ItemSystem {
   private meshes = new Map<number, Mesh>();
   private gearMeshes = new Map<string, Mesh>();
   private readonly flow = new FlowSystem();
+  /** the plants' leaves, as they bend aside (only what you see) */
+  readonly leaves = new LeafBend();
   private readonly mist = new MistSystem();
   private ray = new Raycaster();
   /** the live rocks' top surfaces, worked out when a pet first wants to sit on one */
@@ -395,9 +398,10 @@ export class ItemSystem {
 
   /** an item's model with nothing cut off it */
   private whole(m: Mesh): BufferGeometry {
-    return (m.userData.buried as { whole: BufferGeometry } | undefined)?.whole ?? m.geometry;
+    return (m.userData.buried as { whole: BufferGeometry } | undefined)?.whole ?? (m.userData.bent as { base: BufferGeometry } | undefined)?.base ?? m.geometry;
   }
   private unbury(m: Mesh) {
+    straighten(m);
     const b = m.userData.buried as { whole: BufferGeometry; copy: BufferGeometry | null } | undefined;
     if (!b) return;
     m.geometry = b.whole;
@@ -423,10 +427,26 @@ export class ItemSystem {
     if (m.userData.floating || m.userData.glass) return;
     const { key, y } = this.bedRound(m), had = m.userData.buried as { key: string } | undefined;
     if (had?.key === key) return;
-    this.unbury(m);
+    this.unbury(m); // (this also straightens its leaves: they are bent again before the next picture)
     const whole = m.geometry, copy = whole.groups.length ? null : withoutBuried(whole, m.matrix, floorHeight, y + 0.05, glassFloor() + 0.004);
     m.userData.buried = { key, whole, copy };
     if (copy) m.geometry = copy;
+  }
+
+  /** leaves give way to what moves among them: `bars` (systems/leafBend.ts), at most `most` leaves at once */
+  bendLeaves(dt: number, time: number, bars: readonly Bar[], most: number) {
+    if (!most) {
+      if (this.leaves.most) this.leaves.clear();
+      this.leaves.most = 0;
+      return;
+    }
+    this.leaves.most = most;
+    const plants: { mesh: Mesh; whole: BufferGeometry; uid: number }[] = [];
+    for (const it of this.s.items) {
+      const mesh = this.meshes.get(it.uid);
+      if (mesh && catalogById(it.id).kind === "plant") plants.push({ mesh, whole: this.whole(mesh), uid: it.uid });
+    }
+    this.leaves.update(dt, time, plants, bars);
   }
 
   /** the ground is being reshaped: keep what stands on it on it (rebuildGear and refreshObstacles once it is done) */

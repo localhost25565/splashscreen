@@ -106,6 +106,15 @@ export class HandTools {
     this.parts = [this.root, this.bits];
   }
 
+  /** where it pushes the plants aside: from .. to, and how thick it is (false: no tool in the tank) */
+  reach(from: Vector3, to: Vector3): number | false {
+    if (!this.root.visible) return false;
+    const sponge = this.shown === "sponge", at = sponge ? this.pad : this.tube;
+    from.copy(at.position);
+    to.copy(sponge ? from : this.top);
+    return sponge ? this.wide * 0.45 : this.r;
+  }
+
   /** a tool is in the tank, or still on its way out */
   get showing() {
     return this.root.visible;

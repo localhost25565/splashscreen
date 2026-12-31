@@ -30,6 +30,9 @@ export class Seahorse extends Fish {
   protected override get habit(): Doing | null {
     return this.holdT > 0 ? "hold" : null;
   }
+  override get holds() {
+    return this.hold?.uid;
+  }
   /** after dark it sleeps holding on, instead of settling down among the plants */
   protected override get sleepsAtNight() {
     return !this.stems;

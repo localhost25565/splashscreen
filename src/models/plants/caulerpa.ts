@@ -73,11 +73,12 @@ function bed(stems?: Stem[]): BufferGeometry {
   }
   across.forEach((at, i) => {
     const age = r(), young = i % 5 === 3, h = young ? 0.24 + r() * 0.2 : 0.55 + r() ** 1.3 * 0.6, stalk = 0.13 + r() * 0.1;
-    const w = (young ? 0.045 : 0.058) + r() * 0.032, way = (r() - 0.5) * 3 + (i % 2) * 0.6, line = frond(at.clone(), way, h, w, (r() - 0.4) * 0.8, stalk, young ? 1 : age * 0.8);
+    const w = (young ? 0.045 : 0.058) + r() * 0.032, way = (r() - 0.5) * 3 + (i % 2) * 0.6, start = m.count, line = frond(at.clone(), way, h, w, (r() - 0.4) * 0.8, stalk, young ? 1 : age * 0.8);
     // (low on a blade, where it is narrow; the blades are soft, so they only count as thin)
     if (stems) stems.push({ from: at.toArray() as V3, to: line[Math.floor(line.length * 0.5)].toArray() as V3, r: 0.026, hold: h > 0.7 });
     // a young one from the edge of an old one
     if (!young && i % 4 === 1) frond(line[Math.floor(line.length * 0.62)].clone(), way + 0.5, h * 0.42, 0.045, 0.5, 0.22, 1);
+    m.strand(start, line, 1.5);
   });
   return m.build();
 }

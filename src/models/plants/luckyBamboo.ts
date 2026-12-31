@@ -46,6 +46,7 @@ function onCane(s: Stalk, y: number, ang: number, d: number) {
 
 export function luckyBamboo(): BufferGeometry {
   const r = rng(57), m = new LeafMesher();
+  m.soft = 0; // (its leaves barely stir: see STILL)
   for (const s of STALKS) {
     m.sway = () => STILL;
     m.skin(VEIN.WAX);
@@ -105,6 +106,7 @@ export function luckyBamboo(): BufferGeometry {
         d.y -= du * u * sag * (last ? 0.15 : 2);
         d.addScaledVector(rightOf(way), bend * du);
       });
+      const start = m.count;
       m.blade({
         line: mid, us, side: rightOf(way), cols: 3, kind: VEIN.STRAP, turn: (u) => twist * u,
         half: (u) => half * (0.42 + 0.58 * smooth(0, 0.3, u)) * Math.pow(Math.max(0, 1 - Math.max(0, (u - 0.42) / 0.58) ** 1.9), 0.9),
@@ -118,6 +120,7 @@ export function luckyBamboo(): BufferGeometry {
           if (k === 0) o.lerp(RIB, 0.25);
         },
       });
+      m.strand(start, mid, 3.5);
     }
   }
   return m.build();

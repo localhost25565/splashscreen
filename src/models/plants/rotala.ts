@@ -17,6 +17,7 @@ export function rotala(): BufferGeometry {
       way.z += Math.sin(sway + u * 4) * du * 0.25;
       way.y += du * 0.3;
     });
+    const start = m.count;
     m.skin(VEIN.PLAIN);
     m.tube(stem, 5, (u) => 0.013 * (1 - 0.6 * u), (u, _a, _n, _p, o) => blend(0x7a8a3a, 0xc06a50, u * u, 1, o));
     const pairs = 13;
@@ -34,6 +35,7 @@ export function rotala(): BufferGeometry {
         });
       }
     }
+    m.strand(start, stem, 2.5);
   }
   return m.build();
 }

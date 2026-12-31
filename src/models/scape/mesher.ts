@@ -37,16 +37,44 @@ export interface LeafSpec {
   old?: number;
 }
 
+/** A leaf (or a stem with its leaves) that bends as one when something pushes it: systems/leafBend.ts */
+export interface Strand {
+  /** its vertices: from .. to - 1 */
+  from: number;
+  to: number;
+  /** its middle, from the foot to the tip */
+  line: Vector3[];
+  /** how firmly it springs back: 1 a limp ribbon, 8 a stiff strap */
+  stiff: number;
+}
+/** what a plant's model says of its leaves (`userData.strands`); `soft`: the height its sway is worked out with (Mesher.sway) */
+export interface Strands {
+  list: Strand[];
+  soft: number;
+}
+
 export class Mesher {
+  private readonly strands: Strand[] = [];
+  /** how tall a plant sways in full (see `sway`); 0: it doesn't */
+  soft = 1.5;
   private readonly pos: number[] = [];
   private readonly col: number[] = [];
   private readonly root: number[] = [];
   private readonly idx: number[] = [];
   /** the height each vertex sways about (see plantMat), from its own height; default: soft, and never more than a little */
-  sway: (y: number) => number = (y) => y - 1.5 * (1 - Math.exp(-Math.max(0, y) / 1.5));
+  sway: (y: number) => number = (y) => (this.soft ? y - this.soft * (1 - Math.exp(-Math.max(0, y) / this.soft)) : y);
 
   get triangles() {
     return this.idx.length / 3;
+  }
+
+  /** vertices made so far */
+  get count() {
+    return this.pos.length / 3;
+  }
+  /** everything made since `from` is one leaf that bends along `line` */
+  strand(from: number, line: Vector3[], stiff: number) {
+    this.strands.push({ from, to: this.count, line: line.map((p) => p.clone()), stiff });
   }
 
   vert(p: Vector3, c: Color) {
@@ -149,6 +177,7 @@ export class Mesher {
     g.setAttribute("aRoot", new Float32BufferAttribute(this.root, 1));
     g.setIndex(this.pos.length / 3 > 65535 ? new BufferAttribute(new Uint32Array(this.idx), 1) : new BufferAttribute(new Uint16Array(this.idx), 1));
     g.computeVertexNormals();
+    if (this.strands.length) g.userData.strands = { list: this.strands, soft: this.soft } satisfies Strands;
     return g;
   }
 }

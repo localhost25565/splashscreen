@@ -11,12 +11,13 @@ const US = rows(14, 0.9, 0.94, 0.975), RED = new Color(0xc42f3c), SPOT = new Col
 
 export function bromeliad(): BufferGeometry {
   const r = rng(91), m = new LeafMesher(), N = 22, c = new Color();
-  m.sway = (y) => y; // stiff: it holds still
+  m.soft = 0; // stiff: it holds still
   for (let i = 0; i < N; i++) {
     const age = 1 - i / (N - 1), a = i * 2.39996 + (r() - 0.5) * 0.2, out = v3(Math.cos(a), 0, Math.sin(a));
     const len = (0.34 + 0.56 * smooth(0, 0.75, age)) * (0.9 + r() * 0.2), up = 1.9 - 1.55 * age, wide = 0.085 + 0.035 * age;
     const line = grow(v3(out.x * 0.035, 0.02 + 0.09 * (1 - age), out.z * 0.035), v3(out.x, up, out.z), len, US, (_u, du, d) => (d.y -= du * (0.35 + 0.75 * age)));
     const shade = 0.82 + r() * 0.3, seed = r() * 40;
+    const start = m.count;
     m.blade({
       line, us: US, side: rightOf(out), cols: 4, kind: VEIN.STRAP,
       half: (u) => wide * (u < 0.86 ? 0.85 + 0.15 * Math.sin(Math.PI * u) : 0.92 * Math.sqrt(Math.max(0, 1 - ((u - 0.86) / 0.14) ** 2))),
@@ -29,6 +30,7 @@ export function bromeliad(): BufferGeometry {
         o.lerp(TIP, smooth(0.9, 0.99, u));
       },
     });
+    m.strand(start, line, 9);
   }
   // the stem under it, and a few wiry roots that hold on
   m.skin(VEIN.PLAIN);

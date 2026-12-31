@@ -53,6 +53,8 @@ import { CameraRig, BOOST } from "./controls/player";
 import { BEAM, createStage, floorHeight } from "./scene/stage";
 import { bedExtra, loadGround, regrowGround, saveGround, MATERIALS, bedMaterial } from "./scene/ground";
 import { Layout } from "./game/layout";
+import { Pushers } from "./game/pushers";
+import { TOUCH } from "#config/touch";
 import { LandscapeTool } from "./ui/landscapeTool";
 import { fillWater } from "./scene/water";
 import { timeUniform } from "./scene/materials";
@@ -1042,6 +1044,8 @@ const toolbar = new Toolbar((t) => {
 });
 /** the sponge and the vacuum of the Tools page (systems/handTools.ts) */
 const hands = new HandTools(tank);
+/** what pushes the plants' leaves aside */
+const pushers = new Pushers();
 /** the 3D net the Net tool steers (systems/net.ts) */
 const net = new NetSystem(tank, {
   emptied(amount, at) {
@@ -1930,6 +1934,8 @@ function playFrame() {
   tank.silt.update(dt);
   net.update(dt, state.time, camera);
   hands.update(dt, state.time, camera);
+  const { leaves } = TOUCH[graphics.quality];
+  items.bendLeaves(dt, state.time, leaves ? pushers.gather(dt, fish, hands, rig.inPlay ? camera : null) : [], leaves);
   items.updateFloaters(state.time); // duckweed rides the same waves
   if (graphics.high || ((surfTick = !surfTick))) stage.updateSurface(state.time); // Low: ripple at half rate
 
