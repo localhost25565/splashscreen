@@ -117,6 +117,7 @@ function Inhabitants({ host, sheet, changed, gauges, open }: PageProps & { gauge
   const sorted = pets.map((f, i) => ({ f, rank: petStatus(f).rank, i })).sort((a, b) => a.rank - b.rank || a.i - b.i);
   const care = sorted.filter((p) => p.rank < 3 && p.rank !== 1).length;
   const crew = CREW_IDS.map((id) => ({ id, ...host.crew(id) })).filter((c) => c.count);
+  const mixed = crew.filter((c) => CREW[c.id].group === "isopod").length > 1;
   return (
     <div>
       {pets.length ? (
@@ -135,7 +136,7 @@ function Inhabitants({ host, sheet, changed, gauges, open }: PageProps & { gauge
         <Section title="Cleanup Crew">
           <Card>
             {crew.map(({ id, count, trouble }) => (
-              <Row key={id} title={`${CREW[id].plural} · ${count}`} sub={trouble ? <span className="tw:text-warn">They {CREW_TROUBLE[trouble].is}. {CREW_TROUBLE[trouble].fix}</span> : "Cleaning up and breeding."}>
+              <Row key={id} title={`${CREW[id].plural} · ${count}`} sub={trouble ? <span className="tw:text-warn">They {CREW_TROUBLE[trouble].is}. {CREW_TROUBLE[trouble].fix}</span> : mixed && CREW[id].group === "isopod" ? "Cleaning up and breeding. Mixed colors have blue babies." : "Cleaning up and breeding."}>
                 <Button onClick={() => host.lookAtCrew(id)}>Look Closer</Button>
               </Row>
             ))}

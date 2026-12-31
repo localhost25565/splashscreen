@@ -9,7 +9,7 @@ import {
   roomFor, tankAtLeast, tankFull, tankOrBigger, tankWater, type CatalogItem,
 } from "#config";
 import { ANTS, ANT_FOUNDERS, ANT_IDS } from "#config/ants";
-import { CREW, CREW_IDS } from "#config/crew";
+import { CREW, CREW_IDS, ISOPODS, type CrewId } from "#config/crew";
 import { prefs } from "#prefs";
 import { stockOf } from "#save";
 import { bedMaterial } from "#scene/ground";
@@ -66,6 +66,8 @@ interface Goods {
   have?: number;
   /** an upgrade chain: levels bought of n; `upgrade` = the button upgrades what you have */
   level?: { got: number; n: number; upgrade: boolean };
+  /** its colors to pick from, over the button, and a word about them */
+  pick?: ReactNode;
   price: number;
   /** why it can't be bought (the button shows this instead of the price) */
   block?: string | null;
@@ -83,6 +85,8 @@ export class ShopMenu {
   private readonly pets: PetShop;
   /** which type Food & Care and Decor show, and where the dearest come first */
   private readonly type = { food: "Food", decor: "Plants" } as { food: (typeof TYPES.food)[number]; decor: (typeof TYPES.decor)[number] };
+  /** the color the isopods' card shows */
+  private isopod: CrewId = ISOPODS[0][0];
   private readonly high = { food: false, decor: false, gear: false };
 
   constructor(readonly host: PanelHost, private readonly showing: () => boolean) {
@@ -155,12 +159,30 @@ export class ShopMenu {
         {page}
         <Section title="Cleanup Crew">
           <Cards>
-            {CREW_IDS.map((id) => {
+            {/* (the isopods are one species: one card for all their colors) */}
+            {CREW_IDS.filter((id) => CREW[id].group !== "isopod" || id === ISOPODS[0][0]).map((first) => {
+              const isopod = CREW[first].group === "isopod", id = isopod ? this.isopod : first;
               const c = CREW[id], { count, trouble, full } = host.crew(id);
+              const have = isopod ? ISOPODS.map(([x, color]) => ({ x, color, n: host.crew(x).count })).filter((h) => h.n) : [];
               return this.item({
-                id: "crew:" + id, name: c.plural, scientific: c.scientific, blurb: c.blurb, price: c.price,
+                id: "crew:" + first, name: c.plural, scientific: c.scientific, blurb: c.blurb, price: c.price,
                 pic: <Pic id={id} draw={(img) => showCrew(img, host.renderer, id)} />,
-                meta: `${c.culture} to a culture · You have ${count}`,
+                meta: `${c.culture} to a culture · You have ${have.map((h) => `${h.n} ${h.color}`).join(", ") || count}`,
+                pick: isopod && (
+                  <>
+                    <span role="radiogroup" aria-label="Color" className="tw:grid tw:grid-cols-3 tw:gap-1.5">
+                      {ISOPODS.map(([x, color]) => (
+                        <button key={x} type="button" role="radio" aria-checked={x === id} aria-label={color} data-tip="" onClick={() => {
+                          if (x === id) return;
+                          sound.click();
+                          this.isopod = x;
+                          this.render();
+                        }} className={`${STAGE} tw:aspect-4/3 tw:rounded-[11px] tw:p-0 tw:inset-ring ${x === id ? "tw:outline-2 tw:outline-gold" : "tw:inset-ring-line"}`}><Pic id={x} draw={(img) => showCrew(img, host.renderer, x)} /></button>
+                      ))}
+                    </span>
+                    <span className={`tw:mt-1.5 tw:text-[12.5px] tw:leading-snug ${have.some((h) => h.x !== id) ? "tw:text-warn" : "tw:text-dim"}`}>Mixing colors turns the babies blue over time.</span>
+                  </>
+                ),
                 block: trouble === "salt" ? "Needs Fresh Water" : trouble === "land" ? "Needs Dry Land" : full ? "Enough Already" : null,
                 buy: () => host.buyCrew(id),
               });
@@ -366,6 +388,7 @@ function Item({ g, host, bought }: { g: Goods; host: PanelHost; bought(): void }
         <Blurb text={g.blurb} />
         <span className="tw:flex-1" />
         {g.meta && <span className="tw:mt-1 tw:text-[12.5px] tw:leading-snug tw:font-medium tw:text-leaf">{g.meta}</span>}
+        {g.pick && <span className="tw:mt-2 tw:flex tw:w-full tw:flex-col">{g.pick}</span>}
         {short && <span className="tw:mt-1 tw:text-[12.5px] tw:font-medium tw:text-warn">Need ${fmtMoney(g.price - host.state.cents)} More</span>}
       </span>
       <button type="button" data-key={"buy:" + g.id} disabled={!!g.block || short} aria-label={g.block || g.action ? undefined : `${g.level?.upgrade ? "Upgrade to" : "Buy"} ${g.name} for $${fmtMoney(g.price)}`} onClick={press} className={`tw:mt-2 tw:flex tw:min-h-11 tw:items-center tw:justify-center tw:gap-1.5 tw:rounded-[13px] tw:px-2 tw:text-center tw:text-[14.5px] tw:leading-tight tw:font-semibold tw:transition-colors tw:disabled:cursor-default tw:disabled:bg-soft tw:disabled:text-dim tw:pointer-fine:min-h-10 ${g.action ? "tw:bg-soft tw:text-ink tw:inset-ring tw:inset-ring-line tw:hover:bg-ink/13" : "tw:bg-gold tw:text-night"}`}>

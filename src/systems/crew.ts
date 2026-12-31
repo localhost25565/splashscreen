@@ -5,7 +5,7 @@
 import { DynamicDrawUsage, Group, InstancedBufferAttribute, InstancedMesh, Matrix4, Quaternion, Vector3, type BufferGeometry, type Camera, type Material } from "three";
 import { TANK, catalogById, keepInTank, tankWater } from "#config";
 import { ECO } from "#config/ecosystem";
-import { CREW, CREW_IDS, LITTER_MAX, type CrewId } from "#config/crew";
+import { CREW, CREW_IDS, ISOPODS, LITTER_MAX, MIXING, type CrewId } from "#config/crew";
 import { CREW_GEO, LEAF_GEO } from "#models/crew";
 import type { GameState } from "#save";
 import { CREW_MAT, leafMat } from "#scene/crewSkin";
@@ -77,6 +77,7 @@ export class CrewSystem {
   private spots: Spot[] = [];
   private readonly warned = new Set<string>();
   private clock = 0;
+  private mixClock = 0;
 
   constructor(private readonly s: GameState, private readonly items: ItemSystem, private readonly cleaning: CleaningSystem) {
     this.meshes = each((id) => instances(CREW_GEO[id], CREW_MAT[id], CREW[id].max));
@@ -188,6 +189,24 @@ export class CrewSystem {
     }
   }
 
+  /** isopods of different colors breed with each other: as the old ones die, more and more of the young are the wild color */
+  private mix(dt: number): string | null {
+    const all = ISOPODS.map(([id]) => ({ id, n: this.s.env.crew?.[CREW_IDS.indexOf(id)] ?? 0 })), total = all.reduce((sum, c) => sum + c.n, 0);
+    let young = 0;
+    for (const { id, n } of all) {
+      if (id === MIXING.wild || n <= MIXING.keep) continue;
+      // (the more of the others there are, the likelier its mate is one of them)
+      const left = Math.max(MIXING.keep, n - n * (1 - n / total) * (1 - Math.exp(-dt / MIXING.seconds)));
+      young += n - left;
+      this.set(id, left);
+    }
+    if (!young) return null;
+    this.set(MIXING.wild, all.find((c) => c.id === MIXING.wild)!.n + young);
+    if (this.s.env.mixed) return null;
+    this.s.env.mixed = true;
+    return "Your isopods of different colors are breeding together. Over time, more and more of the young come out powder blue.";
+  }
+
   /** the tank's life, about once a second: leaves fall, the crew eats and breeds, or dies slowly. Returns news to tell */
   live(dt: number, humidity: number): string[] {
     if ((this.clock += dt) < 1) return [];
@@ -220,6 +239,12 @@ export class CrewSystem {
         if (n >= 2 && n < most) n += ((n * (1 - n / most)) / c.breeds) * step;
       }
       this.set(id, n);
+    }
+    // (in bigger steps: what changes in a second is lost in the rounding)
+    if ((this.mixClock += step) >= 30) {
+      const said = this.trouble(MIXING.wild, humidity) ? null : this.mix(this.mixClock);
+      this.mixClock = 0;
+      if (said) news.push(said);
     }
     // they crowd a few things at a time
     const at = this.spots.slice(0, 3);

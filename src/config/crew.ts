@@ -40,5 +40,11 @@ export const CREW: Record<CrewId, CrewDef> = {
 };
 /** (a colony's place in this list is its place in the save: only add to the end) */
 export const CREW_IDS: CrewId[] = ["springtail", "isopod", "isopodBlue", "isopodPied", "springtailOrange", "springtailBlue"];
+/** the colors of the one isopod species, and what the Shop calls them */
+export const ISOPODS = [["isopod", "Orange"], ["isopodBlue", "Blue"], ["isopodPied", "Piebald"]] as const satisfies readonly (readonly [CrewId, string])[];
+/** Colors kept together breed with each other, and those young are the wild color. A color on its own stays pure.
+ *  `seconds`: how long a color that is all but lost among others takes to shrink by about e times; `keep`: how many of
+ *  each color always breed true, so that none is ever bred away */
+export const MIXING = { wild: "isopodBlue" as CrewId, seconds: 5400, keep: 3 };
 /** most dead leaves lying in one tank */
 export const LITTER_MAX = 12;

@@ -196,6 +196,8 @@ export interface GameState {
     food?: number[];
     /** the cleanup crew: how many of each kind, in the order of CREW_IDS (config/crew.ts) */
     crew?: number[];
+    /** its isopods of different colors have bred together (the player has been told) */
+    mixed?: boolean;
     /** dead leaves lying about, flattened: x, z, how much is left 0..1, turn */
     litter?: number[];
     /** seconds left for each shrimp that died: its remains break down unseen, fouling the water (algae grows) */
