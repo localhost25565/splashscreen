@@ -15,7 +15,7 @@ import { CloudSync, noteSave, type Conflict } from "#net/cloud";
 import { Multiplayer, type PetRef } from "#net/multiplayer";
 import * as saves from "#save";
 import type { FishSave, GameState } from "#save";
-import { loadGround } from "#scene/ground";
+import * as ground from "#scene/ground";
 import { fillWater } from "#scene/water";
 import { Environment } from "#systems/environment";
 import type { Hud } from "#ui/hud";
@@ -31,7 +31,7 @@ function start() {
 
   const state = saves.loadState();
   paused = !!state.paused;
-  loadGround(state.env);
+  ground.loadGround(state.env);
   fillWater(state.env, []);
   const env = new Environment(state);
   const tank = new Tank(state, env);
@@ -59,7 +59,7 @@ function start() {
     env.resetBalance();
     config.setTankSize(state.tank ?? "tiny");
     tank.resetWater();
-    loadGround(state.env);
+    ground.loadGround(state.env);
     fillWater(state.env, []);
     tank.ripples.resize();
     tank.items.rebuild();
@@ -150,7 +150,7 @@ function start() {
   const device = {
     /** in the middle of something (switching tanks, swimming as a pet): the game holds offers back */
     busy: false,
-    state, env, tank, fish, corpses, mp, cloud, messages, conflicts, save, own, saves, config,
+    state, env, tank, fish, corpses, mp, cloud, messages, conflicts, save, own, saves, config, ground,
     start: () => mp.start(),
     /** one frame of the game, `dt` seconds long */
     frame,

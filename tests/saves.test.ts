@@ -173,6 +173,42 @@ describe("an older saved game", () => {
   });
 });
 
+describe("the shape of the ground", () => {
+  /** a hill, as the Landscape tool raises it */
+  const hill = (d: Device) => {
+    const { ground, state, save } = d.game;
+    for (let i = 0; i < 12; i++) ground.sculpt(-1, 0.3, 0.9, "raise", 0.04, "gravel", 99, "medium", "sand");
+    ground.saveGround(state.env);
+    save();
+    return ground.floorHeight(-1, 0.3);
+  };
+
+  vivaria("is still there after closing, next to plants of every kind, and brings no plants with it", async (w) => {
+    const save: any = emptySave(START, "medium"), ids = ["hairgrass", "rotala", "fittonia", "cushionmoss", "bromeliad", "grass"];
+    save.tanks[0].items = ids.map((id, i) => ({ uid: 20 + i, id, x: i - 3, z: 0, rot: 0 }));
+    const d = w.device("Phone", save);
+    await d.open(false);
+    const flat = d.game.ground.floorHeight(-1, 0.3), high = hill(d);
+    expect(high).toBeGreaterThan(flat + 0.3);
+    await d.reload();
+    expect(d.game.ground.floorHeight(-1, 0.3)).toBeCloseTo(high, 1);
+    expect(d.game.state.items.map((i: any) => i.id)).toEqual(ids);
+  });
+
+  vivaria("isn't mixed up with the plants an earlier version kept under the same names", async (w) => {
+    const save: any = emptySave(START, "medium");
+    // (a rotala as that version wrote it: number 1, at x -1, z 0)
+    save.tanks[0].env.g22 = 1 + 16 * (1960 + 4096 * 2000);
+    const d = w.device("Phone", save);
+    await d.open(false);
+    expect(d.game.state.items.map((i: any) => [i.uid, i.id, i.x, i.z])).toEqual([[22, "rotala", -1, 0]]);
+    const high = hill(d);
+    await d.reload();
+    expect(d.game.ground.floorHeight(-1, 0.3)).toBeCloseTo(high, 1);
+    expect(d.game.state.items).toHaveLength(1);
+  });
+});
+
 describe("a damaged or edited saved game", () => {
   for (const [what, text] of [["cut off", '{"version":2,"tanks":[{'], ["not a save", '"hello"'], ["from the future", '{"version":9}'], ["without tanks", '{"version":2,"tanks":[]}'], ["empty", ""]])
     vivaria(`that is ${what} starts a new game instead of crashing`, async (w) => {

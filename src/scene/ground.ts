@@ -88,7 +88,7 @@ function read(env: Env) {
   let any = false;
   for (let c = 0; c < CHUNKS; c++) {
     let n = e[`g${c}`];
-    if (typeof n !== "number" || !(n >= 0 && n < 2 ** (8 * PER))) continue;
+    if (typeof n !== "number" || !(n >= 2 ** 28 && n < 2 ** (8 * PER))) continue; // (a smaller one is a plant an older save kept here: save.ts)
     n = Math.floor(n);
     for (let j = 0, rest = n as number; j < PER && c * PER + j < N; j++, rest = Math.floor(rest / 256)) out.lift[c * PER + j] = ((rest % 256) - 128) * STEP;
     any = true;
