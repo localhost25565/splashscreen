@@ -540,8 +540,8 @@ h4 + .dbg-pet { border-top: 0; }
 .sheet-head h2 small { font-size: 14px; font-weight: 700; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .sheet-head h2 small:empty { display: none; }
 /* a pet's profile: its name is the title (cut short if long), with the rename pencil right after it */
-#tankTitle, #playersTitle { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
-#playersTitle { display: block; } /* (a friend's name, or whose pets) */
+#tankTitle, #playersTitle, #marketTitle { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+#playersTitle, #marketTitle { display: block; } /* (a friend's name, or whose pets) */
 .head-rename { flex: none; align-self: center; width: 30px; height: 30px; margin: -4px 0 -4px -4px; display: grid; place-items: center; border-radius: 50%; padding: 0; background: none; color: var(--muted); }
 .head-rename .ic { width: 18px; height: 18px; }
 .close { flex: none; display: grid; place-items: center; }
@@ -669,6 +669,7 @@ html[data-clock="bottom center"]:not(.no-wall-clock) #wallHint { bottom: calc(56
 .mp-pet-main { flex: 1; min-width: 0; text-align: left; }
 .mp-pet-main b { display: block; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mp-pet-main small { display: block; color: var(--muted); font-size: 12px; font-weight: 600; }
+.mp-pet-main small.why { white-space: normal; }
 #confirmPopup .mp-pick { max-height: 80vh; display: flex; flex-direction: column; }
 #confirmPopup .mp-pick .choices { overflow-y: auto; min-height: 0; }
 #confirmPopup .mp-choice { justify-content: flex-start; padding: 8px 10px; gap: 12px; background: #eef7f9; flex: none; }

@@ -97,3 +97,58 @@ export function choicePopup(title: string, text: string, options: { label: strin
   cancelBtn.addEventListener("click", close);
   p.show();
 }
+
+/**
+ * A small in-game popup whose OK runs an async action: the buttons wait while it runs, and an error message it
+ * returns is shown in the popup instead of closing it. With `input`, a text field (max 16 characters) is shown.
+ */
+export function askPopup(o: { title: string; text: string; ok: string; cancel?: string; input?: string; inputMode?: string; onOk: (value: string) => Promise<string | null>; onCancel?: () => void }) {
+  const p = popupFrame(`<div class="pill"><h2></h2><p></p>${o.input !== undefined ? '<input type="text" maxlength="16" autocomplete="off" spellcheck="false" autocapitalize="words">' : ""}<p class="mp-err" hidden></p><div class="actions"><button class="btn"></button><button class="btn primary"></button></div></div>`, o.title, o.text, () => dismiss());
+  const { wrap, close } = p;
+  const field = wrap.querySelector<HTMLInputElement>("input");
+  if (field) {
+    field.value = o.input!;
+    if (o.inputMode) field.inputMode = o.inputMode;
+  }
+  const errEl = wrap.querySelector<HTMLElement>(".mp-err")!;
+  const [cancel, ok] = wrap.querySelectorAll<HTMLButtonElement>(".actions button");
+  cancel.textContent = o.cancel ?? "Cancel";
+  ok.textContent = o.ok;
+  const dismiss = () => {
+    if (ok.disabled) return;
+    close();
+    o.onCancel?.();
+  };
+  const accept = async () => {
+    if (ok.disabled) return;
+    const v = field ? field.value.trim().slice(0, 16) : "";
+    if (field && !v) return field.focus();
+    ok.disabled = cancel.disabled = true;
+    const label = ok.textContent;
+    ok.textContent = "…";
+    const err = await o.onOk(v);
+    if (!err) return close();
+    ok.disabled = cancel.disabled = false;
+    ok.textContent = label;
+    errEl.hidden = false;
+    errEl.textContent = err;
+    field?.focus();
+  };
+  cancel.addEventListener("click", dismiss);
+  field?.addEventListener("input", () => (errEl.hidden = true)); // the last error was about the old text
+  ok.addEventListener("click", () => void accept());
+  if (field) popupField(field, () => void accept(), dismiss);
+  p.show();
+  if (field) {
+    field.focus();
+    field.select();
+  }
+}
+
+/** a price as typed ("4.50", "$1,200"), in cents, or what is wrong with it */
+export function priceFrom(text: string): number | string {
+  const n = Number(text.replace(/[$,\s]/g, ""));
+  if (!Number.isFinite(n) || n <= 0) return "Type a price, like 4.50.";
+  const cents = Math.round(n * 100);
+  return cents < 1 || cents > 999_999 ? "Prices go from $0.01 to $9,999.99." : cents;
+}

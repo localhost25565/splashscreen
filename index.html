@@ -160,6 +160,7 @@
               <hr />
               <!-- (only while the server can be reached: ui/players.ts) -->
               <button id="viewFriends" class="vm-row" data-page="friends" hidden><i data-icon="players"></i><span>Friends</span><b id="playersBadge" class="badge hidden"></b></button>
+              <button id="viewMarket" class="vm-row" data-page="market" hidden><i data-icon="market"></i><span>Market</span></button>
             </div>
           </div>
           <!-- Landscape's substrate and water: one button at the side of the screen, with one panel for both (styles.css) -->
@@ -302,6 +303,12 @@
         <div class="sheet-head"><button id="playersBack" class="head-back hidden" aria-label="Back to Friends"></button><h2 id="playersTitle">Friends</h2><button class="close" data-close="playersPanel" data-icon="close"></button></div>
         <div id="playersTabs"></div>
         <div class="sheet-body" id="playersBody"></div>
+      </div>
+
+      <div id="marketPanel" class="sheet hidden">
+        <div class="sheet-head"><button id="marketBack" class="head-back hidden" aria-label="Back to the Market"></button><h2 id="marketTitle">Market</h2><button class="close" data-close="marketPanel" data-icon="close"></button></div>
+        <div id="marketTabs"></div>
+        <div class="sheet-body" id="marketBody"></div>
       </div>
 
       <div id="journalPanel" class="sheet hidden">

@@ -101,6 +101,9 @@
 .tw\:mt-4 {
   margin-top: calc(var(--tw-spacing) * 4);
 }
+.tw\:mt-auto {
+  margin-top: auto;
+}
 .tw\:-mb-4 {
   margin-bottom: calc(var(--tw-spacing) * -4);
 }
@@ -209,6 +212,9 @@
 }
 .tw\:h-full {
   height: 100%;
+}
+.tw\:max-h-\[42dvh\] {
+  max-height: 42dvh;
 }
 .tw\:max-h-\[min\(46dvh\,560px\)\] {
   max-height: min(46dvh, 560px);
@@ -744,6 +750,9 @@
 .tw\:text-\[21px\] {
   font-size: 21px;
 }
+.tw\:text-\[24px\] {
+  font-size: 24px;
+}
 .tw\:text-\[25px\] {
   font-size: 25px;
 }
@@ -1008,6 +1017,12 @@
   .tw\:min-\[900px\]\:text-\[30px\] {
     font-size: 30px;
   }
+  :where(:is(.page)) .tw\:min-\[900px\]\:in-\[\.page\]\:grid {
+    display: grid;
+  }
+  :where(:is(.page)) .tw\:min-\[900px\]\:in-\[\.page\]\:grid-cols-2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 @media (width >= 40rem) {
   .tw\:sm\:line-clamp-3 {
@@ -1062,6 +1077,9 @@
   }
   .tw\:low\:h-28 {
     height: calc(var(--tw-spacing) * 28);
+  }
+  .tw\:low\:max-h-\[60dvh\] {
+    max-height: 60dvh;
   }
   .tw\:low\:max-h-\[calc\(100dvh-170px\)\] {
     max-height: calc(100dvh - 170px);

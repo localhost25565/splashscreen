@@ -87,6 +87,7 @@ import { ScreenRipple } from "./scene/screenRipple";
 import { Multiplayer, petLabel, type VisitedPlayer } from "./net/multiplayer";
 import { API_BASE, ApiError, api } from "./net/api";
 import { PlayersUi } from "./ui/players";
+import { MarketUi } from "#ui/market";
 import { Inbox, type InboxHost } from "./ui/inbox";
 import { TankOutliner } from "./scene/tankOutline";
 import { WaterLook } from "./scene/waterLook";
@@ -486,6 +487,7 @@ function tapShellfish(pet: Pet, sx: number, sy: number) {
     hud.toast(`${f.name}'s pearls are for their owner to harvest.`, "pearl");
     return;
   }
+  if (f.listed) return hud.toast(`${f.name} is on sale on the Market: its pearl goes with it.`, "pearl");
   const r = f.harvest();
   if (r.kind === "pearl") {
     const at = f.pearlAt(new Vector3());
@@ -610,10 +612,11 @@ const panels: Panels = new Panels({
     }
     return null;
   },
-  fishList: () => fish.map((f) => ({ id: f.id, name: f.name, species: f.def.id, variant: f.variant, seed: f.seed, hunger: f.hunger, happiness: f.happiness, sick: f.sick, treated: f.treated > 0, treatLeft: f.treated, health: f.health, note: f.note, grow: f.grow, expecting: !!f.brood, bred: f.bred, since: f.since, pearl: f.def.pearls ? (f as Bivalve).pearl : undefined })),
+  fishList: () => fish.map((f) => ({ id: f.id, name: f.name, species: f.def.id, variant: f.variant, seed: f.seed, hunger: f.hunger, happiness: f.happiness, sick: f.sick, treated: f.treated > 0, treatLeft: f.treated, health: f.health, note: f.note, grow: f.grow, expecting: !!f.brood, bred: f.bred, since: f.since, listed: f.listed, pearl: f.def.pearls ? (f as Bivalve).pearl : undefined })),
   rename(id, name) {
     const f = fish.find((x) => x.id === id);
     if (!f || !name.trim()) return;
+    if (f.listed) return hud.toast(mp.waiting({ id, species: f.def.id, name: f.name })!, "market"); // (buyers see the name it has now)
     f.name = name.trim().slice(0, 16);
     hud.toast(`${f.name} loves their new name!`, "heart");
     save();
@@ -693,6 +696,21 @@ const panels: Panels = new Panels({
     earn(cents, `Sold ${f.name} to the Shop. Bye ${f.name}!`, null, window.innerWidth / 2, 80, "money");
     save();
   },
+  market: {
+    open: () => mp.online && mp.market.available,
+    sale(id) {
+      const f = fish.find((x) => x.id === id);
+      return (f && mp.market.of({ id, species: f.def.id })) ?? null;
+    },
+    sell(id) {
+      const f = fish.find((x) => x.id === id);
+      if (f) marketUi.sell(f.toSave());
+    },
+    takeOff(id) {
+      const f = fish.find((x) => x.id === id);
+      if (f) marketUi.takeOff(f.toSave());
+    },
+  },
   breedInfo(id) {
     const f = fish.find((x) => x.id === id);
     return f ? life.breedInfo(f) : null;
@@ -706,6 +724,7 @@ const panels: Panels = new Panels({
   toggleBreeder(id) {
     const f = fish.find((x) => x.id === id);
     if (!f || !tank.items.breederBox(_breeder)) return "There's no Breeder Box in this tank.";
+    if (f.listed) return mp.waiting({ id, species: f.def.id, name: f.name });
     if (f.boxed) {
       // out under the box, into the open tank
       f.boxed = false;
@@ -782,6 +801,7 @@ const panels: Panels = new Panels({
     const t = state.tanks[to];
     const f = fish.find((x) => x.id === id);
     if (!t || to === state.active || !f) return null;
+    if (f.listed) return sound.nope(), mp.waiting({ id, species: f.def.id, name: f.name });
     const size = TANK_SIZES[t.tank];
     if (t.fish.filter((x) => !x.dead).length >= size.maxPets) return sound.nope(), `${t.name} is full.`;
     if (!sizeAtLeast(t.tank, petMinTank(f.def.id))) return sound.nope(), `${t.name} is too small for ${f.name}.`;
@@ -1150,6 +1170,7 @@ const viewMode: ViewMode = new ViewMode(viewCam, notes, inbox, inboxHost, {
     else if (page === "collection") openCollection();
     else if (page === "tanks") panels.openTanks();
     else if (page === "friends") playersUi.open();
+    else if (page === "market") marketUi.open();
     else panels.openTankTab(page === "pets" ? "Inhabitants" : page === "water" ? "Water" : "Equipment");
   },
   closeSheet: (now) => panels.close(undefined, now),
@@ -1574,8 +1595,16 @@ const playersUi = new PlayersUi(mp, panels, {
   leaveVisit,
   toast: (msg, ic) => hud.toast(msg, ic),
 });
+const marketUi = new MarketUi(mp, panels, {
+  renderer,
+  myPets: () => ownPets().map(({ pet, tank }) => ({ pet, tank: own().tanks[tank].name })),
+  askName: () => playersUi.askName(false),
+  toast: (msg, ic) => hud.toast(msg, ic),
+  changed: () => panels.renderTank(),
+});
 mp.onChange = () => {
   playersUi.refreshButton();
+  marketUi.refresh();
   // a friend's offer waiting for an answer: one message in the inbox (the Friends badge counts them too)
   for (const o of mp.incoming) {
     if (!inbox.firstTime("offer:" + o.id)) continue;

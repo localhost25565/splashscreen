@@ -107,6 +107,8 @@ const ICONS: Record<string, [Tone, string]> = {
   database: ["blue", `<ellipse cx="12" cy="5" rx="9" ry="3" ${T}/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/>`],
   // an exclamation mark in a circle (Settings → Start Over)
   alert: ["red", `<circle cx="12" cy="12" r="10" ${T}/><path d="M12 8v4"/><path d="M12 16h.01"/>`],
+  // a price tag (the Market)
+  market: ["amber", `<path d="M3.5 4.5v7.2a1.6 1.6 0 0 0 .5 1.1l7.4 7.4a1.6 1.6 0 0 0 2.2 0l6.6-6.6a1.6 1.6 0 0 0 0-2.2L12.8 4a1.6 1.6 0 0 0-1.1-.5H4.5a1 1 0 0 0-1 1z" ${T}/><circle cx="8" cy="8" r="1.6"/>`],
   shop: ["amber", `<path d="M6.2 7h14.3l-2.3 8.3H7.8z" ${T}/><path d="M2.5 4h2.6l2.6 11.8h11"/><circle cx="9" cy="19.4" r="1.5" ${S}/><circle cx="17" cy="19.4" r="1.5" ${S}/>`],
   soundOn: ["slate", `${SPEAKER}<path d="M15.2 9.2a4 4 0 0 1 0 5.6M17.8 6.6a7.6 7.6 0 0 1 0 10.8"/>`],
   soundOff: ["slate", `${SPEAKER}<path d="M15.5 9.5l5 5M20.5 9.5l-5 5"/>`],
@@ -198,7 +200,7 @@ const ICONS: Record<string, [Tone, string]> = {
 };
 
 export type IconName =
- | "actions" | "decorate" | "gamepad" | "follow" | "frame" | "angleCorner" | "angleFront" | "angleSide" | "angleTop" | "angleLow" | "angleClose" | "caret" | "look" | "expand" | "eyeOff" | "feed" | "clean" | "move" | "net" | "vacuum" | "wave" | "aquarium" | "lid" | "tankStyle" | "swap" | "vibrate" | "screen" | "camera" | "glide" | "joystick" | "calm" | "music" | "ocean" | "rain" | "stream" | "cloudSync" | "database" | "alert" | "shop" | "soundOn" | "soundOff" | "flake" | "pellet" | "brine"
+ | "actions" | "market" | "decorate" | "gamepad" | "follow" | "frame" | "angleCorner" | "angleFront" | "angleSide" | "angleTop" | "angleLow" | "angleClose" | "caret" | "look" | "expand" | "eyeOff" | "feed" | "clean" | "move" | "net" | "vacuum" | "wave" | "aquarium" | "lid" | "tankStyle" | "swap" | "vibrate" | "screen" | "camera" | "glide" | "joystick" | "calm" | "music" | "ocean" | "rain" | "stream" | "cloudSync" | "database" | "alert" | "shop" | "soundOn" | "soundOff" | "flake" | "pellet" | "brine"
   | "heart" | "heartBroken" | "sparkle" | "bubbles" | "temp" | "fish" | "boost" | "close" | "trash" | "check" | "plant"
   | "sprout" | "decor" | "wrench" | "pill" | "flame" | "bulb" | "sun" | "moon" | "clock" | "gauge" | "ruler" | "snowflake" | "swirl" | "mist" | "fog" | "pencil" | "info" | "happy"
   | "worried" | "sick" | "warning" | "star" | "money" | "flower" | "pause" | "play" | "gear" | "rotateCw" | "rotateCcw" | "undo" | "redo" | "up" | "players" | "gift" | "salt" | "book" | "storage" | "shell" | "pearl" | "bell";

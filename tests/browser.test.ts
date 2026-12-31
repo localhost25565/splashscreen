@@ -2,7 +2,7 @@
 import { describe, expect, test } from "bun:test";
 import { emptySave, START, vivaria } from "./kit";
 import { BrowserGame, CHROME } from "./kit/browser";
-import { catchUp, petsOf } from "./kit/trading";
+import { catchUp, list, onSale, petsOf } from "./kit/trading";
 
 if (!CHROME) test.skip("the browser tests need Chrome or Edge on this computer (or its path in BUN_CHROME_PATH)", () => {});
 else describe("the real page", () => {
@@ -239,6 +239,51 @@ else describe("the real page", () => {
     expect(await g.ask(`!!document.getElementById("confirmPopup")`)).toBe(false);
     expect(await g.ask(`document.getElementById("toasts").textContent`)).toContain("Pip may be on the way to a friend");
     expect(await g.ask("game.fish.map((f) => f.name)")).toEqual(["Pip", "Nemo"]);
+  });
+
+  vivaria("the Market: buys a pet, puts one on sale, and takes it off again", async (w) => {
+    const ann = await w.player("Ann", ["Nemo", "Dory"], 500), bob = await w.player("Bob", ["Pip", "Gus"], 1000);
+    await catchUp(w);
+    expect(await list(w, ann, "Nemo", 450)).toBeNull();
+    await bob.close();
+    const g = await BrowserGame.open(w, "Bob", Object.fromEntries(bob.storage.map));
+    const act = async (what: string) => {
+      await g.ask(`void ${what}`);
+      await g.settled();
+    };
+    const press = (root: string, name: string) => act(`[...document.querySelectorAll("#${root} button")].find((b) => (b.getAttribute("aria-label") ?? b.textContent).startsWith("${name}")).click()`);
+    const page = (id: string) => g.ask<string>(`document.getElementById("${id}").textContent`);
+    await g.play(1);
+    await g.until("game.mp.refreshOffers().then(() => null)");
+    expect(await g.ask(`document.getElementById("viewMarket").hidden`)).toBe(false);
+
+    await act(`game.viewMode.host.openTankPage("market")`);
+    expect(await page("marketBody")).toContain("from Ann");
+    await press("marketBody", "Nemo, ");
+    expect(await page("marketTitle")).toBe("Nemo");
+    await press("marketBody", "Buy Nemo");
+    await g.play(1);
+    expect(await g.ask("game.fish.map((f) => f.name)")).toEqual(["Pip", "Gus", "Nemo"]);
+    expect((await g.saved()).cents).toBe(550);
+    expect(await page("marketTitle")).toBe("Market");
+    expect(await page("marketBody")).toContain("Nothing on Sale Yet");
+
+    // Pip on sale: locked, and its profile offers only to take it off
+    await act(`document.querySelectorAll("#marketTabs .tab")[1].click()`);
+    await press("marketBody", "Sell a Pet");
+    await act(`[...document.querySelectorAll("#confirmPopup .mp-choice")].find((b) => b.textContent.includes("Pip")).click()`);
+    await act(`(() => { document.querySelector("#confirmPopup input").value = "2.50"; [...document.querySelectorAll("#confirmPopup button")].find((b) => b.textContent === "Put on Sale").click(); })()`);
+    expect(await page("marketBody")).toContain("$2.50");
+    expect((await onSale(w, ann)).map((l) => [l.pet.name, l.price])).toEqual([["Pip", 250]]);
+    await act(`game.panels.openTankTab("Inhabitants")`);
+    expect(await page("tankBody")).toContain("On Sale");
+    await press("tankBody", "Pip: Open Profile");
+    expect(await page("tankBody")).toContain("On sale on the Market for $2.50");
+    expect(await g.ask(`[...document.querySelectorAll("#tankBody button")].some((b) => b.textContent.startsWith("Sell"))`)).toBe(false);
+    await press("tankBody", "Take Off Sale");
+    await press("confirmPopup", "Take Off Sale");
+    expect(await page("tankBody")).toContain("Sell on the Market");
+    expect(await onSale(w, ann)).toEqual([]);
   });
 
   vivaria("the same start gives the same saved game", async (w) => {

@@ -225,12 +225,16 @@ export class Market {
     }
   }
 
+  /** none of your habitats can take this pet: what is missing, or null */
+  homeBlock(l: Listing): string | null {
+    return this.link.host.homeFor(l.pet.species);
+  }
   /** why you can't buy this now, or null */
   buyBlock(l: Listing): string | null {
     const { host } = this.link;
     if (this.steps().includes("got:" + l.id)) return "You already bought this pet.";
     if (!this.link.online()) return OFFLINE;
-    const room = host.homeFor(l.pet.species);
+    const room = this.homeBlock(l);
     if (room) return room;
     if (!freeShop.on && !this.find(`buy:${l.id}:`).length && host.money() < l.price) return `You need $${money(l.price)}. You have $${money(host.money())}.`;
     return null;

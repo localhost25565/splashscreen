@@ -65,8 +65,8 @@ export interface ViewModeHost {
   wallpaper(from: WallpaperFrom, x?: number, y?: number): void;
 }
 /** the pages in the Habitat menu (its buttons' data-page in index.html), and the sheets they open */
-export type TankPage = "pets" | "water" | "equipment" | "storage" | "collection" | "tanks" | "friends";
-const TANK_SHEETS = ["tankPanel", "storagePanel", "journalPanel", "playersPanel"];
+export type TankPage = "pets" | "water" | "equipment" | "storage" | "collection" | "tanks" | "friends" | "market";
+const TANK_SHEETS = ["tankPanel", "storagePanel", "journalPanel", "playersPanel", "marketPanel"];
 
 /** what the line over the bar says about the tool in hand (Feed shows its foods there instead) */
 const TOOL_HINT: Record<Tool, string> = { look: "", feed: "", clean: "", sponge: "", vac: "", move: "Drag to Move, Swipe Beside It to Turn", land: "", net: "" };

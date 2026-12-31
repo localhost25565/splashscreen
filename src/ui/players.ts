@@ -7,9 +7,9 @@ import { ApiError } from "#net/api";
 import { nameProblem, petLabel, type Multiplayer, type FriendInfo, type PetRef, type PlayerInfo, type VisitedPlayer } from "#net/multiplayer";
 import { $, fmtMoney } from "./hud";
 import { roll } from "./rolling";
-import { popupField, popupFrame } from "./popups";
+import { askPopup, priceFrom } from "./popups";
+import { petRef, pickPet } from "./pickPet";
 import { type IconName } from "./icons";
-import { fishThumb, showThumb } from "./thumbs";
 import { CHEV_LEFT, type Panels } from "./panels";
 import { SwipeTabs, slideIn, swipeBack } from "./swipeTabs";
 import { createElement } from "react";
@@ -30,12 +30,6 @@ export interface PlayersHost {
 }
 
 const known = (species: string): species is SpeciesId => Object.prototype.hasOwnProperty.call(SPECIES, species);
-const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = "", text?: string) => {
-  const e = document.createElement(tag);
-  if (cls) e.className = cls;
-  if (text !== undefined) e.textContent = text;
-  return e;
-};
 const badgeText = (n: number) => (n > 9 ? "9+" : String(n));
 
 /** the two tabs of the sheet, or a friend's page (their tanks), or the pets of the tank you're visiting */
@@ -275,7 +269,7 @@ export class PlayersUi {
   }
 
   private removeFriend(p: { id: string; name: string }) {
-    popup({
+    askPopup({
       title: `Remove ${p.name}?`,
       text: `${p.name} leaves your friends list. You can add them again any time with their player name.`,
       ok: "Remove",
@@ -294,29 +288,20 @@ export class PlayersUi {
     });
   }
 
-  private petImg(p: { species: string; variant?: string; seed?: number; grow?: number }) {
-    const img = el("img") as HTMLImageElement;
-    img.alt = "";
-    if (known(p.species)) showThumb(img, fishThumb(this.host.renderer, p.species, p.variant, false, p.seed, p.grow));
-    return img;
-  }
-
   // ---- gifts, sales and trades -----------------------------------------------------------------------------------
   private sell(to: VisitedPlayer) {
     sound.click();
     this.pickMyPet(`Sell ${to.name} a Pet`, `Which pet do you want to sell to ${to.name}?`, (mine) => {
       const suggest = known(mine.species) ? SPECIES[mine.species].price : 100;
-      popup({
+      askPopup({
         title: `Sell ${mine.name}?`,
         text: `Set a price for ${mine.name} the ${petLabel(mine)} (the store price is $${fmtMoney(suggest)}). If ${to.name} buys, you get the money; until then ${mine.name} waits at the pet post office (you can take the offer back).`,
         ok: "Offer to Sell",
         input: fmtMoney(suggest),
         inputMode: "decimal",
         onOk: async (v) => {
-          const n = Number(v.replace(/[$,\s]/g, ""));
-          if (!Number.isFinite(n) || n <= 0) return "Type a price, like 4.50.";
-          const cents = Math.round(n * 100);
-          if (cents < 1 || cents > 999_999) return "Prices go from $0.01 to $9,999.99.";
+          const cents = priceFrom(v);
+          if (typeof cents === "string") return cents;
           const err = await this.mp.send(to, mine, undefined, cents);
           if (err) return err;
           this.host.toast(`${mine.name} is offered to ${to.name} for $${fmtMoney(cents)}.`, "money");
@@ -330,7 +315,7 @@ export class PlayersUi {
   private gift(to: VisitedPlayer) {
     sound.click();
     this.pickMyPet(`Give ${to.name} a Pet`, `Who should go and live with ${to.name}?`, (mine) => {
-      popup({
+      askPopup({
         title: `Give ${mine.name} Away?`,
         text: `${mine.name} the ${petLabel(mine)} goes to ${to.name}. Until ${to.name} says yes, ${mine.name} waits at the pet post office (you can take the gift back).`,
         ok: "Send Gift",
@@ -349,7 +334,7 @@ export class PlayersUi {
   private trade(to: VisitedPlayer, theirs: FishSave) {
     sound.click();
     this.pickMyPet(`Trade for ${theirs.name}`, `Which of your pets do you offer ${to.name} for ${theirs.name} the ${petLabel(theirs)}?`, (mine) => {
-      popup({
+      askPopup({
         title: "Offer a Trade?",
         text: `${to.name} gets ${mine.name} the ${petLabel(mine)} and you get ${theirs.name} the ${petLabel(theirs)}, if ${to.name} says yes. ${mine.name} waits at the pet post office until then.`,
         ok: "Send Offer",
@@ -364,34 +349,16 @@ export class PlayersUi {
     });
   }
 
-  /** a list of your living pets, each with its picture; calls onPick with the chosen one */
+  /** a list of your living pets; calls onPick with the chosen one (one on sale on the Market has to come off it first) */
   private pickMyPet(title: string, text: string, onPick: (p: PetRef) => void) {
-    const mine = this.host.myPets();
-    const p = popupFrame(`<div class="pill mp-pick"><h2></h2><p></p><div class="choices"></div><div class="actions"><button class="btn">Cancel</button></div></div>`, title, mine.length ? text : "You have no pets to send right now.", () => p.close());
-    const { wrap, close } = p;
-    const list = wrap.querySelector(".choices")!;
-    for (const { pet, tank } of mine) {
-      const b = el("button", "btn choice mp-choice");
-      b.appendChild(this.petImg(pet));
-      const m = el("span", "mp-pet-main");
-      m.appendChild(el("b", "", pet.name));
-      m.appendChild(el("small", "", `${petLabel(pet)} · ${tank}`));
-      b.appendChild(m);
-      b.addEventListener("click", () => {
-        close();
-        onPick({ id: pet.id, species: pet.species, name: pet.name, variant: pet.variant, seed: pet.seed, grow: pet.grow });
-      });
-      list.appendChild(b);
-    }
-    wrap.querySelector(".actions button")!.addEventListener("click", close);
-    p.show();
+    pickPet(this.host.renderer, title, text, this.host.myPets(), (pet) => onPick(petRef(pet)), (pet) => (this.mp.market.listed(pet) ? "On sale on the Market" : null));
   }
 
   // ---- your name ------------------------------------------------------------------------------------------------
   /** ask for a player name: at the first start (`first`), or to pick / change it from the Players sheet */
   askName(first: boolean) {
     const current = this.mp.name ?? "";
-    popup({
+    askPopup({
       title: first ? "Welcome to Vivaria!" : current ? "Your Player Name" : "Pick a Player Name",
       text: first
         ? "What's your player name? Other players see it when they visit your habitats, and you can send each other pets."
@@ -421,52 +388,5 @@ export class PlayersUi {
         return null;
       },
     });
-  }
-}
-
-/**
- * A small in-game popup whose OK runs an async action: the buttons wait while it runs, and an error message it
- * returns is shown in the popup instead of closing it. With `input`, a text field (max 16 characters) is shown.
- */
-function popup(o: { title: string; text: string; ok: string; cancel?: string; input?: string; inputMode?: string; onOk: (value: string) => Promise<string | null>; onCancel?: () => void }) {
-  const p = popupFrame(`<div class="pill"><h2></h2><p></p>${o.input !== undefined ? '<input type="text" maxlength="16" autocomplete="off" spellcheck="false" autocapitalize="words">' : ""}<p class="mp-err" hidden></p><div class="actions"><button class="btn"></button><button class="btn primary"></button></div></div>`, o.title, o.text, () => dismiss());
-  const { wrap, close } = p;
-  const field = wrap.querySelector<HTMLInputElement>("input");
-  if (field) {
-    field.value = o.input!;
-    if (o.inputMode) field.inputMode = o.inputMode;
-  }
-  const errEl = wrap.querySelector<HTMLElement>(".mp-err")!;
-  const [cancel, ok] = wrap.querySelectorAll<HTMLButtonElement>(".actions button");
-  cancel.textContent = o.cancel ?? "Cancel";
-  ok.textContent = o.ok;
-  const dismiss = () => {
-    if (ok.disabled) return;
-    close();
-    o.onCancel?.();
-  };
-  const accept = async () => {
-    if (ok.disabled) return;
-    const v = field ? field.value.trim().slice(0, 16) : "";
-    if (field && !v) return field.focus();
-    ok.disabled = cancel.disabled = true;
-    const label = ok.textContent;
-    ok.textContent = "…";
-    const err = await o.onOk(v);
-    if (!err) return close();
-    ok.disabled = cancel.disabled = false;
-    ok.textContent = label;
-    errEl.hidden = false;
-    errEl.textContent = err;
-    field?.focus();
-  };
-  cancel.addEventListener("click", dismiss);
-  field?.addEventListener("input", () => (errEl.hidden = true)); // the last error was about the old text
-  ok.addEventListener("click", () => void accept());
-  if (field) popupField(field, () => void accept(), dismiss);
-  p.show();
-  if (field) {
-    field.focus();
-    field.select();
   }
 }

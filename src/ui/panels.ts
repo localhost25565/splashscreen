@@ -18,6 +18,7 @@ import { ShopMenu, type ShopTab } from "#menus/shop";
 import { StorageMenu } from "#menus/storage";
 import { SettingsMenu } from "#menus/settings";
 import { sound } from "#audio";
+import type { Listing } from "#net/market";
 
 export type { TankTab };
 export interface PanelHost {
@@ -32,7 +33,7 @@ export interface PanelHost {
   storeDecor(uid: number): void;
   /** sell pearls from the Pearl Collection (paid at once) */
   sellPearls(ids: number[]): void;
-  fishList(): { id: number; name: string; species: SpeciesId; variant: string; seed: number; hunger: number; happiness: number; sick: boolean; treated: boolean; treatLeft: number; health: number; note: string | null; grow?: number; expecting?: boolean; bred?: boolean; since?: number; pearl?: { t: number; q: number } | null }[];
+  fishList(): { id: number; name: string; species: SpeciesId; variant: string; seed: number; hunger: number; happiness: number; sick: boolean; treated: boolean; treatLeft: number; health: number; note: string | null; grow?: number; expecting?: boolean; bred?: boolean; since?: number; pearl?: { t: number; q: number } | null; listed?: boolean }[];
   /** a pet from the Shop's stock moves into the tank and is paid for; why not, or null */
   buyPet(species: SpeciesId, variant: string, seed: number, price: number): string | null;
   /** pets are for sale now (8 AM to 8 PM in-game) */
@@ -42,6 +43,15 @@ export interface PanelHost {
   sellPet(id: number, cents: number): void;
   /** why that pet can't be sold now, or null */
   sellBlock(id: number): string | null;
+  /** selling to other players (net/market.ts) */
+  market: {
+    /** the server can be reached and has a Market */
+    open(): boolean;
+    /** what this pet is on sale for; null while the server hasn't confirmed it, or it isn't on sale */
+    sale(id: number): Listing | null;
+    sell(id: number): void;
+    takeOff(id: number): void;
+  };
   /** how this pet stands with breeding right now (see TankLife.breedInfo), or null if its kind has no young here */
   breedInfo(id: number): BreedInfo | null;
   /** the Breeder Box for this pet: "in" it, "out" of it (and it could go in), or null (no box, or it can't use one) */
@@ -140,7 +150,7 @@ function readList(key: string): string[] {
   }
 }
 /** every sheet (a full page on phones, a side panel that pulls out into one on desktop); only one is open at a time */
-const SHEETS = ["shop", "tankPanel", "settingsPanel", "playersPanel", "journalPanel", "storagePanel", "debugPanel"] as const;
+const SHEETS = ["shop", "tankPanel", "settingsPanel", "playersPanel", "marketPanel", "journalPanel", "storagePanel", "debugPanel"] as const;
 /** which sheets were left as full pages (desktop), saved on the device so each opens at the size you left it */
 const PAGES_KEY = "vivaria.pages.v1";
 const fullPages = new Set<string>(readList(PAGES_KEY));

@@ -13,13 +13,15 @@ import { choicePopup, confirmPopup } from "#ui/popups";
 import { inMyUnit, rangeText, tempText } from "#ui/temperature";
 import { titleCase } from "#ui/text";
 import { fishThumb, showThumb } from "#ui/thumbs";
+import { leftText } from "./market";
 import { Bar, Button, Card, Chevron, Choice, Facts, Icon, Meter, Note, Pic, Roll, STAGE, Section, Tag, type Tone } from "./kit";
 
 /** a pet as the Habitat sheet lists it */
 export type PetInfo = ReturnType<PanelHost["fishList"]>[number];
 /** how a pet is doing (those that need you sort first) */
 export function petStatus(f: PetInfo): { rank: number; tone: Tone; icon: IconName; label: string } {
-  return f.sick && !f.treated ? { rank: 0, tone: "bad", icon: "sick", label: "Sick" }
+  return f.listed ? { rank: 3, tone: "info", icon: "market", label: "On Sale" }
+    : f.sick && !f.treated ? { rank: 0, tone: "bad", icon: "sick", label: "Sick" }
     : f.treated ? { rank: 1, tone: "info", icon: "pill", label: "Getting Better" }
     : f.hunger < 30 ? { rank: 2, tone: "warn", icon: "feed", label: "Hungry" }
     : f.happiness < 35 ? { rank: 2, tone: "warn", icon: "worried", label: "Unhappy" }
@@ -167,6 +169,7 @@ function Now({ host, f, leave }: ProfileProps) {
     ...(sex && !parts.some((p) => p.key === "sex") ? [["Sex", sex === "m" ? "Male" : "Female"] as [string, string]] : []),
     ...parts.map((p): [string, string] => [p.label, p.options.find((o) => o.id === p.value)?.name ?? p.value]),
   ];
+  const sale = f.listed ? host.market.sale(f.id) : null;
   const tell = (err: string | null) => (err ? host.toast(err) : leave());
   const move = () => {
     const min = petMinTank(f.species), water = petWater(f.species);
@@ -197,15 +200,19 @@ function Now({ host, f, leave }: ProfileProps) {
     <>
       <div className="tw:mb-4 tw:grid tw:gap-3 tw:rounded-[18px] tw:bg-card tw:p-3.5 tw:inset-ring tw:inset-ring-line">
         <Meters f={f} />
-        <Note tone={f.note ? "warn" : "good"}>{f.note ?? "Everything this pet needs is in the tank."}</Note>
-        {host.sellBlock(f.id) && <Note tone="warn">Waiting for the server to answer a send to a friend. Can't be sold until it does.</Note>}
+        {f.listed
+          ? <Note tone="info">{sale ? `On sale on the Market for $${fmtMoney(sale.price)}: ${leftText(sale).toLowerCase()}. ` : "Locked for the Market: the server hasn't confirmed the sale yet. "}Until it sells or comes off sale, {f.name} stays just as it is: it can't get sick, breed or be moved.</Note>
+          : <Note tone={f.note ? "warn" : "good"}>{f.note ?? "Everything this pet needs is in the tank."}</Note>}
+        {!f.listed && host.sellBlock(f.id) && <Note tone="warn">Waiting for the server to answer a send to a friend. Can't be sold until it does.</Note>}
       </div>
       {SPECIES[f.species].pearls && <Pearl f={f} />}
       {look.length > 0 && <Section title="Look"><Facts items={look} /></Section>}
       <div className="tw:mb-2 tw:flex tw:flex-wrap tw:gap-2">
-        {box && <Button wide onClick={() => tell(host.toggleBreeder(f.id))}>{box === "in" ? "Let Out of Breeder Box" : "Into Breeder Box"}</Button>}
-        {s.tanks.length > 1 && <Button wide onClick={move}>Move to Another Habitat</Button>}
-        <Button kind="danger" wide onClick={sell}>Sell · ${fmtMoney(petSellPrice(f))}</Button>
+        {f.listed && <Button wide kind="main" onClick={() => host.market.takeOff(f.id)}>Take Off Sale</Button>}
+        {!f.listed && host.market.open() && <Button wide onClick={() => host.market.sell(f.id)}>Sell on the Market</Button>}
+        {!f.listed && box && <Button wide onClick={() => tell(host.toggleBreeder(f.id))}>{box === "in" ? "Let Out of Breeder Box" : "Into Breeder Box"}</Button>}
+        {!f.listed && s.tanks.length > 1 && <Button wide onClick={move}>Move to Another Habitat</Button>}
+        {!f.listed && <Button kind="danger" wide onClick={sell}>{host.market.open() ? "Sell to the Shop" : "Sell"} · ${fmtMoney(petSellPrice(f))}</Button>}
       </div>
     </>
   );
