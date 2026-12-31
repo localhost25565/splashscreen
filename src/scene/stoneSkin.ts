@@ -17,6 +17,8 @@ export const STONE = {
   CLAY: 5,
   /** a cast glow stone (x and y as a river pebble's) */
   GLOW: 6,
+  /** washed-out clay, Ohko stone (x as for CRAG's, y: its own number, z: the way its hollows run, radians from level) */
+  DRAGON: 7,
 } as const;
 
 export const PEBBLE = { PLAIN: 0, SPECKLED: 1, BANDED: 2, VEINED: 3 } as const;
@@ -101,6 +103,21 @@ if (vStone.w > 0.5) {
     diffuseColor.rgb = col * (0.36 + 0.64 * smoothstep(0.05, 0.9, vStone.x));
     stSlope = vec3(0.0, bed.y * 0.13 + thin.y * 0.16 * mid, 0.0) + lump.yzw * 0.06 + knob.yzw * 0.16 + sdNoise(p * 48.0).yzw * 0.16 * mid + grain.yzw * 0.2 * near;
     stRough = 0.92;
+  } else if (stIs(7.0)) {
+    // clay laid down in thin beds: fine lines along them, crumbs, and rust and pale lime that keep to the beds
+    float cs = cos(vStone.z), sn = sin(vStone.z);
+    vec3 q = vec3((p.x * cs + p.y * sn) * 0.28, p.y * cs - p.x * sn, p.z * 0.6) + vStone.y * 3.7;
+    vec4 lump = sdNoise(p * 8.0), line = sdNoise(q * 34.0), fine = sdNoise(q * 95.0), grain = sdNoise(p * 80.0);
+    vec3 col = diffuseColor.rgb * (0.56 + 0.24 * lump.x + 0.58 * line.x * mid + 0.28 * (1.0 - mid) + 0.3 * (fine.x - 0.5) * near + 0.22 * (grain.x - 0.5) * near);
+    col = mix(col, col * vec3(1.08, 0.78, 0.6), smoothstep(0.56, 0.76, sdNoise(q * 13.0 + 7.0).x) * 0.5);
+    col = mix(col, vec3(0.5, 0.42, 0.31) * (0.7 + 0.5 * grain.x), smoothstep(0.6, 0.78, sdNoise(q * 19.0 + 31.0).x) * 0.45 * vStone.x);
+    diffuseColor.rgb = col * (0.5 + 0.5 * smoothstep(0.0, 0.8, vStone.x));
+    // small slots washed out between the beds, too small to carve
+    float slot = smoothstep(0.62, 0.74, sdNoise(q * 23.0 + 51.0).x) * mid;
+    diffuseColor.rgb *= 1.0 - 0.62 * slot;
+    vec3 across = vec3(-sn, cs, 0.0);
+    stSlope = across * (line.z * 0.2 * mid + fine.z * 0.14 * near) + lump.yzw * 0.05 + sdNoise(p * 31.0).yzw * 0.1 * mid + grain.yzw * 0.14 * near;
+    stRough = 0.93;
   } else {
     vec4 lump = sdNoise(p * 6.0), knob = sdNoise(p * 19.0), grain = sdNoise(p * 90.0);
     // fine rings from the potter's wheel, and lime that has come out of the clay in pale blooms

@@ -1,7 +1,9 @@
-// The plain stones and wood an aquascaper builds with: slate and dragon stone in two sizes, and spider wood. Cut and
-// painted by models/scape/hardscape.ts; a few shapes of each, so two bought together aren't twins.
+// The plain stones and wood an aquascaper builds with: slate and dragon stone in two sizes, and spider wood. Slate and wood
+// are cut and painted by models/scape/hardscape.ts, dragon stone by dragonStone.ts; a few shapes of each, so two bought
+// together aren't twins.
 import { type BufferGeometry } from "three";
-import { boulder, driftRoot, DRAGON, SLATE, type StoneLook } from "#models/scape/hardscape";
+import { boulder, driftRoot, SLATE, type StoneLook } from "#models/scape/hardscape";
+import { dragonStone } from "./dragonStone";
 
 /** how many shapes of each there are */
 export const SHAPES = 3;
@@ -10,8 +12,8 @@ const stone = (look: StoneLook, size: number, seed: number) => (shape: number): 
 
 export const slate = stone(SLATE, 1, 3);
 export const slateSmall = stone(SLATE, 0.58, 5);
-export const dragon = stone(DRAGON, 1, 11);
-export const dragonSmall = stone(DRAGON, 0.58, 13);
+export const dragon = (shape: number) => dragonStone(shape, 1, 11 + shape * 7);
+export const dragonSmall = (shape: number) => dragonStone(shape + 1, 0.58, 13 + shape * 7);
 
 export function branch(shape: number): BufferGeometry {
   const g = driftRoot(21 + shape * 4, 1.5, 1.25).geo;
