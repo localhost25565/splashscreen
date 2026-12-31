@@ -15,7 +15,7 @@ The admin page is kept apart from the game as far as it can be: nothing in the g
 2. Tidy up the lines marked "admin page":
    - `server/index.ts`: gifts in the offers answer and the `/api/gifts/:id/done` route,
    - `src/net/multiplayer.ts`: `AdminGift`, `applyGifts` and `receiveGift` in `MpHost`,
-   - `src/main.ts`: `receiveGift` in `mpHost`,
+   - `src/game/mpHost.ts`: `receiveGift` in `mpHost`,
    - the two `/admin` redirects at the end of `netlify.toml`, the admin lines in `Dockerfile` and `.dockerignore`,
    - and the gift table: `drop table admin_gifts`.
 

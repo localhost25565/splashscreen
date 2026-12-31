@@ -20,6 +20,7 @@ For setup and hosting, see the [README](../README.md).
 | [Multiplayer](multiplayer.md) | Player names, visiting other players' tanks, gifts and trades, the admin page, the server and hosting it on Render |
 | [Graphics, sound, UI and technical notes](graphics-sound-ui.md) | Quality modes, the showcase look, [View mode](graphics-sound-ui.md#view-mode), the [Debug panel](graphics-sound-ui.md#the-debug-panel), audio, haptics, loading screen, PWA, performance, hosting |
 | [Project layout](code-layout.md) | File-by-file map of the source |
+| [Tests](testing.md) | Running the automatic tests, what they cover, known bugs, how the pretend world works |
 | [Adding content](adding-content.md) | Pet classes, adding a pet, other content |
 | [Roadmap](roadmap.md) | Planned and parked ideas |
 | [Vivarium plan](vivarium-plan.md) | The approved phases from fish tanks to vivariums |

@@ -104,7 +104,8 @@ Your whole saved game can live on the server too, so a phone and a laptop signed
 | Game side: sign-up, check-ins, uploads, offers | `src/net/multiplayer.ts`, `src/net/api.ts` |
 | Cloud save: revisions, uploads, asking which game to keep | `src/net/cloud.ts`; the question and reload in `src/main.ts`, the Settings row in `src/ui/panels.ts` |
 | UI: name prompt, Friends sheet (friends and offers tabs), visit bar, pet pickers | `src/ui/players.ts` |
-| Visits (showing their tank, going home) and moving pets in and out of your tanks | `src/main.ts` (multiplayer section) |
+| Visits (showing their tank, going home) | `src/main.ts` (multiplayer section) |
+| Moving pets in and out of your tanks, and money | `src/game/mpHost.ts` |
 
 - **Identity.** Signing up returns an id and a secret token, kept in `localStorage` (`vivaria.player`, separate
   from the save, so Start over and Load backup keep your name). The server stores only a hash of the token. If the
@@ -182,7 +183,7 @@ Environment settings); the defaults are in `admin/index.ts`, so set your own on 
   Plants and decor go into the tank you pick (decor can go into the storage instead). Gear is fitted to the tank you pick,
   with the gear it needs (Filter Lv 3 brings Lv 1 and 2). Tank upgrades only make a tank bigger.
 - **Removing it:** delete `admin/`; the server runs without it. The lines marked "admin page" in `server/index.ts`,
-  `src/net/multiplayer.ts` and `src/main.ts`, the `/admin` redirects in `netlify.toml`, the admin lines in `Dockerfile` and
+  `src/net/multiplayer.ts` and `src/game/mpHost.ts`, the `/admin` redirects in `netlify.toml`, the admin lines in `Dockerfile` and
   `.dockerignore`, and `drop table admin_gifts` are listed in `admin/README.md`.
 - **Locally:** `DATABASE_URL=postgres://… bun server/index.ts`, then open `http://localhost:8787/admin`.
 

@@ -27,6 +27,8 @@ Dockerfile, render.yaml  the multiplayer server (and the admin page) as a Render
 .dockerignore            keeps the Docker build context to server/, admin/, src/config, package.json and bun.lock
 netlify.toml             Netlify build and cache settings, MP_SERVER_URL, and the /admin pass-through to the server (the service worker in `scripts/build.ts` skips `/admin` too)
 scripts/build.ts         production build + PWA manifest, icons and service worker (which keeps a recorded soundscape once it has been played)
+scripts/repeatTests.ts   runs all tests many times and compares how each run ended (`bun run test:repeat`)
+tests/                   the automatic tests and, in kit/, the pretend world they run in ([Tests](testing.md))
 scripts/icon.ts          the logo → PNG: app icon, iOS icon (no background of its own) and favicon
 src/
   main.ts                bootstrap and main loop: builds the scene, the tank and the UI and wires them together; earning money, the
@@ -43,6 +45,8 @@ src/
     escapees.ts          snails (and the octopus) that climb out of an open tank onto the ground beside it (and their "!" markers)
     feeder.ts            the auto feeder (timer, amount, hunger sensor)
     payout.ts            the midnight payout for a well-kept tank, or a little help
+    mpHost.ts            what gifts, sales, trades and admin gifts do to your own game: finding, taking and giving pets in any
+                         of your tanks, and money (used by net/multiplayer.ts)
     offline.ts           catching a tank up on the time it was away
     activity.ts          what a pet is doing, in words: the follow card's title and sentence, and the field journal's line
     fieldNotes.ts        FieldNotes: the field journal (View mode), kept on this device

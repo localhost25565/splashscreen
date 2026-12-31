@@ -39,6 +39,7 @@ bun run dev          # dev server with hot reload → open the printed URL
 bun run build        # production build → ./dist
 bun run preview      # serve ./dist at http://localhost:4173
 bun run typecheck    # TypeScript check
+bun run test         # automatic tests (see wiki/testing.md)
 bun run gallery      # every pet and item model on one page, for development → http://localhost:3001
 bun run server       # multiplayer server (needs DATABASE_URL; see wiki/multiplayer.md)
 ```
@@ -158,7 +159,8 @@ index.html        app shell + HUD markup
 server.ts         static server for ./dist (bun run preview)
 server/           multiplayer server: names, tank copies, gifts and trades (Bun + Postgres)
 admin/            the admin page at /admin, served by that server (can be deleted)
-scripts/          production build (PWA manifest, icons, service worker) and the icon generator
+scripts/          production build (PWA manifest, icons, service worker), the icon generator and the test repeater
+tests/            automatic tests: `bun run test` (see the wiki)
 src/
   main.ts         bootstrap: builds the scene, tank and UI, wires them together, runs the main loop
   game/           the rules: the tank on screen, pet life (needs, babies, hunts), the midnight payout, the feeder, escaped snails, the field journal

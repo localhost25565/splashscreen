@@ -1,0 +1,62 @@
+# Tests
+
+[← Wiki index](README.md)
+
+`bun install` once, then:
+
+| Command | What it does |
+| --- | --- |
+| `bun run test` | Every test once (about 2 minutes) |
+| `bun test ./tests/offers.test.ts` | One file |
+| `bun run test -t "a sale"` | Only the tests with these words in their name |
+| `bun run test:repeat` | Every test 100 times, comparing how each run ended. An hour or more; `bun run test:repeat 10` is a quick check |
+
+Nothing else has to be installed, and no server or database has to run. The browser tests use the Chrome or Edge already on
+the computer, unseen and with an empty profile of its own; without either they are skipped (`BUN_CHROME_PATH` points to one
+in an unusual place).
+
+**They can't touch anything real.** Each test has its own pretend storage, internet and database, in memory. The server's
+address is one that can't exist, and `DATABASE_URL` is ignored.
+
+## What is tested
+
+| File in `tests/` | What |
+| --- | --- |
+| `saves.test.ts` | Saving and reopening (every kind of pet, items, gear, stock), backup files, full storage, version 1 saves, older copies of the game, damaged or edited saves |
+| `offline.test.ts` | What time away does to a tank and its limits, pause, several tanks, playing without internet |
+| `offers.test.ts` | Gifts, sales and trades between players when all goes well |
+| `trouble.test.ts` | The same when requests get lost, answers never come, the server breaks or a game closes in the middle; and whole random days of it |
+| `devices.test.ts` | One player on two devices: cloud save, transfer codes, choosing which game to keep, trading on both |
+| `server.test.ts` | The server's rules: names, who sees what, limits, what runs out, cleaning up, admin gifts |
+| `life.test.ts` | Pets and water in equal steps: a cared-for day, neglect, limits, the same start giving the same tank |
+| `browser.test.ts` | The real page (`main.ts`) in a real browser: opens, draws, saves, buys and sends pets |
+
+**Not tested:** how things look, touch and mouse input, menus, sound, the service worker, speed, Safari, and two requests
+that overlap inside the server (they are taken one at a time, in either order). The Shop's buying and selling isn't either: it is part of `main.ts`.
+
+## Known bugs
+
+Tests named "known bug" say what should happen and are expected to fail. When the bug is fixed, Bun reports them: turn
+`knownBug` into `vivaria` then. Both, in `trouble.test.ts`, come from one gap: when an offer turns up on the server
+although its pet has already left the sender's game, that game lets the offer stand.
+
+- Sending a pet gets no answer, and the player sells it to the Shop within the minute: if the offer did reach the server, the friend can still accept it. The pet was sold, and the friend has it too.
+- An offer reaches the server long after the player gave up on it, sent the pet again and got it back: the pet can end up in both games.
+
+## How it works
+
+`vivaria("name", async (w) => { … })` is a test in a pretend world `w` (`tests/kit/world.ts`):
+
+- **The code is real**: the game's save, tank, pets, multiplayer and cloud save, and the whole server, bundled and started
+  as a new copy for each page load or server start (`bundles.ts`). Only what is around it is pretend. `kit/game.ts` does what
+  `main.ts` does at start-up and on each frame, without the drawing: **keep it in step with `main.ts`**.
+- **Time** stands still until the test says `w.pass(MINUTE)`; `device.play(60)` runs the game for a minute in steps of 1/60 s. A week takes no time.
+- **Randomness** comes from the test's name, so it is always the same.
+- **The internet**: `device.setOnline(false)`, or `device.next(/accept/, "answer lost")` to spoil the next request that matches (the kinds are listed at `Fault`).
+- **The database** is PGlite, which is Postgres running inside the test program, emptied before every test (`database.ts`). It is a development-only package: neither the game nor the server ships it.
+
+At its end each test leaves a **print**: a short code made from the saved games, the database, every request and every
+message. `test:repeat` compares the prints, so "the same" means the same outcome, not only "passed". It also starts each run
+as a new program and shuffles the tests. A test also fails when the game or the server reports an error nobody expected.
+
+`VIVARIA_SHOW=1` prints a test's requests; `VIVARIA_DAYS=200 bun run test -t "anything at all"` tries more random days.
