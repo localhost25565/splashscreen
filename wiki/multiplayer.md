@@ -124,7 +124,9 @@ Your whole saved game can live on the server too, so a phone and a laptop signed
   answers a repeat the same way, so a request that was only slow can't be refunded and then go through); gone from
   the list (withdrawn, declined, expired) or a clear "no" to the repeat, the money comes back. `gone:<id>` marks an offered pet that had already left the save some
   other way (it died, or this copy of the game never had it): nothing waits at the post office for it, and a declined
-  offer doesn't bring it back. Then the game
+  offer doesn't bring it back. `try:<id>` notes a send the pet hasn't left for yet: if its answer never came, trying the
+  same again uses the same id, and if the pet has left another way by the time the offer turns up (sold to the Shop, sent
+  to someone else), the game withdraws that offer by itself. Then the game
   **settles** the offer so the server stops reporting it. A reply that gets lost or a reload in between can't
   duplicate or lose a pet: the step is simply applied at the next check-in. Offer ids are made by the game, so a
   retried send can't send twice. Pets waiting at the post office are also copied into the save (`mpOut`): if the

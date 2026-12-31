@@ -18,6 +18,8 @@
 //              still open, and the money only comes back once the sale is off
 //   gone:<id>  sender: the offered pet had already left this save another way (it died, moved on, or this copy of
 //              the game never had it), so nothing waits at the post office and nothing comes back
+//   try:<id>   sender: asked the server to take this offer, and the pet hasn't left for it yet. If the answer never
+//              came and the pet then left another way (`gone:`), the offer is withdrawn: nobody should get it
 // After applying a step the game "settles" the offer so the server stops reporting it.
 //
 // Gifts from the admin page (admin/) come with the offers too, and are added the same way: once, marked
@@ -187,6 +189,9 @@ export class Multiplayer {
   private accepting = new Map<string, number>();
   /** counts up for each accept that ends and each list of offers asked for, to tell which came first */
   private clock = 0;
+  /** offers sent without a clear answer: what was offered → the offer's id, used again if the player tries the same
+   *  once more, so the first request can't become a second offer if it arrives after all */
+  private unsureSends = new Map<string, string>();
   /** players who added you as a friend that you haven't added back (from the last check-in) */
   addedYou = 0;
   /** the cloud save (net/cloud.ts), checked at every check-in; set by main.ts */
@@ -485,7 +490,9 @@ export class Multiplayer {
     this.addedYou = r.addedYou ?? 0;
     this.rescueLost();
     await this.settleUnsureBuys(asked);
-    if ((await this.applyAll()) && (await this.applyGifts(r.gifts ?? [])) && replay) this.cloud?.replayDone();
+    const applied = await this.applyAll();
+    if (applied) await this.withdrawGone();
+    if (applied && (await this.applyGifts(r.gifts ?? [])) && replay) this.cloud?.replayDone();
     this.onChange();
   }
 
@@ -650,7 +657,10 @@ export class Multiplayer {
           const pet = this.host.takePet(o.pet);
           // (not in this save anymore: it died, moved on, or this copy of the game never had it. Nothing waits at the
           // post office for it then, and a declined offer must not bring it back to life)
-          if (pet) this.host.outbox().push({ id: o.id, pet, at: Date.now() });
+          if (pet) {
+            this.host.outbox().push({ id: o.id, pet, at: Date.now() });
+            this.unmark("try:" + o.id);
+          }
           else this.mark("gone:" + o.id);
           this.mark("sent:" + o.id);
           changed = true;
@@ -661,6 +671,7 @@ export class Multiplayer {
           if (gone && o.status !== "accepted") {
             // the offer came back, but its pet had already left this save: nothing to bring home
             this.mark("done:" + o.id);
+            this.unmark("try:" + o.id);
             settle.push(o.id);
             changed = true;
             continue;
@@ -730,6 +741,18 @@ export class Multiplayer {
     return true;
   }
 
+  /** Take back this game's own offers whose pet had already left it when the offer turned up on the server (`try:` and
+   *  `gone:`): a send without an answer, after which the pet was sold, or sent again and came home as a new arrival.
+   *  Only sends this save knows of: another copy of your game may have sent a pet that this one never had. */
+  private async withdrawGone() {
+    const late = this.offers.filter((o) => o.mine === "from" && o.status === "pending" && this.has("gone:" + o.id) && this.has("try:" + o.id));
+    if (!late.length || !this.profile) return;
+    const token = this.profile.token;
+    // (one that fails is tried again at the next check-in, unless it was answered meanwhile)
+    await Promise.all(late.map((o) => api<{ offer: Offer }>("POST", `/offers/${o.id}/cancel`, { token }).then((r) => this.replace(r.offer), () => {})));
+    await this.applyAll();
+  }
+
   private replace(o: Offer) {
     const i = this.offers.findIndex((x) => x.id === o.id);
     if (i >= 0) this.offers[i] = o;
@@ -743,15 +766,28 @@ export class Multiplayer {
     const pet = this.host.findPet(mine);
     if (!pet) return `${mine.name} isn't in your habitats anymore.`;
     const kind = want ? "trade" : price ? "sale" : "gift";
+    const what = JSON.stringify([to.id, kind, pet.id, pet.species, pet.seed, want?.id, price]);
+    const again = this.unsureSends.get(what);
+    const id = again ?? uuid();
+    this.unsureSends.delete(what); // (while this one is on its way)
+    if (!this.has("try:" + id)) {
+      this.mark("try:" + id);
+      this.host.save(); // (before asking: the game may close before the answer)
+    }
     try {
-      const r = await api<{ offer: Offer }>("POST", "/offers", { body: { id: uuid(), to: to.id, kind, pet, wantId: want?.id, price: kind === "sale" ? price : undefined }, token: this.profile.token });
+      const r = await api<{ offer: Offer }>("POST", "/offers", { body: { id, to: to.id, kind, pet, wantId: want?.id, price: kind === "sale" ? price : undefined }, token: this.profile.token });
       this.replace(r.offer);
       await this.applyAll(); // the pet leaves your tank now
       this.onChange();
       return null;
     } catch (e) {
       this.failed(e);
-      if (e instanceof ApiError && e.status === 409) this.kick(500); // (another device of yours moved it: catch up)
+      const unsure = !(e instanceof ApiError) || e.status === 0 || e.status >= 500;
+      // no clear answer to this request, or to an earlier one for the same offer: it may have gone through, or still may
+      if (unsure || again) this.unsureSends.set(what, id);
+      else this.unmark("try:" + id);
+      // (another device of yours moved it, or the offer may be there after all: catch up)
+      if (unsure || (e instanceof ApiError && e.status === 409)) this.kick(500);
       return e instanceof ApiError ? e.message : "Something went wrong.";
     }
   }
