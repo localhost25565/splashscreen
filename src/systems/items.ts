@@ -17,6 +17,7 @@ import { canTrim, cuttingsOf, isPlant, PLANT_CUT, PLANT_FULL, PLANT_YOUNG, troub
 import { castShadows, floorHeight, lightBarLength } from "#scene/stage";
 import { glassFloor } from "#scene/ground";
 import { dropCopy, withoutBuried } from "./buried";
+import { draped, dropDraped } from "./drape";
 import { LEAVES } from "#config/visibleLife";
 import { type Bar, LeafBend, straighten } from "./leafBend";
 import { surfaceWave } from "#scene/waterSurface";
@@ -298,7 +299,7 @@ export class ItemSystem {
   rebuild() {
     this.falling.landAll();
     for (const m of this.meshes.values()) {
-      this.unbury(m);
+      this.undrape(m);
       this.unbend(m);
       m.removeFromParent();
     }
@@ -504,9 +505,9 @@ export class ItemSystem {
     delete m.userData.buried;
   }
   /** how a mesh stands and the ground round it: what decides which of it is buried, and the highest that ground comes */
-  private bedRound(m: Mesh) {
+  private bedRound(m: Mesh, flat = false) {
     m.updateMatrix();
-    const g = this.whole(m), top = { key: "", y: -Infinity };
+    const g = flat ? this.flat(m) : this.whole(m), top = { key: "", y: -Infinity };
     if (!g.boundingBox) g.computeBoundingBox();
     const b = _box.copy(g.boundingBox!).applyMatrix4(m.matrix), N = Math.min(12, 2 + Math.ceil(Math.max(b.max.x - b.min.x, b.max.z - b.min.z) / 0.25));
     top.key = m.matrix.elements.map((v) => Math.round(v * 200)).join();
@@ -517,9 +518,35 @@ export class ItemSystem {
     }
     return top;
   }
+  /** a plant's parts stand on the ground under each of them (drape.ts); on stones, or dug up, it keeps its own shape */
+  private drape(m: Mesh) {
+    const it = this.s.items.find((i) => i.uid === m.userData.uid);
+    if (!it || catalogById(it.id).kind !== "plant" || m.userData.floating) return;
+    const rooted = !it.up && Math.abs(m.position.y - (floorHeight(it.x, it.z) - 0.05 - (it.sink ?? 0))) < 1e-4;
+    const had = m.userData.draped as { key: string } | undefined, key = rooted ? this.bedRound(m, true).key : "";
+    if ((had?.key ?? "") === key) return;
+    this.undrape(m);
+    if (!rooted) return;
+    const flat = m.geometry, copy = draped(flat, m.matrix, floorHeight, (catalogById(it.id).radius ?? 0.4) * 1.1 * m.scale.x);
+    m.userData.draped = { key, flat, copy };
+    if (copy) m.geometry = copy;
+  }
+  private undrape(m: Mesh) {
+    this.unbury(m);
+    const d = m.userData.draped as { flat: BufferGeometry; copy: BufferGeometry | null } | undefined;
+    if (!d) return;
+    m.geometry = d.flat;
+    if (d.copy) dropDraped(d.copy);
+    delete m.userData.draped;
+  }
+  /** a plant's model as it grows on level ground */
+  private flat(m: Mesh): BufferGeometry {
+    return (m.userData.draped as { flat: BufferGeometry } | undefined)?.flat ?? this.whole(m);
+  }
   /** leave out what an item has under the ground, where it can't be seen (buried.ts) */
   private bury(m: Mesh) {
     if (m.userData.floating || m.userData.glass) return;
+    this.drape(m);
     if (this.falling.has(m)) return this.unbury(m); // (whole until it lies in the ground)
     const { key, y } = this.bedRound(m), had = m.userData.buried as { key: string } | undefined;
     if (had?.key === key) return;
@@ -552,6 +579,7 @@ export class ItemSystem {
       if (m && it.lie) this.stand(it, m);
       else if (m) m.position.y = this.baseY(it);
       this.clothe(it);
+      if (m) this.drape(m);
       // (it stands whole while the ground moves; refreshObstacles buries it again)
       if (m?.userData.buried && m.userData.buried.key !== this.bedRound(m).key) this.unbury(m);
     }
@@ -944,7 +972,9 @@ export class ItemSystem {
     }
     const g = grips[out.n];
     if (!g) return false;
-    out.at.copy(g.at).multiply(m.scale).applyQuaternion(m.quaternion).add(m.position);
+    out.at.copy(g.at);
+    (m.userData.draped as { copy: BufferGeometry | null } | undefined)?.copy?.userData.rise(out.at);
+    out.at.multiply(m.scale).applyQuaternion(m.quaternion).add(m.position);
     out.up.copy(g.up).applyQuaternion(m.quaternion);
     out.out.copy(g.out).applyQuaternion(m.quaternion);
     out.r = g.r * m.scale.x;
@@ -1015,7 +1045,7 @@ export class ItemSystem {
       m.geometry = raft(it.size ?? 1); // more or fewer leaves, each still its real size
       return;
     }
-    const s = it.size ?? 1, g = m.geometry;
+    const s = it.size ?? 1, g = this.flat(m);
     if (!g.boundingBox) g.computeBoundingBox();
     // a big one spreads out, but stays under the rim (Vallisneria's leaves already fill the water: they get no taller)
     const room = TANK.h + TANK.head - floorHeight(it.x, it.z);
@@ -1502,6 +1532,7 @@ export class ItemSystem {
     it.z = home.z;
     this.stand(it, m);
     this.keepInside(it, m);
+    this.drape(m);
     return true;
   }
 
@@ -1623,7 +1654,7 @@ export class ItemSystem {
     const m = this.meshes.get(uid);
     if (m) {
       this.falling.forget(m);
-      this.unbury(m);
+      this.undrape(m);
       this.unbend(m);
     }
     m?.removeFromParent();

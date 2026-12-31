@@ -149,18 +149,19 @@ export class LeafBend {
       if (!whole.userData.strands) continue;
       seen.add(mesh);
       let plant = this.plants.get(mesh);
-      const model = modelOf(whole);
-      if (plant && plant.model !== model) {
+      // (its model is only worked out once something comes near: every plant on a slope has one of its own)
+      if (plant && plant.model !== models.get(whole)) {
         this.plants.delete(mesh);
         plant = undefined;
       }
       // what is anywhere near this plant?
       mesh.updateMatrix();
-      _box.copy(model.box).applyMatrix4(mesh.matrix).expandByScalar(NEAR);
+      if (!whole.boundingBox) whole.computeBoundingBox();
+      _box.copy(models.get(whole)?.box ?? whole.boundingBox!).applyMatrix4(mesh.matrix).expandByScalar(NEAR);
       let close = 0;
       for (const b of bars) {
         if (b.holds === uid || Math.max(b.a.x, b.b.x) + b.r < _box.min.x || Math.min(b.a.x, b.b.x) - b.r > _box.max.x || Math.max(b.a.z, b.b.z) + b.r < _box.min.z || Math.min(b.a.z, b.b.z) - b.r > _box.max.z || Math.min(b.a.y, b.b.y) - b.r > _box.max.y || Math.max(b.a.y, b.b.y) + b.r < _box.min.y) continue;
-        if (!plant) this.plants.set(mesh, (plant = { model, leaves: [], live: [], inv: new Matrix4(), bars: [], geo: null }));
+        if (!plant) this.plants.set(mesh, (plant = { model: modelOf(whole), leaves: [], live: [], inv: new Matrix4(), bars: [], geo: null }));
         if (!close) plant.inv.copy(mesh.matrix).invert();
         this.local(plant, close++, b, mesh, time);
       }
