@@ -207,6 +207,25 @@ describe("the shape of the ground", () => {
     expect(d.game.ground.floorHeight(-1, 0.3)).toBeCloseTo(high, 1);
     expect(d.game.state.items).toHaveLength(1);
   });
+
+  vivaria("heaped against the bowl's glass slides like the rest and stands up in no spikes", async (w) => {
+    const d = w.device("Phone", emptySave(START, "tiny"));
+    await d.open(false);
+    const { ground, state, save } = d.game;
+    // (round the edge, where the grid's outermost points lie behind the glass)
+    const edge = (r: number) => Array.from({ length: 72 }, (_, i) => ground.floorHeight(Math.sin((i / 72) * Math.PI * 2) * r, Math.cos((i / 72) * Math.PI * 2) * r));
+    const steepest = (r: number) => Math.max(...edge(r).map((h, i, all) => Math.abs(h - all[(i + 1) % 72]))) / ((r * Math.PI * 2) / 72);
+    const flat = Math.max(...edge(1.65));
+    for (const a of [0, 1.1, 2.6, 4]) for (let i = 0; i < 15; i++) ground.sculpt(Math.sin(a) * 1.4, Math.cos(a) * 1.4, 0.45, "raise", 0.05, "white", 99, "tiny", "sand");
+    ground.slideAll("tiny", "sand", () => -Infinity);
+    expect(Math.max(...edge(1.65))).toBeGreaterThan(flat + 0.2);
+    const now = steepest(1.65);
+    expect(now).toBeLessThan(1.2);
+    ground.saveGround(state.env);
+    save();
+    await d.reload();
+    expect(d.game.ground.floorHeight(0, 1.65)).toBeCloseTo(ground.floorHeight(0, 1.65), 1);
+  });
 });
 
 describe("a damaged or edited saved game", () => {

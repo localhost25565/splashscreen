@@ -294,48 +294,68 @@ export function createStage(container: HTMLElement): Stage {
 
   /**
    * The bed seen through the glass: a band from `foot` up to the ground, in strips, one for each layer of it (ground.ts),
-   * `segs` columns along. `col` says where column j is: its top (x, z), the ground point it shows (wx, wz) and, where the
-   * wall curves, its foot (bx, bz) and the height (ty) of its top. `zero` is the height the mesh itself sits at.
+   * `segs` columns along. `col` says where column j is: its top (x, z) and the ground point it shows (wx, wz). Where the
+   * wall curves, `out` gives how far out from the middle it is at each height, and the band bends along it. `zero` is the
+   * height the mesh itself sits at. `userData.columns` lists where each column's corners start, and their end.
    */
-  function strip(segs: number, col: (j: number, u: number) => { x: number; z: number; wx: number; wz: number; bx?: number; bz?: number; ty?: number }, foot: number, zero: number) {
-    const ROWS = MATERIALS.length + 1, pos: number[] = [], nor: number[] = [], mats: number[] = [], tops: number[] = [], layers: [number, number][] = [];
+  function strip(segs: number, col: (u: number) => { x: number; z: number; wx: number; wz: number }, foot: number, zero: number, out?: (y: number) => number) {
+    const ROWS = MATERIALS.length + 1, BEND = 0.08, pos: number[] = [], grain: number[] = [], nor: number[] = [], mats: number[] = [], tops: number[] = [], columns: number[] = [], layers: [number, number][] = [];
+    // (the grain is drawn by how far along the wall and up it a spot is, so it never smears where the wall turns or leans)
+    const climb = [0], round = out ? Math.PI * 2 * out(TANK.sand) : 0;
+    if (out) for (let y = foot; y < TANK.h; y += BEND) climb.push(climb[climb.length - 1] + Math.hypot(BEND, out(y + BEND) - out(y)));
+    const up = (y: number) => {
+      const k = Math.max(0, (y - foot) / BEND), i = Math.min(climb.length - 2, Math.floor(k));
+      return climb[i] + (climb[i + 1] - climb[i]) * (k - i);
+    };
     // each column is built on its own, in one order of layers, so where the order changes the colors don't smear
     for (let j = 0; j < segs; j++) {
-      const a = col(j, j / segs), b = col(j + 1, (j + 1) / segs), order = layerOrder((a.wx + b.wx) / 2, (a.wz + b.wz) / 2);
-      const quad = [a, b].map((c) => {
+      const a = col(j / segs), b = col((j + 1) / segs), order = layerOrder((a.wx + b.wx) / 2, (a.wz + b.wz) / 2);
+      const sides = [a, b].map((c) => {
         strata(c.wx, c.wz, order, layers);
-        const top = c.ty ?? floorHeight(c.wx, c.wz);
+        const top = floorHeight(c.wx, c.wz), r = Math.hypot(c.x, c.z) || 1;
         let y0 = foot;
-        return layers.slice(0, ROWS).map(([m, up], l) => {
-          const y1 = l === ROWS - 1 ? top : Math.max(y0, Math.min(top, up));
-          const ends = [y0, y1].map((y) => {
-            const k = c.bx === undefined ? 1 : Math.max(0, Math.min(1, (y - foot) / Math.max(0.01, top - foot)));
-            return [c.bx === undefined ? c.x : c.bx + (c.x - c.bx) * k, y - zero, c.bz === undefined ? c.z : c.bz + (c.z - c.bz) * k];
-          });
-          y0 = y1;
-          return { m, ends };
-        });
+        return {
+          at: (y: number) => (out ? [(c.x / r) * out(y), y - zero, (c.z / r) * out(y)] : [c.x, y - zero, c.z]),
+          rows: layers.slice(0, ROWS).map(([m, up], l) => {
+            const from = y0;
+            y0 = l === ROWS - 1 ? top : Math.max(y0, Math.min(top, up));
+            return { m, y0: from, y1: y0 };
+          }),
+        };
       });
       // (facing out: along +z for a flat wall, from the middle for the bowl's; set by hand, as a layer may be flat)
-      const n = a.bx === undefined ? [0, 0, 1] : [(a.x + b.x) / 2, 0, (a.z + b.z) / 2];
+      const n = out ? [(a.x + b.x) / 2, 0, (a.z + b.z) / 2] : [0, 0, 1];
       const len = Math.hypot(n[0], n[2]) || 1;
+      columns.push(pos.length / 3);
       for (let l = 0; l < ROWS; l++) {
-        const corner = (side: number, end: number) => {
-          pos.push(...quad[side][l].ends[end]);
-          nor.push(n[0] / len, 0, n[2] / len);
-          mats.push(quad[side][l].m);
-          tops.push(end);
-        };
-        corner(0, 0), corner(1, 0), corner(0, 1), corner(0, 1), corner(1, 0), corner(1, 1);
+        const thick = Math.max(...sides.map((s) => s.rows[l].y1 - s.rows[l].y0));
+        if (thick <= 0) continue;
+        const parts = out ? Math.ceil(thick / BEND) : 1;
+        for (let p = 0; p < parts; p++) {
+          const corner = (side: number, end: number) => {
+            const { at, rows } = sides[side], { m, y0, y1 } = rows[l];
+            const y = y0 + ((y1 - y0) * (p + end)) / parts, c = side ? b : a;
+            pos.push(...at(y));
+            if (out) grain.push(((j + side) / segs) * round, up(y));
+            else grain.push(c.wx + c.wz, y);
+            nor.push(n[0] / len, 0, n[2] / len);
+            mats.push(m);
+            tops.push((p + end) / parts);
+          };
+          corner(0, 0), corner(1, 0), corner(0, 1), corner(0, 1), corner(1, 0), corner(1, 1);
+        }
       }
     }
+    columns.push(pos.length / 3);
     const g = new BufferGeometry();
     g.setAttribute("position", new Float32BufferAttribute(pos, 3));
+    g.setAttribute("aGrain", new Float32BufferAttribute(grain, 2));
     g.setAttribute("aMat", new Float32BufferAttribute(mats, 1));
     g.setAttribute("aTop", new Float32BufferAttribute(tops, 1));
-    const out = paint(g, (_x, _y, _z, o) => o.setHex(0xffffff), false);
-    out.setAttribute("normal", new Float32BufferAttribute(nor, 3));
-    return out;
+    const made = paint(g, (_x, _y, _z, o) => o.setHex(0xffffff), false);
+    made.setAttribute("normal", new Float32BufferAttribute(nor, 3));
+    made.userData.columns = columns;
+    return made;
   }
 
   /** the sheet of water and its edge on the glass, made again for the level and the ground as they are now */
@@ -406,7 +426,7 @@ export function createStage(container: HTMLElement): Stage {
       for (let i = 0; i < fp.count; i++) fp.setY(i, floorHeight(fp.getX(i), fp.getZ(i)));
       // the skirt tops follow the gravel surface at the glass, so no gap (or lip) shows beside the bed with the frame hidden
       const skirt = (width: number, segs: number, at: (x: number) => [number, number]) =>
-        strip(segs, (j, u) => {
+        strip(segs, (u) => {
           const x = (u - 0.5) * width, [wx, wz] = at(x);
           return { x, z: 0, wx, wz };
         }, FLOOR, SKY);
@@ -563,19 +583,30 @@ export function createStage(container: HTMLElement): Stage {
     const sidePanels: Object3D[] = [glass, water]; // hidden from inside the water (Play mode), so the view out is clean
 
     // ---- gravel: a round bed out to the glass, bending with the same procedural floor as the tanks
+    /** where the ground meets the glass that way round: the first place, going out, where the wall is no higher than it */
     const bedR = (a: number) => {
-      let r = bowlRadius(TANK.sand) - 0.01;
-      for (let i = 0; i < 3; i++) r = bowlRadius(floorHeight(Math.sin(a) * r, Math.cos(a) * r)) - 0.01;
-      return r;
+      const sx = Math.sin(a), sz = Math.cos(a), STEPS = 24;
+      const inside = (r: number) => r < bowlRadius(Math.max(FOOT, floorHeight(sx * r, sz * r))) - 0.01;
+      let lo = bowlRadius(FOOT) - 0.02, hi = TANK.R;
+      const step = (hi - lo) / STEPS;
+      for (let i = 0; i < STEPS && inside(lo + step); i++) lo += step;
+      hi = Math.min(hi, lo + step);
+      for (let i = 0; i < 10; i++) {
+        const mid = (lo + hi) / 2;
+        if (inside(mid)) lo = mid;
+        else hi = mid;
+      }
+      return lo;
     };
-    /** the floor, and the bed's side seen through the curved glass: a band from the foot up to the gravel's edge */
+    /** the floor, and the bed's side seen through the curved glass, bent along it from the foot up to the gravel's edge */
     function bed() {
-      const floor = floorGeo(disc(bedR, 22, 72, floorHeight));
-      const bot = bowlRadius(FOOT) - 0.008;
-      const skirt = strip(72, (_j, u) => {
-        const a = u * Math.PI * 2, top = bedR(a);
-        return { x: Math.sin(a) * (top + 0.002), z: Math.cos(a) * (top + 0.002), wx: Math.sin(a) * top, wz: Math.cos(a) * top, bx: Math.sin(a) * bot, bz: Math.cos(a) * bot, ty: floorHeight(Math.sin(a) * top, Math.cos(a) * top) };
-      }, FOOT, 0);
+      const SEGS = 72, edge = Array.from({ length: SEGS + 1 }, (_, i) => bedR(((i % SEGS) / SEGS) * Math.PI * 2));
+      const radius = (a: number) => edge[Math.round((a / (Math.PI * 2)) * SEGS)];
+      const floor = floorGeo(disc(radius, 22, SEGS, floorHeight));
+      const skirt = strip(SEGS, (u) => {
+        const a = u * Math.PI * 2, x = Math.sin(a) * radius(a), z = Math.cos(a) * radius(a);
+        return { x, z, wx: x, wz: z };
+      }, FOOT, 0, (y) => bowlRadius(y) - 0.008);
       return [floor, skirt];
     }
     const [floor, skirt] = bed();

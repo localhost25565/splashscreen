@@ -1,6 +1,7 @@
 // The pebbles, beads, chips and crumbs themselves: real little solids standing on the bed and piled against the glass,
 // so gravel doesn't look like a picture of gravel. One instanced draw call for each kind. Sand is too fine to model: it
 // stays as the bed's own grain (substrateSkin.ts).
+import { bowlRadius } from "#config";
 import { BufferAttribute, BufferGeometry, Color, Float32BufferAttribute, Group, IcosahedronGeometry, InstancedMesh, MeshStandardMaterial, Object3D, Vector3, type Mesh } from "three";
 import { MATERIALS, floorHeight, glassFloor, groundTop, type Material } from "./ground";
 import { layerDef } from "./look";
@@ -167,15 +168,15 @@ export function createPieces() {
     const radius = (box.max.x - box.min.x) / 2, area = (box.max.x - box.min.x) * (box.max.z - box.min.z);
     const step = (m: Material) => Math.max(KINDS[m]!.step, Math.sqrt(area / (MAX * 0.8)));
 
-    function put(m: Material, x: number, y: number, z: number, seed: number, turn: number, depth: number) {
+    function put(m: Material, x: number, y: number, z: number, seed: number, turn: number, depth: number, lean = 0) {
       const mesh = meshes.get(m)!, n = counts.get(m) ?? 0;
       if (n >= MAX) return;
       const k = KINDS[m]!;
       const r = step(m) * (0.5 + 0.22 * rand(seed, 1, 2));
       dummy.position.set(x, y, z);
       // (on top they tumble; against the glass they lie flat to it)
-      if (depth < 1) dummy.rotation.set(0, turn, rand(seed, 3, 4) * 6.3);
-      else dummy.rotation.set((rand(seed, 5, 6) - 0.5) * 0.8, rand(seed, 7, 8) * 6.3, (rand(seed, 9, 10) - 0.5) * 0.8);
+      if (depth < 1) dummy.rotation.set(lean, turn, rand(seed, 3, 4) * 6.3, "YXZ");
+      else dummy.rotation.set((rand(seed, 5, 6) - 0.5) * 0.8, rand(seed, 7, 8) * 6.3, (rand(seed, 9, 10) - 0.5) * 0.8, "XYZ");
       const long = 0.85 + 0.35 * rand(seed, 11, 12);
       if (depth < 1) dummy.scale.set(r * long, r / long, r * depth);
       else dummy.scale.set(r * long, r * k.flat, r / long);
@@ -203,6 +204,7 @@ export function createPieces() {
           if (share <= 0 || rand(seed, 17, 18) > share) continue;
           const y = floorHeight(x, z);
           if (y < glassFloor() + 0.06) continue; // (bare glass)
+          if (round && Math.hypot(x, z) > bowlRadius(y) - s * 0.5) continue; // (the ground is lower here, and the bowl narrower)
           put(m, x, y + s * 0.12, z, seed, 0, 1);
         }
     }
@@ -212,35 +214,40 @@ export function createPieces() {
       side.updateMatrix();
       const pos = side.geometry.getAttribute("position"), mat = side.geometry.getAttribute("aMat");
       const a = new Object3D().position, b = a.clone(), lowA = a.clone(), lowB = a.clone(), at = a.clone();
+      const columns: number[] = side.geometry.userData.columns;
       let along = 0;
-      const rows = MATERIALS.length + 1;
-      for (let q = 0, col = 0; q < pos.count; q += rows * 6, col++) {
-        const next: number[] = [];
+      for (let c = 0; c + 1 < columns.length; c++) {
+        // (as wide as its widest quad: the bowl's columns widen with the glass)
         let width = 0;
-        for (let l = 0; l < rows; l++) {
-          // (a layer's quad: foot left, foot right, top left, top left, foot right, top right)
-          const v = q + l * 6, index = mat.getX(v) < 0 ? bed : mat.getX(v), m = MATERIALS[index];
+        for (let v = columns[c]; v < columns[c + 1]; v += 6) for (const k of [0, 2]) {
+          a.fromBufferAttribute(pos, v + k).applyMatrix4(side.matrix);
+          b.fromBufferAttribute(pos, v + (k ? 5 : 1)).applyMatrix4(side.matrix);
+          width = Math.max(width, Math.hypot(b.x - a.x, b.z - a.z));
+        }
+        for (let v = columns[c]; v < columns[c + 1]; v += 6) {
+          // (a quad: foot left, foot right, top left, top left, foot right, top right)
+          const index = mat.getX(v) < 0 ? bed : mat.getX(v), m = MATERIALS[index];
           lowA.fromBufferAttribute(pos, v).applyMatrix4(side.matrix);
           lowB.fromBufferAttribute(pos, v + 1).applyMatrix4(side.matrix);
           a.fromBufferAttribute(pos, v + 2).applyMatrix4(side.matrix);
           b.fromBufferAttribute(pos, v + 5).applyMatrix4(side.matrix);
-          width = Math.hypot(lowB.x - lowA.x, lowB.z - lowA.z);
           if (!meshes.has(m) || Math.max(a.y - lowA.y, b.y - lowB.y) < 0.02) continue;
           const s = step(m), turn = Math.atan2(-(lowB.z - lowA.z), lowB.x - lowA.x);
+          // (the bowl's glass leans out below its middle and back in above it)
+          const lean = round ? Math.atan2(Math.hypot(a.x, a.z) - Math.hypot(lowA.x, lowA.z), Math.max(0.01, a.y - lowA.y)) : 0;
           for (let i = Math.ceil(along / s); i * s < along + width; i++) {
             const u = (i * s - along) / width;
             const low = lowA.y + (lowB.y - lowA.y) * u, high = a.y + (b.y - a.y) * u;
-            for (let j = Math.floor((low - glassFloor()) / (s * 0.85)); ; j++) {
+            for (let j = Math.floor((low - glassFloor()) / (s * 0.85)) - 1; ; j++) {
               const seed = i * 977 + j * 31 + sideAt * 7 + index * 7717;
               const y = glassFloor() + (j + 0.5 + (i % 2) * 0.4 + (rand(seed, 19, 20) - 0.5) * 0.5) * s * 0.85;
-              if (y > high) break;
-              if (y < low || y < glassFloor() + 0.04) continue;
+              if (y > high + s) break; // (they are jittered: a later one may still lie lower)
+              if (y > high || y < low || y < glassFloor() + 0.04) continue;
               const k = (y - low) / Math.max(0.01, high - low);
               at.copy(lowA).lerp(lowB, u).lerp(a.clone().lerp(b, u), k);
-              put(m, at.x, y, at.z, seed, turn, 0.35);
+              put(m, at.x, y, at.z, seed, turn, 0.35, lean);
             }
           }
-          next.push(l);
         }
         along += width;
       }
