@@ -3,6 +3,7 @@
 import type { Group, MeshStandardMaterial, Object3D } from "three";
 import { BASE_FISH_SCALE, adultLength, sizeFromSeed, type SpeciesDef } from "#config";
 import type { FishModel } from "..";
+import { illOf } from "#models/critters/skin";
 import type { FishUniforms } from "#models/fish/swimMaterial";
 
 /** a rig's reach at scale 1 (what each means: see FishModel) */
@@ -38,6 +39,7 @@ export function rigModel(
   const s = (size.real ? adultLength(def.id) / size.real : def.size * BASE_FISH_SCALE) * sizeFromSeed(seed ?? 0);
   parts.root.scale.setScalar(s);
   parts.animate(0, rest);
+  parts.uniforms.uIll ??= illOf(parts.material);
   return {
     ...parts,
     length: size.length * s,

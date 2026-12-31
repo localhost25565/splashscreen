@@ -8,7 +8,7 @@ import { buildCrayfish } from "./crayfish";
 import { buildLobster } from "./lobster";
 import { buildShrimp } from "./shrimp";
 import { buildFreshwaterShrimp } from "./freshwaterShrimp";
-import { critterSkin, skinKey, skinKinds } from "./skin";
+import { critterSkin, illOf, skinKey, skinKinds } from "./skin";
 import { berrySkin } from "#scene/eggSkin";
 import { buildFreshwaterSnail } from "./freshwaterSnail";
 import { buildNerite } from "./nerite";
@@ -94,12 +94,18 @@ function cached(species: SpeciesId, variant: string): Cached {
   return c;
 }
 
+/** its pet can set how ill its skin looks */
+function showsIll(m: FishModel) {
+  m.uniforms.uIll = illOf(m.material);
+  return m;
+}
+
 /** Create a shrimp or snail model (same interface as a fish model, so the rest of the game needs no special cases). `seed` picks its size. */
 export function buildCritter(species: SpeciesId, variant?: string, seed = 0): FishModel {
   // the octopus is a model of its own: arms posed in its shader (see octopus.ts)
-  if (species === "octopus") return buildOctopus(seed);
+  if (species === "octopus") return showsIll(buildOctopus(seed));
   // the pearl oyster and the mussels: hinged valves that gape and snap shut (see bivalve.ts, mussel.ts)
-  if (isBivalveModel(species)) return buildBivalve(species, variant ?? SPECIES[species].variants[0].id, seed);
+  if (isBivalveModel(species)) return showsIll(buildBivalve(species, variant ?? SPECIES[species].variants[0].id, seed));
   const def = SPECIES[species];
   const c = cached(species, variant ?? def.variants[0].id);
   const p = c.parts;
@@ -119,7 +125,7 @@ export function buildCritter(species: SpeciesId, variant?: string, seed = 0): Fi
     const mark = new Color(p.mark ?? 0), moved = p.varied ? new Vector3((seed % 13) * 1.7, (seed % 7) * 2.3, (seed % 11) * 1.9) : undefined, moves = m.onBeforeCompile, key = joints ? m.customProgramCacheKey() : "critter";
     m.onBeforeCompile = (shader, r) => {
       if (joints) moves.call(m, shader, r);
-      critterSkin(shader, c.kinds, mark, p.pattern, moved);
+      critterSkin(shader, c.kinds, mark, p.pattern, moved, undefined, illOf(m));
     };
     m.customProgramCacheKey = () => key + skinKey(c.kinds, p.pattern);
   };
@@ -128,7 +134,7 @@ export function buildCritter(species: SpeciesId, variant?: string, seed = 0): Fi
   const root = new Group();
   const body = new Group();
   root.add(body);
-  const uniforms = { uPhase: { value: 0 }, uAmp: { value: 0 }, uPec: { value: 0 }, uZ0: { value: 0 }, uZ1: { value: 0 }, uK: { value: 3.6 }, uEA: { value: 0.2 }, uWave: { value: 1 }, uBend: { value: 0 }, uClamp: { value: 0 }, uFlare: { value: 0 }, uGravid: { value: 0 } };
+  const uniforms = { uPhase: { value: 0 }, uAmp: { value: 0 }, uPec: { value: 0 }, uZ0: { value: 0 }, uZ1: { value: 0 }, uK: { value: 3.6 }, uEA: { value: 0.2 }, uWave: { value: 1 }, uBend: { value: 0 }, uClamp: { value: 0 }, uFlare: { value: 0 }, uGravid: { value: 0 }, uIll: illOf(material) };
   const mesh = (g: BufferGeometry, parent: Object3D, at?: Vector3 | [number, number, number]) => {
     const m = new Mesh(g, material);
     if (p.clear) m.renderOrder = 1.5; // after the water behind it, before the surface

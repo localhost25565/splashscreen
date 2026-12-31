@@ -24,7 +24,7 @@ import type { FishModel } from "#models/fish";
 import type { FishUniforms } from "#models/fish/swimMaterial";
 import { idleUniforms } from "#models/fish/rigs/kit";
 import { blob, tube, valueNoise } from "./kit";
-import { BAR_EYE, CEPH, critterSkin } from "./skin";
+import { BAR_EYE, CEPH, critterSkin, illOf } from "./skin";
 
 const sm = MathUtils.smoothstep;
 const _c = new Color();
@@ -451,7 +451,7 @@ function octopusMaterial(u: OctopusUniforms, seed: number) {
         }`,
       )
       .replace("#include <begin_vertex>", "vec3 transformed = oPos;");
-    critterSkin(sh, [CEPH, BAR_EYE], mark, [0, 1], moved);
+    critterSkin(sh, [CEPH, BAR_EYE], mark, [0, 1], moved, undefined, illOf(m));
     sh.vertexShader = sh.vertexShader.replace("vSkin = aSkin;", "vSkin = vec4(aSkin.xy, uCamo, aSkin.w);");
     sh.fragmentShader = sh.fragmentShader
       .replace("#include <common>", "#include <common>\nvarying vec3 vSuck;")

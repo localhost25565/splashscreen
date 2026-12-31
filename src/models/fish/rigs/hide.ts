@@ -6,7 +6,7 @@
 import { Bone, Box3, BufferGeometry, Color, Float32BufferAttribute, Group, MathUtils, MeshStandardMaterial, Skeleton, SkinnedMesh, SphereGeometry, Sphere, Uint16BufferAttribute, Vector3 } from "three";
 import type { V3 } from "#models/critters/kit";
 import { MARKED, loft, through, type Ring } from "#models/critters/loft";
-import { CLEAR, HIDE, IRIS, critterSkin, fuse, skinKey, skinKinds } from "#models/critters/skin";
+import { CLEAR, HIDE, IRIS, critterSkin, fuse, illOf, skinKey, skinKinds } from "#models/critters/skin";
 import { fishFx } from "#models/fish/swimMaterial";
 
 const { clamp, lerp, smoothstep } = MathUtils;
@@ -105,7 +105,7 @@ export function wear(h: Hide, look: HideLook, box: Box3): { root: Group; body: G
   // (steps that aren't whole numbers, so the noise under the markings is never the same twice)
   const shift = new Vector3((sd * 0.377) % 7, (sd * 0.713) % 5, (sd * 0.191) % 3);
   material.onBeforeCompile = (shader) => {
-    critterSkin(shader, h.kinds, mark, look.pattern, shift, pupil);
+    critterSkin(shader, h.kinds, mark, look.pattern, shift, pupil, illOf(material));
     if (look.glow !== undefined) fluoresce(shader, look.glow);
   };
   material.customProgramCacheKey = () => (look.glow === undefined ? "hide" : "hide-glow") + skinKey(h.kinds, look.pattern);

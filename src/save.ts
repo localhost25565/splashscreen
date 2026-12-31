@@ -39,6 +39,9 @@ export interface FishSave {
   pearlRest?: number;
   /** passed away from neglect; stays floating until the player removes it */
   dead?: boolean;
+  /** how much of its fins is torn off, and how far in the new growth is still colorless (config/visibleLife.ts); missing = whole */
+  torn?: number;
+  regrown?: number;
   /** seconds spent at zero health so far: the countdown to dying carries on after a reload or tank switch */
   critical?: number;
   x: number;
@@ -53,6 +56,8 @@ export interface ItemSave {
   size?: number;
   /** plants: seconds of trouble built up where it can't live (systems/plants.ts); at PLANT_DIES it dies */
   ill?: number;
+  /** plants: how much of its leaves is bitten away, 0 .. 1 (config/visibleLife.ts); missing = none */
+  chewed?: number;
   /** a plant that died: it stays until the player clears it away */
   dead?: true;
   uid: number;
@@ -578,6 +583,8 @@ export function cleanFish(f: unknown): FishSave | null {
   if (f.box === true) out.box = true;
   if (f.sick === true) out.sick = true;
   if (f.dead === true) out.dead = true;
+  if (typeof f.torn === "number" && f.torn > 0) out.torn = num(f.torn, 0, 0, 1);
+  if (typeof f.regrown === "number" && f.regrown > 0) out.regrown = num(f.regrown, 0, 0, 1);
   if (typeof f.critical === "number" && f.critical > 0 && out.health <= 0) out.critical = num(f.critical, 0, 0, 240);
   if (SPECIES[species].pearls) {
     const g = f.pearl;
@@ -605,6 +612,7 @@ function cleanItem(it: unknown): ItemSave | null {
   if (bend?.some((x) => x)) out.bend = bend.map((x) => num(x, 0, -0.8, 0.8));
   if (typeof it.size === "number") out.size = num(it.size, 1, 0.2, 1.6);
   if (typeof it.ill === "number" && it.ill > 0) out.ill = num(it.ill, 0, 0, 900);
+  if (typeof it.chewed === "number" && it.chewed > 0) out.chewed = num(it.chewed, 0, 0, 1);
   if (it.dead === true) out.dead = true;
   return out;
 }

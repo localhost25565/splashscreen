@@ -13,6 +13,7 @@ import { CleaningSystem, ROT } from "#systems/cleaning";
 import type { EnvInputs, Environment } from "#systems/environment";
 import { ItemSystem } from "#systems/items";
 import { BubbleSystem, FoodSystem, SiltSystem } from "#systems/particles";
+import { Trails } from "#systems/trails";
 import { RippleSystem } from "#systems/ripples";
 import { ShellSystem } from "#systems/shells";
 import { EggSystem } from "#systems/eggs";
@@ -35,6 +36,8 @@ export class Tank {
   readonly bubbles: BubbleSystem;
   readonly silt: SiltSystem;
   readonly ripples: RippleSystem;
+  /** what snails leave behind them (only what you see) */
+  readonly trails = new Trails();
   readonly cleaning: CleaningSystem;
   /** empty shells left by snails that died: scrub them up like waste */
   readonly shells: ShellSystem;
@@ -233,6 +236,7 @@ export class Tank {
     for (const f of this.fish) f.dispose();
     for (const f of this.corpses) f.dispose();
     this.fish.length = this.corpses.length = 0;
+    this.trails.reset();
     this.food.clear();
     this.bubbles.clear();
     this.silt.clear();

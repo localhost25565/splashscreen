@@ -2,7 +2,7 @@
 // one as clear as glass, a crab's hard, pitted one, a snail's glazed shell with its growth lines and painted stripes, soft
 // mottled flesh, fine hair and wet black eyes. Markings (bands, dots, stripes, spots) are drawn here too, so their edges
 // stay crisp however close the camera gets.
-import { BufferAttribute, type BufferGeometry, Color, Vector2, Vector3, type WebGLProgramParametersWithUniforms } from "three";
+import { BufferAttribute, type BufferGeometry, Color, type Material, Vector2, Vector3, type WebGLProgramParametersWithUniforms } from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { fishFx } from "#models/fish/swimMaterial";
 import { wetLight } from "#models/wet";
@@ -111,7 +111,7 @@ varying vec3 vCr, vCrW, vCrX, vCrY, vCrZ;
 uniform vec3 uMark, uPupil;
 uniform vec2 uPattern; // which markings, and how fine
 uniform vec3 uSeed; // moves the markings about, so no two animals carry the same
-uniform float uNet, uWaterLine, uCrTime;
+uniform float uNet, uWaterLine, uCrTime, uIll;
 ${LIGHT_NET}
 float crHash(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 float crNoise(vec3 x) {
@@ -660,6 +660,8 @@ export function skinKinds(parts: (BufferGeometry | undefined)[]): number[] {
   found.delete(0); // (plain parts)
   return [...found].sort((a, b) => a - b);
 }
+/** 0..1 how plainly the animal looks ill, for critterSkin; its pet sets it through the model's `uIll` (see FishUniforms) */
+export const illOf = (m: Material): { value: number } => (m.userData.ill ??= { value: 0 });
 type Pattern = readonly [number, number];
 /** the markings a pattern needs drawn: none (spirals, rays and dots belong to their own kind), a sea animal's, or the others' */
 const marksOf = ([p]: Pattern) => (p < 0.5 || p > 15.5 ? "" : p > 13.5 ? "sea" : "marks");
@@ -673,6 +675,33 @@ function coat(kinds: readonly number[], pattern: Pattern) {
   return [head.replace("/*MARKS*/", marks), ...kept, "}"].join("\n");
 }
 
+/** Illness. Skin and thin shells turn cloudy: milky patches of slime, fluffier in places, and a clear shrimp's flesh goes white.
+ *  Hard shells get dark, eaten pits. The mother of pearl, eyes, hair and snail shells stay as they are. */
+const ILL = /* glsl */ `
+if (uIll > 0.001) {
+  bool soft = crKind < 4.5 || crKind == 6.0 || crKind == 10.0 || crKind == 11.0 || crKind == 17.0 || crKind == 18.0 || crKind == 21.0;
+  bool hard = crKind == 7.0 || crKind == 12.0 || crKind == 19.0;
+  vec3 q = vCr + uSeed;
+  float fine = crNoise(q * 130.0);
+  if (soft && crKind > 0.5) {
+    // small tufts like cotton wool, ragged at the edge, each with sore, reddened skin round it
+    float tuft = crNoise(q * 19.0 + 31.0) * 0.6 + crNoise(q * 47.0 + 5.0) * 0.26 + fine * 0.14, from = 0.69 - 0.1 * uIll;
+    float film = smoothstep(from, from + 0.07, tuft) * min(1.0, uIll * 1.6), sore = smoothstep(from - 0.09, from, tuft) * uIll;
+    diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.05, 0.62, 0.55) + vec3(0.05, 0.0, 0.0), sore * 0.6);
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11))) * 0.5 + vec3(0.3, 0.31, 0.3), 0.22 * uIll);
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.66, 0.67, 0.63) * (0.62 + 0.6 * fine), film * 0.85);
+    crSolid = max(crSolid, (0.25 + 0.6 * film) * uIll * step(crKind, 6.5));
+    crRough = mix(crRough, 0.7, film);
+    crWet *= 1.0 - 0.6 * film;
+    crThin *= 1.0 - 0.7 * film;
+  } else if (hard) {
+    float pit = smoothstep(0.7 - 0.12 * uIll, 0.76 - 0.1 * uIll, crNoise(q * 15.0 + 3.0) * 0.7 + crNoise(q * 43.0) * 0.3) * uIll;
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.05, 0.035, 0.025) * (0.6 + 0.9 * fine), pit * 0.85);
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(0.33))), 0.25 * uIll);
+    crRough = mix(crRough, 0.9, max(pit, 0.4 * uIll));
+    crWet *= 1.0 - 0.6 * uIll;
+  }
+}`;
 /** see-through parts: glass is solid only at its rim and where it glints */
 const FINISH = /* glsl */ `
 #include <opaque_fragment>
@@ -687,10 +716,10 @@ if (crKind == 6.0) {
 /**
  * Add these materials to a critter's shader. Call it from the material's onBeforeCompile, after its own changes. `kinds` is
  * what the animal is made of (skinKinds): the rest is left out, and the material's cache key must say so (skinKey). `seed`
- * moves its markings about; `pupil` is the color of an IRIS eye's middle (an albino's is red).
+ * moves its markings about; `ill`: illOf() of the material; `pupil` is the color of an IRIS eye's middle (an albino's is red).
  */
-export function critterSkin(shader: WebGLProgramParametersWithUniforms, kinds: readonly number[], mark: Color, pattern: Pattern = [0, 1], seed = new Vector3(), pupil = new Color(0x050505)) {
-  Object.assign(shader.uniforms, { uMark: { value: mark }, uPattern: { value: new Vector2(...pattern) }, uSeed: { value: seed }, uPupil: { value: pupil }, uNet: netStrength, uWaterLine: waterLine, uCrTime: fishFx.time });
+export function critterSkin(shader: WebGLProgramParametersWithUniforms, kinds: readonly number[], mark: Color, pattern: Pattern = [0, 1], seed = new Vector3(), pupil = new Color(0x050505), ill = { value: 0 }) {
+  Object.assign(shader.uniforms, { uIll: ill, uMark: { value: mark }, uPattern: { value: new Vector2(...pattern) }, uSeed: { value: seed }, uPupil: { value: pupil }, uNet: netStrength, uWaterLine: waterLine, uCrTime: fishFx.time });
   shader.vertexShader = shader.vertexShader
     .replace("#include <common>", "#include <common>\nattribute vec4 aSkin;\nvarying vec4 vSkin;\nvarying vec3 vCr, vCrW, vCrX, vCrY, vCrZ;")
     .replace("#include <project_vertex>", `#include <project_vertex>
@@ -702,7 +731,7 @@ export function critterSkin(shader: WebGLProgramParametersWithUniforms, kinds: r
       vCrZ = normalMatrix * vec3(0.0, 0.0, 1.0);`);
   shader.fragmentShader = shader.fragmentShader
     .replace("#include <common>", `#include <common>\n${PARS}`)
-    .replace("#include <color_fragment>", `#include <color_fragment>\n${coat(kinds, pattern)}`)
+    .replace("#include <color_fragment>", `#include <color_fragment>\n${coat(kinds, pattern)}\n${ILL}`)
     .replace("#include <alphatest_fragment>", "#include <alphatest_fragment>\nif (crKind > 7.5 && crSolid < 0.04) discard; // (between the hairs: leave what is behind them alone)")
     .replace("#include <opaque_fragment>", FINISH)
     .replace("#include <roughnessmap_fragment>", "float roughnessFactor = crRough;")

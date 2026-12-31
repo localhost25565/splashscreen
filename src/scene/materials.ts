@@ -5,8 +5,9 @@ import { gfxUniforms } from "#graphics";
 import { fishFx } from "#models/fish/swimMaterial";
 import { addCraft } from "./craftSkin";
 import { addClear, addGear } from "./gearSkin";
-import { addVeins } from "./leafVeins";
+import { addBites, addVeins } from "./leafVeins";
 import { addReef } from "./reefSkin";
+import { addFurrows } from "./trailLook";
 import { addStone } from "./stoneSkin";
 import { addDetail, withDetail, waterLine } from "./surfaceDetail";
 
@@ -143,11 +144,13 @@ export const plantSkin = (g: BufferGeometry) => (g.getAttribute("aVein") ? leafM
 /** what a plant's color is multiplied by as it suffers: yellowing, browning, dead */
 const WILT = [0xffffff, 0xf2e08c, 0xc99a58, 0x6e5238];
 const looks = new Map<string, MeshStandardMaterial>();
-/** plantSkin as this plant stands now: `wilt` 0 healthy .. 3 dead, and `still` out of the water (it barely stirs) */
-export function plantLook(g: BufferGeometry, wilt: number, still: boolean): MeshStandardMaterial {
+/** plantSkin as this plant stands now: `wilt` 0 healthy .. 3 dead, `still` out of the water (it barely stirs), and
+ *  `chewed` how much of it is bitten away (0..1; few different values, each has a material of its own) */
+export function plantLook(g: BufferGeometry, wilt: number, still: boolean, chewed = 0): MeshStandardMaterial {
   const base = plantSkin(g);
-  if (!wilt && !still) return base;
-  const key = `${base === leafMat ? "leaf" : "plant"}${wilt}${still ? "s" : ""}`;
+  if (base !== leafMat && !g.getAttribute("aLeaf")) chewed = 0;
+  if (!wilt && !still && !chewed) return base;
+  const key = `${base === leafMat ? "leaf" : "plant"}${wilt}${still ? "s" : ""}${chewed ? `c${chewed}` : ""}`;
   let m = looks.get(key);
   if (!m) {
     m = base.clone();
@@ -156,8 +159,9 @@ export function plantLook(g: BufferGeometry, wilt: number, still: boolean): Mesh
       addSway(shader, still ? 0.008 : 0.06);
       addDetail(shader, "leaf", timeUniform);
       if (base === leafMat) addVeins(shader);
+      if (chewed) addBites(shader, chewed, base === leafMat);
     };
-    m.customProgramCacheKey = () => `${base === leafMat ? "leafVeins" : "plantSway"}${still ? "Still" : ""}`;
+    m.customProgramCacheKey = () => `${base === leafMat ? "leafVeins" : "plantSway"}${still ? "Still" : ""}${chewed ? "Bitten" : ""}`;
     looks.set(key, m);
   }
   return m;
@@ -197,3 +201,4 @@ floorMat.onBeforeCompile = (shader) => {
 };
 floorMat.customProgramCacheKey = () => "floorCaustic";
 addGrains(floorMat, "floor");
+addFurrows(floorMat);

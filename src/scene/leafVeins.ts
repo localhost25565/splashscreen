@@ -25,6 +25,8 @@ export const VEIN = {
   ALGA: 8,
   /** Nerve plant: a fine net of pale pink veins over a dark green leaf */
   NET: 9,
+  /** a hair-thin blade of a lawn: as painted, but grazed short */
+  LAWN: -1,
 } as const;
 
 const PARS = /* glsl */ `
@@ -117,6 +119,62 @@ const THROUGH = /* glsl */ `
 #if NUM_DIR_LIGHTS > 0
 if ((vVein.w > 0.5 && vVein.w < 5.5) || lfIs(8.0)) reflectedLight.directDiffuse += (1.0 - detail) * saturate(-dot(normal, directionalLights[0].direction)) * 0.5 * directionalLights[0].color * RECIPROCAL_PI * diffuseColor.rgb * vec3(1.1, 1.2, 0.6);
 #endif`;
+
+/**
+ * Bitten: round bites out of the edges and tips, each with a thin brown rim, more and closer together the more is eaten (uChewed,
+ * 0..1). They sit at spots in the plant's own space, so no two leaves are bitten alike, and go by where a leaf grew (aRest), so
+ * they stay put on it when it bends. A moss or a lawn is grazed short in patches instead.
+ */
+const BITTEN = /* glsl */ `
+{
+  float bE = abs(vVein.y), bRim = 0.0;
+  bool bMoss = lfIs(4.0);
+  if (bMoss || lfIs(-1.0)) {
+    // (each shoot is bitten off at a height of its own; the mat under a moss stays)
+    float patchy = smoothstep(0.25, 0.75, bN3(vec3(vRest.xz * 5.0, 2.0))), full = bMoss ? 0.16 : 0.5;
+    float left = full * (1.12 - uChewed * (0.35 + 0.6 * patchy)) + (bN3(vec3(vRest.xz * 38.0, 7.0)) - 0.5) * full * 0.35;
+    if ((bMoss ? vVein.x : vRest.y) > max(left, full * 0.3)) discard; // (a moss creeps over its mat: go by how far along a shoot this is)
+  } else if (vVein.w > 0.5 && vVein.z > 0.004 && !lfIs(6.0)) {
+    // (a bite is a fish's mouth wide, no more than most of a narrow leaf)
+    float size = clamp(vVein.z * (lfIs(1.0) ? 2.6 : 1.5), 0.045, 0.17), cell = 0.21;
+    vec3 q = vRest / cell, at = floor(q);
+    // bites start at the edge: toward the midrib they run out, until little of the leaf is left
+    // (and the tough midrib is always left, so that nothing beyond a bite hangs in the water by itself)
+    float rib = max(0.16, 0.006 / vVein.z), deep = mix(0.3, 1.0, smoothstep(mix(0.5, 0.0, uChewed), 0.9, bE)) * smoothstep(rib, rib + 0.16, bE + 0.05 * sin(vVein.x * 60.0)) + 0.001;
+    float gap = 9.0;
+    for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) for (int k = -1; k <= 1; k++) {
+      vec3 c = at + vec3(float(i), float(j), float(k));
+      float h = bH3(c + 3.0);
+      if (h > uChewed * 0.95) continue;
+      vec3 o = vec3(bH3(c + 11.0), bH3(c + 23.0), bH3(c + 37.0));
+      vec3 d = (q - c - o) * cell;
+      // (nibbled in small arcs, not cut with a die)
+      float wob = 0.12 * sin(atan(d.y, d.x + d.z) * 5.0 + h * 60.0);
+      gap = min(gap, length(d) / (size * deep * (0.55 + 0.6 * bH3(c + 51.0)) * (1.0 + wob)));
+    }
+    if (gap < 1.0) discard;
+    bRim = 1.0 - smoothstep(1.0, 1.0 + 0.012 / size + fwidth(gap), gap);
+  }
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.2, 0.13, 0.045), bRim * 0.8);
+}`;
+
+const NOISE = /* glsl */ `float bN3(vec3 p) {
+  vec3 i = floor(p), f = p - i; f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(bH3(i), bH3(i + vec3(1.0, 0.0, 0.0)), f.x), mix(bH3(i + vec3(0.0, 1.0, 0.0)), bH3(i + vec3(1.0, 1.0, 0.0)), f.x), f.y); // (its third number only picks another pattern)
+}`;
+
+/** Add the bites to a plant's shader (after addVeins): `chewed` 0..1. The mesh needs `aRest`, its places as it grew. `veins`:
+ *  addVeins() is in it too; else the mesh says by `aLeaf` where on its leaves a point is (models/scape/mesher.ts) */
+export function addBites(shader: WebGLProgramParametersWithUniforms, chewed: number, veins: boolean) {
+  const own = veins ? ["", ""] : ["\nattribute vec4 aLeaf;\nvarying vec4 vVein;", "\nvVein = aLeaf;"];
+  shader.uniforms.uChewed = { value: chewed };
+  shader.vertexShader = shader.vertexShader
+    .replace("#include <common>", `#include <common>\nattribute vec3 aRest;\nvarying vec3 vRest;${own[0]}`)
+    .replace("#include <begin_vertex>", `#include <begin_vertex>\nvRest = aRest;${own[1]}`);
+  shader.fragmentShader = shader.fragmentShader
+    .replace("#include <common>", `#include <common>${veins ? "" : "\nvarying vec4 vVein;\nbool lfIs(float kind) { return abs(vVein.w - kind) < 0.4; }"}\nuniform float uChewed;\nvarying vec3 vRest;\nfloat bH3(vec3 p) { p = fract(p * vec3(0.1031, 0.1030, 0.0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }\n${NOISE}`)
+    .replace("#include <emissivemap_fragment>", `${BITTEN}\n#include <emissivemap_fragment>`);
+}
 
 /** Add the veins to a material's shader. Call it after addDetail(). */
 export function addVeins(shader: WebGLProgramParametersWithUniforms) {

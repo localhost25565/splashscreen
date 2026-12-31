@@ -31,6 +31,12 @@ export interface FishUniforms {
   /** where the belly is along the body (model z) and the body's length, for the swell */
   uBellyZ?: { value: number };
   uBellyL?: { value: number };
+  /** 0..1 how much of its fins is torn off, how far in the new growth is still clear, and how plainly it looks ill */
+  uTorn?: { value: number };
+  uRegrown?: { value: number };
+  uIll?: { value: number };
+  /** a number of its own, so no two are torn or spotted alike */
+  uOwn?: { value: number };
   /** 0..1 a newborn fry: its colors haven't come in yet (clear and silvery gray) */
   uFry?: { value: number };
 }

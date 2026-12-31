@@ -19,7 +19,7 @@ import { blob, limb, valueNoise, type V3 } from "./kit";
 import { loft } from "./loft";
 import { LIP, Valves, buildMussel, emptyMussel, isMussel, mirrored, sheet, steps, type Form } from "./mussel";
 import { shellPearl, type PearlLook } from "./pearl";
-import { FLESH, LEAVES, NACRE, critterSkin, fuse, made } from "./skin";
+import { FLESH, LEAVES, NACRE, critterSkin, fuse, illOf, made } from "./skin";
 
 const { lerp, smoothstep } = MathUtils;
 const _c = new Color();
@@ -203,7 +203,7 @@ function posture(out: Group, under: number) {
 /** its skin; `seed` moves the rays and the overgrown patches about, so no two are alike */
 function skinOf(variant: string, seed: number) {
   const m = new MeshStandardMaterial({ vertexColors: true }), at = new Vector3((seed * 0.37) % 7, (seed * 0.61) % 5, (seed * 0.23) % 3);
-  m.onBeforeCompile = (shader) => critterSkin(shader, [FLESH, NACRE, LEAVES], new Color(lookOf(variant).ray), [0, 1], at);
+  m.onBeforeCompile = (shader) => critterSkin(shader, [FLESH, NACRE, LEAVES], new Color(lookOf(variant).ray), [0, 1], at, undefined, illOf(m));
   m.customProgramCacheKey = () => "oysterSkin";
   return m;
 }

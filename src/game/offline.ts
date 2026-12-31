@@ -1,5 +1,6 @@
 // Time away: when a tank is loaded after a break, what happened to it while nobody was looking.
 import { catalogById, EVAP_MAX, EVAP_RATE, PEARL_OVERGROW, SPECIES } from "#config";
+import { FINS, LEAVES } from "#config/visibleLife";
 import { growthOn, selfCare, wildFood } from "#config/ecosystem";
 import { GROW_RATE, PLANT_FULL } from "#systems/plants";
 import type { GameState } from "#save";
@@ -48,6 +49,14 @@ export function catchUpOffline(state: GameState, env: Environment): { msg: strin
     const c = catalogById(it.id), size = it.size ?? 1;
     if (c.kind === "plant" && !c.floating && !it.up && !it.dead && !it.ill && size < PLANT_FULL) it.size = +Math.min(PLANT_FULL, size + away * GROW_RATE * growthOn(e.nutrients) * 0.25).toFixed(4);
   }
+
+  // torn fins and bitten leaves grew back a good part (a sick fish's stay as they were)
+  for (const f of state.fish) {
+    if (f.dead || f.sick || !(f.torn || f.regrown)) continue;
+    f.torn = Math.max(0, (f.torn ?? 0) - FINS.heal * away);
+    f.regrown = Math.max(f.torn, (f.regrown ?? 0) - FINS.color * away);
+  }
+  for (const it of state.items) if (it.chewed && !it.ill) it.chewed = Math.max(0, it.chewed - LEAVES.heal * away) || undefined;
 
   // pearls kept growing in the oysters and mussels, at the pace the care they had when you left allows (new ones start
   // when the tank runs again)

@@ -142,7 +142,7 @@ export function buildFlounder(seed?: number): FishModel {
   const { geo, design, dz, tail, half, up } = laid(male, Math.abs(Math.floor(sd)) % LOOKS), nose = 0.5 + dz;
   const v = (value = 0) => ({ value });
   const uniforms: FlounderUniforms = {
-    ...idleUniforms(), uZ0: v(0.175 + dz), uZ1: v(tail), uGill: v(), uGravid: v(), uBellyZ: v(), uBellyL: v(1), uFry: v(),
+    ...idleUniforms(), uZ0: v(0.175 + dz), uZ1: v(tail), uGill: v(), uGravid: v(), uBellyZ: v(), uBellyL: v(1), uFry: v(), uTorn: v(), uRegrown: v(), uIll: v(), uOwn: v((Math.abs(sd) * 7.31 + 3.7) % 97),
     uCamo: v(), uDust: v(), uRipP: v(), uRip: v(0.004), uWaveP: v(), uSwim: v(), uLay: { value: new Vector4() }, uLie: v(), uLook: { value: new Vector4() },
     uSandA: { value: new Color(0xe8d3a2) }, uSandB: { value: new Color(0xc9a978) }, uSandS: { value: [0, 1, 2, 3].map(() => new Color(0xc9a978)) }, uPebble: v(), uGrainy: v(24),
   };

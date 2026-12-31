@@ -61,6 +61,8 @@ export class Mesher {
   private readonly col: number[] = [];
   private readonly root: number[] = [];
   private readonly idx: number[] = [];
+  /** for each vertex of a leaf(): which it is, how far along the leaf, where across it, and half the leaf's width there */
+  private readonly leaves: number[] = [];
   /** the height each vertex sways about (see plantMat), from its own height; default: soft, and never more than a little */
   sway: (y: number) => number = (y) => (this.soft ? y - this.soft * (1 - Math.exp(-Math.max(0, y) / this.soft)) : y);
 
@@ -122,7 +124,7 @@ export class Mesher {
         else if (vein) o.rib !== undefined ? c.lerp(_n4(o.rib), 0.28) : c.multiplyScalar(1.12);
         else c.multiplyScalar(0.94);
         if (o.old) c.lerp(_n4(0x7a5a24), o.old * Math.max(0, Math.min(1, (u - 0.72) * 3 + (e - 0.7) * 1.2)));
-        this.vert(p, c);
+        this.leaves.push(this.vert(p, c), u, k, w);
       }
       if (i < segs) {
         for (let j = 0; j + 1 < cols; j++) {
@@ -177,6 +179,12 @@ export class Mesher {
     g.setAttribute("aRoot", new Float32BufferAttribute(this.root, 1));
     g.setIndex(this.pos.length / 3 > 65535 ? new BufferAttribute(new Uint32Array(this.idx), 1) : new BufferAttribute(new Uint16Array(this.idx), 1));
     g.computeVertexNormals();
+    if (this.leaves.length) {
+      // (where bites are taken out of it: scene/leafVeins.ts. The last number: a leaf, not a stalk)
+      const at = new Float32BufferAttribute(new Float32Array(this.count * 4), 4);
+      for (let i = 0; i < this.leaves.length; i += 4) at.setXYZW(this.leaves[i], this.leaves[i + 1], this.leaves[i + 2], this.leaves[i + 3], 3);
+      g.setAttribute("aLeaf", at);
+    }
     if (this.strands.length) g.userData.strands = { list: this.strands, soft: this.soft } satisfies Strands;
     return g;
   }

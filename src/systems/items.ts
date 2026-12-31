@@ -17,6 +17,7 @@ import { canTrim, cuttingsOf, isPlant, PLANT_CUT, PLANT_FULL, PLANT_YOUNG, troub
 import { castShadows, floorHeight, lightBarLength } from "#scene/stage";
 import { glassFloor } from "#scene/ground";
 import { dropCopy, withoutBuried } from "./buried";
+import { LEAVES } from "#config/visibleLife";
 import { type Bar, LeafBend, straighten } from "./leafBend";
 import { surfaceWave } from "#scene/waterSurface";
 import { light, lightFace } from "#models/gear/light";
@@ -436,11 +437,11 @@ export class ItemSystem {
     m.userData.glass = hangsOnGlass(it.id); // hangs on an end glass: it only slides along it
     this.poseUproot(it, m);
     this.applySize(it, m);
-    this.dress(it);
     if (!hangsOnGlass(it.id)) this.keepInside(it, m); // a save from a tank of another shape (the sizes changed) may sit past the glass
     castShadows(m);
     this.group.add(m);
     this.meshes.set(it.uid, m);
+    this.clothe(it);
   }
 
   /** the glow-in-the-dark decor, for the night glow drawn above the night tint (see fishGlow.ts) */
@@ -457,18 +458,32 @@ export class ItemSystem {
     this.stand(it, m);
   }
 
-  /** A fish digs up the nearest standing plant within r of p. */
-  uprootNear(p: Vector3, r: number): ItemSave | null {
+  /** the nearest standing plant within r of p */
+  private plantNear(p: Vector3, r: number): ItemSave | null {
     let best: ItemSave | null = null, bd = r * r;
     for (const it of this.s.items) {
       if (it.up || it.dead || catalogById(it.id).kind !== "plant" || catalogById(it.id).floating) continue;
       const d2 = (it.x - p.x) ** 2 + (it.z - p.z) ** 2;
       if (d2 < bd) { bd = d2; best = it; }
     }
+    return best;
+  }
+
+  /** A fish digs up the nearest standing plant within r of p. */
+  uprootNear(p: Vector3, r: number): ItemSave | null {
+    const best = this.plantNear(p, r);
     if (!best) return null;
     best.up = true;
     this.poseUproot(best, this.meshes.get(best.uid)!);
     return best;
+  }
+
+  /** a fish bites into the leaves of the nearest standing plant within r of p: only what you see of it changes */
+  chewNear(p: Vector3, r: number) {
+    const it = this.plantNear(p, r);
+    if (!it) return;
+    it.chewed = +Math.min(1, (it.chewed ?? 0) + LEAVES.bite).toFixed(4);
+    this.dress(it);
   }
 
   replant(it: ItemSave) {
@@ -1024,7 +1039,12 @@ export class ItemSystem {
     if (!m || !isPlant(it)) return;
     this.applySize(it, m);
     const c = catalogById(it.id);
-    m.material = plantLook(m.geometry, wiltOf(it), !c.floating && TANK.level - this.plantFoot(it) < 0.1);
+    // (in steps; one bite already shows)
+    const chewed = c.floating || it.dead ? 0 : Math.ceil((it.chewed ?? 0) * LEAVES.steps) / LEAVES.steps;
+    if (chewed) for (const g of [this.whole(m), (m.userData.bent as { base: BufferGeometry } | undefined)?.base ?? m.geometry, m.geometry])
+      // (where each leaf grew: a copy whose leaves are bent aside takes it over from its model)
+      if (!g.getAttribute("aRest") && g !== (m.userData.bent as { geo: BufferGeometry } | undefined)?.geo) g.setAttribute("aRest", g.getAttribute("position"));
+    m.material = plantLook(m.geometry, wiltOf(it), !c.floating && TANK.level - this.plantFoot(it) < 0.1, chewed);
   }
 
   /** cut a grown plant back: returns how many cuttings came off it (they go into the storage), or null if it is too small */
@@ -1032,6 +1052,7 @@ export class ItemSystem {
     if (!canTrim(it)) return null;
     const n = cuttingsOf(it.size ?? 1);
     it.size = PLANT_CUT;
+    delete it.chewed; // (the bitten leaves are the ones cut off)
     this.dress(it);
     this.settle();
     return n;

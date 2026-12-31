@@ -11,6 +11,7 @@ import { fishFx, swimVertex, type FishUniforms } from "./swimMaterial";
 
 const COMMON = /* glsl */ `
 uniform float uRim, uGlowK, uShineK, uFxLight, uFxBlue, uGlowPass, uFxTime;
+uniform float uTorn, uRegrown, uIll, uOwn, uSpot; // torn fins, new growth, illness, its own number, how big a white spot is
 uniform float uSheen, uWeb, uScaleEdge, uHeadZ, uNet, uWaterLine;
 uniform vec4 uGillArc;  // the gill cover's rear edge: middle z, y, radii back and up
 uniform vec4 uMouth;    // corner z, y, lip height at the snout, snout z
@@ -41,6 +42,11 @@ vec2 lfFleck(vec2 p) {
     if (d < d1) { d2 = d1; d1 = d; who = c; } else if (d < d2) d2 = d;
   }
   return vec2(smoothstep(0.0, 0.28, sqrt(d2) - sqrt(d1)), lfHash(who + 7.0));
+}
+// how far in from its edge a fin is gone when this amount of it is: ragged (n: its own unevenness here), whole in places until much is missing
+float lfReach(float amount, vec2 n) {
+  float r = clamp(amount * 1.5 - n.x * 0.95, 0.0, 1.0);
+  return r * 0.78 + 0.16 * min(1.0, r * 7.0) * (n.y - 0.5);
 }
 // overlapping scales: x = how far in front of its scale's rear edge this point is (0 at the edge .. 1),
 // y = how far above / below the scale's middle, z, w = which scale it is
@@ -169,6 +175,23 @@ if (lfKind < 0.5) {
     smoothstep(0.2, 0.6, fx) * step(0.01, fringe));
   // thicker near the body
   solid = mix(solid, 1.0, 0.45 * (1.0 - smoothstep(0.0, 0.3, u)));
+  if (uRegrown > 0.001) {
+    // torn: the skin is gone further in than the rays that held it, which are left standing; it grows back clear
+    float ray1 = floor(vSkin.x);
+    vec2 n = vec2(smoothstep(0.12, 0.88, lfNoise(vec2(vSkin.x * 0.3 + uOwn, uOwn * 1.7)) * 0.75 + lfNoise(vec2(vSkin.x * 0.9 + uOwn, 5.0)) * 0.25), mix(lfNoise(vec2(vSkin.x * 1.6 + uOwn, 9.0)), lfHash(vec2(ray1, uOwn)), 0.35));
+    float gone = lfReach(uTorn, n), fresh = lfReach(uRegrown, n);
+    float fall = 0.07 * min(1.0, gone * 8.0) * (1.0 - ray) * (0.4 + 0.6 * min(1.0, d / space)), end = 1.0 - max(0.0, gone) - fall, eu = max(fwidth(u), 0.004);
+    if (gone > 0.004) {
+      float left = 1.0 - smoothstep(end - eu, end + eu, u), rim = left * smoothstep(end - 0.09, end - 0.015, u);
+      // a bite leaves a thin pale edge; rot a milky one, with inflamed red behind it
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.5, 0.07, 0.05), uIll * 0.5 * smoothstep(end - 0.3, end - 0.06, u) * (0.4 + 0.6 * ray));
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.82, 0.83, 0.8), rim * (0.3 + 0.55 * uIll));
+      solid = mix(solid, max(solid, 0.8), rim * uIll) * left;
+    }
+    float young = smoothstep(1.0 - fresh - 0.05, 1.0 - fresh + 0.03, u) * step(0.004, fresh);
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.72, 0.76, 0.76) * (0.85 + 0.15 * ray), young * 0.82);
+    solid *= 1.0 - young * 0.62 * (1.0 - ray * 0.6);
+  }
   diffuseColor.a *= solid;
   lfThin = 1.0 - lfScaly;
   lfRough = 0.45;
@@ -191,6 +214,29 @@ if (lfKind < 0.5) {
 } else {
   lfRough = 0.4;
   lfWet = 0.2;
+}
+if (uIll > 0.001 && lfKind < 1.5) {
+  // ill: a cloudy film of slime in patches, and white spot: raised grains like salt, uneven, thicker in some places than others
+  float side = (lfKind < 0.5 ? step(0.0, vObj.x) * 23.0 : 0.0) + uOwn; // (a fin is so thin that a spot shows on both its sides)
+  float film = smoothstep(0.42, 0.75, lfNoise(vObj.zy * 9.0 + side) * 0.65 + lfNoise(vObj.zy * 31.0 + side) * 0.35);
+  if (lfKind < 0.5) {
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11))) * 0.6 + vec3(0.26, 0.28, 0.28), film * uIll * 0.42);
+    lfGloss *= 1.0 - 0.7 * uIll * max(0.4, film);
+  }
+  vec2 q = vObj.zy / (uSpot * 5.2), at = floor(q);
+  float px = max(fwidth(q.x), fwidth(q.y)), grain = 0.0;
+  for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) {
+    vec2 c = at + vec2(float(i), float(j)), h = vec2(lfHash(c + side), lfHash(c + side + 17.0));
+    float thick = smoothstep(0.25, 0.75, lfNoise(c * 0.21 + side)), big = lfHash(c + side + 31.0), r = 0.08 + 0.15 * big * big;
+    if (lfHash(c + side + 53.0) > uIll * (0.2 + 0.75 * thick)) continue;
+    grain = max(grain, 1.0 - smoothstep(r - px * 0.5, r + px * 0.6 + 0.03, length(q - c - 0.15 - 0.7 * h)));
+  }
+  grain *= min(1.0, 0.5 / max(px, 0.01)) * step(0.05, diffuseColor.a);
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.92, 0.93, 0.9), grain * 0.94);
+  diffuseColor.a = max(diffuseColor.a, grain * 0.95);
+  lfGloss *= 1.0 - grain;
+  lfRough = mix(lfRough, 0.6, grain);
+  lfThin *= 1.0 - grain;
 }`;
 
 const FINISH = /* glsl */ `
@@ -239,6 +285,9 @@ export function lifeMaterial(u: FishUniforms, d: LifeDesign, dz: number, length:
     uNet: netStrength, uWaterLine: waterLine,
     uGlowK: { value: d.glow ?? 0 }, uShineK: { value: d.shine ?? 0 }, uSheen: { value: d.sheen ?? 0.3 }, uWeb: { value: d.web ?? 0.35 },
     uGleam: { value: new Color(d.gleam ?? 0xffffff) }, uRimCol: { value: new Color(d.scales.rim ?? 0) }, uRimAmt: { value: d.scales.rim === undefined ? 0 : d.scales.rimAmt ?? 0.5 },
+    uTorn: { value: 0 }, uRegrown: { value: 0 }, uIll: { value: 0 }, uOwn: { value: 0 },
+    // (a white spot is about 1 mm across in life: shown no smaller than can be seen on a big fish, no bigger than looks right on a small one)
+    uSpot: { value: Math.min(0.0115, Math.max(0.0042, 0.0055 / length)) },
     uPupil: { value: d.eye.dark === undefined ? new Color(0.006, 0.007, 0.009) : new Color(d.eye.dark) },
     uGrain: { value: 84 * Math.min(3.5, Math.max(1, (length / 0.6) ** 0.55)) },
     uFar: { value: d.gleamFar ?? 0.3 }, uScaly: { value: new Vector3(d.scales.fins ?? 0, d.scales.cols, d.scales.rows / 0.62) }, uBare: { value: d.scales.head ? 0 : 1 }, uGillSlit: { value: d.gill.slit ?? 9 }, uMark1: { value: new Color(d.marks?.colors[0] ?? 0) }, uMark2: { value: new Color(d.marks?.colors[1] ?? 0) },
@@ -248,7 +297,7 @@ export function lifeMaterial(u: FishUniforms, d: LifeDesign, dz: number, length:
     uNostril: { value: new Vector2((d.nostril?.t ?? 9) - 0.5 + dz, d.nostril?.y ?? 0) },
   };
   m.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, u, own);
+    Object.assign(shader.uniforms, own, u);
     swimVertex(shader);
     // a swollen puffer: its skin faces out from the ball
     if (d.swell) shader.vertexShader = shader.vertexShader.replace("#include <common>", "#include <common>\nattribute vec3 aSwell;").replace("#include <beginnormal_vertex>", "#include <beginnormal_vertex>\nobjectNormal = normalize(mix(objectNormal, aSwell, uGill));");

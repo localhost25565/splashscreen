@@ -1,5 +1,6 @@
 // Life in the tank, tick by tick: what each pet sees of the tank (PetWorld), its needs, eating, health, sickness and
 // dying of neglect; babies, assassin snails, predators and cleaners; and duckweed spreading over the surface.
+import { LEAVES } from "#config/visibleLife";
 import { GROW_RATE, isPlant, PLANT_DIES, PLANT_FULL, PLANT_WARNS, TROUBLE_TEXT, troubleAt, wiltOf } from "#systems/plants";
 import { tankFull } from "#config";
 import { growthOn, wildFood } from "#config/ecosystem";
@@ -199,8 +200,9 @@ export class TankLife {
             hud.toast(`${f.name} ate a whole raft of duckweed.`, "sprout");
             host.save();
           } else tank.refreshPlants();
-        } else if (Math.random() < 0.04) {
-          const it = items.uprootNear(at, 0.8);
+        } else {
+          items.chewNear(at, 0.8);
+          const it = Math.random() < 0.04 ? items.uprootNear(at, 0.8) : null;
           if (it) {
             tank.refreshPlants();
             sound.nope();
@@ -386,6 +388,7 @@ export class TankLife {
       const mend = f.sick ? (f.treated > 0 ? 0.8 : 0.05) : 0.25;
       if (f.treated > 0) f.treated = Math.max(0, f.treated - dt);
       f.health = MathUtils.clamp(f.health + (suffering ? -drain : mend) * dt, 0, 100);
+      f.mendFins(dt, !suffering);
       if (!f.sick && f.health < 30) {
         f.sick = true;
         hud.notify(`${f.name} is sick! Fix the tank, then give medicine (Habitat → Inhabitants).`, "sick", { go: { pet: f.id } });
@@ -1245,6 +1248,7 @@ export class TankLife {
         // only a nip: it hurts and upsets the fish but doesn't kill it
         victim.health = Math.max(5, victim.health - 15);
         victim.happiness = Math.max(0, victim.happiness - 20);
+        victim.tearFins(15);
         bubbles.emit(victim.pos.x, victim.pos.y, victim.pos.z, 0.012, 0.12, 0.5);
         hud.notify(`🦞 ${who} nipped ${victim.name}!`, "sick");
       } else {
@@ -1289,6 +1293,7 @@ export class TankLife {
           it.ill = was - step * 4 > 0 ? was - step * 4 : undefined;
           if (!it.ill) for (const n of [1, 2]) this.plantWarned.delete(`${it.uid}:${n}`);
         }
+        if (it.chewed) it.chewed = it.chewed > LEAVES.heal * step ? +(it.chewed - LEAVES.heal * step).toFixed(4) : undefined;
         if (!it.up && !c.floating && !was) {
           const size = it.size ?? 1;
           if (size < PLANT_FULL) {

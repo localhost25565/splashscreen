@@ -3,6 +3,7 @@
 // tufts of hair algae on wood and stone, swaying in the current.
 import { DoubleSide, MeshBasicMaterial, MeshStandardMaterial } from "three";
 import { timeUniform } from "./materials";
+import { addGrazed } from "./trailLook";
 import { NOISE, addDetail } from "./surfaceDetail";
 
 /** the bowl's glass the film bends to: the height of its middle and its inner radius (0 in a tank with flat panes) */
@@ -74,6 +75,7 @@ vec2 alHash(vec2 p) { return fract(sin(vec2(dot(p, vec2(127.1, 311.7)), dot(p, v
       diffuseColor = vec4(col, a * (0.35 + 0.65 * grown));
       if (diffuseColor.a < 0.004) discard;
     }`);
+  addGrazed(shader);
 };
 filmMat.customProgramCacheKey = () => "algaeFilm";
 

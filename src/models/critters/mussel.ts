@@ -23,7 +23,7 @@ import type { BivalveModel } from "./bivalve";
 import { limb, valueNoise, type V3 } from "./kit";
 import { loft } from "./loft";
 import { shellPearl } from "./pearl";
-import { FLESH, NACRE, SHELLS, VALVE, critterSkin, fuse, made, skinKey } from "./skin";
+import { FLESH, NACRE, SHELLS, VALVE, critterSkin, fuse, illOf, made, skinKey } from "./skin";
 
 const { smoothstep, lerp, clamp } = MathUtils;
 
@@ -444,7 +444,7 @@ const KINDS = [FLESH, VALVE, NACRE];
 function skinOf(species: SpeciesId, variant: string, seed: number) {
   const L = lookOf(species, variant), m = new MeshStandardMaterial({ vertexColors: true });
   const at = new Vector3((seed * 0.37) % 7, (seed * 0.61) % 5, (seed * 0.23) % 3);
-  m.onBeforeCompile = (shader) => critterSkin(shader, KINDS, new Color(L.mark), [species === "swanMussel" ? SHELLS.oval : SHELLS.sail, L.rays], at);
+  m.onBeforeCompile = (shader) => critterSkin(shader, KINDS, new Color(L.mark), [species === "swanMussel" ? SHELLS.oval : SHELLS.sail, L.rays], at, undefined, illOf(m));
   m.customProgramCacheKey = () => "critter" + skinKey(KINDS);
   return m;
 }

@@ -93,6 +93,9 @@ const CUSTOM_MODELS: Partial<Record<SpeciesId, (seed?: number, variant?: string)
   flounder: buildFlounder,
 };
 
+/** a pet's own number for what is drawn differently on each (0 .. 97) */
+export const ownNumber = (seed = 0) => (Math.abs(seed) * 7.31 + 3.7) % 97;
+
 export interface FishModel {
   root: Group;
   /** the merged mesh (rolled when sick); a group of parts for shrimp & snails */
@@ -351,6 +354,7 @@ export function buildFish(species: SpeciesId, variant?: string, seed?: number): 
     uBellyZ: { value: b.nose - 0.58 * bodyLen },
     uBellyL: { value: bodyLen },
     uFry: { value: 0 },
+    ...(life ? { uTorn: { value: 0 }, uRegrown: { value: 0 }, uIll: { value: 0 }, uOwn: { value: ownNumber(seed) } } : {}),
   };
   const material = life ? lifeMaterial(uniforms, life, b.nose - 0.5, adultLength(species)) : swimMaterial(uniforms, b.seeThrough, d!.glow ?? 0, d!.shine ?? 0);
   b.refs++;

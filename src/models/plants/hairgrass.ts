@@ -3,7 +3,7 @@
 import { Color, type BufferGeometry } from "three";
 import { rng } from "#models/geo";
 import { path } from "#models/scape/mesher";
-import { blend, grow, LeafMesher, rows, TAU, v3 } from "./blade";
+import { blend, grow, LeafMesher, rows, TAU, v3, VEIN } from "./blade";
 
 export function hairgrass(): BufferGeometry {
   const r = rng(131), m = new LeafMesher(), c = new Color(), us = rows(6);
@@ -21,7 +21,9 @@ export function hairgrass(): BufferGeometry {
         d.y -= du * bend * u * u;
       });
       const start = m.count;
+      m.skin(VEIN.LAWN);
       m.tube(line, 3, (u) => 0.0052 * (1 - 0.7 * u), (u, _a, _n, _p, o) => o.copy(blend(0x3d7d26, 0x9ed852, u, shade, c)));
+      m.skin(VEIN.PLAIN);
       m.strand(start, line, 2);
     }
   });

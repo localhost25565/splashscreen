@@ -56,6 +56,7 @@ import { Layout } from "./game/layout";
 import { Pushers } from "./game/pushers";
 import { prefs } from "./prefs";
 import { TOUCH } from "#config/touch";
+import { TRAILS } from "#config/visibleLife";
 import { LandscapeTool } from "./ui/landscapeTool";
 import { fillWater } from "./scene/water";
 import { timeUniform } from "./scene/materials";
@@ -1048,6 +1049,10 @@ const toolbar = new Toolbar((t) => {
 const hands = new HandTools(tank);
 /** what pushes the plants' leaves aside */
 const pushers = new Pushers();
+/** the snails, mussels and sea stars, for the trails they leave */
+function* crawlers() {
+  for (const f of fish) if (f.def.kind === "snail" && !f.dead) yield { id: f.id, pos: f.pos, surface: f.surface, length: f.model.length };
+}
 /** the 3D net the Net tool steers (systems/net.ts) */
 const net = new NetSystem(tank, {
   emptied(amount, at) {
@@ -1944,6 +1949,9 @@ function playFrame() {
   const bars = leaves || field.on ? pushers.gather(dt, fish, hands, rig.inPlay ? camera : null) : [];
   items.bendLeaves(dt, state.time, leaves ? bars : [], leaves);
   if (field.on) field.wake(bars, dt);
+  const trail = TRAILS[graphics.quality];
+  tank.trails.use(graphics.showcase ? trail.fine : 0, trail.lasts);
+  if (graphics.showcase && trail.fine) tank.trails.update(dt, crawlers(), bedMaterial(state.look.substrate));
   items.falling.on = !prefs.reducedMotion;
   items.falling.update(frameDt);
   items.updateFloaters(state.time, (x, z) => field.heightAt(x, z)); // duckweed rides the same waves

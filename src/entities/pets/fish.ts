@@ -633,6 +633,7 @@ export class Fish extends Pet {
       // ...fin damage and stress, like a real betta (once per chase; it keeps after them a moment)
       t.health = Math.max(0, t.health - this.biteHp);
       t.happiness = Math.max(0, t.happiness - this.biteMood);
+      t.tearFins(this.biteHp);
       for (const o of w.fish) if (o !== this && o !== t && o.def.schooling && o.pos.distanceToSquared(t.pos) < 1.8 * 1.8) o.scare(this.pos, 1.6);
       w.puff(this.pos.x, this.pos.y, this.pos.z);
       this.chaseBit = true;

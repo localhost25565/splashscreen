@@ -11,12 +11,13 @@ import { Box3, Color, Group, MathUtils, Matrix4, Object3D, Quaternion, Vector3 }
 import { SPECIES, TANK, type Sex, type SpeciesDef, fryShade, lookAtAge, normalizeVariant, keepInTank, pastGlass, sexOf } from "#config";
 import { buildFish, releaseFish, type FishModel, type FishUniforms } from "#models/fish";
 import type { FishSave } from "#save";
+import { FINS } from "#config/visibleLife";
 import { hollowCollide, inDoorway, inRoom, isUnder, type Obstacle, type PetWorld } from "./world";
 
 /** seconds a change of look (a young guppy growing up) takes to fade from the old model to the new one */
 const FADE_SECS = 2.5;
 /** the swim and mood uniforms the fading old look copies from the new one */
-const FADE_UNIFORMS: (keyof FishUniforms)[] = ["uPhase", "uAmp", "uPec", "uBend", "uHead", "uClamp", "uFlare", "uFry"];
+const FADE_UNIFORMS: (keyof FishUniforms)[] = ["uPhase", "uAmp", "uPec", "uBend", "uHead", "uClamp", "uFlare", "uFry", "uTorn", "uRegrown", "uIll"];
 
 /** What is left behind when a pet dies: a body that floats up (fish), an empty shell (snails), or nothing (shrimp). */
 export type Remains = "corpse" | "shell" | "dissolve";
@@ -114,6 +115,11 @@ export abstract class Pet {
   sleeping = false;
   /** 0..1 eased sleepiness: drives the sleep pose (still fins, faded colors) */
   sleep = 0;
+  /** 0..1 how much of its fins is missing, and how far in the new growth is still colorless (never less than `torn`) */
+  torn = 0;
+  regrown = 0;
+  /** 0..1 eased: how plainly illness shows on its body */
+  private ill = 0;
   /** 0..1 eased low happiness: drives the washed-out stress colors */
   stress = 0;
   /** hungry and asking for food at the top front of the tank */
@@ -138,6 +144,9 @@ export abstract class Pet {
     this.broodRest = s.rest ?? 0;
     this.boxed = !!s.box;
     this.sick = !!s.sick && !s.dead;
+    this.torn = s.torn ?? 0;
+    this.regrown = Math.max(this.torn, s.regrown ?? 0);
+    this.ill = this.symptoms;
     this.critical = s.health <= 0 && !s.dead ? Math.max(0, s.critical ?? 0) : 0;
     this.model = buildFish(s.species, this.lookNow, this.seed);
     this.pos = this.model.root.position;
@@ -390,6 +399,8 @@ export abstract class Pet {
       health: this.health,
       sick: this.sick || undefined,
       dead: this.dead || undefined,
+      ...(this.torn > 0.001 ? { torn: +this.torn.toFixed(3) } : {}),
+      ...(this.regrown > 0.001 ? { regrown: +this.regrown.toFixed(3) } : {}),
       ...(this.critical > 0 && !this.dead ? { critical: +this.critical.toFixed(1) } : {}),
       x: +this.pos.x.toFixed(2),
       y: +this.pos.y.toFixed(2),
@@ -771,6 +782,27 @@ export abstract class Pet {
     return 0;
   }
 
+  /** 0..1 how plainly it looks ill: the first signs before it is really sick, worst when it is weakest, gone as it gets well */
+  private get symptoms() {
+    if (this.dead) return 0;
+    return this.sick ? MathUtils.clamp((58 - this.health) / 34, 0.15, 1) : MathUtils.clamp((45 - this.health) / 15, 0, 1) * 0.3;
+  }
+
+  /** something bit it, at a cost of `hp` health: a piece of its fins is gone (only on fish whose fins can show it) */
+  tearFins(hp: number) {
+    if (!this.model.uniforms.uTorn) return;
+    this.torn = Math.min(FINS.most, this.torn + FINS.bite + FINS.perHp * hp);
+    this.regrown = Math.max(this.regrown, this.torn);
+  }
+
+  /** untreated illness frays the fins; in good care (`well`) they grow back, clear at first, and take on their color after that */
+  mendFins(dt: number, well: boolean) {
+    if (!this.model.uniforms.uTorn) return;
+    if (this.sick && this.treated <= 0) this.torn = Math.max(this.torn, Math.min(FINS.rotMost, this.torn + FINS.rot * dt));
+    else if (well && this.torn > 0) this.torn = Math.max(0, this.torn - FINS.heal * (this.treated > 0 ? FINS.cure : 1) * dt);
+    this.regrown = Math.max(this.torn, this.regrown - (well ? FINS.color * dt : 0));
+  }
+
   /** ease the mood poses: stress from low happiness, clamped fins when ill, flare when excited */
   updateMood(dt: number) {
     if (this.dead) return;
@@ -781,6 +813,10 @@ export abstract class Pet {
     u.uClamp.value += (clamp - u.uClamp.value) * Math.min(1, dt * 1.5);
     const flare = this.sick ? 0 : this.excitement;
     u.uFlare.value += (flare - u.uFlare.value) * Math.min(1, dt * 7);
+    this.ill += (this.symptoms - this.ill) * Math.min(1, dt * 0.6);
+    if (u.uIll) u.uIll.value = this.ill < 0.004 ? 0 : this.ill;
+    if (u.uTorn) u.uTorn.value = this.torn;
+    if (u.uRegrown) u.uRegrown.value = this.regrown;
     // a pregnant livebearer rounds out as the brood grows; a berried shrimp shows her eggs from the start
     const berried = this.def.breeds?.style === "berried";
     if (u.uGravid) u.uGravid.value = !this.brood ? 0 : berried ? Math.max(0.02, this.brood.t) : MathUtils.smoothstep(this.brood.t, 0.05, 0.95);
