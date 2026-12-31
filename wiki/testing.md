@@ -38,11 +38,11 @@ that overlap inside the server (they are taken one at a time, in either order). 
 ## Known bugs
 
 Tests named "known bug" say what should happen and are expected to fail. When the bug is fixed, Bun reports them: turn
-`knownBug` into `vivaria` then. Both, in `trouble.test.ts`, come from one gap: when an offer turns up on the server
-although its pet has already left the sender's game, that game lets the offer stand.
+`knownBug` into `vivaria` then. One, in `trouble.test.ts`:
 
-- Sending a pet gets no answer, and the player sells it to the Shop within the minute: if the offer did reach the server, the friend can still accept it. The pet was sold, and the friend has it too.
-- An offer reaches the server long after the player gave up on it, sent the pet again and got it back: the pet can end up in both games.
+- Sending a pet gets no answer although the offer did reach the server, and the player sells the pet to the Shop while still
+  offline. The game takes such an offer back once it is online again, but if the friend accepts before that, the pet was
+  sold and the friend has it too. Closing this too would mean setting the pet aside whenever a send gets no answer.
 
 ## How it works
 

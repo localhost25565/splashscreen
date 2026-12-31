@@ -193,7 +193,7 @@ describe("anything at all", () => {
       }
       if (!roll(3)) {
         const fault = pick(FAULTS);
-        // (an offer sent long after the player gave up on it can double a pet: see "known bugs" below)
+        // (an offer that arrives long after the player gave up on it can be accepted before it is taken back: see "known bugs" below)
         a.next(fault === "held" ? /^(?!POST \/api\/offers$)/ : /^/, fault);
       }
       const { mp } = a.game, what = roll(12);
@@ -227,10 +227,9 @@ describe("anything at all", () => {
   });
 });
 
-// Both come from the same gap: the server takes an offer whose pet has already left the sender's game, and that game then
-// lets the offer stand.
-describe("known bugs", () => {
-  knownBug("an offer that reaches the server long after it was sent doubles the pet", async (w) => {
+// The server can take an offer whose pet has already left the sender's game: that game then takes the offer back.
+describe("an offer whose send got no answer", () => {
+  vivaria("isn't made twice when it is sent again and the first request arrives long after", async (w) => {
     const ann = await w.player("Ann", ["Nemo"]), bob = await w.player("Bob");
     await w.befriend(ann, bob);
     ann.next(/^POST \/api\/offers$/, "held");
@@ -242,18 +241,81 @@ describe("known bugs", () => {
     await catchUp(w);
     await w.held.shift()!.deliver();
     await catchUp(w);
-    if (bob.game.mp.incoming.length) await accept(w, bob, "Nemo");
+    expect(bob.game.mp.incoming).toEqual([]);
     await allAccountedFor(w, [ann, bob], ["Nemo"], 0);
   });
 
-  knownBug("a pet whose offer got no answer can be sold to the Shop, and still goes to the friend", async (w) => {
+  vivaria("is taken back when the pet was sent to someone else instead", async (w) => {
+    const ann = await w.player("Ann", ["Nemo"]), bob = await w.player("Bob"), cid = await w.player("Cid");
+    await w.befriend(ann, bob);
+    await w.befriend(ann, cid);
+    ann.next(/^POST \/api\/offers$/, "held");
+    expect(await offer(w, ann, bob, "Nemo")).toBe("Can't reach the server.");
+    expect(await offer(w, ann, cid, "Nemo")).toBeNull();
+    await catchUp(w);
+    await decline(w, cid, "Nemo");
+    await catchUp(w);
+    await w.held.shift()!.deliver();
+    await catchUp(w);
+    expect(bob.game.mp.incoming).toEqual([]);
+    expect(ann.game.mp.offers).toEqual([]);
+    await allAccountedFor(w, [ann, bob, cid], ["Nemo"], 0);
+  });
+
+  for (const how of ["answer lost", "error after", "held"] as Fault[]) {
+    vivaria(`is taken back when the pet was sold to the Shop (${how})`, async (w) => {
+      const ann = await w.player("Ann", ["Nemo"]), bob = await w.player("Bob");
+      await w.befriend(ann, bob);
+      ann.next(/^POST \/api\/offers$/, how);
+      expect(await offer(w, ann, bob, "Nemo")).not.toBeNull();
+      ann.game.removePet("Nemo"); // (as selling it to the Shop does)
+      for (const h of w.held.splice(0)) await h.deliver();
+      await catchUp(w);
+      expect(bob.game.mp.incoming).toEqual([]);
+      await allAccountedFor(w, [ann, bob], [], 0);
+    });
+  }
+
+  vivaria("is taken back after the game was closed in between, and when taking it back fails at first", async (w) => {
     const ann = await w.player("Ann", ["Nemo"]), bob = await w.player("Bob");
     await w.befriend(ann, bob);
     ann.next(/^POST \/api\/offers$/, "answer lost");
     expect(await offer(w, ann, bob, "Nemo")).toBe("Can't reach the server.");
-    ann.game.removePet("Nemo"); // (as selling it to the Shop does)
+    ann.game.removePet("Nemo");
+    ann.crash();
+    ann.next(/cancel$/, "unreachable");
+    await ann.open();
     await catchUp(w);
-    if (bob.game.mp.incoming.length) await accept(w, bob, "Nemo");
+    await catchUp(w);
+    expect(bob.game.mp.incoming).toEqual([]);
+    await allAccountedFor(w, [ann, bob], [], 0);
+  });
+
+  vivaria("stands when the pet is still there: it leaves at the next check-in", async (w) => {
+    const ann = await w.player("Ann", ["Nemo"]), bob = await w.player("Bob");
+    await w.befriend(ann, bob);
+    ann.next(/^POST \/api\/offers$/, "answer lost");
+    expect(await offer(w, ann, bob, "Nemo")).toBe("Can't reach the server.");
+    await catchUp(w);
+    expect(petsOf(ann)).toEqual([]);
+    await accept(w, bob, "Nemo");
+    await allAccountedFor(w, [ann, bob], ["Nemo"], 0);
+    expect(petsOf(bob)).toEqual(["Nemo"]);
+  });
+});
+
+describe("known bugs", () => {
+  // The sender's game can only take the offer back once it reaches the server again.
+  knownBug("a pet whose offer got no answer, sold to the Shop while offline, still goes to a friend who accepts first", async (w) => {
+    const ann = await w.player("Ann", ["Nemo"]), bob = await w.player("Bob");
+    await w.befriend(ann, bob);
+    ann.next(/^POST \/api\/offers$/, "answer lost");
+    expect(await offer(w, ann, bob, "Nemo")).toBe("Can't reach the server.");
+    ann.setOnline(false);
+    ann.game.removePet("Nemo");
+    await catchUp(w);
+    await accept(w, bob, "Nemo");
+    ann.setOnline(true);
     await catchUp(w);
     expect(petsOf(bob)).toEqual([]);
   });
