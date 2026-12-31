@@ -5,6 +5,7 @@ import { BufferGeometry, Color, DoubleSide, Float32BufferAttribute, Mesh, Shader
 import { TANK, bowlRadius } from "#config";
 import { floorHeight } from "./ground";
 import { STUDIO, studioLight } from "./studio";
+import { mirrorUniforms, TANK_MIRROR } from "./tankMirror";
 
 /** the waves: [height, turns per unit along x, along z, speed]. Still water in a filtered tank rolls by a millimeter or two */
 const WAVES = [[0.012, 1.6, 0, 1.4], [0.01, 0, 2.1, 1.1], [0.005, 3.7, -3.1, 2.1]] as const;
@@ -50,7 +51,7 @@ export const surfaceLook = {
 };
 
 const sheetMat = () => new ShaderMaterial({
-  uniforms: { uTime: surfaceLook.time, uWater: surfaceLook.water, uBed: surfaceLook.bed, uSun: surfaceLook.sunDir, uInside: surfaceLook.inside, uStudio: studioLight, uOpacity: { value: 0.45 }, uSand: { value: 0.35 } },
+  uniforms: { uTime: surfaceLook.time, uWater: surfaceLook.water, uBed: surfaceLook.bed, uSun: surfaceLook.sunDir, uInside: surfaceLook.inside, uStudio: studioLight, uOpacity: { value: 0.45 }, uSand: { value: 0.35 }, ...mirrorUniforms },
   vertexShader: /* glsl */ `
 attribute vec3 aRise; // how far the point climbs the glass, and the slope of that climb
 attribute float aGround; // how high the ground is under it
@@ -72,6 +73,7 @@ uniform float uTime, uInside, uStudio, uOpacity, uSand;
 uniform vec3 uWater, uBed, uSun;
 varying vec3 vW; varying vec3 vSlope; varying float vDeep;
 ${STUDIO}
+${TANK_MIRROR}
 void main() {
   if (vDeep < 0.0) discard;
   vec3 v = normalize(cameraPosition - vW);
@@ -102,6 +104,12 @@ void main() {
     // the ripples break the mirror into long bright and dark flakes
     vec2 q = p + 0.35 * vec2(sin(p.y * 2.3 + uTime * 0.5), sin(p.x * 1.9 - uTime * 0.4));
     float flake = 0.45 * sin(q.y * 7.0 + 1.6 * sin(q.x * 1.7 + uTime * 0.7) + uTime * 1.1) + 0.3 * sin(q.y * 15.0 - q.x * 3.0 + 2.0 * sin(q.x * 2.9 - uTime * 0.9)) + 3.0 * (n.x + n.z);
+    if (uMirror > 0.01 && mirror > 0.05) {
+      // (the plants and pets under it, broken up by the ripples)
+      vec4 s = tankSeen(vW - vec3(0.0, 0.01, 0.0), normalize(vec3(r.x, min(r.y, -0.01), r.z)));
+      seen = mix(seen, s.rgb * 1.08, s.a * uMirror * 0.8);
+      flake *= 1.0 - 0.45 * s.a * uMirror;
+    }
     seen = seen * (1.0 + 0.3 * flake) + vec3(0.75, 0.93, 0.96) * smoothstep(0.35, 1.0, flake) * 0.4;
     col = mix(vec3(0.86, 0.97, 1.0), seen, mirror);
     a = mix(0.18, 0.72, mirror);

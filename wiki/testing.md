@@ -30,6 +30,7 @@ address is one that can't exist, and `DATABASE_URL` is ignored.
 | `server.test.ts` | The server's rules: names, who sees what, limits, what runs out, cleaning up, admin gifts |
 | `life.test.ts` | Pets and water in equal steps: a cared-for day, neglect, limits, the same start giving the same tank |
 | `graphics.test.ts` | Auto graphics: when the picture gets softer, sharper or drops to Low, on pretend fast, slow and Low Power Mode devices |
+| `finish.test.ts` | The finish of the showcase look: Low has none of its heavier parts, and nothing is on before the look asks for it |
 | `browser.test.ts` | The real page (`main.ts`) in a real browser: opens, draws, saves, buys and sends pets; the 3D scene and canvas follow the game; Settings shows, changes and keeps each setting |
 | `menus.test.ts` | The menus' styles were made again after a change (`bun run css`) |
 

@@ -87,6 +87,7 @@ import { Inbox, type InboxHost } from "./ui/inbox";
 import { TankOutliner } from "./scene/tankOutline";
 import { WaterLook } from "./scene/waterLook";
 import { Lens, type LensSettings } from "./scene/lens";
+import { FINISH } from "./config/finish";
 import { startCanvas } from "#world/canvas";
 import { AdaptiveResolution } from "./scene/adaptiveResolution";
 import { drawCost } from "./scene/drawCost";
@@ -172,6 +173,7 @@ graphics.onShowcase((on) => {
 graphics.onChange((q) => {
   lens.taps = q === "high" ? 56 : 28;
   lens.steps = q === "high" ? 16 : 8;
+  lens.shade = FINISH[q].shade;
 });
 /** draw the tank, through the showcase lens when that look is on */
 function drawTank() {

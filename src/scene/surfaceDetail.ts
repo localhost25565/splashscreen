@@ -7,6 +7,8 @@ import type { MeshStandardMaterial, WebGLProgramParametersWithUniforms } from "t
 
 /** how strong the per-pixel detail is: 1 in the showcase look, 0 without it */
 export const detail = { value: 0 };
+/** how much finer still, on High (config/finish.ts): mottled and speckled leaves, sharp grain on rough stone and wood, rounded gravel */
+export const natural = { value: 0 };
 /** the light net from the rippling surface on plants, decor and scenery (0 = none) */
 export const netStrength = { value: 0 };
 /** the water line: the light net and wet sheen only show below it */
@@ -61,14 +63,36 @@ const SURFACE: Record<DetailKind, string> = {
     sdSlope = n.yzw * 0.052 + fine.yzw * 0.0032;
     float v = smoothstep(0.24, 0.72, n.x);
     diffuseColor.rgb *= mix(1.0, (0.62 + 0.62 * v) * (0.9 + 0.2 * fine.x), detail);
-    sdRough = mix(0.5, 0.95, v);`,
+    sdRough = mix(0.5, 0.95, v);
+    if (uNatural > 0.01) {
+      // grit you can see up close, dirt in the hollows, and a dull skin: worn stone and old wood don't shine
+      vec4 grit = sdNoise(vSdP * 27.0), dust = sdNoise(vSdP * 131.0);
+      float px = length(fwidth(vSdP)), near = 1.0 - smoothstep(0.004, 0.014, px);
+      sdSlope += uNatural * (grit.yzw * 0.011 + dust.yzw * 0.0035 * near);
+      diffuseColor.rgb *= mix(1.0, (0.66 + 0.5 * smoothstep(0.2, 0.75, grit.x)) * (1.0 + 0.5 * (dust.x - 0.5) * near), uNatural);
+      // (moss and clay are duller than paint)
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1))) * vec3(1.06, 1.0, 0.86), 0.22 * uNatural);
+      sdRough = mix(sdRough, 0.8 + 0.2 * grit.x, uNatural);
+    }`,
   // leaves: a gentle mottle and fine veining, a waxy sheen
   leaf: /* glsl */ `
     vec4 n = sdNoise(vSdP * 9.0);
     vec4 fine = sdNoise(vSdP * 46.0);
     sdSlope = n.yzw * 0.016 + fine.yzw * 0.0042;
     diffuseColor.rgb *= mix(1.0, 0.8 + 0.3 * n.x + 0.14 * fine.x, detail);
-    sdRough = 0.5 + 0.2 * n.x;`,
+    sdRough = 0.5 + 0.2 * n.x;
+    if (uNatural > 0.01) {
+      // no two leaves are one green: some stand bluish and dark, some olive, some fresh; and a grown leaf is blotched,
+      // with brown specks where algae and age have got at it
+      float leaf = sdNoise(vSdP * 1.9 + 11.0).x, blot = sdFbm(vSdP + 5.0, 6.0).x;
+      vec3 c = diffuseColor.rgb;
+      c = mix(vec3(dot(c, vec3(0.25, 0.65, 0.1))), c, 0.74);
+      c *= mix(vec3(0.74, 0.92, 0.94), vec3(1.14, 1.04, 0.88), smoothstep(0.25, 0.75, leaf));
+      c *= 0.8 + 0.5 * smoothstep(0.25, 0.7, blot);
+      float px = length(fwidth(vSdP)), speck = smoothstep(0.7, 0.8, sdNoise(vSdP * 38.0 + 3.0).x) * smoothstep(0.42, 0.62, blot + (leaf - 0.5) * 0.3) * (1.0 - smoothstep(0.008, 0.03, px));
+      c = mix(c, vec3(0.085, 0.06, 0.022), speck * 0.5);
+      diffuseColor.rgb = mix(diffuseColor.rgb, c, uNatural);
+    }`,
   // the lifelike reef pieces (they draw their own skin: see reefSkin.ts): worn rock and coral, and smooth soft parts
   reef: /* glsl */ `
     vec4 n = sdFbm(vSdP, 5.5);
@@ -105,6 +129,7 @@ const SURFACE: Record<DetailKind, string> = {
 /** Add the detail to a material's shader. Call it from the material's onBeforeCompile, after its own changes. */
 export function addDetail(shader: WebGLProgramParametersWithUniforms, kind: DetailKind, time: { value: number }) {
   shader.uniforms.detail = detail;
+  shader.uniforms.uNatural = natural;
   shader.uniforms.uNet = netStrength;
   shader.uniforms.uNetTime = time;
   shader.uniforms.uWaterLine = waterLine;
@@ -132,7 +157,7 @@ export function addDetail(shader: WebGLProgramParametersWithUniforms, kind: Deta
     .replace(
       "#include <common>",
       `#include <common>
-      uniform float detail, uNet, uNetTime, uWaterLine;
+      uniform float detail, uNatural, uNet, uNetTime, uWaterLine;
       #ifndef USE_NORMALMAP_OBJECTSPACE
         uniform mat3 normalMatrix;
       #endif
@@ -166,7 +191,7 @@ export function addDetail(shader: WebGLProgramParametersWithUniforms, kind: Deta
           leafy
             ? `// sunlight coming through the leaf from behind, warm and yellow-green
         float sdBack = saturate(-dot(normal, sdL)) * 0.55 + pow(saturate(dot(-sdL, geometryViewDir)), 4.0) * 0.6;
-        reflectedLight.directDiffuse += sdBack * detail * directionalLights[0].color * RECIPROCAL_PI * diffuseColor.rgb * vec3(1.15, 1.25, 0.55);`
+        reflectedLight.directDiffuse += sdBack * detail * directionalLights[0].color * RECIPROCAL_PI * diffuseColor.rgb * mix(vec3(1.15, 1.25, 0.55), vec3(0.95, 1.05, 0.5), uNatural);`
             : ""
         }
         // the net of light under the water line: it brightens the direct light, so it stays out of the shade

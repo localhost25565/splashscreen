@@ -1,19 +1,21 @@
 // The pebbles, beads, chips and crumbs themselves: real little solids standing on the bed and piled against the glass,
 // so gravel doesn't look like a picture of gravel. One instanced draw call for each kind. Sand is too fine to model: it
 // stays as the bed's own grain (substrateSkin.ts).
-import { BufferAttribute, Color, Group, IcosahedronGeometry, InstancedMesh, MeshStandardMaterial, Object3D, type Mesh } from "three";
+import { BufferAttribute, BufferGeometry, Color, Float32BufferAttribute, Group, IcosahedronGeometry, InstancedMesh, MeshStandardMaterial, Object3D, Vector3, type Mesh } from "three";
 import { MATERIALS, floorHeight, glassFloor, groundTop, type Material } from "./ground";
 import { layerDef } from "./look";
 import { SHARE_ATTRIBUTES } from "./substrateSkin";
+import { natural, NOISE } from "./surfaceDetail";
 
-/** step: from one piece to the next; flat: how squashed; rough: lumps on it */
-const KINDS: Partial<Record<Material, { step: number; flat: number; rough: number; detail: number; shine: number }>> = {
-  river: { step: 0.15, flat: 0.6, rough: 0, detail: 1, shine: 0.55 },
-  neon: { step: 0.095, flat: 1, rough: 0, detail: 1, shine: 0.12 },
-  volcanic: { step: 0.095, flat: 0.8, rough: 0.4, detail: 1, shine: 0.95 },
-  gravel: { step: 0.085, flat: 0.7, rough: 0.35, detail: 0, shine: 0.75 },
-  aqua: { step: 0.08, flat: 0.9, rough: 0, detail: 1, shine: 1 },
-  soil: { step: 0.075, flat: 0.85, rough: 0.4, detail: 0, shine: 1 },
+/** step: from one piece to the next; flat: how squashed; rough: lumps on it; worn: how round its corners look, and clear: how
+ *  much light gets through it, on High */
+const KINDS: Partial<Record<Material, { step: number; flat: number; rough: number; detail: number; shine: number; worn: number; clear: number }>> = {
+  river: { step: 0.15, flat: 0.6, rough: 0, detail: 1, shine: 0.55, worn: 0.9, clear: 0.06 },
+  neon: { step: 0.095, flat: 1, rough: 0, detail: 1, shine: 0.12, worn: 1, clear: 0.3 },
+  volcanic: { step: 0.095, flat: 0.8, rough: 0.4, detail: 1, shine: 0.95, worn: 0.35, clear: 0 },
+  gravel: { step: 0.085, flat: 0.7, rough: 0.35, detail: 0, shine: 0.75, worn: 0.72, clear: 0.12 },
+  aqua: { step: 0.08, flat: 0.9, rough: 0, detail: 1, shine: 1, worn: 0.8, clear: 0 },
+  soil: { step: 0.075, flat: 0.85, rough: 0.4, detail: 0, shine: 1, worn: 0.4, clear: 0 },
 };
 /** most pieces of one kind (on a bigger floor they are a little bigger and further apart) */
 const MAX = 7000;
@@ -22,6 +24,68 @@ const rand = (a: number, b: number, c: number) => {
   const s = Math.sin(a * 127.1 + b * 311.7 + c * 74.7) * 43758.5453;
   return s - Math.floor(s);
 };
+
+/** What a piece looks like up close on High: tumbled round at its corners, mottled, a little light
+ *  coming through it. (The plain look and Low keep the plain solids.) `round` 0..1: how worn it is */
+function pieceSkin(mat: MeshStandardMaterial, round: number, clear: number) {
+  mat.onBeforeCompile = (sh) => {
+    sh.uniforms.uNatural = natural;
+    sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vPiece, vPieceOut;\nvarying float vPieceId;")
+      .replace("#include <project_vertex>", `#include <project_vertex>
+vPiece = position;
+#ifdef USE_INSTANCING
+  vPieceId = fract(dot(instanceMatrix[3].xyz, vec3(12.7, 31.1, 7.3)));
+  vPieceOut = normalMatrix * (mat3(instanceMatrix) * position / vec3(dot(instanceMatrix[0], instanceMatrix[0]), dot(instanceMatrix[1], instanceMatrix[1]), dot(instanceMatrix[2], instanceMatrix[2])));
+#else
+  vPieceId = 0.0;
+  vPieceOut = normalMatrix * position;
+#endif`);
+    sh.fragmentShader = sh.fragmentShader.replace("#include <common>", `#include <common>\nuniform float uNatural;\nvarying vec3 vPiece, vPieceOut;\nvarying float vPieceId;\n${NOISE}`)
+      .replace("#include <color_fragment>", `#include <color_fragment>
+float pcRough = roughness;
+vec3 pcOut = vec3(0.0);
+if (uNatural > 0.01) {
+  vec3 p = vPiece * 1.6 + vPieceId * 57.0;
+  float px = length(fwidth(vPiece)), near = 1.0 - smoothstep(0.12, 0.4, px);
+  vec4 cloud = sdNoise(p), grain = sdNoise(p * 6.0);
+  // clouds and bands of other minerals, and a fine grain
+  vec3 c = diffuseColor.rgb * (0.72 + 0.5 * cloud.x) * (1.0 + 0.55 * (grain.x - 0.5) * near);
+  float band = smoothstep(0.62, 0.8, sdNoise(vec3(p.y * 2.6 + cloud.x * 1.5, vPieceId * 9.0, 2.0)).x) * step(0.45, vPieceId);
+  c = mix(c, c * 0.45 + vec3(0.16, 0.145, 0.12), band * 0.55);
+  diffuseColor.rgb = mix(diffuseColor.rgb, c, uNatural);
+  pcOut = cloud.yzw * 0.05 + grain.yzw * 0.09 * near;
+  pcRough = mix(roughness, clamp(roughness * (0.62 + 0.5 * cloud.x), 0.1, 1.0), uNatural);
+}`)
+      .replace("#include <roughnessmap_fragment>", "float roughnessFactor = pcRough;")
+      .replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>
+if (uNatural > 0.01) normal = normalize(mix(normal, normalize(vPieceOut), ${round.toFixed(2)} * uNatural) - mat3(viewMatrix) * pcOut * uNatural);`)
+      .replace("#include <lights_fragment_end>", `#include <lights_fragment_end>
+#if NUM_DIR_LIGHTS > 0
+reflectedLight.directDiffuse += uNatural * ${clear.toFixed(2)} * saturate(0.5 - 0.5 * dot(normal, directionalLights[0].direction)) * directionalLights[0].color * RECIPROCAL_PI * diffuseColor.rgb * vec3(1.15, 0.95, 0.7);
+#endif`);
+  };
+  mat.customProgramCacheKey = () => `piece${round}/${clear}`;
+  return mat;
+}
+
+/** the same lump with its corners worn off: every edge is bent once, outward, and every corner pulled in */
+function wornShape(geo: BufferGeometry) {
+  const p = geo.getAttribute("position"), out: number[] = [];
+  const corner = (i: number) => new Vector3().fromBufferAttribute(p, i);
+  const edge = (a: Vector3, b: Vector3) => {
+    const m = a.clone().add(b).multiplyScalar(0.5), l = m.length();
+    return m.multiplyScalar((l + 0.55 * ((a.length() + b.length()) / 2 - l)) / l);
+  };
+  for (let i = 0; i < p.count; i += 3) {
+    const [a, b, c] = [corner(i), corner(i + 1), corner(i + 2)], [ab, bc, ca] = [edge(a, b), edge(b, c), edge(c, a)];
+    for (const v of [a, b, c]) v.multiplyScalar(0.9);
+    for (const v of [a, ab, ca, ab, b, bc, ca, bc, c, ab, bc, ca]) out.push(v.x, v.y, v.z);
+  }
+  const worn = new BufferGeometry();
+  worn.setAttribute("position", new Float32BufferAttribute(out, 3));
+  worn.computeVertexNormals();
+  return worn;
+}
 
 /** an instanced mesh of one kind's pieces, room for `max` */
 function pieceMesh(k: NonNullable<(typeof KINDS)[Material]>, max: number) {
@@ -32,7 +96,7 @@ function pieceMesh(k: NonNullable<(typeof KINDS)[Material]>, max: number) {
     p.setXYZ(i, p.getX(i) * f, p.getY(i) * f, p.getZ(i) * f);
   }
   if (k.rough) geo.computeVertexNormals();
-  return new InstancedMesh(geo, new MeshStandardMaterial({ roughness: k.shine }), max);
+  return new InstancedMesh(geo, pieceSkin(new MeshStandardMaterial({ roughness: k.shine }), k.worn, k.clear), max);
 }
 
 /** the colors one kind's pieces come in, and the one `seed` gets */
@@ -82,6 +146,17 @@ export function createPieces() {
     mesh.raycast = () => {}; // (the brush and taps go to the bed)
     meshes.set(m, mesh);
     group.add(mesh);
+  }
+
+  /** gravel and soil with their corners worn off (High, config/finish.ts), or as plain solids */
+  const shapes = [...meshes].filter(([m]) => !KINDS[m]!.detail).map(([, mesh]) => ({ mesh, plain: mesh.geometry, worn: null as BufferGeometry | null }));
+  function wear(on: boolean) {
+    for (const s of shapes) {
+      s.mesh.geometry = on ? (s.worn ??= wornShape(s.plain)) : s.plain;
+      if (on) continue;
+      s.worn?.dispose();
+      s.worn = null;
+    }
   }
 
   /** `bed` is the tank's starting material; `sides` are the bed's cut edges behind the glass */
@@ -179,5 +254,5 @@ export function createPieces() {
     }
   }
 
-  return { group, update };
+  return { group, update, wear };
 }

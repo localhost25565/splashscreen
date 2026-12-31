@@ -110,6 +110,9 @@ src/
   scene/materials.ts     shared materials, plant sway + caustic shader patches
   scene/screenRipple.ts  the full-screen ripple for wallpaper mode (a post pass, only while it plays)
   scene/surfaceDetail.ts  the showcase look's per-pixel grain, bumps and moving light net (shader patches, no textures)
+  scene/softShade.ts     High: soft shade where things meet, worked out from the picture's distances; keeps the last frame for the mirrors
+  scene/surroundings.ts  High: what is round a surface, as a tiny blurred picture for it to reflect
+  scene/tankMirror.ts    High: the end panes and the water's underside mirror the tank
   scene/leafVeins.ts      the veins, bumps and tiny moss leaves of the lifelike plants, drawn per pixel
   scene/reefSkin.ts       live rock's pores and crusts, coral cups, tentacle marks and disc ridges, drawn per pixel; it also sways the anemone
   scene/stoneSkin.ts      granite speckle, bands, quartz and calcite veins, sandstone beds and the clay pot's lime, drawn per pixel
@@ -126,6 +129,7 @@ src/
   scene/drawCost.ts      how long this device takes to draw a frame, for Auto graphics
   scene/shown.ts         Shown: a list of what to show, which React puts in the scene
   config/autoGraphics.ts the numbers behind Auto graphics and the adaptive resolution (provisional)
+  config/finish.ts       how strong each part of the showcase look's finish is, for High and for Low (provisional)
   menus/settings.tsx     Settings: its four pages (Display, Controls, Sound, Game), in React
   menus/shop.tsx         the Shop's sheet: its tabs, and what is for sale in Food & Care, Decor, Gear and Tools
   menus/petShop.tsx      the Shop's Inhabitants page: the species in stock, one price-sorted list for each water, and one species' own page with the very pets for sale

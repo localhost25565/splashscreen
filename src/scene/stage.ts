@@ -7,12 +7,15 @@ import { BOWL_FOOT, TANK, bowlRadius, bowlRim } from "#config";
 import { lidOn } from "#models/gear/lid";
 import { paint } from "#models/geo";
 import { underMat, floorBare, bedMat, craftMat, floorMat, decorMat, gearMat, gearClearMat, glowMat, glowAmount, leafMat, plantMat, reefMat, stoneMat } from "./materials";
-import { detail, netStrength, waterLine } from "./surfaceDetail";
+import { detail, natural, netStrength, waterLine } from "./surfaceDetail";
 import { CASE_BASE, CASE_MATERIALS, createBowlGlass, createPanes, createTrim, edgeMat, paneThickness, setBed, setCase } from "./tankCase";
 import { GLASS_GAP, createSurface, createWaterline, surfaceLook } from "./waterSurface";
-import { backgroundTexture, layerDef, skirtColor, substrateById, substrateColor } from "./look";
+import { backgroundById, backgroundTexture, layerDef, skirtColor, substrateById, substrateColor } from "./look";
 import { createDarkness, createGround } from "./surround";
 import { Shown } from "./shown";
+import { Surroundings } from "./surroundings";
+import { fitMirror, mirrorPane, tankMirror } from "./tankMirror";
+import { FINISH } from "#config/finish";
 import { graphics } from "#graphics";
 
 /** let a pet or an item throw and catch real shadows from the Tank Light (High graphics) */
@@ -225,12 +228,27 @@ export function createStage(container: HTMLElement): Stage {
     beam.shadow.radius = lowShadows ? 2 : 5;
   });
 
+  // the finish of the showcase look (config/finish.ts): what surfaces reflect, and the mirrors inside the tank
+  const surroundings = new Surroundings(renderer);
+  const around = { back: new Color(), bed: new Color(), light: new Color(1, 1, 1) };
+  function finish() {
+    const f = FINISH[graphics.quality], on = showcase;
+    tankMirror.strength.value = on && !TANK.round && f.shade > 0 ? f.mirror : 0; // (the mirrors look at the shaded picture)
+    natural.value = on ? f.natural : 0;
+    pieces.wear(natural.value > 0);
+    if (!on || !f.reflect) {
+      scene.environment = null;
+      surroundings.drop();
+    }
+  }
+
   // ---- materials kept across tank rebuilds (their state, such as the chosen background, carries over) ----
   const glassMat = new MeshBasicMaterial({ color: 0xbfeaff, transparent: true, opacity: 0.06, depthWrite: false, side: DoubleSide });
   // Looking into the tank from outside and out through a side pane, what is behind would show with no water in the way. Each side gets a sheet of water color just inside the glass, facing in: from outside
   // only the far one faces the camera, so it tints what is behind it but nothing in the tank in front of it
   const sideWaterMat = new MeshBasicMaterial({ transparent: true, opacity: 0.55, depthWrite: false, fog: false });
   sideWaterMat.color = fog.color; // the water's color, kept in step as the water gets dirty
+  mirrorPane(sideWaterMat);
   // What is outside the glass is out of the water fog, so from inside the tank it would look as sharp through dirty water
   // as through clean. This lines the glass on the inside, seen only from in there, in the water's color and as opaque as
   // the fog is at that distance: the view out is hazed evenly by the water up to the pane.
@@ -250,6 +268,7 @@ export function createStage(container: HTMLElement): Stage {
   const topFlags = new WeakMap<BufferGeometry, Uint8Array>();
   // the pebbles, beads and chips on the bed: kept across tank rebuilds, like the materials
   const pieces = createPieces();
+  graphics.onChange(finish);
   const _col = new Color();
   function recolor(geo: BufferGeometry, fn: (x: number, y: number, z: number, o: Color) => void) {
     const pos = geo.getAttribute("position") as BufferAttribute;
@@ -330,6 +349,7 @@ export function createStage(container: HTMLElement): Stage {
     const u = (line.material as ShaderMaterial).uniforms;
     u.uLine.value = TANK.level;
     waterLine.value = TANK.level;
+    fitMirror();
   }
 
   // ---- everything sized to the tank: the ground under it and the tank itself. Built into one group so a new tank
@@ -640,6 +660,7 @@ export function createStage(container: HTMLElement): Stage {
       key.shadow.needsUpdate = on;
       detail.value = on ? 1 : 0;
       netStrength.value = on ? 0.9 : 0;
+      finish();
       stage.setLightRig(lampHex, lampAt);
     },
     setLightRig(color, strength) {
@@ -670,6 +691,14 @@ export function createStage(container: HTMLElement): Stage {
         rimLight.intensity = 1.5 * (1 - 0.5 * k);
         backdropMat.color.setScalar(0.5 + 0.5 * k);
         backdropMat.emissive.setHex(0xffffff).multiplyScalar((0.26 + 0.24 * night) * (1 - k)).add(backTint.setHex(color).multiplyScalar(0.05 * k));
+        // what is round a surface takes over part of the even fill light, and shows in what is smooth
+        const { reflect } = FINISH[graphics.quality];
+        if (reflect > 0) {
+          around.light.setHex(0xfffaf0).lerp(backTint.setHex(color), 0.75 * k);
+          scene.environment = surroundings.get(around);
+          scene.environmentIntensity = 0.62 * hemi.intensity * reflect;
+          hemi.intensity *= 1 - 0.36 * Math.min(1, reflect);
+        }
       }
     },
     setNight(dark) {
@@ -718,6 +747,8 @@ export function createStage(container: HTMLElement): Stage {
     sidePanels: t.sidePanels,
     floorHeight,
     setBackground(id) {
+      const { swatch } = backgroundById(id);
+      around.back.set(swatch[0]).lerp(backTint.set(swatch[1]), 0.5);
       const t = backgroundTexture(id);
       // free the old picture's GPU copy (its canvas stays cached, so going back to it just uploads it again)
       if (backdropMat.map && backdropMat.map !== t) backdropMat.map.dispose();
@@ -733,6 +764,7 @@ export function createStage(container: HTMLElement): Stage {
       const def = substrateById(id);
       substrate = id;
       setBed(_col.setHex(def.skirtTop));
+      around.bed.setHex(def.skirtTop);
       const [floor, ...skirts] = t.bedMeshes.map((m) => m.geometry);
       // what lies on top at each point, blending over one grid cell where two materials meet (substrateSkin.ts draws it)
       const bedAt = MATERIALS.indexOf(bedMaterial(id)), fp = floor.getAttribute("position");
@@ -828,6 +860,7 @@ export function createStage(container: HTMLElement): Stage {
     beam.shadow.needsUpdate = true;
     t = buildTank();
     t.fill();
+    finish();
     shown.add(t.root);
     placeSun();
     stage.surface = t.surface;

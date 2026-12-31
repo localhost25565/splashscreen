@@ -50,7 +50,7 @@ Suggested numbers, not yet measured. Both devices must stay smooth for 20 minute
 | 1 | Measure and try: a speed test, a look test, a touch test and a React Three Fiber test ([how to run them](#the-step-1-tests)) | We have speed numbers and know how to move | Tests built; [first numbers](#numbers-so-far) in from a faster laptop than the target; still waiting for the target laptop, the iPhone and the choices |
 | 2 | Repeatable tests: control randomness (seeds), time (set clock, equal steps) and internet, with a fresh save and database per test; then test saving, offline play, gifts, sales and trades. Start with what affects saves, pets and sales. Bun.WebView is experimental, so only a few browser tests | Every test gives the same result 100 times in a row | Done: 130 tests, 100 identical runs ([Tests](testing.md)) |
 | 3 | The move: 3D parts one at a time into React Three Fiber; menus redesigned one screen at a time for touch and laptop, starting with Settings; the new Auto check | Everything works as before, just as smoothly, and old saves open | Started, at the owner's request, before step 1's numbers and choices are in. [How far it is](#step-3-so-far) |
-| 4 | Less plastic: better reflections, soft shading, more natural surfaces | The owner prefers it side by side | |
+| 4 | Less plastic: better reflections, soft shading, more natural surfaces | The owner prefers it side by side | Built, for High; the owner still has to compare the pictures and say how strong. [How far it is](#step-4-so-far) |
 | 5 | Touch, water and sand (?): bending leaves, settling decor, mixing ripples, sliding sand, adjustable driftwood, better Play mode camera; a web worker if needed | | |
 | 6 | Visible life (?): healing fins, chewed leaves, snail trails, clearer illness, for the existing animals | | |
 | 7 | Marketplace: the server holds a listed fish while it stays visible but locked in the seller's tank (it can't get sick, die or breed). Listing, buying and taking off sale need internet; offline sales finish on reconnect | Tests with two buyers, two devices and offline play show no lost or duplicated fish | |
@@ -80,6 +80,22 @@ Still to check by the owner, on the laptop and the iPhone: that it is as smooth 
 saved game opens, and that the new menus feel right by touch and by mouse. Only then is a part finished.
 
 The game's code went from 2.2 MB to 2.6 MB (before compression) with React, React Three Fiber, React DOM and the new menus.
+
+## Step 4 so far
+
+Only High with the showcase look has it. Low is as light as it was, and with the showcase look off the tank is drawn as before.
+
+| Part | State |
+| --- | --- |
+| Reflections | Built: wet leaves, shells, scales and stones show the colors of the tank round them (`src/scene/surroundings.ts`) |
+| Mirrors | Built: seen from the front, the end panes and the underside of the water mirror the tank, as real glass and water do (`src/scene/tankMirror.ts`). Not in the Bowl, whose glass is curved |
+| Soft shading | Built: soft shade between stones, in the folds of plants and where things stand on the ground (`src/scene/softShade.ts`) |
+| Natural surfaces | Built: gravel is worn round, mottled and a little see-through; leaves differ, are less bright and have specks of age; rough stone and wood are dull and gritty instead of shiny |
+| Dragon stone's shape | Not changed: it has too few pits and its outline is too straight, but photos of the real stone are needed first |
+
+`src/config/finish.ts` holds how strong each part is, for High and for Low; 0 switches it off. The numbers are **provisional**: chosen by eye
+on a computer without a graphics chip, so neither their looks on a real screen nor their speed has been checked. Reflections cost little.
+Soft shading and the mirrors draw or search the whole picture again, so they are the first to turn down if High is too slow.
 
 ## The step 1 tests
 

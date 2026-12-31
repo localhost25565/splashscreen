@@ -24,11 +24,13 @@ import {
   Vector2,
   Vector3,
   WebGLRenderTarget,
+  type Fog,
   type PerspectiveCamera,
   type WebGLRenderer,
 } from "three";
 import { TANK } from "#config";
 import { SURROUND } from "./surround";
+import { SoftShade } from "./softShade";
 
 const vertexShader = /* glsl */ `
 varying vec2 vUv;
@@ -171,8 +173,12 @@ export class Lens {
   taps = 48;
   /** steps through the water for the sun's shafts */
   steps = 14;
+  /** soft shade where things meet (config/finish.ts): 0 = none, and then nothing extra is drawn */
+  shade = 0;
+  private readonly soft: SoftShade;
 
   constructor(private readonly renderer: WebGLRenderer) {
+    this.soft = new SoftShade(renderer);
     this.mat = new ShaderMaterial({
       vertexShader,
       fragmentShader,
@@ -238,6 +244,7 @@ export class Lens {
     this.target?.depthTexture?.dispose();
     this.target?.dispose();
     this.target = null;
+    this.soft.drop();
   }
 
   render(scene: Scene, camera: PerspectiveCamera, s: LensSettings, time: number) {
@@ -254,6 +261,11 @@ export class Lens {
     renderer.setRenderTarget(null);
     renderer.toneMapping = was;
     const u = mat.uniforms;
+    if (this.shade > 0) u.tScene.value = this.soft.render(t, camera, scene.fog as Fog | null, this.shade);
+    else {
+      this.soft.drop();
+      u.tScene.value = t.texture;
+    }
     u.uPixel.value.set(1 / w, 1 / h);
     u.uNear.value = camera.near;
     u.uFar.value = camera.far;

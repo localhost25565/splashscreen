@@ -37,6 +37,16 @@ belong to the model (`models/fish/lifeMaterial.ts`, `models/critters/skin.ts`), 
   are lighter than in the plain look.
 - **Surface detail** (`scene/surfaceDetail.ts`): grain, pits and bumps per pixel from 3D noise on rock, wood, leaves and
   gravel, light through the leaves and the surface's moving light net on everything. No texture files.
+- **Finish** (High only; `config/finish.ts` says how strong each part is, 0 is off):
+  - *Reflections* (`scene/surroundings.ts`): the backdrop, the bed and the Tank Light as a tiny blurred picture round the
+    tank, which smooth things reflect. It takes over part of the even fill light. It is made again when those colors change,
+    twice a second at most.
+  - *Soft shade* (`scene/softShade.ts`): worked out from the picture's distances at half size, smoothed without crossing
+    edges, and laid on before the lens.
+  - *Mirrors* (`scene/tankMirror.ts`): the end panes and the water's underside follow each mirrored ray through the last
+    frame's picture. What wasn't in that picture stays the water's color. They need the soft shade's copy of the picture.
+  - *Natural surfaces* (`natural` in `scene/surfaceDetail.ts` and `scene/substratePieces.ts`): worn gravel, leaves that differ, gritty
+    stone and wood.
 - **Lens** (`scene/lens.ts`): the scene is drawn into a buffer with its depth, then through a lens that blurs what is out
   of focus, darkens the corners and lets the sun's shafts pass behind and in front of things. The front view only
   softens what is far behind; the close-ups of [View mode](#view-mode) use it fully.
