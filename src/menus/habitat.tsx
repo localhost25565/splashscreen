@@ -285,7 +285,7 @@ function Tanks({ host, changed }: PageProps) {
             <span className="tw:min-w-0 tw:flex-1">
               <span className="tw:block tw:truncate tw:text-[16px] tw:leading-tight tw:font-semibold">{t.name}</span>
               <span className="tw:mt-0.5 tw:block tw:text-[12.5px] tw:text-dim">{size.name} · {t.since ? agoText("Created", t.since) : "Yours from Early On"}</span>
-              <Full label="Pets" n={pets} max={size.maxPets} />
+              <Full label="Inhabitants" n={pets} max={size.maxPets} />
               <Full label="Plants & Decor" n={items} max={size.maxItems} />
             </span>
           </>

@@ -118,7 +118,7 @@ starts as a **Bowl, empty and with no gear**, and grows with the same size upgra
 Money, food, medicine, conditioner, spare [soil and substrates](#substrates), [stored decor](#storage), stats, the Shop's stock and the day/night clock are shared by all tanks.
 
 **My Habitats** is in the Habitat menu. It
-lists a card for every tank: its size, when you created it ("Created 12 Days Ago"), pets and plants & decor against
+lists a card for every tank: its size, when you created it ("Created 12 Days Ago"), inhabitants and plants & decor against
 the size's limits, and when you last visited it. (The date is the tank's `since` in the save. A tank from before it was
 kept goes by the pet in it you've had longest, or says "Yours from Early On" if there is none to go by.) Tap a tank's card to go to it, or its pencil to **rename** it
 (up to 16 characters; new ones are called Habitat 2, Habitat 3, …). The loading screen covers the switch while the scene is
