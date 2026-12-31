@@ -1,0 +1,36 @@
+<main>
+  <h1>Vivaria: step 1 tests</h1>
+  <p>These run beside the game and can't reach your saved game. The frame rates only mean something on the real laptop and iPhone.</p>
+  <section>
+    <h2>1. Speed test</h2>
+    <p>Measures today's game with a full tank. Leave the page alone while it runs: the results come back here by themselves. On a laptop, plug in the charger. On an iPhone, set Auto-Lock to Never first (Settings, Display &amp; Brightness).</p>
+    <div class="v3row" id="long"><label><input type="radio" name="min" value="3" checked />3 minutes each</label><label><input type="radio" name="min" value="10" />10 minutes</label><label><input type="radio" name="min" value="20" />20 minutes</label></div>
+    <div class="v3row"><button class="main" data-queue="40.low,40.high,125.low,125.high">Run all four</button></div>
+    <div class="v3row"><button data-queue="40.low">40 gal, Low</button><button data-queue="40.high">40 gal, High</button><button data-queue="125.low">125 gal, Low</button><button data-queue="125.high">125 gal, High</button></div>
+  </section>
+  <section>
+    <h2>2. Look test</h2>
+    <p>Reflections and soft shading beside today's look. Drag the line in the middle, and follow a pet to see it close up.</p>
+    <div class="v3row"><a href="/game?how=look&amp;tank=40&amp;gfx=high">40 gal, High</a><a href="/game?how=look&amp;tank=125&amp;gfx=high">125 gal, High</a><a href="/game?how=look&amp;tank=40&amp;gfx=low">40 gal, Low</a></div>
+    <p>And what it costs:</p>
+    <div class="v3row"><button data-how="look" data-queue="40.low,40.high,125.low,125.high">Measure the new look</button></div>
+  </section>
+  <section>
+    <h2>3. Touch test</h2>
+    <p>A fish pushing through a plant whose leaves bend and come back.</p>
+    <div class="v3row"><a href="/touch">Open</a></div>
+  </section>
+  <section>
+    <h2>4. React Three Fiber test</h2>
+    <p>React Three Fiber is the library that lets React run the 3D tank. It should look just like today's version.</p>
+    <div class="v3row"><a href="/game?how=fiber&amp;tank=40&amp;gfx=high">Look at it</a><a href="/game?how=today&amp;tank=40&amp;gfx=high">Look at today's</a></div>
+    <div class="v3row"><button data-how="fiber" data-queue="40.low,40.high,125.low,125.high">Measure it</button></div>
+  </section>
+  <section id="results">
+    <h2>Results</h2>
+    <p id="none">None yet.</p>
+    <div class="v3scroll" id="table"></div>
+    <div class="v3row"><button id="copy" hidden>Copy all as text</button></div>
+    <textarea id="text" readonly hidden aria-label="Results as text"></textarea>
+  </section>
+</main>

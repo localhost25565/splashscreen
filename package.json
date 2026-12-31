@@ -33,14 +33,20 @@
     "build": "bun run scripts/build.ts",
     "preview": "bun ./server.ts",
     "server": "bun server/index.ts",
+    "v3": "bun ./src/dev/v3/serve.ts",
     "typecheck": "bunx tsc --noEmit"
   },
   "dependencies": {
     "three": "^0.187.0"
   },
   "devDependencies": {
+    "@react-three/fiber": "9",
     "@types/bun": "^1.4.5",
+    "@types/react": "19",
+    "@types/react-dom": "19",
     "@types/three": "^0.187.0",
+    "react": "19",
+    "react-dom": "19",
     "typescript": "^7.0.2"
   }
 }

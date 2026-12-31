@@ -11,6 +11,7 @@
     "skipLibCheck": true,
     "noFallthroughCasesInSwitch": true,
     "noUnusedLocals": false,
+    "jsx": "react-jsx",
     "types": ["bun"]
   },
   "include": ["src", "scripts", "server.ts", "server"]

@@ -1,0 +1,120 @@
+# V3 plan
+
+[← Wiki index](README.md)
+
+Status: **agreed with the owner** (version 4 of the plan, December 2026). The work happens on the branch `v3`.
+
+**The stable version to go back to:** commit `b0b42cd9` on `vivarium` ("Money earned: a quiet glass label that counts up
+while you clean"). `v3` starts from it. It already has the 3D sponge, vacuum and net.
+
+"(?)" marks things heard on a voice call that the owner hasn't confirmed.
+
+## Goal
+
+Keep the current look and features, but less plasticky and more alive (?). High shows the game at its best; Low keeps it
+smooth on the target laptop and phone.
+
+## Decisions
+
+- In the game: only Three.js, React (with React DOM) and React Three Fiber. three-mesh-bvh is the only backup, added only
+  if our own touch code proves too slow or inaccurate.
+- Tools: Bun (including all testing, no Playwright test suite), TypeScript, and Tailwind through its own command-line tool.
+- Stay on three 0.187 for now.
+- A gradual move, not a rewrite from scratch; the game works after every step.
+- Decor settles and stays put.
+
+## Graphics settings
+
+- Design for High first, then make a lighter version for Low. An effect may be simpler or off on Low; that is never a
+  reason to drop it from High.
+- The game itself is the same on every setting: animals, tank sizes, pet numbers, health, money, final sand shape, where
+  decor settles, saves and selling.
+- Auto does a quick speed check instead of guessing from the device type (today phones start on Low and everything else on
+  High), and doesn't lower graphics for good because of iPhone Low Power Mode.
+- Players can always choose High. Ultra may come later.
+
+## Low targets
+
+Suggested numbers, not yet measured. Both devices must stay smooth for 20 minutes.
+
+| Device | Full 40 gal tank | Full 125 gal tank |
+| --- | --- | --- |
+| Laptop: Intel Core 5 220U, integrated graphics, 16 GB, 1920x1080, Chrome or Edge | 60 frames per second | above 40 |
+| iPhone 15: Safari and the installed app | 60 (a steady 30 in Low Power Mode) | above 40 |
+
+## Order of work
+
+| Step | What | Done when | Status |
+| --- | --- | --- | --- |
+| 0 | Get ready: a stable version to go back to | It is recorded here | Done |
+| 1 | Measure and try: a speed test, a look test, a touch test and a React Three Fiber test ([how to run them](#the-step-1-tests)) | We have speed numbers and know how to move | Tests built; waiting for the owner's numbers and choices |
+| 2 | Repeatable tests: control randomness (seeds), time (set clock, equal steps) and internet, with a fresh save and database per test; then test saving, offline play, gifts, sales and trades. Start with what affects saves, pets and sales. Bun.WebView is experimental, so only a few browser tests | Every test gives the same result 100 times in a row | |
+| 3 | The move: 3D parts one at a time into React Three Fiber; menus redesigned one screen at a time for touch and laptop, starting with Settings; the new Auto check | Everything works as before, just as smoothly, and old saves open | |
+| 4 | Less plastic: better reflections, soft shading, more natural surfaces | The owner prefers it side by side | |
+| 5 | Touch, water and sand (?): bending leaves, settling decor, mixing ripples, sliding sand, adjustable driftwood, better Play mode camera; a web worker if needed | | |
+| 6 | Visible life (?): healing fins, chewed leaves, snail trails, clearer illness, for the existing animals | | |
+| 7 | Marketplace: the server holds a listed fish while it stays visible but locked in the seller's tank (it can't get sick, die or breed). Listing, buying and taking off sale need internet; offline sales finish on reconnect | Tests with two buyers, two devices and offline play show no lost or duplicated fish | |
+
+From step 3 on, a step is finished only when High looks the way the owner wants and Low meets its targets on both devices.
+
+## The step 1 tests
+
+Throwaway, in `src/dev/v3/`, apart from the game: no game file is changed and the game's build doesn't include them. They
+run the real game (built as for players) in a page of its own with pretend storage, so they can't read or change a saved
+game. Numbers from a cloud container mean nothing (no graphics card): only the laptop's and the iPhone's count.
+
+**On the laptop**, in the project's folder (this makes a second folder, so work on `vivarium` isn't touched):
+
+1. `git fetch`
+2. `git worktree add ../splashscreen-v3 v3`
+3. `cd ../splashscreen-v3`
+4. `bun install`
+5. `bun run v3`, then open http://localhost:3005 in Chrome or Edge.
+
+Plug the charger in, make the window full screen (F11), close other programs, press **Run all four** (about 13 minutes) and
+leave it alone. Then choose 20 minutes and run **125 gal, Low**: it shows whether heat slows it down.
+
+**On the iPhone 15**: leave `bun run v3` running and use the same Wi-Fi. If Windows asks whether to let Bun through the
+firewall, allow private networks. Set Auto-Lock to Never (Settings, Display & Brightness). In Safari open the "On a phone"
+address the laptop printed, and run the same tests. For the installed app: Share, Add to Home Screen, and open it from there.
+Run **40 gal, Low** once more with Low Power Mode on. The numbers from both devices end up in the table on the start page:
+**Copy all as text**. They are kept in `.scratch/v3-results.json` on the laptop only.
+
+| Test | What to do | What to decide |
+| --- | --- | --- |
+| Speed | Run all four, then a long one | How far today's game is from the targets |
+| Look | Drag the line between today's look and the new one; the ticks and sliders set reflections and soft shading | Keep both, one or neither, and how strong |
+| Touch | Drag a fish through the plant; "Show the simple shapes" draws what the leaves really feel | Does it look natural enough to build |
+| React Three Fiber | Compare "Look at it" with "Look at today's", then measure it | Is it as fast, so the move can start |
+
+What to know when reading the numbers:
+
+- Sharpness is reported too, because the game draws a softer picture when it runs slowly: the same frame rate at a lower
+  sharpness is a slower result.
+- A screen shows at most its own number of frames a second (often 60), so two versions that both reach it can still differ:
+  compare "Game's work".
+- The full tanks count stones, wood and ornaments among the 16 and 28 items. Births, hunting and plant growth are held, so
+  a tank is as full at the end as at the start. Time of day still passes.
+
+What building them showed:
+
+- The game runs inside React Three Fiber with the same picture. Its automatic sharpness sets the renderer's pixel ratio
+  itself, which React Three Fiber also wants to do: the move must hand that over.
+- Three.js's soft shading speckles on thin leaves, so the look test smooths it by depth afterwards.
+- Leaves bend as chains of 10 points against rounded bars standing for the animals. They don't feel each other or the
+  animal's exact outline, and they rest at no cost when nothing is near.
+
+## Selling limits
+
+Only healthy, well-fed adults, never the last fish; up to 3 public listings, 7 days each; no midnight payout while listed,
+and the fish still takes up space; one in-game day before relisting the same fish; the buyer needs a suitable tank. A resale
+wait and a price range only if sales are abused.
+
+## Not in this plan
+
+New animals, the missing vivarium phases, full water simulation, tunnels through the whole ground, live shared tanks.
+
+## Risks
+
+Building big features on the old version during the move; two versions of each effect to make and check (share one design
+with adjustable detail); iPhone heat and memory; lost saves or fish; Bun's browser feature changing.
