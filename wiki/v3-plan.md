@@ -123,10 +123,12 @@ Only what you see: health, mood, growth and prices don't read any of it. Torn fi
 | --- | --- |
 | Healing fins | Built: a bite from another fish or a nip from a crayfish tears a fish's fins. In good care they grow back in minutes, clear at first, and then take on their color. Untreated illness frays them; medicine speeds up the healing (`tearFins()` and `mendFins()` in `src/entities/pets/pet.ts`, drawn by `src/models/fish/lifeMaterial.ts`) |
 | Chewed leaves | Built: plant-eating fish leave bites in the plant they nibble, moss and lawns get shorter, and it grows back while the plant is doing well. Trimming takes the bitten leaves off (`addBites()` in `src/scene/leafVeins.ts`). Duckweed still only shrinks, as before |
-| Snail trails | Built: snails, mussels and sea stars leave a furrow in sand (hardly any in gravel), and grazing strokes on the front and back glass with the algae film cleared under them. They fade in three minutes and aren't saved (`src/systems/trails.ts`, `src/scene/trailLook.ts`). High with the showcase look only |
+| Snail trails | Built: snails, mussels and sea stars leave a furrow in sand (hardly any in gravel), and winding clean marks where they ate the algae film on the front and back glass (clean glass shows nothing). They fade in three minutes and aren't saved (`src/systems/trails.ts`, `src/scene/trailLook.ts`). High with the showcase look only |
 | Clearer illness | Built for every kind of pet: white spots and a cloudy film on fish, cottony tufts on soft-skinned pets, shrimp and snails, dark pits in hard shells. The first signs show a little before a pet is sick (`symptoms` in `src/entities/pets/pet.ts`) |
 
 Fins and leaves are saved, and grow back while you are away. `src/config/visibleLife.ts` holds how fast it all goes. How much of the trails High has is **provisional**, like the numbers of step 5.
+
+The owner found the first trails unnatural (a drawn band on clean glass, a groove like a scratch), and the new part of a healing fin looked like a mistake: both were redone.
 
 White spot, fungus, torn fins, snails' tongue marks and furrows were compared with photos. No good photos turned up of leaves bitten by fish, of fins growing back or of snail tracks on aquarium glass: those follow what is known about them.
 

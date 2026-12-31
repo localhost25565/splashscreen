@@ -188,9 +188,10 @@ if (lfKind < 0.5) {
       diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.82, 0.83, 0.8), rim * (0.3 + 0.55 * uIll));
       solid = mix(solid, max(solid, 0.8), rim * uIll) * left;
     }
-    float young = smoothstep(1.0 - fresh - 0.05, 1.0 - fresh + 0.03, u) * step(0.004, fresh);
-    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.72, 0.76, 0.76) * (0.85 + 0.15 * ray), young * 0.82);
-    solid *= 1.0 - young * 0.62 * (1.0 - ray * 0.6);
+    // (clear as cellophane, its rays hair-thin and hardly paler; the color creeps out into it from the old part)
+    float young = smoothstep(1.0 - fresh - 0.16, 1.0 - fresh + 0.1, u + 0.05 * (n.y - 0.5)) * step(0.004, fresh);
+    diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.6, 0.64, 0.64), diffuseColor.rgb, 0.3), young * 0.85);
+    solid *= 1.0 - young * (0.76 - 0.2 * ray);
   }
   diffuseColor.a *= solid;
   lfThin = 1.0 - lfScaly;

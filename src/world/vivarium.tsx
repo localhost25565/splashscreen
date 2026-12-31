@@ -49,7 +49,6 @@ function InTheWater({ tank }: { tank: Tank }) {
       <Thing object={tank.ripples.mesh} />
       <Thing object={tank.silt.mesh} />
       <Thing object={tank.cleaning.group} />
-      <Thing object={tank.trails.mesh} />
       <Thing object={tank.shells.group} />
       <Thing object={tank.eggs.group} />
     </>

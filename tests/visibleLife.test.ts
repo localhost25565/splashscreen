@@ -163,31 +163,30 @@ describe("trails", () => {
     t.use(TRAILS.low.fine, TRAILS.low.lasts);
     crawl(t, "floor");
     crawl(t, "front");
-    expect([t.mesh.visible, trailLook.on.value, trailLook.ground.value]).toEqual([false, 0, null]);
+    expect([trailLook.on.value, trailLook.ground.value]).toEqual([0, null]);
   });
 
-  test("High: a furrow in the sand, strokes on the glass, and both fade away for good", () => {
+  test("High: a furrow in the sand, grazed film on the glass, and both fade away for good", () => {
     const t = new Trails();
     t.use(TRAILS.high.fine, TRAILS.high.lasts);
     t.update(1, [snail(0)], "sand");
     expect(trailLook.ground.value).toBeNull(); // (one that sits still leaves nothing)
     crawl(t, "floor");
     expect(marks(trailLook.ground.value, 128)).toBeGreaterThan(100);
-    expect(t.mesh.visible).toBe(false);
+    expect(marks(trailLook.glass.value, 0)).toBe(0);
     crawl(t, "front");
     expect(marks(trailLook.glass.value, 0)).toBeGreaterThan(100);
-    expect(t.mesh.visible).toBe(true);
     for (let i = 0; i < TRAILS.high.lasts + 3; i++) t.update(1, [], "sand");
-    expect([marks(trailLook.ground.value, 128), marks(trailLook.glass.value, 0), t.mesh.visible]).toEqual([0, 0, false]);
+    expect([marks(trailLook.ground.value, 128), marks(trailLook.glass.value, 0)]).toEqual([0, 0]);
     t.reset();
-    expect([t.mesh.visible, trailLook.on.value]).toEqual([false, 0]);
+    expect([trailLook.on.value, trailLook.glass.value]).toEqual([0, null]);
   });
 
   test("a snail put down somewhere else draws no line across the tank", () => {
     const t = new Trails();
     t.use(TRAILS.high.fine, TRAILS.high.lasts);
     for (const x of [-3, 3, -3]) t.update(0.1, [snail(x, "front")], "sand");
-    expect(t.mesh.visible).toBe(false);
+    expect(trailLook.glass.value).toBeNull();
     t.reset();
   });
 });

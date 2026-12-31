@@ -29,6 +29,6 @@ export const LEAVES = {
 /** Trails of snails, mussels and sea stars (systems/trails.ts), for High and for Low: 0 switches them off, and then they cost nothing.
  *  PROVISIONAL, like config/touch.ts: chosen without a graphics chip, not yet measured on the owner's laptop and iPhone. */
 export const TRAILS = {
-  high: { /** dots of the trail map to a unit (10 cm) */ fine: 40, /** seconds until a trail has faded */ lasts: 180 },
+  high: { /** dots of the trail map to a unit (10 cm) */ fine: 64, /** seconds until a trail has faded */ lasts: 180 },
   low: { fine: 0, lasts: 0 },
 };
