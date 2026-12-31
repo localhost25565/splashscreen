@@ -46,6 +46,10 @@ export const GAME_HOUR = CYCLE / 24;
 
 /** how many times the in-game clock has passed 12 AM since the game began (it starts at 6 AM) */
 export const midnights = (time: number) => Math.floor(time / CYCLE + 6 / 24);
+/** how many times it has passed 12 AM or 12 PM */
+export const twelves = (time: number) => Math.floor((time / CYCLE) * 2 + 0.5);
+/** when it next passes one of them */
+export const nextTwelve = (time: number): "12 AM" | "12 PM" => (gameHour(time) < 12 ? "12 PM" : "12 AM");
 
 /** multiply by white = unchanged; by a deep blue = night: 0..255 each */
 const tintRGB = (n: number): [number, number, number] => [Math.round(255 - n * (255 - 34)), Math.round(255 - n * (255 - 48)), Math.round(255 - n * (255 - 104))];

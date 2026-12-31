@@ -1,17 +1,18 @@
 // The Shop's Inhabitants page (its other tabs are shop.tsx): what is in stock, by the
-// Freshwater or Saltwater, in order of price. Every species listed has pets in stock, at any hour. One opens
+// Freshwater or Saltwater, in order of price. One that is sold out says when it is back. One in stock opens
 // on the very pets that are here, each with its own look, to pick from and buy.
 // The stock (store/stock.ts) has deliveries, and a lineup that changes. The lineup is read as the
 // page opens, and a species being looked at gets no delivery, so nothing changes under the player.
 import { canPay, freeShop } from "#systems/freeShop";
 import type { WebGLRenderer } from "three";
 import {
-  AISLES, AISLE_OF, CARE, SPECIES, TANK_SIZES, WATER_NAMES, biggestCm, cmText, lookParts, maxPets, petHappyTank, petMinTank, petTitle, petWater, sexOf,
+  AISLES, AISLE_OF, CARE, SPECIES, TANK_SIZES, WATER_NAMES, biggestCm, cmText, lookParts, maxPets, petHappyTank, petMinTank, normalizeVariant, petTitle, petWater, sexOf,
   stockPrice, tankAtLeast, tankWater, type SpeciesId,
 } from "#config";
 import type { GameState, StockFish } from "#save";
 import { sound } from "#audio";
-import { refreshStock, shelfLineup, takeFromStock } from "#store/stock";
+import { nextLineup, refreshStock, shelfLineup, takeFromStock } from "#store/stock";
+import { nextTwelve } from "#systems/daynight";
 import { $, fmtMoney } from "#ui/hud";
 import { inMyUnit, rangeText } from "#ui/temperature";
 import { titleCase } from "#ui/text";
@@ -62,7 +63,7 @@ export class PetShop {
   opened() {
     this.water = tankWater() === "salt" ? "salt" : "fresh";
     this.species = null;
-    this.lineup = new Set(shelfLineup());
+    this.lineup = new Set(shelfLineup(this.host.state.time));
     this.restock();
   }
 
@@ -98,16 +99,17 @@ export class PetShop {
     const { state } = this.host, id = this.species;
     const on = id ? [id] : [...this.lineup];
     return [
-      id, this.seed, this.water, freeShop.on, state.cents, state.tank, tankWater(), this.host.petCount(), id && this.worries(id).join(),
+      id, this.seed, this.water, freeShop.on, state.cents, state.tank, tankWater(), this.host.petCount(), nextTwelve(state.time), id && this.worries(id).join(),
       ...on.map((x) => this.stock(x).map((f) => f.seed).join(".")),
     ].join("|");
   }
 
   render() {
-    // (sold or gone meanwhile: the next one)
+    // (sold or gone meanwhile: the next one, or back to the list)
     if (this.species) {
       const here = this.stock(this.species);
-      if (!here.some((f) => f.seed === this.seed)) this.seed = here[0].seed;
+      if (!here.length) this.species = null;
+      else if (!here.some((f) => f.seed === this.seed)) this.seed = here[0].seed;
     }
     this.drawn = this.key();
     return this.species ? this.petPage(this.species) : this.list();
@@ -120,7 +122,7 @@ export class PetShop {
   // ------------------------------------------------------------ the list
   private list() {
     // one list of that water's pets, ordered by what each costs ("From …" where its pets differ)
-    const from = (id: SpeciesId) => Math.min(...this.stock(id).map((f) => stockPrice(id, f.variant)));
+    const from = (id: SpeciesId) => (this.stock(id).length ? Math.min(...this.stock(id).map((f) => stockPrice(id, f.variant))) : SPECIES[id].price);
     const way = this.high ? -1 : 1;
     const here = AISLES.filter((a) => a.water === this.water)
       .flatMap((a) => (Object.keys(SPECIES) as SpeciesId[]).filter((id) => AISLE_OF[id] === a.id && this.lineup.has(id)))
@@ -141,7 +143,7 @@ export class PetShop {
             this.redraw();
           }} />
         </div>
-        <Cards>{here.map((id) => this.card(id, from(id)))}</Cards>
+        <Cards>{here.map((id) => (this.stock(id).length ? this.card(id, from(id)) : this.soldOut(id)))}</Cards>
       </div>
     );
   }
@@ -166,6 +168,22 @@ export class PetShop {
             <Roll text={`${here.length} in Stock`} className="tw:text-[12.5px] tw:text-dim" />
           </span>
           {no && <span className="tw:text-[12.5px] tw:leading-snug tw:text-warn">{no}</span>}
+        </span>
+      </button>
+    );
+  }
+
+  /** a species you bought every one of: its place in the list, until the next delivery */
+  private soldOut(id: SpeciesId) {
+    const { time } = this.host.state, at = nextTwelve(time);
+    // (12 AM brings the next day's lineup, and it may not be in it)
+    const back = at === "12 PM" || nextLineup(time).includes(id) ? `Back at ${at}` : "Back Another Day";
+    return (
+      <button key={id} type="button" data-key={id} aria-disabled className={`${CARD} tw:cursor-default`} onClick={() => sound.nope()}>
+        <span className={`${STAGE} tw:aspect-4/3 tw:w-full tw:rounded-xl tw:opacity-40`}>{this.picture(id, { variant: normalizeVariant(id, undefined), seed: 0 })}{SPECIES[id].rare !== undefined && RARE}</span>
+        <span className="tw:flex tw:w-full tw:flex-1 tw:flex-col tw:gap-1 tw:px-1 tw:pt-2 tw:pb-1">
+          <span className={`${NAME} tw:text-dim`}>{SPECIES[id].name}</span>
+          <span className="tw:text-[12.5px] tw:leading-snug tw:text-dim">Sold Out · {back}</span>
         </span>
       </button>
     );
@@ -256,6 +274,7 @@ export class PetShop {
     if (err) return host.toast(err + ".");
     takeFromStock(host.state, id, f.seed);
     host.onChange();
-    this.redraw();
+    if (!this.stock(id).length) this.back(); // (the last one)
+    else this.redraw();
   }
 }

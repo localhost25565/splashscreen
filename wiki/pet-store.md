@@ -8,15 +8,16 @@ What the Shop has for sale comes from `store/stock.ts`.
 
 - **A lineup that changes:** the species are in sections: the freshwater **Fish**, **Invertebrates** and **Rare** (`section` in a species' data file,
   `STORE_SECTIONS` in `config/store.ts`) and three for salt water (`saltRow`: common fish, every other pet, rare fish). At most **8 species** of each
-  (`STORE.maxPerShelf`) are for sale at once: a window that slides along a fixed shuffled order every **20 real minutes** (`STORE.rotateMinutes`), so
-  every species keeps coming back. The lineup follows from the clock (`shelfLineup`), so it needs no saving and survives a reload. It is read when the
+  (`STORE.maxPerShelf`) are for sale at once: a window that slides along a fixed shuffled order at **12 AM** on the in-game clock, so
+  every species keeps coming back. The lineup follows from that clock (`shelfLineup`), so it needs no saving and survives a reload. It is read when the
   Shop opens, never under you while you browse, and species that are away keep their stock and deliveries.
-- **Limited, random stock:** each species has a few pets. Rare species (`rare` in the data, the chance a delivery brings more: axolotl 1 in 4, silver arowana and flowerhorn 3 in 10, black and Asian arowanas 1 in 5, red piranha about 1 in 3, musk turtle 4 in 10, angelfish 1 in 2, panther crab, seahorse, cleaner wrasse and Nardoa sea star 7 in 10, blue bat star 6 in 10, triangle sail mussel 8 in 10, Akoya pearl oyster 3 in 4, butterflyfish and blue tang 8 in 10, yellow tang 9 in 10, mandarinfish 7 in 10, Moorish idol 4 in 10, Japanese angelfish about 1 in 3, porcupine puffer 6 in 10, lionfish, peacock flounder, peacock mantis shrimp and red reef lobster 1 in 2, Atlantic pygmy octopus 4 in 10) often have just one. Bettas arrive with a random tail, pattern, color and band, guppies with a random tail, pattern and color.
+- **Limited, random stock:** each species has a few pets. Rare species (`rare` in the data, the chance a delivery brings more: axolotl 1 in 4, silver arowana and flowerhorn 3 in 10, black and Asian arowanas 1 in 5, red piranha about 1 in 3, musk turtle 4 in 10, angelfish 1 in 2, panther crab, seahorse, cleaner wrasse and Nardoa sea star 7 in 10, blue bat star 6 in 10, triangle sail mussel 8 in 10, Akoya pearl oyster 3 in 4, butterflyfish and blue tang 8 in 10, yellow tang 9 in 10, mandarinfish 7 in 10, Moorish idol 4 in 10, Japanese angelfish about 1 in 3, porcupine puffer 6 in 10, lionfish, peacock flounder, peacock mantis shrimp and red reef lobster 1 in 2, Atlantic pygmy octopus 4 in 10) often have just one, but never none. Bettas arrive with a random tail, pattern, color and band, guppies with a random tail, pattern and color.
   Rarer looks cost more (betta: Koi, Marble, Crowntail, clear band, Mustard Gas; guppy: Cobra, Mosaic, Double Sword, Lyre, Multicolored).
-- **Deliveries:** every 8 minutes each unsold pet has a 40% chance of having "sold" while the truck was away; the
-  rest stay and the tank is topped up. Every species
-  starts stocked on your first visit.
-- **Never sold out:** every species in the lineup always has at least one pet. Buy the last one and the next delivery comes at once.
+- **Deliveries:** at **12 AM and 12 PM** on the in-game clock (every 10 real minutes) each unsold pet has a 40% chance of having "sold" while the truck was away; the
+  rest stay and every tank is topped up. That clock stands still while the game is paused or closed, so
+  coming back after 10 real minutes or more brings a delivery too. Every species starts stocked on your first visit.
+- **Sold out:** only you can empty a tank, by buying every pet in it. Its card stays in the list, dimmed, and says when it is back: at the next 12,
+  or "Back Another Day" when it leaves the lineup at 12 AM.
 
 Stock is saved, so the same fish are still there when you come back before the next delivery.
 
