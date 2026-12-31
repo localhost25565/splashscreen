@@ -70,7 +70,7 @@ import { fishFx } from "./models/fish/swimMaterial";
 import { BAG_LITERS, backgroundById, layerDef, substrateById } from "./scene/look";
 import { DebugPanel, type DebugHost, type HeldKey } from "./ui/debugPanel";
 import { Panels } from "./ui/panels";
-import { Journal } from "./ui/journal";
+import { Collection } from "#menus/collection";
 import { choicePopup, popupOpen } from "./ui/popups";
 import { veilBoot, veilOpen, veilWipe } from "./ui/veil";
 import { holdUpdatesWhile, initUpdates } from "./update";
@@ -1410,12 +1410,12 @@ function rebuildActiveTank() {
 }
 
 
-// ------------------------------------------------------------------ Collection (ui/journal.ts)
+// ------------------------------------------------------------------ Collection (menus/collection.tsx)
 /** write the pets you have now into the Collection, and say so for a species you never had before */
 function noteFinds() {
   for (const id of noteJournal(state)) hud.notify(`New in your Collection: ${SPECIES[id].name}!`, "book");
 }
-const journal = new Journal({
+const collection = new Collection({
   state,
   renderer,
   note() {
@@ -1428,7 +1428,7 @@ const journal = new Journal({
 function openCollection() {
   if (rig.inPlay || upgrading) return;
   panels.openSheet("journalPanel");
-  journal.opened();
+  collection.opened();
 }
 
 // ------------------------------------------------------------------ multiplayer: visits, gifts and trades

@@ -182,6 +182,53 @@ else describe("the real page", () => {
     expect(await g.ask(`document.getElementById("tankTitle").textContent`)).toBe("Inhabitants");
   });
 
+  vivaria("the Collection shows what was found, and Friends adds, visits and answers", async (w) => {
+    const ann = await w.player("Ann", ["Nemo", "Dory"], 500), bob = await w.player("Bob", ["Pip"], 700), cat = await w.player("Cat", [], 100);
+    await w.befriend(ann, bob);
+    expect(await w.finish(cat.game.mp.addFriend("Bob"))).toBeTruthy();
+    const bobs = { id: bob.game.mp.profile!.id, name: "Bob" };
+    expect(await w.finish(ann.game.mp.send(bobs, ann.game.ref(ann.game.pet("Nemo"))))).toBeNull();
+    await bob.close();
+    const g = await BrowserGame.open(w, "Bob", Object.fromEntries(bob.storage.map));
+    const press = (sheet: string, name: string) => g.ask(`void [...document.querySelectorAll("#${sheet} button")].find((b) => (b.getAttribute("aria-label") ?? b.textContent).startsWith("${name}")).click()`);
+    const page = (id: string) => g.ask<string>(`document.getElementById("${id}").textContent`);
+
+    // the Collection: found or missing, a species' page and its looks
+    await g.ask(`void game.viewMode.host.openTankPage("collection")`);
+    const found = await g.ask<string>(`document.querySelector("#journalBody [data-found]").dataset.found`);
+    expect(await page("journalBody")).toContain("1 Found");
+    await press("journalBody", "Missing");
+    expect(await g.ask(`!!document.querySelector('#journalBody [data-found="${found}"]')`)).toBe(false);
+    await press("journalBody", "Found");
+    await g.ask(`void document.querySelector("#journalBody [data-found]").click()`);
+    expect(await page("journalBody")).toContain("Keeping It");
+    await press("journalBody", "Looks");
+    expect(await page("journalBody")).not.toContain("Keeping It");
+    await press("journalPanel", "Back");
+    expect(await page("journalTitle")).toBe("Collection");
+
+    // Friends: an offer waits, so that tab opens; accept it
+    await g.play(1);
+    await g.until("game.mp.refreshOffers().then(() => null)");
+    await g.ask(`void game.viewMode.host.openTankPage("friends")`);
+    expect(await page("playersBody")).toContain("Ann wants to give you Nemo");
+    await press("playersBody", "Accept");
+    await g.until(`(async () => { for (let i = 0; i < 100 && game.fish.length < 2; i++) await new Promise((r) => setTimeout(r, 50)); return null; })()`);
+    expect(await g.ask("game.fish.map((f) => f.name)")).toEqual(["Pip", "Nemo"]);
+
+    // the friends tab: Cat added Bob, so there is an Add Back; and Ann's page
+    await g.ask(`void document.querySelectorAll("#playersTabs .tab")[0].click()`);
+    const shows = (text: string) => g.until(`(async () => { for (let i = 0; i < 100; i++) { if (document.getElementById("playersBody").textContent.includes(${JSON.stringify(text)})) return true; await new Promise((r) => setTimeout(r, 50)); } return document.getElementById("playersBody").textContent; })()`);
+    expect(await shows("Added You")).toBe(true);
+    await press("playersBody", "Add Back");
+    expect(await g.until(`(async () => { for (let i = 0; i < 100 && document.querySelectorAll("#playersBody [data-player]").length < 2; i++) await new Promise((r) => setTimeout(r, 50)); return (await game.mp.friends()).friends.map((f) => f.name).sort(); })()`)).toEqual(["Ann", "Cat"]);
+    await g.ask(`void document.querySelector('#playersBody [data-player="${ann.game.mp.profile!.id}"]').click()`);
+    expect(await shows("Visit")).toBe(true);
+    expect(await page("playersTitle")).toBe("Ann");
+    await press("playersPanel", "Back");
+    expect(await page("playersTitle")).toBe("Friends");
+  });
+
   vivaria("the same start gives the same saved game", async (w) => {
     const left: string[] = [];
     for (let i = 0; i < 2; i++) {

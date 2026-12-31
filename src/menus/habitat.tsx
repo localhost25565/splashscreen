@@ -13,7 +13,7 @@ import { $, inhabitants } from "#ui/hud";
 import { icon } from "#ui/icons";
 import type { PanelHost } from "#ui/panels";
 import { confirmPopup } from "#ui/popups";
-import { swipeBack } from "#ui/swipeTabs";
+import { slideIn, swipeBack } from "#ui/swipeTabs";
 import { titleCase } from "#ui/text";
 import { showItem } from "#ui/thumbs";
 import { Bar, Button, Buttons, Card, Empty, Icon, Live, Pic, Roll, Row, STAGE, Section, Tag } from "./kit";
@@ -107,12 +107,7 @@ export class HabitatMenu {
     this.render();
     body.scrollTop = id === null ? this.listScroll : 0;
     if (id === null && left !== null) body.querySelector<HTMLElement>(`[data-pet="${left}"]`)?.focus({ preventScroll: true });
-    const page = body.firstElementChild as HTMLElement;
-    page.style.transition = "none";
-    page.style.transform = `translateX(${(id !== null ? body.clientWidth : -body.clientWidth) + from}px)`;
-    void page.offsetWidth;
-    page.style.transition = "transform 0.4s var(--spring-smooth)";
-    page.style.transform = "translateX(0)";
+    slideIn(body, id !== null, from);
   }
 }
 

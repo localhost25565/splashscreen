@@ -254,7 +254,7 @@ function Care({ host, f }: ProfileProps) {
 /** what a species is like, and what it needs */
 export const Lore = ({ id }: { id: SpeciesId }) => (
   <div className="tw:rounded-[18px] tw:bg-card tw:p-3.5 tw:text-[14px] tw:leading-normal tw:inset-ring tw:inset-ring-line">
-    <span className="tw:block tw:border-l-2 tw:border-solid tw:border-gold tw:pl-3 tw:font-(family-name:--serif) tw:text-[15px] tw:italic">{SPECIES[id].lore}</span>
+    <span className="tw:block tw:border-0 tw:border-l-2 tw:border-solid tw:border-gold tw:pl-3 tw:font-(family-name:--serif) tw:text-[15px] tw:italic">{SPECIES[id].lore}</span>
     <span className="tw:mt-3 tw:block tw:text-dim"><span className="tw:font-semibold tw:text-ink">Needs: </span>{inMyUnit(SPECIES[id].needs)}</span>
   </div>
 );

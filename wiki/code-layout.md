@@ -133,6 +133,8 @@ src/
   menus/habitat.tsx      the Habitat sheet: Inhabitants, Water, My Habitats (every tank: go, rename, remove)
   menus/pet.tsx          a pet's card in Inhabitants and its profile (Overview, Care Guide, Breeding)
   menus/equipment.tsx    Habitat → Equipment: a tile for each piece of gear, and its settings folded away under them
+  menus/collection.tsx   the Collection sheet: every species, and one species' page
+  menus/friends.tsx      the Friends sheet's pages (what a press does is in ui/players.ts)
   menus/kit.tsx          what the React menus are made of: rows, switches, choices, sliders, buttons, pictures, rolling numbers, facts
   menus/tailwind.css     Tailwind's setup for them; `bun run css` turns it into menus.css (made, never edited)
   world/canvas.tsx       the 3D canvas, run by React Three Fiber: size, sharpness, and the game's turn each frame
@@ -237,8 +239,6 @@ src/
   ui/joystick.ts         Play mode controls (joystick, buttons, keyboard, drag-look)
   ui/thumbs.ts           shop thumbnails rendered from the real models, and sand-colored silhouettes of them (Collection); lists get theirs a few each frame
   ui/thumbStore.ts       where those pictures are kept: in memory, and in the published game on the device (IndexedDB, per version)
-  ui/journal.ts          Collection (from the Habitat menu): every species, found (its picture) or not (a silhouette), by the Shop's aisles, with a page
-                         per species (about it; every look found, or how many of each look part for bettas, guppies, crayfish)
   ui/inbox.ts            the inbox: important messages kept on the device, shown on the journal's Messages page (See {name} / Open Shop / Open Friends)
   ui/players.ts          multiplayer UI: first-start name prompt, Friends sheet (add friend, friends, offers, their tanks), visit bar, pet pickers
   ui/photo.ts            your own picture for the picture frame: picks, crops and shrinks it. Not used right now, like the frame

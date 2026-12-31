@@ -67,7 +67,10 @@ From step 3 on, a step is finished only when High looks the way the owner wants 
 | Storage | Redesigned: a short row for each thing instead of cards |
 | Shop | Redesigned: one row of filters instead of two, a description opens with a tap, gear you own is a short list |
 | Habitat | Redesigned: shorter pet cards, a pet's profile in three pages (Overview, Care Guide, Breeding), Equipment's settings folded away, compact My Habitats |
-| Friends, Collection, View mode's bars, popups | Not moved yet: they work as before |
+| Collection | Redesigned: a species' facts in tiles, its name in the title, bigger tabs |
+| Friends | Redesigned: a friend's page slides in and has a back arrow, like the other sheets |
+| Popups | Same code, bigger buttons for a finger (44 px or more), and screen readers hear them as popups |
+| The bars round the tank, the field journal, the debug panel | Left as they were: they already look like the new screens, and work by touch |
 
 Still to check by the owner, on the laptop and the iPhone: that it is as smooth as before (test 5 below, against test 1), that a real
 saved game opens, and that Settings feels right. Only then is a part finished.

@@ -15,6 +15,9 @@ export const popupOpen = () => !!document.getElementById(POPUP_ID);
 export function popupFrame(html: string, title: string, text: string, onBackdrop?: () => void) {
   const wrap = document.createElement("div");
   wrap.id = POPUP_ID;
+  wrap.setAttribute("role", "dialog");
+  wrap.setAttribute("aria-modal", "true");
+  wrap.setAttribute("aria-label", title);
   wrap.innerHTML = html;
   wrap.querySelector("h2")!.textContent = title;
   wrap.querySelector("p")!.textContent = text;

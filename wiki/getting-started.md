@@ -64,7 +64,7 @@ Your pets live in the water, so it never drains below what the biggest of them n
 Collection, [My Habitats](supplies.md#more-tanks) and, when you're online, [Friends](multiplayer.md). `Esc` closes whatever is open.
 
 **Equipment** starts with a tile for each piece of gear (filter, lid, heater, chiller, air bubbler, water pump, mister, fogger, auto feeder and tank light; anything else you turned off from Decorate shows here too): tap one to switch it on
-or off, or **Get One** to buy it. Below are the settings of what is on: the **Target Temperature** the heater and chiller aim for (18 to 30 °C), the feeder's and the [light's](supplies.md#supplies). Then comes the **Tank Style** (**Framed** with dark trim, or rimless **Glass** with
+or off, or **Get One** to buy it. Below are the settings of what is on: the **Target Temperature** the heater and chiller aim for (18 to 30 °C), and the feeder's and the [light's](supplies.md#supplies), folded under **Feeding** and **Light** until you tap them. Then comes the **Tank Style** (**Framed** with dark trim, or rimless **Glass** with
 teal-tinted glass edges).
 
 ### Undo and redo
@@ -233,13 +233,14 @@ The profile's **Care Guide** has six tiles, each with a few words under it that 
 The words are in `config/species/care.ts` and lengths in `config/species/lengths.ts`.
 
 Under the Care Guide are **Species** (what it is like and what it needs) and **Home** (the tank size and water it wants, beside
-what this tank is; red when that doesn't suit it). Then comes the **Breeding** card. It is folded until you tap its heading, which shows how
-much of the checklist is met. It is a guide for that pet: how its kind breeds (or why it doesn't in a home tank), what
+what this tank is; red when that doesn't suit it).
+
+The **Breeding** page (its tab shows how much of the checklist is met) is a guide for that pet: how its kind breeds (or why it doesn't in a home tank), what
 it is busy with now (expecting, eggs about to hatch, resting, still growing), a checklist of **What It Takes** with a
 tick for everything this tank already has (a mate, happiness, fullness, clean and warm water, room), and how long eggs
 and babies take and how to keep them safe. See [Breeding](pets.md#breeding).
 
-At the end of the profile:
+At the end of the Overview:
 
 - **Into Breeder Box** / **Let Out of Breeder Box**: for a pet that fits, when the tank has a [Breeder Box](pets.md#breeding).
 - **Move {name}**: to another tank, when you have more than one.
@@ -252,7 +253,7 @@ Shop groups them. At the top is how many species and looks you have found.
 
 - **Freshwater** / **Saltwater**, and **All**, **Found** or **Missing**, pick what is listed.
 - The dot on each tile is its rarity in the Shop: **Common**, **Uncommon**, **Rare** or **Very Rare** (by how seldom a delivery
-  brings any, then by price; `rarityOf` in `ui/journal.ts`).
+  brings any, then by price; `rarityOf` in `menus/collection.tsx`).
 - Tap a species for its page, found or not. **About** has what it is like, its price, temperature, tank size and water, whether it lives in a
   group, and how it breeds. **Looks** shows the looks you've had, with a **?** for the ones still to find; for bettas,
   guppies and crayfish it counts each part (tail, pattern, color) instead. Tap a look to see it big.

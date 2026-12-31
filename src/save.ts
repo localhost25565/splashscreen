@@ -225,7 +225,7 @@ export interface GameState {
   /** multiplayer: your pets waiting "at the post office" (offered, not answered yet), kept here too so they come home
    *  even if the server forgets the offer (its database was reset) */
   mpOut?: { id: string; pet: FishSave; at: number }[];
-  /** Collection (ui/journal.ts): every look the player has ever had, as "species:variant" (bought, bred, gifted or the starters),
+  /** Collection (menus/collection.tsx): every look the player has ever had, as "species:variant" (bought, bred, gifted or the starters),
    *  in the order they were found. Missing on saves from before the journal: the next save fills it in quietly. */
   journal?: string[];
 }

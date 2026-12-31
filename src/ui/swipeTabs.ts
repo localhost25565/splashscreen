@@ -131,6 +131,18 @@ export class SwipeTabs {
   }
 }
 
+/** Slide a sheet's new page in: from the right going deeper, from the left coming back (`from`: how far the old one was
+ *  already dragged, px, so it carries on). */
+export function slideIn(body: HTMLElement, deeper: boolean, from = 0) {
+  const page = body.firstElementChild as HTMLElement | null;
+  if (!page) return;
+  page.style.transition = "none";
+  page.style.transform = `translateX(${(deeper ? body.clientWidth : -body.clientWidth) + from}px)`;
+  void page.offsetWidth;
+  page.style.transition = "transform 0.4s var(--spring-smooth)";
+  page.style.transform = "translateX(0)";
+}
+
 /**
  * On a page reached from a list (a pet's profile, a Collection species), drag the page to the right to go back,
  * like the back button. Vertical drags still scroll it. `active` says whether such a page is showing; `back` gets how

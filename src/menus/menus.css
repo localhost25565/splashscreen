@@ -41,8 +41,14 @@
 .tw\:right-1\.5 {
   right: calc(var(--tw-spacing) * 1.5);
 }
+.tw\:right-2 {
+  right: calc(var(--tw-spacing) * 2);
+}
 .tw\:bottom-1\.5 {
   bottom: calc(var(--tw-spacing) * 1.5);
+}
+.tw\:bottom-2 {
+  bottom: calc(var(--tw-spacing) * 2);
 }
 .tw\:bottom-\[-15px\] {
   bottom: -15px;
@@ -62,8 +68,14 @@
 .tw\:-mx-1 {
   margin-inline: calc(var(--tw-spacing) * -1);
 }
+.tw\:-mx-1\.5 {
+  margin-inline: calc(var(--tw-spacing) * -1.5);
+}
 .tw\:my-0\.5 {
   margin-block: calc(var(--tw-spacing) * 0.5);
+}
+.tw\:my-2\.5 {
+  margin-block: calc(var(--tw-spacing) * 2.5);
 }
 .tw\:my-3 {
   margin-block: calc(var(--tw-spacing) * 3);
@@ -74,6 +86,9 @@
 .tw\:mt-1 {
   margin-top: var(--tw-spacing);
 }
+.tw\:mt-1\.5 {
+  margin-top: calc(var(--tw-spacing) * 1.5);
+}
 .tw\:mt-2 {
   margin-top: calc(var(--tw-spacing) * 2);
 }
@@ -82,6 +97,9 @@
 }
 .tw\:mt-3 {
   margin-top: calc(var(--tw-spacing) * 3);
+}
+.tw\:mt-4 {
+  margin-top: calc(var(--tw-spacing) * 4);
 }
 .tw\:-mb-4 {
   margin-bottom: calc(var(--tw-spacing) * -4);
@@ -128,6 +146,10 @@
 .tw\:aspect-4\/3 {
   aspect-ratio: 4/3;
 }
+.tw\:size-2\.5 {
+  width: calc(var(--tw-spacing) * 2.5);
+  height: calc(var(--tw-spacing) * 2.5);
+}
 .tw\:size-4 {
   width: calc(var(--tw-spacing) * 4);
   height: calc(var(--tw-spacing) * 4);
@@ -135,6 +157,10 @@
 .tw\:size-4\.5 {
   width: calc(var(--tw-spacing) * 4.5);
   height: calc(var(--tw-spacing) * 4.5);
+}
+.tw\:size-10 {
+  width: calc(var(--tw-spacing) * 10);
+  height: calc(var(--tw-spacing) * 10);
 }
 .tw\:size-11 {
   width: calc(var(--tw-spacing) * 11);
@@ -154,6 +180,9 @@
 .tw\:h-2 {
   height: calc(var(--tw-spacing) * 2);
 }
+.tw\:h-7 {
+  height: calc(var(--tw-spacing) * 7);
+}
 .tw\:h-10 {
   height: calc(var(--tw-spacing) * 10);
 }
@@ -163,11 +192,17 @@
 .tw\:h-12 {
   height: calc(var(--tw-spacing) * 12);
 }
+.tw\:h-14 {
+  height: calc(var(--tw-spacing) * 14);
+}
 .tw\:h-20 {
   height: calc(var(--tw-spacing) * 20);
 }
 .tw\:h-36 {
   height: calc(var(--tw-spacing) * 36);
+}
+.tw\:h-40 {
+  height: calc(var(--tw-spacing) * 40);
 }
 .tw\:h-\[28px\] {
   height: 28px;
@@ -208,6 +243,9 @@
 .tw\:w-6 {
   width: calc(var(--tw-spacing) * 6);
 }
+.tw\:w-9 {
+  width: calc(var(--tw-spacing) * 9);
+}
 .tw\:w-10 {
   width: calc(var(--tw-spacing) * 10);
 }
@@ -216,6 +254,9 @@
 }
 .tw\:w-16 {
   width: calc(var(--tw-spacing) * 16);
+}
+.tw\:w-18 {
+  width: calc(var(--tw-spacing) * 18);
 }
 .tw\:w-25 {
   width: calc(var(--tw-spacing) * 25);
@@ -277,6 +318,12 @@
 }
 .tw\:grid-cols-\[repeat\(auto-fill\,minmax\(64px\,1fr\)\)\] {
   grid-template-columns: repeat(auto-fill,minmax(64px,1fr));
+}
+.tw\:grid-cols-\[repeat\(auto-fill\,minmax\(76px\,1fr\)\)\] {
+  grid-template-columns: repeat(auto-fill,minmax(76px,1fr));
+}
+.tw\:grid-cols-\[repeat\(auto-fill\,minmax\(84px\,1fr\)\)\] {
+  grid-template-columns: repeat(auto-fill,minmax(84px,1fr));
 }
 .tw\:grid-cols-\[repeat\(auto-fill\,minmax\(150px\,1fr\)\)\] {
   grid-template-columns: repeat(auto-fill,minmax(150px,1fr));
@@ -367,6 +414,9 @@
 }
 .tw\:overflow-hidden {
   overflow: hidden;
+}
+.tw\:rounded-\[8px\] {
+  border-radius: 8px;
 }
 .tw\:rounded-\[10px\] {
   border-radius: 10px;
@@ -569,6 +619,9 @@
 .tw\:px-1 {
   padding-inline: var(--tw-spacing);
 }
+.tw\:px-1\.5 {
+  padding-inline: calc(var(--tw-spacing) * 1.5);
+}
 .tw\:px-2 {
   padding-inline: calc(var(--tw-spacing) * 2);
 }
@@ -685,6 +738,9 @@
 .tw\:text-\[19px\] {
   font-size: 19px;
 }
+.tw\:text-\[20px\] {
+  font-size: 20px;
+}
 .tw\:text-\[21px\] {
   font-size: 21px;
 }
@@ -721,6 +777,9 @@
 }
 .tw\:text-balance {
   text-wrap: balance;
+}
+.tw\:wrap-anywhere {
+  overflow-wrap: anywhere;
 }
 .tw\:whitespace-nowrap {
   white-space: nowrap;
@@ -765,6 +824,9 @@
 .tw\:opacity-0 {
   opacity: 0%;
 }
+.tw\:opacity-50 {
+  opacity: 50%;
+}
 .tw\:inset-ring {
   --tw-inset-ring-shadow: inset 0 0 0 1px var(--tw-inset-ring-color, currentcolor);
   box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
@@ -789,6 +851,12 @@
   --tw-inset-ring-color: var(--accent);
   @supports (color: color-mix(in lab, red, red)) {
     --tw-inset-ring-color: color-mix(in oklab, var(--accent) 45%, transparent);
+  }
+}
+.tw\:inset-ring-ink\/8 {
+  --tw-inset-ring-color: var(--ink);
+  @supports (color: color-mix(in lab, red, red)) {
+    --tw-inset-ring-color: color-mix(in oklab, var(--ink) 8%, transparent);
   }
 }
 .tw\:inset-ring-ink\/20 {
