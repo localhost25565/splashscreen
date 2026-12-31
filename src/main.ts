@@ -46,8 +46,6 @@ import {
   tankOrBigger,
   waterKind,
   type SpeciesId,
-  type TankSize,
-  type WaterKind,
 } from "./config";
 import type { Bivalve, Pet } from "./entities/pets";
 import { collectPearl, pearlPrice, removePearls } from "./game/pearls";
@@ -63,7 +61,7 @@ import { NightTint, clockInfo, isShopOpen, midnights, nightAmount, CYCLE } from 
 import { TankFx } from "./scene/fx";
 import { haptics } from "./haptics";
 import { graphics } from "./graphics";
-import { cleanFish, clearState, defaultState, exportSave, importSave, loadState, newTank, noteJournal, putSave, skipPausedTime, switchTank, writeState, setStock, stockOf, gaveScenery, type FishSave, putInStorage, type GameState, type ItemSave, type TankSave } from "./save";
+import { clearState, defaultState, exportSave, importSave, loadState, newTank, noteJournal, putSave, skipPausedTime, switchTank, writeState, setStock, stockOf, gaveScenery, type FishSave, putInStorage, type GameState, type ItemSave, type TankSave } from "./save";
 import { CloudSync, noteSave, type Conflict } from "./net/cloud";
 import { $, Hud, fitApp, fmtMoney, sizeFrom, watchViewport, type GaugeLevel } from "./ui/hud";
 import { TankPip, pipSupported } from "./ui/pip";
@@ -82,7 +80,7 @@ import { preventZoom } from "./ui/noZoom";
 import { hydrateIcons, icon, type IconName } from "./ui/icons";
 import { initSound, sound } from "./audio";
 import { ScreenRipple } from "./scene/screenRipple";
-import { Multiplayer, petLabel, type MpHost, type PetRef, type VisitedPlayer } from "./net/multiplayer";
+import { Multiplayer, petLabel, type VisitedPlayer } from "./net/multiplayer";
 import { API_BASE, ApiError, api } from "./net/api";
 import { PlayersUi } from "./ui/players";
 import { Inbox, type InboxHost } from "./ui/inbox";
@@ -106,6 +104,7 @@ import { filterOutflow } from "#models/gear/filter";
 import { AutoFeeder } from "./game/feeder";
 import { MidnightPayout } from "./game/payout";
 import { catchUpOffline } from "./game/offline";
+import { createMpHost } from "./game/mpHost";
 import { unusedName } from "./game/names";
 
 // ------------------------------------------------------------------ state & world
@@ -1431,165 +1430,19 @@ function openCollection() {
 // ------------------------------------------------------------------ multiplayer: visits, gifts and trades
 // (net/multiplayer.ts talks to the server; ui/players.ts draws the Players sheet and the visit bar)
 
-/** your own game: the live one, or the copy that waits while you visit someone */
-const own = (): GameState => visit?.home ?? state;
-/** the saved pets of one of your tanks (the one on screen is live: its saved copy is only fresh after save()) */
-function ownTankPets(i: number): FishSave[] {
-  const g = own();
-  if (i !== g.active) return g.tanks[i].fish;
-  return visit ? g.fish : fish.map((f) => f.toSave());
-}
-const ownTankSize = (i: number) => {
-  const g = own();
-  return TANK_SIZES[i === g.active ? g.tank ?? "tiny" : g.tanks[i].tank];
-};
-const matches = (p: { id: number; species: string; seed?: number }, ref: PetRef) => p.id === ref.id && p.species === ref.species && (ref.seed === undefined || p.seed === ref.seed);
-/** every living pet in your tanks, with the tank it's in */
-function ownPets() {
-  const out: { pet: FishSave; tank: number }[] = [];
-  own().tanks.forEach((_, i) => {
-    for (const pet of ownTankPets(i)) if (!pet.dead) out.push({ pet, tank: i });
-  });
-  return out;
-}
-/** tank i has room for another pet (of a species that needs at least `min`, when given) */
-function ownRoom(i: number, min: TankSize = "tiny", water?: WaterKind) {
-  const g = own();
-  const size = i === g.active ? g.tank ?? "tiny" : g.tanks[i].tank;
-  const e = i === g.active ? g.env : g.tanks[i].env;
-  if (water && waterKind(sgOf(e.salt ?? 0, e.evap ?? 0)) !== water) return false;
-  return sizeAtLeast(size, min) && !antsBarPet(e, sizeAtLeast(size, ANT_SHARE_SIZE)) && ownTankPets(i).filter((p) => !p.dead).length < TANK_SIZES[size].maxPets;
-}
-
-const mpHost: MpHost = {
+// your own pets and money, as multiplayer changes them (game/mpHost.ts)
+const { mpHost, own, ownPets } = createMpHost({
+  state,
+  tank,
+  visitHome: () => visit?.home ?? null,
   busy: () => upgrading || resetting || rig.inPlay,
-  tanks() {
-    save(); // packs the tank on screen (or, on a visit, your waiting game) into the tank list
-    return own().tanks.filter((t) => !t.hidden); // hidden tanks never leave the device
-  },
-  photo: () => own().photo, // (for the picture frame, which is not in the game right now)
-
-  findPet: (ref) => ownPets().find(({ pet }) => matches(pet, ref))?.pet ?? null,
-  takePet(ref) {
-    const g = own();
-    if (!visit) {
-      const f = fish.find((x) => matches({ id: x.id, species: x.def.id, seed: x.seed }, ref));
-      if (f) {
-        const s = f.toSave();
-        f.dispose();
-        fish.splice(fish.indexOf(f), 1);
-        return s;
-      }
-    }
-    for (let i = 0; i < g.tanks.length; i++) {
-      if (i === g.active && !visit) continue; // handled live above
-      const list = i === g.active ? g.fish : g.tanks[i].fish;
-      const k = list.findIndex((p) => !p.dead && matches(p, ref));
-      if (k >= 0) return list.splice(k, 1)[0];
-    }
-    return null;
-  },
-  givePet(p) {
-    const g = own();
-    // the tank on screen if it has room (and is big enough for this pet), else the first one that does, else the
-    // first one with room, else the one on screen anyway
-    const known = !!SPECIES[p.species as SpeciesId];
-    const min = known ? petMinTank(p.species as SpeciesId) : "tiny";
-    const water = known ? petWater(p.species as SpeciesId) : undefined;
-    // best: a tank of its own water that's big enough; then one of its water; then any big enough, any with room
-    let i = g.active;
-    if (!ownRoom(i, min, water)) {
-      const order = [(k: number) => ownRoom(k, min, water), (k: number) => ownRoom(k, "tiny", water), (k: number) => ownRoom(k, min), (k: number) => ownRoom(k)];
-      for (const ok of order) {
-        if (ok(i)) break;
-        const j = g.tanks.findIndex((_, k) => ok(k));
-        if (j >= 0) { i = j; break; }
-      }
-    }
-    const size = ownTankSize(i);
-    const s: FishSave = { ...p, id: g.nextId++, since: Date.now(), x: +((Math.random() - 0.5) * size.w * 0.5).toFixed(2), y: +(size.h * 0.75).toFixed(2), z: 0 };
-    delete s.dead;
-    delete s.box; // it was in the sender's Breeder Box: here it swims free
-    if (i === g.active && !visit) {
-      state.fish.push(s);
-      tank.spawn(s);
-      sound.welcome();
-    } else (i === g.active ? g.fish : g.tanks[i].fish).push(s);
-    return g.tanks[i].name;
-  },
-  hasRoom: () => own().tanks.some((_, i) => ownRoom(i)),
-  money: () => own().cents,
-  pay(cents) {
-    const g = own();
-    g.cents = Math.max(0, g.cents + cents);
-    if (cents > 0) g.stats.earned += cents;
-    if (!visit) refreshHud();
-  },
-  done: () => (own().mpDone ??= []),
-  outbox: () => (own().mpOut ??= []),
   save: () => save(),
   toast: (msg, ic) => hud.toast(msg, ic),
   notify: (msg, ic) => hud.notify(msg, ic, { anyTank: true }),
-  // admin page (admin/): a gift from it, added like a friend's (remove with the admin page)
-  receiveGift(g) {
-    const s = own();
-    const add = (v: unknown, have: number) => (Number.isInteger(v) ? Math.min(9999, Math.max(0, have + (v as number))) : have);
-    if (Number.isInteger(g.cents) && g.cents) mpHost.pay(g.cents!);
-    for (const k of ["flake", "pellet", "brine"] as const) s.food[k] = add(g.food?.[k], s.food[k]);
-    s.medicine = add(g.medicine, s.medicine);
-    if (g.conditioner) s.conditioner = add(g.conditioner, s.conditioner ?? 0);
-    if (g.saltMix) s.saltMix = add(g.saltMix, s.saltMix ?? 0);
-    const c = g.item ? catalogById(String(g.item.id)) : undefined;
-    if (c && !c.extraTank && g.item) {
-      const n = Math.max(1, Math.min(50, Math.round(Number(g.item.n) || 1)));
-      const i = Number.isInteger(g.item.tank) && s.tanks[g.item.tank] ? g.item.tank : s.active;
-      const live = i === s.active && !visit; // the tank on screen: added to the scene as well
-      const t = i === s.active ? { items: s.items, gear: s.gear, size: s.tank ?? "tiny" } : { items: s.tanks[i].items, gear: s.tanks[i].gear, size: s.tanks[i].tank };
-      if (c.kind === "decor" && g.item.storage) {
-        const st = (s.storage ??= {});
-        st[c.id] = Math.min(9999, (st[c.id] ?? 0) + n);
-      } else if (c.kind === "plant" || c.kind === "decor") {
-        const size = ownTankSize(i);
-        for (let k = 0; k < n; k++) {
-          if (live) items.add(c.id);
-          else t.items.push({ uid: s.nextId++, id: c.id, x: +((Math.random() - 0.5) * size.w * 0.7).toFixed(2), z: +((Math.random() - 0.5) * size.d * 0.6).toFixed(2), rot: +(Math.random() * 6.28).toFixed(2) });
-        }
-        if (live) tank.refreshPlants();
-      } else if (c.kind === "gear") {
-        // with the gear it needs (Lv 3 brings Lv 2 and Lv 1); a tank upgrade only ever makes the tank bigger
-        const chain: string[] = [];
-        for (let id: string | undefined = c.id; id && !chain.includes(id); id = catalogById(id)?.requires ?? catalogById(id)?.needs) chain.unshift(id);
-        let grew = false;
-        for (const id of chain) {
-          if (!t.gear.includes(id)) t.gear.push(id);
-          const up = TANK_UPGRADES[id];
-          if (up && !sizeAtLeast(t.size, up)) {
-            t.size = up;
-            grew = true;
-          }
-          if (id === "lid" && live) state.env.lidOn = true;
-        }
-        if (i === s.active) s.tank = t.size;
-        else s.tanks[i].tank = t.size;
-        if (live) {
-          items.rebuildGear();
-          if (grew) {
-            save();
-            rebuildActiveTank();
-          }
-        }
-      }
-    }
-    if (Array.isArray(g.pets)) for (const p of g.pets.slice(0, 30)) {
-      const f = cleanFish(p);
-      if (f) mpHost.givePet({ ...f, since: Date.now() });
-    }
-    if (!visit) {
-      updateFoodChips();
-      refreshHud();
-    }
-  },
-};
+  refreshHud: () => refreshHud(),
+  updateFoodChips: () => updateFoodChips(),
+  rebuildActiveTank: () => rebuildActiveTank(),
+});
 const mp = new Multiplayer(mpHost);
 
 // ------------------------------------------------------------------ cloud save (net/cloud.ts)
