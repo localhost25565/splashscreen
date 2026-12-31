@@ -53,7 +53,7 @@ Suggested numbers, not yet measured. Both devices must stay smooth for 20 minute
 | 4 | Less plastic: better reflections, soft shading, more natural surfaces | The owner prefers it side by side | Built, for High. The owner compared the pictures and keeps the new look; its speed waits for the device tests. [How far it is](#step-4-so-far) |
 | 5 | Touch, water and sand (?): bending leaves, settling decor, mixing ripples, sliding sand, adjustable driftwood, better Play mode camera; a web worker if needed | | Built, waiting for the owner to look at it and for the device tests. [How far it is](#step-5-so-far) |
 | 6 | Visible life (?): healing fins, chewed leaves, snail trails, clearer illness, for the existing animals | | Built, waiting for the owner to look at it and for the device tests. [How far it is](#step-6-so-far) |
-| 7 | Marketplace: the server holds a listed fish while it stays visible but locked in the seller's tank (it can't get sick, die or breed). Listing, buying and taking off sale need internet; offline sales finish on reconnect | Tests with two buyers, two devices and offline play show no lost or duplicated fish | |
+| 7 | Marketplace: the server holds a listed fish while it stays visible but locked in the seller's tank (it can't get sick, die or breed). Listing, buying and taking off sale need internet; offline sales finish on reconnect | Tests with two buyers, two devices and offline play show no lost or duplicated fish | Built, with the tests passing. Waiting for the owner to look at it, for the device tests and for the live server's update. [How far it is](#step-7-so-far) |
 
 From step 3 on, a step is finished only when High looks the way the owner wants and Low meets its targets on both devices.
 
@@ -131,6 +131,24 @@ Fins and leaves are saved, and grow back while you are away. `src/config/visible
 The owner found the first trails unnatural (a drawn band on clean glass, a groove like a scratch), and the new part of a healing fin looked like a mistake: both were redone.
 
 White spot, fungus, torn fins, snails' tongue marks and furrows were compared with photos. No good photos turned up of leaves bitten by fish, of fins growing back or of snail tracks on aquarium glass: those follow what is known about them.
+
+## Step 7 so far
+
+The **Market** is in the Habitat menu, under Friends. How it plays and works: [Multiplayer](multiplayer.md#the-market).
+
+| Part | State |
+| --- | --- |
+| The server holds a listing | Built: a new table, `listings`, and the `/api/market` calls (`server/index.ts`, `server/db.ts`). The server decides who bought a pet; two buyers at the same moment can't both get it |
+| Locked but visible | Built: a listed pet swims on in its tank, but its health, fullness and happiness stand still, it can't get sick, die, breed, be hunted, escape, be moved, renamed or sold to the Shop, and it earns nothing at midnight (`src/entities/pets/pet.ts`, `src/game/tankLife.ts`, `src/game/offline.ts`, `src/game/payout.ts`) |
+| Buying, selling, taking off sale | Built, online only (`src/net/market.ts`). A sale made while the seller was away is paid at the next check-in |
+| Screens | Built: Browse, a pet up close, My Sales, and Sell on the Market in a pet's profile (`src/ui/market.ts`, `src/menus/market.tsx`) |
+| Tests | `tests/market.test.ts`: two and three buyers, two devices, offline play, every request failing in six ways, a lost database, and random days of all of it. One more in `tests/browser.test.ts` goes through the screens |
+
+Chosen where the plan left it open, all easy to change (`MARKET` in `src/net/market.ts`, and the same limits in `server/index.ts`): healthy means 70% health or more, well-fed 70% fullness or more, and a pet expecting young can't be sold; prices go from $0.01 to $9,999.99; buyers see the seller's player name and the pet's name; the seller isn't told who bought.
+
+Not built, as planned: a wait before reselling and a price range. They come only if sales are abused. The server can't check a pet's health or a buyer's money itself: it believes the game, as it does for gifts and friend sales. Names are free text that strangers now see, and there is no way yet to report or remove one. The lock is kept by the game, so a player's second device still running a game from before the Market doesn't know a pet is on sale.
+
+**To do on the live server, when v3 goes out:** deploy the server again. It makes the `listings` table by itself and changes no existing table or row. Until then the new game finds no Market and hides it. Games from before the Market keep working with the new server.
 
 ## The step 1 tests
 

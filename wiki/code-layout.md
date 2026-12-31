@@ -92,6 +92,7 @@ src/
   styles.css             HUD and panel styles
   net/api.ts             multiplayer server calls (where the server is: ?server=, or MP_SERVER_URL at build time; neither = offline only)
   net/multiplayer.ts     player name, check-ins, tank uploads, gifts and trades applied once each (mpDone / mpOut in the save), admin gifts (`applyGifts` / `receiveGift`)
+  net/market.ts          the Market: putting pets on sale, buying, and settling what went wrong on the way
   net/cloud.ts           cloud save: the whole save synced between devices of one player (revisions, asking which game to keep)
   save.ts                localStorage state: save version 2 keeps a list of tanks (TankSave); the active one is unpacked flat into GameState
   scene/stage.ts         renderer, camera fit, soft lights, the Tank Light spotlight (BEAM, movable from Lv 2), lid, back panel, gravel, fog;
@@ -138,6 +139,7 @@ src/
   menus/pet.tsx          a pet's card in Inhabitants and its profile (Overview, Care Guide, Breeding)
   menus/equipment.tsx    Habitat → Equipment: a tile for each piece of gear, and its settings folded away under them
   menus/collection.tsx   the Collection sheet: every species, and one species' page
+  menus/market.tsx       the Market sheet's pages (what a press does is in ui/market.ts)
   menus/friends.tsx      the Friends sheet's pages (what a press does is in ui/players.ts)
   menus/kit.tsx          what the React menus are made of: rows, switches, choices, sliders, buttons, pictures, rolling numbers, facts
   menus/tailwind.css     Tailwind's setup for them; `bun run css` turns it into menus.css (made, never edited)
@@ -243,6 +245,8 @@ src/
                          needs, growth, young and look), Spawn (any pet and look) and Items (tank size, plants and decor, supplies, gear); main.ts `debugHost` does the work
   ui/balanceCard.ts      the Balance card on Habitat → Water, updated live
   ui/emptyState.ts       what an empty page or section shows: one heading and one message, in the middle
+  ui/market.ts           the Market sheet: browsing, buying, your sales
+  ui/pickPet.ts          popup to pick one of your pets (Friends, the Market)
   ui/popups.ts           in-game popup cards, used instead of the browser's confirm and prompt boxes
   ui/swipeTabs.ts        tab row with a sliding highlight + swipe between pages (the Shop, Settings, Friends, the debug panel)
   ui/joystick.ts         Play mode controls (joystick, buttons, keyboard, drag-look)

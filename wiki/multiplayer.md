@@ -54,6 +54,24 @@ multiplayer server can be reached, you can also add friends, look at their tanks
   (else into the tank on screen anyway). It keeps its name, look and stats.
 - You can have up to 10 offers waiting at once.
 
+### The Market
+
+**Market**, under Friends in the Habitat menu, is where any player can buy a pet from any other, friends or not. It needs a
+player name and the internet, and shows only while the server can be reached.
+
+- **Browse** shows the pets on sale: all, freshwater or saltwater, newest first or by price. Tap one to see it up close, with
+  its condition, its needs and who sells it. **Buy** needs the money and a habitat that suits the pet (big enough, right
+  water, room for it). It moves in at once.
+- **My Sales** shows what you have on sale, with the price and the time left. **Sell a Pet** there, or **Sell on the Market** in a
+  pet's profile, asks for a price ($0.01 to $9,999.99).
+- **What can be sold:** grown pets with at least 70% health and 70% fullness that aren't sick or expecting young, and never
+  your last pet that isn't on sale. Up to 3 at once, for 7 days each.
+- **A pet on sale** stays in its habitat, visible but locked, and takes up its place. It stays just as it was: it can't get
+  hungry, sick, die, breed or escape. It can't be moved, renamed, sold to the Shop or given away, and earns nothing at midnight.
+- **Sold while you're away:** the pet leaves and the money arrives at your next check-in, with a message.
+- **Taking it off sale** needs the internet too. After that, or after its 7 days, the same pet can go back on sale one day in
+  the game later (20 minutes of play).
+
 ## Cloud save: the same game on all your devices
 
 Your whole saved game can live on the server too, so a phone and a laptop signed in as the same player play one game.
@@ -105,6 +123,7 @@ Your whole saved game can live on the server too, so a phone and a laptop signed
 | Cloud save: revisions, uploads, asking which game to keep | `src/net/cloud.ts`; the question and reload in `src/main.ts`, the Settings row in `src/ui/panels.ts` |
 | UI: name prompt, Friends sheet (friends and offers tabs), visit bar, pet pickers | `src/ui/players.ts` |
 | Visits (showing their tank, going home) | `src/main.ts` (multiplayer section) |
+| The Market: selling steps, buying, the lock | `src/net/market.ts`, `src/systems/listed.ts`; its screens in `src/ui/market.ts` and `src/menus/market.tsx` |
 | Moving pets in and out of your tanks, and money | `src/game/mpHost.ts` |
 
 - **Identity.** Signing up returns an id and a secret token, kept in `localStorage` (`vivaria.player`, separate
@@ -134,6 +153,14 @@ Your whole saved game can live on the server too, so a phone and a laptop signed
   duplicate or lose a pet: the step is simply applied at the next check-in. Offer ids are made by the game, so a
   retried send can't send twice. Pets waiting at the post office are also copied into the save (`mpOut`): if the
   server stops listing such an offer (its database was reset), the pet comes home two minutes after it was sent.
+- **The Market** works in the same way, with its own steps in `mpDone`. `list:<id>:<pet>:<species>` is written before the
+  server is asked, and is what locks the pet; `sold:<id>` takes the pet out and pays for it, once; `relist:…` notes when it
+  may go on sale again. A buyer's `buy:<id>:<cents>` sets the money aside before asking, and `got:<id>` brings the pet in, or the
+  money goes back on a clear "no". When an answer is missing nothing is guessed. A seller's game takes a listing back that
+  the server doesn't report; the server then remembers it as canceled even if it never arrived, so a late request can't open
+  it, or answers that it was sold. A buyer's game sends Buy again, and the server gives the same buyer the same answer. The
+  server handles one request at a time for each player's pets, so a pet can't be on sale and in an offer at once. If its database is
+  lost, the pets on sale are free again.
 - **Old offers are removed.** The server deletes a finished offer (accepted, declined, canceled or expired) 30 days
   after it was decided, but only once both games have applied it (`purgeOffers` in `server/db.ts`, run when the server
   starts and daily after that). An offer a game hasn't picked up yet stays however long it takes, so its pet and money
@@ -166,6 +193,9 @@ All JSON. Calls marked 🔑 need `Authorization: Bearer <token>`.
 | POST 🔑 | `/api/offers` | `{ id, to, kind: "gift" \| "sale" \| "trade", pet, wantId?, price? }` (`to` must have added you; `price` in cents) |
 | POST 🔑 | `/api/offers/:id/accept` | recipient, `{ sales: true }`; a trade also sends `pet`, the pet they asked for |
 | POST 🔑 | `/api/gifts/:id/done` | your game added an [admin gift](#admin-page) to its save; the page then shows it as Delivered |
+| GET 🔑 | `/api/market?sort=new\|low\|high&species=…&from=…` | other players' pets on sale, 24 at a time |
+| POST 🔑 | `/api/market` | `{ id, pet, price }`: puts a pet on sale (`price` in cents). Your own listings come with `/api/offers?market=1`; a game that doesn't ask gets none |
+| POST 🔑 | `/api/market/:id/buy` · `/cancel` · `/settle` | buys it (the same buyer may ask again) · the seller takes it off · your game applied the outcome |
 | POST 🔑 | `/api/offers/:id/decline` · `/cancel` · `/settle` | recipient says no · sender takes it back · your game applied the outcome |
 
 ## Admin page

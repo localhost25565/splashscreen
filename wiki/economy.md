@@ -63,7 +63,8 @@ how grown it is**)
 | Bred at home, grown, healthy and happy | $6.00 |
 | Bred at home, newborn | about $1.30 |
 
-You can sell to a friend for a price of your own instead: see [Multiplayer](multiplayer.md). The shares are in
+You can sell to a friend, or to any player on the [Market](multiplayer.md#the-market), for a price of your own instead: see
+[Multiplayer](multiplayer.md). A pet on sale on the Market earns nothing at midnight. The shares are in
 `config/economy.ts` (`sellShare`, `sellBredShare`), and `petSellPrice()` there works out the price.
 
 ### Breeding for money

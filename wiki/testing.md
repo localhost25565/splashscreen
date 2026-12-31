@@ -26,6 +26,7 @@ address is one that can't exist, and `DATABASE_URL` is ignored.
 | `offline.test.ts` | What time away does to a tank and its limits, pause, several tanks, playing without internet |
 | `offers.test.ts` | Gifts, sales and trades between players when all goes well |
 | `trouble.test.ts` | The same when requests get lost, answers never come, the server breaks or a game closes in the middle; and whole random days of it |
+| `market.test.ts` | The Market: two buyers, two devices, offline play, failing requests, the lock on a listed pet. `VIVARIA_DAYS=100` plays more random days |
 | `devices.test.ts` | One player on two devices: cloud save, transfer codes, choosing which game to keep, trading on both |
 | `server.test.ts` | The server's rules: names, who sees what, limits, what runs out, cleaning up, admin gifts |
 | `life.test.ts` | Pets and water in equal steps: a cared-for day, neglect, limits, the same start giving the same tank |
