@@ -1,6 +1,6 @@
 // Places plants, decor and gear in the tank from saved state; provides obstacles & drag-to-move.
 import { isAway } from "./gearAway";
-import { Box3, BoxGeometry, BufferGeometry, Camera, Color, Group, type Material, MathUtils, Mesh, MeshBasicMaterial, Object3D, Plane, Quaternion, Raycaster, Vector2, Vector3 } from "three";
+import { Box3, BoxGeometry, BufferGeometry, Camera, Color, Euler, Group, type Material, MathUtils, Mesh, MeshBasicMaterial, Object3D, Plane, Quaternion, Raycaster, Vector2, Vector3 } from "three";
 import { bowlRadius, bowlRim, catalogById, gearFits, keepInTank, randomInTank, TANK } from "#config";
 import { decorGeometry, gearGeometry, plantGeometry } from "#models/items";
 import { baskingLayout } from "#models/decor/baskingPlatform";
@@ -41,6 +41,8 @@ import { skimmer } from "#models/gear/skimmer";
 import type { GameState, ItemSave } from "#save";
 import type { HardPiece } from "./hardGround";
 import { HeightField } from "./heightField";
+import { Falling } from "./falling";
+import { restAt, type Rest } from "./resting";
 /** where what rides on the water sits at (x, z): on the surface, or on the ground where that is dry */
 const waterTop = (x: number, z: number) => Math.max(TANK.level, floorHeight(x, z));
 
@@ -193,7 +195,7 @@ interface DragTarget {
 }
 
 /** where a placed piece stands and how it is turned, tipped and sunk */
-export type Pose = Pick<ItemSave, "x" | "z" | "rot" | "tx" | "tz" | "sink">;
+export type Pose = Pick<ItemSave, "x" | "z" | "rot" | "tx" | "tz" | "sink" | "lie">;
 
 const _up = new Vector3(0, 1, 0);
 const _n = new Vector3();
@@ -225,6 +227,11 @@ function fitInBowl(p: { x: number; z: number }, reach: number, y0: number, y1: n
 const glassSide = (x: number) => (x >= 0 ? 1 : -1);
 /** reef pieces that are alive all over, so no hair algae grows on them */
 const SOFT_REEF = new Set(["anemone", "mushroom", "staghorn"]);
+/** what tips over the ground it is put on (systems/resting.ts): stones, wood and ornaments, but nothing alive */
+const canLie = (id: string) => {
+  const c = catalogById(id);
+  return c.kind === "decor" && !c.floating && !c.reef && !c.soft && !hangsOnGlass(id);
+};
 /** pieces that hang on an end glass at the water line: the basking platform and the breeder box */
 export const hangsOnGlass = (id: string) => id === "basking" || id === "breeder";
 /** the bowl: the air stone stays under the opening, so its straight air line rises out of it without touching the glass */
@@ -245,6 +252,10 @@ export class ItemSystem {
   private meshes = new Map<number, Mesh>();
   private gearMeshes = new Map<string, Mesh>();
   private readonly flow = new FlowSystem();
+  /** pieces that are carried, or on their way down (only what you see) */
+  readonly falling = new Falling();
+  /** a piece that was put down touches the ground */
+  onLand: ((at: Vector3, id: string) => void) | null = null;
   /** the plants' leaves, as they bend aside (only what you see) */
   readonly leaves = new LeafBend();
   private readonly mist = new MistSystem();
@@ -255,6 +266,11 @@ export class ItemSystem {
   private supports = new WeakMap<Mesh, { key: string; field: HeightField; top: number }>();
 
   constructor(private s: GameState) {
+    this.falling.onRest = (m) => this.bury(m);
+    this.falling.onLand = (m) => {
+      const it = this.s.items.find((i) => i.uid === m.userData.uid);
+      if (it) this.onLand?.(m.position, it.id);
+    };
     this.group.add(this.flow.mesh, this.mist.spray, this.mist.fog);
     this.mist.remake = () => this.placeMist();
     this.rebuild();
@@ -278,6 +294,7 @@ export class ItemSystem {
   }
 
   rebuild() {
+    this.falling.landAll();
     for (const m of this.meshes.values()) {
       this.unbury(m);
       m.removeFromParent();
@@ -340,16 +357,51 @@ export class ItemSystem {
     return s;
   }
 
-  /** stand a mesh as its item is saved: turned, tipped and leaned (and laid over when dug up) */
+  /** turn a mesh as its item is saved: turned, tipped and leaned (and laid over when dug up) */
   private pose(it: ItemSave, m: Mesh) {
     m.rotation.set(it.tx ?? 0, it.rot, (it.tz ?? 0) + (it.up ? 1.35 : 0), "YXZ");
+  }
+  /** how it is turned when nothing under it tips it */
+  private straight(it: ItemSave) {
+    return new Quaternion().setFromEuler(new Euler(it.tx ?? 0, it.rot, (it.tz ?? 0) + (it.up ? 1.35 : 0), "YXZ"));
+  }
+  /** stand a mesh where and as its item is: turned, and tipped onto what is under it if it lies there */
+  private stand(it: ItemSave, m: Mesh) {
+    this.pose(it, m);
+    const r = this.restOf(it, m);
+    if (r) m.quaternion.premultiply(r.tip);
+    m.position.set(it.x, r ? r.y - (it.sink ?? 0) : this.baseY(it), it.z);
+  }
+
+  private rests = new WeakMap<Mesh, { key: string; rest: Rest }>();
+  /** how a piece that lies comes to rest, or null for one that stands upright. Worked out again when what is under it changed */
+  private restOf(it: ItemSave, m: Mesh): Rest | null {
+    if (!it.lie || !canLie(it.id)) return null;
+    const c = catalogById(it.id), g = this.whole(m), r = (c.radius ?? 0.4) * 1.3, under: HeightField[] = [];
+    let key = [it.x, it.z, it.rot, it.tx ?? 0, it.tz ?? 0].join();
+    for (let i = -4; i <= 4; i++) for (let k = -4; k <= 4; k++) key += "," + Math.round(floorHeight(it.x + (i / 4) * r, it.z + (k / 4) * r) * 500);
+    for (const o of this.s.items) {
+      if (o === it) break;
+      const b = catalogById(o.id), reach = (b.radius ?? 0.5) * 1.5 + r;
+      if (!b.hard || (o.x - it.x) ** 2 + (o.z - it.z) ** 2 > reach * reach) continue;
+      const s = this.meshes.get(o.uid), held = s && this.supportOf(s);
+      if (!held) continue;
+      under.push(held.field);
+      key += "/" + held.key;
+    }
+    const had = this.rests.get(m);
+    if (had?.key === key) return had.rest;
+    const stones = (x: number, z: number) => under.reduce((y, f) => Math.max(y, f.at(x, z, -10)), -10);
+    // (a hide only tips a little, so its door stays on the ground)
+    const rest = restAt(g, this.straight(it), it.x, it.z, floorHeight, stones, !!c.hollow);
+    this.rests.set(m, { key, rest });
+    return rest;
   }
 
   private addMesh(it: ItemSave) {
     if (hangsOnGlass(it.id)) { const side = glassSide(it.x); it.x = GLASS_X(side); it.rot = side > 0 ? Math.PI : 0; } // hangs on an end glass, facing in
     const m = meshFor(it.id, it.uid % 3);
-    this.pose(it, m);
-    m.position.set(it.x, this.baseY(it), it.z);
+    this.stand(it, m);
     m.userData.uid = it.uid;
     m.userData.floating = !!catalogById(it.id).floating || hangsOnGlass(it.id); // these ride at the water line
     m.userData.glass = hangsOnGlass(it.id); // hangs on an end glass: it only slides along it
@@ -373,8 +425,7 @@ export class ItemSystem {
 
   /** lay an uprooted plant over and lift it off the gravel; an upright one stands normally */
   private poseUproot(it: ItemSave, m: Mesh) {
-    this.pose(it, m);
-    m.position.y = this.baseY(it);
+    this.stand(it, m);
   }
 
   /** A fish digs up the nearest standing plant within r of p. */
@@ -425,6 +476,7 @@ export class ItemSystem {
   /** leave out what an item has under the ground, where it can't be seen (buried.ts) */
   private bury(m: Mesh) {
     if (m.userData.floating || m.userData.glass) return;
+    if (this.falling.has(m)) return this.unbury(m); // (whole until it lies in the ground)
     const { key, y } = this.bedRound(m), had = m.userData.buried as { key: string } | undefined;
     if (had?.key === key) return;
     this.unbury(m); // (this also straightens its leaves: they are bent again before the next picture)
@@ -453,7 +505,8 @@ export class ItemSystem {
   settle() {
     for (const it of this.s.items) { // (in order: what holds a piece up is settled before it)
       const m = this.meshes.get(it.uid);
-      if (m) m.position.y = this.baseY(it);
+      if (m && it.lie) this.stand(it, m);
+      else if (m) m.position.y = this.baseY(it);
       this.clothe(it);
       // (it stands whole while the ground moves; refreshObstacles buries it again)
       if (m?.userData.buried && m.userData.buried.key !== this.bedRound(m).key) this.unbury(m);
@@ -664,11 +717,18 @@ export class ItemSystem {
       const parts = hangsOnGlass(it.id) ? [] : c.parts ?? (c.kind === "decor" ? [{ x: 0, z: 0, r: c.radius ?? 0.4, h: c.height ?? 1 }] : []); // fish swim through grass & ferns
       if (!parts.length || (it.up && c.kind === "plant")) continue;
       const cs = Math.cos(it.rot), sn = Math.sin(it.rot);
-      const base = this.meshes.get(it.uid)?.position.y ?? floorHeight(it.x, it.z) - 0.05;
+      const mesh = this.meshes.get(it.uid), foot = mesh?.position.y ?? floorHeight(it.x, it.z) - 0.05, tip = mesh && this.restOf(it, mesh)?.tip;
       let hide: Obstacle | undefined;
       parts.forEach((pt, i) => {
         // turn each part with the item (same convention as mesh.rotation.y)
-        const x = it.x + pt.x * cs + pt.z * sn, z = it.z - pt.x * sn + pt.z * cs;
+        let x = it.x + pt.x * cs + pt.z * sn, z = it.z - pt.x * sn + pt.z * cs, base = foot;
+        if (tip) {
+          // (and tipped with it: one end goes up, the other down)
+          _n.set(x - it.x, 0, z - it.z).applyQuaternion(tip);
+          x = it.x + _n.x;
+          z = it.z + _n.z;
+          base = foot + _n.y;
+        }
         if (pt.walk) this.surface.push({ x, z, r: pt.r, h: pt.h, base, rock: it.id === "liverock", hard: c.hard });
         if (c.soft) return;
         const o: Obstacle = { x, z, r: pt.r, h: pt.h, base: base + 0.05, walk: pt.walk };
@@ -708,6 +768,7 @@ export class ItemSystem {
   private rockTop(it: ItemSave, x: number, z: number, under: number): number {
     const m = this.meshes.get(it.uid);
     if (!m) return under;
+    if (it.lie || it.tx || it.tz) return this.supportOf(m).field.at(x, z, under);
     const dx = x - m.position.x, dz = z - m.position.z;
     if (dx * dx + dz * dz > 2.25) return under;
     const g = this.whole(m);
@@ -1108,7 +1169,10 @@ export class ItemSystem {
     else if (size !== undefined) it.size = size;
     if (hangsOnGlass(id)) { const side = Math.random() < 0.5 ? -1 : 1; it.x = GLASS_X(side); it.rot = side > 0 ? Math.PI : 0; it.z = +((Math.random() - 0.5) * (TANK.d - 1.8)).toFixed(2); }
     this.s.items.push(it);
+    if (canLie(id)) it.lie = true;
     this.addMesh(it);
+    const m = this.meshes.get(it.uid)!;
+    if (!m.userData.floating && !m.userData.glass) this.falling.drop(m, this.straight(it), 0.5);
     this.refreshObstacles();
     return it;
   }
@@ -1118,6 +1182,8 @@ export class ItemSystem {
   dragging: {
     it: DragTarget;
     mesh: Mesh;
+    /** it lay on what was under it */
+    lay: boolean;
     startX: number;
   startAcross: number;
     startZ: number;
@@ -1163,7 +1229,8 @@ export class ItemSystem {
       it.x = mesh.position.x;
       it.z = mesh.position.z;
     } else it = p!.it;
-    this.dragging = { it, mesh, startX: it.x, startZ: it.z, startAcross: ndc.x, startY: screenY, ext: this.extents(mesh), gear: useGear ? { key: g.key, free: MOVABLE_GEAR[g.key].free, was, x: it.x, z: it.z } : undefined };
+    this.falling.land(mesh);
+    this.dragging = { it, mesh, lay: !useGear && !!p!.it.lie, startX: it.x, startZ: it.z, startAcross: ndc.x, startY: screenY, ext: this.extents(mesh), gear: useGear ? { key: g.key, free: MOVABLE_GEAR[g.key].free, was, x: it.x, z: it.z } : undefined };
     return true;
   }
 
@@ -1224,10 +1291,15 @@ export class ItemSystem {
     d.it.z = MathUtils.clamp(toZ, -TANK.d / 2 - e.z0 + pad, TANK.d / 2 - e.z1 - pad);
     if (TANK.round) fitInBowl(d.it, reach, d.mesh.userData.floating ? TANK.level : TANK.sand, d.mesh.userData.floating ? TANK.level : TANK.sand + (e.y1 - e.y0));
     if (d.gear && d.mesh.userData.gear === "bubbler" && TANK.round) bubblerInBowl(d.it);
-    if (!d.gear && !d.mesh.userData.floating) this.raise(d.it as ItemSave);
+    if (!d.gear && !d.mesh.userData.floating) {
+      // (it already stands where it would rest: it is only drawn hanging straight over it)
+      if (canLie((d.it as ItemSave).id)) (d.it as ItemSave).lie = true;
+      this.raise(d.it as ItemSave);
+    }
     if (d.gear) d.mesh.position.set(d.it.x, this.footY(d.mesh.userData.gear as string, d.it.x, d.it.z), d.it.z); // the bubbler stone, the pump and what it feeds
     else {
-      d.mesh.position.set(d.it.x, d.mesh.userData.floating ? waterTop(d.it.x, d.it.z) : this.baseY(d.it as ItemSave), d.it.z);
+      this.stand(d.it as ItemSave, d.mesh);
+      if (!d.mesh.userData.floating) this.falling.carry(d.mesh, this.straight(d.it as ItemSave));
       this.settle();
       this.bury(d.mesh);
     }
@@ -1255,7 +1327,7 @@ export class ItemSystem {
       const k = MathUtils.euclideanModulo(Math.round((it[what] ?? 0) / TILT_STEP) + steps + n, span) - n;
       it[what] = +(k * TILT_STEP).toFixed(4) || undefined;
     }
-    this.pose(it, m);
+    this.stand(it, m);
     this.keepInside(it, m);
     this.settle();
     this.refreshObstacles();
@@ -1264,11 +1336,19 @@ export class ItemSystem {
 
   endDrag() {
     if (!this.dragging) return;
-    const { it, gear } = this.dragging;
+    const { it, gear, mesh, lay, startX, startZ } = this.dragging;
     it.x = +it.x.toFixed(2);
     it.z = +it.z.toFixed(2);
     this.dragging = null;
     if (gear) this.rebuildGear(); // its cord finds a new way out
+    else if (this.meshes.get((it as ItemSave).uid) === mesh) {
+      // let go: it comes to rest on what is under it (one that was only picked up stands as it stood)
+      const piece = it as ItemSave;
+      if (!lay && Math.hypot(it.x - startX, it.z - startZ) <= 0.006) delete piece.lie;
+      this.stand(piece, mesh);
+      if (piece.lie) for (let k = 0; k < 2; k++) this.keepInside(piece, mesh); // (nudged in, it may tip a little differently)
+      this.falling.drop(mesh, this.straight(piece));
+    }
     this.settle();
     this.refreshObstacles();
   }
@@ -1301,7 +1381,7 @@ export class ItemSystem {
     if (!m || hangsOnGlass(it.id)) return; // it can't turn: it hangs on an end glass
     const n = ((Math.round(it.rot / ROT_STEP) - steps) % ROT_STEPS + ROT_STEPS) % ROT_STEPS;
     it.rot = +(n * ROT_STEP).toFixed(4);
-    m.rotation.y = it.rot;
+    this.stand(it, m);
     this.keepInside(it, m); // a wide piece turned side-on must not poke through the glass
     this.settle();
     this.refreshObstacles();
@@ -1316,10 +1396,9 @@ export class ItemSystem {
     const m = this.meshes.get(it.uid);
     if (!m || hangsOnGlass(it.id)) return false;
     it.rot += angle;
-    m.rotation.y = it.rot;
     it.x = home.x;
     it.z = home.z;
-    m.position.set(it.x, this.baseY(it), it.z);
+    this.stand(it, m);
     this.keepInside(it, m);
     return true;
   }
@@ -1328,15 +1407,18 @@ export class ItemSystem {
   turned(it: ItemSave) {
     it.rot = +MathUtils.euclideanModulo(it.rot, Math.PI * 2).toFixed(4);
     const m = this.meshes.get(it.uid);
-    if (m) m.rotation.y = it.rot;
+    if (m) this.stand(it, m);
     this.settle();
     this.refreshObstacles();
   }
 
   /** move a placed item in from the glass so none of it pokes through (it stays centered if it is wider than the tank) */
-  private keepInside(it: ItemSave, m: Object3D) {
+  private keepInside(it: ItemSave, m: Mesh) {
+    const falls = !m.matrixWorldAutoUpdate;
+    m.matrixWorldAutoUpdate = true; // (where it stands, not where it is on its way down)
     m.updateMatrixWorld(true);
-    const box = new Box3().setFromObject(m);
+    const box = new Box3().setFromObject(m, !!it.lie);
+    m.matrixWorldAutoUpdate = !falls;
     const pad = 0.04;
     const x0 = box.min.x - m.position.x, x1 = box.max.x - m.position.x;
     const z0 = box.min.z - m.position.z, z1 = box.max.z - m.position.z;
@@ -1349,7 +1431,7 @@ export class ItemSystem {
       it.x = +it.x.toFixed(2);
       it.z = +it.z.toFixed(2);
     }
-    m.position.set(it.x, this.baseY(it), it.z);
+    this.stand(it, m);
   }
 
   /** the placed things hair algae grows on: wood, stone, ornaments and live rock (living corals keep it off themselves) */
@@ -1359,7 +1441,7 @@ export class ItemSystem {
       const m = this.meshes.get(it.uid);
       if (!m || catalogById(it.id).kind !== "decor" || hangsOnGlass(it.id) || SOFT_REEF.has(it.id)) continue;
       m.updateMatrixWorld();
-      out.push({ key: `item${it.uid}`, geo: this.whole(m), matrix: m.matrixWorld });
+      out.push({ key: `item${it.uid}`, geo: this.whole(m), matrix: this.falling.has(m) ? m.matrix.clone() : m.matrixWorld });
     }
     return out;
   }
@@ -1371,7 +1453,7 @@ export class ItemSystem {
 
   /** how a piece stands, for putting it back that way (game/layout.ts) */
   static poseOf(it: ItemSave): Pose {
-    return { x: it.x, z: it.z, rot: it.rot, tx: it.tx, tz: it.tz, sink: it.sink };
+    return { x: it.x, z: it.z, rot: it.rot, tx: it.tx, tz: it.tz, sink: it.sink, lie: it.lie };
   }
   /** the pile's order: what lies later rests on what is before it */
   order() {
@@ -1383,10 +1465,10 @@ export class ItemSystem {
     const m = this.meshes.get(it.uid);
     if (!m) return;
     Object.assign(it, pose);
-    for (const k of ["tx", "tz", "sink"] as const) if (it[k] === undefined) delete it[k];
+    for (const k of ["tx", "tz", "sink", "lie"] as const) if (it[k] === undefined) delete it[k];
     this.slot(it, order);
-    this.pose(it, m);
-    m.position.set(it.x, this.baseY(it), it.z);
+    this.falling.land(m);
+    this.stand(it, m);
     this.settle();
     this.refreshObstacles();
   }
@@ -1400,8 +1482,7 @@ export class ItemSystem {
     // (the glass is no reason to nudge it: it stood here)
     Object.assign(it, { x, z, rot });
     const m = this.meshes.get(it.uid)!;
-    this.pose(it, m);
-    m.position.set(x, this.baseY(it), z);
+    this.stand(it, m);
     this.settle();
     this.refreshObstacles();
   }
@@ -1437,7 +1518,10 @@ export class ItemSystem {
     if (i < 0) return;
     this.s.items.splice(i, 1);
     const m = this.meshes.get(uid);
-    if (m) this.unbury(m);
+    if (m) {
+      this.falling.forget(m);
+      this.unbury(m);
+    }
     m?.removeFromParent();
     this.meshes.delete(uid);
     this.settle(); // (what rested on it comes down)

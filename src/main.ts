@@ -54,6 +54,7 @@ import { BEAM, createStage, floorHeight } from "./scene/stage";
 import { bedExtra, loadGround, regrowGround, saveGround, MATERIALS, bedMaterial } from "./scene/ground";
 import { Layout } from "./game/layout";
 import { Pushers } from "./game/pushers";
+import { prefs } from "./prefs";
 import { TOUCH } from "#config/touch";
 import { LandscapeTool } from "./ui/landscapeTool";
 import { fillWater } from "./scene/water";
@@ -1815,6 +1816,7 @@ function playFrame() {
     // the tank stands still, but you can still look round it, follow a pet or change the view
     sound.setAmbience(false, false);
     drawNight();
+    items.falling.update(frameDt); // (a piece can still be moved)
     aimCamera(0, frameDt);
     fishGlow.draw(renderer, scene, camera, glowers(), glowStrength);
     escapees.placeMarks();
@@ -1936,6 +1938,8 @@ function playFrame() {
   hands.update(dt, state.time, camera);
   const { leaves } = TOUCH[graphics.quality];
   items.bendLeaves(dt, state.time, leaves ? pushers.gather(dt, fish, hands, rig.inPlay ? camera : null) : [], leaves);
+  items.falling.on = !prefs.reducedMotion;
+  items.falling.update(frameDt);
   items.updateFloaters(state.time); // duckweed rides the same waves
   if (graphics.high || ((surfTick = !surfTick))) stage.updateSurface(state.time); // Low: ripple at half rate
 

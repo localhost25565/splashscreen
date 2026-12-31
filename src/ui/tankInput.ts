@@ -15,7 +15,7 @@ import { haptics } from "#haptics";
 import type { GearSpot, ItemSave } from "#save";
 import { touched } from "#models/touch";
 import { layerDef } from "#scene/look";
-import { bedMaterial, surfaceMaterial } from "#scene/ground";
+import { bedMaterial, floorHeight, surfaceMaterial } from "#scene/ground";
 import { hangsOnGlass } from "#systems/items";
 import type { HandTools } from "#systems/handTools";
 import type { NetSystem } from "#systems/net";
@@ -126,6 +126,7 @@ export class TankInput {
 
   constructor(private readonly host: TankInputHost) {
     const { tank } = host;
+    tank.items.onLand = (p, id) => this.stir(p, 5, id);
     $("placeItem").addEventListener("click", () => this.select(null));
     $("delItem").addEventListener("click", () => {
       const it = this.selected;
@@ -307,6 +308,7 @@ export class TankInput {
     const c = itemId ? catalogById(itemId) : null;
     // (pieces at the water line kick up no sand: floating plants, and the basking platform and breeder box on the glass)
     if (itemId && (c?.floating || hangsOnGlass(itemId))) return;
+    if (p.y - floorHeight(p.x, p.z) > 0.3) return; // (it lies on stones: there's no sand there)
     const r = c?.radius ?? 0.3, h = c?.height ?? 0.6;
     // bulk: footprint and height together (a shipwreck ≫ a pebble pile), 1 ≈ a typical item
     const k = MathUtils.clamp(Math.sqrt(r * (0.4 + h * 0.3)) / 0.4, 0.7, 2.4);

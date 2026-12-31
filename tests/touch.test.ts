@@ -1,10 +1,12 @@
 // Touch, water and sand (step 5 of wiki/v3-plan.md): the parts you only see never change a model for good, and Low has none
 // of the heavy ones. What the game itself decides is the same on every setting.
-import { expect, test } from "bun:test";
-import { BufferGeometry, Mesh, Vector3 } from "three";
+import { describe, expect, test } from "bun:test";
+import { BufferGeometry, Mesh, Quaternion, Vector3 } from "three";
 import { TOUCH } from "#config/touch";
-import { PLANT_MODELS } from "#models/items";
+import { DECOR_MODELS, PLANT_MODELS } from "#models/items";
 import { type Bar, LeafBend, straighten } from "#systems/leafBend";
+import { restAt } from "#systems/resting";
+import { emptySave, START, vivaria } from "./kit";
 
 test("Low has none of the heavier parts, High has all of them", () => {
   expect(Object.keys(TOUCH.low)).toEqual(Object.keys(TOUCH.high));
@@ -35,4 +37,49 @@ test("leaves bend round what comes through, and are back exactly as they grew wh
     straighten(mesh);
     expect(mesh.geometry).toBe(whole);
   }
+});
+
+describe("decor settles where it is put down", () => {
+  const PIECES = ["slate", "slatesmall", "seiryu", "wood", "branch", "castle", "statue", "wreck", "rocks"], NONE = () => -10;
+
+  test("on flat ground every piece stands exactly as it always did", () => {
+    for (const id of PIECES) for (const turn of [0, 1.3]) {
+      const r = restAt(DECOR_MODELS[id](0), new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), turn), 0.4, -0.2, () => 0.35, NONE);
+      expect([id, r.y, r.tip.w]).toEqual([id, 0.35 - 0.05, 1]);
+    }
+  });
+
+  test("on a slope it lies along it, the same way every time, and not too far over", () => {
+    for (const id of PIECES) {
+      const rest = () => restAt(DECOR_MODELS[id](0), new Quaternion(), 0, 0, (x) => 0.4 + x * 0.25, NONE), r = rest(), up = new Vector3(0, 1, 0).applyQuaternion(r.tip);
+      // (uphill is +x. Spider wood is rooted in the ground: it stays up)
+      expect([id, id === "branch" ? up.y > 0.98 : up.x < -0.05, up.y > 0.93]).toEqual([id, true, true]);
+      expect(rest()).toEqual(r);
+    }
+  });
+
+  test("on a stone's edge it leans, with nothing of it deep inside the stone", () => {
+    const g = DECOR_MODELS.wood(0), step = (x: number) => (x < 0 ? 0.9 : -10), r = restAt(g, new Quaternion(), 0, 0, () => 0.35, step), pos = g.getAttribute("position"), v = new Vector3();
+    expect(new Vector3(0, 1, 0).applyQuaternion(r.tip).x).toBeGreaterThan(0.15);
+    let deepest = 0;
+    for (let i = 0; i < pos.count; i++) if (v.fromBufferAttribute(pos, i).applyQuaternion(r.tip).x < -0.1 && pos.getY(i) > 0.05) deepest = Math.max(deepest, 0.9 - (v.y + r.y));
+    expect(deepest).toBeLessThan(0.13);
+  });
+
+  vivaria("a new piece lies as it came to rest after closing too; one from an older save stands as it stood", async (w) => {
+    const save: any = emptySave(START, "medium");
+    save.tanks[0].items = [{ uid: 21, id: "castle", x: 2, z: 0.4, rot: 0 }];
+    const d = w.device("Phone", save);
+    await d.open(false);
+    const { ground, state } = d.game;
+    for (let i = 0; i < 14; i++) ground.sculpt(1.2, 0.2, 1, "raise", 0.04, "sand", 99, "medium", "sand");
+    ground.saveGround(state.env);
+    d.game.tank.items.settle();
+    const old = state.items[0], put = d.game.tank.items.add("slate"), where = () => d.game.state.items.map((it: any) => [it.id, it.lie, it.x, it.z, d.game.tank.items.posOf(it)!.y.toFixed(1)]);
+    expect([old.lie, put.lie]).toEqual([undefined, true]);
+    d.game.save();
+    const before = where();
+    await d.reload();
+    expect(where()).toEqual(before);
+  });
 });
