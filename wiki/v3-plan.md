@@ -57,6 +57,10 @@ Suggested numbers, not yet measured. Both devices must stay smooth for 20 minute
 
 From step 3 on, a step is finished only when High looks the way the owner wants and Low meets its targets on both devices.
 
+**The owner's device tests wait until all the steps are built** (the owner can't test for now). Until then a step can be built but not finished,
+Auto's limits stay provisional, and v3 stays on its own branch, away from the published game. Speed is measured and tuned at the end,
+so each step keeps its heavier effects easy to turn down or off, and Low as light as it is now.
+
 ## Step 3 so far
 
 | Part | State |
