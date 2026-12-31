@@ -47,7 +47,7 @@ Suggested numbers, not yet measured. Both devices must stay smooth for 20 minute
 | Step | What | Done when | Status |
 | --- | --- | --- | --- |
 | 0 | Get ready: a stable version to go back to | It is recorded here | Done |
-| 1 | Measure and try: a speed test, a look test, a touch test and a React Three Fiber test ([how to run them](#the-step-1-tests)) | We have speed numbers and know how to move | Tests built; waiting for the owner's numbers and choices |
+| 1 | Measure and try: a speed test, a look test, a touch test and a React Three Fiber test ([how to run them](#the-step-1-tests)) | We have speed numbers and know how to move | Tests built; [first numbers](#numbers-so-far) in from a faster laptop than the target; still waiting for the target laptop, the iPhone and the choices |
 | 2 | Repeatable tests: control randomness (seeds), time (set clock, equal steps) and internet, with a fresh save and database per test; then test saving, offline play, gifts, sales and trades. Start with what affects saves, pets and sales. Bun.WebView is experimental, so only a few browser tests | Every test gives the same result 100 times in a row | Done: 130 tests, 100 identical runs ([Tests](testing.md)) |
 | 3 | The move: 3D parts one at a time into React Three Fiber; menus redesigned one screen at a time for touch and laptop, starting with Settings; the new Auto check | Everything works as before, just as smoothly, and old saves open | Started, at the owner's request, before step 1's numbers and choices are in. [How far it is](#step-3-so-far) |
 | 4 | Less plastic: better reflections, soft shading, more natural surfaces | The owner prefers it side by side | |
@@ -102,6 +102,23 @@ Run **40 gal, Low** once more with Low Power Mode on. The numbers from both devi
 | Touch | Drag a fish through the plant; "Show the simple shapes" draws what the leaves really feel | Does it look natural enough to build |
 | React Three Fiber | Compare "Look at it" with "Look at today's", then measure it | Is it as fast, so the move can start |
 | After the move | Measure it, and compare it with the speed test; "Look at it" also shows the new Settings (gear) | Is the moved game as smooth as before |
+
+### Numbers so far
+
+Laptop with an NVIDIA RTX 3060, Edge, sharpness 1.25 throughout. **Not the target laptop** (integrated graphics), so these don't say
+whether Low meets its targets.
+
+| Version | Tank | Minutes | Window | Average fps | Slowest 10 s | Slowest 1% of frames | Game's work |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Before the move | 125 gal, Low | 20 | 1536x864 | 115 | 107 | 74 | 2.8 ms |
+| React Three Fiber test (4) | 40 gal, Low | 3 | 1296x708 | 164 | 160 | 115 | 2.2 ms |
+| React Three Fiber test (4) | 40 gal, High | 3 | 1296x708 | 131 | 129 | 75 | 2.2 ms |
+| React Three Fiber test (4) | 125 gal, Low | 3 | 1296x708 | 134 | 133 | 78 | 2.9 ms |
+| React Three Fiber test (4) | 125 gal, High | 3 | 1296x708 | 108 | 107 | 78 | 3.2 ms |
+
+- The long run fell from 146 to about 108 in the first 10 minutes, then held: probably heat. It had one 660 ms freeze, cause unknown.
+- They can't show whether the move cost speed: the window was 45% bigger (in dots) in the run before the move, and the lengths differ.
+  That needs tests 1 and 5 in the same window. Test 5 (the moved game itself) hasn't been run.
 
 What to know when reading the numbers:
 
