@@ -847,9 +847,13 @@ export abstract class Pet {
     if (this.swims) this.model.material.opacity = (1 - 0.35 * y) * this.fadeIn;
   }
 
+  /** told when the pet is disposed of, so it is taken out of the picture first */
+  onGone: (() => void) | null = null;
+
   dispose() {
     this.endFade();
-    this.model.root.removeFromParent();
+    this.onGone?.();
+    this.model.root.removeFromParent(); // (in the gallery, which puts it in a scene itself)
     releaseFish(this.model);
   }
 }

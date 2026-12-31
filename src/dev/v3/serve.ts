@@ -4,11 +4,16 @@
 // It bundles the game as the real build does (small and in production mode, so the speed is the real one) with two changes
 // made on the way through, never in the files: the game hands out its insides (`__game`, as the dev server does), and it asks
 // the test for each frame. Everything is served from memory to this computer and its own network; nothing is uploaded.
+//
+// Step 3 moves the game into React Three Fiber, so the game as it was before that is taken out of git (BEFORE) and built
+// beside today's: "today", "look" and "fiber" run on the old one, as they were made to, and "moved" is the game as it is now.
 import { networkInterfaces } from "node:os";
-import { mkdir } from "node:fs/promises";
+import { mkdir, rm } from "node:fs/promises";
 import { join } from "node:path";
 
 const HERE = import.meta.dir, ROOT = join(HERE, "../../.."), KEEP = join(ROOT, ".scratch/v3-results.json");
+/** the last version before the move (step 2's last commit), and where it is unpacked: inside the project, so it finds its libraries */
+const BEFORE = "03e4120dc9c4ad45c9be273b68e472ba3ba50fc2", OLD = join(ROOT, ".scratch/v3-before");
 const PORT = Number(process.env.PORT) || 3005;
 
 function swap(text: string, from: string, to: string) {
@@ -17,31 +22,45 @@ function swap(text: string, from: string, to: string) {
 }
 
 console.log("Building the tests…");
-const built = await Bun.build({
-  entrypoints: ["game.ts", "touch.ts", "menu.ts"].map((f) => join(HERE, f)).concat(join(ROOT, "src/styles.css"), join(HERE, "v3.css")),
-  minify: true,
-  splitting: true,
-  target: "browser",
-  publicPath: "/",
-  naming: { entry: "[name].[ext]", chunk: "chunk-[hash].[ext]", asset: "asset-[hash].[ext]" },
-  define: { "process.env.NODE_ENV": '"production"', __MP_SERVER__: '""' },
-  plugins: [{
-    name: "v3",
-    setup(b) {
-      b.onLoad({ filter: /[\\/]src[\\/]main\.ts$/ }, async ({ path }) => {
-        let text = await Bun.file(path).text();
-        text = swap(text, 'if (process.env.NODE_ENV !== "production") {', "{");
-        text = swap(text, "loopId = loopWin.requestAnimationFrame(frame);", "loopId = (window as any).__v3next(frame, loopWin);");
-        return { contents: text, loader: "ts" };
-      });
-    },
-  }],
-});
-if (!built.success) {
-  for (const log of built.logs) console.error(log);
-  process.exit(1);
+await rm(OLD, { recursive: true, force: true });
+await mkdir(OLD, { recursive: true });
+const tar = Bun.spawnSync(["git", "archive", "--format=tar", BEFORE, "src", "index.html", "package.json", "tsconfig.json"], { cwd: ROOT });
+if (!tar.success) throw new Error(`Couldn't take the version before the move out of git. Try "git fetch origin v3" first. (${tar.stderr})`);
+for (const [path, file] of await new Bun.Archive(tar.stdout).files()) await Bun.write(join(OLD, path), file);
+
+/** the game in `root` with its test pages' code, to be served under `at` */
+async function build(root: string, at: string, entries: string[]) {
+  const built = await Bun.build({
+    entrypoints: entries.map((f) => join(root, f)),
+    minify: true,
+    splitting: true,
+    target: "browser",
+    publicPath: at,
+    naming: { entry: "[name].[ext]", chunk: "chunk-[hash].[ext]", asset: "asset-[hash].[ext]" },
+    define: { "process.env.NODE_ENV": '"production"', __MP_SERVER__: '""' },
+    plugins: [{
+      name: "v3",
+      setup(b) {
+        b.onLoad({ filter: /[\\/]src[\\/]main\.tsx?$/ }, async ({ path }) => {
+          let text = await Bun.file(path).text();
+          text = swap(text, 'if (process.env.NODE_ENV !== "production") {', "{");
+          text = swap(text, "loopId = loopWin.requestAnimationFrame(frame);", "loopId = (window as any).__v3next(frame, loopWin);");
+          return { contents: text, loader: "ts" };
+        });
+      },
+    }],
+  });
+  if (!built.success) {
+    for (const log of built.logs) console.error(log);
+    process.exit(1);
+  }
+  return built.outputs.map((o) => [at + o.path.replace(/^\.?\/*/, ""), o] as const);
 }
-const files = new Map(built.outputs.map((o) => [o.path.replace(/^\.?\/*/, "/"), o]));
+const V3 = "src/dev/v3/";
+const files = new Map([
+  ...(await build(ROOT, "/", [V3 + "game.ts", V3 + "touch.ts", V3 + "menu.ts", "src/styles.css", V3 + "v3.css"])),
+  ...(await build(OLD, "/before/", [V3 + "game.ts", "src/styles.css"])),
+]);
 
 // ---- pages
 const guard = `<script>${(await Bun.file(join(HERE, "guard.js")).text()).replaceAll("</script", "<\\/script")}</script>`;
@@ -51,14 +70,16 @@ const page = (body: string, cls: string, title: string, script: string) => `<!do
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Vivaria tests">
 <title>${title}</title><link rel="stylesheet" href="/v3.css"></head><body class="${cls}">${body}<script type="module" src="${script}"></script></body></html>`;
 // the game's own page, with the guard ahead of everything in it
-let game = await Bun.file(join(ROOT, "index.html")).text();
-game = swap(game, '<meta charset="UTF-8" />', `<meta charset="UTF-8" />${guard}`);
-game = swap(game, '<link rel="stylesheet" href="./src/styles.css" />', '<link rel="stylesheet" href="/styles.css"><link rel="stylesheet" href="/v3.css">');
-game = swap(game, "./src/main.ts", "/game.js");
+async function gamePage(root: string, at: string) {
+  let game = await Bun.file(join(root, "index.html")).text();
+  game = swap(game, '<meta charset="UTF-8" />', `<meta charset="UTF-8" />${guard}`);
+  game = swap(game, '<link rel="stylesheet" href="./src/styles.css" />', `<link rel="stylesheet" href="${at}styles.css"><link rel="stylesheet" href="/v3.css">`);
+  return swap(game, "./src/main.ts", `${at}game.js`);
+}
+const now = await gamePage(ROOT, "/"), before = await gamePage(OLD, "/before/");
 const pages: Record<string, string> = {
   "/": page(await read("menu.html"), "v3menu", "Vivaria step 1 tests", "/menu.js"),
   "/touch": page(await read("touch.html"), "v3touch", "Touch test", "/touch.js"),
-  "/game": game,
 };
 
 // ---- results: kept in .scratch (never committed), so a phone's numbers end up on this computer
@@ -73,7 +94,7 @@ const server = Bun.serve({
   hostname: "0.0.0.0",
   maxRequestBodySize: 300_000,
   async fetch(req) {
-    const path = new URL(req.url).pathname;
+    const { pathname: path, searchParams } = new URL(req.url);
     if (path === "/results") {
       if (req.method === "POST") {
         const r = await req.json().catch(() => null);
@@ -85,7 +106,8 @@ const server = Bun.serve({
       }
       return Response.json(results, { headers: fresh });
     }
-    if (pages[path]) return new Response(pages[path], { headers: { "Content-Type": "text/html; charset=utf-8", ...fresh } });
+    const page = path === "/game" ? (searchParams.get("how") === "moved" ? now : before) : pages[path];
+    if (page) return new Response(page, { headers: { "Content-Type": "text/html; charset=utf-8", ...fresh } });
     const f = files.get(path);
     return f ? new Response(f, { headers: fresh }) : new Response("Not found", { status: 404 });
   },

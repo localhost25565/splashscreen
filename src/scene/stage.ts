@@ -2,7 +2,7 @@
 import { floorHeight, floorSlope, groundTop, layerOrder, MATERIALS, strata, glassFloor, bedMaterial } from "./ground";
 import { bedKind, SHARE_ATTRIBUTES } from "./substrateSkin";
 import { createPieces } from "./substratePieces";
-import { BackSide, PCFShadowMap, SpotLight, BoxGeometry, BufferAttribute, BufferGeometry, Color, Float32BufferAttribute, LatheGeometry, Vector2, DirectionalLight, DoubleSide, Fog, Group, HemisphereLight, MathUtils, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PerspectiveCamera, PlaneGeometry, SRGBColorSpace, Scene, ShaderMaterial, Vector3, WebGLRenderer } from "three";
+import { BackSide, SpotLight, BoxGeometry, BufferAttribute, BufferGeometry, Color, Float32BufferAttribute, LatheGeometry, Vector2, DirectionalLight, DoubleSide, Fog, Group, HemisphereLight, MathUtils, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PerspectiveCamera, PlaneGeometry, Scene, ShaderMaterial, Vector3, WebGLRenderer } from "three";
 import { BOWL_FOOT, TANK, bowlRadius, bowlRim } from "#config";
 import { lidOn } from "#models/gear/lid";
 import { paint } from "#models/geo";
@@ -12,6 +12,7 @@ import { CASE_BASE, CASE_MATERIALS, createBowlGlass, createPanes, createTrim, ed
 import { GLASS_GAP, createSurface, createWaterline, surfaceLook } from "./waterSurface";
 import { backgroundTexture, layerDef, skirtColor, substrateById, substrateColor } from "./look";
 import { createDarkness, createGround } from "./surround";
+import { Shown } from "./shown";
 import { graphics } from "#graphics";
 
 /** let a pet or an item throw and catch real shadows from the Tank Light (High graphics) */
@@ -56,7 +57,12 @@ export function castShadows(o: Object3D) {
 
 export interface Stage {
   renderer: WebGLRenderer;
+  /** filled by React (world/vivarium.tsx) with what follows, the pets and all that is in the water */
   scene: Scene;
+  readonly lights: readonly Object3D[];
+  /** the tank itself: its case, ground and water (one thing, a new one after rebuild) */
+  readonly case: Shown<Object3D>;
+  readonly darkness: Object3D;
   camera: PerspectiveCamera;
   fog: Fog;
   surface: Mesh;
@@ -79,7 +85,11 @@ export interface Stage {
   setLid(on: boolean): void;
   /** 2D front-view camera pose, recomputed on resize */
   front: { pos: Vector3; target: Vector3; fov: number };
+  /** how sharp to draw: device pixels per point */
   setPixelRatio(r: number): void;
+  readonly pixelRatio: number;
+  /** size the canvas: set by React Three Fiber (world/canvas.tsx), the only one that does. Null until it has started */
+  fit: ((width: number, height: number, pixelRatio: number) => void) | null;
   maxPixelRatio: number;
   resize(): void;
   updateSurface(t: number): void;
@@ -135,31 +145,23 @@ export function createStage(container: HTMLElement): Stage {
         "(" + (err as Error).message + ")",
     );
   }
-  renderer.setPixelRatio(maxPixelRatio);
-  renderer.outputColorSpace = SRGBColorSpace;
   renderer.setClearColor(0x1d3b42);
   container.appendChild(renderer.domElement);
 
   const scene = new Scene();
   const fog = new Fog(WATER_CLEAN.getHex(), 60, 120);
-  scene.fog = fog;
 
   const camera = new PerspectiveCamera(20, 1, 0.05, 200);
 
   // ---- lights: soft & even, like a studio box ----
   const hemi = new HemisphereLight(0xffffff, 0xa9c9d2, 2.4);
-  scene.add(hemi);
   const sun = new DirectionalLight(0xfff6e8, 0.55);
   sun.position.set(2, 10, 6);
-  scene.add(sun);
   // the Tank Light: a real spotlight hanging at the lamp's spot, aimed down into the water. It falls off with distance,
   // lights the back panel, sand, plants and pets, and (on High) is blocked by them, so there is a beam, a lit pool and shade.
   const beam = new SpotLight(0xffffff, 0, 0, BEAM.angle, BEAM.penumbra, 1.1);
   beam.position.copy(BEAM.pos);
   beam.target.position.copy(BEAM.target);
-  scene.add(beam, beam.target);
-  renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = PCFShadowMap;
   beam.castShadow = true;
   let lowShadows = false, shadowTick = 0, lastShadow = -1e9;
   beam.shadow.autoUpdate = false;
@@ -179,7 +181,6 @@ export function createStage(container: HTMLElement): Stage {
   const key = new DirectionalLight(0xffedcf, 0);
   const rimLight = new DirectionalLight(0x9fd0e8, 0);
   const sunDir = new Vector3();
-  scene.add(key, key.target, rimLight, rimLight.target);
   key.shadow.autoUpdate = false;
   key.shadow.bias = -0.0004;
   key.shadow.normalBias = 0.025;
@@ -613,14 +614,18 @@ export function createStage(container: HTMLElement): Stage {
   let t = buildTank();
   let substrate = "sand";
   t.fill();
-  scene.add(t.root, createDarkness());
+  const shown = new Shown<Object3D>(t.root);
   placeSun();
 
   const front = { pos: new Vector3(), target: new Vector3(), fov: 20 };
+  let pixelRatio = maxPixelRatio;
 
   const stage: Stage = {
     renderer,
     scene,
+    lights: [hemi, sun, beam, beam.target, key, key.target, rimLight, rimLight.target],
+    case: shown,
+    darkness: createDarkness(),
     camera,
     fog,
     surface: t.surface,
@@ -770,14 +775,16 @@ export function createStage(container: HTMLElement): Stage {
       return t.bedMeshes[0];
     },
     setPixelRatio(r) {
-      renderer.setPixelRatio(r);
+      pixelRatio = r;
       stage.resize();
     },
+    get pixelRatio() {
+      return pixelRatio;
+    },
+    fit: null,
     resize() {
       const w = container.clientWidth, h = container.clientHeight;
-      renderer.setSize(w, h, false);
-      renderer.domElement.style.width = w + "px";
-      renderer.domElement.style.height = h + "px";
+      stage.fit?.(w, h, pixelRatio);
       const aspect = w / h;
       camera.aspect = aspect;
       // Fit the tank (plus a little frame) into view, leaving room for HUD bars.
@@ -805,7 +812,7 @@ export function createStage(container: HTMLElement): Stage {
   const keep = new Set<unknown>([...CASE_MATERIALS, glassMat, sideWaterMat, hazeMat, backdropMat, bedMat, underMat, floorMat, decorMat, gearMat, gearClearMat, glowMat, plantMat, leafMat, reefMat, stoneMat, craftMat]);
   stage.rebuild = () => {
     const old = t;
-    scene.remove(old.root);
+    shown.remove(old.root);
     old.root.remove(pieces.group); // (it moves to the new tank)
     old.root.traverse((o) => {
       const m = o as Mesh;
@@ -821,7 +828,7 @@ export function createStage(container: HTMLElement): Stage {
     beam.shadow.needsUpdate = true;
     t = buildTank();
     t.fill();
-    scene.add(t.root);
+    shown.add(t.root);
     placeSun();
     stage.surface = t.surface;
     stage.lidStrip = t.lidStrip;

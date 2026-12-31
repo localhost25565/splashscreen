@@ -1,6 +1,6 @@
 // Extra tank looks, all procedural: grounding shadows under pets (Low + High),
 // and on High: slow light shafts from the lid and drifting motes of floating particles.
-import { AdditiveBlending, BackSide, BoxGeometry, BufferAttribute, BufferGeometry, CanvasTexture, CircleGeometry, Color, DynamicDrawUsage, Euler, Group, InstancedMesh, LatheGeometry, Matrix4, Mesh, MeshBasicMaterial, Points, PointsMaterial, Quaternion, SRGBColorSpace, Scene, ShaderMaterial, Vector2, Vector3 } from "three";
+import { AdditiveBlending, BackSide, BoxGeometry, BufferAttribute, BufferGeometry, CanvasTexture, CircleGeometry, Color, DynamicDrawUsage, Euler, Group, InstancedMesh, LatheGeometry, Matrix4, Mesh, MeshBasicMaterial, Object3D, Points, PointsMaterial, Quaternion, SRGBColorSpace, ShaderMaterial, Vector2, Vector3 } from "three";
 import { TANK, keepInTank } from "#config";
 import { BEAM, floorHeight } from "./stage";
 import type { Pet } from "#entities/pets";
@@ -102,7 +102,10 @@ export class TankFx {
   private group = new Group();
   private high = false;
 
-  constructor(scene: Scene) {
+  /** what it puts in the scene */
+  readonly parts: readonly Object3D[];
+
+  constructor() {
     const { w: W, h: H, d: D } = TANK;
 
     // ---- shadows: dark soft blobs lying on the gravel under each pet
@@ -122,7 +125,6 @@ export class TankFx {
     this.shadows.frustumCulled = false;
     this.shadows.renderOrder = 1;
     this.shadows.instanceMatrix.setUsage(DynamicDrawUsage);
-    scene.add(this.shadows);
 
     // ---- the Tank Light's beam (High): a volume the camera looks through, matched to the spotlight
     const cosO = Math.cos(BEAM.angle), cosI = Math.cos(BEAM.angle * (1 - BEAM.penumbra));
@@ -155,7 +157,6 @@ export class TankFx {
     this.beamMesh.frustumCulled = false;
     this.beamMesh.visible = false;
     this.beamMesh.onBeforeRender = (_r, _s, cam) => this.beamMat.uniforms.uCam.value.copy(cam.position);
-    scene.add(this.beamMesh); // on every quality: Low samples the beam less often
 
     // ---- drifting motes (High)
     const pg = new BufferGeometry();
@@ -184,7 +185,7 @@ export class TankFx {
     this.motes.frustumCulled = false;
     this.motes.renderOrder = 2;
     this.group.add(this.motes);
-    scene.add(this.group);
+    this.parts = [this.shadows, this.beamMesh, this.group]; // (the beam on every quality: Low samples it less often)
 
     graphics.onChange((q) => {
       this.high = q === "high";

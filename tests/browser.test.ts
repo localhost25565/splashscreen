@@ -48,6 +48,34 @@ else describe("the real page", () => {
     expect(ann.saved.cents).toBe(800);
   });
 
+  vivaria("the 3D scene follows the game: pets come and go, tanks change, the canvas fits", async (w) => {
+    const two = save();
+    two.tanks.push({ ...structuredClone(two.tanks[0]), name: "Second", tank: "large", fish: two.tanks[0].fish.slice(0, 1).map((f: any) => ({ ...f, id: 9 })) });
+    const g = await BrowserGame.open(w, "Page", { "vivaria.save.v1": two, "vivaria.player": { skipped: true } });
+    /** things in the scene, pets in it, pets of the game missing from it */
+    const scene = () => g.ask<[number, number, number]>(`(() => {
+      const roots = game.fish.map((f) => f.model.root), out = roots.filter((r) => r.parent !== game.scene).length;
+      return [game.scene.children.length, roots.length, out];
+    })()`);
+    const [all, pets, out] = await scene();
+    expect([pets, out]).toEqual([3, 0]);
+    // (at once, not a frame later)
+    await g.ask("void game.spawnFish({ ...game.fish[0].toSave(), id: 50, name: 'New' })");
+    expect(await scene()).toEqual([all + 1, 4, 0]);
+    await g.ask("void game.fish.pop().dispose()");
+    expect(await scene()).toEqual([all, 3, 0]);
+    await g.play(4); // (the loading screen clears)
+    await g.ask("void game.goToTank(1)");
+    await g.play(6);
+    expect(await g.ask("game.TANK.w")).toBeGreaterThan(18);
+    expect(await scene()).toEqual([all - 2, 1, 0]);
+    // the canvas: as big as its place, as sharp as the game asks for (Low: at most 1.25), the camera in its shape
+    expect(await g.ask(`(() => {
+      const view = document.getElementById("view"), c = view.querySelector("canvas:not(.fish-glow)"), r = Math.min(devicePixelRatio, 1.25);
+      return [c.width === Math.floor(view.clientWidth * r), c.height === Math.floor(view.clientHeight * r), Math.abs(game.camera.aspect - view.clientWidth / view.clientHeight) < 1e-6, c.style.width === view.clientWidth + "px"];
+    })()`)).toEqual([true, true, true, true]);
+  });
+
   vivaria("the same start gives the same saved game", async (w) => {
     const left: string[] = [];
     for (let i = 0; i < 2; i++) {

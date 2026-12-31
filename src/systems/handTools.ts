@@ -2,7 +2,7 @@
 // glass under the pointer, or reaches in to the algae there; the vacuum stands on the ground under it and its hose runs
 // up over the back rim. What they take away is worked out on screen (ui/tankInput.ts), as with the brush before them. The
 // models are models/gear/handTools.ts; the net is systems/net.ts.
-import { BufferAttribute, BufferGeometry, Camera, CatmullRomCurve3, Color, DynamicDrawUsage, Group, IcosahedronGeometry, InstancedMesh, MathUtils, Matrix4, Mesh, MeshStandardMaterial, Quaternion, Raycaster, Scene, Vector2, Vector3 } from "three";
+import { BufferAttribute, BufferGeometry, Camera, CatmullRomCurve3, Color, DynamicDrawUsage, Group, IcosahedronGeometry, InstancedMesh, MathUtils, Matrix4, Mesh, MeshStandardMaterial, Object3D, Quaternion, Raycaster, Vector2, Vector3 } from "three";
 import { TANK, bowlRadius, bowlRim, keepInTank } from "#config";
 import { knuckle, pole, spongePad, vacuumTube } from "#models/gear/handTools";
 import { GEAR_SKIN, gearMat } from "#scene/materials";
@@ -95,12 +95,15 @@ export class HandTools {
   private readonly bits: InstancedMesh;
   private readonly bit = Array.from({ length: BITS }, () => ({ t: 2, k: 0, from: new Vector3(), off: Math.random() * 6 }));
 
-  constructor(private readonly tank: Tank, private readonly scene: Scene) {
+  /** what it puts in the scene */
+  readonly parts: readonly Object3D[];
+
+  constructor(private readonly tank: Tank) {
     this.bits = new InstancedMesh(new IcosahedronGeometry(1, 1), new MeshStandardMaterial({ roughness: 0.95 }), BITS);
     const c = new Color();
     for (let i = 0; i < BITS; i++) this.bits.setColorAt(i, c.setHex(0x4a3a22).lerp(_c.setHex(0x7a6238), Math.random()));
     this.bits.frustumCulled = this.bits.visible = this.root.visible = false;
-    scene.add(this.root, this.bits);
+    this.parts = [this.root, this.bits];
   }
 
   /** a tool is in the tank, or still on its way out */

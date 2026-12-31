@@ -41,6 +41,7 @@
 
   var q = new URLSearchParams(location.search);
   // the same random numbers every time, so the pets and their wandering start out the same way
+  // (?still: they start over when the game reads its save and on every frame, so a library that takes one doesn't shift the rest)
   var s = 20261231;
   Math.random = function () {
     s = (s + 0x6d2b79f5) | 0;
@@ -52,7 +53,9 @@
   var still = +q.get("still");
   if (still > 0) {
     var now = 1000, day = 1767225600000;
-    window.__v3still = { frames: still, step: function () { now += 1000 / 60; } };
+    window.__v3still = { frames: still, step: function () { now += 1000 / 60; s = Math.round(now * 1000); } };
+    var get = window.localStorage.getItem;
+    window.localStorage.getItem = function (k) { if (k === "vivaria.save.v1") s = 20261231; return get(k); };
     performance.now = function () { return now; };
     Date.now = function () { return day + now; };
   }

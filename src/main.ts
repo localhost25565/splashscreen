@@ -87,6 +87,7 @@ import { Inbox, type InboxHost } from "./ui/inbox";
 import { TankOutliner } from "./scene/tankOutline";
 import { WaterLook } from "./scene/waterLook";
 import { Lens, type LensSettings } from "./scene/lens";
+import { startCanvas } from "#world/canvas";
 import { AdaptiveResolution } from "./scene/adaptiveResolution";
 import { SettingsButton } from "./ui/settingsButton";
 import { roll } from "./ui/rolling";
@@ -185,7 +186,7 @@ applyLook();
 
 const env = new Environment(state);
 /** the tank on screen: its pets and everything in its water */
-const tank = new Tank(state, env, scene);
+const tank = new Tank(state, env);
 const { fish, corpses, items } = tank;
 // the Tank Light gear: a cool downlight that fades in/out, and keeps the night tint off the tank while on
 let lampK = env.lightK(state.time);
@@ -195,7 +196,7 @@ let shadeK = 0; // how much the duckweed mat shades the tank right now
 const LID_ON = new Color(0xfff0c0);
 const lampCol = new Color();
 const lampMoon = new Color();
-const fx = new TankFx(scene);
+const fx = new TankFx();
 
 const hud = new Hud();
 const balanceCard = new BalanceCard();
@@ -988,7 +989,6 @@ const landscape = new LandscapeTool({
   state,
   stage,
   tank,
-  scene,
   hud,
   layout,
   save: () => save(),
@@ -1030,9 +1030,9 @@ const toolbar = new Toolbar((t) => {
   return false;
 });
 /** the sponge and the vacuum of the Tools page (systems/handTools.ts) */
-const hands = new HandTools(tank, scene);
+const hands = new HandTools(tank);
 /** the 3D net the Net tool steers (systems/net.ts) */
-const net = new NetSystem(tank, scene, {
+const net = new NetSystem(tank, {
   emptied(amount, at) {
     tank.refreshPlants();
     netPay += amount * PAY.duckweed;
@@ -1659,6 +1659,10 @@ function refreshAction() {
 // ------------------------------------------------------------------ water look (scene/waterLook.ts)
 const waterLook = new WaterLook(stage);
 
+// ------------------------------------------------------------------ the 3D canvas, run by React Three Fiber (world/): what is in
+// it, its size and sharpness, and a turn for every frame
+const canvas = startCanvas({ stage, tank, fx, tools: [landscape.ring, ...hands.parts, net.root] }, () => playFrame());
+
 // ------------------------------------------------------------------ resize & adaptive resolution
 function onResize() {
   fitApp();
@@ -1743,9 +1747,13 @@ function loopIn(win: Window) {
 /** the tank can be seen: this tab is showing, or the tank floats in its own window */
 const tankShown = () => (tankPip.win ? !tankPip.win.document.hidden : !document.hidden);
 function frame() {
+  nextFrame();
+  canvas.turn();
+}
+/** one frame of the game: called by React Three Fiber on each turn */
+function playFrame() {
   // (this page's clock: another window's frame times count from when that window opened)
   const now = performance.now();
-  nextFrame();
   // wallpaper battery saver: idle on battery, run every other 60 Hz frame (skipped time is added to the next dt)
   const capped = wallpaper.idleCapped(now);
   if (capped && now - last < 1000 / WALL_IDLE_FPS - 4) return;

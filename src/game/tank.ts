@@ -1,11 +1,11 @@
 // The tank on screen: its saved state and water, the pets in it, and the systems that live in its water (plants,
 // decor and gear; food; bubbles; surface ripples; silt; algae and waste; empty shells). main.ts builds it once and
 // reloads it in place when switching tanks; the other game modules work on it.
-import type { Scene } from "three";
 import { catalogById, itemWater, keepInTank, setTankWater, TANK, type WaterKind } from "#config";
 import { ECO, plantsWanted } from "#config/ecosystem";
 import { createPet, type Pet } from "#entities/pets";
 import type { FishSave, GameState } from "#save";
+import { Shown } from "#scene/shown";
 import { castShadows, floorHeight } from "#scene/stage";
 import { AntSystem } from "#systems/ants";
 import { CrewSystem } from "#systems/crew";
@@ -28,6 +28,8 @@ export class Tank {
   readonly fish: Pet[] = [];
   /** pets that died of neglect: floating until the player taps them away (not part of the living tank) */
   readonly corpses: Pet[] = [];
+  /** the pets to show: all of the above, and those that climbed out (game/escapees.ts). A pet leaves it when it is disposed of */
+  readonly shown = new Shown<Pet>();
   readonly items: ItemSystem;
   readonly food: FoodSystem;
   readonly bubbles: BubbleSystem;
@@ -47,7 +49,7 @@ export class Tank {
   private lastPop = 0;
   private readonly envIn: EnvInputs = { bioload: 0, fishCount: 0, plantO2: 0, plantCount: 0, wasteCount: 0, rottingFood: 0, deadFish: 0, surfaceCover: 0, reefO2: 0, wetShare: 0, plantFeed: 0, airLoad: 0, cleaners: 0, colonies: false };
 
-  constructor(readonly state: GameState, readonly env: Environment, readonly scene: Scene) {
+  constructor(readonly state: GameState, readonly env: Environment) {
     setTankWater(env.water); // before the gear is set up: salt-water gear only works in a salty tank
     this.water = env.water;
     const items = (this.items = new ItemSystem(state));
@@ -68,7 +70,6 @@ export class Tank {
     const eggs = (this.eggs = new EggSystem());
     const crew = (this.crew = new CrewSystem(state, items, cleaning));
     const ants = (this.ants = new AntSystem(state, items, food));
-    scene.add(ants.group, crew.group, items.group, food.group, bubbles.mesh, ripples.mesh, silt.mesh, cleaning.group, shells.group, eggs.group);
     food.onRot = (x, z) => cleaning.addWaste(x, floorHeight(x, z) + 0.05, z, ROT);
     this.plants = env.plantO2(state.items);
   }
@@ -77,9 +78,15 @@ export class Tank {
   spawn(s: FishSave): Pet {
     const f = createPet(s);
     (f.dead ? this.corpses : this.fish).push(f);
-    castShadows(f.model.root);
-    this.scene.add(f.model.root);
+    this.show(f);
     return f;
+  }
+
+  /** let a pet be seen, until it is disposed of */
+  show(f: Pet) {
+    castShadows(f.model.root);
+    f.onGone = () => this.shown.remove(f);
+    this.shown.add(f);
   }
 
   /** a random spot in the open water */

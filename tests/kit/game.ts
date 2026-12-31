@@ -2,7 +2,7 @@
 // menus. It does what main.ts does at a page load and on each frame, in the same order, leaving out what is only drawn or heard.
 // (main.ts builds the whole page, so it can't be started here; browser.test.ts runs that one.)
 import "./quick";
-import { Camera, Scene } from "three";
+import { Camera } from "three";
 import * as config from "#config";
 import { AutoFeeder } from "#game/feeder";
 import { createMpHost } from "#game/mpHost";
@@ -34,7 +34,7 @@ function start() {
   loadGround(state.env);
   fillWater(state.env, []);
   const env = new Environment(state);
-  const tank = new Tank(state, env, new Scene());
+  const tank = new Tank(state, env);
   const { fish, corpses } = tank;
 
   function save() {

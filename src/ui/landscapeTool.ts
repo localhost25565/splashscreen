@@ -1,7 +1,7 @@
 // The Landscape tool: hold or drag on the ground to raise, dig or smooth it (scene/ground.ts). Raising lays soil or
 // another substrate from the player's stock and digging puts it back; reshaping what they own is free. Input arrives from tankInput.ts.
 import type { WebGLRenderer } from "three";
-import { BufferAttribute, BufferGeometry, LineBasicMaterial, LineLoop, MathUtils, Plane, Raycaster, Vector2, Vector3, type Scene } from "three";
+import { BufferAttribute, BufferGeometry, LineBasicMaterial, LineLoop, MathUtils, Plane, Raycaster, Vector2, Vector3 } from "three";
 import { TANK, keepInTank } from "#config";
 import { shareOf, waterNeed } from "#scene/water";
 import { sound } from "#audio";
@@ -19,7 +19,6 @@ export interface LandscapeHost {
   state: GameState;
   stage: Stage;
   tank: Tank;
-  scene: Scene;
   hud: Hud;
   /** each stroke and each change of the water level is a step to undo */
   layout: Layout;
@@ -59,7 +58,7 @@ export class LandscapeTool {
   /** what Raise lays; null once it runs out, until the player picks another */
   private material: Material | null = "sand";
   /** each substrate's picture, drawn once */
-  private readonly ring: LineLoop;
+  readonly ring: LineLoop;
   private readonly ray = new Raycaster();
   private readonly ndc = new Vector2();
   private readonly plane = new Plane(new Vector3(0, 1, 0), 0);
@@ -88,7 +87,6 @@ export class LandscapeTool {
     this.ring.renderOrder = 10;
     this.ring.frustumCulled = false;
     this.ring.visible = false;
-    host.scene.add(this.ring);
     const chips = document.querySelectorAll<HTMLButtonElement>("[data-sculpt]");
     chips.forEach((b) =>
       b.addEventListener("click", () => {

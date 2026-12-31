@@ -1,6 +1,6 @@
 // The Net tool: a 3D aquarium net that follows the finger (or mouse), scoops duckweed off the surface into its bag, and
 // is emptied by lifting it out of the water. The model is models/gear/net.ts.
-import { Camera, CircleGeometry, Color, DoubleSide, InstancedMesh, MathUtils, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, Plane, Quaternion, Raycaster, Scene, SphereGeometry, Vector2, Vector3 } from "three";
+import { Camera, CircleGeometry, Color, DoubleSide, Group, InstancedMesh, MathUtils, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, Plane, Quaternion, Raycaster, SphereGeometry, Vector2, Vector3 } from "three";
 import { TANK, bowlRadius, bowlRim, keepInTank } from "#config";
 import { NetModel, RIM_RATIO, bagLine, bagWidth, rimPoint } from "#models/gear/net";
 import { floorHeight } from "#scene/ground";
@@ -57,6 +57,8 @@ export class NetSystem {
   private dripT = 0;
   private ringT = 0;
   private spookT = 0;
+  /** the net, the leaves in it and its drips */
+  readonly root = new Group();
   private scoopT = 0;
   private readonly ray = new Raycaster();
   private readonly plane = new Plane(new Vector3(0, 0, 1), 0);
@@ -67,7 +69,7 @@ export class NetSystem {
   private readonly drops: InstancedMesh;
   private readonly drop = Array.from({ length: DROPS }, () => ({ p: new Vector3(), v: 0, on: false }));
 
-  constructor(private readonly tank: Tank, private readonly scene: Scene, private readonly on: NetEvents) {
+  constructor(private readonly tank: Tank, private readonly on: NetEvents) {
     this.leaves = new InstancedMesh(new CircleGeometry(1, 7), new MeshStandardMaterial({ side: DoubleSide, roughness: 0.8 }), LEAVES);
     const c = new Color();
     for (let i = 0; i < LEAVES; i++) {
@@ -80,7 +82,7 @@ export class NetSystem {
     for (const m of [this.leaves, this.drops] as Mesh[]) {
       m.frustumCulled = false;
       m.visible = false;
-      scene.add(m);
+      this.root.add(m);
     }
   }
 
@@ -129,7 +131,7 @@ export class NetSystem {
     // the bowl's opening is narrow: a smaller net
     this.model = new NetModel(TANK.round ? 0.38 : 0.52, TANK.h + 1.6);
     this.model.root.visible = false;
-    this.scene.add(this.model.root);
+    this.root.add(this.model.root);
     this.builtFor = key;
   }
 

@@ -6,7 +6,7 @@ export interface Report {
   when: string;
   tank: TankId;
   gfx: Gfx;
-  how: "today" | "look" | "fiber";
+  how: "today" | "look" | "fiber" | "moved";
   minutes: number;
   total: Summary;
   slices: Slice[];
@@ -21,7 +21,7 @@ export interface Report {
   chip: string;
   browser: string;
 }
-const HOW = { today: "Today", look: "New look", fiber: "React Three Fiber" };
+const HOW = { today: "Before the move", look: "New look", fiber: "React Three Fiber test", moved: "After the move" };
 const device = (r: Report) => (/iPhone/.test(r.browser) ? `iPhone, ${r.installed ? "installed" : "Safari"}` : /Edg\//.test(r.browser) ? "Edge" : /Chrome\//.test(r.browser) ? "Chrome" : "Other browser");
 const n = (x: number, d = 1) => (Number.isFinite(x) ? x.toFixed(d) : "?");
 /** the slices gathered into minutes */

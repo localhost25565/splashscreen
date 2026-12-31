@@ -8,7 +8,6 @@ import { Critter, createPet } from "#entities/pets";
 import { haptics } from "#haptics";
 import type { GameState } from "#save";
 import { GROUND_Y } from "#scene/surround";
-import { castShadows } from "#scene/stage";
 import { $, appSize, type Hud } from "#ui/hud";
 import type { Tank } from "./tank";
 
@@ -54,8 +53,7 @@ export class Escapees {
   load(saved: GameState["escaped"]) {
     for (const e of saved ?? []) {
       const f = createPet(e.s) as Critter; // only crawlers climb out
-      castShadows(f.model.root);
-      this.tank.scene.add(f.model.root);
+      this.tank.show(f);
       this.add(f, e.x, e.z, e.face, Math.max(60, e.left));
     }
   }

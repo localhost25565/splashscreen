@@ -1,5 +1,6 @@
-// The real game with one of the two full tanks in it, for the speed test, the look test and the React Three Fiber test.
-//   ?tank=40|125  &gfx=low|high  &how=today|look|fiber  &min=minutes to measure (0: just look)  &queue=what to run after
+// The real game as it is now with one of the two full tanks in it, to measure it and compare it with the version before the move
+// into React Three Fiber (serve.ts builds that one from git, with its own copy of this file and of the look and React tests).
+//   ?tank=40|125  &gfx=low|high  &how=moved  &min=minutes to measure (0: just look)  &queue=what to run after
 // guard.js has already put pretend storage in place of the player's.
 import type { WebGLRenderer } from "three";
 import { Meter, type Summary } from "./meter";
@@ -16,7 +17,7 @@ if (!w.__v3safe) throw new Error("guard.js didn't run: stopping before the game 
 
 const q = new URLSearchParams(location.search);
 const tankId: TankId = q.get("tank") === "125" ? "125" : "40", gfx: Gfx = q.get("gfx") === "low" ? "low" : "high";
-const how = q.get("how") === "fiber" ? "fiber" : q.get("how") === "look" ? "look" : "today";
+const how = "moved";
 const minutes = Math.min(20, Math.max(0, +(q.get("min") ?? 0) || 0));
 /** seconds before counting starts: the loading screen lifts and the graphics chip readies its programs */
 const SETTLE = 12;
@@ -24,15 +25,15 @@ const SETTLE = 12;
 localStorage.setItem("vivaria.save.v1", fullTank(tankId));
 localStorage.setItem("vivaria.gfx.v1", gfx); // (Low or High by name, so the game won't change it by itself)
 
-// ---- the game asks here for its next frame (serve.ts points it here), so its work can be timed and React can drive it
-let gameFrame: () => void = () => {}, byReact = false, renderer: WebGLRenderer | null = null;
+// ---- the game asks here for its next frame (serve.ts points it here), so its work can be timed
+let gameFrame: () => void = () => {}, renderer: WebGLRenderer | null = null;
 const meter = new Meter(() => renderer?.getPixelRatio() ?? 0);
 let drawn = 0;
 function turn() {
   if (w.__v3still) {
     if (drawn >= w.__v3still.frames) {
       // (held on this frame, until a check asks for more)
-      if (!byReact) requestAnimationFrame(turn);
+      requestAnimationFrame(turn);
       return;
     }
     w.__v3still.step();
@@ -44,7 +45,7 @@ function turn() {
 }
 w.__v3next = (frame, win) => {
   gameFrame = frame;
-  return byReact ? 0 : win.requestAnimationFrame(turn);
+  return win.requestAnimationFrame(turn);
 };
 
 const { Lens } = await import("#scene/lens");
@@ -53,11 +54,6 @@ Lens.prototype.render = function (...args) {
   renderer ??= (this as unknown as { renderer: WebGLRenderer }).renderer;
   draw.apply(this, args);
 };
-const { look, addLook } = await import("./look");
-if (how === "look") {
-  look.show = minutes ? "new" : ((["today", "new"] as const).find((s) => s === q.get("show")) ?? "split");
-  addLook();
-}
 await import("../../main");
 const game = w.__game;
 
@@ -75,16 +71,7 @@ hold();
 setInterval(hold, 1000);
 const count = () => ({ pets: game.fish.length as number, items: game.state.items.length as number });
 
-if (how === "fiber") {
-  // (once the game has drawn, so its renderer is known)
-  while (!renderer) await new Promise((go) => setTimeout(go, 30));
-  const { runInFiber } = await import("./inFiber");
-  byReact = true;
-  await runInFiber(game, renderer, turn);
-}
-
 // ------------------------------------------------------------------ the test's own small panel
-const HOW = { today: "Today's version", look: "New look", fiber: "In React Three Fiber" };
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, text = "", cls = "") => {
   const e = document.createElement(tag);
   e.textContent = text;
@@ -92,7 +79,7 @@ const el = <K extends keyof HTMLElementTagNameMap>(tag: K, text = "", cls = "") 
   return e;
 };
 const box = el("aside", "", "v3box");
-const fold = el("button", HOW[how], "v3fold");
+const fold = el("button", "After the move", "v3fold");
 const shut = (on: boolean) => {
   box.classList.toggle("shut", on);
   fold.setAttribute("aria-expanded", String(!on));
@@ -107,55 +94,6 @@ box.append(line);
 // (keys and taps on the panel are not for the game)
 for (const e of ["pointerdown", "pointerup", "click", "keydown", "touchstart", "wheel"]) box.addEventListener(e, (ev) => ev.stopPropagation());
 
-if (how === "look") {
-  const row = el("div", "", "v3row"), names = { today: "Today", split: "Side by side", new: "New" } as const, bs: HTMLButtonElement[] = [];
-  const bar = el("div", "", "v3split");
-  const show = () => {
-    bs.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.show === look.show)));
-    bar.hidden = look.show !== "split";
-    bar.style.left = `${look.at * 100}%`;
-  };
-  for (const k of ["today", "split", "new"] as const) {
-    const b = el("button", names[k]);
-    b.dataset.show = k;
-    b.onclick = () => {
-      look.show = k;
-      show();
-    };
-    bs.push(b);
-    row.append(b);
-  }
-  bar.append(el("span", "Today"), el("span", "New"));
-  bar.onpointerdown = (e) => {
-    e.stopPropagation();
-    bar.setPointerCapture(e.pointerId);
-  };
-  bar.onpointermove = (e) => {
-    if (!bar.hasPointerCapture(e.pointerId)) return;
-    look.at = Math.min(0.97, Math.max(0.03, e.clientX / innerWidth));
-    show();
-  };
-  box.append(row);
-  for (const [on, much, name] of [["reflections", "reflect", "Reflections"], ["shading", "shade", "Soft shading"]] as const) {
-    const label = el("label"), tick = el("input"), slide = el("input");
-    tick.type = "checkbox";
-    tick.checked = look[on];
-    tick.onchange = () => (look[on] = tick.checked);
-    slide.type = "range";
-    slide.min = "0";
-    slide.max = "2";
-    slide.step = "0.1";
-    slide.value = "1";
-    slide.setAttribute("aria-label", `${name} strength`);
-    slide.oninput = () => (look[much] = +slide.value);
-    label.append(tick, name);
-    const r = el("div", "", "v3row");
-    r.append(label, slide);
-    box.append(r);
-  }
-  if (!minutes) document.body.append(bar);
-  show();
-}
 box.append(back);
 document.body.append(box);
 
@@ -210,4 +148,4 @@ function each(t: number) {
 }
 if (!w.__v3still) requestAnimationFrame(each);
 // (for the checks in the container)
-Object.assign(window, { __v3: { look, meter, count, get drawn() { return drawn; }, get renderer() { return renderer; } } });
+Object.assign(window, { __v3: { meter, count, get drawn() { return drawn; }, get renderer() { return renderer; } } });
