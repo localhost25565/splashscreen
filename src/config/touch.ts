@@ -5,8 +5,11 @@
 export interface Touch {
   /** the most leaves that bend at once when something pushes through the plants (systems/leafBend.ts) */
   leaves: number;
+  /** how finely the small waves on the water are worked out: the most heights over the whole surface (systems/waveField.ts).
+   *  Off, and without the showcase look, each splash is a plain ring */
+  waves: number;
 }
 export const TOUCH: { high: Touch; low: Touch } = {
-  high: { leaves: 220 },
-  low: { leaves: 0 },
+  high: { leaves: 220, waves: 36_000 },
+  low: { leaves: 0, waves: 0 },
 };

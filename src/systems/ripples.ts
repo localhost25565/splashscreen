@@ -2,9 +2,11 @@
 // Each splash is one soft wave packet drawn in a shader: a bright crest with a faint shadow just inside it, then a few
 // fading wavelets trailing behind. The packet rides the same rolling surface as the water mesh (surfaceWave in
 // scene/waterSurface.ts), stops at the glass, and bounces back off it as a fainter mirrored ring.
+// On High with the showcase look the splashes go to systems/waveField.ts instead, where they run through each other.
 import { DynamicDrawUsage, InstancedBufferAttribute, InstancedMesh, Matrix4, PlaneGeometry, Quaternion, ShaderMaterial, DoubleSide, Vector3 } from "three";
 import { TANK, bowlRadius } from "#config";
 import { SURFACE_WAVE } from "#scene/waterSurface";
+import { WaveField } from "./waveField";
 
 const _m = new Matrix4();
 const _q = new Quaternion();
@@ -60,6 +62,8 @@ export class RippleSystem {
   readonly max = 160;
   private cursor = 0;
   readonly mesh: InstancedMesh;
+  /** the waves worked out as real ones; while it is on, no rings are drawn */
+  readonly field = new WaveField();
   private n = 0;
   private x = new Float32Array(this.max);
   private z = new Float32Array(this.max);
@@ -94,6 +98,7 @@ export class RippleSystem {
 
   /** the tank size changed: rings stop at the new glass; any rings still spreading are dropped */
   resize() {
+    this.field.reset();
     this.mat.uniforms.uHalf.value = [TANK.w / 2 - 0.01, TANK.d / 2 - 0.01];
     this.mat.uniforms.uRound.value = TANK.round ? bowlRadius(TANK.level) - 0.01 : 0;
     this.n = 0;
@@ -102,6 +107,7 @@ export class RippleSystem {
 
   /** a splash at (x, z) on the surface. `size` is how far the ring spreads, `power` its brightness (0..1) */
   emit(x: number, z: number, size = 0.5, power = 0.5) {
+    if (this.field.on) return this.field.splash(x, z, size, power);
     this.ring(x, z, size, power);
     // near the glass the ring bounces back: a mirrored copy behind the glass, clipped, shows only the reflected part
     const hw = TANK.w / 2, hd = TANK.d / 2;
@@ -130,6 +136,7 @@ export class RippleSystem {
 
   /** `t` is the play time, so the rings ride the same waves as the surface mesh */
   update(dt: number, t: number) {
+    this.field.update(dt);
     this.mat.uniforms.uTime.value = t;
     for (let i = this.n - 1; i >= 0; i--) {
       this.age[i] += dt;

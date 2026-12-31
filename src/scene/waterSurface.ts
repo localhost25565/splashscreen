@@ -1,7 +1,7 @@
 // The top of the water: a gently rolling sheet that curves up where it meets the glass (its meniscus), seen from above,
 // from below and edge-on, and the line it draws on the glass, with the faint mineral marks dried on just above it.
 // The waves are worked out in the shaders, so nothing is moved on the CPU.
-import { BufferGeometry, Color, DoubleSide, Float32BufferAttribute, Mesh, ShaderMaterial, Vector3 } from "three";
+import { BufferGeometry, Color, DoubleSide, Float32BufferAttribute, Mesh, ShaderMaterial, Vector2, Vector3, type Texture } from "three";
 import { TANK, bowlRadius } from "#config";
 import { floorHeight } from "./ground";
 import { STUDIO, studioLight } from "./studio";
@@ -50,8 +50,15 @@ export const surfaceLook = {
   inside: { value: 0 },
 };
 
+/** the small waves worked out by systems/waveField.ts: their heights and slopes over the whole surface (`on` 0: none now) */
+export const rippleLook = { map: { value: null as Texture | null }, size: { value: new Vector2(1, 1) }, on: { value: 0 } };
+const RIPPLES = /* glsl */ `
+uniform sampler2D uRipMap; uniform vec2 uRipSize; uniform float uRipOn;
+vec3 rippleAt(vec2 p) { return uRipOn > 0.5 ? texture2D(uRipMap, p / uRipSize + 0.5).xyz : vec3(0.0); }`;
+const rippleUniforms = { uRipMap: rippleLook.map, uRipSize: rippleLook.size, uRipOn: rippleLook.on };
+
 const sheetMat = () => new ShaderMaterial({
-  uniforms: { uTime: surfaceLook.time, uWater: surfaceLook.water, uBed: surfaceLook.bed, uSun: surfaceLook.sunDir, uInside: surfaceLook.inside, uStudio: studioLight, uOpacity: { value: 0.45 }, uSand: { value: 0.35 }, ...mirrorUniforms },
+  uniforms: { uTime: surfaceLook.time, uWater: surfaceLook.water, uBed: surfaceLook.bed, uSun: surfaceLook.sunDir, uInside: surfaceLook.inside, uStudio: studioLight, uOpacity: { value: 0.45 }, uSand: { value: 0.35 }, ...mirrorUniforms, ...rippleUniforms },
   vertexShader: /* glsl */ `
 attribute vec3 aRise; // how far the point climbs the glass, and the slope of that climb
 attribute float aGround; // how high the ground is under it
@@ -74,14 +81,17 @@ uniform vec3 uWater, uBed, uSun;
 varying vec3 vW; varying vec3 vSlope; varying float vDeep;
 ${STUDIO}
 ${TANK_MIRROR}
+${RIPPLES}
 void main() {
   if (vDeep < 0.0) discard;
+  vec3 rip = rippleAt(vW.xz);
+  vec2 slope = vSlope.xy + rip.yz;
   vec3 v = normalize(cameraPosition - vW);
   // small ripples too fine for the sheet itself, fading out where they would shimmer
   vec2 p = vW.xz;
   float fine = 0.05 * smoothstep(0.0, 0.02, 0.02 - vSlope.z * 0.6) / (1.0 + 0.05 * distance(cameraPosition, vW));
   vec2 chop = vec2(sin(p.x * 9.0 + p.y * 4.0 + uTime * 2.6) + 0.6 * sin(p.x * 17.0 - p.y * 11.0 - uTime * 3.7), cos(p.y * 8.0 - p.x * 3.0 + uTime * 2.2) + 0.6 * sin(p.y * 19.0 + p.x * 8.0 + uTime * 3.1)) * fine;
-  vec3 n = normalize(vec3(-vSlope.x - chop.x, 1.0, -vSlope.y - chop.y));
+  vec3 n = normalize(vec3(-slope.x - chop.x, 1.0, -slope.y - chop.y));
   vec3 col; float a;
   if (v.y > 0.0) {
     // from above: clear looking straight down, more and more of a mirror toward the far side
@@ -90,8 +100,15 @@ void main() {
     float shine = studio(vW, r) + 0.55 * smoothstep(0.55, 1.0, r.y);
     float glint = pow(max(dot(r, -uSun), 0.0), 500.0);
     a = clamp(uOpacity * 0.62 + f * 0.4, 0.0, 0.8);
-    col = mix(uWater, vec3(0.9, 0.97, 1.0), 0.35) * (0.72 + 0.28 * n.y + 1.5 * (vSlope.x * 0.6 - vSlope.y));
+    col = mix(uWater, vec3(0.9, 0.97, 1.0), 0.35) * (0.72 + 0.28 * n.y + 1.5 * (slope.x * 0.6 - slope.y));
     col += vec3(0.95, 0.99, 1.0) * uStudio * (shine * f * 3.0 + glint * 0.8);
+    if (uRipOn > 0.5) {
+      // a small wave shows by the light it catches: bright on the side toward the lamp and along its crest, dark on the other
+      float lit = 9.0 * (rip.y * 0.45 - rip.z * 0.8) + 45.0 * rip.x;
+      lit /= 1.0 + 0.9 * abs(lit);
+      col = mix(col, lit > 0.0 ? vec3(0.9, 0.98, 1.0) * (0.55 + 0.45 * uStudio) : uWater * vec3(0.12, 0.27, 0.32), min(1.0, abs(lit) * 1.5));
+      a = max(a, min(0.8, abs(lit) * (lit > 0.0 ? 1.3 : 0.7)));
+    }
   } else {
     // from below: through the side glass the surface is always past the angle where it lets light out, so it is a
     // silvery mirror of the water and the bed. Only from in the water is there a round window of light overhead.
@@ -103,7 +120,7 @@ void main() {
     vec3 seen = mix(mix(uBed * 0.85, uWater, 0.35), deep, smoothstep(0.05, 0.9, drop));
     // the ripples break the mirror into long bright and dark flakes
     vec2 q = p + 0.35 * vec2(sin(p.y * 2.3 + uTime * 0.5), sin(p.x * 1.9 - uTime * 0.4));
-    float flake = 0.45 * sin(q.y * 7.0 + 1.6 * sin(q.x * 1.7 + uTime * 0.7) + uTime * 1.1) + 0.3 * sin(q.y * 15.0 - q.x * 3.0 + 2.0 * sin(q.x * 2.9 - uTime * 0.9)) + 3.0 * (n.x + n.z);
+    float flake = 0.45 * sin(q.y * 7.0 + 1.6 * sin(q.x * 1.7 + uTime * 0.7) + uTime * 1.1) + 0.3 * sin(q.y * 15.0 - q.x * 3.0 + 2.0 * sin(q.x * 2.9 - uTime * 0.9)) + 3.0 * (n.x + n.z) - 7.0 * (rip.y * 0.5 + rip.z);
     if (uMirror > 0.01 && mirror > 0.05) {
       // (the plants and pets under it, broken up by the ripples)
       vec4 s = tankSeen(vW - vec3(0.0, 0.01, 0.0), normalize(vec3(r.x, min(r.y, -0.01), r.z)), 0.0);
@@ -216,7 +233,7 @@ export function createWaterline(): Mesh {
   g.setAttribute("aGround", new Float32BufferAttribute(along.map((_, i) => floorHeight(pos[i * 3], pos[i * 3 + 2])), 1));
   g.setIndex(idx);
   const m = new Mesh(g, new ShaderMaterial({
-    uniforms: { uTime: surfaceLook.time, uWater: surfaceLook.water, uStudio: studioLight, uLine: { value: TANK.level } },
+    uniforms: { uTime: surfaceLook.time, uWater: surfaceLook.water, uStudio: studioLight, uLine: { value: TANK.level }, ...rippleUniforms },
     vertexShader: /* glsl */ `
 attribute float aAlong, aGround;
 uniform float uLine;
@@ -227,6 +244,7 @@ uniform float uTime, uLine, uStudio;
 uniform vec3 uWater;
 varying vec3 vW; varying float vS; varying float vDeep;
 ${SURFACE_WAVE}
+${RIPPLES}
 float h2(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 9187.31); }
 float noise(vec2 p) {
   vec2 i = floor(p), f = fract(p);
@@ -235,7 +253,7 @@ float noise(vec2 p) {
 }
 void main() {
   if (vDeep < 0.0) discard;
-  float y = vW.y - uLine, up = y - surfaceWave(vW.xz, uTime).x; // above the water where it is level
+  float y = vW.y - uLine, up = y - surfaceWave(vW.xz, uTime).x - rippleAt(vW.xz).x; // above the water where it is level
   float soft = fwidth(up) * 0.8 + 0.0015, top = ${CLIMB.toFixed(3)};
   // the curl of water against the glass: a bright lip, a clear body and the dark line under it where it bends the view
   float curl = smoothstep(-soft, soft, up) * (1.0 - smoothstep(top - soft, top + soft, up));

@@ -57,6 +57,8 @@ export class Tank {
     const bubbles = (this.bubbles = new BubbleSystem());
     const silt = (this.silt = new SiltSystem());
     const ripples = (this.ripples = new RippleSystem());
+    ripples.field.solid = () => items.throughWater();
+    items.onStanding = () => ripples.field.reset();
     // a bubble reaching the top leaves a faint ring and the odd tiny pop
     bubbles.onSurface = (x, z, r) => {
       const now = performance.now();

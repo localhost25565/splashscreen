@@ -357,6 +357,21 @@ export class ItemSystem {
     return s;
   }
 
+  /** what stands where changed */
+  onStanding: () => void = () => {};
+  /** where a piece breaks the surface of the water; null when none does */
+  throughWater(): ((x: number, z: number) => boolean) | null {
+    const at: HeightField[] = [];
+    for (const it of this.s.items) {
+      if (catalogById(it.id).kind !== "decor" || hangsOnGlass(it.id)) continue;
+      const m = this.meshes.get(it.uid);
+      if (!m) continue;
+      const s = this.supportOf(m);
+      if (s.top > TANK.level) at.push(s.field);
+    }
+    return at.length ? (x, z) => at.some((f) => f.at(x, z, -10) > TANK.level) : null;
+  }
+
   /** turn a mesh as its item is saved: turned, tipped and leaned (and laid over when dug up) */
   private pose(it: ItemSave, m: Mesh) {
     m.rotation.set(it.tx ?? 0, it.rot, (it.tz ?? 0) + (it.up ? 1.35 : 0), "YXZ");
@@ -709,6 +724,7 @@ export class ItemSystem {
   }
 
   refreshObstacles() {
+    this.onStanding();
     for (const m of this.meshes.values()) this.bury(m);
     this.obstacles.length = 0;
     this.surface.length = 0;
@@ -1032,14 +1048,14 @@ export class ItemSystem {
   }
 
   /** Floating plants ride the water: they bob with the rippling surface, tilt along the wave and drift a little with it. */
-  updateFloaters(t: number) {
+  updateFloaters(t: number, lift: (x: number, z: number) => number) {
     for (const it of this.floaters()) {
       const m = this.meshes.get(it.uid);
       if (!m || this.dragging?.mesh === m) continue;
       const k = it.size ?? 1;
       const x = it.x + Math.sin(t * 0.6 + it.uid) * 0.05 * k, z = it.z + Math.cos(t * 0.5 + it.uid * 1.7) * 0.04 * k;
       const w = surfaceWave(x, z, t);
-      m.position.set(x - w.dx * 0.8, Math.max(floorHeight(x, z) + 0.02, TANK.level + w.h), z - w.dz * 0.8); // slides down each swell
+      m.position.set(x - w.dx * 0.8, Math.max(floorHeight(x, z) + 0.02, TANK.level + w.h + lift(x, z)), z - w.dz * 0.8); // slides down each swell
       _tilt.setFromUnitVectors(_up, _n.set(-w.dx, 1, -w.dz).normalize());
       m.quaternion.setFromAxisAngle(_up, it.rot).premultiply(_tilt);
     }

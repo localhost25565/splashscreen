@@ -3,9 +3,13 @@
 import { describe, expect, test } from "bun:test";
 import { BufferGeometry, Mesh, Quaternion, Vector3 } from "three";
 import { TOUCH } from "#config/touch";
+import { setTankSize, TANK } from "#config";
+import "#scene/ground"; // (before the water, which it leads to)
+import { rippleLook } from "#scene/waterSurface";
 import { DECOR_MODELS, PLANT_MODELS } from "#models/items";
 import { type Bar, LeafBend, straighten } from "#systems/leafBend";
 import { restAt } from "#systems/resting";
+import { WaveField } from "#systems/waveField";
 import { emptySave, START, vivaria } from "./kit";
 
 test("Low has none of the heavier parts, High has all of them", () => {
@@ -81,5 +85,57 @@ describe("decor settles where it is put down", () => {
     const before = where();
     await d.reload();
     expect(where()).toEqual(before);
+  });
+});
+
+describe("ripples on the water", () => {
+  const field = (size: "tiny" | "medium" | "large") => {
+    setTankSize(size);
+    const f = new WaveField();
+    f.use(TOUCH.high.waves);
+    return f;
+  };
+  const run = (f: WaveField, seconds: number) => {
+    for (let i = 0; i < seconds * 60; i++) f.update(1 / 60);
+  };
+
+  test("run through each other and add up", () => {
+    const one = field("medium"), two = field("medium"), both = field("medium");
+    one.splash(-0.5, 0, 0.4, 0.3);
+    two.splash(0.5, 0.2, 0.4, 0.3);
+    both.splash(-0.5, 0, 0.4, 0.3);
+    both.splash(0.5, 0.2, 0.4, 0.3);
+    for (const f of [one, two, both]) run(f, 0.5);
+    let high = 0;
+    for (let x = -2; x <= 2; x += 0.1) for (let z = -1; z <= 1; z += 0.1) {
+      expect(both.heightAt(x, z)).toBeCloseTo(one.heightAt(x, z) + two.heightAt(x, z), 4);
+      high = Math.max(high, Math.abs(both.heightAt(x, z)));
+    }
+    expect(high).toBeGreaterThan(0.001);
+  });
+
+  test("stay in the tank, never blow up however much splashes, and die away to nothing", () => {
+    for (const size of ["tiny", "medium", "large"] as const) {
+      const f = field(size);
+      for (let i = 0; i < 90; i++) {
+        f.splash(((i * 7) % 11) / 11 * TANK.w - TANK.w / 2, ((i * 5) % 7) / 7 * TANK.d - TANK.d / 2, 1, 1);
+        run(f, 0.05);
+      }
+      run(f, 1);
+      const after = Math.abs(f.heightAt(0, 0));
+      expect(after).toBeLessThan(0.03);
+      expect(f.heightAt(TANK.w, 0)).toBe(0);
+      run(f, 15);
+      expect([f.heightAt(0, 0), rippleLook.on.value]).toEqual([0, 0]);
+    }
+  });
+
+  test("go round what stands out of the water", () => {
+    const f = field("medium");
+    f.solid = () => (x, z) => Math.hypot(x - 0.6, z) < 0.3;
+    f.splash(0, 0, 0.6, 0.6);
+    run(f, 0.45);
+    expect(f.heightAt(0.6, 0)).toBe(0);
+    expect(Math.abs(f.heightAt(-0.75, 0)) + Math.abs(f.heightAt(-0.85, 0))).toBeGreaterThan(0);
   });
 });

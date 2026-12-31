@@ -1936,11 +1936,14 @@ function playFrame() {
   tank.silt.update(dt);
   net.update(dt, state.time, camera);
   hands.update(dt, state.time, camera);
-  const { leaves } = TOUCH[graphics.quality];
-  items.bendLeaves(dt, state.time, leaves ? pushers.gather(dt, fish, hands, rig.inPlay ? camera : null) : [], leaves);
+  const { leaves, waves } = TOUCH[graphics.quality], field = tank.ripples.field;
+  field.use(graphics.showcase ? waves : 0);
+  const bars = leaves || field.on ? pushers.gather(dt, fish, hands, rig.inPlay ? camera : null) : [];
+  items.bendLeaves(dt, state.time, leaves ? bars : [], leaves);
+  if (field.on) field.wake(bars, dt);
   items.falling.on = !prefs.reducedMotion;
   items.falling.update(frameDt);
-  items.updateFloaters(state.time); // duckweed rides the same waves
+  items.updateFloaters(state.time, (x, z) => field.heightAt(x, z)); // duckweed rides the same waves
   if (graphics.high || ((surfTick = !surfTick))) stage.updateSurface(state.time); // Low: ripple at half rate
 
   // the day's money, as the clock passes 12 AM
