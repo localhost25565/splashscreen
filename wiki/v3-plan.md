@@ -91,7 +91,7 @@ Only High with the showcase look has it. Low is as light as it was, and with the
 | Mirrors | Built: seen from the front, the end panes and the underside of the water mirror the tank, as real glass and water do. Close by they are sharp, farther off soft (`src/scene/tankMirror.ts`). Not in the Bowl, whose glass is curved |
 | Soft shading | Built: soft shade between stones, in the folds of plants and where things stand on the ground (`src/scene/softShade.ts`) |
 | Natural surfaces | Built: gravel is worn round, mottled and a little see-through; leaves differ, are less bright and have specks of age; rough stone and wood are dull and gritty instead of shiny |
-| Dragon stone's shape | Not changed: it has too few pits and its outline is too straight, but photos of the real stone are needed first |
+| Dragon stone | Made again after photos of real Ohko stone: a slanted slab of tan clay with long hollows and thin rims (`src/models/decor/dragonStone.ts`). On every setting, since it is the model itself |
 
 `src/config/finish.ts` holds how strong each part is, for High and for Low; 0 switches it off. The numbers are **provisional**: chosen by eye
 on a computer without a graphics chip, and kept by the owner from side-by-side pictures. Their speed hasn't been checked. Reflections cost little.

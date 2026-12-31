@@ -81,7 +81,6 @@ export interface StoneLook {
   moss: number;
 }
 export const SLATE: StoneLook = { dark: 0x2f3638, mid: 0x6d7674, light: 0xb4bab2, moss: 0.8 };
-export const DRAGON: StoneLook = { dark: 0x3f2d1c, mid: 0x87694a, light: 0xc4a780, moss: 0.7 };
 export const REEF: StoneLook = { dark: 0x3a3340, mid: 0x857184, light: 0xc6a9b4, moss: 0 };
 
 /** a boulder about 1 across, its worn faces cut by strata and pits; it rests on y = 0 with its foot sunk in */
