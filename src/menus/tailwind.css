@@ -1,0 +1,23 @@
+/* Tailwind's setup for the menus made in React (src/menus). `bun run css` turns this into menus.css, which the page links;
+   run it after changing a class in a menu (`bun run build` does it too, and a test tells you if it was forgotten).
+   Every class starts with "tw:", so none can clash with the classes of src/styles.css. That goes once all the menus have
+   moved here. The colors are the ones the sheets already set for themselves. */
+@import "tailwindcss/theme" layer(theme) prefix(tw);
+@import "tailwindcss/utilities" source(none);
+@source "./*.tsx";
+
+@theme inline {
+  --color-*: initial;
+  --color-ink: var(--ink);
+  --color-dim: var(--muted);
+  --color-gold: var(--accent);
+  --color-soft: var(--soft);
+  --color-card: var(--card);
+  --color-line: rgba(242, 237, 225, 0.12);
+  --color-moss: var(--moss);
+  --color-night: var(--night);
+  --color-bad: #ecb7ae;
+  --color-black: #000;
+}
+/* a phone held on its side: hardly any height */
+@custom-variant low (@media (orientation: landscape) and (max-height: 500px));

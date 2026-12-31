@@ -76,6 +76,39 @@ else describe("the real page", () => {
     })()`)).toEqual([true, true, true, true]);
   });
 
+  vivaria("Settings shows each setting as it is, changes it, and keeps it", async (w) => {
+    const g = await BrowserGame.open(w, "Page", { "vivaria.save.v1": save(), "vivaria.player": { skipped: true } });
+    await g.play(4); // (the loading screen clears)
+    const body = `document.getElementById("settingsBody")`;
+    const press = (what: string) => g.ask(`void ${body}.querySelector(${JSON.stringify(what)}).click()`);
+    const tab = (i: number) => g.ask(`void document.querySelectorAll("#settingsTabs .tab")[${i}].click()`);
+    const on = (name: string) => g.ask<string | undefined>(`${body}.querySelector('[aria-label="${name}"]')?.ariaChecked ?? undefined`);
+    await g.ask(`void document.getElementById("viewSettings").click()`);
+    expect(await g.ask(`[...${body}.querySelectorAll('[aria-label="Graphics Quality"] button')].find((b) => b.ariaChecked === "true").textContent`)).toBe("Low");
+    // a setting that shows another one, and one that carries another along until it is set by hand
+    expect(await on("Bottom Left")).toBe("false");
+    await press('[aria-label="Bottom Left"]');
+    expect(await on("Bottom Left")).toBe("true");
+    await press('[aria-label="Wallpaper Clock"]');
+    expect(await on("Bottom Left")).toBeUndefined();
+    await press('[aria-label="Reduce Motion"]');
+    await tab(1);
+    expect(await on("Glide After Move/Swipe")).toBe("false");
+    await press('[aria-label="Glide After Move/Swipe"]');
+    await tab(2);
+    await press('[aria-label="Music"]');
+    expect(await g.ask(`${body}.querySelector('[aria-label="Music Volume"]').disabled`)).toBe(true);
+    // starting over asks first
+    await tab(3);
+    await g.ask(`void [...${body}.querySelectorAll("button")].find((b) => b.textContent === "Start Over").click()`);
+    expect(await g.ask(`document.querySelector("#confirmPopup h2").textContent`)).toBe("Reset Habitat?");
+    await g.ask(`void document.querySelector("#confirmPopup button").click()`);
+    await g.reload();
+    expect(await g.ask(`["wallClock", "wallClockSpot", "motion", "glide"].map((k) => localStorage.getItem("vivaria." + k + ".v1"))`)).toEqual(["0", "bottom left", "1", "1"]);
+    expect(await g.ask(`JSON.parse(localStorage.getItem("vivaria.sound")).music`)).toBe(false);
+    expect(await g.ask("game.fish.length")).toBe(3);
+  });
+
   vivaria("the same start gives the same saved game", async (w) => {
     const left: string[] = [];
     for (let i = 0; i < 2; i++) {

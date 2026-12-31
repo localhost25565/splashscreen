@@ -1482,7 +1482,7 @@ function askCloud(c: Conflict): boolean {
       { label: "Use This Device", sub: `${what(c.mine)} · Played Here ${ago(c.mine?.savedAt ?? Date.now())}` },
       c.theirs
         ? { label: "Use the Other Device", sub: `${what(c.theirs)} · Saved on ${titleCase(other)} ${ago(Date.parse(c.remote.updatedAt) || c.theirs.savedAt)}` }
-        : { label: "Use the Other Device", sub: "It needs a newer version of the game: Settings → Check for Updates.", disabled: true },
+        : { label: "Use the Other Device", sub: "It needs a newer version of the game: Settings → Game → Check for Updates.", disabled: true },
     ],
     (k) => void cloud.choose(k === 0 ? "mine" : "theirs").then(() => mp.kick(500)),
     "Decide Later",

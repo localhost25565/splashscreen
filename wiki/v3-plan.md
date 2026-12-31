@@ -49,7 +49,7 @@ Suggested numbers, not yet measured. Both devices must stay smooth for 20 minute
 | 0 | Get ready: a stable version to go back to | It is recorded here | Done |
 | 1 | Measure and try: a speed test, a look test, a touch test and a React Three Fiber test ([how to run them](#the-step-1-tests)) | We have speed numbers and know how to move | Tests built; waiting for the owner's numbers and choices |
 | 2 | Repeatable tests: control randomness (seeds), time (set clock, equal steps) and internet, with a fresh save and database per test; then test saving, offline play, gifts, sales and trades. Start with what affects saves, pets and sales. Bun.WebView is experimental, so only a few browser tests | Every test gives the same result 100 times in a row | Done: 130 tests, 100 identical runs ([Tests](testing.md)) |
-| 3 | The move: 3D parts one at a time into React Three Fiber; menus redesigned one screen at a time for touch and laptop, starting with Settings; the new Auto check | Everything works as before, just as smoothly, and old saves open | Starting, at the owner's request, before step 1's numbers and choices are in: what depends on those waits |
+| 3 | The move: 3D parts one at a time into React Three Fiber; menus redesigned one screen at a time for touch and laptop, starting with Settings; the new Auto check | Everything works as before, just as smoothly, and old saves open | Started, at the owner's request, before step 1's numbers and choices are in. [How far it is](#step-3-so-far) |
 | 4 | Less plastic: better reflections, soft shading, more natural surfaces | The owner prefers it side by side | |
 | 5 | Touch, water and sand (?): bending leaves, settling decor, mixing ripples, sliding sand, adjustable driftwood, better Play mode camera; a web worker if needed | | |
 | 6 | Visible life (?): healing fins, chewed leaves, snail trails, clearer illness, for the existing animals | | |
@@ -57,9 +57,24 @@ Suggested numbers, not yet measured. Both devices must stay smooth for 20 minute
 
 From step 3 on, a step is finished only when High looks the way the owner wants and Low meets its targets on both devices.
 
+## Step 3 so far
+
+| Part | State |
+| --- | --- |
+| The 3D scene | Moved: React Three Fiber runs the canvas, and everything in the scene is put there by React components. Pictures before and after are the same to the dot, or within 5 dots of 921,600 (High and Low, showcase look on and off, 40 and 125 gal, laptop and phone sizes) |
+| Auto check | Built: it draws the tank a few times behind the loading screen and measures it. A Low result is checked again the next time the game opens. Its limits (`src/config/autoGraphics.ts`) are **provisional** until step 1's numbers are in |
+| Settings | Redesigned in React and Tailwind: four short pages instead of one long list. **Waiting for the owner's opinion** before the other screens follow |
+| Shop, Habitat, Storage, Friends, Collection, View mode's bars, popups | Not moved yet: they work as before |
+
+Still to check by the owner, on the laptop and the iPhone: that it is as smooth as before (test 5 below, against test 1), that a real
+saved game opens, and that Settings feels right. Only then is a part finished.
+
+React, React Three Fiber and React DOM add about 0.2 MB to the game's 2.2 MB of code (before compression).
+
 ## The step 1 tests
 
-Throwaway, in `src/dev/v3/`, apart from the game: no game file is changed and the game's build doesn't include them. They
+Throwaway, in `src/dev/v3/`, apart from the game: no game file is changed and the game's build doesn't include them. Tests 1 to 4
+run the version from just before step 3 (taken out of git), test 5 the game as it is now. They
 run the real game (built as for players) in a page of its own with pretend storage, so they can't read or change a saved
 game. Numbers from a cloud container mean nothing (no graphics card): only the laptop's and the iPhone's count.
 
@@ -86,6 +101,7 @@ Run **40 gal, Low** once more with Low Power Mode on. The numbers from both devi
 | Look | Drag the line between today's look and the new one; the ticks and sliders set reflections and soft shading | Keep both, one or neither, and how strong |
 | Touch | Drag a fish through the plant; "Show the simple shapes" draws what the leaves really feel | Does it look natural enough to build |
 | React Three Fiber | Compare "Look at it" with "Look at today's", then measure it | Is it as fast, so the move can start |
+| After the move | Measure it, and compare it with the speed test; "Look at it" also shows the new Settings (gear) | Is the moved game as smooth as before |
 
 What to know when reading the numbers:
 

@@ -22,8 +22,8 @@ The **Collection** (in the Habitat menu) is the save's `journal` list: every loo
 `"species:variant"`. Each save adds whatever pets you have in any tank, escaped beside the tank or at the post office, so bought,
 bred and gifted pets all count, and a species new to the journal gets a toast. A save from before the journal fills it
 in from the pets you have, without toasts.
-You can move your game between devices with **Settings → Backup → Save Backup / Load Backup** (all tanks at once; older
-exported files still import). With an online player name, **Same Game on All Your Devices** (Settings → Online) keeps
+You can move your game between devices with **Settings → Game → Backup → Save Backup / Load Backup** (all tanks at once; older
+exported files still import). With an online player name, **Same Game on All Your Devices** (Settings → Game → Online) keeps
 the save itself on the server and in step on every device signed in as you; see
 [Multiplayer → Cloud save](multiplayer.md#cloud-save-the-same-game-on-all-your-devices). Only the save key is synced:
 the device settings above, the server address and the player sign-in stay on each device, and the sync bookkeeping

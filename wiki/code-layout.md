@@ -126,6 +126,9 @@ src/
   scene/drawCost.ts      how long this device takes to draw a frame, for Auto graphics
   scene/shown.ts         Shown: a list of what to show, which React puts in the scene
   config/autoGraphics.ts the numbers behind Auto graphics and the adaptive resolution (provisional)
+  menus/settings.tsx     Settings: its four pages (Display, Controls, Sound, Game), in React
+  menus/kit.tsx          what the React menus are made of: rows, switches, choices, sliders, buttons
+  menus/tailwind.css     Tailwind's setup for them; `bun run css` turns it into menus.css (made, never edited)
   world/canvas.tsx       the 3D canvas, run by React Three Fiber: size, sharpness, and the game's turn each frame
   world/vivarium.tsx     everything in the 3D scene as React components (lights, case, pets, what is in the water, effects, tools)
   models/geo.ts          vertex-color painting & merge helpers, roundBar (smooth rounded bars: the Tank Light)
@@ -218,14 +221,14 @@ src/
   ui/wallpaper.ts        wallpaper mode: full screen, the clock, alerts, swiping between tanks, keeping the screen awake, 30 fps when idle
   ui/settingsButton.ts   the Settings buttons (the HUD's and View mode's), and the hidden debug mode behind them (hold 4 s, then double tap or press Ctrl)
   ui/icons.ts            SVG icon set, soft duotone (all UI icons; no emoji)
-  ui/panels.ts           the Shop's sheet, the Habitat menu's pages (Inhabitants cards, Water gauges, Equipment), My Habitats (every tank: go, rename, remove) + Settings (graphics, sound, updates, start over); Storage's Pearl Collection
+  ui/panels.ts           the Shop's sheet, the Habitat menu's pages (Inhabitants cards, Water gauges, Equipment), My Habitats (every tank: go, rename, remove); Storage's Pearl Collection
   ui/debugPanel.ts       the hidden Debug panel, live tabs: Game (performance, time, speed, money and Infinite Money, free-fly camera, snapshot), Water (every reading, with Hold), Pets (each pet's
                          needs, growth, young and look), Spawn (any pet and look) and Items (tank size, plants and decor, supplies, gear); main.ts `debugHost` does the work
   ui/balanceCard.ts      the Balance card on Habitat → Water, updated live
   ui/petShop.ts          the Shop's Inhabitants page: the species in stock, one price-sorted list for each water, and one species' own page with the very pets for sale
   ui/emptyState.ts       what an empty page or section shows: one heading and one message, in the middle
   ui/popups.ts           in-game popup cards, used instead of the browser's confirm and prompt boxes
-  ui/swipeTabs.ts        tab row with a sliding highlight + swipe between pages (the Shop, Friends, the debug panel)
+  ui/swipeTabs.ts        tab row with a sliding highlight + swipe between pages (the Shop, Settings, Friends, the debug panel)
   ui/joystick.ts         Play mode controls (joystick, buttons, keyboard, drag-look)
   ui/thumbs.ts           shop thumbnails rendered from the real models, and sand-colored silhouettes of them (Collection); lists get theirs a few each frame
   ui/thumbStore.ts       where those pictures are kept: in memory, and in the published game on the device (IndexedDB, per version)

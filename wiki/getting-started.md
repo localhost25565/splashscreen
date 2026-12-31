@@ -145,7 +145,9 @@ pause covers every tank: your other tanks don't count paused time as time away e
 
 ### Settings
 
-The gear opens Settings, a side panel on desktop and a full-screen page on phones. It is sorted into titled cards:
+The gear opens Settings, at the side on a laptop or a phone on its side, over the lower part of the screen on a phone. It has four
+pages, **Display**, **Controls**, **Sound** and **Game**: press a tab, or swipe left and right. It opens on the page you left. For an on/off
+setting, press anywhere on its row; the arrow keys go through a row of choices.
 
 **Display**
 
@@ -181,16 +183,15 @@ The gear opens Settings, a side panel on desktop and a full-screen page on phone
   chosen one is good for ([what each one sounds like](graphics-sound-ui.md#soundscapes), [where they come from](graphics-sound-ui.md#sources)).
 - **Sound Effects:** on/off switch and a volume slider.
 
-**Saves and Updates**
+**Game**
 
-- **Version:** the version of the game you are playing stands in small print at the very bottom, under Start Over (it comes from `package.json`).
-- **Updates:** **Check for Updates** saves your tank and reloads the game, picking up the newest version if there is one.
+- **Updates:** the version you are playing (it comes from `package.json`). **Check for Updates** saves your tank and reloads the game, picking up the newest version if there is one.
 - **Online** (while the multiplayer server is set up): **Sync Now** and **Same Game on All Your Devices**, and a
   **Transfer Code** to sign in another device (see [Multiplayer](multiplayer.md#cloud-save-the-same-game-on-all-your-devices)).
 - **Backup:** **Save Backup** downloads your whole game (every tank) as a `.json` file; **Load Backup** asks you to confirm, then replaces the current game with a file you pick and reloads. A file that isn't saved-game data is refused with a message.
 
-**Start Over** (reset save), in a red card at the end: an in-game confirmation popup, then it wipes the tank and begins a new one with a random starter fish
-and the beginner kit ($5.00, the Bowl). Music, sound, graphics, haptics, motion, camera and layout settings are kept.
+- **Start Over** (reset save), in a red card at the end: an in-game confirmation popup, then it wipes the tank and begins a new one with a random starter fish
+  and the beginner kit ($5.00, the Bowl). Music, sound, graphics, haptics, motion, camera and layout settings are kept.
 
 Choices are saved on the device (`localStorage`).
 

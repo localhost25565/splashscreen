@@ -1,4 +1,4 @@
-// The Shop (its Pets page is ui/petShop.ts), the Habitat sheets, Storage and Settings.
+// The Shop (its Pets page is ui/petShop.ts), the Habitat sheets and Storage. (Settings is menus/settings.tsx)
 import { emptyState } from "./emptyState";
 import { canPay, freeShop } from "#systems/freeShop";
 import { ANTS, ANT_IDS, ANT_FOUNDERS, type AntId } from "#config/ants";
@@ -73,7 +73,6 @@ import { $, fmtMoney, inhabitants } from "./hud";
 import { BEAM_RANGE, lightBarLength } from "#scene/stage";
 import { BACKGROUNDS, BAG_LITERS, LAYABLE, backgroundTexture } from "#scene/look";
 import { bedMaterial } from "#scene/ground";
-import { version } from "../../package.json";
 import { liters } from "./landscapeTool";
 import { fishThumb, showItem, showSubstrate, showThumb, type Thumb } from "./thumbs";
 import { icon, iconLine, iconText, type IconName } from "./icons";
@@ -81,11 +80,8 @@ import { counted, keepNumbers, roll } from "./rolling";
 import { titleCase } from "./text";
 import { PetShop } from "./petShop";
 import { SwipeTabs, swipeBack } from "./swipeTabs";
-import { graphics, type GfxMode } from "#graphics";
-import { haptics } from "#haptics";
-import { CAMERA_SPEEDS, CLOCK_SPOTS, prefs } from "#prefs";
+import { SettingsMenu } from "#menus/settings";
 import { sound } from "#audio";
-import { SOUNDSCAPE_IDS, SOUNDSCAPES } from "#soundscapes";
 import { choicePopup, confirmPopup } from "./popups";
 
 export interface PanelHost {
@@ -263,12 +259,10 @@ export class Panels {
   private petShop: PetShop;
   /** the page the Habitat sheet is on */
   private tankTab: TankTab = "Inhabitants";
-  /** redraws the open Settings page's graphics choice (one listener for every time Settings is drawn) */
-  private gfxSync: (() => void) | null = null;
-  private syncShow: (() => void) | null = null;
+  private readonly settings: SettingsMenu;
   /** the cloud save's status changed: redraw it if Settings is open */
   refreshSync() {
-    this.syncShow?.();
+    this.settings.refresh();
   }
   /** the pet whose profile page shows on the Habitat sheet (in place of the page it was opened from), or null */
   private profilePet: number | null = null;
@@ -305,7 +299,7 @@ export class Panels {
       }, f.name, false);
     });
     swipeBack($("tankBody"), () => this.profilePet !== null, (dx) => this.showPet(null, dx));
-    graphics.onChange(() => this.gfxSync?.());
+    this.settings = new SettingsMenu(host);
   }
 
   private get tab(): Tab {
@@ -765,377 +759,7 @@ export class Panels {
 
   openSettings() {
     this.reveal("settingsPanel");
-    this.renderSettings();
-  }
-
-  /** Settings sheet: titled cards (Display, Controls, Sound, Saves and updates), then Start Over in a card of its own and the game's version */
-  renderSettings() {
-    const body = $("settingsBody");
-    body.innerHTML = "";
-    /** where the next rows go: the open group's card */
-    let into: HTMLElement = body;
-    const group = (ic: IconName, title: string) => {
-      into = document.createElement("div");
-      into.className = "tgroup";
-      into.innerHTML = `<h4>${iconText(ic, title)}</h4>`;
-      body.appendChild(into);
-    };
-    const audioRow = (ic: IconName, label: string, sub: string, onKey: "music" | "sfx", volKey: "musicVol" | "sfxVol", switched?: (on: boolean) => void) => {
-      const cur = sound.settings;
-      const r = document.createElement("div");
-      // title + switch on one line, the description under it, then a full-width volume slider
-      r.className = "row stack audio";
-      r.innerHTML = `<div class="row-head"><div><label></label><small></small></div><button class="toggle"></button></div><input type="range" min="0" max="100" step="5">`;
-      r.querySelector("label")!.innerHTML = iconText(ic, label);
-      r.querySelector("small")!.textContent = sub;
-      const t = r.querySelector<HTMLButtonElement>("button")!;
-      const v = r.querySelector<HTMLInputElement>("input")!;
-      t.classList.toggle("on", cur[onKey]);
-      v.value = String(Math.round(cur[volKey] * 100));
-      fillRange(v);
-      v.disabled = !cur[onKey];
-      t.addEventListener("click", () => {
-        const on = !t.classList.contains("on");
-        t.classList.toggle("on", on);
-        v.disabled = !on;
-        sound.unlock();
-        sound.setPref(onKey === "music" ? { music: on } : { sfx: on });
-        switched?.(on);
-      });
-      v.addEventListener("input", () => sound.setPref(volKey === "musicVol" ? { musicVol: +v.value / 100 } : { sfxVol: +v.value / 100 }));
-      v.addEventListener("change", () => sound.click());
-      into.appendChild(r);
-    };
-    group("screen", "Display");
-    // graphics quality: Low is light on phones, High adds light shafts, motes, caustics and rim-lit fish
-    const gr = document.createElement("div");
-    gr.className = "row stack";
-    gr.innerHTML = `<div><label></label><small></small></div><div class="seg" role="radiogroup" aria-label="Graphics Quality"></div>`;
-    gr.querySelector("label")!.innerHTML = iconText("sparkle", "Graphics");
-    const sub = gr.querySelector("small")!;
-    const seg = gr.querySelector(".seg")!;
-    const SUBS = {
-      auto: "Checks how fast this device draws the tank, and picks High or Low",
-      low: "Light and smooth: best for phones and older devices",
-      high: "Prettier water: light shafts, floating motes, sharper caustics",
-    };
-    const sync = () => {
-      sub.textContent = `${SUBS[graphics.mode]}${graphics.mode === "auto" ? ` (now ${graphics.high ? "High" : "Low"})` : ""}.`;
-      seg.querySelectorAll("button").forEach((b) => {
-        const on = b.dataset.q === graphics.mode;
-        b.classList.toggle("on", on);
-        b.setAttribute("aria-checked", String(on));
-      });
-    };
-    for (const [q, label] of [["auto", "Auto"], ["low", "Low"], ["high", "High"]] as [GfxMode, string][]) {
-      const b = document.createElement("button");
-      b.dataset.q = q;
-      b.textContent = label;
-      b.setAttribute("role", "radio");
-      b.addEventListener("click", () => {
-        graphics.setMode(q);
-        sound.click();
-        sync();
-      });
-      seg.appendChild(b);
-    }
-    sync();
-    this.gfxSync = () => seg.isConnected && sync();
-    into.appendChild(gr);
-    // on/off rows. Returns what shows the switch on or off, for one that another setting can change
-    const switchRow = (ic: IconName, label: string, sub: string, value: boolean, set: (on: boolean) => void, disabled = false) => {
-      const h = document.createElement("div");
-      h.className = "row";
-      h.innerHTML = `<div style="flex:1"><label></label><small></small></div><button class="toggle" role="switch"></button>`;
-      h.querySelector("label")!.innerHTML = iconText(ic, label);
-      h.querySelector("small")!.textContent = sub;
-      const t = h.querySelector<HTMLButtonElement>("button")!;
-      t.setAttribute("aria-label", label);
-      const show = (on: boolean) => {
-        t.classList.toggle("on", on);
-        t.setAttribute("aria-checked", String(on));
-      };
-      show(value && !disabled);
-      t.disabled = disabled;
-      t.addEventListener("click", () => {
-        const on = !t.classList.contains("on");
-        show(on);
-        set(on);
-      });
-      into.appendChild(h);
-      return show;
-    };
-    switchRow("look", "Showcase Look", "Darkness round the tank, sunlight with real shadows, and a camera lens. Off: the plain, evenly lit tank.", graphics.showcase, (on) => {
-      graphics.setShowcase(on);
-      sound.click();
-    });
-    switchRow("calm", "Reduce Motion", "Fewer animations: panels and banners appear at once, and loading is a plain fade.", prefs.reducedMotion, (on) => {
-      prefs.setReducedMotion(on);
-      showGlide(prefs.glide); // (until it's set by hand, the glide goes with this)
-    });
-    const spot = document.createElement("div");
-    spot.className = "row stack";
-    spot.innerHTML = `<div><label></label><small>Where the time and date sit on the screen.</small></div><div class="spot-grid" role="radiogroup" aria-label="Clock Position"></div>`;
-    spot.querySelector("label")!.innerHTML = iconText("move", "Clock Position");
-    spot.hidden = !prefs.wallClock;
-    const grid = spot.querySelector(".spot-grid")!;
-    const syncSpot = () =>
-      grid.querySelectorAll("button").forEach((b) => {
-        const on = b.dataset.spot === prefs.wallClockSpot;
-        b.classList.toggle("on", on);
-        b.setAttribute("aria-checked", String(on));
-      });
-    for (const p of CLOCK_SPOTS) {
-      const b = document.createElement("button");
-      b.dataset.spot = p;
-      b.setAttribute("role", "radio");
-      b.setAttribute("aria-label", titleCase(p));
-      b.addEventListener("click", () => {
-        prefs.setWallClockSpot(p);
-        sound.click();
-        syncSpot();
-      });
-      grid.appendChild(b);
-    }
-    syncSpot();
-    switchRow("clock", "Wallpaper Clock", "Show the time and date in wallpaper mode.", prefs.wallClock, (on) => {
-      prefs.setWallClock(on);
-      spot.hidden = !on;
-    });
-    into.appendChild(spot);
-    const degrees = document.createElement("div");
-    degrees.className = "row stack";
-    degrees.innerHTML = `<div><label></label><small>The unit temperatures are shown in.</small></div><div class="seg" role="radiogroup" aria-label="Temperature Unit"></div>`;
-    degrees.querySelector("label")!.innerHTML = iconText("temp", "Temperature Unit");
-    radios(degrees.querySelector(".seg")!, ["Celsius", "Fahrenheit"], prefs.fahrenheit ? 1 : 0, (i) => {
-      prefs.setFahrenheit(i === 1);
-      sound.click();
-    });
-    into.appendChild(degrees);
-    // how the camera answers a drag, the phone's buzz and (touch screens) the left-handed Play mode layout
-    group("wave", "Controls");
-    const speed = document.createElement("div");
-    speed.className = "row stack";
-    speed.innerHTML = `<div><label></label><small>How fast the view turns when you drag it, and how fast it moves by itself in View mode.</small></div><div class="seg" role="radiogroup" aria-label="Camera Speed"></div>`;
-    speed.querySelector("label")!.innerHTML = iconText("camera", "Camera Speed");
-    const speeds = { slow: "Slow", normal: "Normal", fast: "Fast" };
-    radios(speed.querySelector(".seg")!, CAMERA_SPEEDS.map((v) => speeds[v]), CAMERA_SPEEDS.indexOf(prefs.cameraSpeed), (i) => {
-      prefs.setCameraSpeed(CAMERA_SPEEDS[i]);
-      sound.click();
-    });
-    into.appendChild(speed);
-    const showGlide = switchRow("glide", "Glide After Move/Swipe", "After a quick move or swipe the view keeps turning for a moment, then eases to a stop.", prefs.glide, (on) => prefs.setGlide(on));
-    switchRow("swap", "Invert Camera", "The view turns the opposite way to your drag.", prefs.invertCamera, (on) => prefs.setInvertCamera(on));
-    switchRow(
-      "vibrate",
-      "Haptics",
-      haptics.supported ? "A short buzz when you feed, buy or earn." : "This browser can't vibrate.",
-      haptics.enabled,
-      (on) => haptics.set(on),
-      !haptics.supported,
-    );
-    if (!matchMedia("(pointer: fine)").matches) {
-      switchRow("joystick", "Controls on the Left", "Play mode: action and exit buttons on the left, joystick on the right.", prefs.leftHanded, (on) => prefs.setLeftHanded(on));
-    }
-    group("soundOn", "Sound");
-    // what plays behind the game (only shown while the music is on)
-    const scapes = document.createElement("div");
-    scapes.className = "row stack";
-    scapes.innerHTML = `<div><label></label><small></small></div><div class="scape-grid" role="radiogroup" aria-label="Soundscape"></div>`;
-    scapes.querySelector("label")!.innerHTML = iconText("sprout", "Soundscape");
-    scapes.hidden = !sound.settings.music;
-    const tiles = scapes.querySelector(".scape-grid")!;
-    const syncScapes = () => {
-      const id = sound.settings.soundscape;
-      scapes.querySelector("small")!.textContent = SOUNDSCAPES[id].about;
-      markRadios(tiles, SOUNDSCAPE_IDS.indexOf(id));
-    };
-    for (const id of SOUNDSCAPE_IDS) {
-      const b = document.createElement("button");
-      b.setAttribute("role", "radio");
-      b.innerHTML = `${icon(SOUNDSCAPES[id].icon)}<span>${SOUNDSCAPES[id].name}</span>`;
-      b.addEventListener("click", () => {
-        sound.unlock();
-        sound.setPref({ soundscape: id });
-        syncScapes();
-      });
-      tiles.appendChild(b);
-    }
-    syncScapes();
-    audioRow("music", "Music", "Soft music or nature sounds in the background.", "music", "musicVol", (on) => (scapes.hidden = !on));
-    into.appendChild(scapes);
-    audioRow("bubbles", "Sound Effects", "Splashes, coins and clicks.", "sfx", "sfxVol");
-    group("storage", "Saves and Updates");
-    for (const r of [this.updateRow(), this.syncRow(), this.dataRow(), this.transferRow()]) if (r) into.appendChild(r);
-    const zone = document.createElement("div");
-    zone.className = "danger-zone";
-    zone.innerHTML = `<h3></h3><p>Erases all your habitats, fish, decorations, supplies, money and progress, then starts a brand new habitat with the beginner kit. This can't be undone, and music, sound and graphics settings are kept.</p><button class="btn danger big"></button>`;
-    zone.querySelector("h3")!.innerHTML = iconText("alert", "Start Over");
-    if (this.host.sync?.cloud.on()) zone.querySelector("p")!.textContent += " Your other devices start over too: they play this same game.";
-    const reset = zone.querySelector<HTMLButtonElement>("button")!;
-    reset.textContent = "Start Over";
-    reset.addEventListener("click", () => {
-      confirmPopup("Reset Habitat?", "Everything will be erased and you'll start a brand new habitat.", "Reset", () => this.host.resetGame());
-    });
-    body.appendChild(zone);
-    const about = document.createElement("p");
-    about.className = "game-version";
-    about.textContent = `Version ${version}`;
-    body.appendChild(about);
-  }
-
-  /** Settings → Online: send your tanks and your cloud save now and fetch the latest offers; switch the cloud save
-   *  on or off, see when it last synced, and choose a game when another device saved newer progress */
-  private syncRow() {
-    const sync = this.host.sync;
-    if (!sync) return null;
-    const cloud = sync.cloud;
-    const r = document.createElement("div");
-    r.className = "row stack";
-    r.innerHTML = `<div class="row-head"><div style="flex:1;min-width:0"><label></label><small class="who"></small></div><button class="btn ghost" data-act="sync">Sync Now</button></div>
-      <div class="row-head"><div style="flex:1;min-width:0"><label class="sub-label">Same Game on All Your Devices</label><small class="cloud"></small></div><button class="toggle" role="switch" aria-label="Same Game on All Your Devices"></button></div>
-      <div class="data-btns" hidden><button class="btn primary" data-act="choose">Choose a Game</button></div>`;
-    r.querySelector("label")!.innerHTML = iconText("players", "Online");
-    const who = r.querySelector<HTMLElement>("small.who")!;
-    const line = r.querySelector<HTMLElement>("small.cloud")!;
-    const btn = r.querySelector<HTMLButtonElement>('[data-act="sync"]')!;
-    const toggle = r.querySelector<HTMLButtonElement>(".toggle")!;
-    const choose = r.querySelector<HTMLButtonElement>('[data-act="choose"]')!;
-    const show = () => {
-      const last = sync.last(), name = sync.name();
-      const ago = last ? Math.round((Date.now() - last) / 60000) : -1;
-      who.textContent = (name ? `Playing as ${name}. ` : "") + (last ? `Habitats and offers synced ${ago < 1 ? "just now" : `${ago} min ago`}.` : "Your habitats sync every few minutes while you play.");
-      line.textContent = cloud.status();
-      const on = cloud.on();
-      toggle.classList.toggle("on", on);
-      toggle.setAttribute("aria-checked", String(on));
-      toggle.disabled = !cloud.available();
-      choose.parentElement!.hidden = !cloud.conflict();
-    };
-    this.syncShow = () => r.isConnected && show();
-    show();
-    toggle.addEventListener("click", () => {
-      sound.click();
-      cloud.setOn(!cloud.on());
-      show();
-      if (cloud.on()) void sync.run().then(show); // check the cloud right away
-    });
-    choose.addEventListener("click", () => {
-      sound.click();
-      cloud.choose();
-    });
-    btn.addEventListener("click", async () => {
-      sound.click();
-      btn.disabled = true;
-      btn.textContent = "Syncing…";
-      const err = await sync.run();
-      btn.disabled = false;
-      btn.textContent = "Sync Now";
-      if (!r.isConnected) return;
-      show();
-      this.host.toast(err ?? (cloud.on() ? "Synced: your game, habitats and offers are up to date." : "Synced: your habitats and offers are up to date."));
-    });
-    return r;
-  }
-
-  /** Settings → Saved data: Export downloads the save as a file, Import loads one back. */
-  private dataRow() {
-    const r = document.createElement("div");
-    r.className = "row stack";
-    r.innerHTML = `<div><label></label><small>Keep a copy of your whole game, every habitat included, in a file. Load it here or on another device to carry on. Loading replaces the game you have now.</small></div><div class="data-btns"><button class="btn ghost" data-act="export">Save Backup</button><button class="btn ghost" data-act="import">Load Backup</button></div><input type="file" accept=".json,application/json" hidden>`;
-    r.querySelector("label")!.innerHTML = iconText("database", "Backup");
-    const say = (m: string) => this.host.toast(m);
-    const file = r.querySelector<HTMLInputElement>('input[type="file"]')!;
-    r.querySelector('[data-act="export"]')!.addEventListener("click", () => {
-      sound.click();
-      const url = URL.createObjectURL(new Blob([this.host.exportSave()], { type: "application/json" }));
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `vivaria-save-${new Date().toISOString().slice(0, 10)}.json`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-      say("Saved data downloaded.");
-    });
-    r.querySelector('[data-act="import"]')!.addEventListener("click", () => {
-      sound.click();
-      file.value = "";
-      file.click();
-    });
-    file.addEventListener("change", async () => {
-      const f = file.files?.[0];
-      if (!f) return;
-      let text = "";
-      try {
-        text = await f.text();
-      } catch {
-        return say("Couldn't read that file.");
-      }
-      confirmPopup("Import Saved Data?", `This replaces your current habitat with the data in ${f.name}.`, "Import", () => {
-        const err = this.host.importSave(text);
-        if (err) say(err);
-      });
-    });
-    return r;
-  }
-
-  /** Settings → Transfer: a short one-time code carries the whole game to another device. */
-  private transferRow() {
-    const t = this.host.transfer;
-    if (!t) return null;
-    const r = document.createElement("div");
-    r.className = "row stack";
-    r.innerHTML = `<div><label></label><small>Sign another device in as you: make a code here, then type it on the other device. It carries your whole game and your player name; after that the two devices keep playing the same game by themselves (Same game on all your devices, above). A code works once and runs out after 15 minutes. Entering one replaces the game on that device.</small></div><div class="data-btns"><button class="btn ghost" data-act="make">Make Code</button></div><div class="data-btns"><input type="text" maxlength="7" placeholder="ABC123" autocapitalize="characters" autocomplete="off" spellcheck="false" style="flex:1;min-width:0;text-transform:uppercase;letter-spacing:.12em"><button class="btn ghost" data-act="use">Use Code</button></div>`;
-    r.querySelector("label")!.innerHTML = iconText("cloudSync", "Transfer Code");
-    const make = r.querySelector<HTMLButtonElement>('[data-act="make"]')!;
-    const use = r.querySelector<HTMLButtonElement>('[data-act="use"]')!;
-    const input = r.querySelector<HTMLInputElement>("input")!;
-    make.addEventListener("click", async () => {
-      sound.click();
-      make.disabled = true;
-      make.textContent = "Making…";
-      const res = await t.make();
-      make.disabled = false;
-      make.textContent = "Make Code";
-      if (!r.isConnected) return;
-      if ("error" in res) return this.host.toast(res.error);
-      confirmPopup("Your Transfer Code", `${res.code}. Type it on your other device within ${res.minutes} minutes (Settings → Transfer code). It works once.`, "Done", () => {});
-    });
-    const go = () => {
-      const code = input.value.toUpperCase().replace(/[^A-Z0-9]/g, "");
-      if (code.length !== 6) return this.host.toast("Codes have 6 letters and numbers.");
-      confirmPopup("Use This Code?", "This replaces the game on this device with the one the code carries.", "Load It", async () => {
-        use.disabled = true;
-        const err = await t.use(code);
-        use.disabled = false;
-        if (err) this.host.toast(err);
-      });
-    };
-    use.addEventListener("click", () => {
-      sound.click();
-      go();
-    });
-    input.addEventListener("keydown", (e) => e.key === "Enter" && go());
-    return r;
-  }
-
-  /** Settings → Updates: one button that reloads the game, picking up any new version. */
-  private updateRow() {
-    const r = document.createElement("div");
-    r.className = "row update-row";
-    r.innerHTML = `<div style="flex:1;min-width:0"><label></label><small>Reload the game to get the newest content.</small></div><button class="btn ghost">Check for Updates</button>`;
-    r.querySelector("label")!.innerHTML = iconText("cloudSync", "Updates");
-    const btn = r.querySelector<HTMLButtonElement>("button")!;
-    btn.addEventListener("click", async () => {
-      sound.click();
-      btn.disabled = true;
-      btn.textContent = "Updating…";
-      // fetch any new files, then reload into them (the game saves on the way out)
-      try { await (await navigator.serviceWorker?.getRegistration())?.update(); } catch { /* offline: just reload */ }
-      location.reload();
-    });
-    return r;
+    this.settings.show();
   }
 
   private openTank(tanks: boolean) {

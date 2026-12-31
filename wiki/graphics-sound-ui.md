@@ -313,6 +313,10 @@ What it changes is your real saved game, so take a snapshot first.
   picture-in-picture window. What is in the scene is put there by components (`world/vivarium.tsx`): something that comes and
   goes is added to a list (`scene/shown.ts`: `tank.shown` for pets), never to the scene itself, and is in the picture at once.
   React does nothing on an ordinary frame, and never frees a model: the game does (`dispose()`).
+- **Menus in React** (`src/menus/`, so far Settings): the values stay in `prefs`, `graphics`, `sound` and the save, never in React; a page
+  shows them as they are when it is drawn and is drawn again after a change. The sheet, its tabs and swiping are still the shared ones
+  (`ui/panels.ts`, `ui/swipeTabs.ts`). Their look is made of Tailwind classes, all starting with `tw:` so none clashes with
+  `styles.css`. After changing a class run `bun run css` (the build does it too) and commit `menus/menus.css`.
 - `InstancedMesh` for bubbles, flakes, pellets, eggs, algae and waste. What is inside an egg is worked out per pixel, so a
   clutch is still one draw call; hair algae's threads turn to face the camera in the vertex shader. Preallocated typed arrays, swap-remove pools and
   reused vectors/quaternions/matrices, so the frame loop doesn't allocate.
