@@ -265,6 +265,7 @@ export class TankLife {
       this.tryHunt();
       this.tryPredation();
     }
+    for (const f of this.tank.fish) f.holdStill();
   }
 
   /** A pet ate an algae spot by itself: a little pocket money, saved up and shown as a quiet +$ (no coin sound or
@@ -380,7 +381,7 @@ export class TankLife {
       if (stuck) {
         const secs = (this.landSecs.get(f.id) ?? 0) + dt;
         this.landSecs.set(f.id, secs);
-        if (secs > 5) (troubles.get(stuck) ?? troubles.set(stuck, []).get(stuck)!).push(f.name);
+        if (secs > 5 && !f.listed) (troubles.get(stuck) ?? troubles.set(stuck, []).get(stuck)!).push(f.name);
         if (secs > 60) drain += stuck === "drowning" ? 0.1 : 0.05;
       } else this.landSecs.delete(f.id);
       const suffering = drain > 0;
@@ -699,7 +700,7 @@ export class TankLife {
 
   /** fit, and not already carrying, spawning or resting (nor being swum as by the player) */
   private readyParent(f: Pet) {
-    return this.fitParent(f) && !f.brood && f.broodRest <= 0 && f.spawnT <= 0 && f !== this.host.rig.fish;
+    return this.fitParent(f) && !f.listed && !f.brood && f.broodRest <= 0 && f.spawnT <= 0 && f !== this.host.rig.fish;
   }
 
   /** how a pet stands with breeding, for its profile: the same rules tryBreed goes by. Null if its young never come here. */
@@ -719,6 +720,7 @@ export class TankLife {
         : `${what}: ${left((1 - f.brood.t) * (b.gestation ?? 240))} to go.`;
     } else if (clutch) now = `Eggs in the tank: they hatch in ${left((1 - clutch.t) * clutch.def.hatch)}.`;
     else if (f.young) now = `Still growing up (${Math.floor(f.grow * 100)}%): only adults breed.`;
+    else if (f.listed) now = `${f.name} is on sale on the Market: no young until it's sold or off sale.`;
     else if (f.broodRest > 0) now = `Resting before the next brood: ${left(f.broodRest)}.`;
 
     const room: BreedCheck = fish.length >= maxPets()
@@ -730,6 +732,8 @@ export class TankLife {
       ? { ok: false, text: `${f.name} is not grown up yet.` }
       : f.sick || (b.when === "clean" && f.health < BREED_HEALTH)
         ? { ok: false, text: `${f.name} is not healthy enough.` }
+        : f.listed
+          ? { ok: false, text: `${f.name} is on sale on the Market.` }
         : f.boxed
           ? { ok: false, text: `${f.name} is in the Breeder Box: let it out to find a mate.` }
           : { ok: true, text: `${f.name} is grown and healthy.` };
@@ -772,7 +776,7 @@ export class TankLife {
         this.tryPair(id, mine);
         continue;
       }
-      const adults = mine.filter((f) => f.grow >= 1 && !f.sick);
+      const adults = mine.filter((f) => f.grow >= 1 && !f.sick && !f.listed);
       if (adults.length < b.need || mine.length >= b.max) continue;
       const ok = b.when === "dirty" ? this.goodForPests() : this.goodForBabies(id, mine);
       if (ok && Math.random() < (b.when === "dirty" ? 0.55 : (b.chance ?? 0.3))) this.addBaby(adults[Math.floor(Math.random() * adults.length)]);
@@ -976,7 +980,7 @@ export class TankLife {
       if (s.t > 0) continue;
       this.spawns.splice(this.spawns.indexOf(s), 1);
       const { mom, dad } = s;
-      if (mom.dead || dad.dead || !this.tank.fish.includes(mom)) continue;
+      if (mom.dead || dad.dead || mom.listed || dad.listed || !this.tank.fish.includes(mom)) continue;
       const def = mom.def.breeds!.eggs!;
       const [lo, hi] = def.count;
       const n = lo + Math.floor(Math.random() * (hi - lo + 1));
@@ -1184,7 +1188,7 @@ export class TankLife {
     const fish = tank.fish;
     const hunters = fish.filter((f) => f.def.hunts && !f.sick && f.grow >= 1);
     if (!hunters.length) return;
-    const prey = fish.filter((f) => f.def.kind === "snail" && f.def.breeds?.when === "dirty" && f !== this.host.rig.fish).sort((a, b) => a.grow - b.grow);
+    const prey = fish.filter((f) => f.def.kind === "snail" && f.def.breeds?.when === "dirty" && !f.listed && f !== this.host.rig.fish).sort((a, b) => a.grow - b.grow);
     if (!prey.length) return;
     const hunter = hunters[Math.floor(Math.random() * hunters.length)];
     if (hunter.hunger > 85 && Math.random() < 0.6) return; // full up
@@ -1226,6 +1230,7 @@ export class TankLife {
       if (Math.random() > pr.chance) continue;
       const prey = fish.filter((v) => {
         if (v === hunter || v.dead || (v.def.predator && v.def.kind === "shrimp")) return false; // (crabs and crayfish stay out of each other's way)
+        if (v.listed) return false; // on sale: the server holds it for a buyer
         if (v === rig.fish) return false; // the pet you're swimming as is safe (as from dying and climbing out)
         if (v.boxed !== hunter.boxed) return false; // the Breeder Box's walls are between them
         const d = v.def;

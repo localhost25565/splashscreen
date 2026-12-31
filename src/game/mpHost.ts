@@ -2,11 +2,12 @@
 // gifts from the admin page. It works on the tank on screen (live) and on the tanks on the shelf (their saves), also
 // while you visit someone. main.ts makes one; the tests (tests/) make one for each pretend device.
 import { cleanFish, type FishSave, type GameState } from "#save";
-import { petMinTank, petWater, SPECIES, TANK_SIZES, TANK_UPGRADES, catalogById, sgOf, sizeAtLeast, waterKind, type SpeciesId, type TankSize, type WaterKind } from "#config";
+import { petMinTank, petWater, SPECIES, TANK_SIZES, WATER_NAMES, tankOrBigger, TANK_UPGRADES, catalogById, sgOf, sizeAtLeast, waterKind, type SpeciesId, type TankSize, type WaterKind } from "#config";
 import { ANT_SHARE_SIZE, antsBarPet } from "#config/ants";
 import type { MpHost, PetRef } from "#net/multiplayer";
 import type { IconName } from "#ui/icons";
 import { sound } from "#audio";
+import { listedPets } from "#systems/listed";
 import type { Tank } from "./tank";
 
 /** what it needs from the running game */
@@ -118,6 +119,20 @@ export function createMpHost(game: MpGame) {
       return g.tanks[i].name;
     },
     hasRoom: () => own().tanks.some((_, i) => ownRoom(i)),
+    pets: () => ownPets().map((p) => p.pet),
+    homeFor(species) {
+      if (!Object.prototype.hasOwnProperty.call(SPECIES, species)) return "Update the game to buy this pet.";
+      const id = species as SpeciesId, min = petMinTank(id), water = petWater(id), tanks = own().tanks.map((_, i) => i);
+      if (tanks.some((i) => ownRoom(i, min, water))) return null;
+      if (!tanks.some((i) => ownRoom(i, "tiny", water))) return `It needs a habitat with ${WATER_NAMES[water]} and room for one more.`;
+      return `It needs ${tankOrBigger(min)} with ${WATER_NAMES[water]} and room for one more.`;
+    },
+    time: () => state.time,
+    locksChanged() {
+      if (game.visitHome()) return; // (they are told as the tank comes back)
+      const listed = listedPets(state.mpDone);
+      for (const f of fish) f.lock(listed.has({ id: f.id, species: f.def.id }));
+    },
     money: () => own().cents,
     pay(cents) {
       const g = own();

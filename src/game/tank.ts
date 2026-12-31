@@ -1,6 +1,7 @@
 // The tank on screen: its saved state and water, the pets in it, and the systems that live in its water (plants,
 // decor and gear; food; bubbles; surface ripples; silt; algae and waste; empty shells). main.ts builds it once and
 // reloads it in place when switching tanks; the other game modules work on it.
+import { listedPets } from "#systems/listed";
 import { catalogById, itemWater, keepInTank, setTankWater, TANK, type WaterKind } from "#config";
 import { ECO, plantsWanted } from "#config/ecosystem";
 import { createPet, type Pet } from "#entities/pets";
@@ -82,6 +83,7 @@ export class Tank {
   /** put a pet in the tank (a dead one floats with the corpses) */
   spawn(s: FishSave): Pet {
     const f = createPet(s);
+    f.lock(listedPets(this.state.mpDone).has(s));
     (f.dead ? this.corpses : this.fish).push(f);
     this.show(f);
     return f;

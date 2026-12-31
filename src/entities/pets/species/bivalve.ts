@@ -159,7 +159,7 @@ export class Bivalve extends Snail {
 
   private growPearl(dt: number) {
     const p = this.def.pearls;
-    if (!p || this.dead || this.grow < 1) return;
+    if (!p || this.dead || this.grow < 1 || this.listed) return;
     const care = this.care;
     if (!this.pearl) {
       this.pearlRest = Math.max(0, this.pearlRest - dt);

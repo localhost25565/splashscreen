@@ -26,6 +26,28 @@ export const accept = (w: World, d: Device, pet: string) => w.finish(d.game.mp.a
 export const decline = (w: World, d: Device, pet: string) => w.finish(d.game.mp.decline(waiting(d, pet)));
 export const cancel = (w: World, d: Device, pet: string) => w.finish(d.game.mp.cancel(waiting(d, pet)));
 
+// ---- the Market
+/** put a pet on sale for `price` cents. Returns the game's answer (null: it is on sale) */
+export const list = (w: World, d: Device, pet: string, price: number) => w.finish(d.game.mp.market.sell(d.game.ref(d.game.pet(pet)), price));
+/** what a player sees for sale */
+export const onSale = async (w: World, d: Device) => (await w.finish(d.game.mp.market.browse({ sort: "new" }))).listings;
+/** look for this pet on the Market and buy it. Returns the game's answer (null: it moved in) */
+export async function buy(w: World, d: Device, pet: string) {
+  const l = (await onSale(w, d)).find((x) => x.pet.name === pet);
+  if (!l) throw new Error(`${pet} isn't for sale to ${d.name}`);
+  return w.finish(d.game.mp.market.buy(l));
+}
+export function takeOff(w: World, d: Device, pet: string) {
+  const l = d.game.mp.market.mine.find((x) => x.pet.name === pet);
+  if (!l) throw new Error(`${d.name} has no listing of ${pet}`);
+  return w.finish(d.game.mp.market.takeOff(l));
+}
+/** the pets locked for a sale on a device's disk, by name */
+export const lockedOn = (d: Device): string[] => {
+  const ids = (d.saved.mpDone ?? []).filter((k: string) => k.startsWith("list:")).map((k: string) => Number(k.split(":")[2]));
+  return d.saved.tanks.flatMap((t: any) => t.fish).filter((f: any) => ids.includes(f.id)).map((f: any) => f.name).sort();
+};
+
 /** a second device signed in as the same player, with a transfer code */
 export async function secondDevice(w: World, first: Device, name: string): Promise<Device> {
   const d = w.device(name);
@@ -56,5 +78,8 @@ export async function allAccountedFor(w: World, players: Device[], pets: string[
   for (const d of players) {
     expect(d.saved.mpOut ?? []).toEqual([]);
     expect((d.saved.mpDone ?? []).filter((k: string) => k.startsWith("paid:") && !d.saved.mpDone.includes("got:" + k.slice(5)))).toEqual([]);
+    expect((d.saved.mpDone ?? []).filter((k: string) => k.startsWith("buy:"))).toEqual([]);
+    // (what is locked is exactly what the server has on sale)
+    expect(lockedOn(d)).toEqual(d.game.mp.market.mine.map((l) => l.pet.name).sort());
   }
 }

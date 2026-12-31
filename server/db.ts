@@ -91,6 +91,24 @@ export async function migrate() {
       seed     float8
     )`;
   await sql`create index if not exists gone_pets_from on gone_pets (from_id, pet_id)`;
+  // the Market: pets for sale to anyone. The copy in `pet` is what a buyer gets; the pet stays locked in the seller's tank
+  // until its game has applied what became of the listing (seller_settled)
+  await sql`
+    create table if not exists listings (
+      id              uuid primary key,
+      seller_id       uuid not null references players(id) on delete cascade,
+      buyer_id        uuid references players(id) on delete cascade,
+      pet             jsonb not null,
+      price           int not null,
+      status          text not null default 'open' check (status in ('open', 'sold', 'cancelled', 'expired')),
+      seller_settled  boolean not null default false,
+      buyer_settled   boolean not null default false,
+      created_at      timestamptz not null default now(),
+      decided_at      timestamptz
+    )`;
+  await sql`create index if not exists listings_open on listings (created_at desc) where status = 'open'`;
+  await sql`create index if not exists listings_seller on listings (seller_id)`;
+  await sql`create index if not exists listings_buyer on listings (buyer_id) where buyer_id is not null`;
   await sql`create index if not exists offers_from on offers (from_id) where not from_settled`;
   await sql`create index if not exists offers_to on offers (to_id) where not to_settled`;
 }
@@ -127,6 +145,24 @@ export interface OfferRow {
   decided_at: Date | null;
 }
 
+export interface ListingRow {
+  id: string;
+  seller_id: string;
+  buyer_id: string | null;
+  seller_name: string;
+  /** an empty object: taken off sale before the listing itself ever arrived */
+  pet: Record<string, unknown>;
+  price: number;
+  status: "open" | "sold" | "cancelled" | "expired";
+  seller_settled: boolean;
+  buyer_settled: boolean;
+  created_at: Date;
+  decided_at: Date | null;
+}
+
+/** a Market listing nobody bought comes off sale after this many days */
+export const LISTING_DAYS = 7;
+
 /** offers older than this that nobody answered expire, and the pet goes back to its owner */
 export const OFFER_DAYS = 7;
 
@@ -134,7 +170,7 @@ export const OFFER_DAYS = 7;
  *  how far back a finished offer is listed again for a device catching up, so none is removed while still listed. */
 export const OFFER_KEEP_DAYS = 30;
 
-/** Remove the old finished offers; returns how many. An offer a game hasn't applied yet (not settled on both sides)
+/** Remove the old finished offers and Market listings; returns how many. An offer a game hasn't applied yet (not settled on both sides)
  *  stays however old it is, so its pet and its money still arrive. One statement, so a pet's record in gone_pets is
  *  written together with its offer's removal or not at all. */
 export async function purgeOffers(): Promise<number> {
@@ -142,13 +178,21 @@ export async function purgeOffers(): Promise<number> {
     with old as (
       delete from offers
       where status <> 'pending' and from_settled and to_settled and decided_at < now() - make_interval(days => ${OFFER_KEEP_DAYS})
-      returning from_id, status, pet
+      returning from_id, to_id, status, pet, want_pet
+    ), sold as (
+      delete from listings
+      where status <> 'open' and seller_settled and buyer_settled and decided_at < now() - make_interval(days => ${OFFER_KEEP_DAYS})
+      returning seller_id, status, pet
+    ), gone as (
+      select from_id as id, pet from old where status = 'accepted'
+      union all select to_id, want_pet from old where status = 'accepted' and want_pet is not null
+      union all select seller_id, pet from sold where status = 'sold'
     ), kept as (
       insert into gone_pets (from_id, pet_id, species, seed)
-      select from_id, (pet->>'id')::numeric, pet->>'species', case when jsonb_typeof(pet->'seed') = 'number' then (pet->>'seed')::float8 end
-      from old where status = 'accepted'
+      select id, (pet->>'id')::numeric, pet->>'species', case when jsonb_typeof(pet->'seed') = 'number' then (pet->>'seed')::float8 end
+      from gone
     )
-    select count(*)::int as n from old`;
+    select ((select count(*) from old) + (select count(*) from sold))::int as n`;
   return n;
 }
 

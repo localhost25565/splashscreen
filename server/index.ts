@@ -1,4 +1,4 @@
-// Vivaria multiplayer server: player names, tank snapshots, and pet gifts / trades between players.
+// Vivaria multiplayer server: player names, tank snapshots, pet gifts / sales / trades between friends, and the Market.
 // API only (the game itself is hosted elsewhere, e.g. Netlify, and calls it across origins). Runs on Bun with
 // Postgres (DATABASE_URL).
 //
@@ -7,7 +7,7 @@
 // The game itself stays local-first: each client keeps its own save and uploads a copy of its tanks every few
 // minutes. Gifts and trades go through the offers table, which both sides poll and settle (see src/net/multiplayer.ts).
 import { createHash, randomBytes } from "node:crypto";
-import { sql, migrate, purgeOffers, OFFER_DAYS, OFFER_KEEP_DAYS, TRANSFER_MINUTES, type OfferRow, type PlayerRow } from "./db";
+import { sql, migrate, purgeOffers, LISTING_DAYS, OFFER_DAYS, OFFER_KEEP_DAYS, TRANSFER_MINUTES, type ListingRow, type OfferRow, type PlayerRow } from "./db";
 
 const PORT = Number(process.env.PORT ?? 8787);
 /** comma-separated origins allowed to call the API from a browser ("*" = any; the API uses bearer tokens, not cookies) */
@@ -34,6 +34,9 @@ const PHOTO_URL = /^data:image\/(jpeg|webp);base64,[A-Za-z0-9+/]+=*$/;
 const MAX_OPEN_OFFERS = 10;
 /** highest price a pet can be sold for, in cents ($9,999.99) */
 const MAX_PRICE = 999_999;
+/** the Market's rules (the game has the same numbers: MARKET in src/net/market.ts): listings a player may have open at once,
+ *  and the health and fullness (in %) a pet needs. A page of the Market has MARKET_PAGE pets */
+const MAX_LISTINGS = 3, MARKET_HEALTH = 70, MARKET_HUNGER = 70, MARKET_PAGE = 24;
 /** most friends one player can have */
 const MAX_FRIENDS = 200;
 /** most "added you" players listed (and counted for the badge) */
@@ -202,6 +205,63 @@ async function loadOffer(id: string, me: string): Promise<OfferRow> {
 function offerId(v: string | undefined): string {
   if (!v || !UUID.test(v)) throw new HttpError(404, "No such offer");
   return v.toLowerCase();
+}
+
+type Sql = typeof sql;
+/**
+ * Do something with a player's pets that must not overlap with anything else done with them: two devices signed in as one
+ * player could otherwise send the same pet two ways in the same moment.
+ */
+const withPetsOf = <T>(player: string, run: (tx: Sql) => Promise<T>): Promise<T> =>
+  sql.begin(async (tx) => {
+    // (this lock leaves room for the other side's: an offer only needs the row of whom it goes to to stay there)
+    await tx`select 1 from players where id = ${player} for no key update`;
+    return run(tx as unknown as Sql);
+  }) as Promise<T>;
+
+/** Refuse a pet of this player that is already on its way to someone, on sale, or gone. (Pets that come back or arrive get a
+ *  new id, so one that left is gone for good: another device signed in as this player hasn't caught up yet, and must not
+ *  hand it out twice.) */
+async function checkFree(tx: Sql, player: string, pet: Record<string, unknown>) {
+  const id = pet.id as number, species = pet.species as string;
+  const seed = typeof pet.seed === "number" && Number.isFinite(pet.seed) ? pet.seed : null;
+  const [sent] = await tx`select 1 from offers where from_id = ${player} and status = 'pending' and (pet->>'id')::numeric = ${id}::numeric`;
+  if (sent) throw new HttpError(409, "That pet is already on its way to someone");
+  const [listed] = await tx`select 1 from listings where seller_id = ${player} and status = 'open' and (pet->>'id')::numeric = ${id}::numeric`;
+  if (listed) throw new HttpError(409, "That pet is on sale on the Market");
+  const [gone] = await tx`
+    select 1 from (
+      select pet from offers where from_id = ${player} and status = 'accepted'
+      union all select want_pet from offers where to_id = ${player} and status = 'accepted' and want_pet is not null
+      union all select pet from listings where seller_id = ${player} and status = 'sold'
+    ) left_ where (pet->>'id')::numeric = ${id}::numeric and pet->>'species' = ${species}
+      and (case when jsonb_typeof(pet->'seed') = 'number' then (pet->>'seed')::float8 end) is not distinct from ${seed}::float8
+    union all
+    select 1 from gone_pets where from_id = ${player} and pet_id = ${id}::numeric and species = ${species} and seed is not distinct from ${seed}::float8
+    limit 1`;
+  if (gone) throw new HttpError(409, "That pet already went to someone from your other device. Give the game a moment to catch up.");
+}
+
+/** listings a week old come off sale (looked at whenever a player's own are, and never sold after that) */
+const expireListings = (tx: Sql, player: string) => tx`
+  update listings set status = 'expired', decided_at = now(), buyer_settled = true
+  where seller_id = ${player} and status = 'open' and created_at < now() - make_interval(days => ${LISTING_DAYS})`;
+
+/** a listing as a player sees it. The seller's name is all it says of the other side, and the seller isn't told who bought */
+const listingOut = (l: ListingRow, me: string) => ({
+  id: l.id,
+  status: l.status,
+  mine: l.seller_id === me,
+  seller: l.seller_name,
+  pet: l.pet,
+  price: l.price,
+  createdAt: l.created_at,
+  endsAt: new Date(new Date(l.created_at).getTime() + LISTING_DAYS * 24 * 3600_000),
+  settled: l.seller_id === me ? l.seller_settled : l.buyer_settled,
+});
+async function loadListing(id: string): Promise<ListingRow | undefined> {
+  const [l] = await sql`select l.*, p.name as seller_name from listings l join players p on p.id = l.seller_id where l.id = ${id}`;
+  return l;
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -457,9 +517,21 @@ route("GET", "/api/offers", async (req) => {
   // (for the badge) players who added you that you haven't added back, counted as far as /friends lists them
   const [{ n }] = await sql`select least(count(*), ${MAX_ADDED_YOU})::int as n from friends f where f.friend_id = ${me.id}
                             and not exists (select 1 from friends g where g.player_id = ${me.id} and g.friend_id = f.player_id)`;
+  // your Market listings that are open or whose outcome your game hasn't applied, and the pets you bought there (market=1:
+  // a game from before the Market doesn't ask, and couldn't use them)
+  let market: ListingRow[] | undefined;
+  if (q.get("market") === "1") {
+    await expireListings(sql, me.id);
+    market = await sql`
+      select l.*, p.name as seller_name from listings l join players p on p.id = l.seller_id
+      where (l.seller_id = ${me.id} and (l.status = 'open' or not l.seller_settled or ${all})
+             or l.buyer_id = ${me.id} and (not l.buyer_settled or ${all}))
+        and (not ${all} or l.created_at > now() - make_interval(days => ${REPLAY_DAYS + LISTING_DAYS}) or not l.seller_settled or not l.buyer_settled)
+      order by l.created_at desc limit ${REPLAY_MAX}`;
+  }
   // admin page: gifts from the admin page (admin/) waiting for this game
   const gifts = admin ? await admin.giftsFor(me.id, all) : undefined;
-  return { offers: rows.map((o) => offerOut(o, me.id)), addedYou: n, ...(gifts?.length ? { gifts } : {}) };
+  return { offers: rows.map((o) => offerOut(o, me.id)), addedYou: n, ...(market ? { market: market.map((l) => listingOut(l, me.id)) } : {}), ...(gifts?.length ? { gifts } : {}) };
 });
 
 /** admin page: the game added a gift from the admin page to its save */
@@ -504,24 +576,14 @@ route("POST", "/api/offers", async (req) => {
     wantId = b.wantId;
     want = preview(f);
   }
-  const [{ n }] = await sql`select count(*)::int as n from offers where from_id = ${me.id} and status = 'pending'`;
-  if (n >= MAX_OPEN_OFFERS) throw new HttpError(429, `You already have ${MAX_OPEN_OFFERS} offers waiting for an answer`);
-  const [dup] = await sql`select 1 from offers where from_id = ${me.id} and status = 'pending' and (pet->>'id')::int = ${pet.id as number}`;
-  if (dup) throw new HttpError(409, "That pet is already on its way to someone");
-  // a pet that already left in an accepted offer (pets that come back or arrive get a new id, so this one is gone):
-  // another device signed in as this player hasn't caught up yet (cloud sync), and must not hand it out twice
-  const seed = typeof pet.seed === "number" && Number.isFinite(pet.seed) ? pet.seed : null;
-  // (gone_pets: the same, for offers old enough to have been removed)
-  const [gone] = await sql`select 1 from offers where from_id = ${me.id} and status = 'accepted' and (pet->>'id')::int = ${pet.id as number}
-                           and pet->>'species' = ${pet.species as string}
-                           and (case when jsonb_typeof(pet->'seed') = 'number' then (pet->>'seed')::float8 end) is not distinct from ${seed}::float8
-                         union all
-                         select 1 from gone_pets where from_id = ${me.id} and pet_id = ${pet.id as number}::numeric
-                           and species = ${pet.species as string} and seed is not distinct from ${seed}::float8
-                         limit 1`;
-  if (gone) throw new HttpError(409, "That pet already went to someone from your other device. Give the game a moment to catch up.");
-  await sql`insert into offers (id, from_id, to_id, kind, pet, want_id, want_preview, price)
-            values (${id}, ${me.id}, ${to.id}, ${kind}, ${JSON.stringify(pet)}::text::jsonb, ${wantId}, ${want ? JSON.stringify(want) : null}::text::jsonb, ${price})`;
+  await withPetsOf(me.id, async (tx) => {
+    const [{ n }] = await tx`select count(*)::int as n from offers where from_id = ${me.id} and status = 'pending'`;
+    if (n >= MAX_OPEN_OFFERS) throw new HttpError(429, `You already have ${MAX_OPEN_OFFERS} offers waiting for an answer`);
+    await expireListings(tx, me.id);
+    await checkFree(tx, me.id, pet);
+    await tx`insert into offers (id, from_id, to_id, kind, pet, want_id, want_preview, price)
+             values (${id}, ${me.id}, ${to.id}, ${kind}, ${JSON.stringify(pet)}::text::jsonb, ${wantId}, ${want ? JSON.stringify(want) : null}::text::jsonb, ${price})`;
+  });
   return { offer: offerOut(await loadOffer(id, me.id), me.id) };
 });
 
@@ -535,14 +597,20 @@ route("POST", "/api/offers/:id/accept", async (req, params) => {
   if (o.status === "accepted") return { offer: offerOut(o, me.id) }; // a retry
   if (o.status !== "pending") throw new HttpError(409, `This offer was ${o.status === "cancelled" ? "canceled" : o.status}`);
   if (o.kind === "sale" && b.sales !== true) throw new HttpError(409, "Update the game to buy pets");
-  let wantPet: string | null = null;
+  let give: Record<string, unknown> | null = null;
   if (o.kind === "trade") {
-    const p = cleanPet(b.pet);
-    if (p.id !== o.want_id || p.species !== o.want_preview?.species) throw new HttpError(400, "That's not the pet they asked for");
-    wantPet = JSON.stringify(p);
+    give = cleanPet(b.pet);
+    if (give.id !== o.want_id || give.species !== o.want_preview?.species) throw new HttpError(400, "That's not the pet they asked for");
   }
-  const [done] = await sql`update offers set status = 'accepted', decided_at = now(), want_pet = ${wantPet}::text::jsonb
-                           where id = ${id} and status = 'pending' returning id`;
+  const say = (tx: Sql) => tx`update offers set status = 'accepted', decided_at = now(), want_pet = ${give && JSON.stringify(give)}::text::jsonb
+                              where id = ${id} and status = 'pending' returning id`;
+  const [done] = give
+    ? await withPetsOf(me.id, async (tx) => {
+        await expireListings(tx, me.id);
+        await checkFree(tx, me.id, give);
+        return say(tx);
+      })
+    : await say(sql);
   if (!done) throw new HttpError(409, "This offer was just withdrawn");
   return { offer: offerOut(await loadOffer(id, me.id), me.id) };
 });
@@ -572,6 +640,93 @@ route("POST", "/api/offers/:id/settle", async (req, params) => {
   const id = offerId(params.id);
   await sql`update offers set from_settled = from_settled or from_id = ${me.id}, to_settled = to_settled or to_id = ${me.id}
             where id = ${id} and status <> 'pending' and (from_id = ${me.id} or to_id = ${me.id})`;
+  return { ok: true };
+});
+
+// ---- the Market: pets for sale to anyone
+
+/** pets for sale from other players, MARKET_PAGE at a time: `sort` = new, low or high (price), `species` = only these,
+ *  `from` = how many to skip */
+route("GET", "/api/market", async (req) => {
+  limit(req, "market", 90, 60_000);
+  const me = await auth(req);
+  const q = new URL(req.url).searchParams;
+  const sort = q.get("sort") ?? "new";
+  const species = q.has("species") ? q.get("species")!.split(",").filter((x) => /^[a-zA-Z][a-zA-Z0-9]{0,30}$/.test(x)).slice(0, 200) : null;
+  const from = Math.min(5000, Math.max(0, Math.floor(Number(q.get("from"))) || 0));
+  const rows: ListingRow[] = await sql`
+    select l.*, p.name as seller_name from listings l join players p on p.id = l.seller_id
+    where l.status = 'open' and l.seller_id <> ${me.id} and l.created_at > now() - make_interval(days => ${LISTING_DAYS})
+      and (${!species} or l.pet->>'species' in (select jsonb_array_elements_text(${JSON.stringify(species ?? [])}::text::jsonb)))
+    order by case when ${sort} = 'low' then l.price end asc, case when ${sort} = 'high' then l.price end desc, l.created_at desc, l.id
+    limit ${MARKET_PAGE + 1} offset ${from}`;
+  return { listings: rows.slice(0, MARKET_PAGE).map((l) => listingOut(l, me.id)), more: rows.length > MARKET_PAGE };
+});
+
+/** put a pet on sale. The game makes the id, so a retry can't list it twice; the pet stays in its tank, locked */
+route("POST", "/api/market", async (req) => {
+  limit(req, "list", 20, 60_000);
+  const me = await auth(req);
+  const b = await body(req);
+  const id = offerId(typeof b.id === "string" ? b.id : undefined);
+  if (!Number.isInteger(b.price) || b.price < 1 || b.price > MAX_PRICE) throw new HttpError(400, "Prices go from $0.01 to $9,999.99");
+  const pet = cleanPet(b.pet);
+  if (typeof pet.grow === "number" && pet.grow < 1) throw new HttpError(400, "Only grown pets can be sold on the Market");
+  if (pet.sick === true || !(Number(pet.health) >= MARKET_HEALTH) || !(Number(pet.hunger) >= MARKET_HUNGER)) throw new HttpError(400, "Only healthy, well-fed pets can be sold on the Market");
+  if (pet.brood) throw new HttpError(400, "That pet is carrying young");
+  await withPetsOf(me.id, async (tx) => {
+    const [existing] = await tx`select seller_id from listings where id = ${id}`;
+    if (existing) {
+      if (existing.seller_id !== me.id) throw new HttpError(409, "Listing id in use");
+      return; // a retry, or one taken off sale before it got here
+    }
+    await expireListings(tx, me.id);
+    const [{ n }] = await tx`select count(*)::int as n from listings where seller_id = ${me.id} and status = 'open'`;
+    if (n >= MAX_LISTINGS) throw new HttpError(409, `You already have ${MAX_LISTINGS} pets on sale`);
+    await checkFree(tx, me.id, pet);
+    await tx`insert into listings (id, seller_id, pet, price) values (${id}, ${me.id}, ${JSON.stringify(pet)}::text::jsonb, ${b.price})`;
+  });
+  return { listing: listingOut((await loadListing(id))!, me.id) };
+});
+
+/** buy it: the first one to ask gets it (the buyer's game has already set the price aside). The same buyer asking again gets
+ *  the same answer. */
+route("POST", "/api/market/:id/buy", async (req, params) => {
+  limit(req, "buy", 30, 60_000);
+  const me = await auth(req);
+  const id = offerId(params.id);
+  await sql`update listings set status = 'sold', buyer_id = ${me.id}, decided_at = now()
+            where id = ${id} and status = 'open' and seller_id <> ${me.id} and created_at > now() - make_interval(days => ${LISTING_DAYS})`;
+  const l = await loadListing(id);
+  if (!l) throw new HttpError(404, "That pet isn't for sale anymore");
+  if (l.seller_id === me.id) throw new HttpError(400, "That's your own pet!");
+  if (l.status === "sold" && l.buyer_id !== me.id) throw new HttpError(409, "Someone else just bought that pet");
+  if (l.status !== "sold") throw new HttpError(409, "That pet isn't for sale anymore");
+  return { listing: listingOut(l, me.id) };
+});
+
+/** The seller takes it off sale. Always answers with what became of it: someone may have bought it first. One the server
+ *  never got is noted as taken off, so a request for it that is still on its way can't open it anymore. */
+route("POST", "/api/market/:id/cancel", async (req, params) => {
+  limit(req, "unlist", 60, 60_000);
+  const me = await auth(req);
+  const id = offerId(params.id);
+  await sql`insert into listings (id, seller_id, pet, price, status, seller_settled, buyer_settled, decided_at)
+            values (${id}, ${me.id}, '{}'::jsonb, 0, 'cancelled', true, true, now()) on conflict (id) do nothing`;
+  await sql`update listings set status = case when created_at > now() - make_interval(days => ${LISTING_DAYS}) then 'cancelled' else 'expired' end,
+              decided_at = now(), seller_settled = true, buyer_settled = true
+            where id = ${id} and seller_id = ${me.id} and status = 'open'`;
+  const l = await loadListing(id);
+  if (!l || l.seller_id !== me.id) throw new HttpError(404, "No such listing");
+  return { listing: listingOut(l, me.id) };
+});
+
+/** the game has applied the outcome to its save: stop reporting this listing to it */
+route("POST", "/api/market/:id/settle", async (req, params) => {
+  const me = await auth(req);
+  const id = offerId(params.id);
+  await sql`update listings set seller_settled = seller_settled or seller_id = ${me.id}, buyer_settled = buyer_settled or buyer_id = ${me.id}
+            where id = ${id} and status <> 'open' and (seller_id = ${me.id} or buyer_id = ${me.id})`;
   return { ok: true };
 });
 

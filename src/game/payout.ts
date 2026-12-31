@@ -23,13 +23,14 @@ export class MidnightPayout {
     if (state.paidDay === undefined) state.paidDay = day;
     if (day <= state.paidDay) return;
     state.paidDay = day;
-    if (this.tank.fish.length) this.pay(); // (nothing for an empty tank)
+    if (this.tank.fish.some((f) => !f.listed)) this.pay(); // (nothing for an empty tank)
     this.host.save();
   }
 
   private pay() {
     const { tank } = this;
-    const { state, env, fish } = tank;
+    const { state, env } = tank;
+    const fish = tank.fish.filter((f) => !f.listed); // (pets on sale on the Market earn nothing while they wait)
     const { hud } = this.host;
     let happy = 0, health = 0, kept = 0;
     for (const f of fish) {

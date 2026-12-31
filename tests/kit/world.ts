@@ -99,11 +99,13 @@ export class World {
     let answer: ((req: Request) => Promise<Response>) | null = null;
     // (each query counts as under way, also those the server doesn't wait for, like its daily cleaning)
     const SQL = function () {
-      return (text: TemplateStringsArray, ...values: unknown[]) => {
-        const p = this_.track(database.setTime(clock.now).then(() => sql(text, ...values)));
+      const run = <T>(what: () => Promise<T>) => {
+        const p = this_.track(database.setTime(clock.now).then(what));
         p.catch(() => {});
         return p;
       };
+      const ask = (text: TemplateStringsArray, ...values: unknown[]) => run(() => sql(text, ...values));
+      return Object.assign(ask, { begin: (f: (tx: unknown) => Promise<unknown>) => run(() => sql.begin(f)) });
     };
     const this_ = this;
     const every = (f: () => void, ms: number) => {

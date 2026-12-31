@@ -33,6 +33,7 @@ import { petTitle, SPECIES, type SpeciesId } from "#config";
 import type { IconName } from "#ui/icons";
 import { isPhoto } from "#ui/photo";
 import type { CloudSync } from "./cloud";
+import { Market, type Listing } from "./market";
 import { freeShop } from "#systems/freeShop";
 
 const money = (cents: number) => (cents / 100).toFixed(2);
@@ -134,6 +135,14 @@ export interface MpHost {
   givePet(p: FishSave): string;
   /** one of your tanks has room for another pet */
   hasRoom(): boolean;
+  /** every living pet of yours, in all your tanks */
+  pets(): FishSave[];
+  /** one of your tanks suits this species and has room for it: null, or what is missing */
+  homeFor(species: string): string | null;
+  /** the game's clock (`GameState.time`, s) */
+  time(): number;
+  /** a pet was locked for a sale on the Market, or freed: tell the ones on screen */
+  locksChanged(): void;
   /** your money, in cents */
   money(): number;
   /** add (or, negative, take away) money: a sale's price */
@@ -199,6 +208,8 @@ export class Multiplayer {
   private holdEnded = new Map<string, number>();
   /** players who added you as a friend that you haven't added back (from the last check-in) */
   addedYou = 0;
+  /** pets for sale to anyone (net/market.ts) */
+  readonly market: Market;
   /** the cloud save (net/cloud.ts), checked at every check-in; set by main.ts */
   cloud: CloudSync | null = null;
   /** something the HUD or the Players sheet shows has changed */
@@ -225,6 +236,20 @@ export class Multiplayer {
   }
 
   constructor(private host: MpHost) {
+    this.market = new Market({
+      host,
+      token: () => this.profile?.token ?? null,
+      online: () => this.online,
+      held: (pet) => this.held(pet),
+      label: petLabel,
+      failed: (e) => this.failed(e),
+      kick: (ms) => this.kick(ms),
+      newId: uuid,
+      mark: (k) => this.mark(k),
+      unmark: (prefix) => this.unmark(prefix),
+      changed: () => this.changed(),
+      redraw: () => this.onChange(),
+    });
     try {
       const s = JSON.parse(localStorage.getItem(PROFILE_KEY) ?? "{}") as Stored;
       if (s.profile && typeof s.profile.id === "string" && typeof s.profile.token === "string" && typeof s.profile.name === "string") this.profile = s.profile;
@@ -486,9 +511,9 @@ export class Multiplayer {
   async refreshOffers(all = false) {
     if (!this.profile) return;
     const token = this.profile.token;
-    const get = (all: boolean) => this.call(() => api<{ offers: Offer[]; addedYou?: number; gifts?: AdminGift[] }>("GET", "/offers?sales=1" + (all ? "&all=1" : ""), { token }));
+    const get = (all: boolean) => this.call(() => api<{ offers: Offer[]; addedYou?: number; market?: Listing[]; gifts?: AdminGift[] }>("GET", "/offers?sales=1&market=1" + (all ? "&all=1" : ""), { token }));
     const replay = all || !!this.cloud?.replayWanted;
-    const asked = ++this.clock, askedAt = Date.now();
+    const asked = ++this.clock, askedAt = Date.now(), marketAsked = this.market.now();
     let r = await get(replay);
     if (!replay && this.seemsLost(r.offers)) r = await get(true);
     this.offers = r.offers;
@@ -498,7 +523,9 @@ export class Multiplayer {
     await this.settleUnsureBuys(asked);
     const applied = await this.applyAll();
     if (applied) await this.withdrawGone();
-    if (applied && (await this.applyGifts(r.gifts ?? [])) && replay) this.cloud?.replayDone();
+    const sold = await this.market.apply(r.market, marketAsked);
+    if (!sold) this.kick(5000);
+    if (applied && sold && (await this.applyGifts(r.gifts ?? [])) && replay) this.cloud?.replayDone();
     this.onChange();
   }
 
@@ -565,8 +592,12 @@ export class Multiplayer {
     }
   }
 
-  /** why this pet of yours can't be sold or traded away now (it may be on its way to a friend), or null */
+  /** why this pet of yours can't be sold or traded away now (it is on sale, or may be on its way to a friend), or null */
   waiting(pet: { id: number; species: string; name: string }): string | null {
+    return this.market.listed(pet) ? `${pet.name} is on sale on the Market. Take ${pet.name} off sale first.` : this.held(pet);
+  }
+  /** ... because it may be on its way to a friend */
+  private held(pet: { id: number; species: string; name: string }): string | null {
     if (!this.profile || !this.host.done().some((k) => k.startsWith("hold:") && k.endsWith(`:${pet.id}:${pet.species}`))) return null;
     return `${pet.name} may be on the way to a friend: the server hasn't answered yet. Go online and give it a few minutes.`;
   }
@@ -670,6 +701,8 @@ export class Multiplayer {
   private mark(k: string) {
     const d = this.host.done();
     d.push(k);
+    // (the oldest go first, but never one that something still waits for)
+    for (let i = 0; i < d.length && d.length > MP_DONE_MAX; ) if (/^(list|buy|hold|try|paid|cost):/.test(d[i])) i++; else d.splice(i, 1);
     if (d.length > MP_DONE_MAX) d.splice(0, d.length - MP_DONE_MAX);
   }
 
@@ -755,15 +788,7 @@ export class Multiplayer {
         settle.push(o.id);
       }
     }
-    if (changed) {
-      this.host.save();
-      this.lastUploaded = ""; // the tanks changed: send a fresh copy at the next check-in
-      this.lastUpload = 0;
-      // and the cloud save goes up now, so another device signed in as you can't still offer a pet that left. (These
-      // steps don't count as progress of this device's own: if the cloud moved on, this device simply takes the newer
-      // game and applies the steps to it again.)
-      void this.cloud?.upload();
-    }
+    if (changed) this.changed();
     // (finished offers listed again for a catch-up are already settled: they are only dropped from the list)
     const post = settle.filter((id) => !this.offers.find((o) => o.id === id)?.settled);
     this.offers = this.offers.filter((o) => !o.settled && !settle.includes(o.id));
@@ -771,6 +796,17 @@ export class Multiplayer {
     const token = this.profile.token;
     await Promise.all(post.map((id) => api("POST", `/offers/${id}/settle`, { token }).catch(() => {})));
     return true;
+  }
+
+  /** steps were applied: save them and send them on */
+  private changed() {
+    this.host.save();
+    this.lastUploaded = ""; // the tanks changed: send a fresh copy at the next check-in
+    this.lastUpload = 0;
+    // and the cloud save goes up now, so another device signed in as you can't still offer a pet that left. (These
+    // steps don't count as progress of this device's own: if the cloud moved on, this device simply takes the newer
+    // game and applies the steps to it again.)
+    void this.cloud?.upload();
   }
 
   /** Take back this game's own offers whose pet had already left it when the offer turned up on the server (`try:` and
@@ -797,6 +833,7 @@ export class Multiplayer {
     if (!this.profile) return "Pick a player name first.";
     const pet = this.host.findPet(mine);
     if (!pet) return `${mine.name} isn't in your habitats anymore.`;
+    if (this.market.listed(pet)) return this.waiting(pet);
     const kind = want ? "trade" : price ? "sale" : "gift";
     const what = JSON.stringify([to.id, kind, pet.id, pet.species, pet.seed, want?.id, price]);
     const again = this.unsureSends.get(what);

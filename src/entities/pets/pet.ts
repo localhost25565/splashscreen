@@ -155,6 +155,22 @@ export abstract class Pet {
     this.base = { scale: m.root.scale.x, length: m.length, total: m.total, noseZ: m.noseZ, radius: m.radius, up: m.up, down: m.down, girth: m.girth, mouthY: m.mouthY, trail: m.trail };
   }
 
+  /** what is held still while it is for sale on the Market (systems/listed.ts), or null */
+  private kept: { hunger: number; happiness: number; health: number; torn: number; regrown: number } | null = null;
+  /** it is for sale on the Market: a buyer gets it just as it is, so it can't get sick, die, be eaten, breed or leave */
+  get listed() {
+    return !!this.kept;
+  }
+  lock(on: boolean) {
+    if (on === this.listed) return;
+    const { hunger, happiness, health, torn, regrown } = this;
+    this.kept = on ? { hunger, happiness, health, torn, regrown } : null;
+  }
+  /** the end of a frame: whatever the frame did to a listed pet (hunger, a bite, dirty water) is undone */
+  holdStill() {
+    if (this.kept) Object.assign(this, this.kept);
+  }
+
   /** Called once by createPet() after construction, when every subclass field exists. */
   init(s: FishSave) {
     this.applyGrow();

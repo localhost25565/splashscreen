@@ -149,7 +149,7 @@ export class Escapees {
       this.cool = 20;
       if (!env.lidActive()) {
         const p = state.env.cleanliness < 50 ? 0.12 : 0.06;
-        const f = fish.find((x) => x instanceof Critter && ESCAPERS.has(x.def.id) && !x.dead && !x.sick && x.grow >= 1 && this.host.rig.fish !== x && Math.random() < p * ESCAPERS.get(x.def.id)!);
+        const f = fish.find((x) => x instanceof Critter && ESCAPERS.has(x.def.id) && !x.listed && !x.dead && !x.sick && x.grow >= 1 && this.host.rig.fish !== x && Math.random() < p * ESCAPERS.get(x.def.id)!);
         if (f) this.letEscape(f as Critter);
       }
     }
