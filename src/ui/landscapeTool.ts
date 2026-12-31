@@ -1,5 +1,6 @@
 // The Landscape tool: hold or drag on the ground to raise, dig or smooth it (scene/ground.ts). Raising lays soil or
-// another substrate from the player's stock and digging puts it back; reshaping what they own is free. Input arrives from tankInput.ts.
+// another substrate from the player's stock and digging puts it back. Where that leaves the ground too steep it slides down
+// by itself, also for a moment after you let go; reshaping what they own is free. Input arrives from tankInput.ts.
 import type { WebGLRenderer } from "three";
 import { BufferAttribute, BufferGeometry, LineBasicMaterial, LineLoop, MathUtils, Plane, Raycaster, Vector2, Vector3 } from "three";
 import { TANK, keepInTank } from "#config";
@@ -8,7 +9,7 @@ import { sound } from "#audio";
 import type { GroundWas, Layout } from "#game/layout";
 import type { Tank } from "#game/tank";
 import { setStock, stockOf, type GameState } from "#save";
-import { bedMaterial, floorHeight, MATERIALS, saveGround, sculpt, surfaceMaterial, type Material, type SculptMode } from "#scene/ground";
+import { bedMaterial, floorHeight, MATERIALS, saveGround, sculpt, slide, slideAll, surfaceMaterial, type Material, type SculptMode, type Slid } from "#scene/ground";
 import { LAYABLE, layerDef } from "#scene/look";
 import { showSubstrate } from "./thumbs";
 import type { Stage } from "#scene/stage";
@@ -35,6 +36,8 @@ export interface LandscapeHost {
 const RATE = 0.9;
 /** the bed is refitted at most this often (s) */
 const EVERY = 0.045;
+/** how fast too steep ground slides: rounds of slide() a second */
+const SLIDE = 55;
 const RING = 64;
 const STROKES: Record<SculptMode, string> = { raise: "Raise", dig: "Dig", smooth: "Smooth" };
 /** what each step of the Strength slider multiplies the rate by */
@@ -67,6 +70,9 @@ export class LandscapeTool {
   private readonly screen = { x: 0, y: 0 };
   private readonly brush = savedBrush();
   private stroke = false;
+  /** let go, but the ground is still sliding */
+  private sliding = false;
+  private props: (x: number, z: number) => number = () => -Infinity;
   /** the ground and stock as the stroke began, and what it does */
   private was: GroundWas | null = null;
   private did = "";
@@ -221,6 +227,7 @@ export class LandscapeTool {
   /** nothing may be half done when a step is undone or redone */
   finish() {
     this.end();
+    this.finishSlide();
     if (this.levelWas) this.waterSet();
   }
 
@@ -307,8 +314,10 @@ export class LandscapeTool {
   }
 
   start(x: number, y: number) {
+    this.finishSlide();
     this.tuck();
     this.brushMenu(false);
+    this.props = this.host.tank.items.props();
     Object.assign(this.screen, { x, y });
     this.stroke = true;
     this.was = this.host.layout.groundWas();
@@ -325,14 +334,66 @@ export class LandscapeTool {
   }
 
   private readonly tick = () => {
-    if (!this.stroke) return;
+    if (!this.stroke && !this.sliding) return;
     requestAnimationFrame(this.tick);
     const now = performance.now(), dt = (now - this.last) / 1000;
     if (dt < Math.max(EVERY, this.cost * 2)) return;
     this.last = now;
-    const { stage, tank, state, hud } = this.host;
+    this.dust += dt;
+    const worked = this.stroke && this.work(Math.min(dt, 0.1)), slid = this.slip(slide(Math.ceil(Math.min(dt, 0.1) * SLIDE), ...this.floor, this.props));
+    if (worked || slid) {
+      saveGround(this.host.state.env);
+      this.host.stage.reshape();
+      this.host.tank.settle();
+      this.cost = (performance.now() - now) / 1000;
+      this.refresh();
+      if (this.stroke) this.drawRing(this.spot(this.screen.x, this.screen.y));
+    } else if (this.sliding) this.done();
+  };
+
+  /** what slide() needs to know of the tank */
+  private get floor() {
+    const { state } = this.host;
+    return [state.tank ?? "tiny", bedMaterial(state.look.substrate)] as const;
+  }
+
+  /** the ground slid: keep the stock right, and puff up a little of it */
+  private slip(s: Slid | null) {
+    if (!s) return false;
+    const { state, tank } = this.host;
+    for (const m of MATERIALS) if (Math.abs(s.added[m]) > 5e-4) setStock(state, m, stockOf(state, m) - s.added[m]);
+    if (s.moved > 0.012 && this.dust > 0.2) {
+      this.dust = 0;
+      tank.silt.emit(s.x, floorHeight(s.x, s.z) + 0.05, s.z, 3, 0.2, 0.3, 0.5, layerDef(surfaceMaterial(s.x, s.z, this.floor[1])));
+    }
+    return true;
+  }
+
+  /** the ground lies still again after a stroke: that is one step to undo */
+  private done() {
+    this.sliding = false;
+    this.host.shaped();
+    if (this.was) this.host.layout.shaped(this.did, this.was);
+    this.host.save();
+  }
+
+  /** let it come to rest at once */
+  private finishSlide() {
+    if (!this.sliding) return;
+    if (this.slip(slideAll(...this.floor, this.props))) {
+      saveGround(this.host.state.env);
+      this.host.stage.reshape();
+      this.host.tank.settle();
+      this.refresh();
+    }
+    this.done();
+  }
+
+  /** one touch of the brush; whether it moved anything */
+  private work(dt: number): boolean {
+    const { tank, state, hud } = this.host;
     const at = this.spot(this.screen.x, this.screen.y);
-    if (!at) return this.drawRing(null);
+    if (!at) return this.drawRing(null), false;
     const material = this.material, spare = material ? stockOf(state, material) : 0;
     if (this.mode === "raise" && !material) {
       if (!this.warned) {
@@ -340,33 +401,25 @@ export class LandscapeTool {
         sound.nope();
         hud.toast("Choose a substrate to lay. Buy a bag in the Shop, or dig some up.", "shop");
       }
-      return this.drawRing(at);
+      return this.drawRing(at), false;
     }
-    const added = sculpt(at.x, at.z, this.radius, this.mode, RATE * POWER[this.brush.power - 1] * Math.min(dt, 0.1), material ?? "sand", spare, state.tank ?? "tiny", bedMaterial(state.look.substrate));
-    if (!added) return this.drawRing(at); // (nothing there to move: no puff of sand either)
+    const added = sculpt(at.x, at.z, this.radius, this.mode, RATE * POWER[this.brush.power - 1] * dt, material ?? "sand", spare, state.tank ?? "tiny", bedMaterial(state.look.substrate));
+    if (!added) return this.drawRing(at), false; // (nothing there to move: no puff of sand either)
     for (const m of MATERIALS) if (added[m]) setStock(state, m, stockOf(state, m) - added[m]);
-    saveGround(state.env);
     this.changed = true;
-    stage.reshape();
-    tank.settle();
-    this.cost = (performance.now() - now) / 1000;
-    this.refresh();
-    this.drawRing(at);
-    if ((this.dust += dt) > 0.25) {
+    if (this.dust > 0.25) {
       this.dust = 0;
       // (laying throws up what is poured; digging and smoothing, what is on top)
       const of = layerDef(this.mode === "raise" && material ? material : surfaceMaterial(at.x, at.z, bedMaterial(state.look.substrate)));
       tank.silt.emit(at.x, floorHeight(at.x, at.z) + 0.05, at.z, 3, 0.25, this.radius * 0.5, 0.6, of);
     }
-  };
+    return true;
+  }
 
   end() {
     if (!this.stroke) return;
     this.stroke = false;
-    if (!this.changed) return;
-    this.host.shaped();
-    if (this.was) this.host.layout.shaped(this.did, this.was);
-    this.host.save();
+    this.sliding = this.changed; // (done() when it lies still)
   }
 
   hide() {

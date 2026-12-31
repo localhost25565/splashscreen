@@ -372,6 +372,16 @@ export class ItemSystem {
     return at.length ? (x, z) => at.some((f) => f.at(x, z, -10) > TANK.level) : null;
   }
 
+  /** how high the stones, wood and ornaments stand, as they are now: they hold back the ground behind them (-Infinity: none there) */
+  props(): (x: number, z: number) => number {
+    const at: HeightField[] = [];
+    for (const it of this.s.items) {
+      const m = this.meshes.get(it.uid);
+      if (m && !it.up && catalogById(it.id).kind === "decor" && !hangsOnGlass(it.id)) at.push(this.supportOf(m).field);
+    }
+    return (x, z) => at.reduce((y, f) => Math.max(y, f.at(x, z, -Infinity)), -Infinity);
+  }
+
   /** turn a mesh as its item is saved: turned, tipped and leaned (and laid over when dug up) */
   private pose(it: ItemSave, m: Mesh) {
     m.rotation.set(it.tx ?? 0, it.rot, (it.tz ?? 0) + (it.up ? 1.35 : 0), "YXZ");

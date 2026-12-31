@@ -54,6 +54,8 @@ const emptyBed = (): Bed => ({ lift: new Float32Array(N), layers: Array.from({ l
 /** the ground of the tank on screen */
 let bed = emptyBed();
 let shaped = false;
+/** the grid points a touch of the Landscape tool moved, where the ground may now be too steep to stay (see slide()) */
+const loose = new Uint8Array(N);
 
 type Env = object;
 
@@ -136,6 +138,7 @@ export function loadGround(env: Env) {
   const r = read(env);
   bed = r.bed;
   shaped = r.any;
+  loose.fill(0);
 }
 
 export const saveGround = (env: Env) => write(env, bed);
@@ -163,6 +166,7 @@ export function groundSince(was: GroundCopy): GroundChange {
 }
 /** put the ground back as it was before a change, or as it was after it */
 export function applyGround(change: GroundChange, which: "from" | "to") {
+  loose.fill(0);
   for (const c of change) {
     bed.lift[c.i] = c[which].lift;
     bed.layers[c.i] = copyLayers(c[which].layers);
@@ -315,6 +319,7 @@ export function sculpt(x: number, z: number, r: number, mode: SculptMode, amount
     any = true;
     const l = bed.layers[h.i];
     lift[h.i] += d;
+    loose[h.i] = 1;
     if (d < 0) take(l, -d);
     else lay(l, mode === "raise" ? m : (l[l.length - 1]?.m ?? b), d, b);
     shaped = true;
@@ -324,3 +329,111 @@ export function sculpt(x: number, z: number, r: number, mode: SculptMode, amount
   const after = content(bed, w, base);
   return Object.fromEntries(MATERIALS.map((x) => [x, after[x] - before[x]])) as Liters;
 }
+
+// ---- too steep a slope slides
+/** how steep each material can lie under water before it slides (rise over run): sand about 33 degrees, gravel 38, soil 42 */
+const HOLDS: Record<Material, number> = { soil: 0.9, gravel: 0.78, river: 0.78, neon: 0.78, volcanic: 0.84, sand: 0.65, black: 0.65, white: 0.63, blue: 0.7, aqua: 0.7 };
+/** ground this little too high lies still */
+const REST = 0.012;
+/** the most rounds it takes to come to rest */
+const MOST_ROUNDS = 1500;
+const WAYS = [[1, 0], [0, 1], [1, 1], [1, -1]] as const;
+
+/** where ground slid: about where and how much */
+export interface Slid {
+  /** the liters of each material this changed (only when many layers melt into one: else all 0) */
+  added: Liters;
+  /** where most of it moved */
+  x: number;
+  z: number;
+  /** the most any point sank or rose */
+  moved: number;
+}
+
+/**
+ * Let the ground slide where the Landscape tool has just left it too steep: `rounds` small steps of it, or until it lies
+ * still. Only what was touched starts to slide, and what that drags along; the rest of the player's layout stays as it is.
+ * What slides is what lies on top, and none is made or lost. `props(x, z)`: how high a stone or wood stands there
+ * (-Infinity: none), which holds back the ground behind it. Null once nothing slides.
+ */
+export function slide(rounds: number, size: TankSize, base: Material, props: (x: number, z: number) => number): Slid | null {
+  if (!loose.includes(1)) return null;
+  const w = areas(size), { lift, layers } = bed, dx = TANK.w / (NX - 1), dz = TANK.d / (NZ - 1), b = MATERIALS.indexOf(base);
+  const px = (i: number) => ((i % NX) / (NX - 1) - 0.5) * TANK.w, pz = (i: number) => (Math.floor(i / NX) / (NZ - 1) - 0.5) * TANK.d;
+  const under = Float32Array.from(lift, (_, i) => baseHeight(px(i), pz(i))), was = lift.slice(), before = content(bed, w, base);
+  /** how high something stands between two neighbours, once for each pair */
+  const between = new Map<number, number>();
+  const stop = (i: number, j: number) => {
+    const key = Math.min(i, j) * N + Math.max(i, j);
+    let y = between.get(key);
+    if (y === undefined) {
+      y = -Infinity;
+      for (const t of [0.2, 0.5, 0.8]) y = Math.max(y, props(px(i) + (px(j) - px(i)) * t, pz(i) + (pz(j) - pz(i)) * t));
+      between.set(key, y);
+    }
+    return y;
+  };
+  const flow: { from: number; to: number; much: number }[] = [], out = new Float32Array(N);
+  let still = false;
+  for (let round = 0; round < rounds && !still; round++) {
+    flow.length = 0;
+    out.fill(0);
+    for (let k = 0; k < NZ; k++)
+      for (let i = 0; i < NX; i++)
+        for (const [di, dk] of WAYS) {
+          const i2 = i + di, k2 = k + dk;
+          if (i2 >= NX || k2 < 0 || k2 >= NZ) continue;
+          const p = k * NX + i, q = k2 * NX + i2;
+          if (!w[p] || !w[q] || !(loose[p] || loose[q])) continue;
+          const hp = under[p] + lift[p], hq = under[q] + lift[q], from = hp > hq ? p : q, to = hp > hq ? q : p, high = Math.max(hp, hq), low = Math.min(hp, hq);
+          const top = layers[from][layers[from].length - 1]?.m ?? b;
+          let over = high - low - HOLDS[MATERIALS[top]] * Math.hypot(di * dx, dk * dz);
+          if (over < REST) continue;
+          // (a stone between them holds back all that isn't heaped above it)
+          over = Math.min(over, high - stop(from, to));
+          if (over < REST) continue;
+          const much = over * 0.12 * Math.min(w[from], w[to]);
+          flow.push({ from, to, much });
+          out[from] += much;
+        }
+    still = !flow.length;
+    // (every flow is worked out before any ground moves, so the order of the points doesn't matter to the shape)
+    for (const { from, to, much } of flow) {
+      let left = Math.min(much, (much / out[from]) * Math.max(0, under[from] + lift[from] - minGround()) * w[from]);
+      loose[from] = loose[to] = 1;
+      while (left > 1e-7) {
+        const top = layers[from][layers[from].length - 1], v = top ? Math.min(left, top.t * w[from]) : left;
+        if (v <= 1e-7 && top) {
+          layers[from].pop();
+          continue;
+        }
+        const m = top?.m ?? b;
+        lift[from] -= v / w[from];
+        if (top) take(layers[from], v / w[from]);
+        lift[to] += v / w[to];
+        lay(layers[to], m, v / w[to], b);
+        left -= v;
+      }
+    }
+  }
+  if (still) loose.fill(0);
+  // under the round bowl's wall, past where ground counts: level with what lies next to it
+  if (TANK.round)
+    for (let i = 0; i < N; i++) {
+      if (w[i]) continue;
+      const x = px(i), z = pz(i), r = Math.hypot(x, z);
+      let near = -1, best = Infinity;
+      for (let j = 0; j < N; j++) if (w[j] && lift[j] !== was[j]) {
+        const d = Math.hypot(px(j) - x, pz(j) - z);
+        if (d < best) (best = d), (near = j);
+      }
+      if (near >= 0 && best < Math.max(dx, dz) * 1.5 && r > 0) lift[i] += lift[near] - was[near];
+    }
+  let moved = 0, at = 0;
+  for (let i = 0; i < N; i++) if (Math.abs(lift[i] - was[i]) > moved) (moved = Math.abs(lift[i] - was[i])), (at = i);
+  if (!moved) return null;
+  const after = content(bed, w, base);
+  return { added: Object.fromEntries(MATERIALS.map((m) => [m, after[m] - before[m]])) as Liters, x: px(at), z: pz(at), moved };
+}
+/** let it slide until it lies still */
+export const slideAll = (size: TankSize, base: Material, props: (x: number, z: number) => number) => slide(MOST_ROUNDS, size, base, props);

@@ -4,7 +4,8 @@ import { describe, expect, test } from "bun:test";
 import { BufferGeometry, Mesh, Quaternion, Vector3 } from "three";
 import { TOUCH } from "#config/touch";
 import { setTankSize, TANK } from "#config";
-import "#scene/ground"; // (before the water, which it leads to)
+import * as ground from "#scene/ground"; // (before the water, which it leads to)
+import type { Material } from "#scene/ground";
 import { rippleLook } from "#scene/waterSurface";
 import { DECOR_MODELS, PLANT_MODELS } from "#models/items";
 import { type Bar, LeafBend, straighten } from "#systems/leafBend";
@@ -137,5 +138,68 @@ describe("ripples on the water", () => {
     run(f, 0.45);
     expect(f.heightAt(0.6, 0)).toBe(0);
     expect(Math.abs(f.heightAt(-0.75, 0)) + Math.abs(f.heightAt(-0.85, 0))).toBeGreaterThan(0);
+  });
+});
+
+describe("ground too steep to stay slides", () => {
+  const NONE = () => -Infinity, heap = (size: "tiny" | "medium" | "large", material: Material) => {
+    setTankSize(size);
+    ground.loadGround({});
+    for (let i = 0; i < 40; i++) ground.sculpt(0, 0, 0.8, "raise", 0.05, material, 999, size, "gravel");
+  };
+  const steepest = () => {
+    let most = 0;
+    for (let x = -1.2; x <= 1.2; x += 0.1) for (let z = -1.2; z <= 1.2; z += 0.1) most = Math.max(most, Math.hypot(ground.floorHeight(x + 0.15, z) - ground.floorHeight(x - 0.15, z), ground.floorHeight(x, z + 0.15) - ground.floorHeight(x, z - 0.15)) / 0.3);
+    return most;
+  };
+  const held = (size: "tiny" | "medium" | "large") => {
+    const env = {};
+    ground.saveGround(env);
+    return ground.bedExtra(env, size, "gravel");
+  };
+
+  test("until it lies at its natural slope, soil steeper than sand, with none made or lost", () => {
+    for (const size of ["tiny", "medium", "large"] as const) {
+      heap(size, "sand");
+      const top = ground.floorHeight(0, 0), before = held(size);
+      ground.slideAll(size, "gravel", NONE);
+      const sand = ground.floorHeight(0, 0);
+      expect(sand).toBeLessThan(top - 0.1);
+      expect(steepest()).toBeLessThan(1);
+      expect(held(size).sand).toBeCloseTo(before.sand, 0);
+      expect(ground.slideAll(size, "gravel", NONE)).toBeNull(); // (and then it lies still)
+      heap(size, "soil");
+      ground.slideAll(size, "gravel", NONE);
+      expect(ground.floorHeight(0, 0)).toBeGreaterThan(sand + 0.05);
+    }
+  });
+
+  test("into the same shape however many steps a frame it takes", () => {
+    const shapes = [1, 4, 1500].map((n) => {
+      heap("medium", "sand");
+      while (ground.slide(n, "medium", "gravel", NONE));
+      return [...ground.copyGround().lift];
+    });
+    expect(shapes[1]).toEqual(shapes[0]);
+    expect(shapes[2]).toEqual(shapes[0]);
+  });
+
+  test("but not behind a stone, and not where nobody touched it", () => {
+    heap("medium", "sand");
+    ground.slideAll("medium", "gravel", NONE);
+    const free = ground.floorHeight(0.9, 0);
+    heap("medium", "sand");
+    ground.slideAll("medium", "gravel", (x) => (Math.abs(x - 0.6) < 0.25 ? 3 : -Infinity));
+    expect(ground.floorHeight(1.2, 0)).toBeLessThan(free);
+    // (a steep bank from an older save stays)
+    heap("medium", "sand");
+    const env = {};
+    ground.saveGround(env);
+    ground.loadGround(env);
+    expect(ground.slideAll("medium", "gravel", NONE)).toBeNull();
+    ground.sculpt(-3.5, 0, 0.4, "raise", 0.02, "sand", 999, "medium", "gravel");
+    const top = ground.floorHeight(0, 0);
+    ground.slideAll("medium", "gravel", NONE);
+    expect(ground.floorHeight(0, 0)).toBe(top);
   });
 });
