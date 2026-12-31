@@ -19,6 +19,8 @@
 - The small things too: food (`models/food.ts`) and waste (`models/waste.ts`) take their surface from `scene/crumbSkin.ts`, eggs
   (`models/eggs.ts`) from `scene/eggSkin.ts`, which traces the yolk and embryo inside, and glass film and hair algae
   (`models/algae.ts`) from `scene/algaeSkin.ts`. They are instanced: keep each kind to one draw call.
+- What a pet or plant has been through shows on it: torn and regrowing fins, bitten leaves, illness (`uTorn`, `uRegrown`, `uIll`; `config/visibleLife.ts`),
+  and snails' trails (`systems/trails.ts`). New pets get it from `lifeMaterial.ts` or `critters/skin.ts`; it never changes the rules.
 - The **showcase look** (on by default, `graphics.showcase`) adds one strong sun with real shadows, darkness round the tank, a
   camera lens and fine per-pixel detail on plants, decor and gravel (`scene/surfaceDetail.ts`), still with no texture files.
   With it off, light and materials must look exactly as they did before it existed. Remade pets and items have only the

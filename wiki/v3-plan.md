@@ -52,7 +52,7 @@ Suggested numbers, not yet measured. Both devices must stay smooth for 20 minute
 | 3 | The move: 3D parts one at a time into React Three Fiber; menus redesigned one screen at a time for touch and laptop, starting with Settings; the new Auto check | Everything works as before, just as smoothly, and old saves open | Started, at the owner's request, before step 1's numbers and choices are in. [How far it is](#step-3-so-far) |
 | 4 | Less plastic: better reflections, soft shading, more natural surfaces | The owner prefers it side by side | Built, for High. The owner compared the pictures and keeps the new look; its speed waits for the device tests. [How far it is](#step-4-so-far) |
 | 5 | Touch, water and sand (?): bending leaves, settling decor, mixing ripples, sliding sand, adjustable driftwood, better Play mode camera; a web worker if needed | | Built, waiting for the owner to look at it and for the device tests. [How far it is](#step-5-so-far) |
-| 6 | Visible life (?): healing fins, chewed leaves, snail trails, clearer illness, for the existing animals | | |
+| 6 | Visible life (?): healing fins, chewed leaves, snail trails, clearer illness, for the existing animals | | Built, waiting for the owner to look at it and for the device tests. [How far it is](#step-6-so-far) |
 | 7 | Marketplace: the server holds a listed fish while it stays visible but locked in the seller's tank (it can't get sick, die or breed). Listing, buying and taking off sale need internet; offline sales finish on reconnect | Tests with two buyers, two devices and offline play show no lost or duplicated fish | |
 
 From step 3 on, a step is finished only when High looks the way the owner wants and Low meets its targets on both devices.
@@ -114,6 +114,21 @@ The game itself is the same on every setting: where decor comes to rest, the fin
 `src/config/touch.ts` holds how much of it High and Low have. The numbers are **provisional**, like those of step 4: chosen without a graphics chip.
 
 Found on the way: closing the game lost the shaped ground of a tank with new plants, and could bring it back as plants. Fixed, with tests.
+
+## Step 6 so far
+
+Only what you see: health, mood, growth and prices don't read any of it. Torn fins, bitten leaves and illness look the same on High and Low. A healthy tank looks as it did before, on every setting.
+
+| Part | State |
+| --- | --- |
+| Healing fins | Built: a bite from another fish or a nip from a crayfish tears a fish's fins. In good care they grow back in minutes, clear at first, and then take on their color. Untreated illness frays them; medicine speeds up the healing (`tearFins()` and `mendFins()` in `src/entities/pets/pet.ts`, drawn by `src/models/fish/lifeMaterial.ts`) |
+| Chewed leaves | Built: plant-eating fish leave bites in the plant they nibble, moss and lawns get shorter, and it grows back while the plant is doing well. Trimming takes the bitten leaves off (`addBites()` in `src/scene/leafVeins.ts`). Duckweed still only shrinks, as before |
+| Snail trails | Built: snails, mussels and sea stars leave a furrow in sand (hardly any in gravel), and grazing strokes on the front and back glass with the algae film cleared under them. They fade in three minutes and aren't saved (`src/systems/trails.ts`, `src/scene/trailLook.ts`). High with the showcase look only |
+| Clearer illness | Built for every kind of pet: white spots and a cloudy film on fish, cottony tufts on soft-skinned pets, shrimp and snails, dark pits in hard shells. The first signs show a little before a pet is sick (`symptoms` in `src/entities/pets/pet.ts`) |
+
+Fins and leaves are saved, and grow back while you are away. `src/config/visibleLife.ts` holds how fast it all goes. How much of the trails High has is **provisional**, like the numbers of step 5.
+
+White spot, fungus, torn fins, snails' tongue marks and furrows were compared with photos. No good photos turned up of leaves bitten by fish, of fins growing back or of snail tracks on aquarium glass: those follow what is known about them.
 
 ## The step 1 tests
 
