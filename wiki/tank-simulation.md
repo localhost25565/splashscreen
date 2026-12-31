@@ -154,8 +154,6 @@ left off, a new game starts in daytime, and it stops while paused.
 
 What is round the tank is always dark, by day and by night: only the light on the tank follows the clock.
 
-The **Shop sells pets from 8 AM to 8 PM** in-game; outside those hours you can still look round it, and buy food, decor and gear.
-
 ## Sickness, medicine and death
 
 1. **Getting sick.** When a fish's health falls below 30 it turns sick: pale, listing and slower. Health drops when a

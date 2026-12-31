@@ -253,7 +253,7 @@ Shop groups them. At the top is how many species and looks you have found.
 
 - **Freshwater** / **Saltwater**, and **All**, **Found** or **Missing**, pick what is listed.
 - The dot on each tile is its rarity in the Shop: **Common**, **Uncommon**, **Rare** or **Very Rare** (by how seldom a delivery
-  brings any, then by price; `rarityOf` in `menus/collection.tsx`).
+  brings a full tank of them, then by price; `rarityOf` in `menus/collection.tsx`).
 - Tap a species for its page, found or not. **About** has what it is like, its price, temperature, tank size and water, whether it lives in a
   group, and how it breeds. **Looks** shows the looks you've had, with a **?** for the ones still to find; for bettas,
   guppies and crayfish it counts each part (tail, pattern, color) instead. Tap a look to see it big.

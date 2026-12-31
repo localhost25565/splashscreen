@@ -17,10 +17,6 @@ export const STORE = {
   restockMinutes: 8,
   /** chance each unsold fish was "sold" while the delivery was away (the rest stay, and the tank is topped up) */
   soldChance: 0.4,
-  /** chance a tank is out of stock after a delivery (only when every fish sold)… */
-  outOfStockChance: 0.2,
-  /** …and how soon an empty / sold-out tank gets its next delivery */
-  emptyRestockMinutes: 3,
   /** most species of one section for sale at once; a section with more shows them in turns */
   maxPerShelf: 8,
   /** how often the next species of a full section rotate in */

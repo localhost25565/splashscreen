@@ -96,7 +96,7 @@ export const axolotl: SpeciesDef = {
   section: "rare",
   /** only pellets: flakes don't interest it */
   diet: "pellet",
-  /** only about 1 delivery in 4 brings one */
+  /** only about 1 delivery in 4 brings more than one */
   rare: 0.25,
   messy: 1.3,
   habitat({ plants }) {

@@ -62,7 +62,7 @@ import { LandscapeTool } from "./ui/landscapeTool";
 import { fillWater } from "./scene/water";
 import { timeUniform } from "./scene/materials";
 import { matShade, blueLight, Environment } from "./systems/environment";
-import { NightTint, clockInfo, isShopOpen, midnights, nightAmount, CYCLE } from "./systems/daynight";
+import { NightTint, clockInfo, midnights, nightAmount, CYCLE } from "./systems/daynight";
 import { TankFx } from "./scene/fx";
 import { haptics } from "./haptics";
 import { graphics } from "./graphics";
@@ -552,7 +552,6 @@ const panels: Panels = new Panels({
   storeDecor: (uid) => storeDecor(uid),
   sellPearls,
   buyPet: (species, variant, seed, price) => addFish(species, variant, seed, price),
-  storeOpen: () => isShopOpen(state.time),
   buyItem(id: string) {
     const c = catalogById(id);
     if (c.extraTank) {

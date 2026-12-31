@@ -369,7 +369,7 @@ export class DebugPanel {
     this.group("Money");
     this.counter("Balance", () => +fmtMoney(state.cents).replace(/,/g, ""), (v) => (state.cents = Math.round(v * 100)), 10, "$");
     const pay = (d: number) => this.act(() => (state.cents += d * 100));
-    this.toggle("Infinite Money", () => freeShop.on, (on) => (freeShop.on = on), () => "Buy anything, in the Shop or from a player: nothing is taken from the balance, and tank size, needed gear and pet hours don't matter. Off again when the page reloads.");
+    this.toggle("Infinite Money", () => freeShop.on, (on) => (freeShop.on = on), () => "Buy anything, in the Shop or from a player: nothing is taken from the balance, and tank size and needed gear don't matter. Off again when the page reloads.");
     this.buttons(["+$100", pay(100)], ["+$1,000", pay(1000)], ["Payout Now", () => h.payoutNow()]);
 
     this.group("Camera");

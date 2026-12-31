@@ -286,7 +286,7 @@ export interface SpeciesDef {
   diet?: "flake" | "pellet";
   /** a shellfish that grows pearls (the pearl oyster, freshwater mussels): how (see config/pearls.ts) */
   pearls?: PearlDef;
-  /** chance (0..1) that a store delivery brings any at all (default: always) */
+  /** chance (0..1) that a store delivery brings more than the one that is always there (default: always) */
   rare?: number;
   /** what this species wants from the tank (plants, friends, space…); no function = always content */
   habitat?(t: HabitatContext): HabitatResult;

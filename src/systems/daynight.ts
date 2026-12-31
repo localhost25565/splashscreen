@@ -47,15 +47,6 @@ export const GAME_HOUR = CYCLE / 24;
 /** how many times the in-game clock has passed 12 AM since the game began (it starts at 6 AM) */
 export const midnights = (time: number) => Math.floor(time / CYCLE + 6 / 24);
 
-export const SHOP_OPEN_HOUR = 8;
-export const SHOP_CLOSE_HOUR = 20;
-
-/** The Shop sells pets from 8 AM to 8 PM in-game. */
-export function isShopOpen(time: number): boolean {
-  const h = gameHour(time);
-  return h >= SHOP_OPEN_HOUR && h < SHOP_CLOSE_HOUR;
-}
-
 /** multiply by white = unchanged; by a deep blue = night: 0..255 each */
 const tintRGB = (n: number): [number, number, number] => [Math.round(255 - n * (255 - 34)), Math.round(255 - n * (255 - 48)), Math.round(255 - n * (255 - 104))];
 const css = ([r, g, b]: [number, number, number]) => `rgb(${r},${g},${b})`;
