@@ -58,7 +58,7 @@ async function build(root: string, at: string, entries: string[]) {
 }
 const V3 = "src/dev/v3/";
 const files = new Map([
-  ...(await build(ROOT, "/", [V3 + "game.ts", V3 + "touch.ts", V3 + "menu.ts", "src/styles.css", V3 + "v3.css"])),
+  ...(await build(ROOT, "/", [V3 + "game.ts", V3 + "touch.ts", V3 + "menu.ts", "src/styles.css", "src/menus/menus.css", V3 + "v3.css"])),
   ...(await build(OLD, "/before/", [V3 + "game.ts", "src/styles.css"])),
 ]);
 
@@ -74,6 +74,7 @@ async function gamePage(root: string, at: string) {
   let game = await Bun.file(join(root, "index.html")).text();
   game = swap(game, '<meta charset="UTF-8" />', `<meta charset="UTF-8" />${guard}`);
   game = swap(game, '<link rel="stylesheet" href="./src/styles.css" />', `<link rel="stylesheet" href="${at}styles.css"><link rel="stylesheet" href="/v3.css">`);
+  if (at === "/") game = swap(game, '<link rel="stylesheet" href="./src/menus/menus.css" />', '<link rel="stylesheet" href="/menus.css">');
   return swap(game, "./src/main.ts", `${at}game.js`);
 }
 const now = await gamePage(ROOT, "/"), before = await gamePage(OLD, "/before/");

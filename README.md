@@ -116,9 +116,9 @@ send a pet as a **gift**, **sell** one for a price you set, or offer one of your
 see your tanks and send you pets, so someone who adds you sees nothing of yours until you add them back. The game still plays offline; your
 save stays on your device and a copy of your tanks is uploaded every few minutes.
 
-**Same Game on All Your Devices** (Settings → Online, on by default once you have a player name): your whole save is
+**Same Game on All Your Devices** (Settings → Game → Online, on by default once you have a player name): your whole save is
 also kept on the server, so every device signed in as you plays the same game. Sign a new device in once with a
-**transfer code** (Settings → Transfer Code); after that it syncs by itself: when you open the game, come back to it or
+**transfer code** (Settings → Game → Transfer Code); after that it syncs by itself: when you open the game, come back to it or
 every minute, it picks up newer progress from your other device, and it uploads yours soon after you do something and
 when you leave. If both devices made progress the other hasn't seen, it asks which game to keep (**Use This Device** /
 **Use the Other Device**) and never overwrites one without asking; nothing is merged, so money and pets can't be
@@ -128,7 +128,7 @@ The server (`server/`, Bun + Postgres) runs on Render from `render.yaml`. Detail
 ## Install as an app
 
 The built game is a PWA that runs full screen and works offline after the first visit (nature sounds once you have played them).
-**Settings → Check for Updates** saves and reloads the game to pick up a new version.
+**Settings → Game → Check for Updates** saves and reloads the game to pick up a new version.
 iPhone: Safari → Share → **Add to Home Screen**. Android: Chrome ⋮ → **Install app**.
 Desktop Chrome / Edge: the install icon in the address bar.
 

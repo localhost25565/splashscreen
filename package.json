@@ -18,6 +18,7 @@
     "#entities/pets": "./src/entities/pets/index.ts",
     "#entities/*": "./src/entities/*.ts",
     "#game/*": "./src/game/*.ts",
+    "#menus/*": "./src/menus/*.tsx",
     "#models/critters": "./src/models/critters/index.ts",
     "#models/fish": "./src/models/fish/index.ts",
     "#models/*": "./src/models/*.ts",
@@ -29,9 +30,10 @@
     "#world/*": "./src/world/*.tsx"
   },
   "scripts": {
+    "css": "tailwindcss -i src/menus/tailwind.css -o src/menus/menus.css",
     "dev": "bun --hot ./index.html",
     "gallery": "bun --hot --port 3001 ./src/dev/gallery/gallery.html",
-    "build": "bun run scripts/build.ts",
+    "build": "bun run css && bun run scripts/build.ts",
     "preview": "bun ./server.ts",
     "server": "bun server/index.ts",
     "v3": "bun ./src/dev/v3/serve.ts",
@@ -47,10 +49,12 @@
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.6.4",
+    "@tailwindcss/cli": "^4.3.5",
     "@types/bun": "^1.4.5",
     "@types/react": "19",
     "@types/react-dom": "19",
     "@types/three": "^0.187.0",
+    "tailwindcss": "^4.3.5",
     "typescript": "^7.0.2"
   }
 }

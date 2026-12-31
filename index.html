@@ -11,6 +11,7 @@
     <meta name="apple-mobile-web-app-title" content="Vivaria" />
     <style>html, body { background: #0e1819; }</style>
     <link rel="stylesheet" href="./src/styles.css" />
+    <link rel="stylesheet" href="./src/menus/menus.css" />
     <script>
       // The game used to be called Splashscreen: move everything it kept on this device (saves, sign-in, settings) from the
       // "splashscreen." keys to the "vivaria." ones, before anything reads them. A key that already has its new name wins.
@@ -307,6 +308,7 @@
 
       <div id="settingsPanel" class="sheet hidden">
         <div class="sheet-head"><h2>Settings</h2><button class="close" data-close="settingsPanel" data-icon="close"></button></div>
+        <div id="settingsTabs"></div>
         <div class="sheet-body" id="settingsBody"></div>
       </div>
 

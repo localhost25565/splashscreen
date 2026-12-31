@@ -27,9 +27,9 @@ multiplayer server can be reached, you can also add friends, look at their tanks
 - **Hiding a tank.** In My Habitats, each tank has a **Friends Can See It** / **Hidden from Friends** switch. A hidden
   tank is never uploaded (the server drops its copy at the next upload, which happens right away), so friends
   can't see or visit it, ask for its pets in a trade, or count its pets. Gifts you accept can still land in it.
-- **Sync Now** (Settings → Online) sends your tanks and your cloud save and fetches your offers right away,
+- **Sync Now** (Settings → Game → Online) sends your tanks and your cloud save and fetches your offers right away,
   instead of waiting for the next check-in, and shows when the last sync was.
-- **Same Game on All Your Devices** (Settings → Online): see [Cloud save](#cloud-save-the-same-game-on-all-your-devices).
+- **Same Game on All Your Devices** (Settings → Game → Online): see [Cloud save](#cloud-save-the-same-game-on-all-your-devices).
 - **Visiting.** Tap a friend to see their tanks, then a tank to visit it. A visit shows their tank exactly as they
   last left it (pets, plants, decor, gear, water, light, background and substrate), in its own size. Only two things
   work there: **looking around** (drag, pinch or wheel) and **swimming as one of their pets** in 3D (tap it). The
@@ -58,10 +58,10 @@ multiplayer server can be reached, you can also add friends, look at their tanks
 
 Your whole saved game can live on the server too, so a phone and a laptop signed in as the same player play one game.
 
-- **Signing a device in.** Make a **transfer code** on a device that has your game (Settings → Transfer Code) and type
+- **Signing a device in.** Make a **transfer code** on a device that has your game (Settings → Game → Transfer Code) and type
   it on the new one. It carries the save and your player name, and says which cloud revision that save is, so the new
   device starts in step. After that, no more codes: the devices sync by themselves.
-- **On / off.** Settings → Online → **Same Game on All Your Devices**. On by default once you have a player name (there
+- **On / off.** Settings → Game → Online → **Same Game on All Your Devices**. On by default once you have a player name (there
   is nobody to sync as without one). Off: this device keeps its own game and sends or fetches nothing; switched back
   on, it is treated like a device that played offline (see below).
 - **When it syncs.** The game checks the cloud copy when it starts, when you come back to it, and at every check-in
@@ -78,7 +78,7 @@ Your whole saved game can live on the server too, so a phone and a laptop signed
   - otherwise **it asks**: "Which Game Do You Want?", with each game's money, pets, tanks and when it was played.
     **Use This Device** uploads this game over the other one; **Use the Other Device** loads that one here. Either
     way the one you pick becomes your game everywhere; the other device follows at its next check. **Decide Later**
-    keeps playing here but uploads nothing until you choose (Settings → Online → **Choose a Game** asks again).
+    keeps playing here but uploads nothing until you choose (Settings → Game → Online → **Choose a Game** asks again).
   - There is no merging: you always get one whole game, so money and pets can't be doubled. A game the other device
     saved with a newer version than this one can't be loaded here; the question then says to update first.
   - A device that has never synced and already has a game asks the first time too; a device with no game at all just

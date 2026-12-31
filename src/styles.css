@@ -409,8 +409,6 @@ html.pip #marks, html.pip #hudPlay, html.pip #wallHint, html.pip #wallClock { vi
 .row.stack > div:first-child { min-width: 0; }
 .row-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .row-head > div { min-width: 0; }
-.row.audio { gap: 12px; }
-.row.audio input[type="range"]:disabled { opacity: 0.4; }
 
 /* Low / High switch */
 .swatches { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
@@ -449,10 +447,6 @@ input[type="range"]:disabled { opacity: 0.4; }
 /* desktop side sheets float over the game: nothing else moves */
 
 /* settings: start-over card */
-.update-row .btn { flex: none; padding: 9px 14px; font-size: 13.5px; white-space: nowrap; }
-.danger-zone { margin-top: 20px; padding: 14px; border-radius: 16px; background: #fff5f6; border: 1.5px solid #ffd3d9; }
-.danger-zone h3 { margin: 0 0 6px; font-size: 15px; color: #c2253c; }
-.danger-zone p { margin: 0 0 12px; font-size: 13px; line-height: 1.4; color: var(--muted); }
 .btn.big { display: block; width: 100%; padding: 14px 16px; font-size: 16px; border-radius: 14px; }
 .btn.danger.big:active { background: #ffc9d0; }
 
@@ -609,8 +603,6 @@ html.reduce-motion *, html.reduce-motion *::before, html.reduce-motion *::after 
 html.reduce-motion .sheet:not(.hidden), html.reduce-motion #gameOver .pill, html.reduce-motion #confirmPopup .pill,
 html.reduce-motion .toast { animation: fadeIn 0.2s linear !important; }
 html.reduce-motion .sheet.closing { animation: fadeOut 0.2s linear forwards !important; }
-.data-btns { display: flex; gap: 8px; margin-top: 8px; }
-.data-btns .btn { flex: 1; padding: 9px 14px; font-size: 13.5px; }
 
 /* hidden debug panel (hold the Settings button for 4 s; src/ui/debugPanel.ts) */
 #debugTabs .tab .ic { display: none; }
@@ -942,17 +934,7 @@ html[data-clock="bottom left"] #wallClock, html[data-clock="bottom right"] #wall
 /* keep the alert markers and the hint clear of the clock */
 html[data-clock="top center"]:not(.no-wall-clock) #wallAlerts { top: calc(56px + var(--safe-t) + clamp(34px, 8vmin, 68px) + clamp(13px, 2.4vmin, 19px)); }
 html[data-clock="bottom center"]:not(.no-wall-clock) #wallHint { bottom: calc(56px + var(--safe-b) + clamp(34px, 8vmin, 68px) + clamp(13px, 2.4vmin, 19px)); }
-/* Settings → Clock position: a little 3×3 map of the screen */
-.spot-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 4px; width: 100%; background: #e6eef0; border-radius: 14px; }
-.spot-grid button { height: 40px; border-radius: 10px; display: grid; place-items: center; }
-.spot-grid button::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #9fb4ba; }
-.spot-grid button.on { background: #fff; box-shadow: 0 2px 8px rgba(0, 30, 40, 0.18); }
-.spot-grid button.on::before { width: 22px; border-radius: 4px; background: var(--ink); }
 /* the soundscapes: a tile each, with its picture and name */
-.scape-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 4px; background: #e6eef0; border-radius: 14px; }
-.scape-grid button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; min-height: 68px; padding: 8px 2px; border-radius: 11px; font-size: 12px; font-weight: 700; line-height: 1.15; text-align: center; color: var(--muted); transition: background 0.2s ease, color 0.2s ease, box-shadow 0.2s ease; }
-.scape-grid button .ic { width: 24px; height: 24px; vertical-align: 0; }
-.scape-grid button.on { background: #fff; color: var(--ink); box-shadow: 0 2px 8px rgba(0, 30, 40, 0.18); }
 
 /* ---------- multiplayer (src/ui/players.ts) ---------- */
 /* Friends is in the Habitat menu while the server can be reached; the badge counts offers for you and new friend adds */
@@ -1542,6 +1524,16 @@ html.pointer-hidden, html.pointer-hidden * { cursor: none !important; }
 .sheet { --side: 16px; }
 .sheet :is(.sheet-head, .sheet-body), #tankPanel #gauges { --col: 380px; padding-inline: max(var(--side), calc(50% - var(--col))); }
 .sheet .tabs { margin-inline: max(16px, calc(50% - 380px)); }
+/* Settings on a phone: its four tabs are words alone, so none is cut short; on its side the tabs take the title's place, so more of the page shows */
+@media (max-width: 699px), (orientation: landscape) and (max-height: 500px) {
+  #settingsTabs .tab { padding-inline: 2px; }
+  #settingsTabs .tab .ic { display: none; }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  #settingsPanel h2 { opacity: 0; }
+  #settingsPanel #settingsTabs { position: absolute; inset: 14px 60px auto 16px; margin: 0; }
+  #settingsTabs .tab { font-size: 12.5px; }
+}
 .sheet :is(#shopGrid, #storageBody) { --col: 560px; }
 /* the same margin on both sides, in line with the title: on the right the scrollbar is in it (--bar, its width: panels.ts) */
 .sheet .sheet-body { padding-right: max(0px, calc(max(var(--side), 50% - var(--col)) - var(--bar, 0px))); }
@@ -1708,14 +1700,12 @@ html.viewing .sheet :is(.tab, .btn, .buy, .close, .head-back, .head-rename, .hea
 html.viewing .sheet :is(.close, .head-back, .head-clear) { background: none; border: 1px solid var(--line); color: var(--cream); }
 html.viewing .sheet :is(.close, .head-back, .head-clear):hover { background: rgba(255, 255, 255, 0.1); }
 /* tabs and switches: the chosen one is gold */
-html.viewing .sheet :is(.tabs, .seg, .spot-grid, .scape-grid) { background: var(--soft); box-shadow: inset 0 0 0 1px rgba(242, 237, 225, 0.09); }
+html.viewing .sheet :is(.tabs, .seg) { background: var(--soft); box-shadow: inset 0 0 0 1px rgba(242, 237, 225, 0.09); }
 html.viewing .sheet .tab { color: var(--dim); font-weight: 600; }
 html.viewing .sheet .tab.active { color: var(--gold); }
 html.viewing .sheet .tab-ink { background: rgba(219, 153, 66, 0.16); box-shadow: inset 0 0 0 1px rgba(219, 153, 66, 0.45); }
-html.viewing .sheet :is(.seg, .scape-grid) button { font-weight: 600; }
-html.viewing .sheet :is(.seg, .spot-grid, .scape-grid) button.on { background: rgba(219, 153, 66, 0.16); color: var(--gold); box-shadow: inset 0 0 0 1px rgba(219, 153, 66, 0.45); }
-html.viewing .sheet .spot-grid button::before { background: var(--dim); }
-html.viewing .sheet .spot-grid button.on::before { background: var(--gold); }
+html.viewing .sheet .seg button { font-weight: 600; }
+html.viewing .sheet .seg button.on { background: rgba(219, 153, 66, 0.16); color: var(--gold); box-shadow: inset 0 0 0 1px rgba(219, 153, 66, 0.45); }
 html.viewing .sheet .toggle { background: rgba(242, 237, 225, 0.24); }
 html.viewing .sheet .toggle.on { background: var(--moss); }
 html.viewing .sheet .toggle::after { background: var(--cream); }
@@ -1789,9 +1779,6 @@ html.viewing :is(.sheet, #confirmPopup) :is(.btn.primary, .buy):hover { backgrou
 html.viewing :is(.sheet, #confirmPopup) .buy:disabled { background: var(--soft); color: var(--dim); }
 html.viewing :is(.sheet, #confirmPopup) .btn.danger { background: rgba(230, 160, 147, 0.17); color: #ecb7ae; }
 html.viewing :is(.sheet, #confirmPopup) .btn.danger:hover { background: rgba(230, 160, 147, 0.27); }
-html.viewing .sheet .danger-zone { background: rgba(230, 160, 147, 0.07); border-color: rgba(230, 160, 147, 0.3); }
-html.viewing .sheet :is(.danger-zone h3, .danger-zone h3 .ic) { color: #ecb7ae; }
-.game-version { margin: 14px 0 4px; text-align: center; color: var(--muted); font-size: 11.5px; }
 /* tags and notes */
 html.viewing .sheet :is(.pchip, .pstatus, .pp-tags span, .shop-section small) { background: var(--soft); color: var(--cream); }
 html.viewing .sheet :is(.pchip, .pstatus).good, html.viewing .sheet :is(.pp-note, .meta, .ribbon, .have, .tc-here, .jr-chip.on) { background: rgba(169, 197, 131, 0.16); color: #c3d9a0; }
@@ -1806,7 +1793,7 @@ html.viewing .sheet .breed-check .ic { color: var(--good); }
 html.viewing .sheet .breed-check.todo, html.viewing .sheet .breed-check.todo .ic { color: #efc48a; }
 html.viewing .sheet .pp-lore { border-left-color: var(--gold); font-family: var(--serif); font-size: 15.5px; }
 /* fields */
-html.viewing :is(.sheet .dbg-select, .sheet .dbg-num, .sheet .data-btns input, #confirmPopup input[type="text"]) { background: rgba(0, 0, 0, 0.22); border: 1px solid var(--line); color: var(--cream); }
+html.viewing :is(.sheet .dbg-select, .sheet .dbg-num, #confirmPopup input[type="text"]) { background: rgba(0, 0, 0, 0.22); border: 1px solid var(--line); color: var(--cream); }
 html.viewing .sheet .drop:hover { background: rgba(242, 237, 225, 0.08); }
 html.viewing .drop-list { background: #16272a; border-color: var(--line); color: var(--cream); }
 html.viewing .drop-list small { color: var(--gold); }
