@@ -73,7 +73,8 @@ fry; turtle: snails, small shrimp and fry; vampire crab: baby shrimp; puffer: sn
   ripples on the water surface (`systems/ripples.ts`). Each splash is a soft wave packet drawn in a shader: a bright
   crest with a faint shadow just inside it, then a few wavelets ringing down behind, spreading fast at first and then
   slowing as it fades. The ripples ride the same rolling waves as the surface, stop at the glass and bounce back off it
-  as fainter mirrored rings, and show from below too in Play mode.
+  as fainter mirrored rings, and show from below too in Play mode. On High with the showcase look they are real waves
+  instead (`systems/waveField.ts`): they run through each other, and round stones and wood that reach out of the water.
 - **Food variety:** flakes are thin, crinkled scraps with torn edges, pellets are rough and speckled, and baby brine shrimp
   are tiny swimming nauplii. Every piece gets its own outline, size and shade (flakes vary more than pellets), picked from
   its random seed, so a pinch of food never looks like identical copies (`models/food.ts`, `scene/crumbSkin.ts`).

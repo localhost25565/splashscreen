@@ -40,6 +40,7 @@ import type { Route } from "#models/gear/kit";
 import { skimmer } from "#models/gear/skimmer";
 import type { GameState, ItemSave } from "#save";
 import type { HardPiece } from "./hardGround";
+import { BENDABLE, bendParts, bendTips, bendToward, bendWood, tidyBend } from "#models/decor/bendWood";
 import { HeightField } from "./heightField";
 import { Falling } from "./falling";
 import { restAt, type Rest } from "./resting";
@@ -195,7 +196,7 @@ interface DragTarget {
 }
 
 /** where a placed piece stands and how it is turned, tipped and sunk */
-export type Pose = Pick<ItemSave, "x" | "z" | "rot" | "tx" | "tz" | "sink" | "lie">;
+export type Pose = Pick<ItemSave, "x" | "z" | "rot" | "tx" | "tz" | "sink" | "lie" | "bend">;
 
 const _up = new Vector3(0, 1, 0);
 const _n = new Vector3();
@@ -297,6 +298,7 @@ export class ItemSystem {
     this.falling.landAll();
     for (const m of this.meshes.values()) {
       this.unbury(m);
+      this.unbend(m);
       m.removeFromParent();
     }
     for (const m of this.gearMeshes.values()) this.dropGear(m);
@@ -403,7 +405,7 @@ export class ItemSystem {
   private restOf(it: ItemSave, m: Mesh): Rest | null {
     if (!it.lie || !canLie(it.id)) return null;
     const c = catalogById(it.id), g = this.whole(m), r = (c.radius ?? 0.4) * 1.3, under: HeightField[] = [];
-    let key = [it.x, it.z, it.rot, it.tx ?? 0, it.tz ?? 0].join();
+    let key = [g.id, it.x, it.z, it.rot, it.tx ?? 0, it.tz ?? 0].join();
     for (let i = -4; i <= 4; i++) for (let k = -4; k <= 4; k++) key += "," + Math.round(floorHeight(it.x + (i / 4) * r, it.z + (k / 4) * r) * 500);
     for (const o of this.s.items) {
       if (o === it) break;
@@ -426,8 +428,10 @@ export class ItemSystem {
   private addMesh(it: ItemSave) {
     if (hangsOnGlass(it.id)) { const side = glassSide(it.x); it.x = GLASS_X(side); it.rot = side > 0 ? Math.PI : 0; } // hangs on an end glass, facing in
     const m = meshFor(it.id, it.uid % 3);
-    this.stand(it, m);
     m.userData.uid = it.uid;
+    m.userData.id = it.id;
+    this.shape(it, m);
+    this.stand(it, m);
     m.userData.floating = !!catalogById(it.id).floating || hangsOnGlass(it.id); // these ride at the water line
     m.userData.glass = hangsOnGlass(it.id); // hangs on an end glass: it only slides along it
     this.poseUproot(it, m);
@@ -740,7 +744,7 @@ export class ItemSystem {
     this.surface.length = 0;
     for (const it of this.s.items) {
       const c = catalogById(it.id);
-      const parts = hangsOnGlass(it.id) ? [] : c.parts ?? (c.kind === "decor" ? [{ x: 0, z: 0, r: c.radius ?? 0.4, h: c.height ?? 1 }] : []); // fish swim through grass & ferns
+      const parts = hangsOnGlass(it.id) ? [] : it.bend && c.parts ? bendParts(geometryFor(it.id, it.uid % 3), it.bend, c.parts) : c.parts ?? (c.kind === "decor" ? [{ x: 0, z: 0, r: c.radius ?? 0.4, h: c.height ?? 1 }] : []); // fish swim through grass & ferns
       if (!parts.length || (it.up && c.kind === "plant")) continue;
       const cs = Math.cos(it.rot), sn = Math.sin(it.rot);
       const mesh = this.meshes.get(it.uid), foot = mesh?.position.y ?? floorHeight(it.x, it.z) - 0.05, tip = mesh && this.restOf(it, mesh)?.tip;
@@ -1360,6 +1364,57 @@ export class ItemSystem {
     return true;
   }
 
+  // ---- bending driftwood ----
+  /** give a mesh its item's own shape (does nothing for what is as it was bought) */
+  private shape(it: ItemSave, m: Mesh) {
+    const had = m.userData.bend as string | undefined, want = it.bend?.join();
+    if (had === want) return;
+    this.unbury(m);
+    this.unbend(m);
+    if (!it.bend || !BENDABLE.has(it.id)) return;
+    m.geometry = m.userData.shaped = bendWood(geometryFor(it.id, it.uid % 3), it.bend);
+    m.userData.bend = want;
+  }
+  private unbend(m: Mesh) {
+    const g = m.userData.shaped as BufferGeometry | undefined;
+    if (!g) return;
+    const uid = m.userData.uid as number;
+    m.geometry = geometryFor(m.userData.id as string, uid % 3);
+    g.dispose();
+    delete m.userData.shaped;
+    delete m.userData.bend;
+  }
+
+  /** where the tips of a piece's branches are, in the tank's space; none for what can't be bent */
+  bendTips(it: ItemSave): Vector3[] {
+    const m = this.meshes.get(it.uid);
+    if (!m || !BENDABLE.has(it.id)) return [];
+    return bendTips(geometryFor(it.id, it.uid % 3), it.bend ?? []).map((p) => p.multiply(m.scale).applyQuaternion(m.quaternion).add(m.position));
+  }
+  /** pull the tip of branch `k` toward `to` (in the tank's space); endBend() once it is let go */
+  bendTo(it: ItemSave, k: number, to: Vector3) {
+    const m = this.meshes.get(it.uid);
+    if (!m || !BENDABLE.has(it.id)) return;
+    this.falling.land(m);
+    const local = to.clone().sub(m.position).applyQuaternion(_tilt.copy(m.quaternion).invert()).divide(m.scale);
+    const bend = tidyBend(bendToward(geometryFor(it.id, it.uid % 3), it.bend ?? [], k, local));
+    if (bend) it.bend = bend;
+    else delete it.bend;
+    this.shape(it, m);
+    this.onLayout?.(); // (hair algae goes with the branch)
+  }
+  /** the branch is let go: the piece comes to rest in its new shape */
+  endBend(it: ItemSave) {
+    const m = this.meshes.get(it.uid);
+    if (!m) return;
+    const was = m.quaternion.clone();
+    this.stand(it, m);
+    for (let k = 0; k < 2; k++) this.keepInside(it, m);
+    this.falling.drop(m, was, 0);
+    this.settle();
+    this.refreshObstacles();
+  }
+
   endDrag() {
     if (!this.dragging) return;
     const { it, gear, mesh, lay, startX, startZ } = this.dragging;
@@ -1479,7 +1534,7 @@ export class ItemSystem {
 
   /** how a piece stands, for putting it back that way (game/layout.ts) */
   static poseOf(it: ItemSave): Pose {
-    return { x: it.x, z: it.z, rot: it.rot, tx: it.tx, tz: it.tz, sink: it.sink, lie: it.lie };
+    return { x: it.x, z: it.z, rot: it.rot, tx: it.tx, tz: it.tz, sink: it.sink, lie: it.lie, bend: it.bend };
   }
   /** the pile's order: what lies later rests on what is before it */
   order() {
@@ -1491,9 +1546,10 @@ export class ItemSystem {
     const m = this.meshes.get(it.uid);
     if (!m) return;
     Object.assign(it, pose);
-    for (const k of ["tx", "tz", "sink", "lie"] as const) if (it[k] === undefined) delete it[k];
+    for (const k of ["tx", "tz", "sink", "lie", "bend"] as const) if (it[k] === undefined) delete it[k];
     this.slot(it, order);
     this.falling.land(m);
+    this.shape(it, m);
     this.stand(it, m);
     this.settle();
     this.refreshObstacles();
@@ -1547,6 +1603,7 @@ export class ItemSystem {
     if (m) {
       this.falling.forget(m);
       this.unbury(m);
+      this.unbend(m);
     }
     m?.removeFromParent();
     this.meshes.delete(uid);

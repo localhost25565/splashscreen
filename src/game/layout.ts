@@ -289,5 +289,5 @@ export class Layout {
 /** two poses that are the same but for rounding */
 function near(a: Pose, b: Pose) {
   const turn = Math.abs(a.rot - b.rot) % (Math.PI * 2);
-  return Math.abs(a.x - b.x) < 0.006 && Math.abs(a.z - b.z) < 0.006 && Math.min(turn, Math.PI * 2 - turn) < 2e-4 && (a.tx ?? 0) === (b.tx ?? 0) && (a.tz ?? 0) === (b.tz ?? 0) && (a.sink ?? 0) === (b.sink ?? 0) && !a.lie === !b.lie;
+  return Math.abs(a.x - b.x) < 0.006 && Math.abs(a.z - b.z) < 0.006 && Math.min(turn, Math.PI * 2 - turn) < 2e-4 && (a.tx ?? 0) === (b.tx ?? 0) && (a.tz ?? 0) === (b.tz ?? 0) && (a.sink ?? 0) === (b.sink ?? 0) && !a.lie === !b.lie && (a.bend ?? []).join() === (b.bend ?? []).join();
 }

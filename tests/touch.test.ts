@@ -1,7 +1,7 @@
 // Touch, water and sand (step 5 of wiki/v3-plan.md): the parts you only see never change a model for good, and Low has none
 // of the heavy ones. What the game itself decides is the same on every setting.
 import { describe, expect, test } from "bun:test";
-import { BufferGeometry, Mesh, Quaternion, Vector3 } from "three";
+import { BufferGeometry, Matrix4, Mesh, Quaternion, Vector3 } from "three";
 import { TOUCH } from "#config/touch";
 import { setTankSize, TANK } from "#config";
 import * as ground from "#scene/ground"; // (before the water, which it leads to)
@@ -9,7 +9,10 @@ import type { Material } from "#scene/ground";
 import { rippleLook } from "#scene/waterSurface";
 import { DECOR_MODELS, PLANT_MODELS } from "#models/items";
 import { type Bar, LeafBend, straighten } from "#systems/leafBend";
+import { bendParts, bendTips, bendToward, bendWood, limbsOf, MOST_BEND } from "#models/decor/bendWood";
+import { holdBent } from "#systems/hardGround";
 import { restAt } from "#systems/resting";
+import { clearWay, PlayCamera } from "#controls/playCamera";
 import { WaveField } from "#systems/waveField";
 import { emptySave, START, vivaria } from "./kit";
 
@@ -201,5 +204,105 @@ describe("ground too steep to stay slides", () => {
     const top = ground.floorHeight(0, 0);
     ground.slideAll("medium", "gravel", NONE);
     expect(ground.floorHeight(0, 0)).toBe(top);
+  });
+});
+
+describe("driftwood is bent to shape", () => {
+  const WOODS = [() => DECOR_MODELS.wood(0), () => DECOR_MODELS.branch(0), () => DECOR_MODELS.branch(1), () => DECOR_MODELS.branch(2)];
+
+  test("its branches cover the whole model, and unbent it is just as it was", () => {
+    for (const make of WOODS) {
+      const g = make(), n = g.getAttribute("position").count;
+      expect(limbsOf(g).reduce((s, l) => s + l.sides * l.line.length + 1, 0)).toBe(n);
+      const same = bendWood(g, []).getAttribute("position").array, was = g.getAttribute("position").array;
+      expect(Math.max(...was.map((v, i) => Math.abs(v - same[i])))).toBeLessThan(1e-5);
+    }
+  });
+
+  test("a pulled branch goes where it is pulled, no further than wood would, and doesn't tear", () => {
+    for (const make of WOODS) {
+      const g = make(), tips = bendTips(g, []);
+      expect(tips).toHaveLength(4);
+      tips.forEach((tip, k) => {
+        const l = limbsOf(g).filter((x) => x.bends !== undefined)[k], root = l.line[Math.round(l.bends! * (l.line.length - 1))], arm = tip.clone().sub(root);
+        const to = arm.clone().applyAxisAngle(new Vector3(0.3, 0, 1).cross(arm).normalize(), 0.35).add(root), bend = bendToward(g, [], k, to), now = bendTips(g, bend);
+        expect(now[k].distanceTo(to)).toBeLessThan(tip.distanceTo(to) * 0.3);
+        const far = bendToward(g, bend, k, tip.clone().add(new Vector3(-9, -9, 0)));
+        expect(Math.hypot(far[k * 3], far[k * 3 + 1], far[k * 3 + 2])).toBeLessThan(MOST_BEND + 0.001);
+        // (no edge of the mesh gets much longer than it was)
+        const a = g.getAttribute("position"), b = bendWood(g, far).getAttribute("position"), idx = g.index!, u = new Vector3(), v = new Vector3();
+        let most = 0;
+        for (let i = 0; i < idx.count; i += 3) most = Math.max(most, u.fromBufferAttribute(b, idx.getX(i)).distanceTo(v.fromBufferAttribute(b, idx.getX(i + 1))) - u.fromBufferAttribute(a, idx.getX(i)).distanceTo(v.fromBufferAttribute(a, idx.getX(i + 1))));
+        expect(most).toBeLessThan(0.05);
+      });
+    }
+  });
+
+  test("the posts pets swim round go with it", () => {
+    const g = DECOR_MODELS.wood(0), part = [{ x: 0.57, z: 0.09, r: 0.07, h: 1.05 }, { x: -0.55, z: 0.03, r: 0.17, h: 0.22 }], bend = bendToward(g, [], 0, new Vector3(1, 0.5, 0.1)), now = bendParts(g, bend, part);
+    expect([now[0].x > 0.65, now[0].h < 1]).toEqual([true, true]);
+    expect(now[1].x).toBeCloseTo(-0.55, 5);
+  });
+
+  test("hair algae on a branch goes with it, and is not wiped off", () => {
+    const g = DECOR_MODELS.wood(0), bend = bendToward(g, [], 0, new Vector3(1.2, 0.5, 0.2)), stands = new Matrix4();
+    const l = limbsOf(g).find((x) => x.bends !== undefined)!, i = l.from + l.sides * (l.line.length - 2);
+    const hold = { piece: { key: "item1", geo: g, matrix: stands }, at: new Vector3().fromBufferAttribute(g.getAttribute("position") as any, i), out: new Vector3(0, 1, 0) };
+    const now = holdBent(hold, { key: "item1", geo: bendWood(g, bend), matrix: stands })!;
+    expect(now.at.distanceTo(hold.at)).toBeGreaterThan(0.2);
+    expect(now.at.distanceTo(bendTips(g, bend)[0])).toBeLessThan(0.2);
+  });
+
+  vivaria("and keeps its shape after closing; a damaged bend does no harm", async (w) => {
+    const save: any = emptySave(START, "medium");
+    save.tanks[0].items = [{ uid: 21, id: "wood", x: 0, z: 0, rot: 0, bend: [0.3, 0, 0.5] }, { uid: 22, id: "branch", x: 2, z: 0, rot: 0, bend: [99, "x", null, -99] }, { uid: 23, id: "slate", x: -2, z: 0, rot: 0, bend: "no" }];
+    const d = w.device("Phone", save);
+    await d.open(false);
+    await d.reload();
+    expect(d.game.state.items.map((i: any) => i.bend)).toEqual([[0.3, 0, 0.5], [0.8, -0.8], undefined]);
+    d.play(1);
+  });
+});
+
+describe("the camera in Play mode", () => {
+  const pet = (x: number, y: number, z: number) => ({ pos: new Vector3(x, y, z), room: 0.4, model: { total: 0.4, length: 0.3 } });
+  const stone = { x: 0, z: 0, r: 0.4, h: 1, base: 0.35 };
+  const follow = (f: ReturnType<typeof pet>, yaw: number, things: (typeof stone)[], seconds = 2, fps = 60, spin = 0) => {
+    const c = new PlayCamera(), pos = new Vector3(), look = new Vector3();
+    c.obstacles = () => things;
+    c.aim(f, yaw, 0, 0, pos, look);
+    for (let i = 0; i < seconds * fps; i++) c.aim(f, yaw + (spin * i) / fps, 0, 1 / fps, pos, look);
+    return { pos, look };
+  };
+  const fresh = () => {
+    setTankSize("medium");
+    ground.loadGround({});
+  };
+
+  test("a stone never stays between it and the pet, from any side", () => {
+    fresh();
+    for (let a = 0; a < 6.28; a += 0.35) for (const y of [0.6, 1, 1.5]) {
+      const f = pet(Math.sin(a) * 0.62, y, Math.cos(a) * 0.62), { pos } = follow(f, a, [stone]); // (swimming away from it: the camera is over the stone)
+      expect(clearWay(f.pos, pos, [stone], 0.02)).toBe(1);
+      expect(Math.hypot(pos.x, pos.z) > 0.4 || pos.y > 1.35).toBe(true);
+      expect(pos.distanceTo(f.pos)).toBeGreaterThan(0.15);
+    }
+  });
+
+  test("against the glass it stays in the water with the pet before it", () => {
+    fresh();
+    for (const [x, z, yaw] of [[4.4, 0, -Math.PI / 2], [-4.4, 0, Math.PI / 2], [0, 2.15, Math.PI], [0, -2.15, 0], [4.4, 2.1, -2.4]]) {
+      const f = pet(x, 1.5, z), { pos, look } = follow(f, yaw, []);
+      expect([Math.abs(pos.x) < TANK.w / 2, Math.abs(pos.z) < TANK.d / 2, pos.y < TANK.level]).toEqual([true, true, true]);
+      expect(look.clone().sub(pos).angleTo(f.pos.clone().sub(pos))).toBeLessThan(0.45); // (well within the picture)
+    }
+  });
+
+  test("looks the same at 30 and 120 frames a second, and into a turn", () => {
+    fresh();
+    const f = pet(1, 1.5, 0), slow = follow(f, 0, [stone], 1, 30, 1), fast = follow(f, 0, [stone], 1, 120, 1);
+    expect(slow.pos.distanceTo(fast.pos)).toBeLessThan(0.06);
+    const still = follow(f, 1, [], 1, 60);
+    expect(Math.atan2(fast.look.x - 1, fast.look.z)).toBeGreaterThan(Math.atan2(still.look.x - 1, still.look.z));
   });
 });

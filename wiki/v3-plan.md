@@ -51,7 +51,7 @@ Suggested numbers, not yet measured. Both devices must stay smooth for 20 minute
 | 2 | Repeatable tests: control randomness (seeds), time (set clock, equal steps) and internet, with a fresh save and database per test; then test saving, offline play, gifts, sales and trades. Start with what affects saves, pets and sales. Bun.WebView is experimental, so only a few browser tests | Every test gives the same result 100 times in a row | Done: 130 tests, 100 identical runs ([Tests](testing.md)) |
 | 3 | The move: 3D parts one at a time into React Three Fiber; menus redesigned one screen at a time for touch and laptop, starting with Settings; the new Auto check | Everything works as before, just as smoothly, and old saves open | Started, at the owner's request, before step 1's numbers and choices are in. [How far it is](#step-3-so-far) |
 | 4 | Less plastic: better reflections, soft shading, more natural surfaces | The owner prefers it side by side | Built, for High. The owner compared the pictures and keeps the new look; its speed waits for the device tests. [How far it is](#step-4-so-far) |
-| 5 | Touch, water and sand (?): bending leaves, settling decor, mixing ripples, sliding sand, adjustable driftwood, better Play mode camera; a web worker if needed | | |
+| 5 | Touch, water and sand (?): bending leaves, settling decor, mixing ripples, sliding sand, adjustable driftwood, better Play mode camera; a web worker if needed | | Built, waiting for the owner to look at it and for the device tests. [How far it is](#step-5-so-far) |
 | 6 | Visible life (?): healing fins, chewed leaves, snail trails, clearer illness, for the existing animals | | |
 | 7 | Marketplace: the server holds a listed fish while it stays visible but locked in the seller's tank (it can't get sick, die or breed). Listing, buying and taking off sale need internet; offline sales finish on reconnect | Tests with two buyers, two devices and offline play show no lost or duplicated fish | |
 
@@ -96,6 +96,24 @@ Only High with the showcase look has it. Low is as light as it was, and with the
 `src/config/finish.ts` holds how strong each part is, for High and for Low; 0 switches it off. The numbers are **provisional**: chosen by eye
 on a computer without a graphics chip, and kept by the owner from side-by-side pictures. Their speed hasn't been checked. Reflections cost little.
 Soft shading and the mirrors draw or search the whole picture again, so they are the first to turn down if High is too slow.
+
+## Step 5 so far
+
+The game itself is the same on every setting: where decor comes to rest, the final shape of the ground and bent wood don't depend on Low or High.
+
+| Part | State |
+| --- | --- |
+| Bending leaves | Built: leaves give way to pets, hands and tools and spring back (`src/systems/leafBend.ts`). High only |
+| Settling decor | Built: what you put down sinks to the ground and lies the way it would rest, then stays put (`src/systems/resting.ts`; the fall you see is `falling.ts`). Pieces of an older save stay as they were until they are moved |
+| Mixing ripples | Built: waves run through each other, round what stands in the water, and off the glass (`src/systems/waveField.ts`). High with the showcase look; otherwise the rings of before |
+| Sliding sand | Built: ground the Landscape tool leaves too steep slides to its natural slope, sand flatter than gravel, gravel flatter than soil. Stones and wood hold it back (`slide()` in `src/scene/ground.ts`) |
+| Adjustable driftwood | Built: **Bend** in Decorate puts a handle on each main branch of Driftwood and Spider Wood (`src/models/decor/bendWood.ts`, `src/ui/bendTool.ts`) |
+| Play mode camera | Built: it rises over or swings round what would hide the pet, keeps it in the picture against the glass, leans into turns, and moves the same at any frame rate (`src/controls/playCamera.ts`) |
+| Web worker | Not needed so far: the water is the dearest part, and takes little time on an ordinary processor. To be looked at again with the device tests |
+
+`src/config/touch.ts` holds how much of it High and Low have. The numbers are **provisional**, like those of step 4: chosen without a graphics chip.
+
+Found on the way: closing the game lost the shaped ground of a tank with new plants, and could bring it back as plants. Fixed, with tests.
 
 ## The step 1 tests
 

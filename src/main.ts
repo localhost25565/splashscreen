@@ -217,6 +217,7 @@ hud.where = () => (visit ? null : { tank: state.active, name: state.tanks[state.
 const notes = new FieldNotes(() => ({ tank: state.active, name: state.tanks[state.active]?.name ?? "Habitat" }));
 hud.onNews = (msg, pet) => { if (!visit) notes.news(msg, [...fish, ...corpses], pet); };
 const rig = new CameraRig(stage);
+rig.follow.leans = () => !prefs.reducedMotion;
 /** View mode's camera: the whole tank, or a pet followed from outside the glass (it takes over from the rig's front view,
  *  which a visit uses) */
 const viewCam = new ViewCam(stage, rig, function* () {
@@ -1229,6 +1230,7 @@ pipNote.addEventListener("click", () => tankPip.close());
 holdUpdatesWhile(() => tankPip.isOpen); // a new build waits until the tank is back in the page
 
 // ------------------------------------------------------------------ input on the tank (ui/tankInput.ts)
+rig.follow.obstacles = () => items.obstacles;
 const input: TankInput = new TankInput({
   tank,
   life,
@@ -1820,6 +1822,7 @@ function playFrame() {
     aimCamera(0, frameDt);
     fishGlow.draw(renderer, scene, camera, glowers(), glowStrength);
     escapees.placeMarks();
+    input.bender.place();
     drawTank();
     return;
   }
@@ -1980,6 +1983,7 @@ function playFrame() {
   }
 
   escapees.placeMarks();
+  input.bender.place();
   if (live) wallpaper.updateAlerts(frameDt);
   fishGlow.draw(renderer, scene, camera, glowers(), glowStrength);
   screenRipple.render(drawTank, frameDt);

@@ -2,6 +2,7 @@
 // are painted with moss and silt where they face up.
 import { Color, IcosahedronGeometry, MathUtils, Vector3, type BufferAttribute, type BufferGeometry } from "three";
 import { valueNoise } from "#models/critters/kit";
+import type { Limb } from "#models/decor/bendWood";
 import { weld } from "#models/decor/kit";
 import { rng } from "#models/geo";
 import { Mesher, path } from "./mesher";
@@ -24,7 +25,7 @@ export interface Perch {
  */
 export function driftRoot(seed: number, reach: number, height: number): { geo: BufferGeometry; perches: Perch[]; trunk: Perch[] } {
   const r = rng(seed), m = new Mesher();
-  const perches: Perch[] = [], trunk: Perch[] = [];
+  const perches: Perch[] = [], trunk: Perch[] = [], limbs: Limb[] = [];
   const bark = (u: number, a: number, n: Vector3, p: Vector3, o: Color) => {
     // long grain running up the branch, darker in its furrows, worn pale along the ridges
     const grain = valueNoise(Math.cos(a) * 3.2 + u * 1.5, Math.sin(a) * 3.2, u * 7, seed);
@@ -33,7 +34,7 @@ export function driftRoot(seed: number, reach: number, height: number): { geo: B
     const moss = smoothstep(n.y + (worn - 0.5) * 1.1, 0.35, 0.95) * smoothstep(p.y, 0.05, 0.4);
     o.lerp(_c.setHex(0x3a5e20).lerp(_d.setHex(0x7ba33a), worn), moss * 0.75);
   };
-  const grow = (from: Vector3, dir: Vector3, len: number, rad: number, depth: number) => {
+  const grow = (from: Vector3, dir: Vector3, len: number, rad: number, depth: number, parent = -1, on = 0, bends?: number) => {
     const pts: Vector3[] = [from.clone()];
     const at = from.clone(), d = dir.clone().normalize();
     const steps = depth === 0 ? 3 : 4;
@@ -47,6 +48,7 @@ export function driftRoot(seed: number, reach: number, height: number): { geo: B
     const segs = depth === 2 ? 34 : depth === 1 ? 20 : 11;
     const line = path(pts, segs);
     const tw = r() * 6;
+    const me = limbs.push({ from: m.count, sides: depth === 2 ? 14 : depth === 1 ? 9 : 6, line, parent, at: on, bends }) - 1;
     m.tube(line, depth === 2 ? 14 : depth === 1 ? 9 : 6,
       (u, a) => rad * (1 - 0.72 * Math.pow(u, 0.85)) * (1 + 0.16 * Math.sin(a * 3 + u * 5 + tw) + 0.34 * (valueNoise(Math.cos(a) * 1.4 + tw, Math.sin(a) * 1.4, u * (depth === 2 ? 7 : 4), seed) - 0.5)),
       bark);
@@ -62,16 +64,20 @@ export function driftRoot(seed: number, reach: number, height: number): { geo: B
       const t = v(0, 0, 0).subVectors(line[i + 1], line[i]).normalize();
       const side = v((r() - 0.5) * 1.6, 0.25 + r() * 0.9, (r() - 0.5) * 1.6).addScaledVector(t, 0.7).normalize();
       const rr = rad * (1 - 0.72 * Math.pow(u, 0.85));
-      grow(line[i].clone().addScaledVector(side, -rr * 0.6), side, len * (0.38 + r() * 0.25) * (1 - 0.25 * u), rr * (0.55 + r() * 0.15), depth - 1);
+      grow(line[i].clone().addScaledVector(side, -rr * 0.6), side, len * (0.38 + r() * 0.25) * (1 - 0.25 * u), rr * (0.55 + r() * 0.15), depth - 1, me, i, depth === 2 && k % 2 === 0 ? 0.06 : undefined); // (every other branch can be bent: more handles than that get in each other's way)
     }
   };
-  grow(v(-0.12, -0.25, 0), v(0.75, 0.75 * (height / reach) + 0.25, 0), reach * 1.05, 0.13 + reach * 0.035, 2);
+  grow(v(-0.12, -0.25, 0), v(0.75, 0.75 * (height / reach) + 0.25, 0), reach * 1.05, 0.13 + reach * 0.035, 2, -1, 0, 0.4);
   // two roots spread from its foot into the gravel, so it stands rather than sticks out
   for (const s of [-1, 1]) {
-    m.tube(path([v(0.12, 0.28, 0), v(-0.1, 0.2, s * 0.22), v(-0.38, 0.05, s * 0.42), v(-0.62, -0.18, s * 0.55)], 12), 9,
+    const line = path([v(0.12, 0.28, 0), v(-0.1, 0.2, s * 0.22), v(-0.38, 0.05, s * 0.42), v(-0.62, -0.18, s * 0.55)], 12);
+    limbs.push({ from: m.count, sides: 9, line, parent: -1, at: 0 });
+    m.tube(line, 9,
       (u, a) => (0.1 + reach * 0.018) * (1 - 0.55 * u) * (1 + 0.2 * Math.sin(a * 3 + u * 4)), bark);
   }
-  return { geo: m.build(), perches, trunk };
+  const geo = m.build();
+  geo.userData.limbs = limbs;
+  return { geo, perches, trunk };
 }
 
 export interface StoneLook {

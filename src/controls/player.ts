@@ -1,10 +1,10 @@
 // Camera rig (2D front view <-> 3D fish Play mode) and the player swim controller.
-import { floorHeight } from "#scene/ground";
 import { Euler, MathUtils, Quaternion, Vector3 } from "three";
-import { TANK, keepInTank } from "#config";
+import { TANK } from "#config";
 import type { Pet, PetWorld } from "#entities/pets";
 import type { Stage } from "#scene/stage";
 import { Glide, dragGain } from "./glide";
+import { PlayCamera, easing } from "./playCamera";
 
 export interface PlayerInput {
   moveX: number; // turn (-1 left .. 1 right)
@@ -66,6 +66,9 @@ export class CameraRig {
   private lookPos = new Vector3();
   private smoothCam = new Vector3();
   private smoothLook = new Vector3();
+
+  /** where the camera goes in Play mode */
+  readonly follow = new PlayCamera();
 
   constructor(private stage: Stage) {}
 
@@ -151,13 +154,15 @@ export class CameraRig {
     this.over = 0;
     this.mode = "toPlay";
     this.orbitReset(); // swoop in from wherever the camera is: it eases back to the front as it goes
-    this.playPose(this.smoothCam, this.smoothLook);
+    this.follow.reset();
+    this.follow.aim(f, this.yaw, this.pitch, 0, this.smoothCam, this.smoothLook);
   }
 
   /** swim on as another pet: the one before is let go, and the camera glides over to this one */
   switchTo(f: Pet) {
     if (this.fish) this.fish.playerControlled = false;
     this.take(f);
+    this.follow.reset();
     this.over = 1;
   }
 
@@ -177,20 +182,6 @@ export class CameraRig {
   exit() {
     if (!this.fish) return;
     this.mode = "toFront";
-  }
-
-  /** Over-the-shoulder pose behind the controlled fish. */
-  private playPose(pos: Vector3, look: Vector3) {
-    const f = this.fish!;
-    _fwd.set(Math.sin(this.yaw) * Math.cos(this.pitch), Math.sin(this.pitch), Math.cos(this.yaw) * Math.cos(this.pitch));
-    const near = f.room, back = 0.15 + 0.65 * near + f.model.total * 1.3;
-    pos.copy(f.pos).addScaledVector(_fwd, -back);
-    pos.y += 0.32 * near + f.model.length * 0.3;
-    // keep the camera inside the water
-    const m = 0.08;
-    pos.y = MathUtils.clamp(pos.y, floorHeight(pos.x, pos.z) + 0.1 + 0.15 * near, TANK.level - 0.08);
-    keepInTank(pos, pos.y, m);
-    look.copy(f.pos).addScaledVector(_fwd, 0.7 + 1.5 * near);
   }
 
   /** set when a dash was refused because the fish is too hungry (main shows a hint, then clears it) */
@@ -298,11 +289,11 @@ export class CameraRig {
       cam.updateProjectionMatrix();
       return;
     }
-    this.playPose(_a, _b);
+    this.follow.aim(this.fish, this.yaw, this.pitch, dt, _a, _b);
     this.over = Math.max(0, this.over - dt / 0.8);
     const keep = dt * (1 - 0.85 * this.over);
-    this.smoothCam.lerp(_a, Math.min(1, keep * 6));
-    this.smoothLook.lerp(_b, Math.min(1, keep * 8));
+    this.smoothCam.lerp(_a, easing(6.3, keep));
+    this.smoothLook.lerp(_b, easing(8.6, keep));
     const s = this.t * this.t * (3 - 2 * this.t); // smoothstep
     _camPos.lerpVectors(_front, this.smoothCam, s);
     _camLook.lerpVectors(fr.target, this.smoothLook, s);

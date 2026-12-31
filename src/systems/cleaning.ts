@@ -9,7 +9,7 @@ import { DROPPINGS, MULM } from "#models/waste";
 import { filmBowl, filmMat, hairMat } from "#scene/algaeSkin";
 import { wasteMat } from "#scene/crumbSkin";
 import { floorHeight, floorSlope } from "#scene/stage";
-import { findHold, holdAt, holdOut, toAngles, type HardPiece, type Hold } from "./hardGround";
+import { findHold, holdAt, holdBent, holdOut, toAngles, type HardPiece, type Hold } from "./hardGround";
 
 const _m = new Matrix4();
 const _q = new Quaternion();
@@ -126,7 +126,9 @@ export class CleaningSystem {
     for (let i = this.algae - 1; i >= 0; i--) {
       if (this.at[i] !== HAIRY) continue;
       const h = this.hold[i], same = h && now.get(h.piece.key);
+      let bent: Hold | null = null;
       if (h && same && same.geo === h.piece.geo) h.piece = same;
+      else if (h && same && (bent = holdBent(h, same))) this.hold[i] = bent;
       else if (h?.piece.key.startsWith("item")) this.removeAlgae(i);
       else {
         this.hold[i] = holdAt(pieces, _p.set(this.ax[i], this.ay[i], this.az[i])) ?? findHold(pieces);

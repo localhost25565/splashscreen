@@ -67,6 +67,8 @@ export interface ItemSave {
   sink?: number;
   /** it lies as it came to rest on the ground or the stones under it, worked out from those (systems/resting.ts); missing = upright */
   lie?: true;
+  /** driftwood: how its branches are bent, three numbers each (models/decor/bendWood.ts); missing = as it was bought */
+  bend?: number[];
 }
 
 /** where a piece of gear was dragged to; `rot`: the heading it was turned to */
@@ -599,6 +601,8 @@ function cleanItem(it: unknown): ItemSave | null {
   if (typeof it.tz === "number" && it.tz) out.tz = num(it.tz, 0, -0.8, 0.8);
   if (typeof it.sink === "number" && it.sink > 0) out.sink = num(it.sink, 0, 0, 1.2);
   if (it.lie === true) out.lie = true;
+  const bend = nums(it.bend, 24);
+  if (bend?.some((x) => x)) out.bend = bend.map((x) => num(x, 0, -0.8, 0.8));
   if (typeof it.size === "number") out.size = num(it.size, 1, 0.2, 1.6);
   if (typeof it.ill === "number" && it.ill > 0) out.ill = num(it.ill, 0, 0, 900);
   if (it.dead === true) out.dead = true;

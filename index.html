@@ -75,6 +75,8 @@
 
       <!-- the "!" over a pet that climbed out of the tank (src/game/escapees.ts): a tap puts it back -->
       <div id="marks" class="layer passthrough"></div>
+      <!-- the handles on the branches of driftwood that is being bent (src/ui/bendTool.ts) -->
+      <div id="bends" class="layer passthrough"></div>
       <div id="brush" class="hidden"></div>
 
       <!-- ===== View mode, the game's screen: a follow camera, what the pet is doing, the actions (tools, Play mode, following a pet, the view), the tank's pages and the field journal (src/ui/viewMode.ts) ===== -->
@@ -222,6 +224,7 @@
               <button data-adjust="tx" data-step="1" class="chip" data-tip="Tip It Forward or Back" data-key="Y">Tip</button>
               <button data-adjust="sink" data-step="1" class="chip" data-tip="Push It Into the Ground" data-key="↓">Sink</button>
               <button data-adjust="sink" data-step="-1" class="chip" data-tip="Pull It Back Up" data-key="↑">Lift</button>
+              <button id="bendItem" class="chip hidden" aria-pressed="false" data-tip="Bend Its Branches" data-key="G">Bend</button>
               <button id="trimItem" class="chip hidden" data-tip="Cut It Back" data-key="C">Trim</button>
               <button id="delItem" class="chip" aria-label="Store"><i data-icon="storage"></i> <span id="delLabel">Store</span></button>
               <button id="gearOff" class="chip hidden">Turn Off</button>

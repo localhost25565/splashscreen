@@ -21,6 +21,7 @@ import type { HandTools } from "#systems/handTools";
 import type { NetSystem } from "#systems/net";
 import { canTrim, isPlant, TROUBLE_TEXT, troubleAt } from "#systems/plants";
 import type { Stage } from "#scene/stage";
+import { BendTool } from "./bendTool";
 import { $, appSize, type Hud } from "./hud";
 import type { LandscapeTool } from "./landscapeTool";
 import type { Panels } from "./panels";
@@ -122,10 +123,13 @@ export class TankInput {
   private turningGear: { key: GearKey; was?: GearSpot } | null = null;
   /** how the piece being dragged stood before */
   private dragWas: PoseWas | null = null;
+  /** the handles on driftwood's branches */
+  readonly bender: BendTool;
   private wheelTimer = 0 as unknown as ReturnType<typeof setTimeout>;
 
   constructor(private readonly host: TankInputHost) {
     const { tank } = host;
+    this.bender = new BendTool(host);
     tank.items.onLand = (p, id) => this.stir(p, 5, id);
     $("placeItem").addEventListener("click", () => this.select(null));
     $("delItem").addEventListener("click", () => {
@@ -174,6 +178,7 @@ export class TankInput {
 
   select(it: ItemSave | null, gear: GearKey | null = null) {
     this.selected = it;
+    this.bender.select(this.host.toolbar.tool === "move" ? it : null);
     this.gear = gear;
     const decorating = this.host.toolbar.tool === "move";
     $("rotateBar").classList.toggle("hidden", !decorating || (!it && !gear));
@@ -246,7 +251,7 @@ export class TankInput {
   /** undo the last thing done to the layout, or redo it (the buttons, Ctrl+Z and Ctrl+Shift+Z) */
   private step(back: boolean) {
     const { host } = this;
-    if (this.press.id !== -1 || host.visiting()) return; // (a finger or button is still at it)
+    if (this.press.id !== -1 || this.bender.busy || host.visiting()) return; // (a finger or button is still at it)
     this.endTurn();
     host.landscape.finish();
     const { next } = host.layout;
@@ -910,6 +915,8 @@ export class TankInput {
       e.preventDefault();
       return this.adjust(change[0], change[1]);
     }
+    // G: handles to bend the selected driftwood
+    if (e.code === "KeyG" && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && !typing(e) && toolbar.tool === "move" && this.selected && this.press.id === -1 && !host.paused() && !popupOpen() && !panels.isOpen()) return $("bendItem").click();
     // C: the selected plant is cut back
     if (e.code === "KeyC" && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && !typing(e) && toolbar.tool === "move" && this.selected && this.press.id === -1 && !host.paused() && !popupOpen() && !panels.isOpen()) return this.trim();
     // (also while paused: you can still look round. An open popup, a slider or a text field keeps its own keys)

@@ -2,7 +2,7 @@
 // Finds spots on their real surface, and finds a spot again that a saved game only knows by its place in the tank.
 import { MathUtils, Matrix4, Vector3, type BufferAttribute, type BufferGeometry } from "three";
 import { TANK, bowlRadius } from "#config";
-import { floorHeight } from "#scene/stage";
+import { floorHeight } from "#scene/ground";
 
 /** one hard thing: its model, and where it stands (`matrix` is its live one, so what grows on it moves with it) */
 export interface HardPiece {
@@ -83,6 +83,18 @@ export function holdAt(pieces: readonly HardPiece[], p: Vector3): Hold | null {
     if (at >= 0) best = { piece, at: _w.clone(), out: new Vector3().fromBufferAttribute(nor, at) };
   }
   return best;
+}
+
+/** The same hold on its piece in a new shape (driftwood that was bent): it goes where its bit of the surface went. */
+export function holdBent(h: Hold, piece: HardPiece): Hold | null {
+  const was = h.piece.geo.getAttribute("position"), now = piece.geo.getAttribute("position"), nor = piece.geo.getAttribute("normal") as BufferAttribute | undefined;
+  if (!nor || was.count !== now.count) return null;
+  let bd = Infinity, at = 0;
+  for (let i = 0; i < was.count; i++) {
+    const d = (was.getX(i) - h.at.x) ** 2 + (was.getY(i) - h.at.y) ** 2 + (was.getZ(i) - h.at.z) ** 2;
+    if (d < bd) (bd = d), (at = i);
+  }
+  return { piece, at: h.at.clone().add(_a.fromBufferAttribute(now, at)).sub(_b.fromBufferAttribute(was, at)), out: new Vector3().fromBufferAttribute(nor, at) };
 }
 
 /** the way out of a hold's surface, in the tank's space, drawn a little toward the light */

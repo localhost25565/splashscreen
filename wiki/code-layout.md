@@ -173,7 +173,7 @@ src/
                          index.ts (assembly + leg / feeler / claw / pincer / tail / eye / club-strike / star-arm animation)
   models/scape/          shapes behind the newer stones and wood: hardscape.ts (driftwood roots, boulders) · mesher.ts
   models/plants/         vallisneria.ts · javaFern.ts · swordPlant.ts · javaMoss.ts · anubias.ts · duckweed.ts · caulerpa.ts · luckyBamboo.ts · hairgrass.ts · rotala.ts · fittonia.ts · cushionMoss.ts · bromeliad.ts (+ blade.ts, the leaf builder)
-  models/decor/          pebbleRocks.ts · stoneArch.ts · castle.ts · driftwood.ts · treasureChest.ts ·
+  models/decor/          pebbleRocks.ts · stoneArch.ts · castle.ts · driftwood.ts · bendWood.ts (driftwood's branches bent to the player's wish) · treasureChest.ts ·
                          shipwreck.ts · clayPot.ts · sunkenStatue.ts · baskingPlatform.ts · pirateShip.ts · pineappleHouse.ts · blackSeiryu.ts · breederBox.ts (+ kit.ts, masonry.ts: the castle's stonework, stone by stone; stone.ts: the stones; scapeStone.ts: slate, dragon stone and spider wood; dragonStone.ts: how dragon stone is carved; craft.ts: beams, boards, spars, sails and coins; hull.ts: the lines of both ships)
   models/gear/           carePacks.ts (the food and care packs in the Shop's pictures) · bubbler.ts · waterPump.ts · waterfall.ts · fountain.ts · mister.ts · fogger.ts · heater.ts · chiller.ts · filter.ts · light.ts (Lv 1–3 looks) · bowlLamp.ts (the Bowl's desk lamp, Lv 1–3) · feeder.ts · lid.ts · saltMeter.ts · skimmer.ts · ato.ts (+ kit.ts: `GearMesher`, with molded boxes, turned parts, suction cups, coils, cords and clear acrylic; cords.ts: the way cords and hoses take out of the tank; tankPicture.ts: the tank sizes' pictures, in clear glass, saltBucket.ts: the Reef Salt Mix tub's picture)
   models/reef/           saltwater decor: kit.ts (`ReefMesher`, and `carve`: stone cut from a formula) · liveRock.ts · anemone.ts · mushroomCoral.ts · staghornCoral.ts
@@ -190,6 +190,7 @@ src/
     shrimp.ts · snail.ts what differs between shrimp and snails (remains, dash, withdrawing into the shell)
     species/             Betta · Guppy · Tetra (also glow tetras) · SilverDollar · Goldfish · DwarfFrog · walker.ts (Walker: swimmers that would rather walk) · Axolotl · MuskTurtle · Clownfish · RoyalGramma · Blenny · Mandarin · grazer.ts (BlueTang and Butterflyfish: they stop with the snout at a plant or the rock and peck) · PorcupinePuffer · Lionfish · Seahorse · CleanerWrasse · Flounder · SeaStar · PygmyOctopus · Bivalve (gaping, clamping shut, growing pearls, harvest): each species' own habits
   controls/player.ts     2D↔3D camera rig + player swim controller + the action button's dash (costs hunger; none for snails), switching to another inhabitant
+  controls/playCamera.ts where the camera swims in Play mode: round what hides the pet, off the glass, into turns
   controls/viewMode.ts      View mode's camera: follows a pet or rests on a view, finds an angle past plants and stones, what is in focus
   controls/glide.ts      how a drag turns every camera: speed and direction (Settings → Controls), and the glide after a quick one; the speed also paces View mode's motions
   controls/noclip.ts     debug free-fly camera, switched on from the hidden Debug panel
@@ -203,6 +204,9 @@ src/
   systems/hardGround.ts  finds places on wood and stone for hair algae, and keeps a tuft on its piece as it moves
   systems/fishGlow.ts    night glow for glow tetras, GFP axolotls and Glow Pebbles: their own shapes drawn again, blurred, above the night tint (`soft` keeps a stone's outline; `ItemSystem.glowers()` lists the pebbles)
   systems/ripples.ts     surface ripples: food landing, gulps, bubble pops (instanced shader wave packets that ride the surface and bounce off the glass)
+  systems/waveField.ts   the water surface as real waves (High with the showcase look)
+  systems/leafBend.ts    leaves give way to what brushes past them; what does: game/pushers.ts
+  systems/resting.ts     how a piece comes to rest on the ground and on others; falling.ts: the fall you see
   systems/eggs.ts        egg clutches in the tank: where they were laid, how far along they are, how many are left
   systems/shells.ts      empty shells left by snails that died: sink, save, scrub for coins
   systems/net.ts         the Net tool: the 3D net follows the pointer, scoops duckweed and is emptied out of the water (model: models/gear/net.ts)
@@ -226,6 +230,7 @@ src/
   ui/temperature.ts      temperatures shown in Celsius or Fahrenheit, as picked in Settings
   ui/toolbar.ts          the Feed / Clean / Decorate / Landscape / Net toggles and the food chooser
   ui/landscapeTool.ts    the Landscape tool: the brush ring, raising, digging and smoothing, the Substrate and Water pop-ups
+  ui/bendTool.ts         Decorate, Bend: the handles on driftwood's branches
   ui/tankInput.ts        taps, drags, holds, pinches and the wheel on the tank for each tool; keyboard shortcuts
   ui/viewMode.ts            View mode: the top and bottom bars, the follow card, the actions menu (tools, Play mode, following a pet, the view's angles and motions), field journal panel, its keys
   ui/tabbing.ts          Tab goes into the open menu, panel or popup, and focus back to its button when it closes
