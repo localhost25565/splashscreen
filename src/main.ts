@@ -674,10 +674,15 @@ const panels: Panels = new Panels({
     const f = fish.find((x) => x.id === id);
     if (f) enterPlay(f);
   },
+  sellBlock(id) {
+    const f = fish.find((x) => x.id === id);
+    return f ? mp.waiting({ id, species: f.def.id, name: f.name }) : null;
+  },
   sellPet(id, cents) {
     const i = fish.findIndex((x) => x.id === id);
     if (visit || i < 0 || fish[i].dead) return;
-    const f = fish[i];
+    const f = fish[i], held = this.sellBlock(id);
+    if (held) return hud.toast(held, "warning");
     f.dispose();
     fish.splice(i, 1);
     earn(cents, `Sold ${f.name} to the Shop. Bye ${f.name}!`, null, window.innerWidth / 2, 80, "money");

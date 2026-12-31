@@ -1,7 +1,7 @@
 // Gifts, sales and trades when things go wrong: requests that get lost, answers that never come, a server that breaks, games
 // that close in the middle. However it goes, no pet and no cent may be lost or doubled.
 import { describe, expect } from "bun:test";
-import { HOUR, knownBug, MINUTE, vivaria, type Device, type Fault, type World } from "./kit";
+import { HOUR, MINUTE, vivaria, type Device, type Fault, type World } from "./kit";
 import { seeded } from "./kit/clock";
 import { accept, allAccountedFor, cancel, catchUp, centsOf, decline, offer, petsOf, waiting } from "./kit/trading";
 
@@ -193,7 +193,7 @@ describe("anything at all", () => {
       }
       if (!roll(3)) {
         const fault = pick(FAULTS);
-        // (an offer that arrives long after the player gave up on it can be accepted before it is taken back: see "known bugs" below)
+        // (an offer that arrives long after the player gave up on it can be accepted before it is taken back)
         a.next(fault === "held" ? /^(?!POST \/api\/offers$)/ : /^/, fault);
       }
       const { mp } = a.game, what = roll(12);
@@ -304,19 +304,56 @@ describe("an offer whose send got no answer", () => {
   });
 });
 
-describe("known bugs", () => {
-  // The sender's game can only take the offer back once it reaches the server again.
-  knownBug("a pet whose offer got no answer, sold to the Shop while offline, still goes to a friend who accepts first", async (w) => {
-    const ann = await w.player("Ann", ["Nemo"]), bob = await w.player("Bob");
+// Until the server says yes or no, a friend may be getting the pet: it can't go to the Shop as well.
+describe("a pet whose send got no answer", () => {
+  vivaria("can't be sold to the Shop while offline, and goes to the friend only", async (w) => {
+    const ann = await w.player("Ann", ["Nemo", "Dory"]), bob = await w.player("Bob");
     await w.befriend(ann, bob);
     ann.next(/^POST \/api\/offers$/, "answer lost");
     expect(await offer(w, ann, bob, "Nemo")).toBe("Can't reach the server.");
     ann.setOnline(false);
-    ann.game.removePet("Nemo");
-    await catchUp(w);
+    expect(ann.game.sellPet("Nemo")).toContain("may be on the way to a friend");
+    expect(ann.game.sellPet("Dory")).toBeNull();
+    // (closing the game changes nothing)
+    ann.crash();
+    await ann.open();
+    await w.pass(HOUR);
+    expect(ann.game.sellPet("Nemo")).not.toBeNull();
     await accept(w, bob, "Nemo");
     ann.setOnline(true);
     await catchUp(w);
-    expect(petsOf(bob)).toEqual([]);
+    await allAccountedFor(w, [ann, bob], ["Nemo"], 0);
+    expect(petsOf(bob)).toEqual(["Nemo"]);
+    expect(ann.saved.mpDone.filter((k: string) => k.startsWith("hold:"))).toEqual([]);
+  });
+
+  for (const restart of [false, true]) vivaria(`can be sold again once the server turns out not to know of it${restart ? " (after a restart)" : ""}`, async (w) => {
+    const ann = await w.player("Ann", ["Nemo"]), bob = await w.player("Bob");
+    await w.befriend(ann, bob);
+    ann.next(/^POST \/api\/offers$/, "unreachable");
+    expect(await offer(w, ann, bob, "Nemo")).not.toBeNull();
+    expect(ann.game.sellPet("Nemo")).not.toBeNull();
+    if (restart) {
+      ann.crash();
+      await ann.open();
+    }
+    await w.pass(4 * MINUTE);
+    expect(ann.game.sellPet("Nemo")).toBeNull();
+    await allAccountedFor(w, [ann, bob], [], 0);
+  });
+
+  vivaria("isn't held after a clear no, nor once it came home again", async (w) => {
+    const ann = await w.player("Ann", ["Nemo"]), bob = await w.player("Bob");
+    await w.befriend(ann, bob);
+    await w.finish(bob.game.mp.removeFriend(ann.game.mp.profile!.id));
+    expect(await offer(w, ann, bob, "Nemo")).not.toBeNull();
+    expect(ann.game.mp.waiting(ann.game.ref(ann.game.pet("Nemo")))).toBeNull();
+    await w.befriend(ann, bob);
+    await offer(w, ann, bob, "Nemo");
+    await catchUp(w);
+    await decline(w, bob, "Nemo");
+    await catchUp(w);
+    expect(ann.game.sellPet("Nemo")).toBeNull();
+    await allAccountedFor(w, [ann, bob], [], 0);
   });
 });

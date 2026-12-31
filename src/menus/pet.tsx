@@ -183,6 +183,8 @@ function Now({ host, f, leave }: ProfileProps) {
     // the price as it is now (its health and mood may have moved since the page opened), and that is what it's sold for
     const now = host.fishList().find((x) => x.id === f.id);
     if (!now) return leave();
+    const held = host.sellBlock(f.id);
+    if (held) return host.toast(held);
     const price = petSellPrice(now), best = petSellPrice({ ...now, health: 100, happiness: 100, grow: 1 });
     const why = f.bred ? " Pets bred at home sell for less than store-bought ones." : "";
     const tip = price < best ? ` ${isBaby(now) ? "Fully grown, healthy and happy" : "In perfect health and happy"}, it would be $${fmtMoney(best)}.` : "";
@@ -196,6 +198,7 @@ function Now({ host, f, leave }: ProfileProps) {
       <div className="tw:mb-4 tw:grid tw:gap-3 tw:rounded-[18px] tw:bg-card tw:p-3.5 tw:inset-ring tw:inset-ring-line">
         <Meters f={f} />
         <Note tone={f.note ? "warn" : "good"}>{f.note ?? "Everything this pet needs is in the tank."}</Note>
+        {host.sellBlock(f.id) && <Note tone="warn">Waiting for the server to answer a send to a friend. Can't be sold until it does.</Note>}
       </div>
       {SPECIES[f.species].pearls && <Pearl f={f} />}
       {look.length > 0 && <Section title="Look"><Facts items={look} /></Section>}

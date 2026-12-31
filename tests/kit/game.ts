@@ -170,6 +170,12 @@ function start() {
       return now;
     },
     /** a pet leaves another way than an offer (sold to the Shop, died and cleared away) */
+    /** sell a pet to the Shop, as the game does (main.ts): the reason why not, or null */
+    sellPet(name: string): string | null {
+      const f = fish.find((x) => x.name === name)!, held = mp.waiting({ id: f.id, species: f.def.id, name });
+      if (!held) this.removePet(name);
+      return held;
+    },
     removePet(name: string) {
       const i = fish.findIndex((f) => f.name === name);
       fish[i].dispose();

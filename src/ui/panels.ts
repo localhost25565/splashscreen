@@ -40,6 +40,8 @@ export interface PanelHost {
   swimAs(id: number): void;
   /** sell a pet to the Shop for `cents` (petSellPrice, as the player was shown it) */
   sellPet(id: number, cents: number): void;
+  /** why that pet can't be sold now, or null */
+  sellBlock(id: number): string | null;
   /** how this pet stands with breeding right now (see TankLife.breedInfo), or null if its kind has no young here */
   breedInfo(id: number): BreedInfo | null;
   /** the Breeder Box for this pet: "in" it, "out" of it (and it could go in), or null (no box, or it can't use one) */
