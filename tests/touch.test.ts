@@ -177,6 +177,20 @@ describe("ground too steep to stay slides", () => {
     }
   });
 
+  test("a tank with no bed is bare glass, and stays so when it grows", () => {
+    const env = {}, most = (size: "tiny" | "small") => {
+      setTankSize(size);
+      ground.loadGround(env);
+      let top = -Infinity;
+      for (let x = -0.5; x <= 0.5; x += 0.05) for (let z = -0.5; z <= 0.5; z += 0.05) top = Math.max(top, ground.floorHeight(x * TANK.w, z * TANK.d));
+      return top - ground.minGround();
+    };
+    ground.bareGround(env, "tiny");
+    expect(most("tiny")).toBeCloseTo(0, 5);
+    ground.regrowGround(env, "tiny", "small");
+    expect(most("small")).toBeCloseTo(0, 5);
+  });
+
   test("into the same shape however many steps a frame it takes", () => {
     const shapes = [1, 4, 1500].map((n) => {
       heap("medium", "sand");

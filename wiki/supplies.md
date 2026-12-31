@@ -107,7 +107,7 @@ Storing is free and keeps the piece.
 ### More tanks
 
 You can own up to **four tanks**. Buy them with the **Extra Habitat** item in Shop → Gear ($10 each). Each new tank
-starts as a **Bowl, empty and with no gear**, and grows with the same size upgrades as any tank. It keeps its own:
+starts as a **Bowl, empty: no substrate, water or gear** (lay a substrate and add water with Landscape), and grows with the same size upgrades as any tank. It keeps its own:
 
 - pets (including dead ones and snails waiting beside the tank), plants and decor
 - gear (filter, heater, light, feeder, lid, …), with their positions and settings, and its own Small / Medium / Large upgrades

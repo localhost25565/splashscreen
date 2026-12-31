@@ -52,7 +52,7 @@ import { collectPearl, pearlPrice, removePearls } from "./game/pearls";
 import { CameraRig, BOOST } from "./controls/player";
 import { BEAM, createStage, floorHeight } from "./scene/stage";
 import { hoverTips } from "./ui/tips";
-import { bedExtra, loadGround, regrowGround, saveGround, MATERIALS, bedMaterial } from "./scene/ground";
+import { bareGround, bedExtra, loadGround, regrowGround, saveGround, MATERIALS, bedMaterial } from "./scene/ground";
 import { Layout } from "./game/layout";
 import { Pushers } from "./game/pushers";
 import { prefs } from "./prefs";
@@ -562,9 +562,12 @@ const panels: Panels = new Panels({
       if (!canPay(state, price)) return sound.nope(), "Not Enough";
       charge(state, price);
       const name = `Habitat ${state.tanks.length + 1}`;
-      state.tanks.push(newTank(name));
+      const bought = newTank(name); // (as from the shop: dry, with nothing on its bottom glass)
+      bareGround(bought.env, bought.tank);
+      bought.env.level = 0;
+      state.tanks.push(bought);
       buyFeedback();
-      hud.toast(`Bought ${name}! Go to it from Habitat → My Habitats.`, "star");
+      hud.toast(`Bought ${name}! It starts empty: go to it from Habitat → My Habitats, then lay a substrate and add water with Landscape.`, "star");
       save();
       return null;
     }

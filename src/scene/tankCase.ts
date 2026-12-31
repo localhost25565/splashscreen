@@ -10,7 +10,7 @@ import { GLASS_GAP, surfaceLook } from "./waterSurface";
 /** the underside of the case (glass or bowl), just above the ground (surround.ts) */
 export const CASE_BASE = -0.375;
 /** how thick the panes are: 6 mm for the Small Tank, 9 mm for the Medium and 12 mm for the Large, as such tanks are made */
-export const paneThickness = () => (TANK.w > 12 ? 0.12 : TANK.w > 8 ? 0.09 : 0.065);
+export const paneThickness = (w = TANK.w) => (w > 12 ? 0.12 : w > 8 ? 0.09 : 0.065);
 /** the top edge of the bare glass: the trim's inner ledge sits on it */
 const glassTop = () => TANK.h + TANK.head + 0.27;
 
@@ -270,7 +270,7 @@ export function createTrim() {
 const WALL = 0.055, LIP = 0.05;
 const BALL = 0, LIP_PART = 1, FOOT_PART = 2;
 export const bowlMat = new ShaderMaterial({
-  uniforms: { uBase: { value: 0.06 }, uStudio: studioLight, uBall: { value: new Vector3() }, uBed: surfaceLook.bed, uWater: surfaceLook.water, uFootY: { value: new Vector3() } },
+  uniforms: { uBase: { value: 0.06 }, uStudio: studioLight, uBall: { value: new Vector3() }, uBed: surfaceLook.bed, uLaid: { value: 1 }, uWater: surfaceLook.water, uFootY: { value: new Vector3() } },
   vertexShader: /* glsl */ `
 attribute float aPart;
 varying vec3 vN; varying vec3 vW; varying float vPart;
@@ -280,7 +280,7 @@ void main() {
   gl_Position = projectionMatrix * viewMatrix * w;
 }`,
   fragmentShader: /* glsl */ `
-uniform float uBase, uStudio;
+uniform float uBase, uStudio, uLaid; // uLaid: how much of the foot has a bed on it
 uniform vec3 uBall, uFootY, uBed, uWater; // uBall: the ball's middle height, and its inner and outer radius; uFootY: the foot's underside and top
 varying vec3 vN; varying vec3 vW; varying float vPart;
 ${STUDIO}
@@ -309,7 +309,7 @@ void main() {
     vec3 r = refract(-v, n, 0.66);
     float h = clamp((vW.y - uFootY.x) / (uFootY.y - uFootY.x), 0.0, 1.0);
     float bend = r.y * 1.6 + h * 1.15 - 0.3 + 0.12 * c;
-    float bed = smoothstep(0.1, 0.75, bend);
+    float bed = smoothstep(0.1, 0.75, bend) * uLaid;
     vec3 inside = mix(vec3(0.05, 0.13, 0.12), uBed * vec3(0.37, 0.36, 0.31), bed);
     float ring = exp(-pow((h - 0.3 - 0.16 * c) / 0.055, 2.0)) * 0.6 + exp(-pow((h - 0.93) / 0.05, 2.0)) * 0.5 + exp(-pow((h - 0.08) / 0.05, 2.0)) * 0.45;
     inside += vec3(0.42, 0.64, 0.6) * ring * (0.35 + 0.65 * c);

@@ -8,7 +8,7 @@ import { lidOn } from "#models/gear/lid";
 import { paint } from "#models/geo";
 import { underMat, floorBare, bedMat, craftMat, floorMat, decorMat, gearMat, gearClearMat, glowMat, glowAmount, leafMat, plantMat, reefMat, stoneMat } from "./materials";
 import { detail, natural, netStrength, waterLine } from "./surfaceDetail";
-import { CASE_BASE, CASE_MATERIALS, createBowlGlass, createPanes, createTrim, edgeMat, paneThickness, setBed, setCase } from "./tankCase";
+import { bowlMat, CASE_BASE, CASE_MATERIALS, createBowlGlass, createPanes, createTrim, edgeMat, paneThickness, setBed, setCase } from "./tankCase";
 import { GLASS_GAP, createSurface, createWaterline, surfaceLook } from "./waterSurface";
 import { backgroundById, backgroundTexture, layerDef, skirtColor, substrateById, substrateColor } from "./look";
 import { createDarkness, createGround } from "./surround";
@@ -603,6 +603,11 @@ export function createStage(container: HTMLElement): Stage {
       const SEGS = 72, edge = Array.from({ length: SEGS + 1 }, (_, i) => bedR(((i % SEGS) / SEGS) * Math.PI * 2));
       const radius = (a: number) => edge[Math.round((a / (Math.PI * 2)) * SEGS)];
       const floor = floorGeo(disc(radius, 22, SEGS, floorHeight));
+      // (the solid foot shows the bed's color only where there is one)
+      const r = bowlRadius(FOOT) * 0.8;
+      let laid = 0;
+      for (let i = 0; i < 16; i++) if (floorHeight(Math.sin(i * 2.4) * r * Math.sqrt(i / 15), Math.cos(i * 2.4) * r * Math.sqrt(i / 15)) > floorBare.value) laid += 1 / 16;
+      bowlMat.uniforms.uLaid.value = laid;
       const skirt = strip(SEGS, (u) => {
         const a = u * Math.PI * 2, x = Math.sin(a) * radius(a), z = Math.cos(a) * radius(a);
         return { x, z, wx: x, wz: z };

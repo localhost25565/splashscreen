@@ -298,8 +298,8 @@ function Tanks({ host, changed }: PageProps) {
             <div className="tw:flex tw:items-center tw:gap-1 tw:px-3 tw:pb-2">
               <span className="tw:flex-1 tw:text-[12.5px] tw:text-dim">{here ? <Tag tone="good"><Icon name="check" />You're Here</Tag> : away < 1 ? "Visited Just Now" : away < 60 ? `Visited ${away} Min Ago` : `Visited ${Math.floor(away / 60)} Hr Ago`}</span>
               {host.sync && <Small label={t.hidden ? "Hidden from Friends" : "Friends Can See It"} pressed={!t.hidden} press={share}><Icon name={t.hidden ? "eyeOff" : "look"} /></Small>}
-              <Small label={`Rename ${t.name}`} press={rename}><Icon name="pencil" /></Small>
-              {s.tanks.length > 1 && <Small label={`Remove ${t.name}`} press={remove}><Icon name="trash" /></Small>}
+              <Small label={`Rename ${t.name}`} tip="Rename" press={rename}><Icon name="pencil" /></Small>
+              {s.tanks.length > 1 && <Small label={`Remove ${t.name}`} tip="Remove" press={remove}><Icon name="trash" /></Small>}
             </div>
           </div>
         );
@@ -311,8 +311,8 @@ function Tanks({ host, changed }: PageProps) {
   );
 }
 
-function Small({ label, pressed, press, children }: { label: string; pressed?: boolean; press(): void; children: React.ReactNode }) {
-  return <button type="button" aria-label={label} data-tip="" aria-pressed={pressed} onClick={press} className="tw:grid tw:size-11 tw:place-items-center tw:rounded-[13px] tw:text-[18px] tw:text-dim tw:transition-colors tw:hover:bg-ink/10 tw:hover:text-ink tw:pointer-fine:size-9">{children}</button>;
+function Small({ label, tip = label, pressed, press, children }: { label: string; tip?: string; pressed?: boolean; press(): void; children: React.ReactNode }) {
+  return <button type="button" aria-label={label} data-tip={tip} aria-pressed={pressed} onClick={press} className="tw:grid tw:size-11 tw:place-items-center tw:rounded-[13px] tw:text-[18px] tw:text-dim tw:transition-colors tw:hover:bg-ink/10 tw:hover:text-ink tw:pointer-fine:size-9">{children}</button>;
 }
 
 const Full = ({ label, n, max }: { label: string; n: number; max: number }) => (

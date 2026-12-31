@@ -60,8 +60,13 @@ const loose = new Uint8Array(N);
 type Env = object;
 
 /** the plain bed a tank starts with: gentle bumps, a little higher at the back */
-function baseHeight(x: number, z: number) {
-  return TANK.sand + 0.12 * Math.sin(x * 0.9 + 1.3) * Math.cos(z * 0.8) + (-z / TANK.d) * 0.18;
+function baseHeight(x: number, z: number, d = TANK.d) {
+  return TANK.sand + 0.12 * Math.sin(x * 0.9 + 1.3) * Math.cos(z * 0.8) + (-z / d) * 0.18;
+}
+/** the lift at grid point `i` of a tank of this size that leaves its bottom glass bare */
+function bareLift(size: TankSize, i: number) {
+  const s = TANK_SIZES[size], glass = s.round ? BOWL_FOOT : CASE_BASE + paneThickness(s.w);
+  return glass + 0.012 - baseHeight(((i % NX) / (NX - 1) - 0.5) * s.w, (Math.floor(i / NX) / (NZ - 1) - 0.5) * s.d, s.d);
 }
 
 const at = (i: number, k: number) => bed.lift[Math.min(NZ - 1, Math.max(0, k)) * NX + Math.min(NX - 1, Math.max(0, i))];
@@ -306,12 +311,23 @@ function content(b: Bed, w: Float32Array, base: Material) {
 /** liters of each material a tank holds beyond its plain bed (negative: that much has been dug out) */
 export const bedExtra = (env: Env, size: TankSize, base: Material) => content(read(env).bed, areas(size), base);
 
-/** the tank grew: the same soil, sand and gravel, spread over the bigger floor */
+/** a tank that starts with nothing in it: no bed, down to the bottom glass */
+export function bareGround(env: Env, size: TankSize) {
+  const b = emptyBed();
+  for (let i = 0; i < N; i++) b.lift[i] = Math.floor(bareLift(size, i) / STEP) * STEP; // (rounded down, so no sliver is left)
+  write(env, b);
+}
+
+/** the tank grew: the same soil, sand and gravel, spread over the bigger floor. Where the starting bed was dug right out, or never
+ *  laid, none comes back */
 export function regrowGround(env: Env, from: TankSize, to: TankSize) {
   const { bed: b, any } = read(env);
   if (!any) return;
   const k = (TANK_SIZES[from].w * TANK_SIZES[from].d) / (TANK_SIZES[to].w * TANK_SIZES[to].d);
-  b.lift.forEach((h, i) => (b.lift[i] = h * k));
+  b.lift.forEach((h, i) => {
+    const over = layered(b.layers[i]), bare = h - over < bareLift(from, i) + STEP;
+    b.lift[i] = bare ? Math.floor(bareLift(to, i) / STEP) * STEP + over * k : h * k;
+  });
   for (const l of b.layers) for (const x of l) x.t *= k;
   write(env, b);
 }
