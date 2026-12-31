@@ -230,6 +230,15 @@ else describe("the real page", () => {
     expect(await page("playersTitle")).toBe("Ann");
     await press("playersPanel", "Back");
     expect(await page("playersTitle")).toBe("Friends");
+
+    // a pet whose send the server hasn't answered: Sell says why not, and doesn't ask for a price
+    await g.ask(`void (game.state.mpDone.push("hold:x:" + game.fish[0].id + ":" + game.fish[0].def.id), game.panels.openTankTab("Inhabitants"))`);
+    await press("tankBody", "Pip: Open Profile");
+    expect(await page("tankBody")).toContain("Waiting for the server to answer");
+    await press("tankBody", "Sell");
+    expect(await g.ask(`!!document.getElementById("confirmPopup")`)).toBe(false);
+    expect(await g.ask(`document.getElementById("toasts").textContent`)).toContain("Pip may be on the way to a friend");
+    expect(await g.ask("game.fish.map((f) => f.name)")).toEqual(["Pip", "Nemo"]);
   });
 
   vivaria("the same start gives the same saved game", async (w) => {

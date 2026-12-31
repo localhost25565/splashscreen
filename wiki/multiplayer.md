@@ -126,7 +126,10 @@ Your whole saved game can live on the server too, so a phone and a laptop signed
   other way (it died, or this copy of the game never had it): nothing waits at the post office for it, and a declined
   offer doesn't bring it back. `try:<id>` notes a send the pet hasn't left for yet: if its answer never came, trying the
   same again uses the same id, and if the pet has left another way by the time the offer turns up (sold to the Shop, sent
-  to someone else), the game withdraws that offer by itself. Then the game
+  to someone else), the game withdraws that offer by itself. `hold:<id>:<pet>:<species>` goes with it: while the server's
+  answer is missing, a friend may be getting that pet, so it **can't be sold to the Shop or traded away**, online or
+  offline (its profile says so). The hold ends when the pet leaves, on a clear "no", or when a check at least two minutes
+  after the send doesn't list the offer. Then the game
   **settles** the offer so the server stops reporting it. A reply that gets lost or a reload in between can't
   duplicate or lose a pet: the step is simply applied at the next check-in. Offer ids are made by the game, so a
   retried send can't send twice. Pets waiting at the post office are also copied into the save (`mpOut`): if the

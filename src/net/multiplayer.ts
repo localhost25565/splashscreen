@@ -20,6 +20,9 @@
 //              the game never had it), so nothing waits at the post office and nothing comes back
 //   try:<id>   sender: asked the server to take this offer, and the pet hasn't left for it yet. If the answer never
 //              came and the pet then left another way (`gone:`), the offer is withdrawn: nobody should get it
+//   hold:<id>:<pet>:<species>  sender: with `try:`, which pet that is. While the server's answer is missing the pet can't be
+//              sold to the Shop or traded away (`waiting`), as a friend may be getting it. It goes once the pet leaves, on a
+//              clear "no", or when a list asked for well after the send (LOST_MS) doesn't have the offer
 // After applying a step the game "settles" the offer so the server stops reporting it.
 //
 // Gifts from the admin page (admin/) come with the offers too, and are added the same way: once, marked
@@ -192,6 +195,8 @@ export class Multiplayer {
   /** offers sent without a clear answer: what was offered → the offer's id, used again if the player tries the same
    *  once more, so the first request can't become a second offer if it arrives after all */
   private unsureSends = new Map<string, string>();
+  /** when each send with a `hold:` ended without a clear answer (Infinity: still on its way) */
+  private holdEnded = new Map<string, number>();
   /** players who added you as a friend that you haven't added back (from the last check-in) */
   addedYou = 0;
   /** the cloud save (net/cloud.ts), checked at every check-in; set by main.ts */
@@ -483,12 +488,13 @@ export class Multiplayer {
     const token = this.profile.token;
     const get = (all: boolean) => this.call(() => api<{ offers: Offer[]; addedYou?: number; gifts?: AdminGift[] }>("GET", "/offers?sales=1" + (all ? "&all=1" : ""), { token }));
     const replay = all || !!this.cloud?.replayWanted;
-    const asked = ++this.clock;
+    const asked = ++this.clock, askedAt = Date.now();
     let r = await get(replay);
     if (!replay && this.seemsLost(r.offers)) r = await get(true);
     this.offers = r.offers;
     this.addedYou = r.addedYou ?? 0;
     this.rescueLost();
+    this.dropHolds(askedAt);
     await this.settleUnsureBuys(asked);
     const applied = await this.applyAll();
     if (applied) await this.withdrawGone();
@@ -557,6 +563,31 @@ export class Multiplayer {
       this.host.save();
       void this.cloud?.upload(); // (the other devices see it soon, see applyAll)
     }
+  }
+
+  /** why this pet of yours can't be sold or traded away now (it may be on its way to a friend), or null */
+  waiting(pet: { id: number; species: string; name: string }): string | null {
+    if (!this.profile || !this.host.done().some((k) => k.startsWith("hold:") && k.endsWith(`:${pet.id}:${pet.species}`))) return null;
+    return `${pet.name} may be on the way to a friend: the server hasn't answered yet. Go online and give it a few minutes.`;
+  }
+
+  /** pets held back for a send the server turns out not to know, in a list asked for (`askedAt`) well after it: free again */
+  private dropHolds(askedAt: number) {
+    if (this.host.busy()) return; // (like rescueLost)
+    let changed = false;
+    for (const k of this.host.done().filter((x) => x.startsWith("hold:"))) {
+      const id = k.split(":")[1], ended = this.holdEnded.get(id);
+      if (ended === undefined) this.holdEnded.set(id, Date.now()); // (from before this start of the game: count from now)
+      else if (askedAt - ended >= LOST_MS && !this.offers.some((o) => o.id === id)) {
+        this.unhold(id);
+        changed = true;
+      }
+    }
+    if (changed) this.host.save();
+  }
+  private unhold(id: string) {
+    this.unmark(`hold:${id}:`);
+    this.holdEnded.delete(id);
   }
 
   /** give back a sale's price paid for an accept that didn't go through (the price as noted when it was paid, else
@@ -662,6 +693,7 @@ export class Multiplayer {
             this.unmark("try:" + o.id);
           }
           else this.mark("gone:" + o.id);
+          this.unhold(o.id);
           this.mark("sent:" + o.id);
           changed = true;
         }
@@ -772,8 +804,10 @@ export class Multiplayer {
     this.unsureSends.delete(what); // (while this one is on its way)
     if (!this.has("try:" + id)) {
       this.mark("try:" + id);
+      this.mark(`hold:${id}:${pet.id}:${pet.species}`);
       this.host.save(); // (before asking: the game may close before the answer)
     }
+    this.holdEnded.set(id, Infinity);
     try {
       const r = await api<{ offer: Offer }>("POST", "/offers", { body: { id, to: to.id, kind, pet, wantId: want?.id, price: kind === "sale" ? price : undefined }, token: this.profile.token });
       this.replace(r.offer);
@@ -784,8 +818,14 @@ export class Multiplayer {
       this.failed(e);
       const unsure = !(e instanceof ApiError) || e.status === 0 || e.status >= 500;
       // no clear answer to this request, or to an earlier one for the same offer: it may have gone through, or still may
-      if (unsure || again) this.unsureSends.set(what, id);
-      else this.unmark("try:" + id);
+      if (unsure || again) {
+        this.unsureSends.set(what, id);
+        this.holdEnded.set(id, Date.now());
+      } else {
+        this.unmark("try:" + id);
+        this.unhold(id);
+        this.host.save();
+      }
       // (another device of yours moved it, or the offer may be there after all: catch up)
       if (unsure || (e instanceof ApiError && e.status === 409)) this.kick(500);
       return e instanceof ApiError ? e.message : "Something went wrong.";
@@ -798,6 +838,8 @@ export class Multiplayer {
     if (o.kind === "trade") {
       pet = o.want && o.wantId !== null ? this.host.findPet({ ...o.want, id: o.wantId }) : null;
       if (!pet) return `${o.want?.name ?? "That pet"} isn't in your habitats anymore, so this trade can't happen. Decline it instead.`;
+      const held = this.waiting(pet);
+      if (held) return held;
     } else if (!this.host.hasRoom()) return "All your habitats are full. Make some room first.";
     const price = o.kind === "sale" ? Math.max(0, Math.round(o.price ?? 0)) : 0;
     // (a Buy tapped again while its price is still set aside from the first tap costs nothing more)
