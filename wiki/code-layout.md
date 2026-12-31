@@ -130,6 +130,9 @@ src/
   menus/shop.tsx         the Shop's sheet: its tabs, and what is for sale in Food & Care, Decor, Gear and Tools
   menus/petShop.tsx      the Shop's Inhabitants page: the species in stock, one price-sorted list for each water, and one species' own page with the very pets for sale
   menus/storage.tsx      Storage: decor put away, decor this habitat has out, and the Pearl Collection
+  menus/habitat.tsx      the Habitat sheet: Inhabitants, Water, My Habitats (every tank: go, rename, remove)
+  menus/pet.tsx          a pet's card in Inhabitants and its profile (Overview, Care Guide, Breeding)
+  menus/equipment.tsx    Habitat → Equipment: a tile for each piece of gear, and its settings folded away under them
   menus/kit.tsx          what the React menus are made of: rows, switches, choices, sliders, buttons, pictures, rolling numbers, facts
   menus/tailwind.css     Tailwind's setup for them; `bun run css` turns it into menus.css (made, never edited)
   world/canvas.tsx       the 3D canvas, run by React Three Fiber: size, sharpness, and the game's turn each frame
@@ -224,7 +227,7 @@ src/
   ui/wallpaper.ts        wallpaper mode: full screen, the clock, alerts, swiping between tanks, keeping the screen awake, 30 fps when idle
   ui/settingsButton.ts   the Settings buttons (the HUD's and View mode's), and the hidden debug mode behind them (hold 4 s, then double tap or press Ctrl)
   ui/icons.ts            SVG icon set, soft duotone (all UI icons; no emoji)
-  ui/panels.ts           the sheets (open, close, pull), the Habitat menu's pages (Inhabitants cards, Water gauges, Equipment), My Habitats (every tank: go, rename, remove)
+  ui/panels.ts           the sheets: open, close, pull; and what the pages in src/menus need from the game (PanelHost)
   ui/debugPanel.ts       the hidden Debug panel, live tabs: Game (performance, time, speed, money and Infinite Money, free-fly camera, snapshot), Water (every reading, with Hold), Pets (each pet's
                          needs, growth, young and look), Spawn (any pet and look) and Items (tank size, plants and decor, supplies, gear); main.ts `debugHost` does the work
   ui/balanceCard.ts      the Balance card on Habitat → Water, updated live

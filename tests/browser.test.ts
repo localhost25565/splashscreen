@@ -146,6 +146,42 @@ else describe("the real page", () => {
     expect(await state("items.length")).toBe(out + 1);
   });
 
+  vivaria("the Habitat pages switch gear, treat pets and sell them", async (w) => {
+    const g = await BrowserGame.open(w, "Page", { "vivaria.save.v1": save(), "vivaria.player": { skipped: true } });
+    const find = (name: string) => `[...document.querySelectorAll("#tankBody button, #tankBody [role=radio]")].find((b) => (b.getAttribute("aria-label") ?? b.textContent).startsWith("${name}"))`;
+    const press = (name: string) => g.ask(`void ${find(name)}.click()`);
+    const page = () => g.ask(`document.getElementById("tankBody").textContent`);
+    // Equipment: a tile switches its gear; what isn't owned leads to the Shop
+    await g.ask(`void (game.state.gear.push("light", "feeder"), game.state.medicine = 1, game.panels.openTankTab("Equipment"))`);
+    const lit = await g.ask("game.state.env.lightOn");
+    await press("Tank Light");
+    expect(await g.ask("game.state.env.lightOn")).toBe(!lit);
+    await press("Feeding");
+    await press("Pellets");
+    expect(await g.ask("game.state.env.feederFood")).toBe("pellet");
+    // Water: the gauges and the Balance have their place there
+    await g.ask(`void game.panels.openTankTab("Water")`);
+    expect(await g.ask(`!!document.querySelector("#tankBody #gauges") && !!document.querySelector("#tankBody .balance")`)).toBe(true);
+    // Inhabitants: a sick pet is treated on its card
+    await g.ask(`void (game.fish[0].sick = true, game.panels.openTankTab("Inhabitants"))`);
+    await press("Give Medicine");
+    expect(await g.ask("game.state.medicine")).toBe(0);
+    expect(await page()).toContain("Medicine Working");
+    // a profile: its three pages, then sold for the price that was shown
+    const name = await g.ask("game.fish[1].name"), cents = await g.ask("game.state.cents"), pets = await g.ask("game.fish.length");
+    await press(`${name}: Open Profile`);
+    expect(await g.ask(`document.getElementById("tankTitle").textContent`)).toBe(name);
+    await press("Care Guide");
+    expect(await page()).toContain("Availability");
+    await press("Breeding");
+    await press("Overview");
+    await press("Sell");
+    await g.ask(`void [...document.querySelectorAll("#confirmPopup .actions button")].pop().click()`);
+    expect(await g.ask("game.fish.length")).toBe(pets - 1);
+    expect(await g.ask("game.state.cents")).toBeGreaterThan(cents);
+    expect(await g.ask(`document.getElementById("tankTitle").textContent`)).toBe("Inhabitants");
+  });
+
   vivaria("the same start gives the same saved game", async (w) => {
     const left: string[] = [];
     for (let i = 0; i < 2; i++) {

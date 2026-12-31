@@ -96,10 +96,14 @@ export function Tiles<T extends string>({ label, options, value, pick, map }: Ch
   );
 }
 
-/** 0 to 100, in steps of 5; it clicks when let go of */
-export function Slider({ label, value, set, disabled }: { label: string; value: number; set(v: number): void; disabled?: boolean }) {
+/** a number to drag (0 to 100 in steps of 5, unless told otherwise); it clicks when let go of */
+export function Slider({ label, value, set, done, disabled, min = 0, max = 100, step = 5, text = `${value}%` }: { label: string; value: number; set(v: number): void; done?(): void; disabled?: boolean; min?: number; max?: number; step?: number; text?: string }) {
+  const end = () => {
+    sound.click();
+    done?.();
+  };
   return (
-    <input type="range" min={0} max={100} step={5} aria-label={label} aria-valuetext={`${value}%`} value={value} disabled={disabled} onChange={(e) => set(+e.target.value)} onPointerUp={() => sound.click()} onKeyUp={(e) => e.key.startsWith("Arrow") && sound.click()} style={{ "--fill": `${value}%`, height: 36, margin: 0 } as CSSProperties} className="tw:block tw:w-full" />
+    <input type="range" min={min} max={max} step={step} aria-label={label} aria-valuetext={text} value={value} disabled={disabled} onChange={(e) => set(+e.target.value)} onPointerUp={end} onKeyUp={(e) => e.key.startsWith("Arrow") && end()} style={{ "--fill": `${((value - min) / (max - min)) * 100}%`, height: 36, margin: 0 } as CSSProperties} className="tw:block tw:w-full" />
   );
 }
 
@@ -140,24 +144,24 @@ export function Roll({ text, className }: { text: string; className?: string }) 
   return <span ref={el} className={className} />;
 }
 
-export type Tone = "good" | "warn" | "bad";
+export type Tone = "good" | "warn" | "bad" | "info";
+const TONES = { good: "tw:bg-moss/16 tw:text-leaf", warn: "tw:bg-warn/16 tw:text-warn", bad: "tw:bg-bad/17 tw:text-bad", info: "tw:bg-info/16 tw:text-info" };
 /** how full something is, 0 to 100 */
 export function Bar({ pct, tone = "good" }: { pct: number; tone?: Tone }) {
   return (
     <span className="tw:block tw:h-1.5 tw:min-w-0 tw:flex-1 tw:overflow-hidden tw:rounded-full tw:bg-ink/14">
-      <span style={{ width: `${Math.max(0, Math.min(100, pct))}%` }} className={`tw:block tw:h-full tw:rounded-full tw:transition-[width] tw:duration-500 ${{ good: "tw:bg-moss", warn: "tw:bg-warn", bad: "tw:bg-bad" }[tone]}`} />
+      <span style={{ width: `${Math.max(0, Math.min(100, pct))}%` }} className={`tw:block tw:h-full tw:rounded-full tw:transition-[width] tw:duration-500 ${{ good: "tw:bg-fill", warn: "tw:bg-warn", bad: "tw:bg-bad", info: "tw:bg-info" }[tone]}`} />
     </span>
   );
 }
 
 /** a small tag: a state or a count */
 export function Tag({ children, tone }: { children: ReactNode; tone?: Tone }) {
-  const look = tone ? { good: "tw:bg-moss/16 tw:text-leaf", warn: "tw:bg-warn/16 tw:text-warn", bad: "tw:bg-bad/17 tw:text-bad" }[tone] : "tw:bg-soft tw:text-ink";
-  return <span className={`tw:inline-flex tw:flex-none tw:items-center tw:gap-1 tw:rounded-full tw:px-2 tw:py-1 tw:text-[11.5px] tw:leading-none tw:font-semibold tw:whitespace-nowrap ${look}`}>{children}</span>;
+  return <span className={`tw:inline-flex tw:flex-none tw:items-center tw:gap-1 tw:rounded-full tw:px-2 tw:py-1 tw:text-[11.5px] tw:leading-none tw:font-semibold tw:whitespace-nowrap ${tone ? TONES[tone] : "tw:bg-soft tw:text-ink"}`}>{children}</span>;
 }
 /** a line that tells the player something about this very thing */
 export function Note({ children, tone }: { children: ReactNode; tone: Tone }) {
-  return <span className={`tw:block tw:rounded-xl tw:px-3 tw:py-2 tw:text-[13px] tw:leading-snug tw:font-medium ${{ good: "tw:bg-moss/16 tw:text-leaf", warn: "tw:bg-warn/16 tw:text-warn", bad: "tw:bg-bad/17 tw:text-bad" }[tone]}`}>{children}</span>;
+  return <span className={`tw:block tw:rounded-xl tw:px-3 tw:py-2 tw:text-[13px] tw:leading-snug tw:font-medium ${TONES[tone]}`}>{children}</span>;
 }
 
 /** a heading over what belongs together, with a count and something to press at its right */
@@ -185,11 +189,11 @@ export const Empty = ({ title, children }: { title: string; children: ReactNode 
 );
 
 /** facts in small tiles, two or more to a row: a label, the answer, and a line about it */
-export function Facts({ items }: { items: (readonly [label: string, value: ReactNode, sub?: string])[] }) {
+export function Facts({ items }: { items: (readonly [label: string, value: ReactNode, sub?: string, bad?: boolean])[] }) {
   return (
     <div className="tw:grid tw:grid-cols-[repeat(auto-fill,minmax(150px,1fr))] tw:gap-2">
-      {items.map(([label, value, sub]) => (
-        <div key={label} className="tw:rounded-[14px] tw:bg-card tw:px-3 tw:py-2.5 tw:inset-ring tw:inset-ring-line">
+      {items.map(([label, value, sub, bad]) => (
+        <div key={label} className={`tw:rounded-[14px] tw:px-3 tw:py-2.5 tw:inset-ring ${bad ? "tw:bg-bad/10 tw:inset-ring-bad/40" : "tw:bg-card tw:inset-ring-line"}`}>
           <span className="tw:block tw:text-[12px] tw:text-dim">{label}</span>
           <span className="tw:block tw:text-[14.5px] tw:leading-snug tw:font-semibold">{value}</span>
           {sub && <span className="tw:mt-0.5 tw:block tw:text-[12.5px] tw:leading-snug tw:text-dim">{sub}</span>}
@@ -230,5 +234,49 @@ export function Room({ used, max, hard }: { used: number; max: number; hard?: { 
       </span>
       {hard && <span className="tw:mt-1 tw:block tw:text-[12.5px] tw:font-medium tw:text-dim">Stone & Wood: <Roll text={`${hard.used} / ${hard.max}`} /></span>}
     </div>
+  );
+}
+
+const CHEVRON = { right: "M9 5.5l6.5 6.5-6.5 6.5", down: "M6.5 9.5l5.5 5.5 5.5-5.5" };
+export const Chevron = ({ to, className = "" }: { to: keyof typeof CHEVRON; className?: string }) => (
+  <svg viewBox="0 0 24 24" aria-hidden className={`tw:size-4.5 tw:flex-none tw:fill-none tw:stroke-gold tw:stroke-[2.4] ${className}`} strokeLinecap="round" strokeLinejoin="round"><path d={CHEVRON[to]} /></svg>
+);
+
+/** settings that fold away under their name and a line saying how they are set */
+export function Fold({ title, sub, open, toggle, children }: { title: string; sub: ReactNode; open: boolean; toggle(): void; children: ReactNode }) {
+  return (
+    <div>
+      <button type="button" aria-expanded={open} onClick={toggle} className={ROW}>
+        <Words title={title} sub={sub} />
+        <Chevron to="down" className={`tw:transition-transform tw:duration-300 ${open ? "tw:rotate-180" : ""}`} />
+      </button>
+      <div inert={!open} className={`tw:grid tw:transition-[grid-template-rows] tw:duration-300 ${open ? "tw:grid-rows-[1fr]" : "tw:grid-rows-[0fr]"}`}>
+        <div className="tw:min-h-0 tw:overflow-hidden tw:divide-y tw:divide-line">{children}</div>
+      </div>
+    </div>
+  );
+}
+
+/** an element that lives outside React and keeps itself up to date as the tank runs */
+export function Live({ el }: { el: HTMLElement }) {
+  const box = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    box.current!.append(el);
+    return () => el.remove();
+  }, [el]);
+  return <div ref={box} />;
+}
+
+/** how a pet (or part of it) is doing: green, amber below 45, red below 25 */
+export function Meter({ label, value }: { label: string; value: number }) {
+  const v = Math.round(value), tone = v < 25 ? "bad" : v < 45 ? "warn" : "good";
+  return (
+    <span className="tw:min-w-0 tw:flex-1">
+      <span className="tw:mb-1 tw:flex tw:items-baseline tw:justify-between tw:text-[12px] tw:leading-tight">
+        <span className="tw:text-dim">{label}</span>
+        <Roll text={`${v}%`} className={`tw:font-semibold tw:tabular-nums ${{ good: "", warn: "tw:text-warn", bad: "tw:text-bad" }[tone]}`} />
+      </span>
+      <Bar pct={v} tone={tone} />
+    </span>
   );
 }

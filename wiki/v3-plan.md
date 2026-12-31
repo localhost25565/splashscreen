@@ -66,7 +66,8 @@ From step 3 on, a step is finished only when High looks the way the owner wants 
 | Settings | Redesigned in React and Tailwind: four short pages instead of one long list. The other screens follow it |
 | Storage | Redesigned: a short row for each thing instead of cards |
 | Shop | Redesigned: one row of filters instead of two, a description opens with a tap, gear you own is a short list |
-| Habitat, Friends, Collection, View mode's bars, popups | Not moved yet: they work as before |
+| Habitat | Redesigned: shorter pet cards, a pet's profile in three pages (Overview, Care Guide, Breeding), Equipment's settings folded away, compact My Habitats |
+| Friends, Collection, View mode's bars, popups | Not moved yet: they work as before |
 
 Still to check by the owner, on the laptop and the iPhone: that it is as smooth as before (test 5 below, against test 1), that a real
 saved game opens, and that Settings feels right. Only then is a part finished.
