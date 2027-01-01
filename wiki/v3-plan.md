@@ -54,7 +54,7 @@ Suggested numbers, not yet measured. Both devices must stay smooth for 20 minute
 | 5 | Touch, water and sand (?): bending leaves, settling decor, mixing ripples, sliding sand, adjustable driftwood, better Play mode camera; a web worker if needed | | Built, waiting for the owner to look at it and for the device tests. [How far it is](#step-5-so-far) |
 | 6 | Visible life (?): healing fins, chewed leaves, snail trails, clearer illness, for the existing animals | | Built, waiting for the owner to look at it and for the device tests. [How far it is](#step-6-so-far) |
 | 7 | Marketplace: the server holds a listed fish while it stays visible but locked in the seller's tank (it can't get sick, die or breed). Listing, buying and taking off sale need internet; offline sales finish on reconnect | Tests with two buyers, two devices and offline play show no lost or duplicated fish | Built, with the tests passing. Waiting for the owner to look at it, for the device tests and for the live server's update. [How far it is](#step-7-so-far) |
-| 8 | The rest of the interface in React: what `index.html` still holds as hand-written HTML, one part at a time. [The parts](#step-8-the-parts) | `index.html` holds only the page settings, the startup scripts and one root element; everything looks and plays as before, by touch, mouse and keyboard | Not started |
+| 8 | Codebase rework: the rest of the interface moves to React. What `index.html` still holds as hand-written HTML goes, one part at a time, and `src/main.ts` is split up. [The parts](#step-8-codebase-rework) | `index.html` holds only the page settings, the startup scripts and one root element; everything looks and plays as before, by touch, mouse and keyboard | Not started |
 
 From step 3 on, a step is finished only when High looks the way the owner wants and Low meets its targets on both devices.
 
@@ -75,7 +75,7 @@ so each step keeps its heavier effects easy to turn down or off, and Low as ligh
 | Collection | Redesigned: a species' facts in tiles, its name in the title, bigger tabs |
 | Friends | Redesigned: a friend's page slides in and has a back arrow, like the other sheets |
 | Popups | Same code, bigger buttons for a finger (44 px or more), and screen readers hear them as popups |
-| The bars round the tank, the field journal, the debug panel | Left as they were: they already look like the new screens, and work by touch. Their code moves to React in [step 8](#step-8-the-parts) |
+| The bars round the tank, the field journal, the debug panel | Left as they were: they already look like the new screens, and work by touch. Their code moves to React in [step 8](#step-8-codebase-rework) |
 
 Still to check by the owner, on the laptop and the iPhone: that it is as smooth as before (test 5 below, against test 1), that a real
 saved game opens, and that the new menus feel right by touch and by mouse. Only then is a part finished.
@@ -151,7 +151,7 @@ Not built, as planned: a wait before reselling and a price range. They come only
 
 **To do on the live server, when v3 goes out:** deploy the server again. It makes the `listings` table by itself and changes no existing table or row. Until then the new game finds no Market and hides it. Games from before the Market keep working with the new server.
 
-## Step 8, the parts
+## Step 8: codebase rework
 
 Step 3 moved the 3D scene and the insides of the sheets. About 300 of the 353 lines of `index.html` are still the interface, run by
 plain TypeScript in `src/ui/`. Nothing should look or play differently: the gain is simpler code. It comes before the owner's
