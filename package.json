@@ -31,7 +31,7 @@
   },
   "scripts": {
     "css": "tailwindcss -i src/menus/tailwind.css -o src/menus/menus.css",
-    "dev": "bun --hot scripts/dev.ts",
+    "dev": "bun --hot ./index.html",
     "gallery": "bun --hot --port 3001 ./src/dev/gallery/gallery.html",
     "build": "bun run css && bun run scripts/build.ts",
     "preview": "bun ./server.ts",
@@ -56,5 +56,8 @@
     "@types/three": "^0.187.0",
     "tailwindcss": "^4.3.5",
     "typescript": "^7.0.2"
+  },
+  "allowScripts": {
+    "@parcel/watcher@2.6.0": true
   }
 }
