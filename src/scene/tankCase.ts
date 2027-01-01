@@ -260,9 +260,14 @@ export function trim(hw: number, hd: number, t: number, base: number, rim: numbe
   for (let i = 0; i < bars; i++) parts.push(roundBar((hd - t) * 2 - 0.1, 0.05, 0.3, 0.016, 99, 3).rotateY(Math.PI / 2).translate((-1 + (2 * (i + 1)) / (bars + 1)) * hw, rim - 0.088, 0));
   return merge(parts.map((g) => tinted(g, ink)));
 }
+/** where the frame's bars cross the open top of a long tank: their middles, left to right */
+export function crossbars(): number[] {
+  const n = TANK.round ? 0 : TANK.w > 12 ? 2 : TANK.w > 8 ? 1 : 0, hw = TANK.w / 2 + GLASS_GAP + paneThickness();
+  return Array.from({ length: n }, (_, i) => (-1 + (2 * (i + 1)) / (n + 1)) * hw);
+}
 export function createTrim() {
   const t = paneThickness(), T = TANK.h + TANK.head;
-  return new Mesh(trim(TANK.w / 2 + GLASS_GAP + t, TANK.d / 2 + GLASS_GAP + t, t, -0.405, T + 0.348, TANK.w > 12 ? 2 : TANK.w > 8 ? 1 : 0), trimMat);
+  return new Mesh(trim(TANK.w / 2 + GLASS_GAP + t, TANK.d / 2 + GLASS_GAP + t, t, -0.405, T + 0.348, crossbars().length), trimMat);
 }
 
 // ------------------------------------------------------------------ the bowl

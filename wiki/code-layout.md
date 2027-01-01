@@ -228,7 +228,7 @@ src/
   systems/eggs.ts        egg clutches in the tank: where they were laid, how far along they are, how many are left
   systems/shells.ts      empty shells left by snails that died: sink, save, scrub for coins
   systems/molts.ts       the shells shrimp have crept out of: they sink, are eaten or fall to pieces (not saved)
-  systems/net.ts         the Net tool: the 3D net follows the pointer, scoops duckweed and is emptied out of the water (model: models/gear/net.ts)
+  systems/net.ts         the Net tool: the 3D net follows the pointer, scoops duckweed and pets that died, and is emptied out of the water (model: models/gear/net.ts)
   systems/plants.ts      living plants: where each can live, growth, trouble and cuttings
   systems/pickSpots.ts   the points on a plant, stone or piece of wood where a shrimp can stand and graze
   systems/items.ts       placing plants/decor/gear, obstacles, drag-to-move (decor and gear), uprooting

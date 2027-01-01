@@ -105,6 +105,8 @@ export abstract class Pet {
   critical = 0;
   warned = false;
   deadFor = 0;
+  /** dead, and lying in the net (systems/net.ts moves it) */
+  netted = false;
   /** seconds of medicine left (sick fish only heal while treated) */
   treated = 0;
   /** 0..1 how well the tank suits this species (set by the game each frame) */

@@ -1,16 +1,19 @@
-// The Net tool: a 3D aquarium net that follows the finger (or mouse), scoops duckweed off the surface into its bag, and
-// is emptied by lifting it out of the water. The model is models/gear/net.ts.
-import { Camera, CircleGeometry, Color, DoubleSide, Group, InstancedMesh, MathUtils, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, Plane, Quaternion, Raycaster, SphereGeometry, Vector2, Vector3 } from "three";
+// The Net tool: a 3D aquarium net that follows the finger (or mouse), scoops duckweed off the surface and pets that died
+// into its bag, and is emptied by lifting it out of the water. The model is models/gear/net.ts.
+import { Camera, CircleGeometry, Color, DoubleSide, Group, InstancedMesh, Line3, MathUtils, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, Plane, Quaternion, Raycaster, SphereGeometry, Vector2, Vector3 } from "three";
 import { TANK, bowlRadius, bowlRim, keepInTank } from "#config";
 import { NetModel, RIM_RATIO, bagLine, bagWidth, rimPoint } from "#models/gear/net";
 import { floorHeight } from "#scene/ground";
 import { surfaceWave } from "#scene/waterSurface";
+import type { Pet } from "#entities/pets";
 import type { Tank } from "#game/tank";
 
 /** full rafts' worth of duckweed the bag holds before it has to be emptied */
 const CAPACITY = 1.5;
 /** how much of a raft comes off per unit the net is swept through it */
 const SCOOP = 0.45;
+/** how many dead pets it carries at a time */
+const BODIES = 3;
 /** how far in front of (or behind) the light bar's middle the net clears it */
 const LAMP_CLEAR = 0.62;
 /** looking down this steeply or more, the pointer moves the net over the water instead of up and down */
@@ -20,6 +23,8 @@ const LEAVES = 130, DROPS = 18;
 export interface NetEvents {
   /** the net was lifted out and emptied: how many full rafts' worth it held */
   emptied(amount: number, at: Vector3): void;
+  /** a pet that died was lifted out of the tank */
+  tookOut(f: Pet): void;
   /** a raft was scooped up completely */
   cleared(): void;
   /** the bag just became full */
@@ -52,6 +57,8 @@ export class NetSystem {
   /** duckweed in the bag (full rafts' worth), and what the leaves show (eases to it) */
   private load = 0;
   private shown = 0;
+  /** the pets that died lying in the bag */
+  private readonly bodies: Pet[] = [];
   private wasFull = false;
   private wet = false;
   private dripT = 0;
@@ -113,6 +120,8 @@ export class NetSystem {
   reset() {
     this.out = false;
     this.load = this.shown = 0;
+    for (const f of this.bodies) f.netted = false;
+    this.bodies.length = 0;
     this.wasFull = this.wet = false;
     if (this.model) this.model.root.visible = false;
     this.leaves.visible = this.drops.visible = false;
@@ -166,16 +175,19 @@ export class NetSystem {
       }
     }
     if (!deep) {
-      // near the surface it drifts to the depth of the raft it is over, so there is no aiming front to back
+      // near the surface it drifts to the depth of the raft or the dead pet it is over, so there is no aiming front to back
       const at = target.x * ahead.x + target.z * ahead.z;
       let want = at * 0.7, near = 1.5;
+      const over = (x: number, z: number) => {
+        const d = Math.abs((x - target.x) * ahead.z - (z - target.z) * ahead.x);
+        if (d < near) { near = d; want = x * ahead.x + z * ahead.z; }
+      };
       if (Math.abs(target.y - L) < 0.8) {
         want = at;
-        for (const it of this.tank.items.floaters()) {
-          const d = Math.abs((it.x - target.x) * ahead.z - (it.z - target.z) * ahead.x);
-          if (d < near) { near = d; want = it.x * ahead.x + it.z * ahead.z; }
-        }
+        for (const it of this.tank.items.floaters()) over(it.x, it.z);
       }
+      // (and to a pet that died, floating or lying on land)
+      for (const f of this.tank.corpses) if (!f.netted && Math.abs(target.y - f.pos.y) < 0.8) over(f.pos.x, f.pos.z);
       target.x += ahead.x * (want - at);
       target.z += ahead.z * (want - at);
     }
@@ -286,7 +298,9 @@ export class NetSystem {
     model.shapeBag(lt);
 
     this.surface(dt, moved, rh);
+    this.gather(this.was, r, rh);
     this.scoop(dt, this.was, moved, r, rh);
+    this.carry(dt);
     this.placeLeaves(dt);
 
     // fish keep clear of a net on the move
@@ -311,7 +325,7 @@ export class NetSystem {
       this.dripT = 1.6;
       tank.ripples.emit(pos.x, pos.z, 0.7, 0.6);
       this.empty();
-    }
+    } else if (!this.wet && this.bodies.length && pos.y > TANK.h + 0.3) this.empty(); // (picked up from dry land)
     this.ringT -= dt;
     if (Math.abs(over) < rh && moved > 0.4 * dt && this.ringT <= 0) {
       this.ringT = 0.16;
@@ -336,10 +350,46 @@ export class NetSystem {
   }
 
   private empty() {
+    for (const f of this.bodies.splice(0)) {
+      f.netted = false;
+      this.on.tookOut(f);
+    }
     if (this.load <= 0) return;
     this.on.emptied(this.load, this.pos);
     this.load = 0;
     this.wasFull = false;
+  }
+
+  /** a pet that died goes into the bag as the rim passes over it */
+  private gather(from: Vector3, r: number, rh: number) {
+    const { pos, bodies, tank } = this;
+    if (!this.out) return;
+    for (const f of tank.corpses) {
+      if (f.netted || bodies.length >= BODIES) continue;
+      // (the whole way since the last frame counts, as for duckweed)
+      _line.set(from, pos).closestPointToPoint(f.pos, true, _v).sub(f.pos);
+      if (Math.hypot(_v.x, _v.z) > r + Math.min(0.3, f.model.radius * 0.5) || Math.abs(_v.y) > rh + 0.3) continue;
+      f.netted = true;
+      bodies.push(f);
+      this.on.scooping();
+    }
+  }
+
+  /** what died lies in the bag, head toward its tip; a big fish's tail hangs out of the opening */
+  private carry(dt: number) {
+    const { bodies, model, localTip, tank } = this, root = model!.root, ease = 1 - Math.exp(-dt * 12);
+    for (let i = bodies.length - 1; i >= 0; i--) if (!tank.corpses.includes(bodies[i])) bodies.splice(i, 1);
+    bodies.forEach((f, i) => {
+      const nose = f.model.noseZ;
+      // (a small one's middle lies where the bag sags, a long one's nose against the tip)
+      bagLine(localTip, 0.72, _v);
+      _w.copy(localTip).sub(bagLine(localTip, 0.3, _way)).normalize();
+      _v.addScaledVector(_w, Math.min(0, localTip.length() * 0.2 - nose));
+      _v.x += (i - (bodies.length - 1) / 2) * 0.12;
+      _q.setFromUnitVectors(_z, _w).multiply(_q2.setFromAxisAngle(_z, 1.9 + i * 0.9)).premultiply(root.quaternion);
+      f.pos.lerp(_v.applyQuaternion(root.quaternion).add(root.position), ease);
+      f.model.root.quaternion.slerp(_q, ease);
+    });
   }
 
   /** the rim breaking the surface over a raft sweeps leaves into the bag */
@@ -407,4 +457,4 @@ export class NetSystem {
     this.drops.instanceMatrix.needsUpdate = true;
   }
 }
-const _c = new Color(), _way = new Vector3();
+const _c = new Color(), _way = new Vector3(), _line = new Line3(), _z = new Vector3(0, 0, 1);

@@ -494,6 +494,7 @@ export class TankLife {
     }
     // the departed float at the surface; left too long they foul the water
     for (const f of corpses) {
+      if (f.netted) continue;
       f.updateDead(world);
       if (f.deadFor > 90 && Math.random() < dt * 0.15) tank.cleaning.addWaste(f.pos.x, f.pos.y - 0.1, f.pos.z);
     }

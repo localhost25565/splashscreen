@@ -1,11 +1,12 @@
 // The Sponge and the Vacuum of the Tools menu, in the tank: they follow the finger (or mouse). The sponge lies against the
-// glass under the pointer, or reaches in to the algae there; the vacuum stands on the ground under it and its hose runs
-// up over the back rim. What they take away is worked out on screen (ui/tankInput.ts), as with the brush before them. The
+// glass under the pointer, or reaches in to the algae there; the vacuum stands on the ground under it and its hose goes
+// straight up out of the open top and fades away above it. What they take away is worked out on screen (ui/tankInput.ts), as with the brush before them. The
 // models are models/gear/handTools.ts; the net is systems/net.ts.
 import { BufferAttribute, BufferGeometry, Camera, CatmullRomCurve3, Color, DynamicDrawUsage, Group, IcosahedronGeometry, InstancedMesh, MathUtils, Matrix4, Mesh, MeshStandardMaterial, Object3D, Quaternion, Raycaster, Vector2, Vector3 } from "three";
 import { TANK, bowlRadius, bowlRim, keepInTank } from "#config";
 import { knuckle, pole, spongePad, vacuumTube } from "#models/gear/handTools";
 import { GEAR_SKIN, gearMat } from "#scene/materials";
+import { crossbars } from "#scene/tankCase";
 import type { Tank } from "#game/tank";
 
 export type HandTool = "sponge" | "vac";
@@ -13,6 +14,10 @@ export type HandTool = "sponge" | "vac";
 const Y = new Vector3(0, 1, 0), Z = new Vector3(0, 0, 1);
 /** points along the hose, and round it */
 const LONG = 44, ROUND = 10;
+/** how far over the rim the hose goes, and the length at its end over which it fades away */
+const HOSE_UP = 3.4, HOSE_FADE = 2;
+/** the hose keeps this clear of the middle of the light bar, and of a crossbar of the frame */
+const BAR_CLEAR = 0.44, CROSS_CLEAR = 0.3;
 const BITS = 36;
 /** seconds a bit of dirt takes up the tube and along the hose, out of the tank */
 const RIDE = 1.5;
@@ -26,7 +31,10 @@ class Hose {
   readonly mesh: Mesh;
   readonly curve = new CatmullRomCurve3([], false, "centripetal");
   private readonly geo = new BufferGeometry();
+  private end = 0;
   private readonly pos = new BufferAttribute(new Float32Array((LONG + 1) * ROUND * 3), 3).setUsage(DynamicDrawUsage);
+  /** white, fading to nothing at the top end */
+  private readonly col = new BufferAttribute(new Float32Array((LONG + 1) * ROUND * 4).fill(1), 4).setUsage(DynamicDrawUsage);
   private readonly nor = new BufferAttribute(new Float32Array((LONG + 1) * ROUND * 3), 3).setUsage(DynamicDrawUsage);
 
   constructor(private readonly r: number) {
@@ -35,27 +43,35 @@ class Hose {
       const a = i * ROUND + j, b = i * ROUND + ((j + 1) % ROUND);
       idx.push(a, b, a + ROUND, b, b + ROUND, a + ROUND);
     }
-    this.geo.setAttribute("position", this.pos).setAttribute("normal", this.nor).setIndex(idx);
-    this.mesh = new Mesh(this.geo, new MeshStandardMaterial({ color: 0x9dbdb8, roughness: 0.25, transparent: true, opacity: 0.38, depthWrite: false }));
+    this.geo.setAttribute("position", this.pos).setAttribute("normal", this.nor).setAttribute("color", this.col).setIndex(idx);
+    this.mesh = new Mesh(this.geo, new MeshStandardMaterial({ color: 0x9dbdb8, roughness: 0.25, transparent: true, opacity: 0.38, depthWrite: false, vertexColors: true }));
     this.mesh.frustumCulled = false;
+  }
+
+  /** how much of it shows at height y */
+  shows(y: number) {
+    return MathUtils.clamp((this.end - y) / HOSE_FADE, 0, 1);
   }
 
   lay(pts: Vector3[]) {
     this.curve.points = pts;
+    this.end = pts[pts.length - 1].y;
     const up = new Vector3(1, 0, 0), t = new Vector3(), b = new Vector3();
     for (let i = 0; i <= LONG; i++) {
       this.curve.getPoint(i / LONG, _v);
       this.curve.getPoint(Math.min(1, i / LONG + 0.004), t).sub(this.curve.getPoint(Math.max(0, i / LONG - 0.004), b)).normalize();
       up.addScaledVector(t, -up.dot(t)).normalize(); // (carried along, so it never twists)
       b.crossVectors(t, up);
+      const shows = this.shows(_v.y);
       for (let j = 0; j < ROUND; j++) {
         const a = (j / ROUND) * Math.PI * 2;
         _n.copy(up).multiplyScalar(Math.cos(a)).addScaledVector(b, Math.sin(a));
+        this.col.setW(i * ROUND + j, shows);
         this.nor.setXYZ(i * ROUND + j, _n.x, _n.y, _n.z);
         this.pos.setXYZ(i * ROUND + j, _v.x + _n.x * this.r, _v.y + _n.y * this.r, _v.z + _n.z * this.r);
       }
     }
-    this.pos.needsUpdate = this.nor.needsUpdate = true;
+    this.pos.needsUpdate = this.nor.needsUpdate = this.col.needsUpdate = true;
   }
 
   dispose() {
@@ -91,6 +107,9 @@ export class HandTools {
   private readonly turn = new Quaternion();
   private readonly dir = new Vector3(0, 1, 0);
   private readonly top = new Vector3();
+  /** where the hose goes out through the top: x and z (as y). `side`: in front of the light bar (1) or behind it (-1) */
+  private readonly way = new Vector2();
+  private side = 1;
   private readonly ray = new Raycaster();
   private readonly bits: InstancedMesh;
   private readonly bit = Array.from({ length: BITS }, () => ({ t: 2, k: 0, from: new Vector3(), off: Math.random() * 6 }));
@@ -130,6 +149,7 @@ export class HandTools {
     if (!tool) return;
     this.build();
     if (!this.root.visible || this.shown !== tool) this.pos.set(0, TANK.h + TANK.head + 0.8, this.frontZ() - (tool === "sponge" ? 0.1 : 0.45));
+    if (tool === "vac") this.wayOut(1);
     this.shown = tool;
     this.root.visible = true;
     this.pad.visible = this.rod.visible = tool === "sponge";
@@ -336,26 +356,44 @@ export class HandTools {
     rod.quaternion.setFromUnitVectors(Y, dir.normalize());
   }
 
+  /** lead the hose out of the top where nothing is in its way: past the light bar, between the frame's crossbars, in from
+   *  the rim and what hangs on it. `k`: how much of the way there it goes now (1: at once) */
+  private wayOut(k: number) {
+    const { pos } = this, r = this.r * 0.42;
+    if (TANK.round) return void this.way.lerp(_out.set(MathUtils.clamp(pos.x * 0.3, -0.25, 0.25), bowlRim() - 0.13 - r), k);
+    const bar = this.tank.items.lightBarZ(), front = TANK.d / 2 - 0.34 - r, back = -TANK.d / 2 + 0.95;
+    let z = MathUtils.clamp(pos.z, back, front);
+    if (bar !== null) {
+      const fits = (s: number) => (s > 0 ? bar + BAR_CLEAR <= front : bar - BAR_CLEAR >= back);
+      if (k === 1 || (pos.z - bar) * this.side < -0.3) this.side = pos.z < bar ? -1 : 1;
+      if (!fits(this.side) && fits(-this.side)) this.side *= -1;
+      z = this.side > 0 ? Math.max(z, bar + BAR_CLEAR) : Math.min(z, bar - BAR_CLEAR);
+    }
+    const end = TANK.w / 2 - 0.4 - r;
+    let x = MathUtils.clamp(pos.x * 0.85, -end, end);
+    for (const at of crossbars()) if (Math.abs(x - at) < CROSS_CLEAR) x = at + (this.way.x < at ? -1 : 1) * CROSS_CLEAR;
+    this.way.lerp(_out.set(x, z), k);
+  }
+
   private poseVacuum(dt: number, time: number) {
     const { tube, pos, press, dir, top, len } = this;
+    this.wayOut(1 - Math.exp(-dt * 7));
     // pushed into the gravel and lifted, over and over, as you would
     tube.position.copy(pos);
     tube.position.y -= press * (0.1 + 0.035 * Math.sin(time * 9));
-    _w.set(-pos.x * 0.12, len, TANK.round ? -pos.z * 0.45 : -0.3 - pos.z * 0.08);
+    _w.set(-pos.x * 0.12, len, TANK.round ? -pos.z * 0.45 : (this.way.y - pos.z) * 0.35);
     if (TANK.round) _w.x = -pos.x * 0.45;
     dir.lerp(_w.normalize(), Math.min(1, dt * 8)).normalize();
     tube.quaternion.setFromUnitVectors(Y, dir);
     top.copy(dir).multiplyScalar(len).add(tube.position);
-    // the hose: up out of the tube, over the back rim, and down behind the tank
-    const rim = TANK.h + TANK.head, x = top.x * 0.7, r = this.r * 0.42, back = TANK.round ? -bowlRim() : -TANK.d / 2;
+    // the hose: up out of the tube, out through the open top and on up, out of the picture, as if you held it from above
+    const rim = TANK.h + TANK.head, up = Math.max(rim, top.y + 0.35), x = top.x, { way } = this;
     const path = [top.clone().addScaledVector(dir, -0.16), top.clone().addScaledVector(dir, 0.12)];
     if (TANK.round) {
-      const g = TANK.R + 0.12;
-      path.push(new Vector3(x * 0.6, Math.max(rim - 0.35, top.y + 0.1), back * 0.55), new Vector3(x * 0.4, rim + r + 0.1, back), new Vector3(x * 0.4, rim - 0.5, -bowlRadius(rim - 0.5) - r - 0.12), new Vector3(x * 0.4, TANK.cy, -g - r), new Vector3(x * 0.4, -0.3, -g));
-    } else {
-      const y = Math.max(top.y + 0.1, rim - 0.55);
-      path.push(new Vector3(x, y, MathUtils.lerp(top.z, back, 0.6)), new Vector3(x, rim + 0.02, back + 0.16), new Vector3(x, rim + r + 0.16, back - 0.03), new Vector3(x, rim - 0.12, back - 0.2), new Vector3(x, rim * 0.5, back - 0.22), new Vector3(x, -0.4, back - 0.2));
-    }
+      // (through the front of the opening, then round the front of the lamp that hangs over it)
+      path.push(new Vector3(way.x, up - 0.05, way.y), new Vector3(way.x, up + 0.4, way.y + 0.42), new Vector3(way.x, up + 1, way.y + 0.55));
+    } else path.push(new Vector3(MathUtils.lerp(way.x, x, 0.1), up - 0.1, way.y), new Vector3(way.x, up + 0.45, way.y), new Vector3(way.x, up + 1.1, way.y));
+    path.push(new Vector3(way.x, up + HOSE_UP, path[path.length - 1].z + 0.1));
     this.hose.lay(path);
   }
 
@@ -375,7 +413,10 @@ export class HandTools {
           _v.copy(dir).multiplyScalar(u * len).add(tube.position);
           _v.x += Math.cos(b.off + u * 9) * wide;
           _v.z += Math.sin(b.off + u * 9) * wide;
-        } else this.hose.curve.getPoint(Math.min(1, (b.t - 0.5) / 0.5), _v);
+        } else {
+          this.hose.curve.getPoint(Math.min(1, (b.t - 0.5) / 0.5), _v);
+          k *= this.hose.shows(_v.y);
+        }
       }
       bits.setMatrixAt(i, _m.compose(_v, _q.setFromAxisAngle(Y, b.off + b.t * 12), _s.set(k, k * 0.8, k * 1.5)));
     });
@@ -383,4 +424,4 @@ export class HandTools {
     bits.instanceMatrix.needsUpdate = true;
   }
 }
-const _c = new Color(), _mid = new Vector2();
+const _c = new Color(), _mid = new Vector2(), _out = new Vector2();

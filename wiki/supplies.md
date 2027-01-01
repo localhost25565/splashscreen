@@ -81,7 +81,7 @@ sizes say Upgrade from the start, since they grow the tank you already have. The
 | | Filter Lv 1 | $4 | Cleaner water, more capacity (you start without one) |
 | | Filter Lv 2 | $10 | Cleaner water, more capacity (needs Lv 1) |
 | | Filter Lv 3 | $20 | Best filter (needs Lv 2) |
-| Tools | Aquarium Net | $2.50 | Adds the **Net** tool: scoops [duckweed](pets-freshwater.md#duckweed-growth) off the surface. Bought once, works in every habitat |
+| Tools | Aquarium Net | $2.50 | Adds the **Net** tool: scoops [duckweed](pets-freshwater.md#duckweed-growth) off the surface and takes out pets that died. Bought once, works in every habitat |
 | Food & Care | Flakes ×25 | $1.50 | Floats, then drifts down slowly |
 | | Pellets ×10 | $2.50 | Sinks fast, extra filling and happy |
 | | Baby Brine Shrimp ×10 | $3 | Fine pink specks that drift down slowly. Only young pets (fry, shrimplets, tadpoles) eat them, and a young pet that has eaten them grows **twice as fast** for up to 90 seconds. Grown pets ignore them, and specks nobody eats rot after about 12 seconds and dirty the water faster than flakes. Its chip on the Feed bar appears once you own some |

@@ -1092,6 +1092,7 @@ const net = new NetSystem(tank, {
     netPay %= 1; // the odd part of a cent waits for the next netful
     save();
   },
+  tookOut: (f) => life.removeCorpse(f),
   cleared() {
     tank.refreshPlants();
     save();
@@ -1105,7 +1106,7 @@ let netPay = 0;
 function showTools() {
   const own = !!state.tools?.includes("net");
   $("netChip").classList.toggle("hidden", !own);
-  $("netNote").textContent = own ? "Sweep up duckweed, lift out to empty" : `Duckweed · $${(catalogById("net").price / 100).toFixed(2)} in the Shop`;
+  $("netNote").textContent = own ? "Sweep up duckweed and the dead, lift out to empty" : `Duckweed · $${(catalogById("net").price / 100).toFixed(2)} in the Shop`;
 }
 showTools();
 const setTool = (t: Tool) => toolbar.set(t);
