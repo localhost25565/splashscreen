@@ -142,7 +142,7 @@ src/
   menus/settings.tsx     Settings: its four pages (Display, Controls, Sound, Game), in React
   menus/shop.tsx         the Shop's sheet: its tabs, and what is for sale in Food & Care, Decor, Gear and Tools
   menus/petShop.tsx      the Shop's Inhabitants page: the species in stock, one price-sorted list for each water, and one species' own page with the very pets for sale
-  menus/storage.tsx      Storage: decor put away, decor this habitat has out, and the Pearl Collection
+  menus/storage.tsx      Storage: decor put away, spare substrates, decor this habitat has out, and the Pearl Collection
   menus/habitat.tsx      the Habitat sheet: Inhabitants, Water, My Habitats (every tank: go, rename, remove)
   menus/pet.tsx          a pet's card in Inhabitants and its profile (Overview, Care Guide, Breeding)
   menus/equipment.tsx    Habitat → Equipment: a tile for each piece of gear, and its settings folded away under them

@@ -1,30 +1,38 @@
-// Storage: the decor put away (shared by all habitats), the decor this habitat has out, and the pearls. One short row
+// Storage: the decor put away and the spare substrates (shared by all habitats), the decor this habitat has out, and the pearls. One short row
 // each, so a whole collection fits without much scrolling. Made in React; the sheet round it is the one every sheet has.
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { sound } from "#audio";
 import { CATALOG, PEARL_COLORS, SPECIES, lusterOf, pearlFacts, pearlTitle, pearlValue, roomFor, type CatalogItem } from "#config";
+import { stockOf } from "#save";
+import { bedMaterial } from "#scene/ground";
+import { LAYABLE } from "#scene/look";
 import { $, fmtMoney } from "#ui/hud";
+import { liters } from "#ui/landscapeTool";
 import type { PanelHost } from "#ui/panels";
 import { confirmPopup } from "#ui/popups";
-import { showItem } from "#ui/thumbs";
+import { showItem, showSubstrate } from "#ui/thumbs";
 import { Button, Card, Empty, Pic, Roll, Room, Section, STAGE } from "./kit";
 
-type Host = Pick<PanelHost, "state" | "renderer" | "toast" | "placeBlock" | "placeStored" | "storeDecor" | "sellPearls">;
+type Host = Pick<PanelHost, "state" | "renderer" | "toast" | "placeBlock" | "placeStored" | "storeDecor" | "laySubstrate" | "sellPearls">;
 const hex = (n: number) => `#${n.toString(16).padStart(6, "0")}`;
 
-function Item({ host, c, count, note, does, act }: { host: Host; c: CatalogItem; count: number; note?: string | null; does: string; act(): void }) {
+function Item({ host, c, count, ...rest }: { host: Host; c: CatalogItem; count: number; note?: string | null; does: string; act(): void }) {
+  return <Line name={c.name} amount={`× ${count}`} pic={<Pic id={c.id} draw={(img) => showItem(img, host.renderer, c.id)} />} {...rest} />;
+}
+
+function Line({ name, amount, pic, note, does, label, act }: { name: string; amount: string; pic: ReactNode; note?: string | null; does: string; /** the button's name read aloud, where it isn't what it says */ label?: string; act(): void }) {
   return (
     <div>
       <div className="tw:flex tw:items-center tw:gap-3 tw:py-2">
-        <span className={`${STAGE} tw:h-12 tw:w-16 tw:rounded-[11px]`}><Pic id={c.id} draw={(img) => showItem(img, host.renderer, c.id)} /></span>
+        <span className={`${STAGE} tw:h-12 tw:w-16 tw:rounded-[11px]`}>{pic}</span>
         <span className="tw:min-w-0 tw:flex-1">
-          <span className="tw:text-[15px] tw:leading-tight tw:font-semibold">{c.name} </span>
-          <Roll text={`× ${count}`} className="tw:text-[13.5px] tw:font-semibold tw:whitespace-nowrap tw:text-gold" />
+          <span className="tw:text-[15px] tw:leading-tight tw:font-semibold">{name} </span>
+          <Roll text={amount} className="tw:text-[13.5px] tw:font-semibold tw:whitespace-nowrap tw:text-gold" />
           {note && <span className="tw:block tw:text-[12.5px] tw:text-warn">{note}</span>}
         </span>
-        <Button onClick={act} disabled={!!note}>{does}</Button>
+        <Button onClick={act} disabled={!!note} label={label}>{does}</Button>
       </div>
     </div>
   );
@@ -40,6 +48,7 @@ function Storage({ host, changed }: { host: Host; changed(): void }) {
   const decor = CATALOG.filter((c) => c.kind === "decor" || c.kind === "plant");
   const stored = decor.filter((c) => s.storage?.[c.id]);
   const out = decor.filter((c) => s.items.some((it) => it.id === c.id));
+  const spare = LAYABLE.map((d) => ({ d, m: bedMaterial(d.id) })).filter(({ m }) => liters(stockOf(s, m)) !== "None");
   const pearls = [...(s.pearls ?? [])].reverse(); // newest first
   const worth = (p: (typeof pearls)[number]) => pearlValue(p, SPECIES[p.sp]?.pearls);
   const total = pearls.reduce((sum, p) => sum + worth(p), 0);
@@ -83,6 +92,13 @@ function Storage({ host, changed }: { host: Host; changed(): void }) {
             })} />)}
           </Card>
         ) : <Empty title="Nothing Put Away">Decor you store here can go into any of your habitats.</Empty>}
+      </Section>
+      <Section title="Substrates" count={spare.length || undefined}>
+        {spare.length ? (
+          <Card>
+            {spare.map(({ d, m }) => <Line key={d.id} name={d.name} amount={liters(stockOf(s, m))} pic={<Pic cover id={d.id} draw={(img) => showSubstrate(img, host.renderer, m)} />} does="Lay" label={`Lay ${d.name}`} act={click(() => host.laySubstrate(m))} />)}
+          </Card>
+        ) : <Empty title="No Spare Substrate">Buy a bag in Shop → Decor, or dig some up with Landscape. It can go into any of your habitats.</Empty>}
       </Section>
       <Section title="In This Habitat" count={out.length || undefined}>
         {out.length ? (

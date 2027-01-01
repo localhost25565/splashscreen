@@ -144,6 +144,17 @@ else describe("the real page", () => {
     expect(await state("items.length")).toBe(out);
     await press("storageBody", "Put in Habitat");
     expect(await state("items.length")).toBe(out + 1);
+    // spare substrate shows there too, and Lay takes up Landscape with it picked
+    expect(await text("storageBody")).not.toContain("Aqua Soil");
+    await g.ask(`void game.panels.openShop("decor")`);
+    await press("shopGrid", "Substrates");
+    await press("shopGrid", "Buy Aqua Soil");
+    await g.ask("void game.panels.openStorage()");
+    expect(await text("storageBody")).toContain("Aqua Soil 5 L");
+    await press("storageBody", "Lay Aqua Soil");
+    expect(await g.ask("game.panels.isOpen()")).toBe(false);
+    expect(await g.ask(`document.getElementById("landChooser").classList.contains("hidden")`)).toBe(false);
+    expect(await g.ask(`document.querySelector("#matList .active span").textContent`)).toBe("Aqua Soil");
   });
 
   vivaria("the Habitat pages switch gear, treat pets and sell them", async (w) => {

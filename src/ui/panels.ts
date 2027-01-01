@@ -19,6 +19,7 @@ import { StorageMenu } from "#menus/storage";
 import { SettingsMenu } from "#menus/settings";
 import { sound } from "#audio";
 import type { Listing } from "#net/market";
+import type { Material } from "#scene/ground";
 
 export type { TankTab };
 export interface PanelHost {
@@ -31,6 +32,8 @@ export interface PanelHost {
   placeStored(id: string): string | null;
   /** put a piece of the tank's decor away in storage */
   storeDecor(uid: number): void;
+  /** take up the Landscape tool, ready to lay this spare substrate */
+  laySubstrate(m: Material): void;
   /** sell pearls from the Pearl Collection (paid at once) */
   sellPearls(ids: number[]): void;
   fishList(): { id: number; name: string; species: SpeciesId; variant: string; seed: number; hunger: number; happiness: number; sick: boolean; treated: boolean; treatLeft: number; health: number; note: string | null; grow?: number; expecting?: boolean; bred?: boolean; since?: number; pearl?: { t: number; q: number } | null; listed?: boolean }[];
@@ -272,7 +275,7 @@ export class Panels {
     this.reveal(id);
   }
 
-  /** the storage (from the Habitat menu): decor put away, shared by all tanks, and the decor this tank has out */
+  /** the storage (from the Habitat menu): decor put away and spare substrates, shared by all tanks, and the decor this tank has out */
   openStorage() {
     this.reveal("storagePanel");
     this.storage.render();

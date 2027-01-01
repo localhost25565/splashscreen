@@ -551,6 +551,12 @@ const panels: Panels = new Panels({
     return null;
   },
   storeDecor: (uid) => storeDecor(uid),
+  laySubstrate(m) {
+    if (visit) return;
+    panels.close();
+    setTool("land");
+    landscape.lay(m);
+  },
   sellPearls,
   buyPet: (species, variant, seed, price) => addFish(species, variant, seed, price),
   buyItem(id: string) {

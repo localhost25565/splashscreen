@@ -115,10 +115,7 @@ export class LandscapeTool {
           sound.nope();
           return host.hud.toast(`No ${def.name} yet. Buy a bag in the Shop.`, "shop");
         }
-        this.material = id;
-        // (picking what to lay means laying it)
-        document.querySelector<HTMLButtonElement>('[data-sculpt="raise"]')!.click();
-        this.refresh();
+        this.lay(id);
         this.tuck();
       });
       $("matList").appendChild(b);
@@ -161,6 +158,13 @@ export class LandscapeTool {
         this.setWater(share);
         this.waterSet();
       });
+  }
+
+  /** pick what to lay, which means laying it: Raise */
+  lay(id: Material) {
+    this.material = id;
+    document.querySelector<HTMLButtonElement>('[data-sculpt="raise"]')!.click();
+    this.refresh();
   }
 
   private showBrush() {

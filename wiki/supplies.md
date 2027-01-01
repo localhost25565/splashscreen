@@ -96,11 +96,13 @@ Gear is one per kind **in each tank** (owned gear shows *Owned* with a tick); th
 ### Storage
 
 Open **Storage** from the **Habitat** menu. It is one cupboard shared by all your habitats. It holds
-plants and decor (not gear), with no limit on how much.
+plants, decor and spare [substrates](#substrates) (not gear), with no limit on how much.
 
 - **Put away:** press **Store** under *In This Habitat*, or pick a piece with the Decorate tool and press **Store**.
 - **Take out:** press **Put in Habitat** under *In Storage*. The piece goes into the tank you're looking at, on the same
   rules as buying it: the tank needs a free spot, must be big enough, and reef pieces need salt water.
+- **Substrates:** each one you have spare, in liters. Press **Lay** to take up the Landscape tool with it picked. Digging
+  puts it back.
 
 Storing is free and keeps the piece.
 

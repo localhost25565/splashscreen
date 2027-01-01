@@ -107,10 +107,10 @@ export function Slider({ label, value, set, done, disabled, min = 0, max = 100, 
   );
 }
 
-export function Button({ children, onClick, kind = "plain", wide, disabled }: { children: ReactNode; onClick(): void; kind?: "plain" | "main" | "danger"; wide?: boolean; disabled?: boolean }) {
+export function Button({ children, onClick, kind = "plain", wide, disabled, label }: { children: ReactNode; onClick(): void; kind?: "plain" | "main" | "danger"; wide?: boolean; disabled?: boolean; /** its name read aloud, where its words alone don't say enough */ label?: string }) {
   const look = { plain: "tw:bg-soft tw:text-ink tw:inset-ring tw:inset-ring-line tw:hover:bg-ink/13", main: "tw:bg-gold tw:text-night", danger: "tw:bg-bad/17 tw:text-bad tw:hover:bg-bad/27" }[kind];
   return (
-    <button type="button" disabled={disabled} onClick={onClick} className={`tw:min-h-11 tw:rounded-[13px] tw:px-3.5 tw:text-[13.5px] tw:font-semibold tw:whitespace-nowrap tw:transition-colors tw:disabled:cursor-default tw:disabled:opacity-50 tw:pointer-fine:min-h-9 ${wide ? "tw:flex-1" : "tw:flex-none"} ${look}`}>{children}</button>
+    <button type="button" disabled={disabled} aria-label={label} onClick={onClick} className={`tw:min-h-11 tw:rounded-[13px] tw:px-3.5 tw:text-[13.5px] tw:font-semibold tw:whitespace-nowrap tw:transition-colors tw:disabled:cursor-default tw:disabled:opacity-50 tw:pointer-fine:min-h-9 ${wide ? "tw:flex-1" : "tw:flex-none"} ${look}`}>{children}</button>
   );
 }
 
