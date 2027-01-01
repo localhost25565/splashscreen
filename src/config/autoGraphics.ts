@@ -12,8 +12,9 @@ export const AUTO = {
   /** when frames come slowly although one could be made in this many ms, something else holds them back (iPhone Low Power Mode
    *  shows 30 a second, however little there is to draw): then neither sharpness nor quality is lowered */
   heldMs: 14,
-  /** slower than this (frames a second): draw softer */
-  softenBelow: 50,
+  /** slower than this (frames a second): draw softer. (The laptop's 40 gal tank on Low stayed at 51 when this was 50, and
+   *  reaches 60 one step softer) */
+  softenBelow: 55,
   /** slower than this at the lowest sharpness: Auto goes from High to Low */
   lowBelow: 40,
   /** at least this for a while: draw sharper again */

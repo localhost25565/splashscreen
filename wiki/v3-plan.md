@@ -229,7 +229,6 @@ Each device keeps its own last 40 results, in the table on the start page: **Cop
 - Low misses its targets by far, and did before the move too. Most of a frame isn't the game's own work, so it is probably the drawing. The cost test is there to find out which part.
 - High lost about a fifth. It now has the reflections, mirrors, soft shading, bending leaves and waves of steps 4 and 5.
 - High froze once for 15.4 seconds, in the first minute of the 40 gal run after the move. Cause unknown.
-- The 20-minute run waits until Low is lighter.
 
 **What each part costs there** (40 gal, Low, half a minute each, sharpness held at 1.00; a frame took 29.9 ms with everything on):
 
@@ -248,9 +247,22 @@ Each device keeps its own last 40 results, in the table on the start page: **Cop
 The savings overlap, so they don't add up. "No shadows" came out at 11 fps, probably because the browser was still rewriting the
 drawing code: that run is made differently now, and every run waits until the pictures come steadily.
 
-**Changed since** (`src/config/lens.ts`), not measured on the laptop yet: Low draws edges once and smooths them in the finished picture (FXAA)
+**Changed since** (`src/config/lens.ts`): Low draws edges once and smooths them in the finished picture (FXAA)
 instead of drawing them 4 times; and on both settings the lens no longer looks for blur farther away than anything in the picture can be
-blurred (the front view on High is the same to within 28 of 660,000 dots).
+blurred (the front view on High is the same to within 28 of 660,000 dots). Measured again in the same window, 3 minutes each, sharpness as in play:
+
+| Tank | Target | Average fps, before this change | Now | Hitches, before and now |
+| --- | --- | --- | --- | --- |
+| 40 gal, Low | 60 | 32.3 | 56.0 (51 in the first minute at sharpness 1.25, 60 in the last at 1.00) | 61, 4 |
+| 125 gal, Low | above 40 | 25.9 | 46.9 | 309, 2 |
+| 40 gal, High | | 19.3 (with the freeze) | 27.2 | 1107, 324 |
+| 125 gal, High | | 17.7 | 19.6 | 2083, 1511 |
+
+In the cost test, at sharpness 1.00, the 40 gal tank on Low ran at 60 with everything on, and at 39.5 with the old smoothing. What the other
+parts cost can't be seen there any more: 60 is the screen's limit. "No shadows" had been held up once for 20 seconds; that is gone.
+
+Since then the game draws softer below 55 frames a second instead of 50 (`src/config/autoGraphics.ts`), so the 40 gal tank doesn't stay at
+51. Still to measure: that, and 20 minutes of 125 gal on Low.
 
 **A faster laptop**: one with an NVIDIA RTX 3060, Edge, sharpness 1.25 throughout. These don't say whether Low meets its targets.
 
