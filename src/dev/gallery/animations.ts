@@ -18,6 +18,8 @@ export interface Drive {
   place: "floor" | "open" | "glass";
   /** sits on this plant or piece of decor (a catalog id), and its own code moves it about there */
   on?: string;
+  /** runs the pet's own code on a patch of soil: a crab's burrow, or a shrimp's molt and the empty shell */
+  act?: "burrow" | "molt" | "shell";
 }
 
 export interface Ctx {
@@ -287,6 +289,10 @@ export function critterActions(pet: any, joints: Set<number>): Action[] {
     add("Grazing", "pickWood", "On driftwood", 30, (c) => { c.drive.on = "wood"; });
   }
   if (c0.perch === "fans") add("Grazing", "fanWood", "On driftwood, fans open in the current", 30, (c) => { c.drive.on = "wood"; });
+
+  if (c0.perch) add("Molting", "molt", "Creep out of its old shell", 12, (c) => { c.drive.act = "molt"; }, { restart: true });
+  if (c0.perch === "pick") add("Molting", "shell", "Eat a shed shell", 24, (c) => { c.drive.act = "shell"; }, { restart: true });
+  if (c0.digs) add("Burrow", "burrow", "Dig lump by lump, then live in it", 600, (c) => { c.drive.act = "burrow"; });
 
   const P = "Parts";
   if (feelers) add(P, "feelers", "Feeler sway", 4, () => {});

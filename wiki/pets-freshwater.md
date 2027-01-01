@@ -130,6 +130,12 @@ graze near each other, and babies keep to the plants. On the bottom they often h
 so they are different on each and never change on the same one. Crystal shrimp run from broad color with thin white to nearly all white, with whole,
 broken or round middle bands; an Amano's dots, a bamboo shrimp's stripes, a vampire shrimp's marbling and a cherry shrimp's depth of color vary too.
 
+**Molting.** All six shrimp outgrow their shell: a grown one every 15 to 25 minutes, a young one every 4 to 7. It arches and strains for a few
+seconds, flicks backward out of the old shell, then hides for over a minute while the new one hardens. It waits with this while it is ill, hungry,
+frightened or carrying eggs, and at night. The empty shell (`systems/molts.ts`) lies there clear and split behind the head; cherry, crystal, ghost
+and Amano shrimp come and eat it, as they do in life for the minerals in it. What they leave falls to pieces in about four minutes, and the
+vacuum takes it up. It never fouls the water, isn't saved and pays nothing.
+
 **Models and animation.** A shrimp, crab or crayfish is one merged mesh (a berried female's eggs are a second); a snail is a few, so its soft body can
 pull into the shell. Shells, legs and claws are skins stretched over rings (`models/critters/loft.ts`), and each part is tagged with what it
 is made of (`made()` in `models/critters/skin.ts`: shell, clear shell, crust, hair, fluff and so on), which the shader finishes pixel by pixel, markings too.
@@ -186,7 +192,12 @@ the pom pom crab waves its tufts high and often, the panther crab and the crayfi
   Cobalt $28, Citronella $30; 15 gal or more, 22–27 °C.
 - **The land crab:** the vampire crab walks over the shaped ground, stones and wood, mostly above the water, and
   goes into the shallows to wet its gills; one under deep water heads for land. It is about by day and night, and doesn't
-  climb the glass or swim. Females carry their eggs under the folded tail; the young are tiny crabs.
+  climb the glass or swim. A grown one digs a **burrow** in bare soil or sand above the water (not in gravel, under items or by the glass): it goes
+  down, comes up with one lump of mud held in front of it, carries it a little way off on the side toward the water and sets it down, 36 times over,
+  with breaks. Lumps make a heap, and a ring of mud grows round the hole. Afterwards it rests in there, looks out of the door and bolts
+  down it when frightened. The burrow is only looks and a place to hide: the shape of the ground never changes, and no soil is used up. (The loose crumbs on top are moved aside, and come back with the burrow gone.) It is saved with the tank
+  (`env.burrows`), and is gone when you reshape the ground there, flood it or put something on it, or after the crab has been away for 15 minutes
+  (`config/burrows.ts`, `systems/burrows.ts`). Females carry their eggs under the folded tail; the young are tiny crabs.
 - **Basking Platform:** pom pom and panther crabs, dwarf crayfish and mystery and nerite snails sometimes climb the end glass beside a platform, step onto its deck and wander there for 25 to 50 seconds before climbing back down. They only go by day and when not hungry.
 - **Clean-up crew:** they scrape algae off the glass (cleanliness goes up), eat leftover food on the gravel, and give a
   little free cleaning by grazing (it counts for less the bigger the tank's capacity). Grazing also keeps their hunger from running out in a healthy tank.

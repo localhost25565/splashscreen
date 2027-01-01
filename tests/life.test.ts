@@ -64,6 +64,84 @@ describe("life in the tank", () => {
     expect((game.fish as any[]).every((f) => f.mode !== "on")).toBe(true);
   });
 
+  vivaria("shrimp molt, hide while they are soft, and eat the empty shells", async (w) => {
+    const d = await tank(w, ["cherry", "cherry", "amano"]);
+    const { game } = d, { molts } = game.tank, did = new Set<string>();
+    let most = 0, eaten = 0;
+    const { world } = game.life, eat = world.eatMolt;
+    world.eatMolt = (p: any, r: number) => { const got = eat(p, r); if (got) eaten++; return got; };
+    (game.fish[0] as any).moltIn = 1;
+    (game.fish[1] as any).moltIn = (game.fish[2] as any).moltIn = 1e6;
+    for (let i = 0; i < 20 * 420; i++) {
+      d.play(1 / 20);
+      game.state.time = 400; // (always daytime)
+      for (const f of game.fish as any[]) { f.hunger = 85; did.add(f.doing); }
+      most = Math.max(most, molts.list.length);
+    }
+    if (process.env.VIVARIA_SHOW) console.log(did, { most, eaten });
+    expect(most).toBe(1);
+    expect(eaten).toBeGreaterThan(0);
+    for (const what of ["molt", "soft", "shell"]) expect(did.has(what)).toBe(true);
+    expect(molts.list).toHaveLength(0); // (eaten, or fallen to pieces)
+    expect((game.fish[0] as any).moltIn).toBeGreaterThan(300);
+  });
+
+  vivaria("a vampire crab digs a burrow lump by lump on land, lives in it, and finds it again after a reload", async (w) => {
+    const shore = (_s: any, t: any) => { t.env.level = 0.2; t.env.humidity = 90; };
+    const d = await tank(w, [], shore);
+    const { game } = d, { TANK } = game.config, { ground } = game;
+    for (let n = 0; n < 40; n++) for (let x = 1; x < TANK.w / 2; x += 0.5) for (let z = -TANK.d / 2; z <= TANK.d / 2; z += 0.5)
+      if (ground.floorHeight(x, z) < TANK.level + 0.35) ground.sculpt(x, z, 0.8, "raise", 0.1, "soil", 1e6, "medium", "sand");
+    ground.saveGround(game.state.env);
+    game.tank.settle();
+    game.tank.items.refreshObstacles();
+    const shape = ground.copyGround();
+    game.addPet({ name: "Digger", species: "vampireCrab" as any, seed: 3 });
+    const crab = game.fish[0] as any, { burrows } = game.tank;
+    crab.pos.set(TANK.w / 4, TANK.level + 0.4, 0);
+    const did = new Set<string>();
+    let jump = 0, carried = 0, had = false, last = crab.pos.clone(), dug = 0;
+    const run = (secs: number) => {
+      for (let i = 0; i < secs * 20; i++) {
+        d.play(1 / 20);
+        crab.hunger = crab.health = crab.happiness = 95;
+        game.state.env.humidity = 90;
+        did.add(crab.doing);
+        jump = Math.max(jump, crab.pos.distanceTo(last));
+        last = crab.pos.clone();
+        if (crab.load && !had) carried++;
+        had = crab.load;
+        const now = burrows.list[0]?.dug ?? 0;
+        expect(now - dug).toBeWithin(0, 2); // (never more than one at a time)
+        dug = now;
+      }
+    };
+    for (let i = 0; i < 40 && dug < 36; i++) run(60);
+    if (process.env.VIVARIA_SHOW) console.log(did, { jump, carried, dug, time: game.state.time });
+    expect(dug).toBe(36);
+    expect(carried).toBeGreaterThanOrEqual(36);
+    expect(burrows.list).toHaveLength(1);
+    expect(burrows.list[0].y).toBeGreaterThan(TANK.level);
+    run(600);
+    for (const what of ["dig", "haul", "den"]) expect(did.has(what)).toBe(true);
+    expect(jump).toBeLessThan(0.12);
+    expect(ground.groundSince(shape)).toHaveLength(0); // (the player's ground is as it was)
+    // saved with the tank
+    game.save();
+    const saved = d.saved.tanks[0].env.burrows;
+    expect(saved).toHaveLength(6);
+    burrows.clear();
+    burrows.load(saved);
+    expect(burrows.of(crab.id)!.dug).toBe(36);
+    // the player digs there: it is gone, and the crab walks free
+    for (let n = 0; n < 8; n++) ground.sculpt(burrows.list[0].x, burrows.list[0].z, 0.8, "dig", 0.1, "soil", 1e6, "medium", "sand");
+    const at = { ...burrows.list[0] };
+    game.tank.settle();
+    d.play(3);
+    expect(burrows.list.some((b: any) => b.x === at.x && b.z === at.z)).toBe(false);
+    expect(crab.mode).not.toBe("burrow");
+  });
+
   vivaria("a cared-for tank gets through a day, and is paid once at midnight", async (w) => {
     const d = await tank(w, ["guppy", "guppy", "tetra", "tetra", "nerite", "cherry"], (s, t) => (t.gear = ["tankS", "tankM", "filter1", "heater"]));
     let midnight = 0;

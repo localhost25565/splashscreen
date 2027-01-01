@@ -95,10 +95,12 @@ function start() {
     tank.cleaning.update(dt, state.env.cleanliness, tank.brownShare(), env.algaeStarved(tank.envInputs()));
     tank.breakDown(dt);
     tank.shells.update(dt);
+    tank.molts.update(dt);
     tank.crew.update(dt);
     tank.ants.update(dt);
     tank.decayRemains(dt);
     life.update(dt, true);
+    tank.burrows.update(dt, fish);
     feeder.update(dt, true, world.night);
     tank.bubbles.update(dt, state.time);
     tank.ripples.update(dt, state.time);

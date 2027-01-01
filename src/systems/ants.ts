@@ -443,6 +443,10 @@ export class AntSystem {
     const x = this.x0 + (this.nest?.nodes[0].dx ?? 0);
     return { x, z: this.frontZ(x) - 0.07 };
   }
+  /** the hole in the ground, if they have a nest: others keep off it */
+  get door() {
+    return this.nest ? this.entrance : null;
+  }
   /** where their food is put down */
   private get larderSpot() {
     const e = this.entrance, side = e.x > 0 ? -1 : 1;

@@ -122,6 +122,8 @@ src/
   scene/gearSkin.ts       the gear's molded plastic, rubber, brushed metal, sponge, foam, turf, displays and prints, and its clear parts, drawn per pixel
   scene/crumbSkin.ts      torn flakes, speckled pellets, brine shrimp and the fibers of droppings and mulm, drawn per pixel
   scene/eggSkin.ts        see-through eggs, traced per pixel: yolk, growing embryo, eyes, jelly; chalky, hard and leathery shells; a nest's bubbles
+  scene/moltSkin.ts       a shrimp's shed shell: clear, milky at the edges, holes spreading in it as it is eaten
+  scene/burrowSkin.ts     the shaft of a crab's burrow (traced per pixel on a flat disc) and the damp mud round it
   scene/billow.ts        clouds in the water (dust, ink): ragged puffs lit by the tank, in one draw call; they hide the sun's shafts behind them (lens.ts)
   scene/algaeSkin.ts      green film, round spots and brown dust on the glass (bent to the Bowl's curve), and the threads of hair algae
   scene/lens.ts          the showcase look's camera lens: depth of field, vignette, film grade and the sun's shafts
@@ -161,6 +163,9 @@ src/
   models/ants.ts         workers, majors and queens, brood, seeds, honey drops and dug grains (surface: scene/antSkin.ts,
                          which also draws the tunnels behind the front glass per pixel)
   systems/ants.ts        the colony: nest layout and digging, foraging, food, health and warnings
+  config/burrows.ts      a crab's burrow: how many lumps it takes, its width and depth, where the mud goes, how long it stays empty
+  models/burrow.ts       the mouth of the burrow, the ring of mud round it and a lump
+  systems/burrows.ts     the burrows in the tank: where one may be dug, the heap, caving in, saving
   models/algae.ts        a patch of film for the glass and a tuft of hair algae
   models/fish/           index.ts (assembly, registries) · the lifelike fish: anatomy.ts (LifeDesign: outline, gill cover, mouth, eyes, fins held up by rays; `buildLife`) and
                          lifeMaterial.ts (scales, silver, fin rays, crisp marks and eyes per pixel, glow, shimmer) ·
@@ -215,6 +220,7 @@ src/
   systems/resting.ts     how a piece comes to rest on the ground and on others; falling.ts: the fall you see
   systems/eggs.ts        egg clutches in the tank: where they were laid, how far along they are, how many are left
   systems/shells.ts      empty shells left by snails that died: sink, save, scrub for coins
+  systems/molts.ts       the shells shrimp have crept out of: they sink, are eaten or fall to pieces (not saved)
   systems/net.ts         the Net tool: the 3D net follows the pointer, scoops duckweed and is emptied out of the water (model: models/gear/net.ts)
   systems/plants.ts      living plants: where each can live, growth, trouble and cuttings
   systems/pickSpots.ts   the points on a plant, stone or piece of wood where a shrimp can stand and graze

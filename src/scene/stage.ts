@@ -99,6 +99,8 @@ export interface Stage {
   floorHeight(x: number, z: number): number;
   /** the ground changed shape (ground.ts): refit the bed to it */
   reshape(): void;
+  /** no crumbs or pebbles at these places (x, z and radius, one after another): a crab has dug there */
+  clearPieces(spots: readonly number[]): void;
   /** the water level changed (or the ground, at the glass): refit the water to TANK.level */
   fill(): void;
   /** the gravel, for finding where on the ground a touch lands */
@@ -690,6 +692,7 @@ export function createStage(container: HTMLElement): Stage {
       return showcase;
     },
     sunDir,
+    clearPieces: pieces.clear,
     setShowcase(on) {
       showcase = on;
       key.castShadow = on;

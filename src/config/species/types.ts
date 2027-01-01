@@ -46,6 +46,8 @@ export interface CrawlDef {
   perch?: "pick" | "fans";
   /** climbs the end glass onto a Basking Platform's deck now and then to rest there (crabs, crayfish, mystery and nerite snails) */
   bask?: boolean;
+  /** digs itself a burrow in damp ground (systems/burrows.ts) */
+  digs?: boolean;
   /** walks sideways (crabs) */
   sideways?: boolean;
 }

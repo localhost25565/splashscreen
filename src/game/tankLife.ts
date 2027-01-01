@@ -128,7 +128,7 @@ export class TankLife {
       obstacles: items.obstacles,
       floorAt: (x, z) => items.surfaceAt(x, z),
       standAt: (x, z) => items.surfaceAt(x, z, true),
-      landAt: (x, z) => items.landAt(x, z),
+      landAt: (x, z) => items.landAt(x, z) + tank.burrows.over(x, z),
       prey: (p, maxD) => {
         // (springtails and ants alike, whichever it happens to spot)
         const tail = tank.crew.prey(p, maxD), ant = tank.ants.prey(p, maxD);
@@ -164,6 +164,14 @@ export class TankLife {
         return true;
       },
       scrapsNear: (p, out) => cleaning.scrapsNear(p, out, 4),
+      burrow: (f, claim) => tank.burrows.of(f.id) ?? (claim && !host.visiting() ? tank.burrows.claim(f.id, f.pos) : null),
+      lumpSpot: (b, out) => void tank.burrows.lumpSpot(b, out),
+      dumpLump: (b) => {
+        if (!host.visiting()) tank.burrows.dump(b);
+      },
+      shedShell: (f) => tank.molts.add(f),
+      moltNear: (p, out) => tank.molts.near(p, out, 5),
+      eatMolt: (p, r) => tank.molts.eat(p, r),
       night: false,
       player: null,
       nearestAlgae: (p, out) => cleaning.nearestAlgae(p, out, 7),

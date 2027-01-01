@@ -18,7 +18,8 @@
   `models/gear/cords.ts`: up the back glass, over the rim, down behind and in under the tank (no plugs or pump on the ground).
 - The small things too: food (`models/food.ts`) and waste (`models/waste.ts`) take their surface from `scene/crumbSkin.ts`, eggs
   (`models/eggs.ts`) from `scene/eggSkin.ts`, which traces the yolk and embryo inside, and glass film and hair algae
-  (`models/algae.ts`) from `scene/algaeSkin.ts`. They are instanced: keep each kind to one draw call.
+  (`models/algae.ts`) from `scene/algaeSkin.ts`. Shrimps' shed shells come from `scene/moltSkin.ts`, and crabs' burrows (`models/burrow.ts`) from `scene/burrowSkin.ts`.
+  They are instanced: keep each kind to one draw call.
 - What a pet or plant has been through shows on it: torn and regrowing fins, bitten leaves, illness (`uTorn`, `uRegrown`, `uIll`; `config/visibleLife.ts`),
   and snails' trails (`systems/trails.ts`). New pets get it from `lifeMaterial.ts` or `critters/skin.ts`; it never changes the rules.
 - The **showcase look** (on by default, `graphics.showcase`) adds one strong sun with real shadows, darkness round the tank, a

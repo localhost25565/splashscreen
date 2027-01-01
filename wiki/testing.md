@@ -29,7 +29,7 @@ address is one that can't exist, and `DATABASE_URL` is ignored.
 | `market.test.ts` | The Market: two buyers, two devices, offline play, failing requests, the lock on a listed pet. `VIVARIA_DAYS=100` plays more random days |
 | `devices.test.ts` | One player on two devices: cloud save, transfer codes, choosing which game to keep, trading on both |
 | `server.test.ts` | The server's rules: names, who sees what, limits, what runs out, cleaning up, admin gifts |
-| `life.test.ts` | Pets and water in equal steps: a cared-for day, neglect, limits, the same start giving the same tank |
+| `life.test.ts` | Pets and water in equal steps: a cared-for day, neglect, limits, shrimp molting and eating the shells, a vampire crab digging its burrow, the same start giving the same tank |
 | `graphics.test.ts` | Auto graphics: when the picture gets softer, sharper or drops to Low, on pretend fast, slow and Low Power Mode devices |
 | `finish.test.ts` | The finish of the showcase look: Low has none of its heavier parts, and nothing is on before the look asks for it |
 | `touch.test.ts` | Leaves giving way, decor coming to rest, waves dying down, ground sliding, bent driftwood, and the Play mode camera's way round things |

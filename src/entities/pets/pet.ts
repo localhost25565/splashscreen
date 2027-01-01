@@ -190,6 +190,10 @@ export abstract class Pet {
     return this.playerControlled ? "ridden" : this.sick ? "ill" : this.sleeping ? "sleep" : this.begging ? "beg" : "wander";
   }
   /** swims freely in open water (fish) rather than crawling on surfaces */
+  /** the lump of mud it is carrying (crabs): true, and where that is */
+  carries(_out: Vector3): boolean {
+    return false;
+  }
   /** lives on land, in and out of the water (the vampire crab) */
   get onLand() {
     return !!this.def.land;

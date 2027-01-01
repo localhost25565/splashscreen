@@ -82,6 +82,20 @@ export function hollowCollide(o: Obstacle, p: Vector3, pr: number, from = p): bo
   return true;
 }
 
+/** A crab's burrow (systems/burrows.ts). */
+export interface Burrow {
+  /** the middle of its mouth, and the ground there */
+  x: number;
+  z: number;
+  y: number;
+  /** which way the heap lies (0 = +Z) */
+  turn: number;
+  /** lumps of mud carried out so far (config/burrows.ts LUMPS: done) */
+  dug: number;
+  /** the crab that lives in it, or -1 */
+  owner: number;
+}
+
 /** A basking platform's deck: it hangs from the end glass at x0 (z0 is the middle of its width), reaching out `len` toward the tank's middle (dir is +1 or -1 along x), its top at height y. */
 export interface BaskDeck {
   x0: number;
@@ -201,6 +215,17 @@ export interface PetWorld {
   eatHair(p: Vector3, r: number): boolean;
   /** nearest droppings or rotting food on the bottom: what a shrimp picks over */
   scrapsNear(p: Vector3, out: Vector3): boolean;
+  /** the crab's own burrow; with `claim`, one it takes over or begins, if there is a good place */
+  burrow(f: Pet, claim?: boolean): Burrow | null;
+  /** where its next lump of mud goes, and putting it down there */
+  lumpSpot(b: Burrow, out: Vector3): void;
+  dumpLump(b: Burrow): void;
+  /** the pet has crept out of its old shell, which stays lying where it is */
+  shedShell(f: Pet): void;
+  /** nearest shed shell on the bottom */
+  moltNear(p: Vector3, out: Vector3): boolean;
+  /** a bite of a shed shell within r of p; false when there is none */
+  eatMolt(p: Vector3, r: number): boolean;
   /** nearest clutch of eggs worth eating (not the pet's own: `parent` is its id): writes a spot just off them */
   nearestEggs(p: Vector3, out: Vector3, maxD: number, parent: number): boolean;
   /** the inside of the tank's Breeder Box (world space), or false when there is none */

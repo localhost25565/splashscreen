@@ -2,10 +2,12 @@
 // decor and gear; food; bubbles; surface ripples; silt; algae and waste; empty shells). main.ts builds it once and
 // reloads it in place when switching tanks; the other game modules work on it.
 import { listedPets } from "#systems/listed";
-import { catalogById, itemWater, keepInTank, setTankWater, TANK, type WaterKind } from "#config";
+import { bowlRadius, catalogById, itemWater, keepInTank, setTankWater, TANK, type WaterKind } from "#config";
 import { ECO, plantsWanted } from "#config/ecosystem";
 import { createPet, type Pet } from "#entities/pets";
 import type { FishSave, GameState } from "#save";
+import { bedMaterial, floorSlope, glassFloor, surfaceMaterial } from "#scene/ground";
+import { layerDef } from "#scene/look";
 import { Shown } from "#scene/shown";
 import { castShadows, floorHeight } from "#scene/stage";
 import { AntSystem } from "#systems/ants";
@@ -19,7 +21,14 @@ import { Trails } from "#systems/trails";
 import { RippleSystem } from "#systems/ripples";
 import { ShellSystem } from "#systems/shells";
 import { EggSystem } from "#systems/eggs";
+import { BurrowSystem } from "#systems/burrows";
+import { MoltSystem } from "#systems/molts";
 import { sound } from "#audio";
+
+/** what holds a burrow: gravel and pebbles fall in */
+const HOLDS = ["soil", "sand", "black", "white", "aqua"];
+/** the ground a crab needs under it to dig */
+const THICK = 0.45;
 
 /** a dead shrimp: the seconds its remains keep fouling the water, and the cleanliness lost at once */
 const SHRIMP_DECAY = 120, SHRIMP_HIT = 6;
@@ -43,6 +52,10 @@ export class Tank {
   readonly cleaning: CleaningSystem;
   /** empty shells left by snails that died: scrub them up like waste */
   readonly shells: ShellSystem;
+  /** the burrows crabs dig on land */
+  readonly burrows: BurrowSystem;
+  /** the shells shrimp have molted out of */
+  readonly molts = new MoltSystem();
   /** clutches of eggs laid in the tank (game/tankLife.ts hatches them) */
   readonly crew: CrewSystem;
   readonly eggs: EggSystem;
@@ -77,6 +90,25 @@ export class Tank {
     const eggs = (this.eggs = new EggSystem());
     const crew = (this.crew = new CrewSystem(state, items, cleaning));
     const ants = (this.ants = new AntSystem(state, items, food));
+    this.burrows = new BurrowSystem({
+      floor: floorHeight,
+      slope: floorSlope,
+      level: () => TANK.level,
+      room: () => ({ x: TANK.round ? bowlRadius(TANK.level) : TANK.w / 2, z: TANK.d / 2, round: TANK.round }),
+      mud(x, z) {
+        const m = surfaceMaterial(x, z, bedMaterial(state.look.substrate));
+        return HOLDS.includes(m) && floorHeight(x, z) - glassFloor() > THICK ? layerDef(m).skirtBottom : null;
+      },
+      bare(x, z, r) {
+        for (let i = 0; i < 9; i++) {
+          const a = (i * Math.PI) / 4, k = i < 8 ? r : 0, px = x + Math.sin(a) * k, pz = z + Math.cos(a) * k;
+          if (items.landAt(px, pz) - floorHeight(px, pz) > 0.015) return false;
+        }
+        const door = ants.door;
+        if (door && Math.hypot(door.x - x, door.z - z) < r + 0.3) return false;
+        return !items.obstacles.some((o) => Math.hypot(o.x - x, o.z - z) < o.r + r) && !state.items.some((it) => Math.hypot(it.x - x, it.z - z) < r + 0.05);
+      },
+    });
     food.onRot = (x, z) => cleaning.addWaste(x, floorHeight(x, z) + 0.05, z, ROT);
     this.plants = env.plantO2(state.items);
   }
@@ -208,6 +240,7 @@ export class Tank {
     this.food.settle();
     this.cleaning.settle();
     this.shells.settle();
+    this.burrows.settle();
     this.eggs.settle();
   }
 
@@ -218,6 +251,7 @@ export class Tank {
     const w = state.env.waste;
     for (let i = 0; i + 1 < w.length; i += 2) cleaning.addWaste(w[i], floorHeight(w[i], w[i + 1]) + 0.03, w[i + 1], state.env.wasteK?.[i / 2] ?? 1);
     for (const sh of state.env.shells ?? []) this.shells.load(sh);
+    this.burrows.load(state.env.burrows ?? []);
     for (const c of state.env.eggs ?? []) this.eggs.add(c);
     // food survives a reload; after a real break (a minute or more) it has all sunk, and some will have rotted into waste
     const away = state.paused ? 0 : Math.max(0, (Date.now() - state.savedAt) / 1000);
@@ -240,6 +274,8 @@ export class Tank {
     for (const f of this.corpses) f.dispose();
     this.fish.length = this.corpses.length = 0;
     this.trails.reset();
+    this.molts.clear();
+    this.burrows.clear();
     this.food.clear();
     this.bubbles.clear();
     this.silt.clear();
@@ -258,6 +294,7 @@ export class Tank {
     state.env.wasteK = cleaning.wasteSizes();
     state.env.algae = cleaning.toSave();
     state.env.shells = this.shells.toSave();
+    state.env.burrows = this.burrows.toSave();
     state.env.eggs = this.eggs.toSave();
     state.env.food = this.food.toSave();
   }

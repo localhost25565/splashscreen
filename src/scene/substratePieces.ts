@@ -160,6 +160,42 @@ export function createPieces() {
     }
   }
 
+  /** round places without pieces on top (x, z and radius, one after another), and the pieces lifted from them */
+  let cleared: readonly number[] = [];
+  const lifted = new Map<InstancedMesh, { i: number; was: number[] }[]>(), tops = new Map<InstancedMesh, number>();
+  function clear(spots: readonly number[]) {
+    for (const [mesh, list] of lifted) {
+      for (const { i, was } of list) mesh.instanceMatrix.array.set(was, i * 16);
+      if (list.length) mesh.instanceMatrix.needsUpdate = true;
+    }
+    lifted.clear();
+    cleared = spots;
+    if (!spots.length) return;
+    let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+    for (let k = 0; k < spots.length; k += 3) {
+      x0 = Math.min(x0, spots[k] - spots[k + 2]);
+      x1 = Math.max(x1, spots[k] + spots[k + 2]);
+      z0 = Math.min(z0, spots[k + 1] - spots[k + 2]);
+      z1 = Math.max(z1, spots[k + 1] + spots[k + 2]);
+    }
+    for (const mesh of meshes.values()) {
+      const at = mesh.instanceMatrix.array as Float32Array, list: { i: number; was: number[] }[] = [];
+      for (let i = 0; i < (tops.get(mesh) ?? 0); i++) {
+        const o = i * 16, x = at[o + 12], z = at[o + 14];
+        if (x < x0 || x > x1 || z < z0 || z > z1) continue;
+        for (let k = 0; k < spots.length; k += 3) {
+          if (Math.hypot(x - spots[k], z - spots[k + 1]) > spots[k + 2]) continue;
+          list.push({ i, was: Array.from(at.subarray(o, o + 16)) });
+          at.fill(0, o, o + 12);
+          break;
+        }
+      }
+      if (!list.length) continue;
+      lifted.set(mesh, list);
+      mesh.instanceMatrix.needsUpdate = true;
+    }
+  }
+
   /** `bed` is the tank's starting material; `sides` are the bed's cut edges behind the glass */
   function update(bed: number, floor: Mesh, sides: Mesh[]) {
     const counts = new Map<Material, number>();
@@ -208,6 +244,8 @@ export function createPieces() {
           put(m, x, y + s * 0.12, z, seed, 0, 1);
         }
     }
+
+    for (const [m, mesh] of meshes) tops.set(mesh, counts.get(m) ?? 0);
 
     // down the cut edges: rows of them in each layer of its own material, at the same places however it is shaped
     sides.forEach((side, sideAt) => {
@@ -259,7 +297,9 @@ export function createPieces() {
       mesh.instanceMatrix.needsUpdate = true;
       if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
     }
+    lifted.clear(); // (they have all been laid anew)
+    clear(cleared);
   }
 
-  return { group, update, wear };
+  return { group, update, wear, clear };
 }

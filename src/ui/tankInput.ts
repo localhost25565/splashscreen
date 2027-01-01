@@ -483,6 +483,7 @@ export class TankInput {
       sound.scrub();
       this.host.save();
     }
+    if (suck && tank.molts.scrub(x, y, BRUSH_R, camera, appSize.w, appSize.h)) sound.scrub();
     if (!r.algae && !r.waste && !sh) return;
     const e = state.env;
     e.cleanliness = Math.min(100, e.cleanliness + r.algaeK * cleaning.cleanPerAlgae + r.wasteK * 1.2 + sh * 3);

@@ -190,6 +190,8 @@ export interface GameState {
     wasteK?: number[]; // size factor per waste piece (older saves: all average)
     /** empty shells left by snails that died: species, variant, position, size, turn */
     shells?: { s: SpeciesId; v: string; x: number; z: number; k: number; r: number }[];
+    /** crabs' burrows (systems/burrows.ts toSave): six numbers each */
+    burrows?: number[];
     /** clutches of eggs (systems/eggs.ts) */
     eggs?: EggSave[];
     /** food in the water or on the gravel (see FoodSystem.toSave) */
@@ -653,7 +655,7 @@ function cleanEnv(e: unknown): GameState["env"] | undefined {
     } else if (typeof v === "boolean") out[k] = v;
     else if (k === "feederFood") out[k] = v === "pellet" ? "pellet" : "flake";
     else if (k === "lightSchedule") out[k] = v === "night" ? "night" : "day";
-    else if (["waste", "wasteK", "algae", "food", "decay", "crew", "litter"].includes(k)) {
+    else if (["waste", "wasteK", "algae", "food", "decay", "crew", "litter", "burrows"].includes(k)) {
       const a = nums(v, 2000);
       if (a) out[k] = a;
     } else if (k === "eggs") {

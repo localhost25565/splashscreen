@@ -94,6 +94,39 @@ function cached(species: SpeciesId, variant: string): Cached {
   return c;
 }
 
+const molted = new Map<string, BufferGeometry>();
+/** The shell a shrimp has crept out of: all of it, legs and feelers too, gaping across the back behind the head. */
+export function moltedShell(species: SpeciesId, variant: string): BufferGeometry {
+  const key = species + ":" + variant;
+  let g = molted.get(key);
+  if (g) return g;
+  const from = cached(species, variant).parts.body;
+  g = new BufferGeometry();
+  const pos0 = from.getAttribute("position"), pos = pos0.clone(), nor = from.getAttribute("normal").clone(), at = new Vector3(), n = new Vector3(), X = new Vector3(1, 0, 0);
+  const aJ = from.getAttribute("aJ"); // (py, pz, phase, kind)
+  for (let i = 0; i < pos.count; i++) {
+    // a limb goes whole with the half its root is on, the shell triangle by triangle: nothing is stretched over the gap
+    const tri = i - (i % 3), kind = aJ ? aJ.getW(i) : 0;
+    const where = kind > 0.5 ? (kind > 1.5 && kind < 2.5 ? -1 : aJ.getY(i)) : (pos0.getZ(tri) + pos0.getZ(tri + 1) + pos0.getZ(tri + 2)) / 3;
+    if (where < -0.03) continue;
+    at.fromBufferAttribute(pos, i);
+    // the head and all it carries tip forward, hinged low down where it joins the tail
+    at.y -= 0.14;
+    at.z += 0.03;
+    at.applyAxisAngle(X, 0.42);
+    n.fromBufferAttribute(nor, i).applyAxisAngle(X, 0.42);
+    pos.setXYZ(i, at.x, at.y + 0.14, at.z - 0.03);
+    nor.setXYZ(i, n.x, n.y, n.z);
+  }
+  g.setAttribute("position", pos);
+  g.setAttribute("normal", nor);
+  if (from.index) g.setIndex(from.index);
+  g.computeBoundingBox();
+  g.computeBoundingSphere();
+  molted.set(key, g);
+  return g;
+}
+
 /** where a shrimp's, crab's or crayfish's markings fall, from its seed: different on each, and the same one's always the same */
 function ownMarks(seed: number) {
   const part = (k: number) => {

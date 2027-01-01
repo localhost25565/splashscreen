@@ -1,14 +1,17 @@
 // Dev-only model gallery: every pet (with its looks, animations and moods) and every plant, decor piece and piece of gear, to orbit
 // and zoom. `bun run gallery`, then http://localhost:3001. The production build (scripts/build.ts) bundles only the
 // game's index.html, so nothing here ships.
-import { Box3, Color, DirectionalLight, GridHelper, HemisphereLight, MathUtils, Mesh, Object3D, PerspectiveCamera, Scene, Vector3, WebGLRenderer } from "three";
+import { Box3, Color, DirectionalLight, CircleGeometry, GridHelper, HemisphereLight, MathUtils, Mesh, MeshStandardMaterial, Object3D, PerspectiveCamera, Scene, Vector3, WebGLRenderer } from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { CATALOG, SPECIES, SPECIES_IDS, TANK, itemWater, lookParts, normalizeVariant, petWater, randomVariant, setTankSize, variantName, withLookPart, type SpeciesId } from "#config";
 import { createPet, type PetWorld } from "#entities/pets";
 import type { PickSpot } from "#entities/pets/world";
 import { fishFx } from "#models/fish/swimMaterial";
 import { buildEggs, disposeEggs, showEggs, type EggModel } from "#models/eggs";
+import { LUMPS } from "#config/burrows";
 import { timeUniform } from "#scene/materials";
+import { BurrowSystem } from "#systems/burrows";
+import { MoltSystem } from "#systems/molts";
 import { meshFor } from "#systems/items";
 import { spotAt, spotsOn } from "#systems/pickSpots";
 import { tankPicture } from "#models/gear/tankPicture";
@@ -83,7 +86,7 @@ let radius = 1;
 const center = new Vector3();
 let time = 0;
 
-const world = { dt: 0, time: 0, temp: 25, oxygen: 100, obstacles: [], floorAt: () => TANK.sand, standAt: () => TANK.sand, landAt: () => TANK.level, breederBox: () => false, pickAgain: readSpot, pickStep: nextSpot, eatHair: () => false } as unknown as PetWorld;
+const world = { dt: 0, time: 0, temp: 25, oxygen: 100, obstacles: [], floorAt: () => (acting ? 0 : TANK.sand), standAt: () => TANK.sand, landAt: (x: number, z: number) => (acting === "burrow" ? burrows.over(x, z) : TANK.level), breederBox: () => false, pickAgain: readSpot, pickStep: nextSpot, eatHair: () => false } as unknown as PetWorld;
 
 // ------------------------------------------------------------------ a plant or piece of wood for a shrimp to graze on
 let prop: { id: string; mesh: Mesh } | null = null;
@@ -151,6 +154,65 @@ function usePicks(id: string) {
   pet.ahead.set(1, 0, 0);
 }
 
+// ------------------------------------------------------------------ a patch of ground where the pet does as it does in the tank
+const soil = new Mesh(new CircleGeometry(1.5, 64).rotateX(-Math.PI / 2), new MeshStandardMaterial({ color: 0x4a3222, roughness: 1 }));
+const molts = new MoltSystem(() => 0);
+const burrows = new BurrowSystem({ floor: () => 0, slope: (_x, _z, out) => out.set(0, 1, 0), mud: () => 0x4a3220, bare: () => true, level: () => -0.1, room: () => ({ x: 1.2, z: 1.2, round: false }) });
+let acting = "";
+Object.assign(world, {
+  burrow: (f: { id: number }) => burrows.of(f.id), lumpSpot: burrows.lumpSpot.bind(burrows), dumpLump: burrows.dump.bind(burrows),
+  shedShell: molts.add.bind(molts), moltNear: () => false, eatMolt: molts.eat.bind(molts),
+  nearestSettled: () => false, nearestFood: () => false, nearestPlant: () => false, scrapsNear: () => false, hairNear: () => 0, pickSpot: () => false, baskingDeck: () => false,
+});
+function endAct() {
+  if (!acting) return;
+  acting = "";
+  scene.remove(soil, molts.group, burrows.group);
+  molts.clear();
+  burrows.clear();
+  if (pet?.def.crawl) {
+    Object.assign(pet, { shed: 0, soft: 0, load: false, hole: null, sunk: 0, below: 0, rest: 0, task: "wander" });
+    pet.model.body.position.set(0, 0, 0);
+    pet.model.body.rotation.x = 0;
+  }
+}
+/** set the scene for `what`, or run it a step */
+function act(what: "burrow" | "molt" | "shell", dt: number, t: number) {
+  if (acting !== what || t <= dt) {
+    endAct();
+    acting = what;
+    scene.add(molts.group, burrows.group);
+    pet.pos.set(0, 0, 0);
+    pet.hd = yaw;
+    pet.mode = "floor";
+    if (what === "burrow") {
+      scene.add(soil);
+      burrows.add(0, 0, 0.9, 0, pet.id);
+      pet.pos.set(-0.5, 0, 0.3);
+    } else if (what === "molt") pet.shed = 5;
+    else {
+      molts.add(pet);
+      molts.list[0].age = 5;
+      pet.pos.x -= pet.model.length * 0.45;
+      pet.pos.z += pet.model.length * 0.25;
+      pet.soft = pet.shed = 0;
+    }
+  }
+  if (what === "burrow") {
+    if (pet.mode === "floor" && pet.task !== "den" && pet.task !== "haul" && pet.rest <= 0) pet.toBurrow(world);
+    if (burrows.list[0]?.dug < LUMPS && pet.spell > 0) pet.spell = 9; // (no breaks)
+    pet.moveAmt = pet.vel.length() > 0.005 ? 1 : pet.moveAmt;
+    pet.think(world);
+  } else if (what === "molt" && pet.shed > 0) pet.molts(world);
+  else {
+    pet.vel.set(0, 0, 0);
+    if (what === "shell" && molts.list[0]) molts.list[0].left = 1 - t / 24;
+  }
+  pet.tick(dt);
+  molts.update(dt);
+  burrows.update(dt, [pet]);
+}
+
 function makePet(id: SpeciesId) {
   pet?.dispose();
   const def = SPECIES[id];
@@ -175,6 +237,7 @@ function select(next: Entry, keepLook = false) {
   item = null;
   dropClutch();
   dropProp();
+  endAct();
   pet?.dispose();
   pet = null;
   scroll.set(0, 0, 0);
@@ -348,6 +411,7 @@ function stepPet(dt: number) {
   action?.item.update({ pet, drive, t: action.t, dt, clutch: showClutch });
   if (!clutchShown) dropClutch();
   if (!drive.on) dropProp();
+  if (!drive.act) endAct();
   yaw = MathUtils.euclideanModulo(yaw + drive.turn * dt, Math.PI * 2);
   const vigor = pet.computeVigor(SPECIES[entry.id as SpeciesId].tempMin, 100);
   pet.updateSleep(dt);
@@ -376,6 +440,8 @@ function stepPet(dt: number) {
     scroll.z += pet.vel.z * dt;
     pet.integrate(world);
     pet.pos.set(0, 0, 0);
+  } else if (drive.act) {
+    act(drive.act, dt, action?.t ?? 0);
   } else if (drive.on) {
     usePicks(drive.on);
     pet.mode = "on";
@@ -412,7 +478,7 @@ function frame(now: number) {
     if (pet) stepPet(dt);
   }
   if (grid) {
-    grid.visible = !prop && $<HTMLInputElement>("grid").checked;
+    grid.visible = !prop && acting !== "burrow" && $<HTMLInputElement>("grid").checked;
     grid.position.x = -MathUtils.euclideanModulo(scroll.x, gridCell);
     grid.position.z = -MathUtils.euclideanModulo(scroll.z, gridCell);
   }
@@ -708,6 +774,8 @@ requestAnimationFrame(frame);
     camera.position.set(Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e)).multiplyScalar(radius / Math.sin(MathUtils.degToRad(camera.fov / 2)) / near).add(controls.target);
     controls.update();
   },
+  /** the burrow of the Burrow action: to jump ahead */
+  burrows,
   seed(n: number) { seed = n; select(entry, true); },
   play: (id: string, loop = true) => playAction(actions.find((a) => a.id === id)!, loop),
   mood: (id: string, loop = true) => playMood(moods.find((m) => m.id === id)!, loop),

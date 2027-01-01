@@ -197,6 +197,7 @@ applyLook();
 const env = new Environment(state);
 /** the tank on screen: its pets and everything in its water */
 const tank = new Tank(state, env);
+tank.burrows.onCleared = stage.clearPieces;
 const { fish, corpses, items } = tank;
 // the Tank Light gear: a cool downlight that fades in/out, and keeps the night tint off the tank while on
 let lampK = env.lightK(state.time);
@@ -1932,12 +1933,14 @@ function playFrame() {
   tank.cleaning.update(dt, state.env.cleanliness, tank.brownShare(), live ? env.algaeStarved(tank.envInputs()) : 0);
   if (live) tank.breakDown(dt);
   tank.shells.update(dt);
+  tank.molts.update(dt);
   tank.crew.update(dt);
   tank.ants.update(dt);
   tank.decayRemains(dt);
   playControls.poll(frameDt);
   if (!rig.inPlay || rig.mode === "toFront") playControls.input.action = false;
   life.update(dt, live);
+  tank.burrows.update(dt, fish, live);
 
   // bubbler + filter outflow bubbles
   const bp = items.bubblerPos();

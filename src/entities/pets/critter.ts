@@ -3,19 +3,21 @@
 //   front / back - stuck to the front or back glass, scraping up algae
 //   swim   - a short shrimp swim (or the plop down to the gravel after being dropped in)
 //   on     - a shrimp on a plant, stone or wood, picking over it point by point (or a filter feeder holding its fans out there)
+//   burrow - a crab down in the burrow it digs, or looking out of it
 //   wall / deck - on a day out to a Basking Platform: up the end glass beside it, then wandering on its deck
 // They share the Pet stats (hunger, happiness, sickness) so the rest of the game needs no special cases.
 // Shrimp and Snail (species/) add what differs between the two.
 import { draft, keepWet, wet } from "#scene/water";
 import { Euler, MathUtils, Matrix4, Quaternion, Vector3 } from "three";
 import { TANK, bowlRadius, glassZ, keepInTank, randomInTank } from "#config";
+import { DEEP, LUMPS, SPELL } from "#config/burrows";
 import { floorHeight } from "#scene/stage";
 import type { Doing } from "./doing";
 import { Pet } from "./pet";
-import { type BaskDeck, hollowCollide, inRoom, isUnder, type Obstacle, type PetWorld, type PickSpot } from "./world";
+import { type BaskDeck, type Burrow, hollowCollide, inRoom, isUnder, type Obstacle, type PetWorld, type PickSpot } from "./world";
 
-export type CrawlMode = "floor" | "front" | "back" | "swim" | "on" | "wall" | "deck";
-type Task = "perch" | "leave" | "wander" | "food" | "graze" | "climb" | "descend" | "tuck" | "bask";
+export type CrawlMode = "burrow" | "floor" | "front" | "back" | "swim" | "on" | "wall" | "deck";
+type Task = "den" | "haul" | "shell" | "perch" | "leave" | "wander" | "food" | "graze" | "climb" | "descend" | "tuck" | "bask";
 
 /** feet rest this far off the glass */
 const SKIN = 0.012;
@@ -40,6 +42,11 @@ const _m = new Matrix4();
 const _q = new Quaternion();
 const _e = new Euler(0, 0, 0, "YXZ");
 const _deck: BaskDeck = { x0: 0, z0: 0, dir: 1, y: 0, len: 1, hw: 0.5 };
+
+/** seconds between molts, grown and young: shrimp molt every three or four weeks, the young every week or so */
+const MOLT = [900, 1500] as const, MOLT_YOUNG = [240, 420] as const;
+/** seconds it takes to get out of the old shell (the last of them the flick that frees it), and how long the new one stays soft */
+const SHED = 5, FLICK = 0.6, SOFT = 75;
 
 const wrap = (a: number) => (a > PI ? a - 2 * PI : a < -PI ? a + 2 * PI : a);
 const newSpot = (): PickSpot => ({ uid: 0, n: 0, plant: false, at: new Vector3(), out: new Vector3(0, 1, 0) });
@@ -77,6 +84,28 @@ export abstract class Critter extends Pet {
   /** the item it is on, on its way to or just leaving: it goes by its real surface, not the round columns others keep clear of */
   private off = 0;
 
+  /** shrimp: seconds until it molts, seconds left of getting out of the old shell, and until the new one is hard */
+  private moltIn = rand(0.05, 1) * MOLT[1];
+  private shed = 0;
+  private soft = 0;
+
+  /** crabs: their burrow, how far down it they are (0 out .. 1 below), the lumps still to carry out before a break, the
+   *  seconds left at what they do down there, and whether they hold a lump */
+  private hole: Burrow | null = null;
+  private sunk = 0;
+  /** how far it is tipped onto its side to slip down (0 level .. 1) */
+  private tip = 0;
+  private spell = 0;
+  private below = 0;
+  private load = false;
+  override carries(out: Vector3) {
+    if (!this.load) return false;
+    // (held against its front, between the claws)
+    out.set(0, 0, 1).applyQuaternion(this.model.root.quaternion).multiplyScalar(this.model.noseZ * 1.05).add(this.pos);
+    out.y += this.model.up * 0.42;
+    return true;
+  }
+
   protected place() {
     this.applyGrow();
     // where was it? (saves only keep x / y / z)
@@ -98,7 +127,12 @@ export abstract class Critter extends Pet {
 
   override get doing(): Doing {
     if (this.playerControlled || this.sick) return super.doing;
+    if (this.shed > 0) return "molt";
     if (this.alarmT > 0) return "alarm";
+    if (this.load) return "haul";
+    if (this.mode === "burrow") return this.spell > 0 ? "dig" : "den";
+    if (this.soft > 0) return "soft";
+    if (this.task === "shell") return "shell";
     if (this.task === "food") return "feed";
     if (this.sleeping) return "sleep";
     if (this.task === "tuck") return "tuck";
@@ -111,7 +145,7 @@ export abstract class Critter extends Pet {
 
   /** crawlers only bump into others on the same surface (gravel, front glass, back glass, open water) */
   override get surface(): string {
-    return this.mode === "on" ? `on${this.id}` : this.mode; // (on a leaf it holds its own place: nobody shoves it off)
+    return this.mode === "on" || this.mode === "burrow" ? this.mode + this.id : this.mode; // (on a leaf it holds its own place: nobody shoves it off)
   }
   /** the plant it sits on doesn't bend away from under it */
   override get holds() {
@@ -257,6 +291,7 @@ export abstract class Critter extends Pet {
         p.y = MathUtils.clamp(p.y, fl + 0.02, Math.max(TANK.level - 0.3, this.deck.y + 0.03)); // high enough to step onto the deck
         break;
       case "on":
+      case "burrow":
         break; // (its place is a point on the piece: see perched)
       case "deck":
         p.y = this.deck.y + 0.01;
@@ -270,7 +305,7 @@ export abstract class Critter extends Pet {
 
   /** hard push out of decor and plants standing on the gravel */
   private collide(w: PetWorld) {
-    if (this.mode === "front" || this.mode === "back" || this.mode === "wall" || this.mode === "deck" || this.mode === "on") return;
+    if (this.mode === "front" || this.mode === "back" || this.mode === "wall" || this.mode === "deck" || this.mode === "on" || this.mode === "burrow") return;
     const p = this.pos, pr = this.model.length * 0.3;
     for (const o of w.obstacles) {
       if (this.ignores(o)) continue;
@@ -305,8 +340,8 @@ export abstract class Critter extends Pet {
       _n.normalize();
       _f.copy(this.ahead);
       if (Math.abs(_f.dot(_n)) > 0.98) _f.set(_n.y, -_n.x, 0.1);
-    } else if (this.mode === "floor" || this.mode === "swim" || this.mode === "deck") {
-      if (this.mode === "swim" || this.mode === "deck") {
+    } else if (this.mode === "floor" || this.mode === "swim" || this.mode === "deck" || this.mode === "burrow") {
+      if (this.mode !== "floor") {
         _n.set(0, 1, 0);
       } else {
         // lean with the slope of the gravel
@@ -325,6 +360,13 @@ export abstract class Critter extends Pet {
     _f.addScaledVector(_n, -_f.dot(_n)).normalize();
     _x.crossVectors(_n, _f);
     if (this.sideways) this.sidle(dt);
+    if (this.mode === "burrow" && this.tip > 0) {
+      // into the ground edge first, the side that leads going down
+      const a = this.tip * 0.95 * this.leads;
+      _t.copy(_x);
+      _x.multiplyScalar(Math.cos(a)).addScaledVector(_n, -Math.sin(a));
+      _n.multiplyScalar(Math.cos(a)).addScaledVector(_t, Math.sin(a));
+    }
     _m.makeBasis(_x, _n, _f);
     _q.setFromRotationMatrix(_m);
     const root = this.model.root;
@@ -371,6 +413,12 @@ export abstract class Critter extends Pet {
       return;
     }
     if (allowPerch && c.perch && w && !w.night && !this.boxed && Math.random() < (c.perch === "fans" ? 0.45 : this.young ? 0.5 : 0.35) && this.findSpot(w)) return;
+    if (c.perch === "pick" && w && Math.random() < 0.7 && w.moltNear(this.pos, _t)) {
+      this.goal.set(_t.x, 0, _t.z);
+      this.task = "shell";
+      this.stuck = 0;
+      return;
+    }
     const r = Math.random();
     if (r < c.climb) {
       // walk to the front or back glass and climb it
@@ -537,9 +585,51 @@ export abstract class Critter extends Pet {
     this.pos.lerpVectors(a.at, s.at, this.along).addScaledVector(s.out, 0.01 * this.along);
   }
 
+  /**
+   * Shrimp: now and then it outgrows its shell. It stands still and strains until that splits behind the head, flicks out
+   * of it backward, and hides until the new one is hard. True while it is busy getting out. A berried female waits: her
+   * eggs hang on the old shell.
+   */
+  private molts(w: PetWorld): boolean {
+    const dt = w.dt, p = this.pos;
+    this.soft = Math.max(0, this.soft - dt);
+    if (this.shed <= 0) {
+      if ((this.moltIn -= dt) > 0 || this.mode !== "floor" || this.off || w.night || this.sick || this.boxed || this.brood || this.alarmT > 0 || this.hunger < 45) return false;
+      this.shed = SHED;
+    }
+    const was = this.shed;
+    this.shed = Math.max(0, was - dt);
+    this.vel.set(0, 0, 0);
+    // (it hunches and strains, harder and harder)
+    const strain = Math.sin(this.shed * 5) ** 2 * (1 - this.shed / SHED);
+    this.model.body.rotation.x = this.shed > FLICK ? 0.16 * strain : 0;
+    if (was > FLICK && this.shed <= FLICK) w.shedShell(this);
+    if (this.shed <= FLICK) {
+      const v = 1.5 * (this.shed / FLICK);
+      this.vel.set(-Math.sin(this.hd) * v, 0, -Math.cos(this.hd) * v);
+      p.addScaledVector(this.vel, dt);
+      this.collide(w);
+    }
+    this.clampToTank(w);
+    this.orient(dt, w);
+    if (this.shed <= 0) {
+      this.moltIn = this.young ? rand(...MOLT_YOUNG) : rand(...MOLT);
+      this.soft = SOFT;
+      this.tuckSpot(w, this.goal);
+      this.task = "tuck";
+      this.rest = this.stuck = 0;
+    }
+    return true;
+  }
+
   /** A land pet's next spot: mostly dry ground, stone or wood, now and then the shallows to wet its gills. One under
    *  deep water heads for land. */
   private landGoal(w: PetWorld, under: boolean) {
+    const c = this.def.crawl!;
+    if (c.digs && !under && !this.boxed && this.grow > 0.7) {
+      const own = w.burrow(this);
+      if (Math.random() < (own ? (own.dug < LUMPS ? 0.55 : 0.3) : 0.4) && this.toBurrow(w)) return;
+    }
     const soak = Math.random() < (under ? 0.1 : 0.3), m = this.wallMargin;
     for (let i = 0; i < 40; i++) {
       const x = rand(-1, 1) * (TANK.w / 2 - m), z = rand(-1, 1) * (TANK.d / 2 - m);
@@ -550,6 +640,59 @@ export abstract class Critter extends Pet {
     }
     this.task = "wander";
     this.stuck = 0;
+  }
+
+  /** off to its burrow (or to begin one): to dig until it is done, then to rest in it. False when there is nowhere to dig */
+  private toBurrow(w: PetWorld): boolean {
+    const b = (this.hole = w.burrow(this, true));
+    if (!b) return false;
+    this.spell = b.dug < LUMPS ? Math.round(rand(...SPELL)) : 0;
+    this.goal.set(b.x, 0, b.z);
+    this.task = "den";
+    this.stuck = 0;
+    return true;
+  }
+  /**
+   * Down in its burrow. Digging: it scrapes below for a few seconds, comes up with a lump and carries that to the heap
+   * (walkFloor), again and again. Resting: out of sight for a while, then half out at the mouth, looking about.
+   */
+  private burrowing(w: PetWorld, vig: number) {
+    const dt = w.dt, b = this.hole, p = this.pos;
+    if (!b || w.burrow(this) !== b) {
+      // (it fell in, or the player changed the ground)
+      this.outOfBurrow();
+      return;
+    }
+    const deep = Math.min(0.1 + (DEEP * b.dug) / LUMPS, this.model.length * 0.55 + 0.16), digs = this.spell > 0 && b.dug < LUMPS, resting = !digs && this.below > 0;
+    this.below -= dt * (digs ? vig : 1);
+    if (this.alarmT > 0) this.below = Math.max(this.below, 7);
+    // (the last of its rest it spends looking out)
+    const looks = resting && this.below < 22 && this.alarmT <= 0, want = (digs ? this.below > 0 : resting && !looks) ? 1 : looks ? (this.model.up * 0.62) / deep : 0;
+    // (edge first on the way down and up; level to look out, its eyes just over the rim)
+    const over = looks && this.sunk < 0.6 ? 0 : Math.min(1, this.sunk * 1.6);
+    this.tip += MathUtils.clamp(over - this.tip, -dt * 1.5, dt * 1.5);
+    this.sunk += MathUtils.clamp(want - this.sunk, -dt * 0.9, dt * (this.alarmT > 0 ? 3 : 0.9));
+    // (it rocks as it scrapes)
+    const rock = digs && this.sunk > 0.9 ? 0.012 * Math.sin(w.time * 9) : 0;
+    const k = Math.min(1, dt * 4);
+    p.x += (b.x + rock - p.x) * k;
+    p.z += (b.z - p.z) * k;
+    p.y = b.y + 0.01 - deep * this.sunk;
+    this.vel.set(0, 0, 0);
+    if (this.below > 0 || this.sunk > 0.02) return;
+    this.outOfBurrow();
+    if (digs) {
+      this.load = true;
+      w.lumpSpot(b, this.goal);
+      this.task = "haul";
+      this.stuck = 0;
+    } else this.pickGoal();
+  }
+  private outOfBurrow() {
+    this.mode = "floor";
+    this.task = "wander";
+    this.sunk = this.tip = this.below = 0;
+    this.rest = 0;
   }
 
   /** Somewhere quiet on the gravel for the night: at the foot of the nearest plant or beside decor, else a back corner. */
@@ -631,8 +774,9 @@ export abstract class Critter extends Pet {
     // night (9 PM-7 AM): off the glass, no swimming about, slow down and tuck in somewhere quiet. Only real hunger wakes them.
     // (a nocturnal one does all that by day instead)
     // (a land crab is about at dusk and through the night as well as by day, so it never tucks in)
+    if (c.perch && this.molts(w)) return;
     const night = !this.def.land && (this.nocturnal ? !w.night : w.night) && !this.sick;
-    const hungry = night ? 40 : 75;
+    const hungry = night || this.soft > 0 ? 40 : 75;
 
     if (this.mode === "swim") {
       if (night && this.task !== "food" && !this.darting) this.swimLeft = Math.min(this.swimLeft, 0); // drift back down
@@ -649,14 +793,31 @@ export abstract class Critter extends Pet {
       if (this.mode === "on") this.orient(dt, w);
       return;
     }
-    if (this.rest > 0) {
-      this.rest -= dt;
-      this.vel.multiplyScalar(0.8);
-      this.sleeping = this.task === "tuck";
+    if (this.mode === "burrow") {
+      if (this.hunger < 60 && this.scan <= 0 && this.alarmT <= 0 && w.nearestSettled(this.pos, _t)) this.spell = this.below = 0;
+      if (this.scan <= 0) this.scan = 0.6;
+      this.burrowing(w, vig);
+      this.clampToTank(w);
       this.orient(dt, w);
       return;
     }
-    const speed = c.speed * vig * (night ? 0.5 : 1);
+    // a fright near its burrow: down it goes
+    if (c.digs && this.alarmT > 0 && this.mode === "floor" && this.task !== "den") {
+      const b = w.burrow(this);
+      if (b && b.dug > LUMPS / 3 && Math.hypot(b.x - this.pos.x, b.z - this.pos.z) < 1.5) {
+        this.load = false;
+        this.toBurrow(w);
+        this.spell = this.rest = 0;
+      }
+    }
+    if (this.rest > 0) {
+      this.rest -= dt;
+      this.vel.multiplyScalar(0.8);
+      this.sleeping = this.task === "tuck" && (night || this.soft <= 0);
+      this.orient(dt, w);
+      return;
+    }
+    const speed = c.speed * vig * (night ? 0.5 : 1) * (this.task === "den" && this.alarmT > 0 ? 3.5 : 1);
     const turn = c.turn * (0.5 + 0.5 * vig);
     if (night && this.task !== "food") {
       if (this.mode !== "floor") this.stay = 0; // climb down off the glass
@@ -665,7 +826,7 @@ export abstract class Critter extends Pet {
         this.task = "tuck";
         this.stuck = 0;
       }
-    } else if (!night && this.task === "tuck") {
+    } else if (!night && this.task === "tuck" && this.soft <= 0) {
       // morning: up and about
       this.task = "wander";
       this.pickGoal();
@@ -674,7 +835,7 @@ export abstract class Critter extends Pet {
     // hungry: head for food on the gravel (or swim up to floating food, shrimp)
     if (this.scan <= 0) {
       this.scan = 0.6;
-      if (this.hunger < hungry && w.nearestSettled(this.pos, _t)) {
+      if (!this.load && this.hunger < hungry && w.nearestSettled(this.pos, _t)) {
         if (this.mode === "floor") {
           this.goal.set(_t.x, 0, _t.z);
           // (a crab comes up beside its food: it is the mouth that has to get there)
@@ -731,9 +892,27 @@ export abstract class Critter extends Pet {
     const dt = w.dt, p = this.pos, way = this.way(w), there = way === this.goal;
     const dx = way.x - p.x, dz = way.z - p.z;
     const dist = Math.hypot(dx, dz);
-    const arrived = there && (this.task === "climb" ? dist < 0.12 : dist < 0.1);
+    // (its load is held out in front: it stops short of the heap)
+    const arrived = there && (this.task === "haul" ? dist < this.model.noseZ + 0.05 : this.task === "climb" ? dist < 0.12 : dist < 0.1);
     if (arrived) {
-      if (this.task === "climb") {
+      if (this.task === "den") {
+        // (down it, to dig or to rest)
+        this.mode = "burrow";
+        this.sunk = 0;
+        this.below = this.spell > 0 ? rand(3, 6) : rand(35, 80);
+      } else if (this.task === "haul") {
+        // the lump goes on the heap, and back for the next
+        this.load = false;
+        if (this.hole && w.burrow(this) === this.hole) {
+          w.dumpLump(this.hole);
+          this.spell--;
+          this.task = "den";
+          this.goal.set(this.hole.x, 0, this.hole.z);
+          if (this.hole.dug >= LUMPS) this.spell = 0;
+          else if (this.spell <= 0) this.pickGoal();
+        } else this.pickGoal();
+        this.rest = rand(0.5, 1.1);
+      } else if (this.task === "climb") {
         // up the glass
         this.mode = this.goal.z > 0 ? "front" : "back";
         this.hd = PI / 2;
@@ -747,6 +926,12 @@ export abstract class Critter extends Pet {
         this.hd = PI / 2;
         this.pos.x = this.glassX();
         this.task = "wander";
+      } else if (this.task === "shell") {
+        // the old shell, its own or another's: pulled apart for the minerals
+        if (w.eatMolt(p, 0.3)) {
+          this.hunger = Math.min(100, this.hunger + 3);
+          this.rest = rand(4, 8);
+        } else this.pickGoal();
       } else if (this.task === "tuck") {
         this.rest = rand(8, 16); // asleep in its spot (it may shuffle a little in between)
         this.goal.x += rand(-0.08, 0.08);
@@ -767,6 +952,7 @@ export abstract class Critter extends Pet {
     this.stuck += dt * (v < speed * 0.2 ? 0.5 : 0);
     if (this.stuck > 2.5) {
       this.stuck = 0;
+      this.load = false;
       this.pickGoal();
     }
   }
@@ -935,6 +1121,9 @@ export abstract class Critter extends Pet {
     this.rest = 0;
     const boosting = boost > 1;
     if (this.mode === "on") this.letGo(w);
+    if (this.mode === "burrow") this.outOfBurrow();
+    this.load = false;
+    if (this.shed > 0) this.shed = this.model.body.rotation.x = 0;
     if (this.task === "perch" || this.task === "leave") this.task = "wander";
     this.clearOff(w);
     if (this.mode === "wall" || this.mode === "deck") {
