@@ -6,8 +6,9 @@
 //
 // The game itself stays local-first: each client keeps its own save and uploads a copy of its tanks every few
 // minutes. Gifts and trades go through the offers table, which both sides poll and settle (see src/net/multiplayer.ts).
-import { createHash, randomBytes } from "node:crypto";
-import { sql, migrate, purgeOffers, LISTING_DAYS, OFFER_DAYS, OFFER_KEEP_DAYS, TRANSFER_MINUTES, type ListingRow, type OfferRow, type PlayerRow } from "./db";
+import { randomBytes } from "node:crypto";
+import { sql, migrate, purgeOffers, LISTING_DAYS, OFFER_DAYS, OFFER_KEEP_DAYS, type ListingRow, type OfferRow, type PlayerRow } from "./db";
+import { CODE_LENGTH, MAX_TRANSFER_CHARS, hashToken, parkTransfer } from "./transfers";
 
 const PORT = Number(process.env.PORT ?? 8787);
 /** comma-separated origins allowed to call the API from a browser ("*" = any; the API uses bearer tokens, not cookies) */
@@ -17,16 +18,11 @@ const ORIGINS = (process.env.ALLOWED_ORIGINS ?? "*").split(",").map((s) => s.tri
 const MAX_TANKS_BYTES = 600_000;
 const MAX_TANKS = 10;
 const MAX_PET_BYTES = 4_000;
-/** largest saved game a transfer code can carry */
-const MAX_TRANSFER_CHARS = 1_000_000;
 /** largest saved game kept for cloud sync (the same as a transfer code carries) */
 const MAX_SAVE_CHARS = MAX_TRANSFER_CHARS;
 /** finished offers listed again (`/api/offers?all=1`) so a game that took over another device's save can catch up */
 const REPLAY_DAYS = OFFER_KEEP_DAYS;
 const REPLAY_MAX = 200;
-/** transfer code letters: no 0/O, 1/I/L or other look-alikes */
-const CODE_CHARS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
-const CODE_LENGTH = 6;
 /** the frame's picture: a small WebP or JPEG data URL, as the game makes it (src/ui/photo.ts) */
 const MAX_PHOTO_CHARS = 40_000;
 const PHOTO_URL = /^data:image\/(jpeg|webp);base64,[A-Za-z0-9+/]+=*$/;
@@ -56,7 +52,6 @@ const isObj = (v: unknown): v is Record<string, any> => !!v && typeof v === "obj
 /** Postgres refused a row because a unique column already holds that value (unique_violation) */
 const isDuplicate = (e: unknown) => (e as { errno?: string }).errno === "23505" || String(e).includes("duplicate key");
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const hashToken = (t: string) => createHash("sha256").update(t).digest("hex");
 
 function cors(req: Request): Record<string, string> {
   const origin = req.headers.get("origin");
@@ -95,7 +90,10 @@ async function auth(req: Request): Promise<{ id: string; name: string }> {
   const h = req.headers.get("authorization") ?? "";
   const token = h.startsWith("Bearer ") ? h.slice(7).trim() : "";
   if (!token || token.length > 200) throw new HttpError(401, "Not signed in");
-  const [p] = await sql`update players set last_seen = now() where token_hash = ${hashToken(token)} returning id, name`;
+  const hash = hashToken(token);
+  // (a device signed in with a code from the admin page has a token of its own)
+  const [p] = await sql`update players set last_seen = now()
+                        where token_hash = ${hash} or id = (select player_id from device_tokens where token_hash = ${hash}) returning id, name`;
   if (!p) throw new HttpError(401, "Unknown player");
   return p;
 }
@@ -278,7 +276,7 @@ route("GET", "/api/health", async () => {
   return { ok: true, time: Date.now() };
 });
 
-/** park a saved game under a short one-time code (valid TRANSFER_MINUTES) so another device can load it */
+/** park a saved game under a short one-time code (transfers.ts) so another device can load it */
 route("POST", "/api/transfer", async (req) => {
   limit(req, "transfer", 10, 3600_000);
   const b = await body(req, MAX_TRANSFER_CHARS + 1000);
@@ -290,14 +288,8 @@ route("POST", "/api/transfer", async (req) => {
   } catch {
     throw new HttpError(400, "That isn't saved game data");
   }
-  await sql`delete from transfers where expires_at < now()`;
-  for (let tries = 0; tries < 5; tries++) {
-    const bytes = randomBytes(CODE_LENGTH);
-    let code = "";
-    for (const x of bytes) code += CODE_CHARS[x % CODE_CHARS.length];
-    const r = await sql`insert into transfers (code, data, expires_at) values (${code}, ${data}, now() + ${TRANSFER_MINUTES + " minutes"}::interval) on conflict do nothing returning code`;
-    if (r.length) return { code, minutes: TRANSFER_MINUTES };
-  }
+  const made = await parkTransfer(data);
+  if (made) return made;
   throw new HttpError(503, "Try again in a moment");
 });
 

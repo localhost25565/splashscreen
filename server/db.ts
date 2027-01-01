@@ -69,6 +69,13 @@ export async function migrate() {
       data        text not null,
       expires_at  timestamptz not null
     )`;
+  // further tokens of a player, beside the one in players: one for each code made on the admin page (transfers.ts)
+  await sql`
+    create table if not exists device_tokens (
+      token_hash  text primary key,
+      player_id   uuid not null references players(id) on delete cascade,
+      created_at  timestamptz not null default now()
+    )`;
   // cloud saves: each player's whole saved game, so several devices signed in as one player play the same game.
   // `rev` goes up by one on every upload; an upload names the rev it was based on and is refused if that isn't the
   // latest (compare-and-set), so one device can never silently overwrite another's newer progress.

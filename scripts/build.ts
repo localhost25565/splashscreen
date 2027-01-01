@@ -3,6 +3,7 @@
 import { readdir, rm } from "node:fs/promises";
 import { join, relative } from "node:path";
 import { iconPng } from "./icon";
+import { buildTests } from "../src/dev/v3/build";
 
 const OUT = "dist";
 const THEME = "#0e1819";
@@ -125,6 +126,8 @@ self.addEventListener("fetch", (e) => {
   if (req.method !== "GET" || url.origin !== location.origin) return;
   // the admin page is the server's, not the game's: never answer it with the cached game (not even on a 5xx)
   if (url.pathname === "/admin" || url.pathname.startsWith("/admin/")) return;
+  // nor the device tests, which are never kept for offline
+  if (url.href.startsWith(new URL("./device-test", location.href).href)) return;
   if (req.mode === "navigate") {
     // page: try the network first so updates arrive, fall back to the cached copy offline (or when the host has an
     // outage). The page fetched here is never stored: each build's cache keeps the page it was installed with, which
@@ -154,3 +157,26 @@ self.addEventListener("fetch", (e) => {
 );
 
 console.log(`Built ${files.length + 1} files into ./${OUT} (cache ${version})`);
+
+/** a page that only leads on to another one: `to` is JavaScript giving the address, `link` the same for a browser without it */
+const leadOn = (title: string, to: string, link: string) =>
+  `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>${title}</title><script>location.replace(${to})</script></head><body><a href="${link}">${title}</a></body></html>`;
+
+// ---- the v3 plan's tests, at device-test/ (src/dev/v3/, throwaway: remove with it). Outside the offline cache, so players never
+// download them. They must never keep the game itself from going out.
+try {
+  const tests = await buildTests();
+  for (const [path, f] of tests) await Bun.write(join(OUT, "device-test", path), f);
+  // (/device-test without its last slash, on a host that doesn't add it)
+  await Bun.write(join(OUT, "device-test.html"), leadOn("Vivaria device tests", 'location.pathname.replace(/(\\.html|\\/)$/, "") + "/index.html"', "./device-test/index.html"));
+  console.log(`Built the device tests into ./${OUT}/device-test (${tests.size} files)`);
+} catch (e) {
+  await rm(join(OUT, "device-test"), { recursive: true, force: true });
+  console.warn("The device tests were left out of this build:", e);
+}
+
+// ---- /admin leads to the admin page, which the server serves (admin/; remove with it). Netlify passes /admin through instead.
+if (mpServer) {
+  const to = mpServer.replace(/\/+$/, "") + "/admin";
+  await Bun.write(join(OUT, "admin.html"), leadOn("Vivaria admin", JSON.stringify(to), to));
+}

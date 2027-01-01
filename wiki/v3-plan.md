@@ -54,10 +54,11 @@ Suggested numbers, not yet measured. Both devices must stay smooth for 20 minute
 | 5 | Touch, water and sand (?): bending leaves, settling decor, mixing ripples, sliding sand, adjustable driftwood, better Play mode camera; a web worker if needed | | Built, waiting for the owner to look at it and for the device tests. [How far it is](#step-5-so-far) |
 | 6 | Visible life (?): healing fins, chewed leaves, snail trails, clearer illness, for the existing animals | | Built, waiting for the owner to look at it and for the device tests. [How far it is](#step-6-so-far) |
 | 7 | Marketplace: the server holds a listed fish while it stays visible but locked in the seller's tank (it can't get sick, die or breed). Listing, buying and taking off sale need internet; offline sales finish on reconnect | Tests with two buyers, two devices and offline play show no lost or duplicated fish | Built, with the tests passing. Waiting for the owner to look at it, for the device tests and for the live server's update. [How far it is](#step-7-so-far) |
+| 8 | Codebase rework: the rest of the interface moves to React. What `index.html` still holds as hand-written HTML goes, one part at a time, and `src/main.ts` is split up. [The parts](#step-8-codebase-rework) | `index.html` holds only the page settings, the startup scripts and one root element; everything looks and plays as before, by touch, mouse and keyboard | Not started: waits until the owner has finished testing |
 
 From step 3 on, a step is finished only when High looks the way the owner wants and Low meets its targets on both devices.
 
-**The owner's device tests wait until all the steps are built** (the owner can't test for now). Until then a step can be built but not finished,
+**The owner's device tests wait until steps 1 to 7 are built, and come before step 8** (the owner can't test for now). Until then a step can be built but not finished,
 Auto's limits stay provisional, and v3 stays on its own branch, away from the published game. Speed is measured and tuned at the end,
 so each step keeps its heavier effects easy to turn down or off, and Low as light as it is now.
 
@@ -74,7 +75,7 @@ so each step keeps its heavier effects easy to turn down or off, and Low as ligh
 | Collection | Redesigned: a species' facts in tiles, its name in the title, bigger tabs |
 | Friends | Redesigned: a friend's page slides in and has a back arrow, like the other sheets |
 | Popups | Same code, bigger buttons for a finger (44 px or more), and screen readers hear them as popups |
-| The bars round the tank, the field journal, the debug panel | Left as they were: they already look like the new screens, and work by touch |
+| The bars round the tank, the field journal, the debug panel | Left as they were: they already look like the new screens, and work by touch. Their code moves to React in [step 8](#step-8-codebase-rework) |
 
 Still to check by the owner, on the laptop and the iPhone: that it is as smooth as before (test 5 below, against test 1), that a real
 saved game opens, and that the new menus feel right by touch and by mouse. Only then is a part finished.
@@ -150,29 +151,60 @@ Not built, as planned: a wait before reselling and a price range. They come only
 
 **To do on the live server, when v3 goes out:** deploy the server again. It makes the `listings` table by itself and changes no existing table or row. Until then the new game finds no Market and hides it. Games from before the Market keep working with the new server.
 
+## Step 8: codebase rework
+
+Step 3 moved the 3D scene and the insides of the sheets. About 300 of the 353 lines of `index.html` are still the interface, run by
+plain TypeScript in `src/ui/`. Nothing should look or play differently: the gain is simpler code. It starts only
+after the owner has finished testing steps 1 to 7, and when the owner says so. Afterwards a short check on both devices is enough to see that nothing changed.
+
+| Part | What moves | State |
+| --- | --- | --- |
+| 1 | The frames of the sheets (title, back, close), Game Over, the containers for tips and messages, the wallpaper clock | Not started |
+| 2 | The Play mode and visiting screens | Not started |
+| 3 | The main screen: top bar, the card of the pet you follow, Journal, and the Actions, Tools, View and Habitat menus; the debug panel | Not started |
+| 4 | The Decorate and Landscape controls | Not started |
+| 5 | Clearing up: the leftover HTML goes, and `src/main.ts` (2,121 lines) is split into smaller files | Not started |
+
+**The interface is composable** (the owner's rule): screens are put together from small shared pieces that fit inside each other, never written as one big block.
+
+- The shared pieces are in `src/menus/kit.tsx` (Button, Card, Row, Tag and so on). It is split into a file per family as it grows, with new pieces for
+  what part 1 to 4 need, such as `Sheet` with `SheetHead` and `SheetBody`, `Toolbar` with `ToolButton`, `MenuPanel`, `Tabs`, `Stat` and `Dialog`.
+- A piece takes its content as children, so a new screen combines pieces instead of adding switches (`isShop`, `withBack`) to an old one.
+- Each piece does one thing, and brings its own touch size, focus, keyboard use and screen reader label, so every screen gets them right.
+- A look or behavior used twice becomes a piece. Screens hold no copies of it.
+- Pieces don't know the game: screens read the game's state and hand it down. Shared state (which sheet is open, the tool in hand) lives in one small store.
+- One React root for the whole interface, `<App />`, in place of the seven separate ones the sheets have now. The 3D scene keeps its own.
+
+After each part the game works, all tests pass, and pictures before and after match on laptop and phone sizes. The main risk is breaking
+controls that work today: touch, keyboard shortcuts, focus and screen reader labels. So each part first gets tests for the controls it moves, where there are none yet.
+
+One `index.html` stays in the source: the build starts from it. Its startup scripts stay too, as they run before the game's code loads (old
+save names, the picture shown during a reload, the restart if the game doesn't start). The admin page (`admin/index.html`) is separate and isn't part of this.
+
 ## The step 1 tests
 
-Throwaway, in `src/dev/v3/`, apart from the game: no game file is changed and the game's build doesn't include them. Tests 1 to 4
-run the version from just before step 3 (taken out of git), test 5 the game as it is now. They
+Throwaway, in `src/dev/v3/`: no game file is changed. `bun run build` puts them in the game's own build, at **/device-test/** beside the
+game (such as `https://localhost25565.github.io/splashscreen/device-test/`, once a build with them is live), so any laptop or phone can open them with nothing to
+download. They aren't in the game's offline copy, so players never fetch them, and if they can't be built the game goes out without them.
+
+Tests 1 to 4 run the version from just before step 3 (taken out of git), test 5 the game as it is now. They
 run the real game (built as for players) in a page of its own with pretend storage, so they can't read or change a saved
-game. Numbers from a cloud container mean nothing (no graphics card): only the laptop's and the iPhone's count.
+game, even on the game's own site. Numbers from a cloud container mean nothing (no graphics card): only the laptop's and the iPhone's count.
 
-**On the laptop**, in the project's folder (this makes a second folder, so work on `vivarium` isn't touched):
+**On the laptop**: open the page in Chrome or Edge. Plug the charger in, make the window full screen (F11), close other programs, press
+**Run all four** (about 13 minutes) and leave it alone. Do the same with **Measure it** under test 5. Then choose 20 minutes and run
+**125 gal, Low**: it shows whether heat slows it down.
 
-1. `git fetch`
-2. `git worktree add ../splashscreen-v3 v3`
-3. `cd ../splashscreen-v3`
-4. `bun install`
-5. `bun run v3`, then open http://localhost:3005 in Chrome or Edge.
+**On the iPhone 15**: set Auto-Lock to Never (Settings, Display & Brightness). Open the page in Safari and run the same tests. For
+the installed app: Share, Add to Home Screen, and open it from there. Run **40 gal, Low** once more with Low Power Mode on.
 
-Plug the charger in, make the window full screen (F11), close other programs, press **Run all four** (about 13 minutes) and
-leave it alone. Then choose 20 minutes and run **125 gal, Low**: it shows whether heat slows it down.
+Each device keeps its own last 40 results, in the table on the start page: **Copy all as text** on each of them.
 
-**On the iPhone 15**: leave `bun run v3` running and use the same Wi-Fi. If Windows asks whether to let Bun through the
-firewall, allow private networks. Set Auto-Lock to Never (Settings, Display & Brightness). In Safari open the "On a phone"
-address the laptop printed, and run the same tests. For the installed app: Share, Add to Home Screen, and open it from there.
-Run **40 gal, Low** once more with Low Power Mode on. The numbers from both devices end up in the table on the start page:
-**Copy all as text**. They are kept in `.scratch/v3-results.json` on the laptop only.
+**From the code instead**: `bun install`, then one of these. Opening the built files straight from the folder doesn't work: a browser needs a server for them.
+
+- `bun run dev`, then http://localhost:3000/device-test/
+- `bun run build` and `bun run preview`, then http://localhost:4173/device-test/
+- `bun run v3`, then http://localhost:3005 (on a phone on the same Wi-Fi, the address it prints)
 
 | Test | What to do | What to decide |
 | --- | --- | --- |

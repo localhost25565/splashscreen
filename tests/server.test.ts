@@ -204,4 +204,95 @@ describe("gifts from the admin page", () => {
     expect(s.tanks[0].items.map((i: any) => i.id)).toEqual(["fern", "fern"]);
     expect((await w.ask("select done_at from admin_gifts")).every((g) => g.done_at)).toBe(true);
   }, ADMIN);
+
+  vivaria("wait for a player who is offline, however long, and come once to all their devices", async (w) => {
+    const ann = await w.player("Ann", ["Nemo"], 1000), post = await signIn(w), id = ann.game.mp.profile!.id;
+    await w.pass(2 * MINUTE);
+    const tablet = w.device("Tablet");
+    await tablet.open();
+    void tablet.game.useCode(JSON.parse((await post(`/players/${id}/code`, {})).text).code);
+    await w.pass(3 * MINUTE);
+    // both are played on their own, so one copy of the game has to be picked later
+    for (const d of [ann, tablet]) d.setOnline(false);
+    ann.game.state.food.flake += 1;
+    tablet.game.state.food.flake += 2;
+    for (const d of [ann, tablet]) d.tap();
+    await w.pass(10 * MINUTE);
+    expect((await post(`/players/${id}/grant`, { cents: 500, pet: { species: "guppy", name: "Gift" } })).status).toBe(200);
+    const wrong = JSON.parse((await post(`/players/${id}/grant`, { cents: 9900 })).text).id;
+    expect((await post(`/players/${id}/takeback`, { gift: wrong })).status).toBe(200);
+    // (given five weeks ago: longer than a game catching up looks back)
+    await w.ask("update admin_gifts set at = at - interval '35 days'");
+    // the tablet gets the gift; then the copy without it is picked
+    tablet.setOnline(true);
+    await w.pass(5 * MINUTE);
+    expect(tablet.saved.cents).toBe(1500);
+    ann.setOnline(true);
+    await w.pass(5 * MINUTE);
+    expect(ann.game.conflicts).toHaveLength(1);
+    void ann.game.cloud.choose("mine");
+    await w.pass(5 * MINUTE);
+    for (const d of [ann, tablet]) {
+      await d.reload();
+      await w.pass(3 * MINUTE);
+      expect(d.saved).toMatchObject({ cents: 1500, food: { flake: 11 } });
+      expect(d.saved.tanks[0].fish.map((f: any) => f.name)).toEqual(["Nemo", "Gift"]);
+    }
+    const [g, ...more] = await w.ask("select id, done_at from admin_gifts");
+    expect(more).toHaveLength(0);
+    expect(g.done_at).toBeTruthy();
+    expect((await post(`/players/${id}/takeback`, { gift: g.id })).status).toBe(409);
+  }, ADMIN);
+
+  vivaria("a transfer code made there brings an offline player's game to a new device, and the old one stays signed in", async (w) => {
+    const ann = await w.player("Ann", ["Nemo"], 1000), post = await signIn(w), id = ann.game.mp.profile!.id;
+    await w.pass(2 * MINUTE);
+    ann.setOnline(false);
+    await w.pass(10 * MINUTE);
+    const r = await post(`/players/${id}/code`, {});
+    expect(r.status).toBe(200);
+    const { code } = JSON.parse(r.text);
+    const tablet = w.device("Tablet"), other = w.device("Other");
+    await tablet.open();
+    await other.open();
+    void tablet.game.useCode(code);
+    await w.pass(3 * MINUTE);
+    expect(tablet.game.mp.profile).toMatchObject({ id, name: "Ann" });
+    expect(tablet.game.mp.profile!.token).not.toBe(ann.game.mp.profile!.token);
+    expect(tablet.saved.cents).toBe(1000);
+    await expect(w.finish(other.game.useCode(code))).rejects.toThrow("That code isn't valid anymore");
+    // both devices play the one game
+    ann.setOnline(true);
+    tablet.game.state.cents += 500;
+    tablet.tap();
+    await w.pass(3 * MINUTE);
+    expect(ann.game.mp.profile!.id).toBe(id);
+    expect(ann.saved.cents).toBe(1500);
+    expect(ann.game.conflicts).toHaveLength(0);
+    expect(tablet.game.conflicts).toHaveLength(0);
+  }, ADMIN);
+
+  vivaria("the player list has everyone, those online first and then the ones seen last", async (w) => {
+    const list = async (q: string) => JSON.parse((await w.request("owner", "GET", "/admin/api/players?q=" + q, { cookie })).text);
+    const names = async (q: string) => (await list(q)).players.map((p: any) => p.name);
+    for (const name of ["Zed", "Ann", "Bob"]) {
+      await person(w, name);
+      await w.pass(10 * MINUTE);
+    }
+    await person(w, "Cat");
+    const r = await w.request("owner", "POST", "/admin/api/login", { "content-type": "application/json" }, '{"user":"owner","pass":"a password"}');
+    const cookie = r.headers.get("set-cookie")!.split(";")[0];
+    expect(await list("")).toMatchObject({ all: 4, online: 1 });
+    expect(await names("")).toEqual(["Cat", "Bob", "Ann", "Zed"]);
+    expect(await names("&show=online")).toEqual(["Cat"]);
+    expect(await names("&show=offline")).toEqual(["Bob", "Ann", "Zed"]);
+    expect(await list("z")).toMatchObject({ all: 1, online: 0, players: [{ name: "Zed", online: false }] });
+  }, ADMIN);
+
+  vivaria("transfer codes need a sign-in and a cloud save", async (w) => {
+    const ann = await w.player("Ann"), path = `/players/${ann.game.mp.profile!.id}/code`, post = await signIn(w);
+    expect((await w.request("x", "POST", "/admin/api" + path, { "content-type": "application/json" }, "{}")).status).toBe(401);
+    await w.ask("delete from saves");
+    expect((await post(path, {})).status).toBe(409);
+  }, ADMIN);
 });

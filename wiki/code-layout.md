@@ -20,8 +20,8 @@ imported with `./`. A new top-level folder under `src/` needs its own `"#name/*"
 index.html               app shell + HUD markup
 server.ts                static server for ./dist (bun run preview)
 server/                  multiplayer server (bun run server): index.ts (API routes, auth, rate limits, CORS) ·
-                         db.ts (Postgres tables: players with their tank copies, friends, offers, cloud saves, transfer codes, pets already given away). See multiplayer.md
-admin/                   the admin page at /admin: index.ts (sign-in, player list, gifts; table admin_gifts) · index.html · README.md.
+                         db.ts (Postgres tables: players with their tank copies, friends, offers, cloud saves, transfer codes, pets already given away) · transfers.ts (making transfer codes, for the game and the admin page). See multiplayer.md
+admin/                   the admin page at /admin: index.ts (sign-in, player list, gifts; table admin_gifts; bundles the page when it is first opened) · the page in React: app.tsx, player.tsx, gifts.tsx, ui.tsx (its small pieces), api.ts · index.html (styles) · README.md.
                          Served by the multiplayer server and kept apart so the folder can be deleted. See multiplayer.md
 Dockerfile, render.yaml  the multiplayer server (and the admin page) as a Render Blueprint (web service + Postgres)
 .dockerignore            keeps the Docker build context to server/, admin/, src/config, package.json and bun.lock
@@ -55,7 +55,7 @@ src/
   dev/gallery/          the dev-only model gallery (`bun run gallery`, http://localhost:3001; never shipped): every pet with its looks, an
                          Age picker (newborn, young, grown), moods and animations (including the breeding ones: pregnant or berried,
                          spawning, guarding, eggs developing and hatching), plus every plant and decor piece
-  dev/v3/               throwaway tests for the rework (`bun run v3`, http://localhost:3005; never shipped): speed before and after the move, look, touch and
+  dev/v3/               throwaway tests for the rework (in the build at /device-test/, outside the offline copy; or `bun run v3`, http://localhost:3005): speed before and after the move, look, touch and
                         React Three Fiber ([V3 plan](v3-plan.md#the-step-1-tests))
   audio.ts               sound effects (wallpaper mode's splash in and drain out too), generated in code, volumes and the chosen soundscape; recovers when the phone pauses audio (calls, lock screen, other apps)
   soundscapes/           what plays in the background (see graphics-sound-ui.md#soundscapes)

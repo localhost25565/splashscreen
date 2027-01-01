@@ -1,6 +1,7 @@
 // Runs first on every test page, before any of the game's code: nothing here can reach the player's saved game.
 // localStorage and sessionStorage become lists in memory that vanish with the page, the browser's databases and offline
-// worker are out of reach, and the only network address left is this test server. If any of that fails, the page stops.
+// worker are out of reach, and the only network address left is this site. The one thing kept in the browser is the tests' own results,
+// under a name of their own. If any of that fails, the page stops.
 (function () {
   "use strict";
   function Memory() {
@@ -11,6 +12,21 @@
     this.clear = function () { m.clear(); };
     this.key = function (i) { return Array.from(m.keys())[i] ?? null; };
     Object.defineProperty(this, "length", { get: function () { return m.size; } });
+  }
+  // the results: handed out as the address "/results" (GET: all of them, POST: one more), the only key the tests can write
+  var KEY = "vivaria.v3results", KEEP = 40, real = null, get = Storage.prototype.getItem, set = Storage.prototype.setItem;
+  try { real = window.localStorage; } catch (e) { /* this browser keeps nothing: said where a result can't be saved */ }
+  function results(how) {
+    var all = [];
+    try { all = JSON.parse(get.call(real, KEY)) || []; } catch (e) { /* none, or unreadable */ }
+    if (!how || how.method !== "POST") return new Response(JSON.stringify(all));
+    try {
+      all.push(JSON.parse(how.body));
+      set.call(real, KEY, JSON.stringify(all.slice(-KEEP)));
+      return new Response("{}");
+    } catch (e) {
+      return new Response("", { status: 507 });
+    }
   }
   try {
     ["localStorage", "sessionStorage"].forEach(function (name) {
@@ -27,6 +43,7 @@
     if (navigator.serviceWorker) navigator.serviceWorker.register = function () { return Promise.reject(new Error("off in the tests")); };
     var realFetch = window.fetch.bind(window);
     window.fetch = function (to, how) {
+      if (to === "/results") return Promise.resolve(results(how));
       var url = new URL(typeof to === "string" ? to : to.url || String(to), location.href);
       return url.origin === location.origin ? realFetch(to, how) : Promise.reject(new Error("The tests stay offline."));
     };

@@ -13,9 +13,13 @@ Bun.serve({
     } catch {
       return new Response("Bad request", { status: 400 });
     }
+    // (the v3 tests find their files from their folder's address, so it needs its last slash, as on a real host)
+    if (path === "/device-test") return Response.redirect(new URL("/device-test/", req.url).href, 302);
     if (path.endsWith("/")) path += "index.html";
     // resolve, then refuse anything that lands outside dist/ (../, ....//, ..\ and the like)
-    const full = resolve(root, "." + path);
+    let full = resolve(root, "." + path);
+    // (/admin is admin.html, as on a real host)
+    if (path === "/admin") full += ".html";
     if (full.startsWith(resolve(root) + sep)) {
       const file = Bun.file(full);
       if (await file.exists()) return new Response(file);
