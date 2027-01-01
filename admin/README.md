@@ -4,7 +4,7 @@ A page at **/admin** for giving online players money, food and care supplies, pl
 and pets, and for making any player a transfer code.
 
 It is served by the multiplayer server (`server/index.ts`), and the game's site passes `/admin` through to it
-(`netlify.toml`), so it opens on the game's own address. Sign in with user `money`, password `monetmonet`, or set
+(`netlify.toml`), so it opens on the game's own address. On any other host the build's own `/admin` page (`scripts/build.ts`) leads on to the server's. Sign in with user `money`, password `monetmonet`, or set
 `ADMIN_USER` / `ADMIN_PASS` on the server (Render: the service's Environment settings).
 
 ## Removing it
@@ -16,7 +16,7 @@ The admin page is kept apart from the game as far as it can be: nothing in the g
    - `server/index.ts`: gifts in the offers answer and the `/api/gifts/:id/done` route,
    - `src/net/multiplayer.ts`: `AdminGift`, `applyGifts` and `receiveGift` in `MpHost`,
    - `src/game/mpHost.ts`: `receiveGift` in `mpHost`,
-   - the two `/admin` redirects at the end of `netlify.toml`, the admin lines in `Dockerfile` and `.dockerignore`,
+   - the two `/admin` redirects at the end of `netlify.toml`, the `/admin` part at the end of `scripts/build.ts` and its line in `server.ts`, the admin lines in `Dockerfile` and `.dockerignore`,
    - and the gift table: `drop table admin_gifts`.
 
 ## How gifts reach a player

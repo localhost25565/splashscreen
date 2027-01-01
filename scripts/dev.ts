@@ -1,4 +1,4 @@
-// The dev server (`bun run dev`): the game from its source, reloading as files change, and the v3 tests at /v3-test/ as the build
+// The dev server (`bun run dev`): the game from its source, reloading as files change, and the v3 tests at /device-test/ as the build
 // has them (src/dev/v3/, throwaway: they are built the first time the page is opened; restart to build them again).
 import game from "../index.html";
 import { buildTests } from "../src/dev/v3/build";
@@ -9,9 +9,9 @@ const serve = (port: number) => Bun.serve({
   port,
   development: true,
   routes: {
-    "/v3-test": (req) => Response.redirect(new URL("/v3-test/", req.url).href, 302),
-    "/v3-test/*": async (req) => {
-      const path = new URL(req.url).pathname.slice("/v3-test/".length) || "index.html";
+    "/device-test": (req) => Response.redirect(new URL("/device-test/", req.url).href, 302),
+    "/device-test/*": async (req) => {
+      const path = new URL(req.url).pathname.slice("/device-test/".length) || "index.html";
       try {
         const f = (await (tests ??= buildTests())).get(path);
         if (f === undefined) return new Response("Not found", { status: 404 });
@@ -36,4 +36,4 @@ function start() {
   }
 }
 const server = start();
-console.log(`Vivaria:       http://localhost:${server.port}\nThe v3 tests:  http://localhost:${server.port}/v3-test/`);
+console.log(`Vivaria:       http://localhost:${server.port}\nThe v3 tests:  http://localhost:${server.port}/device-test/`);

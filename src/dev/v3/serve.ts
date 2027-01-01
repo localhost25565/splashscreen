@@ -1,5 +1,5 @@
 // The step 1 tests of the v3 plan on this computer and its own network: `bun run v3`, then open the address it prints
-// (wiki/v3-plan.md). The same files are in the game's build, at /v3-test/ (build.ts).
+// (wiki/v3-plan.md). The same files are in the game's build, at /device-test/ (build.ts).
 import { networkInterfaces } from "node:os";
 import { buildTests } from "./build";
 

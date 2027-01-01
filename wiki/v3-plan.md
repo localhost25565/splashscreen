@@ -183,8 +183,8 @@ save names, the picture shown during a reload, the restart if the game doesn't s
 
 ## The step 1 tests
 
-Throwaway, in `src/dev/v3/`: no game file is changed. `bun run build` puts them in the game's own build, at **/v3-test/** beside the
-game (such as `https://localhost25565.github.io/splashscreen/v3-test/`, once a build with them is live), so any laptop or phone can open them with nothing to
+Throwaway, in `src/dev/v3/`: no game file is changed. `bun run build` puts them in the game's own build, at **/device-test/** beside the
+game (such as `https://localhost25565.github.io/splashscreen/device-test/`, once a build with them is live), so any laptop or phone can open them with nothing to
 download. They aren't in the game's offline copy, so players never fetch them, and if they can't be built the game goes out without them.
 
 Tests 1 to 4 run the version from just before step 3 (taken out of git), test 5 the game as it is now. They
@@ -202,8 +202,8 @@ Each device keeps its own last 40 results, in the table on the start page: **Cop
 
 **From the code instead**: `bun install`, then one of these. Opening the built files straight from the folder doesn't work: a browser needs a server for them.
 
-- `bun run dev`, then http://localhost:3000/v3-test/
-- `bun run build` and `bun run preview`, then http://localhost:4173/v3-test/
+- `bun run dev`, then http://localhost:3000/device-test/
+- `bun run build` and `bun run preview`, then http://localhost:4173/device-test/
 - `bun run v3`, then http://localhost:3005 (on a phone on the same Wi-Fi, the address it prints)
 
 | Test | What to do | What to decide |

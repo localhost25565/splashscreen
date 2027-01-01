@@ -1,5 +1,5 @@
 // Builds the step 1 tests of the v3 plan (wiki/v3-plan.md) as plain files: `bun run build` puts them in the game's own build, at
-// /v3-test/, and `bun run v3` serves them from memory (serve.ts). Throwaway: no game file is changed.
+// /device-test/, and `bun run v3` serves them from memory (serve.ts). Throwaway: no game file is changed.
 //
 // It bundles the game as the real build does (small and in production mode, so the speed is the real one) with two changes
 // made on the way through, never in the files: the game hands out its insides (`__game`, as the dev server does), and it asks
@@ -19,16 +19,29 @@ function swap(text: string, from: string, to: string) {
   return text.replace(from, () => to);
 }
 
-/** take the version before the move out of git */
+/** Take the version before the move out of git, or from GitHub where there is no git (or only the newest version of it, as on
+ *  a build server). Only plain tools: hosts build with older Buns too. */
 async function unpackBefore() {
   await rm(OLD, { recursive: true, force: true });
   await mkdir(OLD, { recursive: true });
   const git = (...args: string[]) => Bun.spawnSync(["git", ...args], { cwd: ROOT });
-  // (a build server has only the newest version: get this one too)
-  if (!git("cat-file", "-e", BEFORE + "^{commit}").success) git("fetch", "--quiet", "--depth=1", "origin", BEFORE);
-  const tar = git("archive", "--format=tar", BEFORE, "src", "index.html", "package.json", "tsconfig.json");
-  if (!tar.success) throw new Error(`Couldn't take the version before the move out of git. (${tar.stderr})`);
-  for (const [path, file] of await new Bun.Archive(tar.stdout).files()) await Bun.write(join(OLD, path), file);
+  const file = join(OLD, "before.tar"), parts = ["src", "index.html", "package.json", "tsconfig.json"];
+  let strip = 0;
+  const packed = () => {
+    try {
+      return git("archive", "--format=tar", "-o", file, BEFORE, ...parts).success;
+    } catch {
+      return false; // (no git here)
+    }
+  };
+  if (!packed()) {
+    const res = await fetch(`https://codeload.github.com/localhost25565/splashscreen/tar.gz/${BEFORE}`);
+    if (!res.ok) throw new Error(`Couldn't get the version before the move: GitHub answered ${res.status}`);
+    await Bun.write(file, await res.arrayBuffer());
+    strip = 1; // (GitHub puts everything in one folder)
+  }
+  const out = Bun.spawnSync(["tar", "-xf", file, "-C", OLD, `--strip-components=${strip}`]);
+  if (!out.success) throw new Error(`Couldn't unpack the version before the move. (${out.stderr})`);
 }
 
 /** the game in `root` with its test pages' code, as files in the folder `at`. `home`: the way back from there to the start page */
@@ -86,13 +99,20 @@ async function gamePage(root: string, v3css: string) {
 
 /** every file of the tests, by its path from the folder they are put in */
 export async function buildTests(): Promise<Map<string, string | Blob>> {
-  await unpackBefore();
-  return new Map<string, string | Blob>([
+  const files = new Map<string, string | Blob>([
     ...(await build(ROOT, "", "./index.html", [V3 + "game.ts", V3 + "touch.ts", V3 + "menu.ts", "src/styles.css", "src/menus/menus.css", V3 + "v3.css"])),
-    ...(await build(OLD, "before/", "../index.html", [V3 + "game.ts", "src/styles.css"])),
-    ["index.html", page(await read("menu.html"), "v3menu", "Vivaria step 1 tests", "./menu.js")],
+    ["index.html", page(await read("menu.html"), "v3menu", "Vivaria device tests", "./menu.js")],
     ["touch.html", page(await read("touch.html"), "v3touch", "Touch test", "./touch.js")],
     ["game.html", await gamePage(ROOT, "./v3.css")],
-    ["before/game.html", await gamePage(OLD, "../v3.css")],
   ]);
+  try {
+    await unpackBefore();
+    for (const [path, f] of await build(OLD, "before/", "../index.html", [V3 + "game.ts", "src/styles.css"])) files.set(path, f);
+    files.set("before/game.html", await gamePage(OLD, "../v3.css"));
+  } catch (e) {
+    // (the tests of the game as it is now still work)
+    console.warn("The tests of the version before the move were left out:", e);
+    files.set("before/game.html", '<!doctype html><meta name="viewport" content="width=device-width"><p>The version before the move isn\'t in this build. <a href="../index.html">Back to the tests</a></p>');
+  }
+  return files;
 }
