@@ -7,6 +7,9 @@ It is served by the multiplayer server (`server/index.ts`), and the game's site 
 (`netlify.toml`), so it opens on the game's own address. On any other host the build's own `/admin` page (`scripts/build.ts`) leads on to the server's. Sign in with user `money`, password `monetmonet`, or set
 `ADMIN_USER` / `ADMIN_PASS` on the server (Render: the service's Environment settings).
 
+The page is in React: `app.tsx` (signing in, the player list), `player.tsx` (one player, their code and gifts), put together from the small
+pieces in `ui.tsx`. `index.html` holds only the styles. The server bundles it the first time the page is opened, so there is nothing to build.
+
 ## Removing it
 
 The admin page is kept apart from the game as far as it can be: nothing in the game needs it.

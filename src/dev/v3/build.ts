@@ -101,8 +101,8 @@ async function gamePage(root: string, v3css: string) {
 /** every file of the tests, by its path from the folder they are put in */
 export async function buildTests(): Promise<Map<string, string | Blob>> {
   const files = new Map<string, string | Blob>([
-    ...(await build(ROOT, "", "./index.html", [V3 + "game.ts", V3 + "touch.ts", V3 + "menu.ts", "src/styles.css", "src/menus/menus.css", V3 + "v3.css"])),
-    ["index.html", page(await read("menu.html"), "v3menu", "Vivaria device tests", "./menu.js")],
+    ...(await build(ROOT, "", "./index.html", [V3 + "game.ts", V3 + "touch.ts", V3 + "menu.tsx", "src/styles.css", "src/menus/menus.css", V3 + "v3.css"])),
+    ["index.html", page('<div id="root"></div>', "v3menu", "Vivaria device tests", "./menu.js")],
     ["touch.html", page(await read("touch.html"), "v3touch", "Touch test", "./touch.js")],
     ["game.html", await gamePage(ROOT, "./v3.css")],
   ]);

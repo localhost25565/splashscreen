@@ -320,11 +320,27 @@ async function api(req: Request, path: string, ip: string): Promise<Response> {
 }
 
 const page = Bun.file(new URL("./index.html", import.meta.url));
+/** the page's own code (app.tsx, in React), bundled the first time someone opens it */
+let code: Promise<string> | null = null;
+async function bundle(): Promise<string> {
+  const built = await Bun.build({ entrypoints: [Bun.fileURLToPath(new URL("./app.tsx", import.meta.url))], target: "browser", minify: true, define: { "process.env.NODE_ENV": '"production"' } });
+  if (!built.success) throw new Error(built.logs.join("\n"));
+  return built.outputs[0].text();
+}
 const SEC = { "Cache-Control": "no-store", "X-Frame-Options": "DENY", "Referrer-Policy": "no-referrer", "X-Robots-Tag": "noindex" };
 
 /** answer a request for /admin or anything under it (`ip`: the caller's address, for the sign-in limit) */
 export async function handleAdmin(req: Request, path: string, ip: string): Promise<Response> {
   if (!path.startsWith("/admin/api/")) {
+    if (path === "/admin/app.js") {
+      try {
+        return new Response(await (code ??= bundle()), { headers: { ...SEC, "Content-Type": "text/javascript; charset=utf-8" } });
+      } catch (e) {
+        code = null; // try again on the next request
+        console.error("admin page", e);
+        return new Response("Server error", { status: 500, headers: SEC });
+      }
+    }
     if (path !== "/admin" && path !== "/admin/") return new Response("Not found", { status: 404, headers: SEC });
     return new Response(page, { headers: { ...SEC, "Content-Type": "text/html; charset=utf-8" } });
   }
