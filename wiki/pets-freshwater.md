@@ -126,6 +126,10 @@ its real surface (`systems/pickSpots.ts`), sway with the leaf, pick at one point
 graze near each other, and babies keep to the plants. On the bottom they often head for droppings and old food. Bamboo and vampire shrimp
 (`perch: "fans"`) look for a high seat on wood or stone and sit there for a minute or two with their fans open. Food, nightfall or a knock on the glass brings them down.
 
+**No two alike.** Every shrimp's markings come from its own seed (`ownMarks()` in `models/critters/index.ts`, drawn by `crMarks()` in `skin.ts`),
+so they are different on each and never change on the same one. Crystal shrimp run from broad color with thin white to nearly all white, with whole,
+broken or round middle bands; an Amano's dots, a bamboo shrimp's stripes, a vampire shrimp's marbling and a cherry shrimp's depth of color vary too.
+
 **Models and animation.** A shrimp, crab or crayfish is one merged mesh (a berried female's eggs are a second); a snail is a few, so its soft body can
 pull into the shell. Shells, legs and claws are skins stretched over rings (`models/critters/loft.ts`), and each part is tagged with what it
 is made of (`made()` in `models/critters/skin.ts`: shell, clear shell, crust, hair, fluff and so on), which the shader finishes pixel by pixel, markings too.

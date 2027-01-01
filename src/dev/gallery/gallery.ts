@@ -708,6 +708,7 @@ requestAnimationFrame(frame);
     camera.position.set(Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e)).multiplyScalar(radius / Math.sin(MathUtils.degToRad(camera.fov / 2)) / near).add(controls.target);
     controls.update();
   },
+  seed(n: number) { seed = n; select(entry, true); },
   play: (id: string, loop = true) => playAction(actions.find((a) => a.id === id)!, loop),
   mood: (id: string, loop = true) => playMood(moods.find((m) => m.id === id)!, loop),
   get actions() { return actions.map((a) => a.id); },

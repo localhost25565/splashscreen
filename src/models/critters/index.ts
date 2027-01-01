@@ -94,6 +94,15 @@ function cached(species: SpeciesId, variant: string): Cached {
   return c;
 }
 
+/** where a shrimp's, crab's or crayfish's markings fall, from its seed: different on each, and the same one's always the same */
+function ownMarks(seed: number) {
+  const part = (k: number) => {
+    const h = Math.sin(seed * k + 4.1) * 43758.5453;
+    return 0.5 + (h - Math.floor(h)) * 12;
+  };
+  return new Vector3(part(12.9898), part(78.233), part(37.719));
+}
+
 /** its pet can set how ill its skin looks */
 function showsIll(m: FishModel) {
   m.uniforms.uIll = illOf(m.material);
@@ -122,7 +131,7 @@ export function buildCritter(species: SpeciesId, variant?: string, seed = 0): Fi
   // every part says what it is made of (aSkin, skin.ts), and the animal is as long as the real one (lengths.ts)
   const patch = (m: MeshStandardMaterial, joints: boolean, folds = !!p.body.getAttribute("aTo")) => {
     if (joints) jointShader(m, uJ, folds);
-    const mark = new Color(p.mark ?? 0), moved = p.varied ? new Vector3((seed % 13) * 1.7, (seed % 7) * 2.3, (seed % 11) * 1.9) : undefined, moves = m.onBeforeCompile, key = joints ? m.customProgramCacheKey() : "critter";
+    const mark = new Color(p.mark ?? 0), moved = p.varied ? new Vector3((seed % 13) * 1.7, (seed % 7) * 2.3, (seed % 11) * 1.9) : def.kind === "shrimp" ? ownMarks(seed) : undefined, moves = m.onBeforeCompile, key = joints ? m.customProgramCacheKey() : "critter";
     m.onBeforeCompile = (shader, r) => {
       if (joints) moves.call(m, shader, r);
       critterSkin(shader, c.kinds, mark, p.pattern, moved, undefined, illOf(m));

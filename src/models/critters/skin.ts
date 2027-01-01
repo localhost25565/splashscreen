@@ -156,32 +156,48 @@ vec2 crCells(vec3 p) {
 }
 // how much of the marking color lies here
 float crMarks(float along, float up, float px) {
-  float big = crNoise(vCr * 9.0 + 3.0) - 0.5, small = crNoise(vCr * 38.0 + 11.0) - 0.5, k = uPattern.x, r = 0.0;
+  // (uSeed moves the noise about, and its three chances set how each animal's markings turned out)
+  vec3 own = vec3(crHash(uSeed + 1.0), crHash(uSeed + 2.0), crHash(uSeed + 3.0));
+  float big = crNoise((vCr + uSeed) * 9.0 + 3.0) - 0.5, small = crNoise((vCr + uSeed) * 38.0 + 11.0) - 0.5, k = uPattern.x, r = 0.0;
   if (k < 1.5) {
     // broad bands round the body, narrower toward the belly, their edges a little ragged
-    float s = along + big * 0.05 + small * 0.026, t = 0.022 * (1.0 - up), w = 0.004 + px;
-    r = clamp(crIn(s, 0.085 + t, 0.255 - t, w) + crIn(s, -0.185 + t, -0.035 - t, w) + crIn(s, -0.425 + t, -0.33 - t * 0.6, w) + crIn(s, 0.325, 0.45, w) * smoothstep(-0.2, 0.5, up + big), 0.0, 1.0);
+    // No two are alike, as breeders grade them: from broad color with thin white to nearly all white with a colored head;
+    // the edges straight or drawn out into a tiger's tooth, and the middle band whole, broken, or a round spot on the back
+    float white = own.x, e = mix(0.04, 0.1, own.y), s = along + big * e + small * 0.026, t = mix(0.008, 0.05, own.z) * (1.0 - up), w = 0.004 + px;
+    vec3 more = vec3(crHash(uSeed + 4.0), crHash(uSeed + 5.0), crHash(uSeed + 6.0));
+    float tooth = (more.x - 0.35) * 0.1 * max(0.0, 1.0 - abs(up - 0.1) * 1.6);
+    float h1 = mix(0.115, 0.04, white), h2 = mix(0.1, 0.045, white), h3 = mix(0.065, 0.035, more.y), c1 = 0.17 + (more.y - 0.5) * 0.05, c2 = -0.11 + (more.z - 0.5) * 0.05;
+    float neck = crIn(s, c1 - h1 + t - tooth, c1 + h1 - t + tooth * 0.5, w) * (1.0 - step(0.88, white));
+    float waist = crIn(s, c2 - h2 + t, c2 + h2 - t + tooth, w);
+    if (white > 0.66) waist = 1.0 - smoothstep(0.85 - w * 8.0, 1.0 + w * 8.0, length(vec2((s - c2) / 0.065, (1.0 - up) / 0.62))); // the spot
+    else if (more.z > 0.72) waist *= smoothstep(0.1 - w * 8.0, 0.14 + w * 8.0, abs(up - 0.35 + big * 0.5)); // broken by white
+    float tail = crIn(s, -0.378 - h3 + t, -0.378 + h3 - t * 0.6, w) * step(white, 0.93);
+    float face = crIn(s, mix(0.345, 0.27, more.x), 0.46, w) * smoothstep(-0.2, 0.5, up + big + white * 0.5);
+    r = clamp(neck + waist + tail + face, 0.0, 1.0);
+    // a few stray flecks in the white
+    r = max(r, crBlots((vCr + uSeed) * 24.0, -0.5, mix(0.0, 0.3, more.y), 0.08 + px * 20.0) * 0.8);
   } else if (k < 2.5) {
     // rows of dots along the side, the lower ones drawn out into dashes
     float row = up * 4.2 + 0.4 + small * 0.25, id = floor(row);
-    float gap = id < 0.5 ? 0.062 : 0.04, x = along / gap + crHash(vec3(id, 3.0, 7.0)) * 5.0 + big * 0.5, n = floor(x), h = crHash(vec3(n, id, 5.0));
+    float gap = id < 0.5 ? 0.062 : 0.04, x = along / gap + crHash(vec3(id, 3.0, 7.0) + uSeed) * 5.0 + big * 0.5, n = floor(x), h = crHash(vec3(n, id, 5.0) + uSeed);
     vec2 d = vec2((fract(x) - 0.5) * gap / (id < 0.5 ? 0.019 : 0.0095), (fract(row) - 0.5 + (h - 0.5) * 0.3) / 0.27);
     float dot1 = 1.0 - smoothstep(0.62 - px * 40.0, 1.0 + px * 40.0, length(d) / (0.6 + 0.5 * h));
-    r = dot1 * step(0.16, h) * smoothstep(-0.95, -0.75, up) * (1.0 - smoothstep(0.62, 0.8, up));
+    r = dot1 * step(mix(0.05, 0.4, own.x), h) * smoothstep(-0.95, -0.75, up) * (1.0 - smoothstep(0.62, 0.8, up));
   } else if (k < 3.5) {
     // long dark stripes down the flank under a pale back, broken and slanting over the tail plates
     float v = up + big * 0.16 + small * 0.07 - 0.12 * sin(along * 38.0) * smoothstep(-0.02, -0.1, along), w = 0.02 + px * 6.0;
-    float s = crIn(v, 0.52, 0.8, w) + crIn(v, 0.12, 0.27, w) * 0.85 + crIn(v, -0.27, -0.14, w) * 0.75 + crIn(v, -0.62, -0.5, w) * 0.6;
-    r = clamp(s, 0.0, 1.0) * (0.72 + 0.5 * crNoise(vCr * 21.0 + 5.0));
+    vec3 f = (own - 0.5) * vec3(0.14, 0.12, 0.12), g = mix(vec3(0.45), vec3(1.15), own.zxy);
+    float s = crIn(v, 0.52 + f.x, 0.8, w) + crIn(v, 0.12 - f.y, 0.27 + f.y, w) * g.x + crIn(v, -0.27 + f.z, -0.14 + f.x, w) * g.y + crIn(v, -0.62, -0.5 + f.y, w) * g.z;
+    r = clamp(s, 0.0, 1.0) * (0.72 + 0.5 * crNoise((vCr + uSeed) * 21.0 + 5.0));
   } else if (k < 4.5) {
     // a leopard's spots: dark blots of every size, some run together
-    vec3 q = vCr * uPattern.y + (vec3(crNoise(vCr * uPattern.y * 1.7), crNoise(vCr * uPattern.y * 1.7 + 9.0), crNoise(vCr * uPattern.y * 1.7 + 21.0)) - 0.5) * 0.75;
+    vec3 o = (vCr + uSeed) * uPattern.y, q = o + (vec3(crNoise(o * 1.7), crNoise(o * 1.7 + 9.0), crNoise(o * 1.7 + 21.0)) - 0.5) * 0.75;
     float soft = 0.05 + px * uPattern.y * 0.8;
     r = max(crBlots(q, 0.2, 0.5, soft), crBlots(q * 2.1 + 5.0, -0.1, 0.36, soft * 1.7) * 0.85);
   } else if (k < 5.5) {
     // two dark rails down each side
     float v = up + big * 0.14 + small * 0.1, w = 0.035 + px * 6.0;
-    r = clamp(crIn(v, 0.42, 0.74, w) + crIn(v, -0.34, -0.06, w) * 0.8 + crIn(v, 0.93, 0.985, w) * 0.5, 0.0, 1.0) * (0.75 + 0.45 * crNoise(vCr * 33.0));
+    r = clamp(crIn(v, 0.42, 0.74, w) + crIn(v, -0.34, -0.06, w) * 0.8 + crIn(v, 0.93, 0.985, w) * 0.5, 0.0, 1.0) * (0.75 + 0.45 * crNoise((vCr + uSeed) * 33.0));
   } else if (k < 6.5) {
     // marbling: patches that stream into each other
     vec3 q = (vCr + uSeed) * uPattern.y;
@@ -221,7 +237,7 @@ const SEA_MARKS = /* glsl */ `if (vSkin.x > 5.0 && uPattern.x > 13.5 && uPattern
     crMark = crIn(a, 0.17, low, w);
   } else {
     // a peacock mantis shrimp's shoulders: dark brown patches in a pale net, on the sides at the front
-    vec2 c = crCells((vCr + wob * 0.012) * uPattern.y);
+    vec2 c = crCells((vCr + uSeed + wob * 0.012) * uPattern.y);
     float here = smoothstep(0.17, 0.24, along + wob * 0.05) * smoothstep(0.86, 0.62, up) * smoothstep(-0.75, -0.5, up), e = 0.03 + crPx * uPattern.y * 0.7;
     diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.86, 0.82, 0.68), here * 0.9);
     crMark = here * smoothstep(0.16 - e, 0.16 + e, c.y);
@@ -244,11 +260,12 @@ float crTall = 0.0; // how far the surface stands out here, in the body's own un
 /*MARKS*/
 if (crKind == 1.0) {
   // pigment lies in tiny spots under a clear shell: denser here, thinner there
-  float big = crNoise(vCr * 13.0), mid = crNoise(vCr.yzx * 61.0 + vCr.zxy * 23.0 + 7.0), fine = crNoise(vCr.zxy * 170.0 + vCr * 70.0);
+  vec3 at = vCr + uSeed;
+  float big = crNoise(at * 13.0), mid = crNoise(at.yzx * 61.0 + at.zxy * 23.0 + 7.0), fine = crNoise(at.zxy * 170.0 + at * 70.0);
   float fineK = 1.0 - smoothstep(0.004, 0.012, crPx), midK = 1.0 - smoothstep(0.014, 0.04, crPx);
   float dots = mix(0.5, fine, fineK) * 0.6 + mix(0.5, mid, midK) * 0.4;
   vec3 pale = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(0.4))) + diffuseColor.rgb * 0.45 + 0.04, 0.42);
-  diffuseColor.rgb = mix(pale, diffuseColor.rgb * (0.8 + 0.3 * big), smoothstep(0.2, 0.56, dots + (big - 0.5) * 0.45));
+  diffuseColor.rgb = mix(pale, diffuseColor.rgb * (0.8 + 0.3 * big), smoothstep(0.2, 0.56, dots + (big - 0.5) * 0.45 + (uSeed.x > 0.0 ? (crHash(uSeed + 7.0) - 0.5) * 0.22 : 0.0)));
   crSlope = (vec3(mid, crNoise(vCr * 46.0 + 19.0), crNoise(vCr * 46.0 + 31.0)) - 0.5) * 0.1 * midK;
   crRough = 0.34;
   crWet = 0.35;
