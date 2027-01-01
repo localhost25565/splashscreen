@@ -88,6 +88,6 @@ minutes to grow. Bred pets don't add to the midnight payout.
 
 ### Game over
 
-If there are **no living pets, no dead ones left in the tank** (you have to say goodbye to them first), no living pets
-in any of your other tanks, and you have
+If there are **no living pets, no dead ones left in the tank** (you have to say goodbye to them first), no snail waiting beside it, no ant colony in
+it, no living or escaped pets in any of your other tanks, and you have
 **less money than the cheapest pet** (a $0.80 pond snail), a *Game over* screen appears with a **Start Over** button.

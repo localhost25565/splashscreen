@@ -34,21 +34,23 @@ With no tool in hand, a tap does what the thing under it needs:
 | A pearl oyster or mussel with a ready pearl | You harvest the pearl, if the shell is open (with no pearl ready, the camera follows it) |
 | A plant that was dug up | It is planted again |
 | The top of the tank, once you own a Tank Lid | The lid goes on or comes off |
+| A springtail, an isopod, an ant or the ants' nest | The camera closes in on it and a message gives its name (and size); zoom in for a still closer look |
 | The front glass, with nothing under it | A knock: nearby fish dart off or come to look |
 
 In a paused tank, a tap on something that needs a hand starts it again. With the controls hidden, the first tap only brings them back. Drag to look
-round the tank.
+round the tank. On a [visit](multiplayer.md) to a friend's tank a tap on a pet lets you swim as it and a tap on bare glass knocks; pearls are for
+the owner to harvest.
 
 The **tools** are in the Actions menu: tap one to pick it up, and **Done** (or `Esc`) to put it away.
 
 | Tool | Key | What it does |
 | --- | --- | --- |
-| **Feed** | `1` | Tap the water to drop one pinch of flakes or a pellet. From the front it lands at a random depth; turn the view to look down into the tank and it lands where you tap on the water. A Bowl only takes food through its opening. **Drag** to sprinkle a trail (one pinch about every 34 px). Every pinch costs food (when the water already holds all the food it can, a tap drops nothing and costs nothing), and what isn't eaten rots into poop, so don't overfeed. |
+| **Feed** | `1` | Tap the water to drop one pinch of flakes or a pellet. From the front it lands at a random depth; turn the view to look down into the tank and it lands where you tap on the water. Fish nearby come to look. A Bowl only takes food through its opening. **Drag** to sprinkle a trail (one pinch about every 34 px). Every pinch costs food (when the water already holds all the food it can, a tap drops nothing and costs nothing), and what isn't eaten rots into poop, so don't overfeed. |
 | **Tools** | `2` | Opens a page with the tools you hold in the tank in 3D: **Sponge** (`5`), **Vacuum** (`6`) and **Net** (`7`). With one in hand, a row above the bar swaps it for another; `2` or **Done** puts it away. The lid comes off while a tool is in. A drag that starts beside the tank (or the right mouse button) turns the view. |
 | **Sponge** | `5` | Drag to wipe algae and unwanted eggs off. It lies against the glass, and reaches in for algae on the back glass, stones and wood. A stroke can start a little off the glass. Put two fingers down together to zoom: a thumb or palm that touches the screen during a stroke is ignored. |
 | **Vacuum** | `6` | Drag along the ground to suck up poop, empty snail shells, shells shrimp have shed and dead leaves. |
-| **Decorate** | `3` | Drag plants and decor left/right. Drag up/down to push them back or bring them forward. Items stop at the glass; a plant can stand right up against it, and its leaves bend along the pane. Tap a plant or decoration to select it: a bar shows **Place** (done with it), **Lean** and **Tip** (tilt it, keys `T` and `Y`), **Sink** and **Lift** (push it into the ground or back out, `↓` and `↑`), **Bend** for Driftwood and Spider Wood (`G`: drag the round handle on a branch, or nudge it with the arrow keys), **Trim** or **Cut** for a grown plant (`C`; see [Living plants](tank-simulation.md#living-plants)) and **Store**, which puts it into [storage](supplies.md#storage) to use again. A piece you put down sinks to the ground, comes to rest the way it would in life, and stays there. Dragged onto stones or wood it rests on top of them. **swipe left or right on an empty part of the tank** to turn the selected item smoothly to any angle, or use the mouse wheel over it (5° a notch); a tap on the tank or the `R` key turns it a quick 45° step. Gear moves too: the **air bubbler** goes anywhere on the gravel (its airline and bubble stream come along), the **heater** and **chiller** slide left/right along the back glass, and the **filter** slides along the back rim (its outflow bubbles follow), as do the **protein skimmer** and **auto top-off**, and the **auto feeder** slides along the rim. The **tank light** hangs under the lid and doesn't move. Gear spots are saved. Tap a piece of gear for its **Turn Off** button: it comes out of the tank and stops working, and you still own it. Switch it on again in **Habitat → Equipment** and it goes back where it stood. Feed and Clean turn the same way, from beside the tank or with the right mouse button. To look round while decorating, drag an empty spot (with a piece selected, drag beside the tank) or drag with the right mouse button. |
-| **Landscape** | `4` | Shape the ground. The view tips down to look on it. Pick **Raise**, **Dig** or **Smooth**, then hold or drag on the ground (mouse or finger). The panel lists your substrates and how much of each is spare, with a **Shop** shortcut to [buy more](supplies.md#substrates). Raising lays the chosen one; you can dig right down to the glass floor. Ground left too steep slides down to its natural slope: sand lies flattest, soil stands steepest, and stones and wood hold it back. The lid is off while you work. **Brush** sets how big the brush is and how strongly it works. To look round, drag beside the tank (or drag with the right mouse button); **Front View** brings you back. The **Substrate & Water** button at the right side of the screen opens into a panel over itself, with two tabs: **Substrate** and **Water Level**. It stays open while you work: hide it with **×**. On a phone it hides by itself once you pick a substrate or touch the tank. What you dig goes back into your stock, so reshaping what you own is free. Pets, plants, decor and food follow the ground. The panel also sets the water level (below). |
+| **Decorate** | `3` | Drag plants and decor left/right. Drag up/down to push them back or bring them forward. Items stop at the glass; a plant can stand right up against it, and its leaves bend along the pane. Tap a plant or decoration to select it: a bar shows **Place** (done with it), **Lean** and **Tip** (tilt it, keys `T` and `Y`), **Sink** and **Lift** (push it into the ground or back out, `↓` and `↑`), **Bend** for Driftwood and Spider Wood (`G`: each main branch has a round handle; drag it, or nudge it with the arrow keys. A branch never bends into the ground or through the glass), **Trim** or **Cut** for a grown plant (`C`; see [Living plants](tank-simulation.md#living-plants)) and **Store**, which puts it into [storage](supplies.md#storage) to use again. A piece you put down sinks to the ground, comes to rest the way it would in life, and stays there. Dragged onto stones or wood it rests on top of them. **swipe left or right on an empty part of the tank** to turn the selected item smoothly to any angle, or use the mouse wheel over it (5° a notch); a tap on the tank or the `R` key turns it a quick 45° step. Gear moves too: the **air bubbler** goes anywhere on the gravel (its airline and bubble stream come along), the **heater** and **chiller** slide left/right along the back glass, and the **filter** slides along the back rim (its outflow bubbles follow), as do the **protein skimmer** and **auto top-off**, and the **auto feeder** slides along the rim. The **tank light** hangs under the lid and doesn't move. Gear spots are saved. Tap a piece of gear for its **Turn Off** button: it comes out of the tank and stops working, and you still own it. Switch it on again in **Habitat → Equipment** and it goes back where it stood. Feed and Clean turn the same way, from beside the tank or with the right mouse button. To look round while decorating, drag an empty spot (with a piece selected, drag beside the tank) or drag with the right mouse button. |
+| **Landscape** | `4` | Shape the ground. The view tips down to look on it. Pick **Raise**, **Dig** or **Smooth**, then hold or drag on the ground (mouse or finger). The panel lists your substrates and how much of each is spare, with a **Shop** shortcut to [buy more](supplies.md#substrates). Raising lays the chosen one; you can dig right down to the glass floor. Ground left too steep slides down to its natural slope: sand lies flattest, soil stands steepest, and stones and wood hold it back. The lid is off while you work. **Brush** sets how big the brush is (50 to 250%) and how strongly it works (1 to 5), and is kept on this device. Picking a substrate picks **Raise** too. To look round, drag beside the tank (or drag with the right mouse button); **Front View** brings you back. The **Substrate & Water** button at the right side of the screen opens into a panel over itself, with two tabs: **Substrate** and **Water Level**. It stays open while you work: hide it with **×**. On a phone it hides by itself once you pick a substrate or touch the tank. What you dig goes back into your stock, so reshaping what you own is free. Pets, plants, decor and food follow the ground. The panel also sets the water level (below). |
 | **Net** | `7` | Until you buy the [Aquarium Net](supplies.md), its row opens the Shop. The net dips into the tank and follows your finger or mouse. Sweep it through duckweed to scoop it into the bag, then lift it out of the water to empty it and get paid. The bag holds about one and a half full rafts. It works from any side; looking straight down, move it off the tank to lift it. |
 
 **Water level:** **Landscape → Substrate & Water** sets how high the water stands in this tank, from **Full** to **Dry**, with a slider or the **Drain** and **Fill** buttons. **Dry** drains even the deepest hole. Water finds its level: ground above it is dry, and a dug hollow stays dry until the level reaches it, so you can shape ponds, shores and islands.
@@ -83,19 +85,19 @@ teal-tinted glass edges).
 wallpaper. A ripple rolls out from your finger, like NameDrop on an iPhone, the HUD, toasts and "+$" pop-ups hide, the
 camera eases back to the front view and the page asks to go full screen when you lift your finger. Orbiting and zooming are
 off, but the scrub brush works: drag to clean as usual (the brush ring only shows while you touch), and a **tap knocks on
-the glass** so nearby fish dart off or come to look. **Hold still for 0.8 s** anywhere, press `Esc` or leave full
+the glass** so nearby fish dart off or come to look. **Hold still for 0.8 s** anywhere (a hint says so as it starts), press `Esc` or leave full
 screen to go back to where you were, and to the pet you were following.
 
 - **Clock:** the device's time, with the date under it. Settings → **Wallpaper Clock** turns it off, and **Clock
   Position** puts it in one of nine spots (top center to start with).
 - **Other tanks:** with more than one tank, swipe left/right along the bottom of the screen (where the bar usually
   is), or press `A`/`D` (or `←`/`→`), to go to the next or previous tank. It changes in place under a ripple, so full
-  screen stays on; the tank's name shows for a moment.
+  screen stays on; the tank's name shows for a moment, with which one it is ("2 of 3").
 - **The screen stays awake** while wallpaper mode is on (the Screen Wake Lock API, where the browser has it), and
   sleeps as normal again when you leave.
 - **Battery saver:** while nobody is touching it, wallpaper mode draws at 30 fps instead of 60. Any touch, key, tank
   switch or ripple brings back full speed for 2.5 s. Fish move about a pixel per frame, so the difference is hard to see.
-- **Markers:** with the HUD hidden, anything that needs you pulses as a marker at the top center, with a chime the first
+- **Markers:** with the HUD hidden, anything that needs you pulses as a marker at the top center, with a chime and a buzz the first
   time it shows. Tap one to leave wallpaper mode where you can fix it:
   | Marker | Shows when | Tapping it |
   | --- | --- | --- |
@@ -185,7 +187,8 @@ setting, press anywhere on its row; the arrow keys go through a row of choices.
 
 **Game**
 
-- **Updates:** the version you are playing (it comes from `package.json`). **Check for Updates** saves your tank and reloads the game, picking up the newest version if there is one.
+- **Updates:** the version you are playing (it comes from `package.json`). The game also looks for a new one every 30 minutes and when you come back to it, and
+  switches to it only as it starts or while it is in the background, never while you play. **Check for Updates** saves your tank and reloads the game, picking up the newest version if there is one.
 - **Online** (while the multiplayer server is set up): **Sync Now** and **Same Game on All Your Devices**, and a
   **Transfer Code** to sign in another device (see [Multiplayer](multiplayer.md#cloud-save-the-same-game-on-all-your-devices)).
 - **Backup:** **Save Backup** downloads your whole game (every tank) as a `.json` file; **Load Backup** asks you to confirm, then replaces the current game with a file you pick and reloads. A file that isn't saved-game data is refused with a message.
@@ -278,6 +281,9 @@ What counts as found is under [Saving](saving.md).
 - **Eating:** the pet you're playing eats any food that touches its mouth or head (a slightly bigger reach than
   the AI fish get), even when it's nearly full. Food lying on the gravel counts: swim just over it.
 
+**The camera** keeps behind and a little above the pet. It goes round or over stones and wood, comes closer only when it has to, rises near the
+glass and leans into turns (not with Reduce Motion). Leaving Play mode swings back from where it was.
+
 **Look and feel.** Play mode has the same dark glass, honey and serif look as [View mode](graphics-sound-ui.md#view-mode), whichever screen you
 come from, and its HUD fades in while the camera swoops toward the fish. Thin fins fade
 softly when seen edge-on and have soft rims, so they never show as hard slivers. With the Showcase look one strong sun lights the tank; with it off the light is soft and even. Looking out of
@@ -285,7 +291,8 @@ the tank there is only the water's color fading into the dark: the tank floats i
 
 **Dashing costs energy.** Each dash uses 6 points of the fish's hunger meter, and a fish below 35 hunger (the
 point where fish start looking for food) is too weak to dash: the action button fades, loses its ring and is disabled until you feed
-it. A dash leaves a steady stream of small soap-bubble-shaded bubbles behind the tail.
+it (a message says so). It lasts just under a second at 2.6 times the normal speed, and is ready again after 3.2 seconds. Mussels and pearl oysters have **Shut** in its place: they clap shut, which costs no
+energy. Snails have no action button. A dash leaves a steady stream of small soap-bubble-shaded bubbles behind the tail.
 
 While you swim as a fish, other fish may get curious and circle yours for a few seconds. Neon tetras scatter if
 you swoop past fast.
@@ -293,10 +300,7 @@ you swoop past fast.
 ### Panels
 
 - The Shop fills the screen. The Habitat pages, Settings and the Collection open at the side, so the tank stays in view.
-- **On a visit (mouse, 700px+):** panels are docked to the right
-  edge. **Pull the panel left** by the grip on its edge (or its header), or click the grip, to turn it into a full-screen
-  page. Pull it right to turn it back into a panel, and right again to close it.
-  Each panel remembers its size and opens that way next time.
-- **Phones and touch screens:** they open as full-screen pages. Close one with its **X**, or pull its header down.
+- **Laptops (mouse, 700px+), and phones on their side:** a panel stands at the side, in one size. Close it with its **X** or `Esc`.
+- **Upright phones:** it covers the lower part of the screen. Close it with its **X**, or pull its header down.
 - **One at a time:** opening a panel closes whichever one was open, and tapping the button that opened a panel
   (Habitat, Settings) closes it again.

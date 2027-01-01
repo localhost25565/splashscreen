@@ -9,6 +9,14 @@ saltwater pets, and humidity and fresh air for life on land) on the **Water** pa
 top of the screen shows only the temperature and cleanliness. A **warning notification** appears when a gauge slips into
 trouble ("Your fish are getting hungry. Time to feed them!"), at most once every 90 seconds per gauge.
 
+| Gauge | Amber | Red |
+| --- | --- | --- |
+| Cleanliness | under 65% | under 40% |
+| Oxygen | under 55% | under 30% |
+| Fullness | under 45% | under 25% |
+| Happiness | under 55% | under 35% |
+| Population | over 100% | over 125% |
+
 - **Cleanliness** drains from fish waste (bioload), poop on the gravel and rotting food, and faster when overcrowded
   or when a dead fish is still in the tank. What the animals and leftovers put in is diluted by the tank's capacity
   (see Population below), so a full Large Tank dirties at about the pace of a full Bowl. Below **25% clean** the water
@@ -27,14 +35,16 @@ trouble ("Your fish are getting hungry. Time to feed them!"), at most once every
   filter), live plants (×1.3 / ×1.5 / ×1.7 with the Tank Light on at Low / Medium / High), the air bubbler, and a little from a running waterfall or fountain. The
   Large Tank has more surface, a bigger air pump and room for bigger plants and corals, so surface exchange, the air
   bubbler, plants and corals all make 2.6× as much oxygen there. When oxygen is low, fish gasp at the surface and move sluggishly.
-- **Temperature** drifts with the room's day cycle. The heater and chiller pull it toward your target. Cold makes
+- **Temperature** drifts with the room's day cycle. The heater and chiller pull it toward your target. A lid halves how fast it follows the room, and
+  it never leaves 14 to 34 °C. Cold makes
   fish slow. Hot makes them jittery and stressed, and uses more oxygen. Each species has its own comfort range.
 - **Population** is total fish bioload against capacity. Capacity is `4 + 2.5 × (filter level − 1) + 0.5 × plants`, or `3 + 0.5 × plants` with no filter running
   (up to 8 plants count), times the tank size's capacity (Bowl 0.5×, Small 0.7×, Medium 1×, Large 2.6×), less about
   15% for each plant or decor piece too big to sit comfortably in the tank (half at most). Overcrowding speeds up dirt, drains oxygen, lowers happiness and cuts the midnight payout.
+- **The air and the damp** (for life on land): see [Land and shore](#land-and-shore).
 - **Salinity** (salt water only): see [Saltwater](saltwater.md). Live rock and a protein skimmer add capacity there.
 - **Food** that isn't eaten sinks, rots on the gravel and turns into waste: a small heap of mulm, where a pet leaves a
-  curled dropping.
+  curled dropping. Flakes float 1.5 to 4 seconds first. What lies on the ground rots after 30 seconds, brine shrimp after 12.
 
 Limits depend on the [tank size](supplies.md#tank-sizes-and-the-lid): 5 gal Bowl **5 pets / 3 plants + decor**, 15 gal Small **15 / 8**, 40 gal Medium **30 / 16**, 125 gal Large **50 / 28** (pets are fish, shrimp and snails together; gear is separate).
 
@@ -58,7 +68,7 @@ A tank without plants gets dirty at the pace it always did. About a third of the
 plants is well planted.
 
 **Balance** (Habitat → Water) says how well all this works, 0 to 100%. It is half the average of its five parts and half the weakest
-one, and a line under it says what would help most. It follows changes over about a minute.
+one, and a line under it says what would help most. Another line says how much plant food there is (**hardly any**, **enough** or **building up**). It follows changes over about a minute.
 
 | Part | Full when |
 |---|---|
@@ -70,7 +80,7 @@ one, and a line under it says what would help most. It follows changes over abou
 
 From 55% up, and fully at 85%, the tank **looks after itself**: small pets find up to 45% of their food (none for the big
 eaters, and a dart frog still needs its springtails or ants), and while the game is closed the water gets up to 85% less dirty and pets lose
-up to 80% less health. At 80% you get a message that the tank is in balance. The numbers are in `config/ecosystem.ts`.
+up to 80% less health. At 80% you get a message that the tank is in balance, and again only after it has properly slipped. The numbers are in `config/ecosystem.ts`.
 
 ## Living plants
 
@@ -176,12 +186,12 @@ Decor and the sword plant are blocked by several tight circles that follow the m
 
 ### Duckweed rides the waves and shades the tank
 
-Floating rafts bob, tilt and drift with the rippling water surface (`surfaceWave` in `scene/waterSurface.ts`, applied by `ItemSystem.updateFloaters`). Once they cover more than about one raft's worth of the surface they also **shade the tank** (`matShade` in `systems/environment.ts`, up to 60% at about 4 rafts): the Tank Light's beam, glow and light shafts weaken, the light's oxygen bonus for plants shrinks, and plants make up to about 20% less oxygen. Skim the surface with the Net to bring the light back.
+Floating rafts bob, tilt and drift with the rippling water surface (`surfaceWave` in `scene/waterSurface.ts`, applied by `ItemSystem.updateFloaters`). Once they cover more than about one raft's worth of the surface they also **shade the tank** (`matShade` in `systems/environment.ts`, up to 60% at about 4 rafts): the Tank Light's beam, glow and light shafts weaken, the light's oxygen bonus for plants shrinks, and plants make up to about 20% less oxygen. More than two rafts' worth also covers the water the air gets in by, so up to 60% less oxygen comes in from the surface. Skim the surface with the Net to bring the light back.
 
 ## The cleanup crew
 
 Springtails and isopods live on the dry land as colonies. Buy them in the Shop, under the pets. They need dry land and
-fresh water.
+fresh water. A Poison Dart Frog hunts the white springtails; it leaves the plump orange and blue ones alone.
 
 | | Species | Length | Price | Fills a tank | Driest air |
 |---|---|---|---|---|---|
@@ -195,9 +205,9 @@ fresh water.
 The isopods share one tank's room between them, and so do the springtails: 15 orange isopods leave room for 15 others. The
 plump orange and blue springtails are slow and can't jump, and as species of their own they never mix.
 
-- **What they eat:** droppings and rotted food on the land, dead leaves and dead land plants. Living plants out of the
-  water drop an old leaf now and then; the Vacuum takes leaves up too.
-- **Breeding:** they multiply while their air is damp, more with more to eat and more land.
+- **What they eat:** droppings and rotted food on the land, dead leaves and dead land plants (a message says when one is gone). What they eat becomes plant food. Living plants out of the
+  water drop an old leaf now and then (about one in 7 minutes each); the Vacuum takes leaves up too.
+- **Breeding:** they multiply while their air is damp, more with more to eat and more land. With little to eat or little land a colony stays small.
 - **Mixing isopod colors:** a color on its own stays pure. Kept together, the colors breed with each other and those young are
   Powder Blue, the wild color, so over a few hours of play the tank turns blue, sooner the more evenly it is mixed. **3** of each
   color always breed true, so none is ever lost. A message tells you the first time, and the Shop's card warns you
@@ -225,7 +235,8 @@ A queen and her workers, bought in the Shop under the pets. One colony to a tank
   deepest, the brood beside her, a harvester's seeds near the top. Workers bring the dug grains up to a rim round the
   hole. Flooding or digging up the nest makes them start again somewhere else.
 - **Feeding:** **Feed** in Habitat → Inhabitants puts seeds or honey on the ground and they carry it home. They also take
-  flakes and pellets lying on dry ground near the nest. A full larder lasts a small colony about half an hour.
+  flakes and pellets lying on dry ground near the nest. While they have plenty, **Feed** says so and puts nothing down; a warning comes when the larder runs low.
+  They grow only while healthy and fed, and are slow in the cold. A full larder lasts a small colony about half an hour.
 - **A frog in the tank:** a Poison Dart Frog eats harvester workers it finds outside, never the queen, the majors or the
   last 10 workers. A well fed colony grows back.
 - **Trouble:** no dry ground, nothing to dig, salt water, air too dry, no food, or neighbors they shouldn't have. Health

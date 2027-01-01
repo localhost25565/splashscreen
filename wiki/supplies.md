@@ -127,8 +127,8 @@ Play mode.
 
 **Removing a tank.** With more than one tank, each card has a red trash can. A tank that still has pets (in the water, or a
 snail escaped from the tank) can't be removed: move them to another tank or sell them first. Otherwise a popup
-asks you to **type the tank's name** (any capitals) before Remove works; the tank goes for good with its plants, decor
-and gear, and there is no refund (a free slot can be filled again with another Extra Habitat, at the usual $10). Removing the tank you're looking at first moves you to the one beside it, behind the bubbles. Friends stop
+asks you to **type the tank's name** (any capitals) before Remove works; the tank goes for good with its gear. Its living plants, its decor and the substrate heaped in it go back
+into [Storage](#storage) and your stock. There is no refund (a free slot can be filled again with another Extra Habitat, at the usual $10). Removing the tank you're looking at first moves you to the one beside it, behind the bubbles. Friends stop
 seeing a removed tank right away.
 
 **Only the tank you're looking at runs.** The others wait on the shelf and count **time away** from when you left them,

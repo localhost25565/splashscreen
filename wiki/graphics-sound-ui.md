@@ -91,8 +91,19 @@ view out through the glass is clear in clean water, misty when it's dirty and ne
 one shared `BEAM` (position, aim and cone angle). The Lv 2 light's **Position** and **Beam Width** settings move it live
 ([Supplies](supplies.md)).
 
+**Small movements in the water and the plants**
+
+- **Silt:** what swims or crawls close over the ground, lands on it or digs in it stirs it up, each substrate in its own way: soil makes a dark
+  cloud that hangs, aqua soil a thinner dust, sand settles again in seconds, gravel drops straight back, river pebbles barely stir and glass
+  beads only hop.
+- **Water waves** (High with the Showcase Look): what touches the surface sends out real waves that spread, cross and come back off the glass.
+  Otherwise rings are drawn on the surface.
+- **Leaves** bend away from pets that push through them and from tools, and press along the pane of a tank wall they reach.
+- **Snails' trails** (High with the Showcase Look): a faint shine behind a snail, gone in about 3 minutes.
+- **Pieces you let go of** in Decorate sink, touch down, and tip or lean until they rest. With Reduce Motion they are simply there.
+
 **Sound** (`src/audio.ts`) uses Web Audio. The chosen [soundscape](#soundscapes) plays on its own bus, and
-short effects made in code (click, bubble, plop, pop, scrub, coin, buy, "nope", whoosh, welcome, notify, delivery, and a watery plunge with spreading ripple rings when wallpaper mode starts and a
+short effects made in code (a click on every button, bubble, plop, pop, a shell's clack, the shimmer of a harvested pearl, scrub, coin, buy, "nope", whoosh, welcome, notify, delivery, and a watery plunge with spreading ripple rings when wallpaper mode starts and a
 draining glug with one last big bubble when it ends) on another; the filter, bubbler and water pump add a
 quiet ambient loop. Music and effects each have an on/off switch and volume. Browsers only allow audio after a tap, so it wakes on the first
 gesture, and it rebuilds itself if the phone suspends audio (calls, lock screen, other apps). It stops while the tab is hidden.
@@ -107,6 +118,7 @@ looks, each a shader in `src/ui/veilLooks.ts`, picked at random and never the sa
 - **Leaves parting:** dark leaves close over the screen, then open.
 - **Lights on:** the light goes out; a warm lamp comes on and lights the scene again.
 
+When an update reloads the page, the screen before and the one after are one unbroken loading screen.
 All three keep the same timing (0.95 s to cover, 1.75 s to clear). It's the first thing you see, with the logo on it (`src/ui/logo.ts`)
 (`veilBoot.ts` is built separately and inlined into the page, so it's up before the game has downloaded; on the dev server, which
 has no inlined script, `main.ts` puts it up first thing), and stays at least 1.7 s so the logo can be seen. It plays again, without
@@ -186,11 +198,11 @@ not re-encoded.
 - Scrollbars are thin and tinted to match the game.
 - **Money earned** (`hud.earned()`) shows as a small dark glass label with honey text where it was earned, and the balance glows.
   While you clean, one label adds up the stroke and follows the hand; it goes 1.1 s after the last payment.
-- **Toasts and messages.** Toasts are banners for quick news: they drop in from the top, last 4.2 s, and at most 3
-  show at once (a 4th pushes the oldest out). Anything a player shouldn't miss also goes to the
+- **Toasts and messages.** Toasts are banners for quick news: they drop in from the top with a soft sound, last 4.2 s, and at most 3
+  show at once (a 4th pushes the oldest out). Tap one or flick it up to send it away; while you hold it, it stays. Anything a player shouldn't miss also goes to the
   **Messages** page of the [journal](#view-mode), whose button shows a gold dot while there are unread ones: deaths, sickness and weakness, pets caught or
   nipped, escapes, plants dug up, duckweed, babies, eggs and the Breeder Box, the water turning salty, fresh or brackish,
-  gauge warnings, pearls, new Collection finds, the time-away summary, the auto feeder running empty, and friends' news
+  gauge warnings, the tank coming into balance, pearls, new Collection finds, the time-away summary, the auto feeder running empty, and friends' news
   (offers waiting for you, gifts, sales, trades, pets coming home). The midnight payout and anything you did yourself
   ("Bought it!", "Replanted!", medicine given) stay toasts only.
   - Newest first, each with its icon, how long ago, and (once messages come from more than one tank) the tank's name.
@@ -250,7 +262,7 @@ button shows its name and key (`ui/tips.ts`).
     above. A pet you follow is seen from less high up in Top, so that the rim, the light and the hood don't cover it, and the tour leaves Top out while the lid is on.
   - **Motion:** one at a time, or none; tap it again to stop. **Turntable** circles once in 45 seconds, waits while you drag and
     stops where it is. **Cinematic** sweeps slowly to either side, up and down, closer and back, with less of the picture in focus. **Tour**
-    goes from pet to pet: it moves on every 11 seconds, stays longer for special moments (courting, a hunt, guarding eggs), and every fourth
+    goes from pet to pet: it moves on every 11 seconds, prefers pets you haven't just seen and those up to something, stays longer for special moments (courting, a hunt, guarding eggs), and every fourth
     stop is the tank from another angle. It doesn't stay long with a pet that hides behind plants. The follow card stays away: **Follow** or a tap on a pet
     ends the tour and brings it, and turning the tour off goes back to the tank. The other two motions carry on round a pet you pick.
   - **Camera Speed** (Settings → Controls) sets the pace of all three motions and of the move to another angle, also while one runs. The times above are
@@ -291,6 +303,7 @@ button shows its name and key (`ui/tips.ts`).
 - At night the darkness and the glow of fluorescent fish are lighter up close, so pets can still be made out.
 - Keys: `1` `2` `3` `4` feed, tools, decorate, landscape, `5` `6` `7` sponge, vacuum, net, `Ctrl`/`Cmd`+`Z` undo and `Ctrl`/`Cmd`+`Shift`+`Z` (or `Ctrl`+`Y`) redo with one of the last two in hand, `←` `→` previous / next pet, `A` actions, `E` habitat menu, `J` journal, `P` pause, `S` settings, `B` shop, `H` hide the controls, `Space` front view (while the button shows),
   `F` full screen (held: wallpaper mode, like the button). `Esc` closes what is open: a sheet, the journal, a menu, a tool.
+  `Esc` takes one step at a time: hidden controls come back first, then a sheet goes back or closes, then the journal, the menu and the tool.
   `Tab` goes into the menu or panel that is open, then on from its button (`ui/tabbing.ts`).
 
 ---
@@ -303,11 +316,14 @@ tap is still Settings). Hold again to switch it off. It lasts until the browser 
 
 | Tab | What it does |
 |---|---|
-| **Game** | Frame rate, draw calls and triangles; time of day and game speed; money, a payout now, and **Infinite Money** (nothing you buy costs anything, from other players too, and the Shop's locks on tank size and needed gear are skipped; `systems/freeShop.ts`); a free-flying camera; a snapshot of the whole game to go back to |
+| **Game** | Frame rate, draw calls and triangles; time of day and game speed (0.1 to 10 times); money, a payout now, and **Infinite Money** (nothing you buy costs anything, from other players too, and the Shop's locks on tank size and needed gear are skipped; `systems/freeShop.ts`); a free-flying camera (keys below); a snapshot of the whole game to go back to, kept until the tab is closed |
 | **Water** | Every reading, with **Hold** to keep it there; all of them at once; adding waste, settled food and algae |
-| **Pets** | Everyone at once, or one pet: its needs, growth and look, making it sick, breeding, hatching eggs |
-| **Spawn** | Any pet in any look, up to 10 at a time, grown or young, past the tank's rules if you like |
+| **Pets** | Everyone at once, or one pet: its needs, growth and look, making it sick or letting it die, a copy of it, a new pattern, breeding, hatching eggs |
+| **Spawn** | Any pet in any look, up to 10 at a time, grown or young, past the tank's rules with **Ignore the Rules** (a save still holds 100 pets a tank at most) |
 | **Items** | Tank size, plants and decor, supplies and gear |
+
+**The free camera:** `W` `A` `S` `D` or the arrows fly, `Space` or `E` goes up, `Shift` or `Q` down, drag to look, the wheel sets the speed and `R`
+starts over. On a phone, drag to look and put a second finger down to fly forward. `Esc`, or a tap on the line of help, leaves it.
 
 What it changes is your real saved game, so take a snapshot first.
 

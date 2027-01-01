@@ -15,6 +15,12 @@ where it leaves them alone: the ground as plain numbers in the tank's water read
 `src/scene/ground.ts`) and the stock as entries among the owned looks. The newer stones and wood, their tilt and how
 deep they are sunk are copied there the same way. Each tank's water level is a plain number there too (`env.level`, the share of a full tank; missing means full). The water pump's switch is `env.pumpOn`, the mister's `env.misterOn` and the fogger's `env.foggerOn` (missing means on), and where the pump, waterfall and fountain were put is in `gearPos`, like other gear. The tank's plant food, fresh air and Balance (`env.nutrients`, `env.air`, `env.balance`) are plain numbers there as well. Cloud saves and friends' visits carry all of it.
 
+The save also has the small things: the eggs and their age, the algae spots, conditioner, salt mix and tools you own, what is in Storage with each plant's size,
+how branches are bent and how pieces lie, the tank style, when each habitat was set up, and the last day you were paid.
+
+It is written every 8 seconds, and when you leave or hide the page. When it is read, everything is checked and built again from what the game knows,
+so a broken or edited file can't harm it (`sanitizeSave` in `save.ts`). The most it takes: 10 tanks, 100 pets and 200 pieces in each, and 40 clutches of eggs. A backup file over 5 MB is refused.
+
 Torn fins (`torn`, `regrown`) and bitten leaves (`chewed`) are saved with each pet and plant, and vampire crabs' burrows with the tank
 (`env.burrows`). Shells that shrimp have shed are not saved.
 
@@ -38,7 +44,7 @@ the time it was last running, plus which one is active. In memory the active tan
 (money, food, stats, …), so the rest of the game works on "the tank" as before; `writeState` packs it back into the
 list, and `switchTank` swaps another one in. The page doesn't reload: `swapTank` in `main.ts` clears the old tank's
 pets, food, waste, algae and shells (`Tank.clear` in `game/tank.ts`), `setTankSize` changes `TANK` in place (code reads it live), `stage.rebuild()` builds
-the tank for the new size, and the new tank's world is loaded as a page load would (time away included). A version 1 save (one tank) becomes Tank 1 when it
+the tank for the new size, and the new tank's world is loaded as a page load would (time away included). A version 1 save (one tank) becomes Habitat 1 when it
 loads. See [More tanks](supplies.md#more-tanks).
 Saves from before v2.1, when every tank came with a Lv 1 filter, keep it: it's added to their gear on load.
 

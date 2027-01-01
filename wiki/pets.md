@@ -35,8 +35,16 @@ Shrimp show stress by fading. The kuhli loach has very small fins, so its color 
 ## Happiness and needs
 
 - Hungry fish beg at the top of the tank. Fish race toward food.
-- Happiness follows food, cleanliness, oxygen, temperature, salinity, crowding and the species' own needs.
 - Neglected fish turn pale and list sideways when sick.
+- **Hunger** (called fullness on the cards) runs from 100 down to 0. A full pet lasts about 15 to 20 minutes. A flake gives 9 back (and 1 happiness),
+  a pellet 35 (and 6 happiness) and a bite of baby brine shrimp 5. Shrimp, snails and crabs also graze it back while it is under 85 and
+  the water is over 35% clean, so they never starve in a healthy tank. You are told once when a pet drops under 30.
+- **Happiness** moves slowly toward a target: 30% food, 20% cleanliness, 20% oxygen (for a land pet, the freshness of the air), 20%
+  temperature and 10% room. Water of the wrong salinity pulls the whole sum down, to about a third at worst.
+- **Health** mends by itself while nothing hurts a pet. What wears it down: an empty stomach, oxygen under 10%, water under 25% clean, the wrong
+  salinity, happiness under 30, and for land pets the wrong climate. Hunger and bad air hurt most, a gloomy mood only a little: a pet takes about
+  15 minutes to wear down. What comes next is under [Sickness, medicine and death](tank-simulation.md#sickness-medicine-and-death).
+- **Bites show:** a nip or a fight tears the fins, and they grow back slowly while the pet is well.
 
 Each species has a "needs score" from 0 to 1. Unmet needs reduce happiness by up to 30%, and the score never goes below
 0.2. A pet's current complaint shows as the amber line on its card in Habitat → Inhabitants, for example "Lonely! Neon tetras need
@@ -52,19 +60,26 @@ axolotl and musk turtle** make small shrimp nervous, and the turtle small snails
 and small shrimp; an **arowana** (silver, black or Asian) stresses fish smaller than a goldfish and small shrimp; **bala sharks** make tiny fish a little nervous;
 a **flowerhorn** bullies every other fish (slow and long-finned ones most) except the arowanas and piranha, and unsettles
 shrimp and snails a little; **red piranhas** stress everything but the arowanas (small, slow and long-finned fish most;
-a pack under four is nastier); the **panther crab**, **pom pom crab** and **crayfish** worry the prey they hunt. In salt water, **four-stripe
+a pack under four is nastier); the **panther crab**, **pom pom crab** and **crayfish** worry the prey they hunt (the crayfish also slow long-finned fish). In salt water, **four-stripe
 damsels** chase smaller, gentler reef fish, a **lionfish** or a **peacock flounder** worries small fish and shrimp, a **porcupine puffer** shrimp
-and snails, a **mantis shrimp** or **reef lobster** the snails, shrimp and slow fish they hunt, an **octopus** the snails and shrimp it hunts (and lionfish, pufferfish, mantis shrimp and reef lobsters frighten the octopus), a **yellow tang** chases blue tangs, and seahorses and mandarins are unsettled by fast, pushy tank mates. A pet's
+and snails, a **mantis shrimp** or **reef lobster** the snails, shrimp and slow fish they hunt, an **octopus** the snails and shrimp it hunts (and lionfish, pufferfish, mantis shrimp and reef lobsters frighten the octopus), a **yellow tang** chases blue tangs, and seahorses and mandarins are unsettled by fast, pushy tank mates (tangs, damsels, puffers, lionfish, butterflyfish). A pet's
 stress from all of these adds up to at most 0.6 need points. Beyond stress, two behaviors are real: tiger barbs, red
 piranhas, flowerhorns and four-stripe damsels **nip** (`nips` on the species: now and then one chases a fish it stresses and bites once;
-barbs −3 health, −9 happiness, damsels −3 and −8, piranhas and flowerhorns −4 and −10), and the betta, goldfish, axolotl, musk
+barbs −3 health, −9 happiness, damsels −3 and −8, piranhas and flowerhorns −4 and −10; with fewer than five of their kind they start twice as often). A bite tears the victim's fins, and schooling fish near it scatter. The betta bites too (−7 and −12). The betta, goldfish, axolotl, musk
 turtle, porcupine puffer, lionfish, peacock flounder, mantis shrimp, reef lobster and octopus have `predator` data too (betta: baby shrimp; goldfish and axolotl: small shrimp and
 fry; turtle: snails, small shrimp and fry; vampire crab: baby shrimp; puffer: snails and any shrimp; lionfish and flounder: any shrimp and small fish; mantis and reef lobster: snails, any shrimp and slow fish; octopus: snails and any shrimp), run by the same `tryPredation` as the crabs. Crabs and crayfish still never eat each other.
+A hunt is tried about every 40 seconds for each healthy, grown hunter (less often when it is over 85% full). It takes the smallest prey first, and a catch
+gives it 30 hunger back. Never caught: the pet you are playing, one on sale on the Market, and one on the other side of a Breeder Box's walls.
 
 ## Everyday behavior and night rest
 
 - **Curious:** when you swim as a fish, nearby fish may circle yours for 4–9 seconds, then lose interest for a while.
   Guppies and goldfish are curious more often than bettas.
+- **Big fish** (the arowanas in most tanks) patrol the length of the tank. They come at the glass on a slant, fold their long body to turn round, and
+  swim past food that lies beside or under them to come back at it mouth first.
+- **Hideouts:** fish use hollow decor they fit in (the clay pot, the pineapple house). A frightened one in there stays until the fright is over.
+- **A knock on the glass** (a tap on the front glass): a fish close by bolts, more likely the closer it is (25 to 85%), or turns and looks for a second
+  or two. Crawlers go on alert for a few seconds, and mussels and oysters shut for 4 to 12 seconds.
 - **Nibbling algae:** a fish swims to the glass, or to a tuft of hair algae on the wood or stones, and eats it, which cleans
   the tank a little.
 - **Feeding crowd:** when you drop food, fish within about 6 units may swim over to the spot and hover under it for
@@ -82,8 +97,8 @@ fry; turtle: snails, small shrimp and fry; vampire crab: baby shrimp; puffer: sn
 - **Night rest:** between 9 PM and 7 AM on the [in-game clock](tank-simulation.md#day-and-night) pets settle down (the blue tint fades
   in from 6 PM and is full by 7:48 PM).
   - **Fish** swim at a quarter speed to a resting spot and drift around it: among the leaves of the nearest plant;
-    with no plants, low down behind the nearest decor (or beside it, when it's against the back glass); with no
-    plants or decor, just over the gravel near where they are.
+    with no rooted plants, under a raft of duckweed; with neither, inside the nearest hollow decor they fit in, or low down behind
+    other decor (or beside it, when it's against the back glass); with none of these, just over the gravel near where they are.
   - **Shrimp and snails** climb down off the glass, stop swimming, and walk at half speed to a quiet spot on the
     gravel: at the foot of the nearest plant or snug against decor, else a back corner. There they sleep for 8–16
     seconds at a time, shuffling a little in between. At 7 AM they're up and about again. The **octopus** keeps the
@@ -98,9 +113,9 @@ fry; turtle: snails, small shrimp and fry; vampire crab: baby shrimp; puffer: sn
 ## Breeding
 
 Every pet either breeds or its Collection page says why it can't in a home tank. A check runs about every 25 seconds;
-a species breeds only when its pets are grown, healthy, happy and fed, the water is clean enough (60%, or 75% for
-fussy kinds) and warm enough, and the tank isn't overcrowded. Each species has a cap, the tank's pet limit applies,
-and a parent rests afterwards. Grown young can be sold
+a species breeds only when its pets are grown, healthy (60%), happy (65% on average) and fed (40%), the water is clean enough (60%, or 75% for
+neon tetras and crystal shrimp, 70% for vampire crabs) and warm enough, and the tank isn't overcrowded. Each species has a cap, the tank's pet limit applies,
+and a parent rests afterwards (2½ minutes after giving birth, 4 after laying eggs). A pet on sale on the Market doesn't breed. Grown young can be sold
 (see [Breeding for money](economy.md#breeding-for-money)). Config: `breeds` (or `noBreed`) on each species, `BreedDef` in `config/species/types.ts`.
 
 | How | Pets |
@@ -112,7 +127,7 @@ and a parent rests afterwards. Grown young can be sold
 | **Snail eggs** | Mystery snail: a pink clutch on the glass **above** the water; the babies drop in. Nerite: single white eggs on the glass and decor that never hatch in fresh water and wear away in about 15 minutes. Assassin snail: a few single eggs on the glass |
 | **Turtle eggs** (`deck`) | Musk turtle: only on a Basking Platform (without one she drops the eggs in the water, where they can't hatch). They hatch after 10 minutes |
 | **Berried females** (`berried`) | Cherry, crystal and ghost shrimp, dwarf crayfish and the vampire crab: a pair mates, and she carries her eggs under her tail until they hatch (see [Shrimp & snails](pets-freshwater.md#shrimp--snails)) |
-| **Clones** | Ramshorn, trumpet and pond snails just add babies when the tank is dirty |
+| **Clones** | Ramshorn, trumpet and pond snails just add babies when the water is under 70% clean or 6 or more leftovers lie about |
 | **Doesn't breed** | Arowanas (mouthbrooders that need ponds), bala shark (farm-bred with hormones), amano, bamboo and vampire shrimp and the pom pom and panther crabs (see their Collection pages for why), the Thai micro crab (its tiny larvae hardly ever survive in a home tank), and the open-water spawners: tangs, butterflyfish, wrasse, Moorish idol, Japanese angelfish, mandarin, puffer, lionfish, flounder, cleaner shrimp, reef lobster, scarlet hermit crab, mantis shrimp and sea stars (the blue bat star too); the octopus (one clutch, then the mother dies), the pearl oyster and the freshwater mussels (their larvae need open water or a fish's gills), and the poison dart frog (it carries each tadpole to its own pool) |
 
 - **Breeding card:** a pet's profile shows these rules as a live checklist (`TankLife.breedInfo`, the same checks
