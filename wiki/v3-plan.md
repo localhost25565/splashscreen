@@ -54,6 +54,7 @@ Suggested numbers, not yet measured. Both devices must stay smooth for 20 minute
 | 5 | Touch, water and sand (?): bending leaves, settling decor, mixing ripples, sliding sand, adjustable driftwood, better Play mode camera; a web worker if needed | | Built, waiting for the owner to look at it and for the device tests. [How far it is](#step-5-so-far) |
 | 6 | Visible life (?): healing fins, chewed leaves, snail trails, clearer illness, for the existing animals | | Built, waiting for the owner to look at it and for the device tests. [How far it is](#step-6-so-far) |
 | 7 | Marketplace: the server holds a listed fish while it stays visible but locked in the seller's tank (it can't get sick, die or breed). Listing, buying and taking off sale need internet; offline sales finish on reconnect | Tests with two buyers, two devices and offline play show no lost or duplicated fish | Built, with the tests passing. Waiting for the owner to look at it, for the device tests and for the live server's update. [How far it is](#step-7-so-far) |
+| 8 | The rest of the interface in React: what `index.html` still holds as hand-written HTML, one part at a time. [The parts](#step-8-the-parts) | `index.html` holds only the page settings, the startup scripts and one root element; everything looks and plays as before, by touch, mouse and keyboard | Not started |
 
 From step 3 on, a step is finished only when High looks the way the owner wants and Low meets its targets on both devices.
 
@@ -74,7 +75,7 @@ so each step keeps its heavier effects easy to turn down or off, and Low as ligh
 | Collection | Redesigned: a species' facts in tiles, its name in the title, bigger tabs |
 | Friends | Redesigned: a friend's page slides in and has a back arrow, like the other sheets |
 | Popups | Same code, bigger buttons for a finger (44 px or more), and screen readers hear them as popups |
-| The bars round the tank, the field journal, the debug panel | Left as they were: they already look like the new screens, and work by touch |
+| The bars round the tank, the field journal, the debug panel | Left as they were: they already look like the new screens, and work by touch. Their code moves to React in [step 8](#step-8-the-parts) |
 
 Still to check by the owner, on the laptop and the iPhone: that it is as smooth as before (test 5 below, against test 1), that a real
 saved game opens, and that the new menus feel right by touch and by mouse. Only then is a part finished.
@@ -149,6 +150,26 @@ Chosen where the plan left it open, all easy to change (`MARKET` in `src/net/mar
 Not built, as planned: a wait before reselling and a price range. They come only if sales are abused. The server can't check a pet's health or a buyer's money itself: it believes the game, as it does for gifts and friend sales. Names are free text that strangers now see, and there is no way yet to report or remove one. The lock is kept by the game, so a player's second device still running a game from before the Market doesn't know a pet is on sale.
 
 **To do on the live server, when v3 goes out:** deploy the server again. It makes the `listings` table by itself and changes no existing table or row. Until then the new game finds no Market and hides it. Games from before the Market keep working with the new server.
+
+## Step 8, the parts
+
+Step 3 moved the 3D scene and the insides of the sheets. About 300 of the 353 lines of `index.html` are still the interface, run by
+plain TypeScript in `src/ui/`. Nothing should look or play differently: the gain is simpler code. It comes before the owner's
+device tests, so those are done only once.
+
+| Part | What moves | State |
+| --- | --- | --- |
+| 1 | The frames of the sheets (title, back, close), Game Over, the containers for tips and messages, the wallpaper clock | Not started |
+| 2 | The Play mode and visiting screens | Not started |
+| 3 | The main screen: top bar, the card of the pet you follow, Journal, and the Actions, Tools, View and Habitat menus; the debug panel | Not started |
+| 4 | The Decorate and Landscape controls | Not started |
+| 5 | Clearing up: the leftover HTML goes, and `src/main.ts` (2,121 lines) is split into smaller files | Not started |
+
+After each part the game works, all tests pass, and pictures before and after match on laptop and phone sizes. The main risk is breaking
+controls that work today: touch, keyboard shortcuts, focus and screen reader labels. So each part first gets tests for the controls it moves, where there are none yet.
+
+One `index.html` stays in the source: the build starts from it. Its startup scripts stay too, as they run before the game's code loads (old
+save names, the picture shown during a reload, the restart if the game doesn't start). The admin page (`admin/index.html`) is separate and isn't part of this.
 
 ## The step 1 tests
 
