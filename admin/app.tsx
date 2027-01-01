@@ -1,10 +1,10 @@
 // The admin page, in React: signing in, the list of players, and the one picked (player.tsx). index.ts bundles it and serves it with
 // index.html, which holds only its styles and the element it goes in.
-import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { SignedOut, ago, call, why, type Catalog, type Listed, type Player } from "./api";
+import { SignedOut, ago, call, type Catalog, type Found, type Player, type Show } from "./api";
 import { PlayerView } from "./player";
-import { Dot, Input, Message } from "./ui";
+import { Button, Choice, Dot, Empty, Form, Input } from "./ui";
 
 function App() {
   /** undefined: not known yet; null: signed out */
@@ -17,50 +17,46 @@ function App() {
 }
 
 function SignIn({ enter }: { enter(): Promise<void> }) {
-  const [error, setError] = useState("");
-  const submit = async (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    const f = new FormData(e.currentTarget);
-    try {
-      await call("POST", "/login", { user: f.get("user"), pass: f.get("pass") });
-      await enter();
-    } catch (err) {
-      setError(why(err));
-    }
+  const send = async (f: FormData) => {
+    await call("POST", "/login", { user: f.get("user"), pass: f.get("pass") });
+    await enter();
+    return "";
   };
   return (
-    <form id="login" className="panel" onSubmit={submit}>
-      <h3>Vivaria admin</h3>
-      <Input label="User" name="user" autoComplete="username" required />
-      <Input label="Password" name="pass" type="password" autoComplete="current-password" required />
-      <button>Sign in</button>
-      <Message said={{ kind: "bad", text: error }} />
-    </form>
+    <div id="login" className="glass stack">
+      <Title />
+      <Form about="" button="Sign In" send={send}>
+        <Input label="User" name="user" autoComplete="username" autoCapitalize="none" required />
+        <Input label="Password" name="pass" type="password" autoComplete="current-password" required />
+      </Form>
+    </div>
   );
 }
+const Title = () => <div><h1>Vivaria</h1><span className="kicker">Admin</span></div>;
 
 /** do this every so often, while the page is on screen */
-function useEvery(ms: number, run: () => void, on = true) {
+function useEvery(ms: number, run: () => void) {
   const latest = useRef(run);
   useEffect(() => void (latest.current = run));
   useEffect(() => {
-    if (!on) return;
     const t = setInterval(() => document.hidden || latest.current(), ms);
     return () => clearInterval(t);
-  }, [ms, on]);
+  }, [ms]);
 }
 
 function Admin({ catalog, leave }: { catalog: Catalog; leave(): void }) {
   const [q, setQ] = useState("");
-  const [rows, setRows] = useState<Listed[]>([]);
+  const [show, setShow] = useState<Show>("all");
+  const [found, setFound] = useState<Found | null>(null);
   const [player, setPlayer] = useState<Player | null>(null);
   /** whom the page is about now: answers about anyone else come too late */
   const picked = useRef("");
   const asked = useRef(0);
   const failed = useCallback((e: unknown) => void (e instanceof SignedOut && leave()), [leave]);
 
-  const open = useCallback(async (id: string) => {
-    picked.current = id;
+  const load = useCallback(async () => {
+    const id = picked.current;
+    if (!id) return;
     try {
       const p = await call<Player>("GET", "/players/" + id);
       if (picked.current === id) setPlayer(p);
@@ -68,32 +64,29 @@ function Admin({ catalog, leave }: { catalog: Catalog; leave(): void }) {
       failed(e);
     }
   }, [failed]);
+  const pick = (id: string) => {
+    picked.current = id;
+    if (id) void load();
+    else setPlayer(null);
+  };
 
   const search = useCallback(async () => {
     const mine = ++asked.current;
     try {
-      const found = await call<Listed[]>("GET", "/players?q=" + encodeURIComponent(q));
-      if (mine === asked.current) setRows(found);
+      const r = await call<Found>("GET", `/players?show=${show}&q=${encodeURIComponent(q)}`);
+      if (mine === asked.current) setFound(r);
     } catch (e) {
       failed(e);
     }
-  }, [q, failed]);
+  }, [q, show, failed]);
   useEffect(() => {
     const t = setTimeout(search, q ? 250 : 0);
     return () => clearTimeout(t);
-  }, [q, search]);
-  // the list follows who comes and goes
+  }, [search]);
+  // the list follows who comes and goes, and the open player with it; a gift on its way to a running game is watched closely
+  const waiting = player?.log.filter((g) => !g.done_at).length ?? 0;
   useEvery(20_000, () => void search());
-
-  // the open player came online or left: show it, and allow or stop gifts
-  const here = player && rows.some((r) => r.id === player.id && r.online);
-  useEffect(() => {
-    if (player && here !== player.online && (here || !q)) void open(player.id);
-  }, [rows]);
-
-  // a gift waiting for the player's game: check until it is delivered
-  const waiting = player?.log.filter((l) => !l.done_at).length ?? 0;
-  useEvery(5000, () => player && void open(player.id), waiting > 0);
+  useEvery(player?.online && waiting ? 5000 : 20_000, () => void load());
   // delivered: their game uploads its save right after, so show the new money, pets and gear a moment later
   const before = useRef({ id: "", waiting: 0 });
   useEffect(() => {
@@ -101,46 +94,45 @@ function Admin({ catalog, leave }: { catalog: Catalog; leave(): void }) {
     const was = before.current;
     before.current = { id: player.id, waiting };
     if (was.id !== player.id || waiting >= was.waiting) return;
-    const t = setTimeout(() => picked.current === player.id && void open(player.id), 4000);
+    const t = setTimeout(load, 4000);
     return () => clearTimeout(t);
-  }, [player?.id, waiting, open]);
+  }, [player?.id, waiting, load]);
 
   const signOut = () => void call("POST", "/logout").catch(() => {}).then(leave);
   return (
     <>
-      <header><h1>Vivaria admin</h1><button className="ghost" onClick={signOut}>Sign out</button></header>
-      <main>
-        <section className="panel">
-          <h2>Players</h2>
-          <input id="q" aria-label="Search by name" placeholder="Search by name" style={{ width: "100%" }} value={q} onChange={(e) => setQ(e.target.value)} />
-          <Counts rows={rows} />
-          <Players rows={rows} on={player?.id} pick={open} empty={q ? "Nobody by that name" : "No players yet"} />
+      <header><Title /><Button push onClick={signOut}>Sign Out</Button></header>
+      <main className={player ? "open" : undefined}>
+        <section className="glass stack">
+          <input className="box" type="search" aria-label="Search by name" placeholder="Search by name" value={q} onChange={(e) => setQ(e.target.value)} />
+          <Choice label="Which players" value={show} pick={setShow} options={[["all", `All ${found?.all ?? ""}`], ["online", `Online ${found?.online ?? ""}`], ["offline", `Offline ${found ? found.all - found.online : ""}`]]} />
+          {found && <Players {...found} show={show} on={player?.id} pick={pick} searched={!!q} />}
         </section>
-        <section>
-          {player ? <PlayerView player={player} catalog={catalog} refresh={() => open(player.id)} /> : <div className="panel"><span className="dim">Pick a player on the left.</span></div>}
-        </section>
+        {player ? <PlayerView player={player} catalog={catalog} refresh={load} back={() => pick("")} /> : <section className="glass"><Empty title="Pick a Player">See their tanks, give them something, or make a transfer code.</Empty></section>}
       </main>
     </>
   );
 }
 
-/** how many are online and in all, and whether the list leaves some out */
-function Counts({ rows }: { rows: Listed[] }) {
-  const total = rows[0]?.total ?? 0;
-  return <p className="note">{rows.filter((r) => r.online).length} online · {total} in all{total > rows.length && ` (the ${rows.length} seen last are listed: search for the others)`}</p>;
+function Players({ players, all, online, show, on, pick, searched }: Found & { show: Show; on?: string; pick(id: string): void; searched: boolean }) {
+  const total = { all, online, offline: all - online }[show];
+  if (!players.length) return <Empty title={searched ? "Nobody by That Name" : show === "all" ? "No Players Yet" : `Nobody Is ${show === "online" ? "Online" : "Offline"}`} />;
+  return (
+    <>
+      <ul className="players">
+        {players.map((p) => (
+          <li key={p.id}>
+            <button aria-pressed={p.id === on} onClick={() => pick(p.id)}>
+              <Dot on={p.online} />
+              <span><b>{p.name}</b><small className="dim">{p.online ? "Online" : `Seen ${ago(p.last_seen)}`}{!p.rev && " · no cloud save"}</small></span>
+              <small className="dim num">{p.pet_count} {p.pet_count === 1 ? "pet" : "pets"}</small>
+            </button>
+          </li>
+        ))}
+      </ul>
+      {total > players.length && <p className="dim">The {players.length} seen last are listed. Search to find the others.</p>}
+    </>
+  );
 }
-const Players = ({ rows, on, pick, empty }: { rows: Listed[]; on?: string; pick(id: string): void; empty: string }) => (
-  <ul className="players">
-    {rows.map((p) => (
-      <li key={p.id}>
-        <button className={p.id === on ? "on" : ""} aria-pressed={p.id === on} onClick={() => pick(p.id)}>
-          <span>{p.name}<br /><small>{p.online ? <><Dot />online</> : `seen ${ago(p.last_seen)}`} · {p.rev ? "cloud save" : "no cloud save"}</small></span>
-          <small>{p.pet_count} pets</small>
-        </button>
-      </li>
-    ))}
-    {!rows.length && <li className="dim">{empty}</li>}
-  </ul>
-);
 
 createRoot(document.getElementById("root")!).render(<App />);

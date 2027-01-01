@@ -205,6 +205,45 @@ describe("gifts from the admin page", () => {
     expect((await w.ask("select done_at from admin_gifts")).every((g) => g.done_at)).toBe(true);
   }, ADMIN);
 
+  vivaria("wait for a player who is offline, however long, and come once to all their devices", async (w) => {
+    const ann = await w.player("Ann", ["Nemo"], 1000), post = await signIn(w), id = ann.game.mp.profile!.id;
+    await w.pass(2 * MINUTE);
+    const tablet = w.device("Tablet");
+    await tablet.open();
+    void tablet.game.useCode(JSON.parse((await post(`/players/${id}/code`, {})).text).code);
+    await w.pass(3 * MINUTE);
+    // both are played on their own, so one copy of the game has to be picked later
+    for (const d of [ann, tablet]) d.setOnline(false);
+    ann.game.state.food.flake += 1;
+    tablet.game.state.food.flake += 2;
+    for (const d of [ann, tablet]) d.tap();
+    await w.pass(10 * MINUTE);
+    expect((await post(`/players/${id}/grant`, { cents: 500, pet: { species: "guppy", name: "Gift" } })).status).toBe(200);
+    const wrong = JSON.parse((await post(`/players/${id}/grant`, { cents: 9900 })).text).id;
+    expect((await post(`/players/${id}/takeback`, { gift: wrong })).status).toBe(200);
+    // (given five weeks ago: longer than a game catching up looks back)
+    await w.ask("update admin_gifts set at = at - interval '35 days'");
+    // the tablet gets the gift; then the copy without it is picked
+    tablet.setOnline(true);
+    await w.pass(5 * MINUTE);
+    expect(tablet.saved.cents).toBe(1500);
+    ann.setOnline(true);
+    await w.pass(5 * MINUTE);
+    expect(ann.game.conflicts).toHaveLength(1);
+    void ann.game.cloud.choose("mine");
+    await w.pass(5 * MINUTE);
+    for (const d of [ann, tablet]) {
+      await d.reload();
+      await w.pass(3 * MINUTE);
+      expect(d.saved).toMatchObject({ cents: 1500, food: { flake: 11 } });
+      expect(d.saved.tanks[0].fish.map((f: any) => f.name)).toEqual(["Nemo", "Gift"]);
+    }
+    const [g, ...more] = await w.ask("select id, done_at from admin_gifts");
+    expect(more).toHaveLength(0);
+    expect(g.done_at).toBeTruthy();
+    expect((await post(`/players/${id}/takeback`, { gift: g.id })).status).toBe(409);
+  }, ADMIN);
+
   vivaria("a transfer code made there brings an offline player's game to a new device, and the old one stays signed in", async (w) => {
     const ann = await w.player("Ann", ["Nemo"], 1000), post = await signIn(w), id = ann.game.mp.profile!.id;
     await w.pass(2 * MINUTE);
@@ -234,7 +273,8 @@ describe("gifts from the admin page", () => {
   }, ADMIN);
 
   vivaria("the player list has everyone, those online first and then the ones seen last", async (w) => {
-    const list = async (q: string) => JSON.parse((await w.request("owner", "GET", "/admin/api/players?q=" + q, { cookie })).text).map((p: any) => [p.name, p.online, p.total]);
+    const list = async (q: string) => JSON.parse((await w.request("owner", "GET", "/admin/api/players?q=" + q, { cookie })).text);
+    const names = async (q: string) => (await list(q)).players.map((p: any) => p.name);
     for (const name of ["Zed", "Ann", "Bob"]) {
       await person(w, name);
       await w.pass(10 * MINUTE);
@@ -242,8 +282,11 @@ describe("gifts from the admin page", () => {
     await person(w, "Cat");
     const r = await w.request("owner", "POST", "/admin/api/login", { "content-type": "application/json" }, '{"user":"owner","pass":"a password"}');
     const cookie = r.headers.get("set-cookie")!.split(";")[0];
-    expect(await list("")).toEqual([["Cat", true, 4], ["Bob", false, 4], ["Ann", false, 4], ["Zed", false, 4]]);
-    expect(await list("z")).toEqual([["Zed", false, 1]]);
+    expect(await list("")).toMatchObject({ all: 4, online: 1 });
+    expect(await names("")).toEqual(["Cat", "Bob", "Ann", "Zed"]);
+    expect(await names("&show=online")).toEqual(["Cat"]);
+    expect(await names("&show=offline")).toEqual(["Bob", "Ann", "Zed"]);
+    expect(await list("z")).toMatchObject({ all: 1, online: 0, players: [{ name: "Zed", online: false }] });
   }, ADMIN);
 
   vivaria("transfer codes need a sign-in and a cloud save", async (w) => {

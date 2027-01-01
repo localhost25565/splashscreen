@@ -1,4 +1,4 @@
-// Vivaria admin, at /admin: a page for giving online players money, supplies, gear, decor and pets, and for making
+// Vivaria admin, at /admin: a page for giving players money, supplies, gear, decor and pets, and for making
 // any player a transfer code.
 //
 // Kept apart from the game on purpose: the multiplayer server (server/index.ts) loads this folder only if it is there,
@@ -9,8 +9,8 @@
 // How a gift reaches a player: it waits on the server (table admin_gifts) until the player's game collects it with its
 // offers, about once a minute, and adds it to the running game the way a friend's gift arrives ("makeGift" below).
 // The save isn't replaced, so the player is never asked which game to keep. The game has to be a version that knows
-// admin gifts (src/net/multiplayer.ts, AdminGift); an older one leaves them waiting. Gifts go to online players only
-// (their game checked in within the last few minutes), so they arrive right away.
+// admin gifts (src/net/multiplayer.ts, AdminGift); an older one leaves them waiting. A player who is offline
+// gets it when they next open the game; until then it can be taken back.
 //
 // Sign in with ADMIN_USER / ADMIN_PASS (defaults below).
 import { sql } from "../server/db";
@@ -56,11 +56,11 @@ const SIZE_ORDER: TankSize[] = ["tiny", "small", "medium", "large"];
 
 const catalog = {
   species: Object.values(SPECIES)
-    .map((s) => ({ id: s.id, name: s.name, kind: s.kind, schooling: s.schooling, variants: s.variants.map((v) => ({ id: v.id, name: v.name })) }))
+    .map((s) => ({ id: s.id, name: s.name, variants: s.variants.map((v) => ({ id: v.id, name: v.name })) }))
     .sort((a, b) => a.name.localeCompare(b.name)),
   items: items
     .filter((c) => c.kind !== "food" && c.kind !== "care")
-    .map((c) => ({ id: c.id, kind: c.kind, name: c.name, requires: c.requires ?? null }))
+    .map((c) => ({ id: c.id, kind: c.kind, name: c.name }))
     .sort((a, b) => a.kind.localeCompare(b.kind) || a.name.localeCompare(b.name)),
   sizes: Object.fromEntries(Object.entries(TANK_SIZES).map(([k, v]) => [k, { name: v.name, maxPets: v.maxPets, maxItems: v.maxItems }])),
 };
@@ -216,22 +216,23 @@ function makeGift(g: Save, tanks: number): Gift {
       const name = base ? (n > 1 ? `${base.slice(0, 13)} ${i + 1}` : base) : PET_NAMES[Math.floor(Math.random() * PET_NAMES.length)];
       out.pets.push({ id: 0, species: sp.id, variant: look.id, seed: Math.random(), ...(baby ? { grow: 0.35 } : {}), name, hunger: 70, happiness: 85, health: 100, x: 0, y: 1, z: 0 });
     }
-    done.push(`${n > 1 ? n + " × " : "a "}${sp.name}${v ? ` (${v.name})` : ""}${baby ? (n > 1 ? " babies" : " baby") : ""}`);
+    done.push(`${n > 1 ? n + " × " : /^[AEIOU]/.test(sp.name) ? "an " : "a "}${sp.name}${v ? ` (${v.name})` : ""}${baby ? (n > 1 ? " babies" : " baby") : ""}`);
   }
   if (!done.length) throw new HttpError(400, "Nothing to give");
   out.what = done.join(", ");
   return out;
 }
 
-/** gifts how long ago are listed again for a game catching up on another copy of its save (as offers are) */
+/** gifts collected how long ago are listed again for a game catching up on another copy of its save (as offers are). Counted from
+ *  when it was collected: it may have waited for weeks before that */
 const REPLAY_DAYS = 30;
 
 /** the gifts the player's game hasn't picked up yet (with `all`: also those of the last 30 days, marked `settled`) */
 export async function giftsFor(player: string, all: boolean): Promise<(Gift & { id: string; settled: boolean })[]> {
   await setup();
   const rows = await sql`select id, data, done_at from admin_gifts
-                         where player_id = ${player} and (done_at is null or (${all} and at > now() - make_interval(days => ${REPLAY_DAYS})))
-                         order by at limit 50`;
+                         where player_id = ${player} and (done_at is null or (${all} and done_at > now() - make_interval(days => ${REPLAY_DAYS})))
+                         order by done_at desc nulls first, at limit 50`;
   return rows.map((r: Save) => ({ ...(typeof r.data === "string" ? JSON.parse(r.data) : r.data), id: r.id, settled: r.done_at !== null }));
 }
 
@@ -276,18 +277,20 @@ async function api(req: Request, path: string, ip: string): Promise<Response> {
   if (path === "/admin/api/catalog" && req.method === "GET") return Response.json(catalog);
 
   if (path === "/admin/api/players" && req.method === "GET") {
-    const q = (new URL(req.url).searchParams.get("q") ?? "").trim().toLowerCase().slice(0, 32);
+    const ask = new URL(req.url).searchParams;
+    const show = ask.get("show") ?? "all"; // or "online" / "offline"
+    const q = (ask.get("q") ?? "").trim().toLowerCase().slice(0, 32);
     const like = `%${q.replace(/[\\%_]/g, (c) => "\\" + c)}%`;
     const rows = await sql`
-      select p.id, p.name, p.pet_count, p.tank_count, p.last_seen, p.last_seen > now() - make_interval(mins => ${ONLINE_MIN}) as online, s.rev, s.updated_at as saved_at, s.device_label,
-        count(*) over ()::int as total
+      select p.id, p.name, p.pet_count, p.tank_count, p.last_seen, p.last_seen > now() - make_interval(mins => ${ONLINE_MIN}) as online, s.rev, s.updated_at as saved_at, s.device_label
       from players p left join saves s on s.player_id = p.id
-      where p.name_key like ${like}
+      where p.name_key like ${like} and (${show === "all"} or (p.last_seen > now() - make_interval(mins => ${ONLINE_MIN})) = ${show === "online"})
       order by online desc, case when p.last_seen > now() - make_interval(mins => ${ONLINE_MIN}) then null else p.last_seen end desc, p.name_key limit ${LIST_MAX}`;
-    return Response.json(rows);
+    const [n] = await sql`select count(*)::int as all, (count(*) filter (where last_seen > now() - make_interval(mins => ${ONLINE_MIN})))::int as online from players where name_key like ${like}`;
+    return Response.json({ players: rows, all: n.all, online: n.online });
   }
 
-  const m = /^\/admin\/api\/players\/([^/]+)(\/grant|\/code)?$/.exec(path);
+  const m = /^\/admin\/api\/players\/([^/]+)(\/grant|\/code|\/takeback)?$/.exec(path);
   if (m) {
     if (!UUID.test(m[1])) throw new HttpError(404, "No such player");
     const id = m[1].toLowerCase();
@@ -295,7 +298,7 @@ async function api(req: Request, path: string, ip: string): Promise<Response> {
       const [p] = await sql`select id, name, last_seen from players where id = ${id}`;
       if (!p) throw new HttpError(404, "No such player");
       const [s] = await sql`select data, rev, updated_at, device_label from saves where player_id = ${id}`;
-      const log = await sql`select at, what, done_at from admin_gifts where player_id = ${id} order by at desc limit 20`;
+      const log = await sql`select id, at, what, done_at from admin_gifts where player_id = ${id} order by done_at desc nulls first, at desc limit 50`;
       const online = Date.now() - new Date(p.last_seen).getTime() < ONLINE_MIN * 60_000;
       const save = s ? readSave(s.data) : null;
       return Response.json({ id: p.id, name: p.name, lastSeen: p.last_seen, online, hasSave: !!s, save: save ? { rev: Number(s.rev), updatedAt: s.updated_at, device: s.device_label, ...summary(save) } : null, log });
@@ -309,13 +312,19 @@ async function api(req: Request, path: string, ip: string): Promise<Response> {
     }
     if (m[2] === "/grant" && req.method === "POST") {
       const g = await readJson(req);
-      const [p] = await sql`select name, last_seen > now() - make_interval(mins => ${ONLINE_MIN}) as online from players where id = ${id}`;
+      const [p] = await sql`select name from players where id = ${id}`;
       if (!p) throw new HttpError(404, "No such player");
-      if (!p.online) throw new HttpError(409, "This player is offline: gifts go to online players only");
       const [s] = await sql`select data from saves where player_id = ${id}`;
       const gift = makeGift(g, (s && readSave(s.data)?.tanks.length) || 1);
       const [r] = await sql`insert into admin_gifts (player_id, player, what, data) values (${id}, ${p.name}, ${gift.what}, ${JSON.stringify(gift)}::text::jsonb) returning id`;
       return Response.json({ id: r.id, what: gift.what });
+    }
+    // a gift their game hasn't collected yet
+    if (m[2] === "/takeback" && req.method === "POST") {
+      const gift = String((await readJson(req)).gift);
+      const gone = UUID.test(gift) ? await sql`delete from admin_gifts where id = ${gift.toLowerCase()} and player_id = ${id} and done_at is null returning id` : [];
+      if (!gone.length) throw new HttpError(409, "Too late: their game has it already");
+      return Response.json({ ok: true });
     }
   }
   if (path === "/admin/api/log" && req.method === "GET") return Response.json(await sql`select at, player, what, done_at from admin_gifts order by at desc limit 100`);

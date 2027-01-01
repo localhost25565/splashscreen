@@ -21,7 +21,7 @@ index.html               app shell + HUD markup
 server.ts                static server for ./dist (bun run preview)
 server/                  multiplayer server (bun run server): index.ts (API routes, auth, rate limits, CORS) ·
                          db.ts (Postgres tables: players with their tank copies, friends, offers, cloud saves, transfer codes, pets already given away) · transfers.ts (making transfer codes, for the game and the admin page). See multiplayer.md
-admin/                   the admin page at /admin: index.ts (sign-in, player list, gifts; table admin_gifts; bundles the page when it is first opened) · the page in React: app.tsx, player.tsx, ui.tsx (its small pieces), api.ts · index.html (styles) · README.md.
+admin/                   the admin page at /admin: index.ts (sign-in, player list, gifts; table admin_gifts; bundles the page when it is first opened) · the page in React: app.tsx, player.tsx, gifts.tsx, ui.tsx (its small pieces), api.ts · index.html (styles) · README.md.
                          Served by the multiplayer server and kept apart so the folder can be deleted. See multiplayer.md
 Dockerfile, render.yaml  the multiplayer server (and the admin page) as a Render Blueprint (web service + Postgres)
 .dockerignore            keeps the Docker build context to server/, admin/, src/config, package.json and bun.lock

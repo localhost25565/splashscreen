@@ -1,184 +1,111 @@
-// One player on the admin page: what they have, a transfer code, and the gifts to give them.
-import { useState } from "react";
-import { ago, call, type Catalog, type Player, type Save } from "./api";
-import { Dot, FormPanel, Input, Message, Panel, Row, Select, Stat, useTask } from "./ui";
+// One player on the admin page: what they have, what to give them, a transfer code, and the gifts so far.
+import { useEffect, useState } from "react";
+import { ago, call, type Catalog, type Given, type Player, type Save } from "./api";
+import { Gifts } from "./gifts";
+import { Button, Card, Choice, Count, Empty, Facts, Heading, Line, Message, Note, Stack, Tag, useTask } from "./ui";
 
-const money = (c: number) => "$" + (c / 100).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const num = (f: FormData, k: string) => Number(f.get(k)) || 0;
+const money = (c: number) => `${c < 0 ? "-" : ""}$${(Math.abs(c) / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
-export function PlayerView({ player, catalog, refresh }: { player: Player; catalog: Catalog; refresh(): Promise<void> }) {
+type Tab = "overview" | "give" | "code" | "history";
+export function PlayerView({ player, catalog, refresh, back }: { player: Player; catalog: Catalog; refresh(): Promise<void>; back(): void }) {
+  const [tab, setTab] = useState<Tab>("overview");
+  const waiting = player.log.filter((g) => !g.done_at).length;
+  const tabs = [["overview", "Overview"], ["give", "Give"], ["code", "Transfer Code"], ["history", waiting ? `Gifts (${waiting} waiting)` : "Gifts"]] as const;
   const give = async (gift: unknown) => {
     const r = await call<{ what: string }>("POST", `/players/${player.id}/grant`, gift);
     await refresh();
-    return "Sent: " + r.what;
+    return player.online ? `Sent: ${r.what}. It arrives within about a minute.` : `Waiting for them: ${r.what}. It arrives when they next open the game.`;
   };
-  const form = { about: player.id, off: !player.online, give };
   return (
-    <>
-      <Overview player={player} catalog={catalog} />
-      <TransferCode player={player} />
-      <div className="cards">
-        <MoneyForm {...form} />
-        <SuppliesForm {...form} />
-        <ItemForm {...form} catalog={catalog} save={player.save} />
-        <PetForm {...form} catalog={catalog} />
-      </div>
-      <Panel title="Gifts to this player" gap><Log log={player.log} /></Panel>
-    </>
+    <section className="glass stack">
+      <Line>
+        <Button kind="back" small onClick={back}>‹ Players</Button>
+        <h2>{player.name}</h2>
+        <Tag tone={player.online ? "good" : ""}>{player.online ? "Online" : `Seen ${ago(player.lastSeen)}`}</Tag>
+      </Line>
+      <Choice label="About this player" options={tabs} value={tab} pick={setTab} />
+      {tab === "overview" && <Overview save={player.save} hasSave={player.hasSave} catalog={catalog} />}
+      {tab === "give" && (
+        <Stack>
+          {!player.online && <Note tone="info">{player.name} is offline. Gifts wait for them and arrive when they next open the game.</Note>}
+          <Gifts about={player.id} give={give} catalog={catalog} save={player.save} />
+        </Stack>
+      )}
+      {tab === "code" && <TransferCode player={player} />}
+      {tab === "history" && <History player={player} refresh={refresh} />}
+    </section>
   );
 }
 
-function Overview({ player: p, catalog }: { player: Player; catalog: Catalog }) {
-  const s = p.save;
+function Overview({ save: s, hasSave, catalog }: { save: Save | null; hasSave: boolean; catalog: Catalog }) {
+  if (!s) return <Empty title={hasSave ? "Their Save Can't Be Shown" : "No Cloud Save"}>{hasSave ? "It comes from another version of the game." : "Cloud sync is off, so there is nothing to show."} Gifts still reach them.</Empty>;
   return (
-    <Panel title={p.name}>
-      <div className="dim">
-        {p.online ? <><Dot />Online</> : <span className="off">Offline: gifts go to online players only</span>}
-        {" · "}
-        {s ? `Cloud save rev ${s.rev}, last from ${s.device || "a device"} ${ago(s.updatedAt)}` : "No cloud save to show (cloud sync off): gifts still reach them"} · seen {ago(p.lastSeen)}
-      </div>
-      {s && <Stats save={s} />}
-      {s?.tanks.map((t) => <TankLine key={t.i} tank={t} size={catalog.sizes[t.size]} />)}
-      <p className="note">
-        Only online players can get gifts. A gift waits on the server until the player's game
-        collects it (about once a minute) and adds it to their game with a message, like a friend's gift. Pets go into the tank on screen if it suits them, else
-        into one that does.
-      </p>
-    </Panel>
+    <Stack>
+      <Facts items={[
+        ["Money", money(s.cents)], ["Flake Food", s.food.flake ?? 0], ["Pellet Food", s.food.pellet ?? 0], ["Brine Shrimp", s.food.brine ?? 0],
+        ["Medicine", s.medicine], ["Conditioner", s.conditioner], ["Salt Mix", s.saltMix], ["In Storage", Object.values(s.storage).reduce((a, b) => a + b, 0)],
+      ]} />
+      {s.tanks.map((t) => <TankCard key={t.i} tank={t} catalog={catalog} />)}
+      <p className="dim">From their cloud save, sent by {s.device || "a device"} {ago(s.updatedAt)}.</p>
+    </Stack>
   );
 }
-const Stats = ({ save: s }: { save: Save }) => (
-  <div className="stats" style={{ marginTop: 10 }}>
-    <Stat label="Money">{money(s.cents)}</Stat>
-    <Stat label="Flake">{s.food.flake ?? 0}</Stat>
-    <Stat label="Pellet">{s.food.pellet ?? 0}</Stat>
-    <Stat label="Brine">{s.food.brine ?? 0}</Stat>
-    <Stat label="Medicine">{s.medicine}</Stat>
-    <Stat label="Conditioner">{s.conditioner}</Stat>
-    <Stat label="Salt mix">{s.saltMix}</Stat>
-    <Stat label="In storage">{Object.values(s.storage).reduce((a, b) => a + b, 0)}</Stat>
-  </div>
-);
-function TankLine({ tank: t, size }: { tank: Save["tanks"][number]; size?: Catalog["sizes"][string] }) {
-  const pets = t.pets.filter((x) => !x.dead);
+function TankCard({ tank: t, catalog }: { tank: Save["tanks"][number]; catalog: Catalog }) {
+  const size = catalog.sizes[t.size], pets = t.pets.filter((p) => !p.dead);
+  const gear = t.gear.map((id) => catalog.items.find((i) => i.id === id)?.name ?? id);
   return (
-    <div className="tank">
-      <b style={{ color: "var(--text)" }}>{t.name}</b> · {size?.name ?? t.size} · {t.water} water · {pets.length}/{size?.maxPets ?? "?"} pets · {t.items.length}/{size?.maxItems ?? "?"} items · gear: {t.gear.join(", ") || "none"}
-      <br />
-      {pets.map((x) => `${x.name} (${x.species})`).join(", ") || "no pets"}
-    </div>
+    <Card>
+      <Line><h3>{t.name}</h3><Tag>{size?.name ?? t.size}</Tag><Tag tone="info">{t.water[0]?.toUpperCase() + t.water.slice(1)} Water</Tag></Line>
+      <Line><Count label="Pets" n={pets.length} max={size?.maxPets} /><Count label="Items" n={t.items.length} max={size?.maxItems} /></Line>
+      <p><span className="dim">Pets: </span>{pets.map((p) => `${p.name} (${p.species})`).join(", ") || "none"}</p>
+      <p><span className="dim">Gear: </span>{gear.join(", ") || "none"}</p>
+    </Card>
   );
 }
 
 function TransferCode({ player }: { player: Player }) {
   const { busy, said, run } = useTask(player.id);
-  const make = () => run("Making…", async () => {
+  const [made, setMade] = useState<{ code: string; until: string } | null>(null);
+  useEffect(() => setMade(null), [player.id]);
+  const make = () => run("Making a code…", async () => {
     const r = await call<{ code: string; minutes: number }>("POST", `/players/${player.id}/code`, {});
-    const until = new Date(Date.now() + r.minutes * 60000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-    return `${r.code}  (works once, until ${until})`;
+    setMade({ code: r.code, until: new Date(Date.now() + r.minutes * 60000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) });
+    return "";
+  });
+  if (!player.hasSave) return <Empty title="No Cloud Save">Without one there is no game to hand over to another device.</Empty>;
+  return (
+    <Stack>
+      <Heading sub="They type the code in Settings, Game, Transfer Code. It replaces the game on that device, and their other devices stay signed in.">Sign a Device In as {player.name}</Heading>
+      {made && <Card><span className="code">{made.code}</span><span className="dim">Works once, until {made.until}</span></Card>}
+      <Note tone="warn">A code opens their whole game, so give it only to them.</Note>
+      <Line><Button kind="main" onClick={make} disabled={busy}>{made ? "Make Another Code" : "Make Code"}</Button></Line>
+      <Message said={said} />
+    </Stack>
+  );
+}
+
+function History({ player, refresh }: { player: Player; refresh(): Promise<void> }) {
+  const { busy, said, run } = useTask(player.id);
+  const takeBack = (g: Given) => run("Taking it back…", async () => {
+    try {
+      await call("POST", `/players/${player.id}/takeback`, { gift: g.id });
+    } finally {
+      await refresh();
+    }
+    return `Taken back: ${g.what}`;
   });
   return (
-    <Panel title="Transfer code" gap>
-      <Row>
-        <span className="dim grow">
-          Signs a device in as this player, with their cloud save. They type it in Settings → Game → Transfer Code; it replaces the game on that device. Their
-          other devices stay signed in. Give it only to the player.
-        </span>
-        <button type="button" onClick={make} disabled={busy || !player.hasSave}>Make code</button>
-      </Row>
-      <Message said={player.hasSave ? said : { kind: "", text: "No cloud save, so there is no game to hand over." }} />
-    </Panel>
+    <Stack>
+      <Message said={said} />
+      {!player.log.length && <Empty title="No Gifts Yet">What you give {player.name} is listed here.</Empty>}
+      <ul className="gifts">
+        {player.log.map((g) => (
+          <li key={g.id}>
+            <span>{g.what}<small className="dim">{new Date(g.at).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}</small></span>
+            {g.done_at ? <Tag tone="good">Delivered</Tag> : <><Tag tone="warn">Waiting</Tag><Button small kind="danger" disabled={busy} onClick={() => takeBack(g)}>Take Back</Button></>}
+          </li>
+        ))}
+      </ul>
+    </Stack>
   );
 }
-
-interface GiftForm { about: string; off: boolean; give(gift: unknown): Promise<string> }
-const Give = () => <button>Give</button>;
-
-const MoneyForm = ({ give, ...form }: GiftForm) => (
-  <FormPanel title="Money" {...form} send={(f) => give({ cents: Math.round(num(f, "dollars") * 100) })}>
-    <Row><Input label="Dollars (negative takes away)" grow name="dollars" type="number" step="0.01" defaultValue="100" /><Give /></Row>
-  </FormPanel>
-);
-
-const FOOD = [["flake", "Flake"], ["pellet", "Pellet"], ["brine", "Brine"]] as const;
-const CARE = [["medicine", "Medicine"], ["conditioner", "Conditioner"], ["saltMix", "Salt mix"]] as const;
-const SuppliesForm = ({ give, ...form }: GiftForm) => {
-  const counts = (f: FormData, of: readonly (readonly [string, string])[]) => Object.fromEntries(of.map(([k]) => [k, num(f, k)]));
-  return (
-    <FormPanel title="Food & care" {...form} send={(f) => give({ food: counts(f, FOOD), ...counts(f, CARE) })}>
-      <Row>
-        {[...FOOD, ...CARE].map(([k, label]) => <Input key={k} label={label} name={k} type="number" defaultValue="0" width={80} />)}
-        <Give />
-      </Row>
-    </FormPanel>
-  );
-};
-
-const KINDS = { plant: "Plants", decor: "Decor", gear: "Gear" } as const;
-function ItemForm({ give, catalog, save, ...form }: GiftForm & { catalog: Catalog; save: Save | null }) {
-  const groups = Object.entries(KINDS).map(([kind, label]) => ({ label, items: catalog.items.filter((i) => i.kind === kind) }));
-  const [id, setId] = useState(groups.find((g) => g.items.length)?.items[0].id ?? "");
-  const decor = catalog.items.find((i) => i.id === id)?.kind === "decor";
-  const tanks = save?.tanks ?? [{ i: 0, name: "Tank on screen", size: "" }];
-  const send = (f: FormData) => {
-    const where = String(f.get("where"));
-    return give({ item: { id, n: num(f, "n"), where: where === "storage" ? "storage" : "tank", tank: where.startsWith("tank:") ? Number(where.slice(5)) : 0 } });
-  };
-  return (
-    <FormPanel title="Items, decor & gear" {...form} send={send}>
-      <Row>
-        <Select label="Item" value={id} onChange={(e) => setId(e.target.value)}>
-          {groups.map((g) => <optgroup key={g.label} label={g.label}>{g.items.map((i) => <option key={i.id} value={i.id}>{i.name}</option>)}</optgroup>)}
-        </Select>
-        <Input label="How many" name="n" type="number" min="1" max="50" defaultValue="1" width={70} />
-      </Row>
-      <Row gap>
-        {/* (a fresh list for another player or kind of item, so it starts at its first place) */}
-        <Select key={form.about + decor} label="Where" name="where">
-          {decor && <option value="storage">Storage under the tank</option>}
-          {tanks.map((t) => <option key={t.i} value={`tank:${t.i}`}>{t.name}{t.size && ` (${catalog.sizes[t.size]?.name ?? t.size})`}</option>)}
-        </Select>
-        <Give />
-      </Row>
-    </FormPanel>
-  );
-}
-
-function PetForm({ give, catalog, ...form }: GiftForm & { catalog: Catalog }) {
-  const [species, setSpecies] = useState(catalog.species[0]?.id ?? "");
-  const looks = catalog.species.find((s) => s.id === species)?.variants ?? [];
-  const send = (f: FormData) => give({ pet: { species, variant: f.get("variant"), n: num(f, "n"), name: f.get("name"), baby: f.has("baby") } });
-  return (
-    <FormPanel title="Pets" {...form} send={send}>
-      <Row>
-        <Select label="Species" value={species} onChange={(e) => setSpecies(e.target.value)}>
-          {catalog.species.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-        </Select>
-        <Select key={species} label="Look" name="variant">
-          <option value="">Random look</option>
-          {looks.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}
-        </Select>
-      </Row>
-      <Row gap>
-        <Input label="How many" name="n" type="number" min="1" max="30" defaultValue="1" width={70} />
-        <Input label="Name (optional)" grow name="name" maxLength={16} />
-        <label style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>Baby <input name="baby" type="checkbox" /></label>
-      </Row>
-      <Row gap end><Give /></Row>
-    </FormPanel>
-  );
-}
-
-const Log = ({ log }: { log: Player["log"] }) => (
-  <table>
-    <tbody>
-      {log.length ? log.map((l, i) => (
-        <tr key={l.at + i}>
-          <td className="dim" style={{ whiteSpace: "nowrap" }}>{new Date(l.at).toLocaleString()}</td>
-          <td>{l.what}</td>
-          <td className={l.done_at ? undefined : "dim"} style={{ whiteSpace: "nowrap" }}>{l.done_at ? "✓ Delivered" : "Waiting for their game…"}</td>
-        </tr>
-      )) : <tr><td className="dim">None yet</td></tr>}
-    </tbody>
-  </table>
-);
