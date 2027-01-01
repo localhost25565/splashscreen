@@ -1,7 +1,8 @@
 // The start page of the device tests, in React: a button for each test, and this device's results so far.
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
-import { HOW, asText, device, minutes, n, type Report } from "./report";
+import { HOW, asText, costTitle, costs, device, minutes, n, saved, type Costs, type Report } from "./report";
+import { PART_MINUTES, partQueue } from "./parts";
 import { countOf } from "./tanks";
 
 const ALL = "40.low,40.high,125.low,125.high";
@@ -19,8 +20,8 @@ const Look = ({ how, tank = "40", gfx = "high", children }: { how: How; tank?: s
 /** measure the tanks in `queue`, one after the other */
 function Measure({ how, queue, min, main, children }: { how: How; queue: string; min: string; main?: boolean; children: ReactNode }) {
   const go = () => {
-    const [first, ...rest] = queue.split(","), [tank, gfx] = first.split(".");
-    location.href = gameAt(how, { tank, gfx, min, ...(rest.length ? { queue: rest.join(",") } : {}) });
+    const [first, ...rest] = queue.split(","), [tank, gfx, part] = first.split(".");
+    location.href = gameAt(how, { tank, gfx, min, ...(part ? { part, set: String(Date.now()) } : {}), ...(rest.length ? { queue: rest.join(",") } : {}) });
   };
   return <button className={main ? "main" : undefined} onClick={go}>{children}</button>;
 }
@@ -60,6 +61,20 @@ function Result({ of: r }: { of: Report }) {
     </>
   );
 }
+/** one cost test */
+const Cost = ({ of: c }: { of: Costs }) => (
+  <>
+    <p>{costTitle(c)}</p>
+    <div className="v3scroll">
+      <table>
+        <tbody>
+          <Heads of={["Left out", "Average fps", "A frame takes", "Saves"]} />
+          {c.rows.map((r, i) => <tr key={i} className={r.ok ? undefined : "bad"}><td>{r.name}</td><td>{n(r.fps)}</td><td>{n(r.ms)} ms</td><td>{saved(r.saves)}</td></tr>)}
+        </tbody>
+      </table>
+    </div>
+  </>
+);
 function Results({ all }: { all: Report[] }) {
   const [copied, setCopied] = useState("");
   const box = useRef<HTMLTextAreaElement>(null);
@@ -78,11 +93,12 @@ function Results({ all }: { all: Report[] }) {
   if (!all.length) return <p>None yet.</p>;
   return (
     <>
-      <div className="v3scroll">
+      {costs(all).reverse().map((c, i) => <Cost key={i} of={c} />)}
+      <div className="v3scroll" hidden={all.every((r) => r.part)}>
         <table>
           <tbody>
             <Heads of={["Test", "Tank", "Quality", "Device", "Minutes", "Average fps", "Slowest 10 s", "Slowest 1%", "Hitches"]} />
-            {all.map((r, i) => <Result key={r.when + i} of={r} />).reverse()}
+            {all.filter((r) => !r.part).map((r, i) => <Result key={r.when + i} of={r} />).reverse()}
           </tbody>
         </table>
       </div>
@@ -122,6 +138,12 @@ function Menu({ results }: { results: Report[] }) {
       <Test title="5. After the move" about="The game as it is now, running in React Three Fiber (step 3). It should be as fast as test 1, and look the same.">
         <Row><Look how="moved">Look at it</Look><Look how="today">Look at it before the move</Look></Row>
         <Row><Measure how="moved" queue={ALL} min={min} main>Measure it</Measure></Row>
+      </Test>
+      <Test title="6. What each part costs" about="The game as it is now on Low, measured 12 times for half a minute, each time with one thing left out (it will look odd). Leave it alone for about 9 minutes: the results come back here by themselves. Plug in the charger and keep the window in front.">
+        <Row>
+          <Measure how="moved" queue={partQueue("40")} min={PART_MINUTES} main>40 gal, Low</Measure>
+          <Measure how="moved" queue={partQueue("125")} min={PART_MINUTES}>125 gal, Low</Measure>
+        </Row>
       </Test>
       <section id="results"><h2>Results</h2><Results all={results} /></section>
     </main>

@@ -29,3 +29,4 @@ body.v3touch { margin: 0; overflow: hidden; background: #2c6f82; }
 body.v3touch canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
 body.v3touch .v3box { top: calc(12px + env(safe-area-inset-top)); }
 @media (max-width: 600px) { body.v3touch .v3box { top: auto; bottom: calc(12px + env(safe-area-inset-bottom)); } }
+body.v3nomenus #app > :not(#view) { display: none !important; }

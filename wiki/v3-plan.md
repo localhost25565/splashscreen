@@ -47,7 +47,7 @@ Suggested numbers, not yet measured. Both devices must stay smooth for 20 minute
 | Step | What | Done when | Status |
 | --- | --- | --- | --- |
 | 0 | Get ready: a stable version to go back to | It is recorded here | Done |
-| 1 | Measure and try: a speed test, a look test, a touch test and a React Three Fiber test ([how to run them](#the-step-1-tests)) | We have speed numbers and know how to move | Tests built; [first numbers](#numbers-so-far) in from a faster laptop than the target; still waiting for the target laptop, the iPhone and the choices |
+| 1 | Measure and try: a speed test, a look test, a touch test and a React Three Fiber test ([how to run them](#the-step-1-tests)) | We have speed numbers and know how to move | Tests built; [numbers](#numbers-so-far) in from a faster laptop and from the target laptop, where Low misses its targets; still waiting for the cost test there, the iPhone and the choices |
 | 2 | Repeatable tests: control randomness (seeds), time (set clock, equal steps) and internet, with a fresh save and database per test; then test saving, offline play, gifts, sales and trades. Start with what affects saves, pets and sales. Bun.WebView is experimental, so only a few browser tests | Every test gives the same result 100 times in a row | Done: 130 tests, 100 identical runs ([Tests](testing.md)) |
 | 3 | The move: 3D parts one at a time into React Three Fiber; menus redesigned one screen at a time for touch and laptop, starting with Settings; the new Auto check | Everything works as before, just as smoothly, and old saves open | Started, at the owner's request, before step 1's numbers and choices are in. [How far it is](#step-3-so-far) |
 | 4 | Less plastic: better reflections, soft shading, more natural surfaces | The owner prefers it side by side | Built, for High. The owner compared the pictures and keeps the new look; its speed waits for the device tests. [How far it is](#step-4-so-far) |
@@ -213,11 +213,25 @@ Each device keeps its own last 40 results, in the table on the start page: **Cop
 | Touch | Drag a fish through the plant; "Show the simple shapes" draws what the leaves really feel | Does it look natural enough to build |
 | React Three Fiber | Compare "Look at it" with "Look at today's", then measure it | Is it as fast, so the move can start |
 | After the move | Measure it, and compare it with the speed test; "Look at it" also shows the new Settings (gear) | Is the moved game as smooth as before |
+| What each part costs | Press **40 gal, Low** and leave it for about 9 minutes. It measures the tank 12 times, each time with one thing left out (`src/dev/v3/parts.ts`), always at sharpness 1.00 | What to make lighter on Low |
 
 ### Numbers so far
 
-Laptop with an NVIDIA RTX 3060, Edge, sharpness 1.25 throughout. **Not the target laptop** (integrated graphics), so these don't say
-whether Low meets its targets.
+**The target laptop** (Core 5 220U, integrated graphics, 16 GB), Edge, window 1528x794, 3 minutes each. Sharpness was at its lowest, 1.00, at the end of every minute.
+
+| Tank | Target | Before the move: average fps | After (steps 3 to 7) | Hitches before, after | Game's work before, after |
+| --- | --- | --- | --- | --- | --- |
+| 40 gal, Low | 60 | 34.5 | 32.3 | 707, 61 | 3.2, 4.5 ms |
+| 40 gal, High | | 27.1 | 19.3 | 316, 1107 | 3.0, 18.3 ms |
+| 125 gal, Low | above 40 | 26.4 | 25.9 | 849, 309 | 5.7, 3.9 ms |
+| 125 gal, High | | 21.0 | 17.7 | 1152, 2083 | 4.5, 14.0 ms |
+
+- Low misses its targets by far, and did before the move too. Most of a frame isn't the game's own work, so it is probably the drawing. The cost test is there to find out which part.
+- High lost about a fifth. It now has the reflections, mirrors, soft shading, bending leaves and waves of steps 4 and 5.
+- High froze once for 15.4 seconds, in the first minute of the 40 gal run after the move. Cause unknown.
+- The 20-minute run waits until Low is lighter.
+
+**A faster laptop**: one with an NVIDIA RTX 3060, Edge, sharpness 1.25 throughout. These don't say whether Low meets its targets.
 
 | Version | Tank | Minutes | Window | Average fps | Slowest 10 s | Slowest 1% of frames | Game's work |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -229,7 +243,7 @@ whether Low meets its targets.
 
 - The long run fell from 146 to about 108 in the first 10 minutes, then held: probably heat. It had one 660 ms freeze, cause unknown.
 - They can't show whether the move cost speed: the window was 45% bigger (in dots) in the run before the move, and the lengths differ.
-  That needs tests 1 and 5 in the same window. Test 5 (the moved game itself) hasn't been run.
+  The target laptop's numbers above, in one window size, do show it.
 
 What to know when reading the numbers:
 

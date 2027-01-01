@@ -1,11 +1,13 @@
 // The real game as it is now with one of the two full tanks in it, to measure it and compare it with the version before the move
 // into React Three Fiber (build.ts builds that one from git, with its own copy of this file and of the look and React tests).
 //   ?tank=40|125  &gfx=low|high  &how=moved  &min=minutes to measure (0: just look)  &queue=what to run after
+//   &part=what to leave out (parts.ts)  &set=which cost test it belongs to
 // guard.js has already put pretend storage in place of the player's.
-import type { WebGLRenderer } from "three";
+import { NeutralToneMapping, type WebGLRenderer } from "three";
 import { Meter, type Summary } from "./meter";
 import { fullTank, tankName, type Gfx, type TankId } from "./tanks";
 import type { Report } from "./report";
+import { PARTS, holdSharpness, isPart, leaveOut, without } from "./parts";
 
 const w = window as unknown as {
   __v3safe?: boolean;
@@ -19,6 +21,8 @@ const q = new URLSearchParams(location.search);
 const tankId: TankId = q.get("tank") === "125" ? "125" : "40", gfx: Gfx = q.get("gfx") === "low" ? "low" : "high";
 const how = "moved";
 const minutes = Math.min(20, Math.max(0, +(q.get("min") ?? 0) || 0));
+const part = isPart(q.get("part")) ? (q.get("part") as keyof typeof PARTS) : null, set = q.get("set") ?? "";
+const sharpness = devicePixelRatio; // (the screen's own: the cost test holds it still below)
 /** seconds before counting starts: the loading screen lifts and the graphics chip readies its programs */
 const SETTLE = 12;
 
@@ -48,14 +52,17 @@ w.__v3next = (frame, win) => {
   return win.requestAnimationFrame(turn);
 };
 
+if (part) holdSharpness(part);
 const { Lens } = await import("#scene/lens");
-const draw = Lens.prototype.render;
+let draw = Lens.prototype.render;
+if (part) draw = without(part, Lens.prototype, draw as never, NeutralToneMapping, () => w.__game) as typeof draw;
 Lens.prototype.render = function (...args) {
   renderer ??= (this as unknown as { renderer: WebGLRenderer }).renderer;
   draw.apply(this, args);
 };
 await import("../../main");
 const game = w.__game;
+if (part) leaveOut(part, game.scene, (await import("#scene/surfaceDetail")).detail);
 
 // ---- hold the tank as it is: nobody is born, eaten, starves or falls ill, and no plant spreads, so it is as full at the end as
 // at the start
@@ -86,7 +93,7 @@ const shut = (on: boolean) => {
 };
 fold.onclick = () => shut(!box.classList.contains("shut"));
 shut(!minutes && innerWidth < 600); // (on a phone it would cover the tank)
-box.append(fold, el("p", `${tankName(tankId)}, ${gfx === "low" ? "Low" : "High"}`));
+box.append(fold, el("p", `${tankName(tankId)}, ${gfx === "low" ? "Low" : "High"}${part ? `. ${PARTS[part]}` : ""}`));
 const line = el("p", "");
 const back = el("a", "Back to the tests");
 back.href = "/";
@@ -107,9 +114,9 @@ async function end() {
   const total: Summary = meter.finish(), now = count();
   const gl = renderer!.getContext(), info = gl.getExtension("WEBGL_debug_renderer_info");
   const report: Report = {
-    when: new Date().toISOString(), tank: tankId, gfx, how, minutes: +(meter.seconds / 60).toFixed(1), total, slices: meter.slices, breaks: meter.breaks,
+    when: new Date().toISOString(), tank: tankId, gfx, how, ...(part ? { part, set } : {}), minutes: +(meter.seconds / 60).toFixed(1), total, slices: meter.slices, breaks: meter.breaks,
     kept: now.pets === from.pets && now.items === from.items, pets: now.pets, items: now.items,
-    screen: `${innerWidth}x${innerHeight}, ${devicePixelRatio} pixels per point`, installed: matchMedia("(display-mode: standalone), (display-mode: fullscreen)").matches || (navigator as { standalone?: boolean }).standalone === true,
+    screen: `${innerWidth}x${innerHeight}, ${sharpness} pixels per point`, installed: matchMedia("(display-mode: standalone), (display-mode: fullscreen)").matches || (navigator as { standalone?: boolean }).standalone === true,
     chip: String((info && gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) || gl.getParameter(gl.RENDERER)), browser: navigator.userAgent,
   };
   let kept = false;
@@ -123,8 +130,8 @@ async function end() {
 }
 /** the first test in the queue, with the rest behind it ("40.low,40.high") */
 function nextUp(queue: string) {
-  const [first, ...rest] = queue.split(","), [tank, g] = first.split(".");
-  const n = new URLSearchParams({ tank, gfx: g, how, min: String(minutes) });
+  const [first, ...rest] = queue.split(","), [tank, g, leave] = first.split(".");
+  const n = new URLSearchParams({ tank, gfx: g, how, min: String(minutes), ...(leave ? { part: leave, set } : {}) });
   if (rest.length) n.set("queue", rest.join(","));
   return n.toString();
 }
