@@ -49,7 +49,8 @@ async function build(root: string, at: string, home: string, entries: string[]) 
   const built = await Bun.build({
     entrypoints: entries.map((f) => join(root, f)),
     minify: true,
-    splitting: true,
+    // (each page is one file: fewer ways for a host's older Bun to get it wrong)
+    splitting: false,
     target: "browser",
     naming: { entry: "[name].[ext]", chunk: "chunk-[hash].[ext]", asset: "asset-[hash].[ext]" },
     define: { "process.env.NODE_ENV": '"production"', __MP_SERVER__: '""' },
