@@ -47,7 +47,7 @@ Suggested numbers, not yet measured. Both devices must stay smooth for 20 minute
 | Step | What | Done when | Status |
 | --- | --- | --- | --- |
 | 0 | Get ready: a stable version to go back to | It is recorded here | Done |
-| 1 | Measure and try: a speed test, a look test, a touch test and a React Three Fiber test ([how to run them](#the-step-1-tests)) | We have speed numbers and know how to move | Tests built; [numbers](#numbers-so-far) in from a faster laptop and from the target laptop, where Low misses its targets; still waiting for the cost test there, the iPhone and the choices |
+| 1 | Measure and try: a speed test, a look test, a touch test and a React Three Fiber test ([how to run them](#the-step-1-tests)) | We have speed numbers and know how to move | Tests built; [numbers](#numbers-so-far) in from a faster laptop and from the target laptop, where Low is now fast enough for the owner; still waiting for the iPhone and the choices |
 | 2 | Repeatable tests: control randomness (seeds), time (set clock, equal steps) and internet, with a fresh save and database per test; then test saving, offline play, gifts, sales and trades. Start with what affects saves, pets and sales. Bun.WebView is experimental, so only a few browser tests | Every test gives the same result 100 times in a row | Done: 130 tests, 100 identical runs ([Tests](testing.md)) |
 | 3 | The move: 3D parts one at a time into React Three Fiber; menus redesigned one screen at a time for touch and laptop, starting with Settings; the new Auto check | Everything works as before, just as smoothly, and old saves open | Started, at the owner's request, before step 1's numbers and choices are in. [How far it is](#step-3-so-far) |
 | 4 | Less plastic: better reflections, soft shading, more natural surfaces | The owner prefers it side by side | Built, for High. The owner compared the pictures and keeps the new look; its speed waits for the device tests. [How far it is](#step-4-so-far) |
@@ -226,7 +226,7 @@ Each device keeps its own last 40 results, in the table on the start page: **Cop
 | 125 gal, Low | above 40 | 26.4 | 25.9 | 849, 309 | 5.7, 3.9 ms |
 | 125 gal, High | | 21.0 | 17.7 | 1152, 2083 | 4.5, 14.0 ms |
 
-- Low misses its targets by far, and did before the move too. Most of a frame isn't the game's own work, so it is probably the drawing. The cost test is there to find out which part.
+- Low missed its targets by far at this point, and did before the move too. Most of a frame isn't the game's own work, so it is probably the drawing. The cost test is there to find out which part.
 - High lost about a fifth. It now has the reflections, mirrors, soft shading, bending leaves and waves of steps 4 and 5.
 - High froze once for 15.4 seconds, in the first minute of the 40 gal run after the move. Cause unknown.
 
@@ -262,7 +262,8 @@ In the cost test, at sharpness 1.00, the 40 gal tank on Low ran at 60 with every
 parts cost can't be seen there any more: 60 is the screen's limit. "No shadows" had been held up once for 20 seconds; that is gone.
 
 Since then the game draws softer below 55 frames a second instead of 50 (`src/config/autoGraphics.ts`), so the 40 gal tank doesn't stay at
-51. Still to measure: that, and 20 minutes of 125 gal on Low.
+51. The owner finds Low fine on the laptop and ended its speed tests there. Not measured: the new limit, and 20 minutes of 125 gal on Low
+(worth running if the game ever slows down in a long session). **Next: the iPhone 15.**
 
 **A faster laptop**: one with an NVIDIA RTX 3060, Edge, sharpness 1.25 throughout. These don't say whether Low meets its targets.
 
