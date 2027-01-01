@@ -165,6 +165,16 @@ device tests, so those are done only once.
 | 4 | The Decorate and Landscape controls | Not started |
 | 5 | Clearing up: the leftover HTML goes, and `src/main.ts` (2,121 lines) is split into smaller files | Not started |
 
+**The interface is composable** (the owner's rule): screens are put together from small shared pieces that fit inside each other, never written as one big block.
+
+- The shared pieces are in `src/menus/kit.tsx` (Button, Card, Row, Tag and so on). It is split into a file per family as it grows, with new pieces for
+  what part 1 to 4 need, such as `Sheet` with `SheetHead` and `SheetBody`, `Toolbar` with `ToolButton`, `MenuPanel`, `Tabs`, `Stat` and `Dialog`.
+- A piece takes its content as children, so a new screen combines pieces instead of adding switches (`isShop`, `withBack`) to an old one.
+- Each piece does one thing, and brings its own touch size, focus, keyboard use and screen reader label, so every screen gets them right.
+- A look or behavior used twice becomes a piece. Screens hold no copies of it.
+- Pieces don't know the game: screens read the game's state and hand it down. Shared state (which sheet is open, the tool in hand) lives in one small store.
+- One React root for the whole interface, `<App />`, in place of the seven separate ones the sheets have now. The 3D scene keeps its own.
+
 After each part the game works, all tests pass, and pictures before and after match on laptop and phone sizes. The main risk is breaking
 controls that work today: touch, keyboard shortcuts, focus and screen reader labels. So each part first gets tests for the controls it moves, where there are none yet.
 
