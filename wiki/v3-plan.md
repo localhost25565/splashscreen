@@ -200,7 +200,11 @@ the installed app: Share, Add to Home Screen, and open it from there. Run **40 g
 
 Each device keeps its own last 40 results, in the table on the start page: **Copy all as text** on each of them.
 
-**From the code instead**: `bun install`, then `bun run v3`, and open http://localhost:3005 (on a phone on the same Wi-Fi, the address it prints).
+**From the code instead**: `bun install`, then one of these. Opening the built files straight from the folder doesn't work: a browser needs a server for them.
+
+- `bun run dev`, then http://localhost:3000/v3-test/
+- `bun run build` and `bun run preview`, then http://localhost:4173/v3-test/
+- `bun run v3`, then http://localhost:3005 (on a phone on the same Wi-Fi, the address it prints)
 
 | Test | What to do | What to decide |
 | --- | --- | --- |
