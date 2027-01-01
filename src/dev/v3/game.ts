@@ -1,5 +1,5 @@
 // The real game as it is now with one of the two full tanks in it, to measure it and compare it with the version before the move
-// into React Three Fiber (serve.ts builds that one from git, with its own copy of this file and of the look and React tests).
+// into React Three Fiber (build.ts builds that one from git, with its own copy of this file and of the look and React tests).
 //   ?tank=40|125  &gfx=low|high  &how=moved  &min=minutes to measure (0: just look)  &queue=what to run after
 // guard.js has already put pretend storage in place of the player's.
 import type { WebGLRenderer } from "three";
@@ -25,7 +25,7 @@ const SETTLE = 12;
 localStorage.setItem("vivaria.save.v1", fullTank(tankId));
 localStorage.setItem("vivaria.gfx.v1", gfx); // (Low or High by name, so the game won't change it by itself)
 
-// ---- the game asks here for its next frame (serve.ts points it here), so its work can be timed
+// ---- the game asks here for its next frame (build.ts points it here), so its work can be timed
 let gameFrame: () => void = () => {}, renderer: WebGLRenderer | null = null;
 const meter = new Meter(() => renderer?.getPixelRatio() ?? 0);
 let drawn = 0;

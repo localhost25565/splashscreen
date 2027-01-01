@@ -183,27 +183,24 @@ save names, the picture shown during a reload, the restart if the game doesn't s
 
 ## The step 1 tests
 
-Throwaway, in `src/dev/v3/`, apart from the game: no game file is changed and the game's build doesn't include them. Tests 1 to 4
-run the version from just before step 3 (taken out of git), test 5 the game as it is now. They
+Throwaway, in `src/dev/v3/`: no game file is changed. `bun run build` puts them in the game's own build, at **/v3-test/** beside the
+game (such as `https://localhost25565.github.io/splashscreen/v3-test/`, once a build with them is live), so any laptop or phone can open them with nothing to
+download. They aren't in the game's offline copy, so players never fetch them, and if they can't be built the game goes out without them.
+
+Tests 1 to 4 run the version from just before step 3 (taken out of git), test 5 the game as it is now. They
 run the real game (built as for players) in a page of its own with pretend storage, so they can't read or change a saved
-game. Numbers from a cloud container mean nothing (no graphics card): only the laptop's and the iPhone's count.
+game, even on the game's own site. Numbers from a cloud container mean nothing (no graphics card): only the laptop's and the iPhone's count.
 
-**On the laptop**, in the project's folder (this makes a second folder, so work on `vivarium` isn't touched):
+**On the laptop**: open the page in Chrome or Edge. Plug the charger in, make the window full screen (F11), close other programs, press
+**Run all four** (about 13 minutes) and leave it alone. Do the same with **Measure it** under test 5. Then choose 20 minutes and run
+**125 gal, Low**: it shows whether heat slows it down.
 
-1. `git fetch`
-2. `git worktree add ../splashscreen-v3 v3`
-3. `cd ../splashscreen-v3`
-4. `bun install`
-5. `bun run v3`, then open http://localhost:3005 in Chrome or Edge.
+**On the iPhone 15**: set Auto-Lock to Never (Settings, Display & Brightness). Open the page in Safari and run the same tests. For
+the installed app: Share, Add to Home Screen, and open it from there. Run **40 gal, Low** once more with Low Power Mode on.
 
-Plug the charger in, make the window full screen (F11), close other programs, press **Run all four** (about 13 minutes) and
-leave it alone. Then choose 20 minutes and run **125 gal, Low**: it shows whether heat slows it down.
+Each device keeps its own last 40 results, in the table on the start page: **Copy all as text** on each of them.
 
-**On the iPhone 15**: leave `bun run v3` running and use the same Wi-Fi. If Windows asks whether to let Bun through the
-firewall, allow private networks. Set Auto-Lock to Never (Settings, Display & Brightness). In Safari open the "On a phone"
-address the laptop printed, and run the same tests. For the installed app: Share, Add to Home Screen, and open it from there.
-Run **40 gal, Low** once more with Low Power Mode on. The numbers from both devices end up in the table on the start page:
-**Copy all as text**. They are kept in `.scratch/v3-results.json` on the laptop only.
+**From the code instead**: `bun install`, then `bun run v3`, and open http://localhost:3005 (on a phone on the same Wi-Fi, the address it prints).
 
 | Test | What to do | What to decide |
 | --- | --- | --- |

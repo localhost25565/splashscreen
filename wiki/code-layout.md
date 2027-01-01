@@ -55,7 +55,7 @@ src/
   dev/gallery/          the dev-only model gallery (`bun run gallery`, http://localhost:3001; never shipped): every pet with its looks, an
                          Age picker (newborn, young, grown), moods and animations (including the breeding ones: pregnant or berried,
                          spawning, guarding, eggs developing and hatching), plus every plant and decor piece
-  dev/v3/               throwaway tests for the rework (`bun run v3`, http://localhost:3005; never shipped): speed before and after the move, look, touch and
+  dev/v3/               throwaway tests for the rework (in the build at /v3-test/, outside the offline copy; or `bun run v3`, http://localhost:3005): speed before and after the move, look, touch and
                         React Three Fiber ([V3 plan](v3-plan.md#the-step-1-tests))
   audio.ts               sound effects (wallpaper mode's splash in and drain out too), generated in code, volumes and the chosen soundscape; recovers when the phone pauses audio (calls, lock screen, other apps)
   soundscapes/           what plays in the background (see graphics-sound-ui.md#soundscapes)

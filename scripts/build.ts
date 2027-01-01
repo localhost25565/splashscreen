@@ -3,6 +3,7 @@
 import { readdir, rm } from "node:fs/promises";
 import { join, relative } from "node:path";
 import { iconPng } from "./icon";
+import { buildTests } from "../src/dev/v3/build";
 
 const OUT = "dist";
 const THEME = "#0e1819";
@@ -125,6 +126,8 @@ self.addEventListener("fetch", (e) => {
   if (req.method !== "GET" || url.origin !== location.origin) return;
   // the admin page is the server's, not the game's: never answer it with the cached game (not even on a 5xx)
   if (url.pathname === "/admin" || url.pathname.startsWith("/admin/")) return;
+  // nor the v3 speed tests, which are never kept for offline
+  if (url.href.startsWith(new URL("./v3-test/", location.href).href)) return;
   if (req.mode === "navigate") {
     // page: try the network first so updates arrive, fall back to the cached copy offline (or when the host has an
     // outage). The page fetched here is never stored: each build's cache keeps the page it was installed with, which
@@ -154,3 +157,14 @@ self.addEventListener("fetch", (e) => {
 );
 
 console.log(`Built ${files.length + 1} files into ./${OUT} (cache ${version})`);
+
+// ---- the v3 plan's speed tests, at v3-test/ (src/dev/v3/, throwaway: remove with it). Outside the offline cache, so players never
+// download them. They must never keep the game itself from going out.
+try {
+  const tests = await buildTests();
+  for (const [path, f] of tests) await Bun.write(join(OUT, "v3-test", path), f);
+  console.log(`Built the v3 tests into ./${OUT}/v3-test (${tests.size} files)`);
+} catch (e) {
+  await rm(join(OUT, "v3-test"), { recursive: true, force: true });
+  console.warn("The v3 tests were left out of this build:", e);
+}

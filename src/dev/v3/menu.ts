@@ -7,7 +7,7 @@ for (const b of document.querySelectorAll<HTMLButtonElement>("[data-queue]")) b.
   const min = document.querySelector<HTMLInputElement>("#long input:checked")!.value;
   const q = new URLSearchParams({ how: b.dataset.how ?? "today", tank, gfx, min });
   if (rest.length) q.set("queue", rest.join(","));
-  location.href = "/game?" + q;
+  location.href = (q.get("how") === "moved" ? "game.html?" : "before/game.html?") + q;
 };
 const all = (await (await fetch("/results")).json()) as Report[];
 if (all.length) {
