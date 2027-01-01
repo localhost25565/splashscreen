@@ -108,7 +108,7 @@ src/
   models/decor/photoFrame.ts  the picture frame that stood beside the tank. Not used right now: kept to become a piece of decor
   scene/look.ts          tank backgrounds and substrate colors (the backdrops and substrates in the shop's Decor tab)
   scene/water.ts         how high the water stands: the level the player set, the least the pets can live in, keeping them in it
-  scene/ground.ts        the shape and layers of the ground: floorHeight(), the Landscape tool's brush, and how it is saved
+  scene/ground.ts        the shape and layers of the ground: floorHeight(), the Landscape tool's brush, and how it is saved; small gaps in it close up
   scene/fx.ts            light shafts (tinted by the Tank Light's color), motes and other High-quality effects
   scene/materials.ts     shared materials, plant sway + caustic shader patches
   scene/screenRipple.ts  the full-screen ripple for wallpaper mode (a post pass, only while it plays)

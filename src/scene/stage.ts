@@ -1,5 +1,5 @@
 // Renderer, camera, lights, tank frame, gravel floor, water surface and fog.
-import { floorHeight, floorSlope, groundTop, layerOrder, MATERIALS, strata, glassFloor, bedMaterial } from "./ground";
+import { floorHeight, floorSlope, groundTop, layerOrder, MATERIALS, strata, glassFloor, bedMaterial, BARE } from "./ground";
 import { bedKind, SHARE_ATTRIBUTES } from "./substrateSkin";
 import { createPieces } from "./substratePieces";
 import { BackSide, SpotLight, BoxGeometry, BufferAttribute, BufferGeometry, Color, Float32BufferAttribute, LatheGeometry, Vector2, DirectionalLight, DoubleSide, Fog, Group, HemisphereLight, MathUtils, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PerspectiveCamera, PlaneGeometry, Scene, ShaderMaterial, Vector3, WebGLRenderer } from "three";
@@ -377,7 +377,7 @@ export function createStage(container: HTMLElement): Stage {
   // ---- everything sized to the tank: the ground under it and the tank itself. Built into one group so a new tank
   // size can replace it in place (see rebuild).
   function buildTank() {
-    floorBare.value = glassFloor() + 0.05; // (a skin of 5 mm or less counts as bare glass: ground.ts)
+    floorBare.value = glassFloor() + BARE;
     const root = new Group();
     const W = TANK.w, H = TANK.h, D = TANK.d;
     // the frame, glass and lid reach HEAD above the water line: an air gap for the Tank Light, like a real tank
@@ -422,10 +422,12 @@ export function createStage(container: HTMLElement): Stage {
     const white = (g: BufferGeometry, smooth = true) => paint(g, (_x, _y, _z, o) => o.setHex(0xffffff), smooth);
     /** the floor, and the skirts that make the bed a solid layer through the front, side and back glass */
     function bed() {
-      const fg = new PlaneGeometry(W, D, 80, 40);
+      // (its edges reach out to the skirts and have their points at the same places, or a slit would show between them)
+      const LIP = 0.01, w = W + LIP * 2, d = D + LIP * 2, inX = (x: number) => MathUtils.clamp(x, -W / 2, W / 2), inZ = (z: number) => MathUtils.clamp(z, -D / 2, D / 2);
+      const fg = new PlaneGeometry(w, d, 80, 40);
       fg.rotateX(-Math.PI / 2);
       const fp = fg.getAttribute("position") as BufferAttribute;
-      for (let i = 0; i < fp.count; i++) fp.setY(i, floorHeight(fp.getX(i), fp.getZ(i)));
+      for (let i = 0; i < fp.count; i++) fp.setY(i, floorHeight(inX(fp.getX(i)), inZ(fp.getZ(i))));
       // the skirt tops follow the gravel surface at the glass, so no gap (or lip) shows beside the bed with the frame hidden
       const skirt = (width: number, segs: number, at: (x: number) => [number, number]) =>
         strip(segs, (u) => {
@@ -434,9 +436,9 @@ export function createStage(container: HTMLElement): Stage {
         }, FLOOR, SKY);
       return [
         floorGeo(fg),
-        skirt(W + 0.02, 80, (x) => [x, D / 2]),
-        ...[-1, 1].map((sx) => skirt(D, 40, (x) => [(sx * W) / 2, sx > 0 ? -x : x])),
-        skirt(W + 0.02, 80, (x) => [-x, -D / 2]),
+        skirt(w, 80, (x) => [inX(x), D / 2]),
+        ...[-1, 1].map((sx) => skirt(d, 40, (x) => [(sx * W) / 2, inZ(sx > 0 ? -x : x)])),
+        skirt(w, 80, (x) => [inX(-x), -D / 2]),
       ];
     }
     const [floor, skirt, ...sideSkirts] = bed();
@@ -588,7 +590,7 @@ export function createStage(container: HTMLElement): Stage {
     /** where the ground meets the glass that way round: the first place, going out, where the wall is no higher than it */
     const bedR = (a: number) => {
       const sx = Math.sin(a), sz = Math.cos(a), STEPS = 24;
-      const inside = (r: number) => r < bowlRadius(Math.max(FOOT, floorHeight(sx * r, sz * r))) - 0.01;
+      const inside = (r: number) => r < bowlRadius(Math.max(FOOT, floorHeight(sx * r, sz * r))) - 0.008; // (as far in as the skirt: no slit between them)
       let lo = bowlRadius(FOOT) - 0.02, hi = TANK.R;
       const step = (hi - lo) / STEPS;
       for (let i = 0; i < STEPS && inside(lo + step); i++) lo += step;

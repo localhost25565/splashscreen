@@ -36,6 +36,7 @@ address is one that can't exist, and `DATABASE_URL` is ignored.
 | `shop.test.ts` | The Shop's pets: deliveries at 12 AM and 12 PM, the lineup of the day, what stays sold out |
 | `crew.test.ts` | The isopods: what becomes of colors kept together |
 | `drape.test.ts` | Plants on a slope: every root stands on the ground right under it |
+| `ground.test.ts` | Small gaps in the sand close up instead of showing as holes; glass left bare stays bare |
 | `pressed.test.ts` | Plants close to the glass: the leaves bend along it, stay inside and keep their length |
 | `clouds.test.ts` | Stirred-up dust settles and stays in the tank; the octopus's ink stays where it was squirted, then fades |
 | `visibleLife.test.ts` | Torn fins and bitten leaves: how far they go, growing back, saving, time away; illness shows on every kind of pet; snails' trails fade, and Low has none |

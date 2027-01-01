@@ -22,6 +22,10 @@ const PER = 6, CHUNKS = Math.ceil(N / PER);
 export const glassFloor = () => (TANK.round ? BOWL_FOOT : CASE_BASE + paneThickness());
 /** the ground is dug down to the glass floor, leaving only a skin over it */
 export const minGround = () => glassFloor() + 0.012;
+/** ground this thin over the glass or thinner isn't drawn: the bottom glass shows (materials.ts: floorBare) */
+export const BARE = 0.05;
+/** how thinly sand that trickles into a gap covers the glass */
+const TRICKLE = 0.075;
 /** what is left this thin over the glass goes with the next touch of Dig */
 const SKIN = 0.14;
 /** ... or heaped higher than this: there is still water over it */
@@ -73,6 +77,43 @@ const at = (i: number, k: number) => bed.lift[Math.min(NZ - 1, Math.max(0, k)) *
 /** a smooth curve through four points in a row, between the middle two */
 const curve = (a: number, b: number, c: number, d: number, t: number) => b + 0.5 * t * (c - a + t * (2 * a - 5 * b + 4 * c - d + t * (3 * (b - c) + d - a)));
 
+/**
+ * Where the bottom glass is covered though nothing was laid right there: what lies close by trickles in. The glass shows
+ * only where at least two cells of the grid side by side are bare. Smaller gaps, and dips of the curve between two heaps,
+ * would otherwise be small black holes in the sand. For each grid point: 0 where the glass
+ * shows, 1 where the ground covers it, and the point whose layers lie on it (itself, or the highest beside it).
+ */
+const cover = { stale: true, of: 0, on: new Uint8Array(N), from: new Uint16Array(N) };
+function covered() {
+  if (!cover.stale && cover.of === TANK.w) return cover;
+  const { on, from } = cover, over = new Float32Array(N), bare = new Uint8Array(N);
+  for (let i = 0; i < N; i++) {
+    over[i] = baseHeight(((i % NX) / (NX - 1) - 0.5) * TANK.w, (Math.floor(i / NX) / (NZ - 1) - 0.5) * TANK.d) + bed.lift[i] - glassFloor();
+    bare[i] = over[i] < BARE ? 1 : 0;
+    from[i] = i;
+  }
+  on.fill(1);
+  /** the cell right of and in front of point (i, k) is bare all over */
+  const open = (i: number, k: number) => i >= 0 && k >= 0 && i < NX - 1 && k < NZ - 1 && [0, 1, NX, NX + 1].every((d) => bare[k * NX + i + d]);
+  for (let k = 0; k < NZ - 1; k++)
+    for (let i = 0; i < NX - 1; i++)
+      if (open(i, k) && (open(i - 1, k) || open(i + 1, k) || open(i, k - 1) || open(i, k + 1))) for (const d of [0, 1, NX, NX + 1]) on[k * NX + i + d] = 0;
+  for (let n = 0; n < N; n++) {
+    if (!bare[n] || !on[n]) continue;
+    const i = n % NX, k = Math.floor(n / NX);
+    for (let b = Math.max(0, k - 1); b <= Math.min(NZ - 1, k + 1); b++)
+      for (let a = Math.max(0, i - 1); a <= Math.min(NX - 1, i + 1); a++) if (over[b * NX + a] > over[from[n]]) from[n] = b * NX + a;
+  }
+  cover.stale = false;
+  cover.of = TANK.w;
+  return cover;
+}
+/** the material on top of grid point `n`, or -1 for the starting bed */
+const topOf = (n: number) => {
+  const l = bed.layers[covered().from[n]];
+  return l.length ? l[l.length - 1].m : -1;
+};
+
 /** the height of the ground at (x, z) */
 export function floorHeight(x: number, z: number) {
   const base = baseHeight(x, z);
@@ -80,7 +121,9 @@ export function floorHeight(x: number, z: number) {
   const u = Math.min(1, Math.max(0, x / TANK.w + 0.5)) * (NX - 1), v = Math.min(1, Math.max(0, z / TANK.d + 0.5)) * (NZ - 1);
   const i = Math.min(NX - 2, Math.floor(u)), k = Math.min(NZ - 2, Math.floor(v)), t = u - i, s = v - k;
   const row = (j: number) => curve(at(i - 1, j), at(i, j), at(i + 1, j), at(i + 2, j), t);
-  return Math.min(maxGround(), Math.max(minGround(), base + curve(row(k - 1), row(k), row(k + 1), row(k + 2), s)));
+  const { on } = covered(), n = k * NX + i, low = minGround();
+  const least = low + (glassFloor() + TRICKLE - low) * ((on[n] * (1 - t) + on[n + 1] * t) * (1 - s) + (on[n + NX] * (1 - t) + on[n + NX + 1] * t) * s);
+  return Math.min(maxGround(), Math.max(least, base + curve(row(k - 1), row(k), row(k + 1), row(k + 2), s)));
 }
 
 /** the way straight up out of the ground at (x, z), for what lies on it */
@@ -144,6 +187,7 @@ export function loadGround(env: Env) {
   bed = r.bed;
   shaped = r.any;
   loose.fill(0);
+  cover.stale = true;
   if (shaped) levelRim(); // (older saves kept spikes there)
 }
 
@@ -210,7 +254,7 @@ export function applyGround(change: GroundChange, which: "from" | "to") {
     bed.lift[c.i] = c[which].lift;
     bed.layers[c.i] = copyLayers(c[which].layers);
   }
-  shaped = true;
+  shaped = cover.stale = true;
 }
 
 const layered = (l: Layer[]) => l.reduce((s, x) => s + x.t, 0);
@@ -247,10 +291,7 @@ function corners(x: number, z: number) {
 /** what shows on top of the ground at (x, z): a material, or -1 for the starting bed, with its share there */
 export function groundTop(x: number, z: number): [number, number][] {
   if (!shaped) return [[-1, 1]];
-  return corners(x, z).map(([n, w]) => {
-    const l = bed.layers[n];
-    return [l.length ? l[l.length - 1].m : -1, w];
-  });
+  return corners(x, z).map(([n, w]) => [topOf(n), w]);
 }
 
 /** the name of what lies on top at (x, z); `base`: the starting bed's */
@@ -262,7 +303,7 @@ export function surfaceMaterial(x: number, z: number, base: Material): Material 
 /** the order the materials lie in at (x, z), from the bottom up (the nearest grid point says what lies on what) */
 export function layerOrder(x: number, z: number) {
   const order: number[] = [];
-  if (shaped) for (const [n] of [...corners(x, z)].sort((a, b) => b[1] - a[1])) for (const l of bed.layers[n]) if (!order.includes(l.m)) order.push(l.m);
+  if (shaped) for (const [n] of [...corners(x, z)].sort((a, b) => b[1] - a[1])) for (const l of bed.layers[covered().from[n]]) if (!order.includes(l.m)) order.push(l.m);
   return order;
 }
 
@@ -272,7 +313,11 @@ export function layerOrder(x: number, z: number) {
  */
 export function strata(x: number, z: number, order: readonly number[], out: [number, number][]) {
   const top = floorHeight(x, z), thick: number[] = MATERIALS.map(() => 0);
-  if (shaped) for (const [n, w] of corners(x, z)) for (const l of bed.layers[n]) thick[l.m] += l.t * w;
+  if (shaped) for (const [n, w] of corners(x, z)) {
+    for (const l of bed.layers[n]) thick[l.m] += l.t * w;
+    // (what trickled in is of the layer it came from)
+    if (covered().from[n] !== n && topOf(n) >= 0) thick[topOf(n)] += TRICKLE * w;
+  }
   const all = [...order, ...MATERIALS.map((_, m) => m).filter((m) => !order.includes(m))];
   let y = top - thick.reduce((s, t) => s + t, 0);
   out.length = 0;
@@ -379,6 +424,7 @@ export function sculpt(x: number, z: number, r: number, mode: SculptMode, amount
     shaped = true;
   }
   if (!any) return null;
+  cover.stale = true;
   levelRim();
   if (mode === "smooth") return noLiters();
   const after = content(bed, w, base);
@@ -472,6 +518,7 @@ export function slide(rounds: number, size: TankSize, base: Material, props: (x:
     }
   }
   if (still) loose.fill(0);
+  cover.stale = true;
   levelRim();
   let moved = 0, at = 0;
   for (let i = 0; i < N; i++) if (Math.abs(lift[i] - was[i]) > moved) (moved = Math.abs(lift[i] - was[i])), (at = i);
