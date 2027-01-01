@@ -18,6 +18,7 @@ import { castShadows, floorHeight, lightBarLength } from "#scene/stage";
 import { glassFloor } from "#scene/ground";
 import { dropCopy, withoutBuried } from "./buried";
 import { draped, dropDraped } from "./drape";
+import { dropPressed, firmParts, nearGlass, pressed } from "./pressed";
 import { LEAVES } from "#config/visibleLife";
 import { type Bar, LeafBend, straighten } from "./leafBend";
 import { surfaceWave } from "#scene/waterSurface";
@@ -518,24 +519,31 @@ export class ItemSystem {
     }
     return top;
   }
-  /** a plant's parts stand on the ground under each of them (drape.ts); on stones, or dug up, it keeps its own shape */
+  /** a plant's parts stand on the ground under each of them (drape.ts), unless it is on stones or dug up, and its leaves bend
+   *  along the glass where they reach it (pressed.ts) */
   private drape(m: Mesh) {
     const it = this.s.items.find((i) => i.uid === m.userData.uid);
     if (!it || catalogById(it.id).kind !== "plant" || m.userData.floating) return;
     const rooted = !it.up && Math.abs(m.position.y - (floorHeight(it.x, it.z) - 0.05 - (it.sink ?? 0))) < 1e-4;
-    const had = m.userData.draped as { key: string } | undefined, key = rooted ? this.bedRound(m, true).key : "";
+    const had = m.userData.draped as { key: string } | undefined, grown = this.flat(m);
+    m.updateMatrix();
+    if (!grown.boundingBox) grown.computeBoundingBox();
+    const close = nearGlass(_box.copy(grown.boundingBox!).applyMatrix4(m.matrix));
+    const key = (rooted ? this.bedRound(m, true).key : "") + (close ? `|${m.matrix.elements.map((v) => Math.round(v * 200)).join()},${Math.round(TANK.level * 50)}` : "");
     if ((had?.key ?? "") === key) return;
     this.undrape(m);
-    if (!rooted) return;
-    const flat = m.geometry, copy = draped(flat, m.matrix, floorHeight, (catalogById(it.id).radius ?? 0.4) * 1.1 * m.scale.x);
-    m.userData.draped = { key, flat, copy };
-    if (copy) m.geometry = copy;
+    if (!key) return;
+    const flat = m.geometry, copy = rooted ? draped(flat, m.matrix, floorHeight, (catalogById(it.id).radius ?? 0.4) * 1.1 * m.scale.x) : null;
+    const press = close ? pressed(copy ?? flat, m.matrix) : null;
+    m.userData.draped = { key, flat, copy, press };
+    m.geometry = press ?? copy ?? flat;
   }
   private undrape(m: Mesh) {
     this.unbury(m);
-    const d = m.userData.draped as { flat: BufferGeometry; copy: BufferGeometry | null } | undefined;
+    const d = m.userData.draped as { flat: BufferGeometry; copy: BufferGeometry | null; press: BufferGeometry | null } | undefined;
     if (!d) return;
     m.geometry = d.flat;
+    if (d.press) dropPressed(d.press);
     if (d.copy) dropDraped(d.copy);
     delete m.userData.draped;
   }
@@ -973,7 +981,8 @@ export class ItemSystem {
     const g = grips[out.n];
     if (!g) return false;
     out.at.copy(g.at);
-    (m.userData.draped as { copy: BufferGeometry | null } | undefined)?.copy?.userData.rise(out.at);
+    const d = m.userData.draped as { copy: BufferGeometry | null; press: BufferGeometry | null } | undefined;
+    (d?.press ?? d?.copy)?.userData.rise(out.at);
     out.at.multiply(m.scale).applyQuaternion(m.quaternion).add(m.position);
     out.up.copy(g.up).applyQuaternion(m.quaternion);
     out.out.copy(g.out).applyQuaternion(m.quaternion);
@@ -1315,10 +1324,25 @@ export class ItemSystem {
     return true;
   }
 
+  /**
+   * The room a placed piece needs inside the glass: its true outline as it stands. Of a plant only the stems, roots and feet
+   * count, as its leaves bend along the glass (pressed.ts).
+   */
+  private roomOf(m: Mesh): Box3 {
+    const box = new Box3(), plant = !m.userData.floating && catalogById(m.userData.id as string).kind === "plant";
+    if (plant) {
+      m.updateMatrixWorld(true);
+      for (const p of firmParts(this.flat(m))) box.expandByPoint(_spot.copy(p).applyMatrix4(m.matrixWorld));
+      return box;
+    }
+    // (in the bowl the looser box: its corners stand in for the curve of the glass)
+    return box.setFromObject(m, !TANK.round || !!this.s.items.find((i) => i.uid === m.userData.uid)?.lie);
+  }
+
   /** real model extents relative to its origin, so wide decor never pokes through the glass */
   private extents(mesh: Mesh) {
     // (gear: without its cord)
-    const box = mesh.userData.gear ? bodyOf(mesh.geometry).clone().translate(mesh.position) : new Box3().setFromObject(mesh);
+    const box = mesh.userData.gear ? bodyOf(mesh.geometry).clone().translate(mesh.position) : this.roomOf(mesh);
     return { x0: box.min.x - mesh.position.x, x1: box.max.x - mesh.position.x, z0: box.min.z - mesh.position.z, z1: box.max.z - mesh.position.z, y0: box.min.y, y1: box.max.y };
   }
 
@@ -1550,7 +1574,7 @@ export class ItemSystem {
     const falls = !m.matrixWorldAutoUpdate;
     m.matrixWorldAutoUpdate = true; // (where it stands, not where it is on its way down)
     m.updateMatrixWorld(true);
-    const box = new Box3().setFromObject(m, !!it.lie);
+    const box = this.roomOf(m);
     m.matrixWorldAutoUpdate = !falls;
     const pad = 0.04;
     const x0 = box.min.x - m.position.x, x1 = box.max.x - m.position.x;

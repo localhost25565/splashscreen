@@ -208,6 +208,7 @@ src/
   systems/ripples.ts     surface ripples: food landing, gulps, bubble pops (instanced shader wave packets that ride the surface and bounce off the glass)
   systems/waveField.ts   the water surface as real waves (High with the showcase look)
   systems/leafBend.ts    leaves give way to what brushes past them; what does: game/pushers.ts
+  systems/pressed.ts      leaves of a plant close to the glass bend along it, so its foot can stand right at the pane
   systems/resting.ts     how a piece comes to rest on the ground and on others; falling.ts: the fall you see
   systems/eggs.ts        egg clutches in the tank: where they were laid, how far along they are, how many are left
   systems/shells.ts      empty shells left by snails that died: sink, save, scrub for coins

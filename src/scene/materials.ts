@@ -1,6 +1,7 @@
 // Shared materials + small shader patches (sway for plants, caustics for the floor).
 import { addGrains } from "./substrateSkin";
-import { type BufferGeometry, CustomBlending, DoubleSide, MeshStandardMaterial, OneFactor, OneMinusSrcAlphaFactor, type WebGLProgramParametersWithUniforms } from "three";
+import { type BufferGeometry, CustomBlending, DoubleSide, MeshStandardMaterial, OneFactor, OneMinusSrcAlphaFactor, Vector4, type WebGLProgramParametersWithUniforms } from "three";
+import { TANK } from "#config";
 import { gfxUniforms } from "#graphics";
 import { fishFx } from "#models/fish/swimMaterial";
 import { addCraft } from "./craftSkin";
@@ -103,11 +104,19 @@ export const plantMat = new MeshStandardMaterial({
   roughness: 0.7,
   side: DoubleSide,
 });
+/** the room inside the glass, for the sway: half the tank's width and depth, or for the bowl 0, 0, its radius and its middle's height */
+const room = new Vector4();
+const glassRoom = {
+  get value() {
+    return TANK.round ? room.set(0, 0, TANK.R, TANK.cy) : room.set(TANK.w / 2, TANK.d / 2, 0, 0);
+  },
+};
 /** the sway, shared by both plant materials */
 function addSway(shader: WebGLProgramParametersWithUniforms, amp = 0.06) {
   shader.uniforms.uTime = timeUniform;
+  shader.uniforms.uGlass = glassRoom;
   shader.vertexShader = shader.vertexShader
-    .replace("#include <common>", "#include <common>\nuniform float uTime;\nattribute float aRoot;")
+    .replace("#include <common>", "#include <common>\nuniform float uTime;\nuniform vec4 uGlass;\nattribute float aRoot;")
     .replace(
       "#include <begin_vertex>",
       `#include <begin_vertex>
@@ -120,8 +129,23 @@ function addSway(shader: WebGLProgramParametersWithUniforms, amp = 0.06) {
       #endif
       float ph = ip.x * 1.7 + ip.z * 2.3;
       float k = h * h * ${amp.toFixed(3)};
-      transformed.x += sin(uTime * 1.3 + ph + h * 0.9) * k;
-      transformed.z += cos(uTime * 1.1 + ph * 1.3 + h * 0.7) * k * 0.6;`,
+      vec3 sway = vec3(sin(uTime * 1.3 + ph + h * 0.9) * k, 0.0, cos(uTime * 1.1 + ph * 1.3 + h * 0.7) * k * 0.6);
+      #ifndef USE_INSTANCING
+        // (the nearer the glass, the less of it goes that way: nothing sways through)
+        mat3 turnM = mat3(modelMatrix);
+        vec3 at = (modelMatrix * vec4(position, 1.0)).xyz, go = turnM * sway;
+        if (uGlass.z > 0.0) {
+          vec2 outward = at.xz / max(length(at.xz), 1e-4);
+          float gap = max(sqrt(max(uGlass.z * uGlass.z - (at.y - uGlass.w) * (at.y - uGlass.w), 0.0)) - length(at.xz), 0.0), far = max(dot(go.xz, outward), 0.0);
+          go.xz -= outward * (far * far / (gap + far + 1e-5));
+        } else {
+          vec2 gap = max(uGlass.xy - sign(go.xz) * at.xz, 0.0);
+          go.xz *= gap / (gap + abs(go.xz) + 1e-5);
+        }
+        // (back into the plant's own space: it is only turned and scaled)
+        sway = (go * turnM) / vec3(dot(turnM[0], turnM[0]), dot(turnM[1], turnM[1]), dot(turnM[2], turnM[2]));
+      #endif
+      transformed += sway;`,
     );
 }
 plantMat.onBeforeCompile = (shader) => {

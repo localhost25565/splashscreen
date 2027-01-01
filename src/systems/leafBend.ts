@@ -27,7 +27,7 @@ const NEAR = 0.2, STIR = 0.3;
 const SKIN = 0.012;
 
 /** what never changes about a leaf, shared by every plant of the same model */
-interface Shape {
+export interface Shape {
   from: number;
   /** for each vertex: where along the chain it is, and its place off the chain there */
   at: Float32Array;
@@ -84,7 +84,7 @@ function spot(p: Vector3[], k: number, out: Vector3) {
   return out.set(a.x * ka + b.x * kb + c.x * kc + d.x * kd, a.y * ka + b.y * kb + c.y * kc + d.y * kd, a.z * ka + b.z * kb + c.z * kc + d.z * kd);
 }
 
-function shapeOf(s: Strand, pos: BufferAttribute): Shape {
+export function shapeOf(s: Strand, pos: BufferAttribute): Shape {
   const along = [0];
   for (let i = 1; i < s.line.length; i++) along.push(along[i - 1] + s.line[i].distanceTo(s.line[i - 1]));
   const len = along[along.length - 1], N = Math.min(10, Math.max(4, Math.round(3 + len * 2.6))), rest: Vector3[] = [];
@@ -108,6 +108,25 @@ function shapeOf(s: Strand, pos: BufferAttribute): Shape {
     _q.sub(spot(rest, at[i], _c)).toArray(off, i * 3);
   }
   return { from: s.from, at, off, rest, seg: rest.slice(1).map((r, i) => r.distanceTo(rest[i])), box: new Box3().setFromPoints(rest), stiff: s.stiff };
+}
+
+/**
+ * Move a leaf's vertices along with its chain, now at `p`: their places and normals, written to `P` and `M` (arrays of the whole
+ * model); `faced`: the normals it grew with.
+ */
+export function layLeaf(s: Shape, p: Vector3[], faced: ArrayLike<number>, P: { [i: number]: number }, M: { [i: number]: number }) {
+  const { from, at, off, rest } = s, N = p.length;
+  for (let i = 0; i < N; i++) {
+    const a = Math.max(0, i - 1), b = Math.min(N - 1, i + 1);
+    _turns[i].setFromUnitVectors(_d.subVectors(rest[b], rest[a]).normalize(), _e.subVectors(p[b], p[a]).normalize());
+  }
+  for (let i = 0; i < at.length; i++) {
+    const k = at[i], j = Math.floor(k), v = (from + i) * 3;
+    _turn.copy(_turns[j]).slerp(_turns[j + 1], k - j);
+    spot(p, k, _c);
+    _d.fromArray(off, i * 3).applyQuaternion(_turn).add(_c).toArray(P as number[], v);
+    _d.fromArray(faced as number[], v).applyQuaternion(_turn).toArray(M as number[], v);
+  }
 }
 
 const models = new WeakMap<BufferGeometry, Model>();
@@ -306,25 +325,13 @@ export class LeafBend {
     for (const l of plant.live) {
       if (!l.stale) continue;
       l.stale = false;
-      const { from, at, off, rest } = l.of, { p } = l, N = p.length, a3 = from * 3, n = at.length;
+      const a3 = l.of.from * 3, n = l.of.at.length;
       if (!l.awake && !l.held) {
         for (let i = a3; i < a3 + n * 3; i++) {
           P[i] = grown[i];
           M[i] = faced[i];
         }
-      } else {
-        for (let i = 0; i < N; i++) {
-          const a = Math.max(0, i - 1), b = Math.min(N - 1, i + 1);
-          _turns[i].setFromUnitVectors(_d.subVectors(rest[b], rest[a]).normalize(), _e.subVectors(p[b], p[a]).normalize());
-        }
-        for (let i = 0; i < n; i++) {
-          const k = at[i], j = Math.floor(k), v = a3 + i * 3;
-          _turn.copy(_turns[j]).slerp(_turns[j + 1], k - j);
-          spot(p, k, _c);
-          _d.fromArray(off, i * 3).applyQuaternion(_turn).add(_c).toArray(P, v);
-          _d.fromArray(faced, v).applyQuaternion(_turn).toArray(M, v);
-        }
-      }
+      } else layLeaf(l.of, l.p, faced, P, M);
       for (const x of [pos, nor]) {
         if (x.updateRanges.length > 300) x.clearUpdateRanges(); // (not drawn for a while: all of it, when it is)
         else x.addUpdateRange(a3, n * 3);
