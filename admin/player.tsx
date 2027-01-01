@@ -1,13 +1,9 @@
 // One player on the admin page: what they have, a transfer code, and the gifts to give them.
 import { useState } from "react";
-import { call, type Catalog, type Player, type Save } from "./api";
+import { ago, call, type Catalog, type Player, type Save } from "./api";
 import { Dot, FormPanel, Input, Message, Panel, Row, Select, Stat, useTask } from "./ui";
 
 const money = (c: number) => "$" + (c / 100).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-function ago(t: string) {
-  const m = Math.round((Date.now() - new Date(t).getTime()) / 60000);
-  return m < 1 ? "just now" : m < 120 ? `${m} min ago` : m < 2880 ? `${Math.round(m / 60)} h ago` : new Date(t).toLocaleDateString();
-}
 const num = (f: FormData, k: string) => Number(f.get(k)) || 0;
 
 export function PlayerView({ player, catalog, refresh }: { player: Player; catalog: Catalog; refresh(): Promise<void> }) {
@@ -44,7 +40,7 @@ function Overview({ player: p, catalog }: { player: Player; catalog: Catalog }) 
       {s && <Stats save={s} />}
       {s?.tanks.map((t) => <TankLine key={t.i} tank={t} size={catalog.sizes[t.size]} />)}
       <p className="note">
-        The list shows who is online; search by name to find anyone. Only online players can get gifts. A gift waits on the server until the player's game
+        Only online players can get gifts. A gift waits on the server until the player's game
         collects it (about once a minute) and adds it to their game with a message, like a friend's gift. Pets go into the tank on screen if it suits them, else
         into one that does.
       </p>

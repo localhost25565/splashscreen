@@ -206,7 +206,7 @@ too) and pets, and for making a player a transfer code. Sign in with the user an
 Environment settings); the defaults are in `admin/index.ts`, so set your own on a public server.
 
 - **Who gets gifts:** only players who are online (their game checked in within the last 3 minutes; it does so every minute while
-  open). The server refuses gifts for anyone else. The list shows who is online and refreshes every 20 seconds; searching by name finds offline players too. The money, supplies and tanks
+  open). The server refuses gifts for anyone else. The list shows every player, those online first and then the ones seen last (200 at most; a search finds the rest), and refreshes every 20 seconds. The money, supplies and tanks
   shown come from the player's cloud save, so they update when their game syncs; players without cloud sync can still
   get gifts.
 - **How a gift arrives:** it waits on the server (table `admin_gifts`) until the player's game collects it with its

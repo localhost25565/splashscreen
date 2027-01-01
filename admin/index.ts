@@ -24,6 +24,8 @@ const SESSION_HOURS = 12;
 /** a player is online when their game checked in this recently (the game checks in every minute while it is open;
  *  the same 3 minutes as ONLINE_MS in server/index.ts) */
 const ONLINE_MIN = 3;
+/** most players listed at once: those online, then the ones seen last (a search finds the rest) */
+const LIST_MAX = 200;
 
 // Every gift, waiting for the player's game or delivered, in a table of its own (drop it with this app:
 // `drop table admin_gifts`).
@@ -277,10 +279,11 @@ async function api(req: Request, path: string, ip: string): Promise<Response> {
     const q = (new URL(req.url).searchParams.get("q") ?? "").trim().toLowerCase().slice(0, 32);
     const like = `%${q.replace(/[\\%_]/g, (c) => "\\" + c)}%`;
     const rows = await sql`
-      select p.id, p.name, p.pet_count, p.tank_count, p.last_seen, p.last_seen > now() - make_interval(mins => ${ONLINE_MIN}) as online, s.rev, s.updated_at as saved_at, s.device_label
+      select p.id, p.name, p.pet_count, p.tank_count, p.last_seen, p.last_seen > now() - make_interval(mins => ${ONLINE_MIN}) as online, s.rev, s.updated_at as saved_at, s.device_label,
+        count(*) over ()::int as total
       from players p left join saves s on s.player_id = p.id
-      where p.name_key like ${like} and (${q !== ""} or p.last_seen > now() - make_interval(mins => ${ONLINE_MIN}))
-      order by online desc, p.name_key limit 200`;
+      where p.name_key like ${like}
+      order by online desc, case when p.last_seen > now() - make_interval(mins => ${ONLINE_MIN}) then null else p.last_seen end desc, p.name_key limit ${LIST_MAX}`;
     return Response.json(rows);
   }
 

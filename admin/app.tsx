@@ -2,7 +2,7 @@
 // index.html, which holds only its styles and the element it goes in.
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { createRoot } from "react-dom/client";
-import { SignedOut, call, why, type Catalog, type Listed, type Player } from "./api";
+import { SignedOut, ago, call, why, type Catalog, type Listed, type Player } from "./api";
 import { PlayerView } from "./player";
 import { Dot, Input, Message } from "./ui";
 
@@ -111,9 +111,10 @@ function Admin({ catalog, leave }: { catalog: Catalog; leave(): void }) {
       <header><h1>Vivaria admin</h1><button className="ghost" onClick={signOut}>Sign out</button></header>
       <main>
         <section className="panel">
-          <h2>Players {rows.length > 0 && `(${rows.length})`}</h2>
-          <input id="q" aria-label="Search everyone by name" placeholder="Search everyone by name" style={{ width: "100%" }} value={q} onChange={(e) => setQ(e.target.value)} />
-          <Players rows={rows} on={player?.id} pick={open} empty={q ? "Nobody by that name" : "Nobody is online right now"} />
+          <h2>Players</h2>
+          <input id="q" aria-label="Search by name" placeholder="Search by name" style={{ width: "100%" }} value={q} onChange={(e) => setQ(e.target.value)} />
+          <Counts rows={rows} />
+          <Players rows={rows} on={player?.id} pick={open} empty={q ? "Nobody by that name" : "No players yet"} />
         </section>
         <section>
           {player ? <PlayerView player={player} catalog={catalog} refresh={() => open(player.id)} /> : <div className="panel"><span className="dim">Pick a player on the left.</span></div>}
@@ -123,12 +124,17 @@ function Admin({ catalog, leave }: { catalog: Catalog; leave(): void }) {
   );
 }
 
+/** how many are online and in all, and whether the list leaves some out */
+function Counts({ rows }: { rows: Listed[] }) {
+  const total = rows[0]?.total ?? 0;
+  return <p className="note">{rows.filter((r) => r.online).length} online · {total} in all{total > rows.length && ` (the ${rows.length} seen last are listed: search for the others)`}</p>;
+}
 const Players = ({ rows, on, pick, empty }: { rows: Listed[]; on?: string; pick(id: string): void; empty: string }) => (
   <ul className="players">
     {rows.map((p) => (
       <li key={p.id}>
         <button className={p.id === on ? "on" : ""} aria-pressed={p.id === on} onClick={() => pick(p.id)}>
-          <span>{p.name}<br /><small>{p.online ? <Dot /> : "offline · "}{p.rev ? "cloud save" : "no cloud save"}</small></span>
+          <span>{p.name}<br /><small>{p.online ? <><Dot />online</> : `seen ${ago(p.last_seen)}`} · {p.rev ? "cloud save" : "no cloud save"}</small></span>
           <small>{p.pet_count} pets</small>
         </button>
       </li>

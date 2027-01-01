@@ -233,6 +233,19 @@ describe("gifts from the admin page", () => {
     expect(tablet.game.conflicts).toHaveLength(0);
   }, ADMIN);
 
+  vivaria("the player list has everyone, those online first and then the ones seen last", async (w) => {
+    const list = async (q: string) => JSON.parse((await w.request("owner", "GET", "/admin/api/players?q=" + q, { cookie })).text).map((p: any) => [p.name, p.online, p.total]);
+    for (const name of ["Zed", "Ann", "Bob"]) {
+      await person(w, name);
+      await w.pass(10 * MINUTE);
+    }
+    await person(w, "Cat");
+    const r = await w.request("owner", "POST", "/admin/api/login", { "content-type": "application/json" }, '{"user":"owner","pass":"a password"}');
+    const cookie = r.headers.get("set-cookie")!.split(";")[0];
+    expect(await list("")).toEqual([["Cat", true, 4], ["Bob", false, 4], ["Ann", false, 4], ["Zed", false, 4]]);
+    expect(await list("z")).toEqual([["Zed", false, 1]]);
+  }, ADMIN);
+
   vivaria("transfer codes need a sign-in and a cloud save", async (w) => {
     const ann = await w.player("Ann"), path = `/players/${ann.game.mp.profile!.id}/code`, post = await signIn(w);
     expect((await w.request("x", "POST", "/admin/api" + path, { "content-type": "application/json" }, "{}")).status).toBe(401);

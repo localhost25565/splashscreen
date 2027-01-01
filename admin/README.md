@@ -29,7 +29,7 @@ about once a minute. The game adds it to the running game the way a friend's gif
 …", remembers it in the save so it is never added twice, and tells the server, which marks it Delivered on the page.
 The save is never replaced, so the player is never asked which game to keep.
 
-- The list shows online players, and only they can get gifts (the server refuses the rest); a search also finds offline players. Online means their game
+- The list shows every player, those online first and then the ones seen last (200 at most; a search finds the rest). Only online ones can get gifts (the server refuses the others). Online means their game
   checked in within the last 3 minutes: it does so every minute while it is open. The list refreshes every 20 seconds.
 - Pets go into the tank on screen if it suits them (big enough, right water), else into one that does. Plants and
   decor go into the tank you pick (decor can go into the storage instead); gear is fitted to the tank you pick, with

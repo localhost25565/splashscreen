@@ -4,7 +4,7 @@ export interface Catalog {
   items: { id: string; kind: "plant" | "decor" | "gear" | "tool"; name: string }[];
   sizes: Record<string, { name: string; maxPets: number; maxItems: number }>;
 }
-export interface Listed { id: string; name: string; pet_count: number; rev: number | null; online: boolean }
+export interface Listed { id: string; name: string; pet_count: number; rev: number | null; online: boolean; last_seen: string; /** how many players there are in all, listed or not */ total: number }
 export interface Tank { i: number; name: string; size: string; water: string; gear: string[]; items: string[]; pets: { name: string; species: string; dead: boolean }[] }
 export interface Save {
   rev: number; updatedAt: string; device: string; cents: number; food: Record<string, number>; medicine: number; conditioner: number; saltMix: number;
@@ -21,5 +21,9 @@ export async function call<T>(method: "GET" | "POST", path: string, body?: unkno
   if (r.status === 401 && path !== "/login") throw new SignedOut("Signed out");
   if (!r.ok) throw new Error(j.error || "Error " + r.status);
   return j;
+}
+export function ago(t: string) {
+  const m = Math.round((Date.now() - new Date(t).getTime()) / 60000);
+  return m < 1 ? "just now" : m < 120 ? `${m} min ago` : m < 2880 ? `${Math.round(m / 60)} h ago` : new Date(t).toLocaleDateString();
 }
 export const why = (e: unknown) => (e instanceof Error ? e.message : String(e));
