@@ -301,7 +301,7 @@ export function createStage(container: HTMLElement): Stage {
    * height the mesh itself sits at. `userData.columns` lists where each column's corners start, and their end.
    */
   function strip(segs: number, col: (u: number) => { x: number; z: number; wx: number; wz: number }, foot: number, zero: number, out?: (y: number) => number) {
-    const ROWS = MATERIALS.length + 1, BEND = 0.08, pos: number[] = [], grain: number[] = [], nor: number[] = [], mats: number[] = [], tops: number[] = [], columns: number[] = [], layers: [number, number][] = [];
+    const BEND = 0.08, pos: number[] = [], grain: number[] = [], nor: number[] = [], mats: number[] = [], tops: number[] = [], columns: number[] = [], layers: [number, number][] = [];
     // (the grain is drawn by how far along the wall and up it a spot is, so it never smears where the wall turns or leans)
     const climb = [0], round = out ? Math.PI * 2 * out(TANK.sand) : 0;
     if (out) for (let y = foot; y < TANK.h; y += BEND) climb.push(climb[climb.length - 1] + Math.hypot(BEND, out(y + BEND) - out(y)));
@@ -314,13 +314,13 @@ export function createStage(container: HTMLElement): Stage {
       const a = col(j / segs), b = col((j + 1) / segs), order = layerOrder((a.wx + b.wx) / 2, (a.wz + b.wz) / 2);
       const sides = [a, b].map((c) => {
         strata(c.wx, c.wz, order, layers);
-        const top = floorHeight(c.wx, c.wz), r = Math.hypot(c.x, c.z) || 1;
+        const rows = layers.length, top = floorHeight(c.wx, c.wz), r = Math.hypot(c.x, c.z) || 1;
         let y0 = foot;
         return {
           at: (y: number) => (out ? [(c.x / r) * out(y), y - zero, (c.z / r) * out(y)] : [c.x, y - zero, c.z]),
-          rows: layers.slice(0, ROWS).map(([m, up], l) => {
+          rows: layers.map(([m, up], l) => {
             const from = y0;
-            y0 = l === ROWS - 1 ? top : Math.max(y0, Math.min(top, up));
+            y0 = l === rows - 1 ? top : Math.max(y0, Math.min(top, up));
             return { m, y0: from, y1: y0 };
           }),
         };
@@ -329,7 +329,7 @@ export function createStage(container: HTMLElement): Stage {
       const n = out ? [(a.x + b.x) / 2, 0, (a.z + b.z) / 2] : [0, 0, 1];
       const len = Math.hypot(n[0], n[2]) || 1;
       columns.push(pos.length / 3);
-      for (let l = 0; l < ROWS; l++) {
+      for (let l = 0; l < sides[0].rows.length; l++) {
         const thick = Math.max(...sides.map((s) => s.rows[l].y1 - s.rows[l].y0));
         if (thick <= 0) continue;
         const parts = out ? Math.ceil(thick / BEND) : 1;

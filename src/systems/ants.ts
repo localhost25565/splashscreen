@@ -11,7 +11,7 @@ import { ANT_GEO, BROOD_GEO, DROP_GEO, GRAIN_GEO, SEED_GEO } from "#models/ants"
 import type { Prey } from "#entities/pets/world";
 import type { GameState } from "#save";
 import { NEST_MAX, broodMat, gardenMat, grainMat, harvesterMat, honeyMat, nestMat, nestUniforms, seedMat } from "#scene/antSkin";
-import { bedMaterial, floorHeight, floorSlope, glassFloor, MATERIALS, strata } from "#scene/ground";
+import { bedMaterial, floorHeight, floorSlope, glassFloor, layerOrder, MATERIALS, strata } from "#scene/ground";
 import type { ItemSystem } from "./items";
 import type { FoodSystem } from "./particles";
 
@@ -228,7 +228,7 @@ export class AntSystem {
     const water = TANK.level > 0.02 ? TANK.level : -9;
     if (top <= water + 0.02) return { depth: 0, top, wet: true };
     const base = bedMaterial(this.s.look.substrate), layers: [number, number][] = [];
-    strata(x, z, [], layers);
+    strata(x, z, layerOrder(x, z), layers);
     const low = Math.max(this.floor, water);
     let y = top;
     // (down from the top, as far as the layers are ones they can dig)
@@ -430,7 +430,7 @@ export class AntSystem {
 
   private soilAt(x: number) {
     const layers: [number, number][] = [];
-    strata(x, this.frontZ(x), [], layers);
+    strata(x, this.frontZ(x), layerOrder(x, this.frontZ(x)), layers);
     let top = layers.length - 1;
     while (top > 0 && layers[top][1] - layers[top - 1][1] < 0.02) top--;
     return MATERIALS[layers[top][0]] === "soil";

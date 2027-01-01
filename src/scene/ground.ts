@@ -83,7 +83,7 @@ const curve = (a: number, b: number, c: number, d: number, t: number) => b + 0.5
  * would otherwise be small black holes in the sand. For each grid point: 0 where the glass
  * shows, 1 where the ground covers it, and the point whose layers lie on it (itself, or the highest beside it).
  */
-const cover = { stale: true, of: 0, on: new Uint8Array(N), from: new Uint16Array(N) };
+const cover = { stale: true, of: 0, on: new Uint8Array(N), from: new Uint16Array(N), stacks: [] as Layer[][] };
 function covered() {
   if (!cover.stale && cover.of === TANK.w) return cover;
   const { on, from } = cover, over = new Float32Array(N), bare = new Uint8Array(N);
@@ -104,15 +104,31 @@ function covered() {
     for (let b = Math.max(0, k - 1); b <= Math.min(NZ - 1, k + 1); b++)
       for (let a = Math.max(0, i - 1); a <= Math.min(NX - 1, i + 1); a++) if (over[b * NX + a] > over[from[n]]) from[n] = b * NX + a;
   }
+  cover.stacks = Array.from(from, (f, n) => {
+    const own = seen(bed.layers[n]);
+    if (f === n) return own;
+    // (what trickled in is of the layer it came from)
+    const top = seen(bed.layers[f]).at(-1);
+    return top ? seen([...own, { m: top.m, t: TRICKLE }]) : own;
+  });
   cover.stale = false;
   cover.of = TANK.w;
   return cover;
 }
+/** the layers as they are seen: a film too thin to be saved counts as part of the layer next to it, not as a patch of its own */
+function seen(l: readonly Layer[]): Layer[] {
+  const out: Layer[] = [];
+  let film = 0;
+  for (const { m, t } of l) {
+    const top = out[out.length - 1];
+    if (top && (top.m === m || t < LAYER_STEP / 2)) top.t += t;
+    else if (!top && t < LAYER_STEP / 2 && l.length > 1) film += t;
+    else out.push({ m, t: t + film }), (film = 0);
+  }
+  return out.length ? out : copyLayers(l.slice(-1));
+}
 /** the material on top of grid point `n`, or -1 for the starting bed */
-const topOf = (n: number) => {
-  const l = bed.layers[covered().from[n]];
-  return l.length ? l[l.length - 1].m : -1;
-};
+const topOf = (n: number) => covered().stacks[n].at(-1)?.m ?? -1;
 
 /** the height of the ground at (x, z) */
 export function floorHeight(x: number, z: number) {
@@ -300,29 +316,47 @@ export function surfaceMaterial(x: number, z: number, base: Material): Material 
   return m < 0 ? base : MATERIALS[m];
 }
 
-/** the order the materials lie in at (x, z), from the bottom up (the nearest grid point says what lies on what) */
-export function layerOrder(x: number, z: number) {
+/** a grid point's layers from the bottom up, each with a name of its own: its material, and + KINDS where more of the same
+ *  lies higher up (white on soil on white is two whites, and the soil stays between them) */
+const KINDS = MATERIALS.length;
+const named = (n: number) => covered().stacks[n].map(({ m, t }, i, all) => ({ id: m + KINDS * Math.min(1, all.slice(i + 1).filter((o) => o.m === m).length), t }));
+
+/** one order that the layers of all these points lie in: what is new goes in under the layer that lies on it at its own point */
+function merged(points: number[][]) {
   const order: number[] = [];
-  if (shaped) for (const [n] of [...corners(x, z)].sort((a, b) => b[1] - a[1])) for (const l of bed.layers[covered().from[n]]) if (!order.includes(l.m)) order.push(l.m);
+  for (const ids of points)
+    for (let j = ids.length - 1; j >= 0; j--) {
+      if (order.includes(ids[j])) continue;
+      const above = j + 1 < ids.length ? order.indexOf(ids[j + 1]) : order.length;
+      order.splice(above, 0, ids[j]);
+    }
   return order;
+}
+/**
+ * The order the layers lie in at (x, z), from the bottom up (names: see `named`). It is the same all over a grid cell, and each
+ * corner's layers keep their own order in it: otherwise what lies buried at one corner came out on top beside it, as a dark
+ * wedge in the glass with a straight cut where the order changed.
+ */
+export function layerOrder(x: number, z: number) {
+  if (!shaped) return [];
+  const round = corners(x, z).filter(([, w]) => w > 1e-6).map(([n, w]) => ({ w, ids: named(n).map((l) => l.id) }));
+  const order = merged(round.map((c) => c.ids)), near = round.reduce((a, b) => (b.w > a.w ? b : a)).ids;
+  // (two corners can lie the other way round from each other: then the nearest one is right)
+  return near.every((id, j) => !j || order.indexOf(id) > order.indexOf(near[j - 1])) ? order : merged([near, ...round.map((c) => c.ids)]);
 }
 
 /**
  * The layers under (x, z), as the glass shows them, stacked in `order`: `out[i]` = [material (-1: the starting bed),
- * height of its top], from the bottom up. Always one for each material and the starting bed (unused ones are flat).
+ * height of its top], from the bottom up: the starting bed, then each in `order` (flat where there is none of it).
  */
 export function strata(x: number, z: number, order: readonly number[], out: [number, number][]) {
-  const top = floorHeight(x, z), thick: number[] = MATERIALS.map(() => 0);
-  if (shaped) for (const [n, w] of corners(x, z)) {
-    for (const l of bed.layers[n]) thick[l.m] += l.t * w;
-    // (what trickled in is of the layer it came from)
-    if (covered().from[n] !== n && topOf(n) >= 0) thick[topOf(n)] += TRICKLE * w;
-  }
-  const all = [...order, ...MATERIALS.map((_, m) => m).filter((m) => !order.includes(m))];
-  let y = top - thick.reduce((s, t) => s + t, 0);
+  const thick = new Map<number, number>();
+  if (shaped) for (const [n, w] of corners(x, z)) for (const l of named(n)) thick.set(l.id, (thick.get(l.id) ?? 0) + l.t * w);
+  let y = floorHeight(x, z);
+  for (const id of order) y -= thick.get(id) ?? 0;
   out.length = 0;
   out.push([-1, y]);
-  for (const m of all) out.push([m, (y += thick[m])]);
+  for (const id of order) out.push([id % KINDS, (y += thick.get(id) ?? 0)]);
   return out;
 }
 
