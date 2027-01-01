@@ -202,11 +202,11 @@ All JSON. Calls marked 🔑 need `Authorization: Bearer <token>`.
 
 The server also serves an admin page at **/admin** (the game's Netlify site passes `/admin` through to it, so it opens on
 the game's own address; the game's service worker lets `/admin` through to the network, so an outage shows the real error instead of the cached game). It is for giving online players money, food and care supplies, plants, decor, gear (tank upgrades
-too) and pets. Sign in with the user and password in `ADMIN_USER` / `ADMIN_PASS` on the server (Render: the service's
+too) and pets, and for making a player a transfer code. Sign in with the user and password in `ADMIN_USER` / `ADMIN_PASS` on the server (Render: the service's
 Environment settings); the defaults are in `admin/index.ts`, so set your own on a public server.
 
-- **Who:** only players who are online (their game checked in within the last 3 minutes; it does so every minute while
-  open). The server refuses gifts for anyone else. The list refreshes every 20 seconds. The money, supplies and tanks
+- **Who gets gifts:** only players who are online (their game checked in within the last 3 minutes; it does so every minute while
+  open). The server refuses gifts for anyone else. The list shows who is online and refreshes every 20 seconds; searching by name finds offline players too. The money, supplies and tanks
   shown come from the player's cloud save, so they update when their game syncs; players without cloud sync can still
   get gifts.
 - **How a gift arrives:** it waits on the server (table `admin_gifts`) until the player's game collects it with its
@@ -217,6 +217,11 @@ Environment settings); the defaults are in `admin/index.ts`, so set your own on 
 - **Where things go:** pets go into the tank on screen if it suits them (big enough, right water), else into one that does.
   Plants and decor go into the tank you pick (decor can go into the storage instead). Gear is fitted to the tank you pick,
   with the gear it needs (Filter Lv 3 brings Lv 1 and 2). Tank upgrades only make a tank bigger.
+- **Transfer codes:** **Make code** on a player's page gives a one-time code (15 minutes) that signs a device in as that
+  player with their cloud save, for someone who lost or can't open their old device. It works for offline players too:
+  search by name to find them. The player needs a cloud save. The new device gets its own sign-in (table
+  `device_tokens`), so their other devices stay signed in. A code is full access to that player's game, so give it only to them.
+  The server refuses to make codes until `ADMIN_PASS` is set to a password of your own.
 - **Removing it:** delete `admin/`; the server runs without it. The lines marked "admin page" in `server/index.ts`,
   `src/net/multiplayer.ts` and `src/game/mpHost.ts`, the `/admin` redirects in `netlify.toml`, the admin lines in `Dockerfile` and
   `.dockerignore`, and `drop table admin_gifts` are listed in `admin/README.md`.

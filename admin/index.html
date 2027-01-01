@@ -58,8 +58,8 @@
   <header><h1>Vivaria admin</h1><button class="ghost" id="logout">Sign out</button></header>
   <main>
     <section class="panel">
-      <h2>Online players <span id="count"></span></h2>
-      <input id="q" placeholder="Search by name" style="width:100%">
+      <h2>Players <span id="count"></span></h2>
+      <input id="q" placeholder="Search everyone by name" style="width:100%">
       <ul class="players" id="players"></ul>
     </section>
     <section>
@@ -70,9 +70,16 @@
           <div class="dim" id="pSync"></div>
           <div class="stats" id="pStats" style="margin-top:10px"></div>
           <div id="pTanks"></div>
-          <p class="note">Only online players are listed, and only they can get gifts. A gift waits on the server until
+          <p class="note">The list shows who is online; search by name to find anyone. Only online players can get gifts. A gift waits on the server until
             the player's game collects it (about once a minute) and adds it to their game with a message, like a
             friend's gift. Pets go into the tank on screen if it suits them, else into one that does.</p>
+        </div>
+        <div class="panel" style="margin-top:12px">
+          <h3>Transfer code</h3>
+          <div class="row"><span class="dim grow">Signs a device in as this player, with their cloud save. They type it in Settings → Game →
+            Transfer Code; it replaces the game on that device. Their other devices stay signed in. Give it only to the player.</span>
+            <button id="mkCode" type="button">Make code</button></div>
+          <div class="msg" id="codeMsg"></div>
         </div>
         <div class="cards">
           <form class="panel" data-kind="money">
@@ -181,11 +188,11 @@ setInterval(() => { if (!$("#app").classList.contains("hidden") && !document.hid
 $("#q").addEventListener("input", () => { clearTimeout(qt); qt = setTimeout(search, 250); });
 async function search() {
   const rows = await call("GET", "/admin/api/players?q=" + encodeURIComponent($("#q").value));
-  $("#players").innerHTML = rows.map((p) => `<li data-id="${esc(p.id)}" class="${current?.id === p.id ? "on" : ""}"><span>${esc(p.name)}<br><small><span class="dot"></span>${p.rev ? "cloud save" : "no cloud save"}</small></span><small>${esc(p.pet_count)} pets</small></li>`).join("") || `<li class="dim">${$("#q").value ? "Nobody online by that name" : "Nobody is online right now"}</li>`;
+  $("#players").innerHTML = rows.map((p) => `<li data-id="${esc(p.id)}" class="${current?.id === p.id ? "on" : ""}"><span>${esc(p.name)}<br><small>${p.online ? '<span class="dot"></span>' : "offline · "}${p.rev ? "cloud save" : "no cloud save"}</small></span><small>${esc(p.pet_count)} pets</small></li>`).join("") || `<li class="dim">${$("#q").value ? "Nobody by that name" : "Nobody is online right now"}</li>`;
   $("#count").textContent = rows.length ? `(${rows.length})` : "";
   // the open player went offline: say so and stop gifts
   if (current) {
-    const here = rows.some((p) => p.id === current.id);
+    const here = rows.some((p) => p.id === current.id && p.online);
     if (current.online && !here && !$("#q").value) open(current.id).catch(() => {}); // went offline
     else if (!current.online && here) open(current.id).catch(() => {}); // back online
   }
@@ -226,6 +233,9 @@ function render() {
   $("#pName").textContent = p.name;
   $("#pSync").innerHTML = (p.online ? `<span class="dot"></span>Online · ` : `<span class="off">Offline: gifts go to online players only</span> · `) + esc(s ? `Cloud save rev ${s.rev}, last from ${s.device || "a device"} ${ago(s.updatedAt)} · seen ${ago(p.lastSeen)}` : `No cloud save to show (cloud sync off): gifts still reach them · seen ${ago(p.lastSeen)}`);
   for (const f of document.querySelectorAll("#player form")) for (const el of f.elements) el.disabled = !p.online;
+  $("#mkCode").disabled = !catalog.codes || !p.hasSave;
+  if (!catalog.codes) $("#codeMsg").textContent = "Set your own ADMIN_PASS on the server to use this: with the published password anyone could take over a player.";
+  else if (!p.hasSave) $("#codeMsg").textContent = "No cloud save, so there is no game to hand over.";
   renderLog();
   if (!s) { $("#pStats").innerHTML = ""; $("#pTanks").innerHTML = ""; fillWhere(); return; }
   const st = (label, v) => `<div class="stat"><span class="dim">${label}</span><b>${esc(v)}</b></div>`;
@@ -240,6 +250,17 @@ function render() {
 function renderLog() {
   $("#pLog").innerHTML = current.log.map((l) => `<tr><td class="dim" style="white-space:nowrap">${esc(new Date(l.at).toLocaleString())}</td><td>${esc(l.what)}</td><td style="white-space:nowrap" class="${l.done_at ? "" : "dim"}">${l.done_at ? "✓ Delivered" : "Waiting for their game…"}</td></tr>`).join("") || `<tr><td class="dim">None yet</td></tr>`;
 }
+
+$("#mkCode").onclick = async () => {
+  const btn = $("#mkCode"), msg = $("#codeMsg"), who = current.id;
+  btn.disabled = true; msg.className = "msg"; msg.textContent = "Making…";
+  const say = (kind, text) => { if (current.id === who) { msg.className = "msg " + kind; msg.textContent = text; } };
+  try {
+    const r = await call("POST", `/admin/api/players/${who}/code`, {});
+    say("ok", `${r.code}  (works once, until ${new Date(Date.now() + r.minutes * 60000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })})`);
+  } catch (err) { say("bad", err.message); }
+  finally { btn.disabled = !catalog.codes || !current.hasSave; }
+};
 
 for (const form of document.querySelectorAll("#player form")) form.addEventListener("submit", async (e) => {
   e.preventDefault();

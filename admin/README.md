@@ -1,7 +1,7 @@
 # Vivaria admin
 
 A page at **/admin** for giving online players money, food and care supplies, plants, decor, gear (tank upgrades too)
-and pets.
+and pets, and for making any player a transfer code.
 
 It is served by the multiplayer server (`server/index.ts`), and the game's site passes `/admin` through to it
 (`netlify.toml`), so it opens on the game's own address. Sign in with user `money`, password `monetmonet`, or set
@@ -26,7 +26,7 @@ about once a minute. The game adds it to the running game the way a friend's gif
 …", remembers it in the save so it is never added twice, and tells the server, which marks it Delivered on the page.
 The save is never replaced, so the player is never asked which game to keep.
 
-- Only online players are listed, and only they can get gifts (the server refuses the rest). Online means their game
+- The list shows online players, and only they can get gifts (the server refuses the rest); a search also finds offline players. Online means their game
   checked in within the last 3 minutes: it does so every minute while it is open. The list refreshes every 20 seconds.
 - Pets go into the tank on screen if it suits them (big enough, right water), else into one that does. Plants and
   decor go into the tank you pick (decor can go into the storage instead); gear is fitted to the tank you pick, with
@@ -34,6 +34,14 @@ The save is never replaced, so the player is never asked which game to keep.
 - The money, supplies and tanks shown for a player come from their cloud save, so they update once their game syncs.
   Players without cloud sync still get gifts; there's just nothing to show.
 - A gift waits until a game of a version that knows admin gifts collects it.
+
+## Transfer codes
+
+**Make code** on a player's page gives a one-time code (15 minutes) that signs a device in as that
+player with their cloud save, for someone who lost or can't open their old device. It works for offline players too:
+search by name to find them. The player needs a cloud save. The new device gets its own sign-in (table
+`device_tokens`), so their other devices stay signed in. A code is full access to that player's game, so give it only to them.
+The server refuses to make codes until `ADMIN_PASS` is set to a password of your own.
 
 ## Trying it locally
 

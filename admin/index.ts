@@ -1,4 +1,5 @@
-// Vivaria admin, at /admin: a page for giving online players money, supplies, gear, decor and pets.
+// Vivaria admin, at /admin: a page for giving online players money, supplies, gear, decor and pets, and for making
+// any player a transfer code.
 //
 // Kept apart from the game on purpose: the multiplayer server (server/index.ts) loads this folder only if it is there,
 // and the game's site (netlify.toml) passes /admin through to the server. Delete this folder to remove it (and, if you
@@ -13,11 +14,16 @@
 //
 // Sign in with ADMIN_USER / ADMIN_PASS (defaults below).
 import { sql } from "../server/db";
+import { codeForPlayer } from "../server/transfers";
 import { randomBytes, timingSafeEqual, createHash } from "node:crypto";
 import { CATALOG, SPECIES, TANK_SIZES, sgOf, waterKind, type SpeciesId, type TankSize } from "#config";
 
 const USER = process.env.ADMIN_USER ?? "money";
-const PASS = process.env.ADMIN_PASS ?? "monetmonet";
+const DEFAULT_PASS = "monetmonet";
+const PASS = process.env.ADMIN_PASS || DEFAULT_PASS;
+/** A transfer code signs its user in as the player, so they can't be made while the password is the one published in this
+ *  repository: anyone could take over any player. */
+const CODES = PASS !== DEFAULT_PASS;
 const SESSION_HOURS = 12;
 /** a player is online when their game checked in this recently (the game checks in every minute while it is open;
  *  the same 3 minutes as ONLINE_MS in server/index.ts) */
@@ -51,6 +57,7 @@ const TANK_GEAR: Record<string, TankSize> = { tankS: "small", tankM: "medium", t
 const SIZE_ORDER: TankSize[] = ["tiny", "small", "medium", "large"];
 
 const catalog = {
+  codes: CODES,
   species: Object.values(SPECIES)
     .map((s) => ({ id: s.id, name: s.name, kind: s.kind, schooling: s.schooling, variants: s.variants.map((v) => ({ id: v.id, name: v.name })) }))
     .sort((a, b) => a.name.localeCompare(b.name)),
@@ -275,14 +282,14 @@ async function api(req: Request, path: string, ip: string): Promise<Response> {
     const q = (new URL(req.url).searchParams.get("q") ?? "").trim().toLowerCase().slice(0, 32);
     const like = `%${q.replace(/[\\%_]/g, (c) => "\\" + c)}%`;
     const rows = await sql`
-      select p.id, p.name, p.pet_count, p.tank_count, p.last_seen, s.rev, s.updated_at as saved_at, s.device_label
+      select p.id, p.name, p.pet_count, p.tank_count, p.last_seen, p.last_seen > now() - make_interval(mins => ${ONLINE_MIN}) as online, s.rev, s.updated_at as saved_at, s.device_label
       from players p left join saves s on s.player_id = p.id
-      where p.name_key like ${like} and p.last_seen > now() - make_interval(mins => ${ONLINE_MIN})
-      order by p.name_key limit 200`;
+      where p.name_key like ${like} and (${q !== ""} or p.last_seen > now() - make_interval(mins => ${ONLINE_MIN}))
+      order by online desc, p.name_key limit 200`;
     return Response.json(rows);
   }
 
-  const m = /^\/admin\/api\/players\/([^/]+)(\/grant)?$/.exec(path);
+  const m = /^\/admin\/api\/players\/([^/]+)(\/grant|\/code)?$/.exec(path);
   if (m) {
     if (!UUID.test(m[1])) throw new HttpError(404, "No such player");
     const id = m[1].toLowerCase();
@@ -293,9 +300,17 @@ async function api(req: Request, path: string, ip: string): Promise<Response> {
       const log = await sql`select at, what, done_at from admin_gifts where player_id = ${id} order by at desc limit 20`;
       const online = Date.now() - new Date(p.last_seen).getTime() < ONLINE_MIN * 60_000;
       const save = s ? readSave(s.data) : null;
-      return Response.json({ id: p.id, name: p.name, lastSeen: p.last_seen, online, save: save ? { rev: Number(s.rev), updatedAt: s.updated_at, device: s.device_label, ...summary(save) } : null, log });
+      return Response.json({ id: p.id, name: p.name, lastSeen: p.last_seen, online, hasSave: !!s, save: save ? { rev: Number(s.rev), updatedAt: s.updated_at, device: s.device_label, ...summary(save) } : null, log });
     }
-    if (m[2] && req.method === "POST") {
+    if (m[2] === "/code" && req.method === "POST") {
+      await readJson(req); // (JSON only, as every other change)
+      if (!CODES) throw new HttpError(403, "Set your own ADMIN_PASS on the server first: with the published password anyone could take over a player");
+      const made = await codeForPlayer(id);
+      if (made === "no save") throw new HttpError(409, "This player has no cloud save, so there is no game to hand over");
+      if (!made) throw new HttpError(503, "Try again in a moment");
+      return Response.json(made);
+    }
+    if (m[2] === "/grant" && req.method === "POST") {
       const g = await readJson(req);
       const [p] = await sql`select name, last_seen > now() - make_interval(mins => ${ONLINE_MIN}) as online from players where id = ${id}`;
       if (!p) throw new HttpError(404, "No such player");

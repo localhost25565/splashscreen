@@ -20,7 +20,7 @@ imported with `./`. A new top-level folder under `src/` needs its own `"#name/*"
 index.html               app shell + HUD markup
 server.ts                static server for ./dist (bun run preview)
 server/                  multiplayer server (bun run server): index.ts (API routes, auth, rate limits, CORS) ·
-                         db.ts (Postgres tables: players with their tank copies, friends, offers, cloud saves, transfer codes, pets already given away). See multiplayer.md
+                         db.ts (Postgres tables: players with their tank copies, friends, offers, cloud saves, transfer codes, pets already given away) · transfers.ts (making transfer codes, for the game and the admin page). See multiplayer.md
 admin/                   the admin page at /admin: index.ts (sign-in, player list, gifts; table admin_gifts) · index.html · README.md.
                          Served by the multiplayer server and kept apart so the folder can be deleted. See multiplayer.md
 Dockerfile, render.yaml  the multiplayer server (and the admin page) as a Render Blueprint (web service + Postgres)

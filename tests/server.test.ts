@@ -204,4 +204,47 @@ describe("gifts from the admin page", () => {
     expect(s.tanks[0].items.map((i: any) => i.id)).toEqual(["fern", "fern"]);
     expect((await w.ask("select done_at from admin_gifts")).every((g) => g.done_at)).toBe(true);
   }, ADMIN);
+
+  vivaria("a transfer code made there brings an offline player's game to a new device, and the old one stays signed in", async (w) => {
+    const ann = await w.player("Ann", ["Nemo"], 1000), post = await signIn(w), id = ann.game.mp.profile!.id;
+    await w.pass(2 * MINUTE);
+    ann.setOnline(false);
+    await w.pass(10 * MINUTE);
+    const r = await post(`/players/${id}/code`, {});
+    expect(r.status).toBe(200);
+    const { code } = JSON.parse(r.text);
+    const tablet = w.device("Tablet"), other = w.device("Other");
+    await tablet.open();
+    await other.open();
+    void tablet.game.useCode(code);
+    await w.pass(3 * MINUTE);
+    expect(tablet.game.mp.profile).toMatchObject({ id, name: "Ann" });
+    expect(tablet.game.mp.profile!.token).not.toBe(ann.game.mp.profile!.token);
+    expect(tablet.saved.cents).toBe(1000);
+    await expect(w.finish(other.game.useCode(code))).rejects.toThrow("That code isn't valid anymore");
+    // both devices play the one game
+    ann.setOnline(true);
+    tablet.game.state.cents += 500;
+    tablet.tap();
+    await w.pass(3 * MINUTE);
+    expect(ann.game.mp.profile!.id).toBe(id);
+    expect(ann.saved.cents).toBe(1500);
+    expect(ann.game.conflicts).toHaveLength(0);
+    expect(tablet.game.conflicts).toHaveLength(0);
+  }, ADMIN);
+
+  vivaria("transfer codes need a sign-in, a cloud save and a password of the owner's own", async (w) => {
+    const ann = await w.player("Ann"), path = `/players/${ann.game.mp.profile!.id}/code`, post = await signIn(w);
+    expect((await w.request("x", "POST", "/admin/api" + path, { "content-type": "application/json" }, "{}")).status).toBe(401);
+    await w.ask("delete from saves");
+    expect((await post(path, {})).status).toBe(409);
+  }, ADMIN);
+
+  vivaria("no transfer codes with the published password", async (w) => {
+    const ann = await w.player("Ann");
+    const json = { "content-type": "application/json" };
+    const r = await w.request("x", "POST", "/admin/api/login", json, '{"user":"money","pass":"monetmonet"}');
+    const cookie = r.headers.get("set-cookie")!.split(";")[0];
+    expect((await w.request("x", "POST", `/admin/api/players/${ann.game.mp.profile!.id}/code`, { ...json, cookie }, "{}")).status).toBe(403);
+  });
 });
