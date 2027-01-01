@@ -125,6 +125,7 @@ src/
   scene/moltSkin.ts       a shrimp's shed shell: clear, milky at the edges, holes spreading in it as it is eaten
   scene/burrowSkin.ts     the shaft of a crab's burrow (traced per pixel on a flat disc) and the damp mud round it
   scene/billow.ts        clouds in the water (dust, ink): ragged puffs lit by the tank, in one draw call; they hide the sun's shafts behind them (lens.ts)
+  scene/trailLook.ts      what the trails of systems/trails.ts look like: a furrow in the ground, grazed marks on the glass
   scene/algaeSkin.ts      green film, round spots and brown dust on the glass (bent to the Bowl's curve), and the threads of hair algae
   scene/lens.ts          the showcase look's camera lens: depth of field, vignette, film grade and the sun's shafts
   scene/waterLook.ts     the water's color and fog each frame (clean, green or brown murk), and the darkness round the tank,
@@ -134,6 +135,8 @@ src/
   scene/drawCost.ts      how long this device takes to draw a frame, for Auto graphics
   scene/shown.ts         Shown: a list of what to show, which React puts in the scene
   config/autoGraphics.ts the numbers behind Auto graphics and the adaptive resolution (provisional)
+  config/visibleLife.ts  how fast fins and leaves are torn and grow back, and the trails for High and for Low (only looks)
+  config/touch.ts        how many leaves bend at once and how finely the waves are worked out, for High and for Low (provisional)
   config/finish.ts       how strong each part of the showcase look's finish is, for High and for Low (provisional)
   menus/settings.tsx     Settings: its four pages (Display, Controls, Sound, Game), in React
   menus/shop.tsx         the Shop's sheet: its tabs, and what is for sale in Food & Care, Decor, Gear and Tools
@@ -216,6 +219,9 @@ src/
   systems/waveField.ts   the water surface as real waves (High with the showcase look)
   systems/leafBend.ts    leaves give way to what brushes past them; what does: game/pushers.ts
   systems/pressed.ts      leaves of a plant close to the glass bend along it, so its foot can stand right at the pane
+  systems/drape.ts       a plant on a slope: each tuft and stem stands on the ground right under it
+  systems/trails.ts      the trails snails, mussels and sea stars leave in the ground and the algae film (High with the showcase look; not saved)
+  systems/listed.ts      which pets are on sale on the Market, and so locked
   systems/silt.ts         what is stirred off the ground: billows that settle, a thin veil that hangs on, and grains
   systems/resting.ts     how a piece comes to rest on the ground and on others; falling.ts: the fall you see
   systems/eggs.ts        egg clutches in the tank: where they were laid, how far along they are, how many are left
@@ -238,11 +244,11 @@ src/
   ui/veilBoot.ts         inlined boot script that puts the loading screen up before the game loads
   ui/dropdown.ts         the dropdown in the game's own look (grouped options, keyboard, type to find), used by the Debug panel
   ui/hud.ts              gauges (shown in the Habitat panel), gauge warnings, money, notification banners (tap or flick up to dismiss; notify() also keeps a copy in the journal), floating +$
-  ui/rolling.ts          numbers that roll to their new value (roll(), and keepNumbers() for pages that are built again)
+  ui/rolling.ts          numbers that roll to their new value (`roll()`; the React menus use `Roll` in menus/kit.tsx)
   ui/text.ts             Title Case for words that also turn up inside sentences
   ui/temperature.ts      temperatures shown in Celsius or Fahrenheit, as picked in Settings
-  ui/toolbar.ts          the Feed / Clean / Decorate / Landscape / Net toggles and the food chooser
-  ui/landscapeTool.ts    the Landscape tool: the brush ring, raising, digging and smoothing, the Substrate and Water pop-ups
+  ui/toolbar.ts          the Feed / Decorate / Landscape toggles, the Tools (Sponge, Vacuum, Net) and the food chooser
+  ui/landscapeTool.ts    the Landscape tool: the brush ring, raising, digging and smoothing, the Substrate & Water panel
   ui/bendTool.ts         Decorate, Bend: the handles on driftwood's branches
   ui/tankInput.ts        taps, drags, holds, pinches and the wheel on the tank for each tool; keyboard shortcuts
   ui/viewMode.ts            View mode: the top and bottom bars, the follow card, the actions menu (tools, Play mode, following a pet, the view's angles and motions), field journal panel, its keys

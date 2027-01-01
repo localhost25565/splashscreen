@@ -15,9 +15,9 @@ For setup and hosting, see the [README](../README.md).
 | [Pearls](pearls.md) | The pearl oyster and freshwater mussels: growing, harvesting and selling pearls, the Pearl Collection |
 | [Saltwater](saltwater.md) | Salinity, salt mix, evaporation and top-offs, reef supplies |
 | [The Shop](pet-store.md) | Rotation, stock, deliveries and the Shop page |
-| [Supplies](supplies.md) | Plants, decor, gear, food, [more tanks](supplies.md#more-tanks), tank sizes and the lid, backgrounds and substrates |
+| [Supplies](supplies.md) | Plants, decor, gear, tools, food, [storage](supplies.md#storage), [more tanks](supplies.md#more-tanks), tank sizes and the lid, backgrounds and substrates |
 | [Saving and time away](saving.md) | What is saved, time-away catch-up |
-| [Multiplayer](multiplayer.md) | Player names, visiting other players' tanks, gifts and trades, the admin page, the server and hosting it on Render |
+| [Multiplayer](multiplayer.md) | Player names, visiting other players' tanks, gifts, sales and trades, [the Market](multiplayer.md#the-market), cloud save, the admin page, the server and hosting it on Render |
 | [Graphics, sound, UI and technical notes](graphics-sound-ui.md) | Quality modes, the showcase look, [View mode](graphics-sound-ui.md#view-mode), the [Debug panel](graphics-sound-ui.md#the-debug-panel), audio, haptics, loading screen, PWA, performance, hosting |
 | [Project layout](code-layout.md) | File-by-file map of the source |
 | [Tests](testing.md) | Running the automatic tests, what they cover, known bugs, how the pretend world works |

@@ -78,24 +78,22 @@ panel. Still to decide: which of the two, where each one opens from, and what th
 ### Selling, gifting and visiting (future)
 
 Today a friend's gift or sale starts from a visit or the friend's page (see [Multiplayer](multiplayer.md)), and **Sell**
-on a pet's own page sells it to the Shop. A first version of these is on the `network-changes` branch, written before
+on a pet's own page sells it to the Shop or puts it on [the Market](multiplayer.md#the-market). A first version of these is on the `network-changes` branch, written before
 vivariums and not merged, so it has to be brought up to date:
 
 - **Gift to a Friend:** a button on the pet's page. Pick a friend who added you back, and the pet goes to them as a gift.
 - **Sell to a Friend:** pick the friend and set a price, from the same page.
-- **Public sale:** choose **Anyone Who Visits** instead of a friend. The pet stays in your tank with a price tag over it,
-  and the first visitor to buy it gets it. The money comes in at your next check-in. It can be taken off sale, and comes
-  off by itself after 7 days.
+- **Public sale** (built another way, as [the Market](multiplayer.md#the-market): any player can buy, not only visitors). Left
+  from the first idea: a price tag over the pet in your tank, so that visitors see it is for sale.
 - **Price tag placement:** the tag sits just above the pet as it is posed at that moment, so it doesn't land on tilted or
   very big pets (kuhli loach, arowanas) or clip a puffer. Check it on the land pets too, which came later.
 - **Visits by day:** another player's tank always shows in daylight, whatever your own clock says, and their pets don't
   go to rest. Your own clock keeps running, so nothing has changed when you go home.
-- To decide: how these sit beside selling to the Shop, so it's clear who is buying. Public sales also change the server
-  and its `offers` table, so the server is deployed with the game.
+- To decide: how these sit beside **Sell on the Market** and **Sell to the Shop**, so it's clear who is buying.
 
 ### Tools for the hand (in progress)
 
-- **A 3D net** (built; the Sponge and Vacuum join it on the `3d-tools` branch, being tried): an aquarium net you steer through the tank to scoop duckweed off
+- **A 3D net** (built, and so are the Sponge and the Vacuum): an aquarium net you steer through the tank to scoop duckweed off
   the surface, sold in the Shop's Tools tab. Later it could scoop leftover food or move pets.
 - **A surface skimmer**: bought once, it slowly clears duckweed off the surface by itself.
 

@@ -120,8 +120,8 @@ Your whole saved game can live on the server too, so a phone and a laptop signed
 | --- | --- |
 | Server: names, tank copies, offers | `server/index.ts` (routes), `server/db.ts` (Postgres tables) |
 | Game side: sign-up, check-ins, uploads, offers | `src/net/multiplayer.ts`, `src/net/api.ts` |
-| Cloud save: revisions, uploads, asking which game to keep | `src/net/cloud.ts`; the question and reload in `src/main.ts`, the Settings row in `src/ui/panels.ts` |
-| UI: name prompt, Friends sheet (friends and offers tabs), visit bar, pet pickers | `src/ui/players.ts` |
+| Cloud save: revisions, uploads, asking which game to keep | `src/net/cloud.ts`; the question and reload in `src/main.ts`, the Settings row in `src/menus/settings.tsx` |
+| UI: name prompt, Friends sheet (friends and offers tabs), visit bar, pet pickers | `src/ui/players.ts`; the pages of the Friends sheet in `src/menus/friends.tsx` |
 | Visits (showing their tank, going home) | `src/main.ts` (multiplayer section) |
 | The Market: selling steps, buying, the lock | `src/net/market.ts`, `src/systems/listed.ts`; its screens in `src/ui/market.ts` and `src/menus/market.tsx` |
 | Moving pets in and out of your tanks, and money | `src/game/mpHost.ts` |
@@ -201,7 +201,7 @@ All JSON. Calls marked 🔑 need `Authorization: Bearer <token>`.
 ## Admin page
 
 The server also serves an admin page at **/admin** (the game's Netlify site passes `/admin` through to it, so it opens on
-the game's own address, and on other hosts the build's `admin.html` leads on to it; the game's service worker lets `/admin` through to the network, so an outage shows the real error instead of the cached game). It is for giving players money, food and care supplies, plants, decor, gear (tank upgrades
+the game's own address, and on other hosts an `admin.html` the build adds (`scripts/build.ts`) leads on to it; the game's service worker lets `/admin` through to the network, so an outage shows the real error instead of the cached game). It is for giving players money, food and care supplies, plants, decor, gear (tank upgrades
 too) and pets, and for making a player a transfer code. Sign in with the user and password in `ADMIN_USER` / `ADMIN_PASS` on the server (Render: the service's
 Environment settings); the defaults are in `admin/index.ts`, so set your own on a public server.
 

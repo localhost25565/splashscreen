@@ -2,7 +2,7 @@
 
 Any tank can become a reef. There is no switch: a tank is salt water once it is salty enough, and the saltwater pets,
 plants, corals and gear all follow from that. Code: `config/water.ts` (the numbers), `systems/environment.ts` (the
-simulation), the Water tab in `ui/panels.ts`, and the species in `config/species/marine/`.
+simulation), the Water page in `menus/habitat.tsx`, and the species in `config/species/marine/`.
 
 ## Salinity
 

@@ -15,6 +15,9 @@ where it leaves them alone: the ground as plain numbers in the tank's water read
 `src/scene/ground.ts`) and the stock as entries among the owned looks. The newer stones and wood, their tilt and how
 deep they are sunk are copied there the same way. Each tank's water level is a plain number there too (`env.level`, the share of a full tank; missing means full). The water pump's switch is `env.pumpOn`, the mister's `env.misterOn` and the fogger's `env.foggerOn` (missing means on), and where the pump, waterfall and fountain were put is in `gearPos`, like other gear. The tank's plant food, fresh air and Balance (`env.nutrients`, `env.air`, `env.balance`) are plain numbers there as well. Cloud saves and friends' visits carry all of it.
 
+Torn fins (`torn`, `regrown`) and bitten leaves (`chewed`) are saved with each pet and plant, and vampire crabs' burrows with the tank
+(`env.burrows`). Shells that shrimp have shed are not saved.
+
 A save from before version 2.0.0 had automatic scenery. On loading, that scenery is gone and matching stones, wood and
 plants wait free in storage, once; every substrate you had bought comes back as a bag of it.
 
@@ -52,6 +55,9 @@ already worse than that stays as it was, never better). Fish can also
   sick but alive. Happiness drops a little too.
 - On your return a notification names the fish that got sick ("Gus got sick while you were gone!"). Medicine
   helps them as it does any sick fish.
+
+Some things go on as they would with the game open: young pets grow, pregnancies and eggs carry on, plants grow (slowly), pearls
+grow, and torn fins and bitten leaves mend (not on a sick pet or a plant in trouble). Nothing at all happens to a pet on sale on the Market.
 
 Fish still **cannot die** while the game is closed; they only die while it's open. A fish that is close to death
 restarts its 240-second countdown after a reload. The day/night clock does not advance while you're away.

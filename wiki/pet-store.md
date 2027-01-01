@@ -6,7 +6,7 @@
 
 What the Shop has for sale comes from `store/stock.ts`.
 
-- **A lineup that changes:** the species are in sections: the freshwater **Fish**, **Invertebrates** and **Rare** (`section` in a species' data file,
+- **A lineup that changes:** the species are in sections: the freshwater **Fish**, **Invertebrates** and **Rare & Unique** (`section` in a species' data file,
   `STORE_SECTIONS` in `config/store.ts`) and three for salt water (`saltRow`: common fish, every other pet, rare fish). At most **8 species** of each
   (`STORE.maxPerShelf`) are for sale at once: a window that slides along a fixed shuffled order at **12 AM** on the in-game clock, so
   every species keeps coming back. The lineup follows from that clock (`shelfLineup`), so it needs no saving and survives a reload. It is read when the
@@ -32,9 +32,10 @@ Under the pets, **Cleanup Crew** sells three springtails, and isopods in three c
 Below them, **Ant Colonies** sells a queen with her first workers ([ant colonies](tank-simulation.md#the-ant-colonies)).
 
 The balance in the top line opens the Shop (`menus/petShop.tsx`, on the sheet of `menus/shop.tsx`) over the tank. It has **Inhabitants** (the pets), then
-**Food & Care**, **Decor** and **Gear** ([what they sell](supplies.md)).
+**Food & Care**, **Decor**, **Gear** and **Tools** ([what they sell](supplies.md)).
 
-- **Inhabitants** are split into **Freshwater** and **Saltwater**, each one list ordered by price, low to high or high to low. The groups of
+- **Inhabitants** are split into **Freshwater** and **Saltwater**, each one list ordered by price, low to high or high to low. The Shop opens on the
+  water of the tank you are in. The groups of
   a real aquarium shop (`AISLES` and `AISLE_OF` in `config/store.ts`; a new species needs one) say which water a species is in.
 - **Food & Care** shows **Food** or **Care** and **Decor** shows one type at a time; both, and **Gear**, can be ordered by price.
 - Every species in the lineup is listed. A species you are looking at gets no

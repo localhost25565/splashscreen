@@ -34,8 +34,8 @@ Pet                     stats, saving, model, swimming physics, death        (en
 ```
 
 Where the game used to ask "is this a snail?" it now asks the pet: `swims`, `canBoost`, `remains`
-(`"corpse"` / `"shell"` / `"dissolve"`), `breathesBubbles`, `surface` (pets only bump into others on the same one) and
-`rideable`. A `Fish` subclass customizes the shared AI through protected hooks: `speciesLife` (its own habits),
+(`"corpse"` / `"shell"` / `"dissolve"`), `breathesBubbles`, and `surface` (pets only bump into others on the same one).
+A `Fish` subclass customizes the shared AI through protected hooks: `speciesLife` (its own habits),
 `cool` (its cooldowns), `interrupt` (what a fright cancels), `stroke` (speed rhythm), `sleepsAtNight`, `pickWander`,
 `pose` (extra animation), `grounded` (it wants to stand on the gravel), `habit` (what to call its own habit: see
 `doing.ts`) and `finAmp`. Helpers for those hooks live on `Fish`: `startChase`, `nearestOther`,
@@ -66,7 +66,7 @@ work, iNaturalist's open data can: `https://inaturalist-open-data.s3.amazonaws.c
 
 1. **Data:** a file in `src/config/species/<kind>/` exporting a `SpeciesDef`: stats, `size` (only how much it counts in the rules: who can eat whom, waste; how long it is comes in step 3), `lore`, `needs`, `variants`,
    `stock` (store range), `section` (its section of the Shop's stock, if not the default for its kind), `minTank` and `happyTank` (the smallest tank it is sold for and the smallest it is happy in, from real keeping advice; both default to the Bowl), for a land pet `land` and `climate` (the humidity, pool and warmth it must have, with a warning before harm) and `prey` (it hunts the cleanup crew and takes no food from the Shop), and optionally `habitat()` (what makes it happy: gets plant count, species counts,
-   crowding and cleanliness), `finBeat`, `messy`, `curiosity`, `walks` (a swimmer that would rather walk along the bottom, like the axolotl and the musk turtle; its class extends `Walker`), `crawl` (with `sideways` for a crab) / `breeds` / `rideable` / `hunts` / `predator` (who it eats), `nips` (fin nipping: rate, damage, mood), `facts` (short card lines), `rare` (store delivery chance), `diet` (`"pellet"` for the axolotl), `water` (`"salt"` for a saltwater pet: put its file in `marine/`; it is listed under Saltwater in the Shop by itself), `cleaner` (a cleaner shrimp or wrasse). Looks built
+   crowding and cleanliness), `finBeat`, `messy`, `curiosity`, `walks` (a swimmer that would rather walk along the bottom, like the axolotl and the musk turtle; its class extends `Walker`), `crawl` (with `sideways` for a crab) / `breeds` / `hunts` / `predator` (who it eats), `nips` (fin nipping: rate, damage, mood), `facts` (short card lines), `rare` (store delivery chance), `diet` (`"pellet"` for the axolotl), `water` (`"salt"` for a saltwater pet: put its file in `marine/`; it is listed under Saltwater in the Shop by itself), `cleaner` (a cleaner shrimp or wrasse). Looks built
    from parts (like bettas) supply a `look` codec instead of relying on the variant list.
    If it bullies, hunts or unsettles other species (or is bothered by one), add a rule to `RULES` in
    `config/species/interactions.ts`, and keep its `needs` / `lore` text in step with it.

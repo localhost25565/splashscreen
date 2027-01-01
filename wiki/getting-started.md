@@ -46,7 +46,7 @@ The **tools** are in the Actions menu: tap one to pick it up, and **Done** (or `
 | **Feed** | `1` | Tap the water to drop one pinch of flakes or a pellet. From the front it lands at a random depth; turn the view to look down into the tank and it lands where you tap on the water. A Bowl only takes food through its opening. **Drag** to sprinkle a trail (one pinch about every 34 px). Every pinch costs food (when the water already holds all the food it can, a tap drops nothing and costs nothing), and what isn't eaten rots into poop, so don't overfeed. |
 | **Tools** | `2` | Opens a page with the tools you hold in the tank in 3D: **Sponge** (`5`), **Vacuum** (`6`) and **Net** (`7`). With one in hand, a row above the bar swaps it for another; `2` or **Done** puts it away. The lid comes off while a tool is in. A drag that starts beside the tank (or the right mouse button) turns the view. |
 | **Sponge** | `5` | Drag to wipe algae and unwanted eggs off. It lies against the glass, and reaches in for algae on the back glass, stones and wood. A stroke can start a little off the glass. Put two fingers down together to zoom: a thumb or palm that touches the screen during a stroke is ignored. |
-| **Vacuum** | `6` | Drag along the ground to suck up poop, empty snail shells and dead leaves. |
+| **Vacuum** | `6` | Drag along the ground to suck up poop, empty snail shells, shells shrimp have shed and dead leaves. |
 | **Decorate** | `3` | Drag plants and decor left/right. Drag up/down to push them back or bring them forward. Items stop at the glass; a plant can stand right up against it, and its leaves bend along the pane. Tap a plant or decoration to select it: a bar shows **Place** (done with it), **Lean** and **Tip** (tilt it, keys `T` and `Y`), **Sink** and **Lift** (push it into the ground or back out, `↓` and `↑`), **Bend** for Driftwood and Spider Wood (`G`: drag the round handle on a branch, or nudge it with the arrow keys), **Trim** or **Cut** for a grown plant (`C`; see [Living plants](tank-simulation.md#living-plants)) and **Store**, which puts it into [storage](supplies.md#storage) to use again. A piece you put down sinks to the ground, comes to rest the way it would in life, and stays there. Dragged onto stones or wood it rests on top of them. **swipe left or right on an empty part of the tank** to turn the selected item smoothly to any angle, or use the mouse wheel over it (5° a notch); a tap on the tank or the `R` key turns it a quick 45° step. Gear moves too: the **air bubbler** goes anywhere on the gravel (its airline and bubble stream come along), the **heater** and **chiller** slide left/right along the back glass, and the **filter** slides along the back rim (its outflow bubbles follow), as do the **protein skimmer** and **auto top-off**, and the **auto feeder** slides along the rim. The **tank light** hangs under the lid and doesn't move. Gear spots are saved. Tap a piece of gear for its **Turn Off** button: it comes out of the tank and stops working, and you still own it. Switch it on again in **Habitat → Equipment** and it goes back where it stood. Feed and Clean turn the same way, from beside the tank or with the right mouse button. To look round while decorating, drag an empty spot (with a piece selected, drag beside the tank) or drag with the right mouse button. |
 | **Landscape** | `4` | Shape the ground. The view tips down to look on it. Pick **Raise**, **Dig** or **Smooth**, then hold or drag on the ground (mouse or finger). The panel lists your substrates and how much of each is spare, with a **Shop** shortcut to [buy more](supplies.md#substrates). Raising lays the chosen one; you can dig right down to the glass floor. Ground left too steep slides down to its natural slope: sand lies flattest, soil stands steepest, and stones and wood hold it back. The lid is off while you work. **Brush** sets how big the brush is and how strongly it works. To look round, drag beside the tank (or drag with the right mouse button); **Front View** brings you back. The **Substrate & Water** button at the right side of the screen opens into a panel over itself, with two tabs: **Substrate** and **Water Level**. It stays open while you work: hide it with **×**. On a phone it hides by itself once you pick a substrate or touch the tank. What you dig goes back into your stock, so reshaping what you own is free. Pets, plants, decor and food follow the ground. The panel also sets the water level (below). |
 | **Net** | `7` | Until you buy the [Aquarium Net](supplies.md), its row opens the Shop. The net dips into the tank and follows your finger or mouse. Sweep it through duckweed to scoop it into the bag, then lift it out of the water to empty it and get paid. The bag holds about one and a half full rafts. It works from any side; looking straight down, move it off the tank to lift it. |
@@ -61,7 +61,7 @@ Your pets live in the water, so it never drains below what the biggest of them n
 
 **Play**, in the same menu, lets you be a pet ([Play mode](#play-mode)). The **Habitat** menu (`E`) has a page each for your pets (**Inhabitants**), the
 **Water** (the water gauges, the filter, water conditioner and [salt water](saltwater.md) care), the **Equipment**, [Storage](supplies.md#storage), the
-Collection, [My Habitats](supplies.md#more-tanks) and, when you're online, [Friends](multiplayer.md). `Esc` closes whatever is open.
+Collection, [My Habitats](supplies.md#more-tanks) and, when you're online, [Friends](multiplayer.md) and the [Market](multiplayer.md#the-market). `Esc` closes whatever is open.
 
 **Equipment** starts with a tile for each piece of gear (filter, lid, heater, chiller, air bubbler, water pump, mister, fogger, auto feeder and tank light; anything else you turned off from Decorate shows here too): tap one to switch it on
 or off, or **Get One** to buy it. Below are the settings of what is on: the **Target Temperature** the heater and chiller aim for (18 to 30 °C), and the feeder's and the [light's](supplies.md#supplies), folded under **Feeding** and **Light** until you tap them. Then comes the **Tank Style** (**Framed** with dark trim, or rimless **Glass** with
@@ -123,7 +123,7 @@ screen to go back to where you were, and to the pet you were following.
 
 Press **`/`** and the tank moves into a small window (520 × 360, resizable) that stays on top of your other apps, so it
 can sit in a corner while you work. The game keeps running there even when its tab is in the background, and the page
-shows "Your Tank Is in Its Own Window" in its place. The camera goes back to the front view and the tool is put away.
+shows "Your Habitat Is in Its Own Window" in its place. The camera goes back to the front view and the tool is put away.
 
 - In the window the tank is only watched: a **click knocks on the glass**. There are no tools, HUD or markers.
 - **`/`** or **`Esc`** (in the window), **`/`** or a click on the page, or the window's own close button bring the
@@ -199,13 +199,13 @@ Choices are saved on the device (`localStorage`).
 
 At the top, chips show how many pets you have, how many need care, and your medicine. Pets that need you come first
 (sick, then getting better, then hungry or unhappy, then happy ones). Each pet has a card with its picture, name,
-species, a status badge (**Sick**, **Getting Better**, **Hungry**, **Unhappy** or **Happy**) and three color-coded bars with percentages: **Health**, **Fullness** and
+species, a status badge (**Sick**, **Getting Better**, **Hungry**, **Unhappy**, **Happy** or, for one on the [Market](multiplayer.md#the-market), **On Sale**) and three color-coded bars with percentages: **Health**, **Fullness** and
 **Happiness** (green, amber below 45%, red below 25%). If something is bothering the pet, an amber line under the
 bars says what (for example "Wants more room: the tank is crowded"). A sick pet's card also has its medicine button.
 Below the pets are the [ant colony](tank-simulation.md#the-ant-colonies) and the [cleanup crew](tank-simulation.md#the-cleanup-crew), if the tank has them.
 
 Tap a card to open that pet's **profile**: its name heads the page, with a pencil beside it to **rename** it (up to 16
-characters). Under its picture, a tile gives its **Age** (Fry, Tadpole or
+characters). Under its picture are its species, its status and its stage of life (Fry, Tadpole or
 Baby, then Juvenile, then Adult, by how grown it is, beside "Joined 3 Days Ago" or, for one bred in your tank, "Born 4
 Min Ago"). Pets from before this was kept say "With You from Early On". The date is the pet's `since` in the save.
 
@@ -215,11 +215,18 @@ Next come its actions:
 - **Buy Medicine · None Left**: the same spot when you have none; it opens Shop → Food & Care.
 - **Medicine Working**: once treated, a blue bar fills as the pet heals. Keep the water clean meanwhile.
 - **Play as {name}**: enter Play mode as that pet. Every pet can be played, the young and the tiny ones too.
-- **Pearl Growing** (pearl oysters and mussels): how far along the [pearl](pearls.md) is and its luster so far, or **Pearl Ready!**
 
-Then **How They're Doing** (the three bars and what is bothering it, if anything) and **Look** (its sex, tail, pattern, color and so on).
+Under them are three pages: **Overview**, **Care Guide** and **Breeding**.
 
-The profile's **Care Guide** has six tiles, each with a few words under it that say why:
+The **Overview** has the three bars and what is bothering it, if anything; for pearl oysters and mussels **Pearl Growing** (how far
+along the [pearl](pearls.md) is and its luster so far) or **Pearl Ready!**; and its **Look** (sex, tail, pattern, color and so on). At its end:
+
+- **Sell on the Market** (online) or, for a pet on sale, **Take Off Sale**: see [the Market](multiplayer.md#the-market).
+- **Into Breeder Box** / **Let Out of Breeder Box**: for a pet that fits, when the tank has a [Breeder Box](pets.md#breeding).
+- **Move to Another Habitat**, when you have more than one.
+- **Sell** (**Sell to the Shop** while the Market is open), for a [price](economy.md#selling-pets) that goes by its health, happiness and size.
+
+The **Care Guide** has a tile for each of these, each with a few words under it that say why:
 
 - **Care Difficulty:** Easy, Moderate, Hard or Expert.
 - **Temperament:** Peaceful, Semi-Aggressive or Aggressive.
@@ -229,22 +236,17 @@ The profile's **Care Guide** has six tiles, each with a few words under it that 
 - **Size:** its length now, in real-life cm, with "Grows to …" for young pets or the biggest its kind gets for grown
   ones. Each pet's size comes from its seed, and guppy females are half as long again as males.
 - **Temperature:** the range it likes, and what the tank is now (red when that is too cold or too warm).
+- **Tank:** the size it is happy in, and the size of this tank (red when it is cramped).
+- **Water** (a saltwater pet, or any tank with salt in it): the water it needs, and what this tank has (red when it is the wrong one).
 
 The words are in `config/species/care.ts` and lengths in `config/species/lengths.ts`.
 
-Under the Care Guide are **Species** (what it is like and what it needs) and **Home** (the tank size and water it wants, beside
-what this tank is; red when that doesn't suit it).
+Under them, **About the Species** says what it is like and what it needs.
 
 The **Breeding** page (its tab shows how much of the checklist is met) is a guide for that pet: how its kind breeds (or why it doesn't in a home tank), what
 it is busy with now (expecting, eggs about to hatch, resting, still growing), a checklist of **What It Takes** with a
 tick for everything this tank already has (a mate, happiness, fullness, clean and warm water, room), and how long eggs
 and babies take and how to keep them safe. See [Breeding](pets.md#breeding).
-
-At the end of the Overview:
-
-- **Into Breeder Box** / **Let Out of Breeder Box**: for a pet that fits, when the tank has a [Breeder Box](pets.md#breeding).
-- **Move {name}**: to another tank, when you have more than one.
-- **Sell**: to the Shop, for a [price](economy.md#selling-pets) that goes by its health, happiness and size.
 
 ### Habitat → Collection
 

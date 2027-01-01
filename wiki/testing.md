@@ -33,12 +33,17 @@ address is one that can't exist, and `DATABASE_URL` is ignored.
 | `graphics.test.ts` | Auto graphics: when the picture gets softer, sharper or drops to Low, on pretend fast, slow and Low Power Mode devices |
 | `finish.test.ts` | The finish of the showcase look: Low has none of its heavier parts, and nothing is on before the look asks for it |
 | `touch.test.ts` | Leaves giving way, decor coming to rest, waves dying down, ground sliding, bent driftwood, and the Play mode camera's way round things |
+| `shop.test.ts` | The Shop's pets: deliveries at 12 AM and 12 PM, the lineup of the day, what stays sold out |
+| `crew.test.ts` | The isopods: what becomes of colors kept together |
+| `drape.test.ts` | Plants on a slope: every root stands on the ground right under it |
+| `pressed.test.ts` | Plants close to the glass: the leaves bend along it, stay inside and keep their length |
+| `clouds.test.ts` | Stirred-up dust settles and stays in the tank; the octopus's ink stays where it was squirted, then fades |
 | `visibleLife.test.ts` | Torn fins and bitten leaves: how far they go, growing back, saving, time away; illness shows on every kind of pet; snails' trails fade, and Low has none |
-| `browser.test.ts` | The real page (`main.ts`) in a real browser: opens, draws, saves, buys and sends pets; the 3D scene and canvas follow the game; Settings shows, changes and keeps each setting |
+| `browser.test.ts` | The real page (`main.ts`) in a real browser: opens, draws, saves, buys and sends pets; the 3D scene and canvas follow the game; Settings, the Shop, Storage, the Habitat pages, the Collection, Friends and the Market do what their buttons say |
 | `menus.test.ts` | The menus' styles were made again after a change (`bun run css`) |
 
-**Not tested:** how things look, touch and mouse input, menus other than Settings, sound, the service worker, speed, Safari, and two requests
-that overlap inside the server (they are taken one at a time, in either order). The Shop's buying and selling isn't either: it is part of `main.ts`.
+**Not tested:** how things look, touch and mouse input on the tank, sound, the service worker, speed, Safari, and two requests
+that overlap inside the server (they are taken one at a time, in either order).
 
 ## Known bugs
 

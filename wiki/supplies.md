@@ -13,10 +13,10 @@ sideways with a "Swipe to Switch Tabs" tip. Plants show their scientific name on
 Each card shows the item's picture, a "You Have N" tag on food and care, an "Owned" / "In Use" tag on things you have, and a price
 button. If you can't afford it, the button grays out and the card says how much more you need. Buying pops the card
 and dips the balance. Food & Care shows **Food** or **Care**, and Decor one of **Plants**, **Decorations**, **Substrates** and **Backdrops**; they and Gear can be
-sorted by price, low to high or high to low. Decor starts with a "Room in This Habitat" bar
+sorted by price, low to high or high to low. Plants and Decorations start with a "Room Here" bar
 (plants + decor used of the tank's limit, with stone and wood counted apart); Gear lists what's **For Sale** first and shrinks gear you already own to
-slim rows under **Already Yours**. Gear's two section headings show how many items they hold; tap one to fold the section shut
-(the chevron turns sideways) and tap again to open it. Folded sections are remembered on the device.
+slim rows under **Already Yours**. Each heading shows how many items it holds. **Tools** is
+laid out the same way.
 
 Gear with levels (Tank Light, Auto Feeder and Filter Lv 1–3, and the Small → Medium → Large tank sizes) is **one card**
 per line, not one per level. It shows the next level you can buy, with a pip per level (bought ones filled, the next
@@ -74,7 +74,7 @@ sizes say Upgrade from the start, since they grow the tank you already have. The
 | | Small Tank · 15 gal | $25 | Moves the Bowl into a 15 gallon tank: 15 pets, 8 plants and decor, 0.7× capacity. It grows in place behind the bubbles |
 | | Medium Tank · 40 gal | $75 | 30 pets, 16 plants and decor, 1× capacity. Needs the Small Tank |
 | | Large Tank · 125 gal | $250 | Biggest tank, six feet long: 50 pets, 28 plants and decor, 2.6× capacity. Needs the Medium Tank |
-| | Extra Habitat (last in Gear) | $10 | A whole new 5 gal **Bowl** with its own pets, gear and look (see [More tanks](#more-tanks)); its picture, here and in My Habitats, is a round fishbowl. The same price every time; shows *You have N of 4* |
+| | Extra Habitat (last in Gear) | $10 | A whole new 5 gal **Bowl** with its own pets, gear and look (see [More tanks](#more-tanks)); its picture, here and in My Habitats, is a round fishbowl. The same price every time; shows *N of 4 Habitats* |
 | | Auto Feeder Lv 1 | $15 | Sits on the rim (drag it sideways with the Decorate tool). Drops pinches from your stock every 1–8 in-game hours (default 4, set in Habitat → Equipment) and waits for morning rather than feeding at night. It drops one pinch for every 3 fish that will eat it (up to 10): fish hungry enough to swim over to food, and not pellet eaters such as the axolotl when it holds flakes. When nobody is hungry it skips that feeding, and it never drops more than the water has room for (90 flakes or 40 pellets at once), so you only pay for food that lands. **Pick the food**: flakes or pellets |
 | | Auto Feeder Lv 2 | $20 | Adds **portion control**: choose 1–10 pinches per feeding instead of Auto (needs Lv 1) |
 | | Auto Feeder Lv 3 | $30 | Adds a **hunger sensor**: when a fish begs at the top of the tank (see below) it dispenses right away, day or night, then rests 45 seconds so the food can be eaten. It only answers a fish that can eat the food it holds (an axolotl begging by a flake feeder needs pellets from you). Switch it on or off in Habitat → Equipment (needs Lv 2) |
@@ -201,7 +201,7 @@ around them.
 
 ### Substrates
 
-Every tank starts with a plain sand bed. Shape and layer it with the [Landscape tool](getting-started.md#the-tank).
+A new game starts with a plain sand bed; an [Extra Habitat](#more-tanks) starts with bare glass. Shape and layer it with the [Landscape tool](getting-started.md#the-tank).
 Soil and substrates are sold in 5 L bags in Shop → Decor:
 
 | Substrate | Bag |

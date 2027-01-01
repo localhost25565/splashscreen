@@ -2,15 +2,15 @@
 
 [← Wiki index](README.md) · [Freshwater pets](pets-freshwater.md) · [Saltwater pets](pets-saltwater.md)
 
-One world unit is 10 cm, and the tanks are close to their real sizes (Bowl 35 cm across, Small 61 × 31 × 30 cm,
+One world unit is 10 cm, and the tanks are close to their real sizes (width × height × depth: Bowl 35 cm across, Small 61 × 31 × 30 cm,
 Medium 91 × 36 × 46 cm, Large 183 × 56 × 46 cm). Every pet, plant, piece of decor and piece of gear is at its real size.
 
 **All sizes are in centimeters.** "Was" is measured from the models as they were before. **Bold** sizes marked "done" are in
 the game.
 
-Done so far: every pet, freshwater and saltwater, the seven freshwater plants, the castle, the
-driftwood, the five reef pieces (Caulerpa, live rock, the anemone and both corals), the stones (all three kinds of
-pebbles, the arch, the Seiryu stone and the clay pot) and the ornaments (the treasure chest, the shipwreck, the sunken
+Done so far: every pet, freshwater and saltwater, all the plants, the castle, the
+driftwood and spider wood, the five reef pieces (Caulerpa, live rock, the anemone and both corals), the stones (all three kinds of
+pebbles, the arch, the Seiryu stone, slate, dragon stone and the clay pot) and the ornaments (the treasure chest, the shipwreck, the sunken
 statue, the pirate ship and the pineapple house), the Basking Platform, the Breeder Box and all the gear.
 
 - A fish is measured from nose to tail tip, a shrimp or crayfish without its feelers, a snail, mussel or oyster by its
@@ -44,7 +44,7 @@ statue, the pirate ship and the pineapple house), the Basking Platform, the Bree
 | Asian Arowana | 70 | 35.6 | **50** | done |
 | Black Arowana | 75 | 34.7 | **55** | done |
 
-A real arowana is 70–90 cm long and couldn't turn round in a tank 46 cm high and 56 cm deep, so the ones in the game are
+A real arowana is 70–90 cm long and couldn't turn round in a tank 56 cm high and 46 cm deep, so the ones in the game are
 young ones of 50–60 cm.
 
 ## Frog, axolotl, turtle, shrimp and crabs
@@ -151,6 +151,25 @@ Width × height. Ornaments are sold in many sizes, so "real" is the usual range 
 | Auto Top-Off | sensor 2–4 wide | 5 × 9 | **3 × 6** | done |
 | Air Bubbler (stone) | 2–5 wide | 5 | **4** | done |
 | Hydrometer, Refractometer (shop pictures) | 10–12 tall; 16–20 long |  | **10 × 12; 18 long** | done |
+
+Made at their real size from the start, so there is no "was" (measured on the models, width × height in cm):
+
+| Item | In the game |
+|---|---|
+| Dwarf Hairgrass | 10 × 5 |
+| Rotala | 9 × 15 |
+| Nerve Plant | 8 × 6 |
+| Cushion Moss | 9 × 3 |
+| Bromeliad | 19 × 7 |
+| Slate Stone, Small Slate Stone | 12 × 9, 8 × 5 |
+| Dragon Stone, Small Dragon Stone | 10 × 11, 6 × 5 |
+| Spider Wood | 16 × 17 |
+| Water Pump | 7 × 6 |
+| Waterfall | 9 × 8 |
+| Fountain | 5 × 5 |
+| Fogger (its spout) | 4 × 7 |
+
+The Mister's tube and its 1 to 3 nozzles go by the tank's size.
 
 Vallisneria grows no taller than the water is deep: in the Small Tank it is about 25 cm tall, and its long leaves trail along
 under the surface. A raft of Duckweed grows and shrinks by the number of its leaves, never by their size.

@@ -212,8 +212,7 @@ not re-encoded.
 - **Sentences are written as sentences**, and end in a period, `!` or `?`: messages, notes, descriptions, facts and the small line under a
   setting.
 - **Numbers that change roll** to the new value, digit by digit: up when they grow, down when they fall, a clock always up. Use `roll()`
-  (`ui/rolling.ts`) in place of `textContent`. For a page that is built again when something changes (Habitat, Storage, the Shop), mark
-  the number or the bar's fill with `data-roll="a name"`: `keepNumbers()` carries it over from the old page. A roll takes 0.38 s, less than a
+  (`ui/rolling.ts`) in place of `textContent`, and `Roll` (`menus/kit.tsx`) in the React menus. A roll takes 0.38 s, less than a
   minute of the game's clock (0.5 s). With Reduce Motion on, the new number is simply there.
 
 ### View mode
@@ -237,7 +236,7 @@ button shows its name and key (`ui/tips.ts`).
 - **Actions:** a menu with the tools as tiles two by two (**Feed** and **Tools**, then **Decorate** and **Landscape**), and **Play** (Play
   mode), **Follow** and **View** in a plain row under a divider.
 - **[Tools](getting-started.md#the-tank)** work from the front: picking one brings the camera back there (tipped down on the ground for Landscape), stops its motion and resumes
-  a paused tank. A line over the bar has the foods, the Landscape brushes and the Substrate and Water buttons, or **Place**, the tilt and sink buttons and **Store**, and **Done** to put the tool away (so does
+  a paused tank. A line over the bar has the foods, the Landscape brushes (its **Substrate & Water** button is at the right side), or **Place**, the tilt and sink buttons and **Store**, and **Done** to put the tool away (so does
   `Esc`). Following a pet, an angle, a motion, pausing or hiding the controls puts it away too. Scroll or pinch still zooms.
   Decorate and Landscape also have [**Undo** and **Redo**](getting-started.md#undo-and-redo) at the left side.
 - **Play** opens Play mode: you swim as the pet being followed, or with none followed, one the camera picks. Leaving it comes
@@ -260,11 +259,11 @@ button shows its name and key (`ui/tips.ts`).
 - **Front view:** with no pet followed, a line in the card's place says how to look round (left out on small screens). Once you have dragged, zoomed or
   picked another angle or a motion, a **Front View** button takes its place, stops the motion and brings the camera back.
 - **Shop:** the balance in the top line opens it (`B`): a dark glass sheet over the whole screen, with the tank running behind it and **Inhabitants** first, then
-  Food & Care, Decor and Gear ([the Shop page](pet-store.md#the-shop-page)). The controls go away while it is open; its header has the balance and the
+  Food & Care, Decor, Gear and Tools ([the Shop page](pet-store.md#the-shop-page)). The controls go away while it is open; its header has the balance and the
   close button. `Esc` goes from a pet back to the list, then closes the sheet.
 - **Habitat:** a menu like Actions, with **Inhabitants**, **Water** and **Equipment** in its first row, and **Storage**, **Collection** and
   **My Habitats** in its second. **Friends** has a row of its own under them while the server can be reached, with a red count of offers and new friends (and a
-  dot on the Habitat button). Each is a panel of its own (no tabs), and the button stays lit while one is open:
+  dot on the Habitat button), and the [**Market**](multiplayer.md#the-market) one under it. Each is a panel of its own (no tabs), and the button stays lit while one is open:
   - **Inhabitants:** population, fullness and happiness in a row over the pet cards.
   - **Water:** cleanliness, oxygen, temperature (and salinity) as dials, then water care and salt.
   - **Equipment:** a board of tiles (the lid among them), lit while the gear runs. Tap one to switch it; a tile for gear you don't own leads to
@@ -290,7 +289,7 @@ button shows its name and key (`ui/tips.ts`).
 - **Colors:** this screen has a palette of its own (`html.viewing` in `styles.css`): night `#0E1819` (the glass), a faint tint of cream
   `#F2EDE1` (quiet buttons), moss `#4E6133` (switched on) and honey `#DB9942` (picked, and the icons). The rest of the game keeps its colors.
 - At night the darkness and the glow of fluorescent fish are lighter up close, so pets can still be made out.
-- Keys: `1` `2` `3` `4` feed, clean, decorate, landscape, `Ctrl`/`Cmd`+`Z` undo and `Ctrl`/`Cmd`+`Shift`+`Z` (or `Ctrl`+`Y`) redo with one of the last two in hand, `←` `→` previous / next pet, `A` actions, `E` habitat menu, `J` journal, `P` pause, `S` settings, `B` shop, `H` hide the controls, `Space` front view (while the button shows),
+- Keys: `1` `2` `3` `4` feed, tools, decorate, landscape, `5` `6` `7` sponge, vacuum, net, `Ctrl`/`Cmd`+`Z` undo and `Ctrl`/`Cmd`+`Shift`+`Z` (or `Ctrl`+`Y`) redo with one of the last two in hand, `←` `→` previous / next pet, `A` actions, `E` habitat menu, `J` journal, `P` pause, `S` settings, `B` shop, `H` hide the controls, `Space` front view (while the button shows),
   `F` full screen (held: wallpaper mode, like the button). `Esc` closes what is open: a sheet, the journal, a menu, a tool.
   `Tab` goes into the menu or panel that is open, then on from its button (`ui/tabbing.ts`).
 
@@ -323,7 +322,7 @@ What it changes is your real saved game, so take a snapshot first.
   picture-in-picture window. What is in the scene is put there by components (`world/vivarium.tsx`): something that comes and
   goes is added to a list (`scene/shown.ts`: `tank.shown` for pets), never to the scene itself, and is in the picture at once.
   React does nothing on an ordinary frame, and never frees a model: the game does (`dispose()`).
-- **Menus in React** (`src/menus/`, so far Settings): the values stay in `prefs`, `graphics`, `sound` and the save, never in React; a page
+- **Menus in React** (`src/menus/`: Settings, the Shop, Storage, Habitat, the Collection, Friends and the Market): the values stay in `prefs`, `graphics`, `sound` and the save, never in React; a page
   shows them as they are when it is drawn and is drawn again after a change. The sheet, its tabs and swiping are still the shared ones
   (`ui/panels.ts`, `ui/swipeTabs.ts`). Their look is made of Tailwind classes, all starting with `tw:` so none clashes with
   `styles.css`. After changing a class run `bun run css` (the build does it too) and commit `menus/menus.css`.

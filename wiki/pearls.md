@@ -89,4 +89,4 @@ fish hosts or open water), and no fresh water hunter can get into them.
   (shell, siphons, foot) · `pearl.ts`: the pearl in the gape, the twinkle and the harvest pop, for all three.
 - `src/entities/pets/species/bivalve.ts`: `Bivalve` (a `Snail`): opening and shutting, pearl growth and `harvest()`.
 - `src/game/pearls.ts`: the collection (collect, price, sell). `main.ts` `tapShellfish` runs a harvest tap;
-  `ui/panels.ts` draws the Pearl Collection and the profile's pearl box.
+  `menus/storage.tsx` draws the Pearl Collection and `menus/pet.tsx` the profile's pearl box.

@@ -13,9 +13,9 @@
 | Kuhli Loach | *Pangio kuhlii* | $7 | 24–30 °C | 0.5 |
 | Glow Tetra | *Gymnocorymbus ternetzi* | $6 | 21–27 °C | 0.5 |
 | Tiger Barb | *Puntigrus tetrazona* | $6 | 22–27 °C | 0.6 |
-| Axolotl | *Ambystoma mexicanum* | $35 | 14–21 °C | 1.4 |
+| Axolotl | *Ambystoma mexicanum* | $35 (+) | 14–21 °C | 1.4 |
 | Silver Dollar | *Metynnis argenteus* | $9 | 22–28 °C | 1.2 |
-| African Dwarf Frog | *Hymenochirus boettgeri* | $8 | 22–28 °C | 0.4 |
+| African Dwarf Frog | *Hymenochirus boettgeri* | $8 (+) | 22–28 °C | 0.4 |
 | Common Musk Turtle | *Sternotherus odoratus* | $18 | 20–28 °C | 1.1 |
 | Freshwater Angelfish | *Pterophyllum scalare* | $18 (+) | 24–29 °C | 1.3 |
 | Silver Arowana | *Osteoglossum bicirrhosum* | $35 (+) | 24–30 °C | 2.4 |

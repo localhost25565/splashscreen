@@ -163,7 +163,7 @@ after the owner has finished testing steps 1 to 7, and when the owner says so. A
 | 2 | The Play mode and visiting screens | Not started |
 | 3 | The main screen: top bar, the card of the pet you follow, Journal, and the Actions, Tools, View and Habitat menus; the debug panel | Not started |
 | 4 | The Decorate and Landscape controls | Not started |
-| 5 | Clearing up: the leftover HTML goes, and `src/main.ts` (2,121 lines) is split into smaller files | Not started |
+| 5 | Clearing up: the leftover HTML goes, and `src/main.ts` (about 2,100 lines) is split into smaller files | Not started |
 
 **The interface is composable** (the owner's rule): screens are put together from small shared pieces that fit inside each other, never written as one big block.
 
