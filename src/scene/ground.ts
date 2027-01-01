@@ -60,8 +60,13 @@ const loose = new Uint8Array(N);
 type Env = object;
 
 /** the plain bed a tank starts with: gentle bumps, a little higher at the back */
-function baseHeight(x: number, z: number) {
-  return TANK.sand + 0.12 * Math.sin(x * 0.9 + 1.3) * Math.cos(z * 0.8) + (-z / TANK.d) * 0.18;
+function baseHeight(x: number, z: number, d = TANK.d) {
+  return TANK.sand + 0.12 * Math.sin(x * 0.9 + 1.3) * Math.cos(z * 0.8) + (-z / d) * 0.18;
+}
+/** the lift at grid point `i` of a tank of this size that leaves its bottom glass bare */
+function bareLift(size: TankSize, i: number) {
+  const s = TANK_SIZES[size], glass = s.round ? BOWL_FOOT : CASE_BASE + paneThickness(s.w);
+  return glass + 0.012 - baseHeight(((i % NX) / (NX - 1) - 0.5) * s.w, (Math.floor(i / NX) / (NZ - 1) - 0.5) * s.d, s.d);
 }
 
 const at = (i: number, k: number) => bed.lift[Math.min(NZ - 1, Math.max(0, k)) * NX + Math.min(NX - 1, Math.max(0, i))];
@@ -139,6 +144,40 @@ export function loadGround(env: Env) {
   bed = r.bed;
   shaped = r.any;
   loose.fill(0);
+  if (shaped) levelRim(); // (older saves kept spikes there)
+}
+
+/** the bowl's grid points past the edge of its bed, each with the points on the bed round it and how much each counts */
+let rim: { of: string; points: { i: number; near: [number, number][] }[] } = { of: "", points: [] };
+function rimPoints() {
+  const of = [TANK.w, TANK.d, TANK.cy].join();
+  if (rim.of === of) return rim.points;
+  const R = bedRadius(TANK.w, TANK.cy), inside: [number, number, number][] = [], points: typeof rim.points = [];
+  const spots = Array.from({ length: N }, (_, i) => [i, ((i % NX) / (NX - 1) - 0.5) * TANK.w, (Math.floor(i / NX) / (NZ - 1) - 0.5) * TANK.d] as [number, number, number]);
+  for (const s of spots) if (Math.hypot(s[1], s[2]) <= R) inside.push(s);
+  for (const [i, x, z] of spots) {
+    const r = Math.hypot(x, z);
+    if (r <= R) continue;
+    // (straight in from it, at the edge of the bed: what lies round there)
+    const ex = (x / r) * R, ez = (z / r) * R;
+    const near = inside.map(([j, a, b]): [number, number] => [j, 1 / (0.01 + (a - ex) ** 2 + (b - ez) ** 2) ** 2]).sort((a, b) => b[1] - a[1]).slice(0, 8);
+    const all = near.reduce((s, [, w]) => s + w, 0);
+    points.push({ i, near: near.map(([j, w]) => [j, w / all]) });
+  }
+  rim = { of, points };
+  return points;
+}
+/**
+ * The bowl's grid reaches past the edge of its bed, where ground isn't counted and can't slide. There it goes on level
+ * from the bed beside it, so heaped ground meets the widening glass smoothly instead of standing up in spikes.
+ */
+function levelRim() {
+  if (!TANK.round) return;
+  for (const { i, near } of rimPoints()) {
+    bed.lift[i] = near.reduce((s, [j, w]) => s + bed.lift[j] * w, 0);
+    bed.layers[i] = copyLayers(bed.layers[near[0][0]]);
+    loose[i] = 0;
+  }
 }
 
 export const saveGround = (env: Env) => write(env, bed);
@@ -242,11 +281,14 @@ export function strata(x: number, z: number, order: readonly number[], out: [num
   return out;
 }
 
+/** how far out the bowl's bed is counted: to its glass at the height of the plain bed */
+const bedRadius = (w: number, cy: number) => Math.sqrt(Math.max(0, (w / 2) ** 2 - (TANK.sand - cy) ** 2));
+
 /** how much floor each grid point stands for, in square units (1 unit = 10 cm, so lift × this is liters) */
 function areas(size: TankSize) {
   const s = TANK_SIZES[size], out = new Float32Array(N);
   const cell = (s.w / (NX - 1)) * (s.d / (NZ - 1));
-  const R = s.round ? Math.sqrt(Math.max(0, (s.w / 2) ** 2 - (TANK.sand - s.round.cy) ** 2)) : 0;
+  const R = s.round ? bedRadius(s.w, s.round.cy) : 0;
   for (let k = 0; k < NZ; k++)
     for (let i = 0; i < NX; i++) {
       const x = (i / (NX - 1) - 0.5) * s.w, z = (k / (NZ - 1) - 0.5) * s.d;
@@ -269,12 +311,23 @@ function content(b: Bed, w: Float32Array, base: Material) {
 /** liters of each material a tank holds beyond its plain bed (negative: that much has been dug out) */
 export const bedExtra = (env: Env, size: TankSize, base: Material) => content(read(env).bed, areas(size), base);
 
-/** the tank grew: the same soil, sand and gravel, spread over the bigger floor */
+/** a tank that starts with nothing in it: no bed, down to the bottom glass */
+export function bareGround(env: Env, size: TankSize) {
+  const b = emptyBed();
+  for (let i = 0; i < N; i++) b.lift[i] = Math.floor(bareLift(size, i) / STEP) * STEP; // (rounded down, so no sliver is left)
+  write(env, b);
+}
+
+/** the tank grew: the same soil, sand and gravel, spread over the bigger floor. Where the starting bed was dug right out, or never
+ *  laid, none comes back */
 export function regrowGround(env: Env, from: TankSize, to: TankSize) {
   const { bed: b, any } = read(env);
   if (!any) return;
   const k = (TANK_SIZES[from].w * TANK_SIZES[from].d) / (TANK_SIZES[to].w * TANK_SIZES[to].d);
-  b.lift.forEach((h, i) => (b.lift[i] = h * k));
+  b.lift.forEach((h, i) => {
+    const over = layered(b.layers[i]), bare = h - over < bareLift(from, i) + STEP;
+    b.lift[i] = bare ? Math.floor(bareLift(to, i) / STEP) * STEP + over * k : h * k;
+  });
   for (const l of b.layers) for (const x of l) x.t *= k;
   write(env, b);
 }
@@ -299,6 +352,7 @@ export function sculpt(x: number, z: number, r: number, mode: SculptMode, amount
       const q = ((px - x) ** 2 + (pz - z) ** 2) / (r * r);
       if (q >= 1) continue;
       const n = k * NX + i, f = (1 - q) ** 2, under = baseHeight(px, pz);
+      if (!w[n]) continue; // (past the bowl's bed: levelRim())
       let d = mode === "raise" ? amount * f : mode === "dig" ? -amount * f : ((at(i - 1, k) + at(i + 1, k) + at(i, k - 1) + at(i, k + 1)) / 4 - lift[n]) * Math.min(1, amount * 8) * f;
       const lo = Math.min(0, minGround() - under), hi = Math.max(0, maxGround() - under);
       // (digging clears a thin leftover right out, so no slivers stay on the bottom glass)
@@ -325,6 +379,7 @@ export function sculpt(x: number, z: number, r: number, mode: SculptMode, amount
     shaped = true;
   }
   if (!any) return null;
+  levelRim();
   if (mode === "smooth") return noLiters();
   const after = content(bed, w, base);
   return Object.fromEntries(MATERIALS.map((x) => [x, after[x] - before[x]])) as Liters;
@@ -417,18 +472,7 @@ export function slide(rounds: number, size: TankSize, base: Material, props: (x:
     }
   }
   if (still) loose.fill(0);
-  // under the round bowl's wall, past where ground counts: level with what lies next to it
-  if (TANK.round)
-    for (let i = 0; i < N; i++) {
-      if (w[i]) continue;
-      const x = px(i), z = pz(i), r = Math.hypot(x, z);
-      let near = -1, best = Infinity;
-      for (let j = 0; j < N; j++) if (w[j] && lift[j] !== was[j]) {
-        const d = Math.hypot(px(j) - x, pz(j) - z);
-        if (d < best) (best = d), (near = j);
-      }
-      if (near >= 0 && best < Math.max(dx, dz) * 1.5 && r > 0) lift[i] += lift[near] - was[near];
-    }
+  levelRim();
   let moved = 0, at = 0;
   for (let i = 0; i < N; i++) if (Math.abs(lift[i] - was[i]) > moved) (moved = Math.abs(lift[i] - was[i])), (at = i);
   if (!moved) return null;

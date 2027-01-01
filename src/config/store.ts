@@ -1,4 +1,4 @@
-// How the Shop's pets are stocked. Times are real minutes.
+// How the Shop's pets are stocked. Deliveries come at 12 AM and 12 PM in-game (store/stock.ts).
 import { SPECIES, SPECIES_IDS, type SpeciesId, type StoreSection } from "./species";
 
 /** The sections the pets for sale are picked from (store/stock.ts), and the Collection's headings. */
@@ -13,18 +13,10 @@ export const STORE_SECTIONS: { id: StoreSection; name: string }[] = [
 export const sectionOf = (id: SpeciesId): StoreSection => SPECIES[id].section ?? (SPECIES[id].water === "salt" ? "saltwater" : SPECIES[id].kind === "fish" ? "fish" : "invertebrates");
 
 export const STORE = {
-  /** tanks get a fresh batch of fish this often */
-  restockMinutes: 8,
   /** chance each unsold fish was "sold" while the delivery was away (the rest stay, and the tank is topped up) */
   soldChance: 0.4,
-  /** chance a tank is out of stock after a delivery (only when every fish sold)… */
-  outOfStockChance: 0.2,
-  /** …and how soon an empty / sold-out tank gets its next delivery */
-  emptyRestockMinutes: 3,
-  /** most species of one section for sale at once; a section with more shows them in turns */
+  /** most species of one section for sale at once; a section with more shows them in turns, a day each */
   maxPerShelf: 8,
-  /** how often the next species of a full section rotate in */
-  rotateMinutes: 20,
   /** pets per tank [min, max], from each species' `stock` */
   stock: Object.fromEntries(SPECIES_IDS.map((id) => [id, SPECIES[id].stock])) as Record<SpeciesId, [number, number]>,
 };

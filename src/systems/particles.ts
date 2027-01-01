@@ -5,6 +5,7 @@ import { FOOD } from "#models/food";
 import { SHARED } from "#models/particles";
 import { brineMat, flakeMat, pelletMat } from "#scene/crumbSkin";
 import type { SubstrateDef } from "#scene/look";
+import { glassFloor } from "#scene/ground";
 import { floorHeight, floorSlope } from "#scene/stage";
 
 const _m = new Matrix4();
@@ -483,8 +484,14 @@ export class SiltSystem {
   private alphaAttr = new InstancedBufferAttribute(this.alpha, 1);
   private grainAttr = new InstancedBufferAttribute(this.grain, 1);
   private colorAttr = new InstancedBufferAttribute(this.color, 3);
-  // camera-facing: a puff falls off softly to nothing (so it reads as a cloud, not a bubble), a grain has an edge
+  // camera-facing: a puff falls off softly to nothing (so it reads as a cloud, not a bubble), a grain has an edge.
+  // A puff is wider than its distance to the glass, so each pixel is also held inside the tank: the box, or the bowl's ball
   private mat = new ShaderMaterial({
+    uniforms: {
+      uMin: { value: new Vector3() },
+      uMax: { value: new Vector3() },
+      uBall: { value: new Vector3() }, // 1 for a bowl, its middle's height, its radius
+    },
     transparent: true,
     depthWrite: false,
     vertexShader: `
@@ -495,25 +502,37 @@ export class SiltSystem {
       varying float vA;
       varying float vG;
       varying vec3 vC;
+      varying vec3 vWorld;
       void main() {
         vUv = uv;
         vA = aAlpha;
         vG = aGrain;
         vC = aColor;
-        vec4 c = modelViewMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0);
-        c.xy += position.xy * length(instanceMatrix[0].xyz);
-        gl_Position = projectionMatrix * c;
+        // turned to the camera in the world, so each pixel knows where in the tank it is
+        vec2 at = position.xy * length(instanceMatrix[0].xyz);
+        vec3 right = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]);
+        vec3 up = vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]);
+        vWorld = (modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz + right * at.x + up * at.y;
+        gl_Position = projectionMatrix * viewMatrix * vec4(vWorld, 1.0);
       }`,
     fragmentShader: `
+      uniform vec3 uMin;
+      uniform vec3 uMax;
+      uniform vec3 uBall;
       varying vec2 vUv;
       varying float vA;
       varying float vG;
       varying vec3 vC;
+      varying vec3 vWorld;
       void main() {
+        // how far in from the glass (below 0: outside the tank)
+        vec3 room = min(vWorld - uMin, uMax - vWorld);
+        float inside = min(room.y, uBall.x > 0.5 ? uBall.z - distance(vWorld, vec3(0.0, uBall.y, 0.0)) : min(room.x, room.z));
+        if (inside <= 0.0) discard;
         float d = length(vUv - 0.5) * 2.0;
         float soft = 1.0 - smoothstep(0.0, 1.0, d);
         float a = mix(soft * soft, 1.0 - smoothstep(0.75, 1.0, d), vG);
-        gl_FragColor = vec4(vC, a * vA);
+        gl_FragColor = vec4(vC, a * vA * smoothstep(0.0, mix(0.12, 0.01, vG), inside));
       }`,
   });
 
@@ -573,6 +592,10 @@ export class SiltSystem {
   }
 
   update(dt: number) {
+    const u = this.mat.uniforms;
+    u.uMin.value.set(-TANK.w / 2, glassFloor(), -TANK.d / 2);
+    u.uMax.value.set(TANK.w / 2, TANK.h + TANK.head, TANK.d / 2);
+    u.uBall.value.set(TANK.round ? 1 : 0, TANK.cy, TANK.R);
     const drag = Math.max(0, 1 - dt * 2.2);
     for (let i = this.n - 1; i >= 0; i--) {
       this.age[i] += dt;
@@ -587,6 +610,11 @@ export class SiltSystem {
       this.x[i] += this.vx[i] * dt;
       this.y[i] += this.vy[i] * dt;
       this.z[i] += this.vz[i] * dt;
+      // the glass stops it (stirred up beside it, or drifting into it)
+      _p.set(this.x[i], this.y[i], this.z[i]);
+      keepInTank(_p, _p.y, this.grain[i] ? this.r[i] + 0.02 : Math.min(0.2, this.r[i]));
+      this.x[i] = _p.x;
+      this.z[i] = _p.z;
       const floor = floorHeight(this.x[i], this.z[i]);
       if (this.y[i] < floor) {
         this.y[i] = floor;

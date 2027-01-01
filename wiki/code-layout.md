@@ -208,6 +208,7 @@ src/
   systems/ripples.ts     surface ripples: food landing, gulps, bubble pops (instanced shader wave packets that ride the surface and bounce off the glass)
   systems/waveField.ts   the water surface as real waves (High with the showcase look)
   systems/leafBend.ts    leaves give way to what brushes past them; what does: game/pushers.ts
+  systems/pressed.ts      leaves of a plant close to the glass bend along it, so its foot can stand right at the pane
   systems/resting.ts     how a piece comes to rest on the ground and on others; falling.ts: the fall you see
   systems/eggs.ts        egg clutches in the tank: where they were laid, how far along they are, how many are left
   systems/shells.ts      empty shells left by snails that died: sink, save, scrub for coins
@@ -236,7 +237,7 @@ src/
   ui/tankInput.ts        taps, drags, holds, pinches and the wheel on the tank for each tool; keyboard shortcuts
   ui/viewMode.ts            View mode: the top and bottom bars, the follow card, the actions menu (tools, Play mode, following a pet, the view's angles and motions), field journal panel, its keys
   ui/tabbing.ts          Tab goes into the open menu, panel or popup, and focus back to its button when it closes
-  ui/tips.ts             View and Play mode's hover tips: a button's name, key and what else it does (data-tip, data-key, data-note)
+  ui/tips.ts             The hover tips, all over the game, never the browser's own `title`: a button's name, key and what else it does (data-tip, data-hotkey, data-note)
   ui/wallpaper.ts        wallpaper mode: full screen, the clock, alerts, swiping between tanks, keeping the screen awake, 30 fps when idle
   ui/settingsButton.ts   the Settings buttons (the HUD's and View mode's), and the hidden debug mode behind them (hold 4 s, then double tap or press Ctrl)
   ui/icons.ts            SVG icon set, soft duotone (all UI icons; no emoji)
@@ -257,5 +258,5 @@ src/
   ui/photo.ts            your own picture for the picture frame: picks, crops and shrinks it. Not used right now, like the frame
   ui/pip.ts              picture-in-picture (desktop Chrome / Edge): moves the tank's canvas into a floating window and back
   ui/noZoom.ts           blocks double-tap / pinch zoom on phones
-  store/stock.ts         random limited stock, deliveries, out of stock
+  store/stock.ts         random limited stock, deliveries at 12 AM and 12 PM, the lineup
 ```

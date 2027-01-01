@@ -154,8 +154,6 @@ left off, a new game starts in daytime, and it stops while paused.
 
 What is round the tank is always dark, by day and by night: only the light on the tank follows the clock.
 
-The **Shop sells pets from 8 AM to 8 PM** in-game; outside those hours you can still look round it, and buy food, decor and gear.
-
 ## Sickness, medicine and death
 
 1. **Getting sick.** When a fish's health falls below 30 it turns sick: pale, listing and slower. Health drops when a
@@ -194,12 +192,16 @@ fresh water.
 | Powder Blue Isopods | the same species, its wild color | 11 mm | 6 for $5 | 30 | 60% |
 | Piebald Isopods | the same species, each patched differently | 11 mm | 6 for $7 | 30 | 60% |
 
-The isopods share one tank's room between them, and so do the springtails: 15 orange isopods leave room for 15 others. Each
-color breeds true. The plump orange and blue springtails are slow and can't jump.
+The isopods share one tank's room between them, and so do the springtails: 15 orange isopods leave room for 15 others. The
+plump orange and blue springtails are slow and can't jump, and as species of their own they never mix.
 
 - **What they eat:** droppings and rotted food on the land, dead leaves and dead land plants. Living plants out of the
   water drop an old leaf now and then; the Vacuum takes leaves up too.
 - **Breeding:** they multiply while their air is damp, more with more to eat and more land.
+- **Mixing isopod colors:** a color on its own stays pure. Kept together, the colors breed with each other and those young are
+  Powder Blue, the wild color, so over a few hours of play the tank turns blue, sooner the more evenly it is mixed. **3** of each
+  color always breed true, so none is ever lost. A message tells you the first time, and the Shop's card warns you
+  (`MIXING` in `config/crew.ts`).
 - **Trouble:** in air drier than they need, with no dry land or with salt water, a colony dies
   slowly, over many minutes, with a warning first. Nothing happens to them while the game is closed.
 - **Seeing them:** tap one, or use **Look Closer** in Habitat → Inhabitants, then zoom. **Front View** goes back.

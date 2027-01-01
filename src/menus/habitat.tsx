@@ -117,6 +117,7 @@ function Inhabitants({ host, sheet, changed, gauges, open }: PageProps & { gauge
   const sorted = pets.map((f, i) => ({ f, rank: petStatus(f).rank, i })).sort((a, b) => a.rank - b.rank || a.i - b.i);
   const care = sorted.filter((p) => p.rank < 3 && p.rank !== 1).length;
   const crew = CREW_IDS.map((id) => ({ id, ...host.crew(id) })).filter((c) => c.count);
+  const mixed = crew.filter((c) => CREW[c.id].group === "isopod").length > 1;
   return (
     <div>
       {pets.length ? (
@@ -135,7 +136,7 @@ function Inhabitants({ host, sheet, changed, gauges, open }: PageProps & { gauge
         <Section title="Cleanup Crew">
           <Card>
             {crew.map(({ id, count, trouble }) => (
-              <Row key={id} title={`${CREW[id].plural} · ${count}`} sub={trouble ? <span className="tw:text-warn">They {CREW_TROUBLE[trouble].is}. {CREW_TROUBLE[trouble].fix}</span> : "Cleaning up and breeding."}>
+              <Row key={id} title={`${CREW[id].plural} · ${count}`} sub={trouble ? <span className="tw:text-warn">They {CREW_TROUBLE[trouble].is}. {CREW_TROUBLE[trouble].fix}</span> : mixed && CREW[id].group === "isopod" ? "Cleaning up and breeding. Mixed colors have blue babies." : "Cleaning up and breeding."}>
                 <Button onClick={() => host.lookAtCrew(id)}>Look Closer</Button>
               </Row>
             ))}
@@ -285,7 +286,7 @@ function Tanks({ host, changed }: PageProps) {
             <span className="tw:min-w-0 tw:flex-1">
               <span className="tw:block tw:truncate tw:text-[16px] tw:leading-tight tw:font-semibold">{t.name}</span>
               <span className="tw:mt-0.5 tw:block tw:text-[12.5px] tw:text-dim">{size.name} · {t.since ? agoText("Created", t.since) : "Yours from Early On"}</span>
-              <Full label="Pets" n={pets} max={size.maxPets} />
+              <Full label="Inhabitants" n={pets} max={size.maxPets} />
               <Full label="Plants & Decor" n={items} max={size.maxItems} />
             </span>
           </>
@@ -298,8 +299,8 @@ function Tanks({ host, changed }: PageProps) {
             <div className="tw:flex tw:items-center tw:gap-1 tw:px-3 tw:pb-2">
               <span className="tw:flex-1 tw:text-[12.5px] tw:text-dim">{here ? <Tag tone="good"><Icon name="check" />You're Here</Tag> : away < 1 ? "Visited Just Now" : away < 60 ? `Visited ${away} Min Ago` : `Visited ${Math.floor(away / 60)} Hr Ago`}</span>
               {host.sync && <Small label={t.hidden ? "Hidden from Friends" : "Friends Can See It"} pressed={!t.hidden} press={share}><Icon name={t.hidden ? "eyeOff" : "look"} /></Small>}
-              <Small label={`Rename ${t.name}`} press={rename}><Icon name="pencil" /></Small>
-              {s.tanks.length > 1 && <Small label={`Remove ${t.name}`} press={remove}><Icon name="trash" /></Small>}
+              <Small label={`Rename ${t.name}`} tip="Rename" press={rename}><Icon name="pencil" /></Small>
+              {s.tanks.length > 1 && <Small label={`Remove ${t.name}`} tip="Remove" press={remove}><Icon name="trash" /></Small>}
             </div>
           </div>
         );
@@ -311,12 +312,12 @@ function Tanks({ host, changed }: PageProps) {
   );
 }
 
-function Small({ label, pressed, press, children }: { label: string; pressed?: boolean; press(): void; children: React.ReactNode }) {
-  return <button type="button" aria-label={label} title={label} aria-pressed={pressed} onClick={press} className="tw:grid tw:size-11 tw:place-items-center tw:rounded-[13px] tw:text-[18px] tw:text-dim tw:transition-colors tw:hover:bg-ink/10 tw:hover:text-ink tw:pointer-fine:size-9">{children}</button>;
+function Small({ label, tip = label, pressed, press, children }: { label: string; tip?: string; pressed?: boolean; press(): void; children: React.ReactNode }) {
+  return <button type="button" aria-label={label} data-tip={tip} aria-pressed={pressed} onClick={press} className="tw:grid tw:size-11 tw:place-items-center tw:rounded-[13px] tw:text-[18px] tw:text-dim tw:transition-colors tw:hover:bg-ink/10 tw:hover:text-ink tw:pointer-fine:size-9">{children}</button>;
 }
 
 const Full = ({ label, n, max }: { label: string; n: number; max: number }) => (
-  <span className="tw:mt-1 tw:flex tw:items-center tw:gap-2 tw:text-[12.5px]" title={`${n} of ${max} ${label}`}>
+  <span className="tw:mt-1 tw:flex tw:items-center tw:gap-2 tw:text-[12.5px]">
     <span className="tw:w-25 tw:text-dim">{label}</span>
     <Bar pct={(n / Math.max(1, max)) * 100} tone={n >= max ? "warn" : "good"} />
     <span className="tw:w-10 tw:text-right tw:font-semibold tw:tabular-nums">{n}/{max}</span>

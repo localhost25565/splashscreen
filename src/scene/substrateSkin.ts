@@ -108,12 +108,12 @@ export function addGrains(mat: Material, kind: "floor" | "edge") {
       .replace("#include <common>", `#include <common>
 varying vec3 ${each("vK")};
 varying vec3 vGp;
-${edge ? "attribute float aMat;\nuniform float uBedKind;\nvec3 grOne(float from) { float m = aMat < -0.5 ? uBedKind : aMat; return vec3(equal(vec3(floor(m + 0.5)), from + vec3(0.0, 1.0, 2.0))); }" : `attribute vec3 ${each("aK")};`}`)
+${edge ? "attribute float aMat;\nattribute vec2 aGrain; // (how far along the wall and up it: stage.ts)\nuniform float uBedKind;\nvec3 grOne(float from) { float m = aMat < -0.5 ? uBedKind : aMat; return vec3(equal(vec3(floor(m + 0.5)), from + vec3(0.0, 1.0, 2.0))); }" : `attribute vec3 ${each("aK")};`}`)
       .replace("#include <project_vertex>", `#include <project_vertex>
-vGp = (modelMatrix * vec4(transformed, 1.0)).xyz;
+vGp = ${edge ? "vec3(aGrain, 0.0)" : "(modelMatrix * vec4(transformed, 1.0)).xyz"};
 ${edge ? split("grOne") : SETS.map((s) => `vK${s} = aK${s};`).join(" ")}`);
     shader.fragmentShader = shader.fragmentShader
-      .replace("#include <common>", `#include <common>\n#define GR_AT ${edge ? "vec2(vGp.x + vGp.z, vGp.y)" : "vGp.xz"}\n${COMMON}`)
+      .replace("#include <common>", `#include <common>\n#define GR_AT ${edge ? "vGp.xy" : "vGp.xz"}\n${COMMON}`)
       .replace("#include <color_fragment>", `#include <color_fragment>\n${DRAW}`)
       .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor = grRough;")
       // (the pieces stand up on the top; the cut edge is flat against the glass)

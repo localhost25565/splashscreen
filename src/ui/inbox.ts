@@ -215,6 +215,7 @@ export function messageRows(inbox: Inbox, fresh: ReadonlySet<number>, host: Inbo
     const del = document.createElement("button");
     del.className = "ib-del";
     del.setAttribute("aria-label", "Delete Message");
+    del.dataset.tip = "";
     del.innerHTML = icon("close");
     del.addEventListener("click", () => {
       sound.click();

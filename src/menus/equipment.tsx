@@ -162,7 +162,7 @@ function Light({ host, tier, set, slide }: { host: PanelHost; tier: number; set(
             {LIGHT_COLORS.map((n) => <button key={n} type="button" aria-label={`Light Color ${hex(n)}`} aria-pressed={n === color} onClick={() => set(() => (e.lightColor = n))} style={{ background: hex(n) }} className={`tw:h-10 tw:rounded-[12px] tw:pointer-fine:h-8 ${ring(n === color)}`} />)}
             {/* your own: a rainbow over the browser's color picker */}
             <label style={{ background: custom ? hex(color) : "conic-gradient(#ff4d4d, #ffd24d, #5dff6e, #4de3ff, #6a6aff, #ff4dff, #ff4d4d)" }} className={`tw:relative tw:h-10 tw:overflow-hidden tw:rounded-[12px] tw:pointer-fine:h-8 ${ring(custom)}`}>
-              <input type="color" aria-label="Pick a Custom Light Color" value={hex(color)} onChange={(ev) => set(() => (e.lightColor = parseInt(ev.target.value.slice(1), 16)), false)} className="tw:absolute tw:inset-0 tw:size-full tw:cursor-pointer tw:opacity-0" />
+              <input type="color" aria-label="Pick a Custom Light Color" data-tip="" value={hex(color)} onChange={(ev) => set(() => (e.lightColor = parseInt(ev.target.value.slice(1), 16)), false)} className="tw:absolute tw:inset-0 tw:size-full tw:cursor-pointer tw:opacity-0" />
             </label>
           </div>
         } />

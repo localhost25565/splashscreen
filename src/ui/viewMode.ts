@@ -29,7 +29,6 @@ import { icon, iconText, type IconName } from "./icons";
 import { messageRows, when, type Inbox, type InboxHost } from "./inbox";
 import { HAND_TOOLS, type Tool } from "./toolbar";
 import { followOpen } from "./tabbing";
-import { hoverTips } from "./tips";
 import { WALL_HOLD_MS, type WallpaperFrom } from "./wallpaper";
 
 export interface ViewModeHost {
@@ -167,7 +166,6 @@ export class ViewMode {
     // (the settings button is ui/settingsButton.ts, with the debug panel behind it)
     tap("viewHide", () => this.setHidden(true));
     this.holdFull($("viewFull"));
-    hoverTips($("viewHud"), $("viewTip"));
     followOpen();
     $("viewPause").addEventListener("click", () => this.pause()); // (pausing clicks by itself)
     $("viewHint").textContent = matchMedia("(pointer: coarse)").matches ? "Drag to Look Around · Pinch to Zoom" : "Drag to Look Around · Scroll to Zoom";
@@ -674,6 +672,7 @@ export class ViewMode {
       const del = document.createElement("button");
       del.className = "ib-del";
       del.setAttribute("aria-label", "Delete Note");
+      del.dataset.tip = "";
       del.innerHTML = icon("close");
       del.addEventListener("click", () => {
         sound.click();

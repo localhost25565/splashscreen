@@ -304,7 +304,7 @@ tap is still Settings). Hold again to switch it off. It lasts until the browser 
 
 | Tab | What it does |
 |---|---|
-| **Game** | Frame rate, draw calls and triangles; time of day and game speed; money, a payout now, and **Infinite Money** (nothing you buy costs anything, from other players too, and the Shop's locks on tank size, needed gear and opening hours are skipped; `systems/freeShop.ts`); a free-flying camera; a snapshot of the whole game to go back to |
+| **Game** | Frame rate, draw calls and triangles; time of day and game speed; money, a payout now, and **Infinite Money** (nothing you buy costs anything, from other players too, and the Shop's locks on tank size and needed gear are skipped; `systems/freeShop.ts`); a free-flying camera; a snapshot of the whole game to go back to |
 | **Water** | Every reading, with **Hold** to keep it there; all of them at once; adding waste, settled food and algae |
 | **Pets** | Everyone at once, or one pet: its needs, growth and look, making it sick, breeding, hatching eggs |
 | **Spawn** | Any pet in any look, up to 10 at a time, grown or young, past the tank's rules if you like |

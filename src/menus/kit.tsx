@@ -212,7 +212,7 @@ export function Blurb({ text }: { text: string }) {
 /** which end of the prices comes first */
 export function PriceSort({ high, set }: { high: boolean; set(high: boolean): void }) {
   return (
-    <button type="button" data-key="sort" aria-label={high ? "Price: High to Low" : "Price: Low to High"} title={high ? "Price: High to Low" : "Price: Low to High"} onClick={() => set(!high)} className="tw:flex tw:min-h-12 tw:flex-none tw:items-center tw:gap-0.5 tw:rounded-[14px] tw:bg-soft tw:px-2.5 tw:sm:px-3 tw:text-[13px] tw:font-semibold tw:text-ink tw:inset-ring tw:inset-ring-line tw:hover:bg-ink/13 tw:pointer-fine:min-h-10">
+    <button type="button" data-key="sort" aria-label={high ? "Price: High to Low" : "Price: Low to High"} data-tip="" onClick={() => set(!high)} className="tw:flex tw:min-h-12 tw:flex-none tw:items-center tw:gap-0.5 tw:rounded-[14px] tw:bg-soft tw:px-2.5 tw:sm:px-3 tw:text-[13px] tw:font-semibold tw:text-ink tw:inset-ring tw:inset-ring-line tw:hover:bg-ink/13 tw:pointer-fine:min-h-10">
       <span className="tw:sm:hidden">$</span><span className="tw:max-sm:hidden">Price</span>
       <svg viewBox="0 0 24 24" aria-hidden className={`tw:size-4 tw:fill-none tw:stroke-gold tw:stroke-[2.6] tw:transition-transform tw:duration-300 ${high ? "tw:rotate-180" : ""}`} strokeLinecap="round" strokeLinejoin="round"><path d="M12 19V5M6 11l6-6 6 6" /></svg>
     </button>

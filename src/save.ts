@@ -8,7 +8,7 @@ import { isPhoto } from "./ui/photo";
 import { rng } from "#models/geo";
 import { MATERIALS, type Material } from "#scene/ground";
 import { BAG_LITERS } from "#scene/look";
-import { CATALOG, EVAP_MAX, PEARLS_MAX, PEARL_OVERGROW, isPearlColor, isPearlShape, type PearlGrowth, type PearlSave, FISH_NAMES, MAX_TANKS, SALT_MAX, SPECIES, TANK_SIZES, normalizeVariant, sgOf, waterKind, type SpeciesId, type TankSize } from "./config";
+import { CATALOG, EVAP_MAX, PEARLS_MAX, PEARL_OVERGROW, isPearlColor, isPearlShape, type PearlGrowth, type PearlSave, FISH_NAMES, MAX_TANKS, SALT_MAX, SPECIES, SPECIES_IDS, TANK_SIZES, normalizeVariant, sgOf, waterKind, type SpeciesId, type TankSize } from "./config";
 
 export interface FishSave {
   id: number;
@@ -196,6 +196,8 @@ export interface GameState {
     food?: number[];
     /** the cleanup crew: how many of each kind, in the order of CREW_IDS (config/crew.ts) */
     crew?: number[];
+    /** its isopods of different colors have bred together (the player has been told) */
+    mixed?: boolean;
     /** dead leaves lying about, flattened: x, z, how much is left 0..1, turn */
     litter?: number[];
     /** seconds left for each shrimp that died: its remains break down unseen, fouling the water (algae grows) */
@@ -247,8 +249,9 @@ export interface StockFish {
 export interface StoreTankSave {
   species: SpeciesId;
   fish: StockFish[];
-  /** epoch ms of the next delivery */
-  restockAt: number;
+  /** when its last delivery came: on the in-game clock (`time`), and in epoch ms */
+  time: number;
+  at: number;
 }
 
 export const SAVE_KEY = "vivaria.save.v1";
@@ -765,7 +768,7 @@ export function sanitizeSave(raw: unknown): any | null {
   }
   for (const k of ["paidDay"]) if (typeof raw[k] === "number" && Number.isFinite(raw[k])) out[k] = raw[k];
   if (Array.isArray(raw.store)) {
-    out.store = list(raw.store, (t) => (isObj(t) && typeof t.species === "string" && Object.prototype.hasOwnProperty.call(SPECIES, t.species) ? { species: t.species as SpeciesId, restockAt: num(t.restockAt, 0, 0, 1e14), fish: list(t.fish, (f) => (isObj(f) ? { variant: normalizeVariant(t.species as SpeciesId, typeof f.variant === "string" ? f.variant : undefined), seed: num(f.seed, 0) } : null), 50) } : null), 50);
+    out.store = list(raw.store, (t) => (isObj(t) && typeof t.species === "string" && Object.prototype.hasOwnProperty.call(SPECIES, t.species) ? { species: t.species as SpeciesId, time: num(t.time, 0), at: num(t.at, 0, 0, 1e14), fish: list(t.fish, (f) => (isObj(f) ? { variant: normalizeVariant(t.species as SpeciesId, typeof f.variant === "string" ? f.variant : undefined), seed: num(f.seed, 0) } : null), 50) } : null), SPECIES_IDS.length);
   }
   if (raw.version === 2) {
     if (!Array.isArray(raw.tanks)) return null;

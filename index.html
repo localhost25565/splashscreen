@@ -88,16 +88,16 @@
             <span id="vmTemp" role="group" aria-label="Water Temperature" data-tip="Water Temperature"><b data-widest="20.0 °C"></b></span>
             <span id="vmClean" role="group" aria-label="How Clean the Water Is" data-tip="How Clean the Water Is"><b data-widest="100% Clean"></b></span>
           </div>
-          <button id="viewShop" aria-label="Shop" data-tip="Shop" data-key="B" data-note="Inhabitants, food, decor and gear." aria-expanded="false" aria-controls="shop"><b></b><i data-icon="shop"></i></button>
-          <button id="viewPause" class="hoop" aria-label="Pause" data-tip="Pause" data-key="P"></button>
-          <button id="viewSettings" class="hoop" aria-label="Settings" data-tip="Settings" data-key="S" aria-expanded="false" aria-controls="settingsPanel"><i data-icon="gear"></i></button>
+          <button id="viewShop" aria-label="Shop" data-tip="Shop" data-hotkey="B" data-note="Inhabitants, food, decor and gear." aria-expanded="false" aria-controls="shop"><b></b><i data-icon="shop"></i></button>
+          <button id="viewPause" class="hoop" aria-label="Pause" data-tip="Pause" data-hotkey="P"></button>
+          <button id="viewSettings" class="hoop" aria-label="Settings" data-tip="Settings" data-hotkey="S" aria-expanded="false" aria-controls="settingsPanel"><i data-icon="gear"></i></button>
         </header>
         <section id="viewCard" class="glass" hidden>
           <header>
             <small>Following <b id="wcCount"></b></small>
-            <button id="wcPrev" aria-label="Previous Pet" data-icon="caret"></button>
-            <button id="wcNext" aria-label="Next Pet" data-icon="caret"></button>
-            <button id="wcClose" aria-label="Stop Following" data-icon="close"></button>
+            <button id="wcPrev" aria-label="Previous Pet" data-tip data-icon="caret"></button>
+            <button id="wcNext" aria-label="Next Pet" data-tip data-icon="caret"></button>
+            <button id="wcClose" aria-label="Stop Following" data-tip data-icon="close"></button>
           </header>
           <h2 id="wcName"></h2>
           <p class="wc-kind"><span id="wcKind"></span> <i id="wcSci"></i></p>
@@ -124,18 +124,18 @@
                 <button id="vmViewBtn" aria-controls="vmView"><i data-icon="frame"></i><span>View</span></button>
               </div>
               <hr />
-              <button data-tool="feed" data-tip="Feed" data-key="1"><i data-icon="feed"></i><span>Feed</span></button>
-              <button id="vmToolsBtn" class="vm-tool" data-tip="Tools" data-key="2" aria-controls="vmTools"><i data-icon="wrench"></i><span>Tools</span></button>
-              <button data-tool="move" data-tip="Decorate" data-key="3"><i data-icon="decorate"></i><span>Decorate</span></button>
-              <button data-tool="land" data-tip="Landscape" data-key="4"><i data-icon="land"></i><span>Landscape</span></button>
+              <button data-tool="feed" data-tip="Feed" data-hotkey="1"><i data-icon="feed"></i><span>Feed</span></button>
+              <button id="vmToolsBtn" class="vm-tool" data-tip="Tools" data-hotkey="2" aria-controls="vmTools"><i data-icon="wrench"></i><span>Tools</span></button>
+              <button data-tool="move" data-tip="Decorate" data-hotkey="3"><i data-icon="decorate"></i><span>Decorate</span></button>
+              <button data-tool="land" data-tip="Landscape" data-hotkey="4"><i data-icon="land"></i><span>Landscape</span></button>
             </div>
             <!-- the page behind Tools: what you hold in the tank (src/systems/handTools.ts, net.ts) -->
             <div id="vmTools" role="group" aria-label="Tools" hidden>
               <button id="vmToolsBack" class="vm-row" aria-label="Back to the Actions"><i class="caret" data-icon="caret"></i><span>Tools</span></button>
               <hr />
-              <button class="vm-row" data-tool="sponge" data-tip="Sponge" data-key="5"><i data-icon="clean"></i><span>Sponge<small>Drag over algae or eggs</small></span></button>
-              <button class="vm-row" data-tool="vac" data-tip="Vacuum" data-key="6"><i data-icon="vacuum"></i><span>Vacuum<small>Drag over waste, shells and leaves</small></span></button>
-              <button class="vm-row" data-tool="net" data-tip="Net" data-key="7"><i data-icon="net"></i><span>Net<small id="netNote">Duckweed</small></span></button>
+              <button class="vm-row" data-tool="sponge" data-tip="Sponge" data-hotkey="5"><i data-icon="clean"></i><span>Sponge<small>Drag over algae or eggs</small></span></button>
+              <button class="vm-row" data-tool="vac" data-tip="Vacuum" data-hotkey="6"><i data-icon="vacuum"></i><span>Vacuum<small>Drag over waste, shells and leaves</small></span></button>
+              <button class="vm-row" data-tool="net" data-tip="Net" data-hotkey="7"><i data-icon="net"></i><span>Net<small id="netNote">Duckweed</small></span></button>
             </div>
             <!-- the page behind View: its toggles come from ANGLES and MOTIONS (src/controls/viewMode.ts) -->
             <div id="vmView" role="group" aria-label="View" hidden>
@@ -173,7 +173,7 @@
                   <button id="subTab" role="tab" aria-selected="true" aria-controls="subPane">Substrate</button>
                   <button id="waterTab" role="tab" aria-selected="false" aria-controls="waterMenu">Water Level</button>
                 </div>
-                <button class="side-close" aria-label="Hide"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+                <button class="side-close" aria-label="Hide" data-tip><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
               </div>
               <div class="side-body">
                 <div id="subPane" role="tabpanel" aria-labelledby="subTab">
@@ -191,8 +191,8 @@
           </div>
           <!-- Landscape and Decorate: undo and redo, at the other side of the screen (src/game/layout.ts) -->
           <div id="undoBar" class="glass hidden" role="group" aria-label="Undo and Redo">
-            <button id="undoBtn" class="chip" data-tip="Undo" data-key="Ctrl Z" aria-label="Undo" disabled><i data-icon="undo"></i><span>Undo</span></button>
-            <button id="redoBtn" class="chip" data-tip="Redo" data-key="Ctrl Shift Z" aria-label="Redo" disabled><i data-icon="redo"></i><span>Redo</span></button>
+            <button id="undoBtn" class="chip" data-tip="Undo" data-hotkey="Ctrl Z" aria-label="Undo" disabled><i data-icon="undo"></i><span>Undo</span></button>
+            <button id="redoBtn" class="chip" data-tip="Redo" data-hotkey="Ctrl Shift Z" aria-label="Redo" disabled><i data-icon="redo"></i><span>Redo</span></button>
           </div>
           <!-- the tool in hand -->
           <div id="viewTool" class="glass" hidden>
@@ -221,30 +221,29 @@
             </div>
             <div id="rotateBar" class="chooser hidden">
               <button id="placeItem" class="chip" aria-label="Place"><i data-icon="check"></i> Place</button>
-              <button data-adjust="tz" data-step="1" class="chip" data-tip="Lean It Over" data-key="T">Lean</button>
-              <button data-adjust="tx" data-step="1" class="chip" data-tip="Tip It Forward or Back" data-key="Y">Tip</button>
-              <button data-adjust="sink" data-step="1" class="chip" data-tip="Push It Into the Ground" data-key="↓">Sink</button>
-              <button data-adjust="sink" data-step="-1" class="chip" data-tip="Pull It Back Up" data-key="↑">Lift</button>
-              <button id="bendItem" class="chip hidden" aria-pressed="false" data-tip="Bend Its Branches" data-key="G">Bend</button>
-              <button id="trimItem" class="chip hidden" data-tip="Cut It Back" data-key="C">Trim</button>
+              <button data-adjust="tz" data-step="1" class="chip" data-tip="Lean It Over" data-hotkey="T">Lean</button>
+              <button data-adjust="tx" data-step="1" class="chip" data-tip="Tip It Forward or Back" data-hotkey="Y">Tip</button>
+              <button data-adjust="sink" data-step="1" class="chip" data-tip="Push It Into the Ground" data-hotkey="↓">Sink</button>
+              <button data-adjust="sink" data-step="-1" class="chip" data-tip="Pull It Back Up" data-hotkey="↑">Lift</button>
+              <button id="bendItem" class="chip hidden" aria-pressed="false" data-tip="Bend Its Branches" data-hotkey="G">Bend</button>
+              <button id="trimItem" class="chip hidden" data-tip="Cut It Back" data-hotkey="C">Trim</button>
               <button id="delItem" class="chip" aria-label="Store"><i data-icon="storage"></i> <span id="delLabel">Store</span></button>
               <button id="gearOff" class="chip hidden">Turn Off</button>
             </div>
             <button id="viewToolDone">Done</button>
           </div>
           <nav id="viewBar" class="glass" aria-label="View">
-            <button id="viewActionsBtn" data-tip="Actions" data-key="A" aria-expanded="false" aria-controls="viewActions"><i data-icon="actions"></i><span>Actions</span><em id="viewTouring" class="dot" aria-label="The camera is moving by itself." hidden></em></button>
-            <button id="viewTank" aria-expanded="false" aria-controls="viewTankMenu" data-tip="Habitat" data-key="E"><i data-icon="aquarium"></i><span>Habitat</span><em id="viewTankNew" class="dot" aria-label="Something New in Friends" hidden></em></button>
-            <button id="viewNotesBtn" aria-expanded="false" aria-controls="viewNotes" data-tip="Journal" data-key="J"><i data-icon="book"></i><span>Journal</span><em id="viewNew" class="dot" aria-label="Something New" hidden></em></button>
+            <button id="viewActionsBtn" data-tip="Actions" data-hotkey="A" aria-expanded="false" aria-controls="viewActions"><i data-icon="actions"></i><span>Actions</span><em id="viewTouring" class="dot" aria-label="The camera is moving by itself." hidden></em></button>
+            <button id="viewTank" aria-expanded="false" aria-controls="viewTankMenu" data-tip="Habitat" data-hotkey="E"><i data-icon="aquarium"></i><span>Habitat</span><em id="viewTankNew" class="dot" aria-label="Something New in Friends" hidden></em></button>
+            <button id="viewNotesBtn" aria-expanded="false" aria-controls="viewNotes" data-tip="Journal" data-hotkey="J"><i data-icon="book"></i><span>Journal</span><em id="viewNew" class="dot" aria-label="Something New" hidden></em></button>
           </nav>
         </div>
         <p id="viewHint"></p>
-        <button id="viewFront" aria-label="Back to the Front View" data-tip="Back to the Front View" data-key="Space" hidden><i data-icon="up"></i><span>Front<em> View</em></span></button>
+        <button id="viewFront" aria-label="Back to the Front View" data-tip="Back to the Front View" data-hotkey="Space" hidden><i data-icon="up"></i><span>Front<em> View</em></span></button>
         <div id="viewCorner">
-          <button id="viewHide" class="bare" aria-label="Hide the Controls" data-tip="Hide the Controls" data-key="H"><i data-icon="look"></i><span>Hide</span></button>
-          <button id="viewFull" class="hoop" aria-label="Full Screen. Hold for Wallpaper Mode" data-tip="Full Screen" data-key="F" data-note="Hold for wallpaper mode."><i data-icon="expand"></i><svg class="hold-ring" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="23" pathLength="1"/></svg></button>
+          <button id="viewHide" class="bare" aria-label="Hide the Controls" data-tip="Hide the Controls" data-hotkey="H"><i data-icon="look"></i><span>Hide</span></button>
+          <button id="viewFull" class="hoop" aria-label="Full Screen. Hold for Wallpaper Mode" data-tip="Full Screen" data-hotkey="F" data-note="Hold for wallpaper mode."><i data-icon="expand"></i><svg class="hold-ring" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="23" pathLength="1"/></svg></button>
         </div>
-        <div id="viewTip" aria-hidden="true"></div>
       </div>
 
       <!-- ===== Play mode: swimming as a pet (src/ui/joystick.ts). Its top line, round buttons, hint and hover tips are dressed as
@@ -258,26 +257,25 @@
             <span id="playMood" role="group" aria-label="Happiness"><small aria-hidden="true">Happiness</small><b data-widest="100%"></b></span>
           </div>
           <div id="playSwitch">
-            <button id="playPrev" class="hoop" aria-label="Previous Inhabitant" data-tip="Previous Inhabitant" data-key="Q"><i data-icon="caret"></i></button>
-            <button id="playNext" class="hoop" aria-label="Next Inhabitant" data-tip="Next Inhabitant" data-key="E"><i data-icon="caret"></i></button>
+            <button id="playPrev" class="hoop" aria-label="Previous Inhabitant" data-tip="Previous Inhabitant" data-hotkey="Q"><i data-icon="caret"></i></button>
+            <button id="playNext" class="hoop" aria-label="Next Inhabitant" data-tip="Next Inhabitant" data-hotkey="E"><i data-icon="caret"></i></button>
           </div>
-          <button id="btnExit" class="hoop" aria-label="Stop Playing" data-tip="Stop Playing" data-key="Esc"><i data-icon="close"></i></button>
+          <button id="btnExit" class="hoop" aria-label="Stop Playing" data-tip="Stop Playing" data-hotkey="Esc"><i data-icon="close"></i></button>
         </header>
         <div id="joy"><div id="joyKnob"></div></div>
         <!-- the action button: what this pet can do when the player asks (a dash) -->
-        <button id="btnAction" class="hoop" aria-label="Dash" data-tip="Dash" data-key="Space"><i data-icon="boost"></i><span>Dash</span><svg class="hold-ring" viewBox="0 0 48 48" aria-hidden="true"><circle id="actionRing" cx="24" cy="24" r="23" pathLength="1"/></svg></button>
+        <button id="btnAction" class="hoop" aria-label="Dash" data-tip="Dash" data-hotkey="Space"><i data-icon="boost"></i><span>Dash</span><svg class="hold-ring" viewBox="0 0 48 48" aria-hidden="true"><circle id="actionRing" cx="24" cy="24" r="23" pathLength="1"/></svg></button>
         <p id="playHint"></p>
-        <div id="playTip" aria-hidden="true"></div>
       </div>
 
       <!-- ===== visiting another player's tank: look around and swim only ===== -->
       <div id="visitHud" class="layer hidden">
         <header class="visit-top">
-          <button id="visitLeave" class="round" aria-label="Go Home" data-icon="close"></button>
+          <button id="visitLeave" class="round" aria-label="Go Home" data-tip data-icon="close"></button>
           <div class="visit-title pill">
-            <button id="visitPrev" class="vt-arrow" aria-label="Their Previous Habitat">&#8249;</button>
+            <button id="visitPrev" class="vt-arrow" aria-label="Their Previous Habitat" data-tip>&#8249;</button>
             <div class="vt-text"><small id="visitWho"></small><b id="visitTank"></b></div>
-            <button id="visitNext" class="vt-arrow" aria-label="Their Next Habitat">&#8250;</button>
+            <button id="visitNext" class="vt-arrow" aria-label="Their Next Habitat" data-tip>&#8250;</button>
           </div>
         </header>
         <div class="visit-hint pill">Drag to Look Around · Tap a Pet to Swim with It</div>
@@ -289,48 +287,48 @@
 
       <!-- ===== panels ===== -->
       <div id="tankPanel" class="sheet hidden">
-        <div class="sheet-head"><button id="tankBack" class="head-back hidden" aria-label="Back to Inhabitants"></button><h2><span id="tankTitle">Habitat</span><button id="tankRename" class="head-rename hidden" aria-label="Rename Pet"></button></h2><button class="close" data-close="tankPanel" data-icon="close"></button></div>
+        <div class="sheet-head"><button id="tankBack" class="head-back hidden" aria-label="Back to Inhabitants" data-tip></button><h2><span id="tankTitle">Habitat</span><button id="tankRename" class="head-rename hidden" aria-label="Rename Pet" data-tip="Rename"></button></h2><button class="close" data-close="tankPanel" aria-label="Close" data-tip data-icon="close"></button></div>
         <div id="gauges"></div>
         <div class="sheet-body" id="tankBody"></div>
       </div>
 
       <div id="storagePanel" class="sheet hidden">
-        <div class="sheet-head"><h2>Storage <small>All Habitats</small></h2><button class="close" data-close="storagePanel" data-icon="close"></button></div>
+        <div class="sheet-head"><h2>Storage <small>All Habitats</small></h2><button class="close" data-close="storagePanel" aria-label="Close" data-tip data-icon="close"></button></div>
         <div class="sheet-body" id="storageBody"></div>
       </div>
 
       <div id="playersPanel" class="sheet hidden">
-        <div class="sheet-head"><button id="playersBack" class="head-back hidden" aria-label="Back to Friends"></button><h2 id="playersTitle">Friends</h2><button class="close" data-close="playersPanel" data-icon="close"></button></div>
+        <div class="sheet-head"><button id="playersBack" class="head-back hidden" aria-label="Back to Friends" data-tip></button><h2 id="playersTitle">Friends</h2><button class="close" data-close="playersPanel" aria-label="Close" data-tip data-icon="close"></button></div>
         <div id="playersTabs"></div>
         <div class="sheet-body" id="playersBody"></div>
       </div>
 
       <div id="marketPanel" class="sheet hidden">
-        <div class="sheet-head"><button id="marketBack" class="head-back hidden" aria-label="Back to the Market"></button><h2 id="marketTitle">Market</h2><button class="close" data-close="marketPanel" data-icon="close"></button></div>
+        <div class="sheet-head"><button id="marketBack" class="head-back hidden" aria-label="Back to the Market" data-tip></button><h2 id="marketTitle">Market</h2><button class="close" data-close="marketPanel" aria-label="Close" data-tip data-icon="close"></button></div>
         <div id="marketTabs"></div>
         <div class="sheet-body" id="marketBody"></div>
       </div>
 
       <div id="journalPanel" class="sheet hidden">
-        <div class="sheet-head"><button id="journalBack" class="head-back hidden" aria-label="Back"></button><h2 id="journalTitle">Collection</h2><span id="journalCount" class="pill jr-count"></span><button class="close" data-close="journalPanel" data-icon="close"></button></div>
+        <div class="sheet-head"><button id="journalBack" class="head-back hidden" aria-label="Back" data-tip></button><h2 id="journalTitle">Collection</h2><span id="journalCount" class="pill jr-count"></span><button class="close" data-close="journalPanel" aria-label="Close" data-tip data-icon="close"></button></div>
         <div class="sheet-body" id="journalBody"></div>
       </div>
 
       <div id="settingsPanel" class="sheet hidden">
-        <div class="sheet-head"><h2>Settings</h2><button class="close" data-close="settingsPanel" data-icon="close"></button></div>
+        <div class="sheet-head"><h2>Settings</h2><button class="close" data-close="settingsPanel" aria-label="Close" data-tip data-icon="close"></button></div>
         <div id="settingsTabs"></div>
         <div class="sheet-body" id="settingsBody"></div>
       </div>
 
       <!-- the hidden debug panel (src/ui/debugPanel.ts) -->
       <div id="debugPanel" class="sheet hidden">
-        <div class="sheet-head"><h2>Debug</h2><button class="close" data-close="debugPanel" data-icon="close"></button></div>
+        <div class="sheet-head"><h2>Debug</h2><button class="close" data-close="debugPanel" aria-label="Close" data-tip data-icon="close"></button></div>
         <div id="debugTabs"></div>
         <div class="sheet-body" id="debugBody"></div>
       </div>
 
       <div id="shop" class="sheet hidden">
-        <div class="sheet-head"><button id="shopBack" class="head-back hidden" aria-label="Back to the Pets"></button><h2 id="shopTitle">Shop</h2><span class="pill small-money"><i data-icon="money"></i><b id="shopMoney">0.00</b></span><button class="close" data-close="shop" data-icon="close"></button></div>
+        <div class="sheet-head"><button id="shopBack" class="head-back hidden" aria-label="Back to the Pets" data-tip></button><h2 id="shopTitle">Shop</h2><span class="pill small-money"><i data-icon="money"></i><b id="shopMoney">0.00</b></span><button class="close" data-close="shop" aria-label="Close" data-tip data-icon="close"></button></div>
         <div id="shopTabs" class="tabs"></div>
         <div class="sheet-body" id="shopGrid"></div>
       </div>
@@ -347,6 +345,8 @@
       <div id="wallAlerts"></div>
       <div id="wallClock"><b id="wallTime"><span id="wallDigits"></span><small id="wallHalf"></small></b><span id="wallDate"></span></div>
       <div id="wallHint" class="pill" aria-live="polite">Hold the Tank to Leave Wallpaper Mode</div>
+      <!-- the hover tip of whatever the mouse rests on (src/ui/tips.ts) -->
+      <div id="tip" aria-hidden="true"></div>
     </div>
     <script type="module" src="./src/main.ts"></script>
   </body>

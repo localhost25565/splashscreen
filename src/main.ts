@@ -51,7 +51,8 @@ import type { Bivalve, Pet } from "./entities/pets";
 import { collectPearl, pearlPrice, removePearls } from "./game/pearls";
 import { CameraRig, BOOST } from "./controls/player";
 import { BEAM, createStage, floorHeight } from "./scene/stage";
-import { bedExtra, loadGround, regrowGround, saveGround, MATERIALS, bedMaterial } from "./scene/ground";
+import { hoverTips } from "./ui/tips";
+import { bareGround, bedExtra, loadGround, regrowGround, saveGround, MATERIALS, bedMaterial } from "./scene/ground";
 import { Layout } from "./game/layout";
 import { Pushers } from "./game/pushers";
 import { prefs } from "./prefs";
@@ -61,7 +62,7 @@ import { LandscapeTool } from "./ui/landscapeTool";
 import { fillWater } from "./scene/water";
 import { timeUniform } from "./scene/materials";
 import { matShade, blueLight, Environment } from "./systems/environment";
-import { NightTint, clockInfo, isShopOpen, midnights, nightAmount, CYCLE } from "./systems/daynight";
+import { NightTint, clockInfo, midnights, nightAmount, CYCLE } from "./systems/daynight";
 import { TankFx } from "./scene/fx";
 import { haptics } from "./haptics";
 import { graphics } from "./graphics";
@@ -460,7 +461,7 @@ const layout = new Layout({
       const b = $<HTMLButtonElement>(id);
       b.disabled = !what;
       b.dataset.tip = what ? `${name}: ${what}` : name;
-      b.dataset.key = key;
+      b.dataset.hotkey = key;
       b.setAttribute("aria-label", b.dataset.tip);
     }
   },
@@ -551,7 +552,6 @@ const panels: Panels = new Panels({
   storeDecor: (uid) => storeDecor(uid),
   sellPearls,
   buyPet: (species, variant, seed, price) => addFish(species, variant, seed, price),
-  storeOpen: () => isShopOpen(state.time),
   buyItem(id: string) {
     const c = catalogById(id);
     if (c.extraTank) {
@@ -561,9 +561,12 @@ const panels: Panels = new Panels({
       if (!canPay(state, price)) return sound.nope(), "Not Enough";
       charge(state, price);
       const name = `Habitat ${state.tanks.length + 1}`;
-      state.tanks.push(newTank(name));
+      const bought = newTank(name); // (as from the shop: dry, with nothing on its bottom glass)
+      bareGround(bought.env, bought.tank);
+      bought.env.level = 0;
+      state.tanks.push(bought);
       buyFeedback();
-      hud.toast(`Bought ${name}! Go to it from Habitat → My Habitats.`, "star");
+      hud.toast(`Bought ${name}! It starts empty: go to it from Habitat → My Habitats, then lay a substrate and add water with Landscape.`, "star");
       save();
       return null;
     }
@@ -1145,6 +1148,7 @@ const inboxHost: Omit<InboxHost, "openPet"> = {
     playersUi.open();
   },
 };
+hoverTips($("app"), $("tip"));
 const viewMode: ViewMode = new ViewMode(viewCam, notes, inbox, inboxHost, {
   canEnter: () => !rig.inPlay && !visit && !upgrading && !resetting && !over && !wallpaper.active && !noclip.enabled && !tankPip.isOpen,
   clear() {

@@ -1,10 +1,11 @@
-// The Shop's pets: which are waiting in each of its tanks, deliveries, and sell-outs.
+// The Shop's pets: which are waiting in each of its tanks, deliveries at 12 AM and 12 PM
+// on the in-game clock, and the lineup, which changes at 12 AM. What sells out is back with the next delivery.
 // Every store fish is an individual (bettas get a random tail / pattern / color / band
 // and their own pattern seed), so what you see is exactly what you buy.
 import { SPECIES, STORE, STORE_SECTIONS, randomSeed, randomVariant, sectionOf, type SpeciesId } from "#config";
 import type { GameState, StockFish, StoreTankSave } from "#save";
+import { CYCLE, midnights, twelves } from "#systems/daynight";
 
-const MIN = 60_000;
 const SPECIES_ORDER = Object.keys(SPECIES) as SpeciesId[];
 
 function newFish(species: SpeciesId): StockFish {
@@ -12,23 +13,23 @@ function newFish(species: SpeciesId): StockFish {
 }
 
 /** A delivery tops the tank up: each fish already there may have sold, the rest stay (same objects, so they don't pop). */
-function delivery(species: SpeciesId, current: StockFish[], allowEmpty: boolean): StockFish[] {
+function delivery(species: SpeciesId, current: StockFish[]): StockFish[] {
   const kept = current.filter(() => Math.random() >= STORE.soldChance);
-  if (!kept.length && allowEmpty && Math.random() < STORE.outOfStockChance) return []; // the truck didn't bring any
   const [lo, hi] = STORE.stock[species];
-  // rare species: most deliveries don't bring any
+  // rare species: many deliveries bring none, or just the one when the tank would stand empty
   const rare = SPECIES[species].rare;
-  if (rare !== undefined && Math.random() >= rare) return kept.slice(0, hi);
+  if (rare !== undefined && Math.random() >= rare) return kept.length ? kept.slice(0, hi) : [newFish(species)];
   const n = lo + Math.floor(Math.random() * (hi - lo + 1));
   const out = kept.slice(0, hi);
   while (out.length < n) out.push(newFish(species));
   return out;
 }
 
-function restock(t: StoreTankSave, now: number, allowEmpty = true) {
-  t.fish = delivery(t.species, t.fish, allowEmpty);
-  const rare = SPECIES[t.species].rare !== undefined;
-  t.restockAt = now + (t.fish.length || rare ? STORE.restockMinutes : STORE.emptyRestockMinutes) * MIN;
+/** The clock has passed 12 since the last delivery. It stands still while the game is paused or closed, so being away for
+ *  as long as half an in-game day brings one too. */
+function due(t: StoreTankSave, time: number, now: number) {
+  const away = (now - t.at) / 1000 - (time - t.time);
+  return twelves(time) !== twelves(t.time) || away >= CYCLE / 2;
 }
 
 /** Make sure every species has a store tank and deliveries are up to date. Returns true if anything changed. */
@@ -37,15 +38,15 @@ export function refreshStock(state: GameState, now = Date.now(), hold?: SpeciesI
   state.store ??= [];
   for (const sp of SPECIES_ORDER) {
     let t = state.store.find((x) => x.species === sp);
-    const first = !t;
     if (!t) {
-      t = { species: sp, fish: [], restockAt: 0 };
+      t = { species: sp, fish: [], time: 0, at: 0 };
       state.store.push(t);
     }
     // `hold`: the player is looking at a fish in this tank, so the delivery waits a moment
-    if (now >= t.restockAt && sp !== hold) {
-      // first visit: every tank starts stocked
-      restock(t, now, !first);
+    if (sp !== hold && due(t, state.time, now)) {
+      t.fish = delivery(sp, t.fish);
+      t.time = state.time;
+      t.at = now;
       changed = true;
     }
   }
@@ -55,11 +56,8 @@ export function refreshStock(state: GameState, now = Date.now(), hold?: SpeciesI
 
 // ------------------------------------------------------------ shelf lineup
 // Not every species is for sale at once: each section shows at most STORE.maxPerShelf, a window that slides along a fixed
-// shuffled order every STORE.rotateMinutes, so every species keeps coming back. It all follows from the clock, so the
+// shuffled order at 12 AM, so every species keeps coming back. It all follows from the in-game clock, so the
 // lineup needs no saving and is the same after a reload.
-
-/** which rotation we're in (changes every STORE.rotateMinutes) */
-const lineupEpoch = (now = Date.now()) => Math.floor(now / (STORE.rotateMinutes * MIN));
 
 /** small seeded random generator (mulberry32), so a lineup is the same for the same epoch */
 function seeded(seed: number) {
@@ -102,19 +100,21 @@ function shelfWindow(all: SpeciesId[], key: number, epoch: number) {
 const FRESH = STORE_SECTIONS.filter((sec) => sec.id !== "saltwater");
 const isSalt = (id: SpeciesId) => sectionOf(id) === "saltwater";
 
-/** the species for sale now */
-export function shelfLineup(now = Date.now()): SpeciesId[] {
-  const epoch = lineupEpoch(now);
+/** the species for sale on the in-game day of `time` */
+export const shelfLineup = (time: number) => lineupOf(midnights(time));
+/** ... and on the day after it */
+export const nextLineup = (time: number) => lineupOf(midnights(time) + 1);
+
+function lineupOf(epoch: number): SpeciesId[] {
   const fresh = FRESH.flatMap((sec, i) => shelfWindow(SPECIES_ORDER.filter((id) => sectionOf(id) === sec.id), i, epoch));
   const salt = [0, 1, 2].flatMap((row) => shelfWindow(SPECIES_ORDER.filter((id) => isSalt(id) && saltRow(id) === row), 10 + row, epoch));
   return [...fresh, ...salt];
 }
 
-/** Remove a bought fish; a sold-out tank gets its next delivery sooner. */
-export function takeFromStock(state: GameState, species: SpeciesId, seed: number, now = Date.now()) {
+/** Remove a bought fish. */
+export function takeFromStock(state: GameState, species: SpeciesId, seed: number) {
   const t = state.store?.find((x) => x.species === species);
   if (!t) return;
   const i = t.fish.findIndex((f) => f.seed === seed);
   if (i >= 0) t.fish.splice(i, 1);
-  if (t.fish.length === 0) t.restockAt = Math.min(t.restockAt, now + STORE.emptyRestockMinutes * MIN);
 }
