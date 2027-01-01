@@ -49,7 +49,7 @@ sizes say Upgrade from the start, since they grow the tank you already have. The
 | | Shipwreck | $12 | A small wooden ship long on the bottom: heeled over, a side stove in so her ribs show, a snapped mast, a ragged sail and a rusty gun beside her |
 | | Clay Pot | $4 | A cozy hideout on its side. It is hollow: small pets swim in through the mouth, and rest inside at night |
 | | Sunken Statue | $9 | An ancient stone head in courses of sandstone, eyes lowered under a lotus crown, mossy at the base |
-| | Basking Platform | $7 | A turtle ramp of turf on a dark slab, held by clear acrylic brackets on the **left or right end glass** with four suction cups. A long flat deck juts out just under the water line (a turtle on it is mostly out of the water) and a short, gentle ramp (about 22°) slopes down from its end into the water. Drag it to slide it along the glass, or to the other half of the tank to move it to the other glass; it can't be turned. **Needs a Medium or Large Tank** (too big for the small ones). Musk turtles swim to the foot of the ramp, walk up it and rest on the deck, one at a time; African dwarf frogs live entirely in water, so they rest in the shelter just under the deck; pom pom and panther crabs, dwarf crayfish and mystery and nerite snails climb the end glass beside it and wander on the deck for a while (by day, when fed). See [Pets](pets.md) |
+| | Basking Platform | $7 | A turtle ramp of plastic turf on a clear acrylic plate, held by clear brackets on the **left or right end glass** with four suction cups. A long flat deck juts out just under the water line (a turtle on it is mostly out of the water) and a short, gentle ramp (about 22°) slopes down from its end into the water. Drag it to slide it along the glass, or to the other half of the tank to move it to the other glass; it can't be turned. **Needs a Medium or Large Tank** (too big for the small ones). Musk turtles swim to the foot of the ramp, walk up it and rest on the deck, one at a time; African dwarf frogs live entirely in water, so they rest in the shelter just under the deck; pom pom and panther crabs, dwarf crayfish and mystery and nerite snails climb the end glass beside it and wander on the deck for a while (by day, when fed). See [Pets](pets.md) |
 | | Pirate Ship | $15 | A painted wooden ship model: planked hull with gun ports, a carved sheep's head with ridged horns for a figurehead, a pale-green sail with a skull and crossbones, striped back sail, crow's nests, rigging and an anchor at each bow |
 | | Pineapple House | $11 | A hut made of a whole pineapple: ripe rind with its eyes in spirals, a crown of stiff leaves, an arched doorway and round windows in navy studded frames, a blue pipe. It is hollow: small pets swim in through the doorway, and rest inside at night |
 | | Slate Stone | $3.50 | A stack of flat slabs |
@@ -220,8 +220,9 @@ Soil and substrates are sold in 5 L bags in Shop → Decor:
 Aqua Soil is dark baked soil in small round granules, as used in planted tanks. For now it is only a look: plants grow
 the same in every substrate. Ants can't nest in it; they need Soil or Sand.
 
-The stock is shared by all tanks. The ground can be heaped to a little over half the water's depth and dug almost to the
-glass. A size upgrade keeps the shape and spreads the same amounts over the bigger floor. Removing a tank returns what
+The stock is shared by all tanks. The ground can be heaped to 60% of the tank's height and dug right down to the glass.
+Each spot keeps up to three layers over the starting bed, seen through the glass as stripes; digging takes the top one first. Under water sand slides once it
+is steeper than about 33°, gravel and pebbles 38°, lava 40° and soil 42°. Every substrate but the sands shows real loose pieces on top. A size upgrade keeps the shape and spreads the same amounts over the bigger floor. Removing a tank returns what
 you had heaped up in it.
 
 ### Backgrounds

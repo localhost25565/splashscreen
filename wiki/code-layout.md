@@ -27,6 +27,7 @@ Dockerfile, render.yaml  the multiplayer server (and the admin page) as a Render
 .dockerignore            keeps the Docker build context to server/, admin/, src/config, package.json and bun.lock
 netlify.toml             Netlify build and cache settings, MP_SERVER_URL, and the /admin pass-through to the server (the service worker in `scripts/build.ts` skips `/admin` too)
 scripts/build.ts         production build + PWA manifest, icons and service worker (which keeps a recorded soundscape once it has been played)
+scripts/dev.ts           the dev server with the v3 tests at /device-test/ (`bun --hot scripts/dev.ts`; `.claude/launch.json` starts it)
 scripts/repeatTests.ts   runs all tests many times and compares how each run ended (`bun run test:repeat`)
 tests/                   the automatic tests and, in kit/, the pretend world they run in ([Tests](testing.md))
 scripts/icon.ts          the logo → PNG: app icon, iOS icon (no background of its own) and favicon

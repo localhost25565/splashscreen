@@ -19,7 +19,7 @@ The save also has the small things: the eggs and their age, the algae spots, con
 how branches are bent and how pieces lie, the tank style, when each habitat was set up, and the last day you were paid.
 
 It is written every 8 seconds, and when you leave or hide the page. When it is read, everything is checked and built again from what the game knows,
-so a broken or edited file can't harm it (`sanitizeSave` in `save.ts`). The most it takes: 10 tanks, 100 pets and 200 pieces in each, and 40 clutches of eggs. A backup file over 5 MB is refused.
+so a broken or edited file can't harm it (`sanitizeSave` in `save.ts`). The most it takes: 4 habitats, 100 pets and 200 pieces in each, and 40 clutches of eggs. A backup file over 5 MB is refused.
 
 Torn fins (`torn`, `regrown`) and bitten leaves (`chewed`) are saved with each pet and plant, and vampire crabs' burrows with the tank
 (`env.burrows`). Shells that shrimp have shed are not saved.

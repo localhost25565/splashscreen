@@ -99,7 +99,8 @@ one shared `BEAM` (position, aim and cone angle). The Lv 2 light's **Position** 
 - **Water waves** (High with the Showcase Look): what touches the surface sends out real waves that spread, cross and come back off the glass.
   Otherwise rings are drawn on the surface.
 - **Leaves** bend away from pets that push through them and from tools, and press along the pane of a tank wall they reach.
-- **Snails' trails** (High with the Showcase Look): a faint shine behind a snail, gone in about 3 minutes.
+- **Trails** (High with the Showcase Look): snails, mussels and sea stars leave a shallow furrow in the ground, deepest in sand and hardly any in gravel, and
+  a snail on the glass leaves winding marks where it ate through the algae film (none on clean glass). They are gone in a few minutes.
 - **Pieces you let go of** in Decorate sink, touch down, and tip or lean until they rest. With Reduce Motion they are simply there.
 
 **Sound** (`src/audio.ts`) uses Web Audio. The chosen [soundscape](#soundscapes) plays on its own bus, and
@@ -356,6 +357,8 @@ What it changes is your real saved game, so take a snapshot first.
 - High-quality shadows are redrawn every frame, but no more than about 60 times a second, so a 120 or 144 Hz screen
   doesn't draw every pet into the shadow map twice as often.
 - Bubbles are their real size (an air stone's are 1 to 3 mm) and rise at their real speed; the bigger ones are flattened and zigzag, and some sit on the surface a moment before bursting. Their shader is clear in the middle with a mirror-like outer ring (total internal reflection) and a thin dark edge.
+- **Pictures in the menus** are drawn from the real models (`ui/thumbs.ts`), those in view first, and kept on the device (IndexedDB, `ui/thumbStore.ts`) until the next
+  version of the game, so each is drawn once per version.
 - Notifications ignore the same message for 3 s, and food drops are debounced, so mashing a button can't spam.
 
 ### Hosting (GitHub Pages)

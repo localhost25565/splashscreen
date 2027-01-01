@@ -203,7 +203,12 @@ All JSON. Calls marked 🔑 need `Authorization: Bearer <token>`.
 The server also serves an admin page at **/admin** (the game's Netlify site passes `/admin` through to it, so it opens on
 the game's own address, and on other hosts an `admin.html` the build adds (`scripts/build.ts`) leads on to it; the game's service worker lets `/admin` through to the network, so an outage shows the real error instead of the cached game). It is for giving players money, food and care supplies, plants, decor, gear (tank upgrades
 too) and pets, and for making a player a transfer code. Sign in with the user and password in `ADMIN_USER` / `ADMIN_PASS` on the server (Render: the service's
-Environment settings); the defaults are in `admin/index.ts`, so set your own on a public server.
+Environment settings); the defaults are in `admin/index.ts`, so set your own on a public server. A sign-in lasts 12 hours (or until the server restarts), and after 8 tries in a minute
+it has to wait.
+
+- **The list:** search by name, or show **All**, **Online** or **Offline** players. A player's page shows their money, supplies and tanks, and every gift as **Waiting** or **Delivered**.
+- **What can be given:** **Money** (or taken away), **Food & Care** (a number below 0 takes that many away), **Items** (up to 50 plants or decor at a time, or one piece of gear) and
+  **Pets** (up to 30 at a time, in a look you pick or a random one, with a name if you like, grown or as babies).
 
 - **Who gets gifts:** anyone. A player who is online (their game checked in within the last 3 minutes; it does so every minute while
   open) gets it within about a minute, one who is offline when they next open the game. Until then it can be taken back. The list shows every player, those online first and then the ones seen last (200 at most; a search finds the rest), and refreshes every 20 seconds. The money, supplies and tanks

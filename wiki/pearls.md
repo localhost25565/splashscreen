@@ -36,8 +36,8 @@ Shellfish are wary, as in life:
   to open again and tap gently.
 - Now and then it claps shut by itself for a moment to clear its gills.
 - A stressed shellfish keeps its shell half shut, and a sick one keeps it shut.
-- Tapping one with no pearl ready tells you why: still growing (and how far), resting after a harvest, too young, sick
-  or unhappy.
+- Tapping one with no pearl ready makes the camera follow it. Its profile (Habitat → Inhabitants) says how the pearl is coming along, or why none has started.
+- A shellfish on sale on the Market keeps its pearl: it goes with it.
 
 If a shellfish dies with a ready pearl inside, the pearl is saved to the collection, and the empty shell is left to
 clear up like a snail's (it opens out, nacre up).

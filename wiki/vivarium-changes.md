@@ -2,8 +2,8 @@
 
 [← Wiki index](README.md)
 
-A plain summary of the vivarium work so far, on the `vivarium` branch. The plan itself is in
-[vivarium-plan.md](vivarium-plan.md). Last updated 2026-12-30.
+A plain summary of the vivarium work (made on the `vivarium` branch) and of the V3 rework that followed. The plan itself is in
+[vivarium-plan.md](vivarium-plan.md). Last updated 2027-01-01.
 
 ## Phase 1: Sculpt the Soil
 - A **Landscape** tool: raise, dig and smooth the ground with the soil and sand you own.
@@ -125,11 +125,20 @@ A plain summary of the vivarium work so far, on the `vivarium` branch. The plan 
 - The waterfall turns like a decoration. The pump, waterfall and fountain are easier to carry.
 - Bubbles are true to life, and digging stirs up a cloud that suits each substrate.
 - **Journal:** Pet Notes can be deleted one by one or all at once, like Messages.
-- The game's version is in small print at the bottom of Settings.
+- The game's version is in Settings → Game, under Updates.
+
+## The V3 rework (branch `v3`)
+The steps and how far each is are in the [V3 plan](v3-plan.md). What a player notices:
+- **New menus:** Settings in four pages, a pet's profile in three, tiles for the Equipment, and shorter lists in the Shop, Storage, Collection and Friends.
+- **Tools in 3D:** the Sponge, Vacuum and Net are held in the tank.
+- **A finer picture on High:** reflections, soft shade, mirrors in the glass, worn gravel and leaves that differ. Auto graphics measures the device.
+- **Touch, water and sand:** leaves bend, pieces sink and come to rest, ripples mix, steep ground slides, and **Bend** shapes driftwood and spider wood.
+- **Visible life:** torn fins and bitten leaves that grow back, clearer illness, and trails behind snails, mussels and sea stars.
+- **Shrimp** graze on plants, stones and wood, and shed their shells. **Vampire crabs** dig burrows in the land.
+- **The [Market](multiplayer.md#the-market):** any player can buy a pet from any other.
 
 ## Not checked yet
 - Nothing here has been tried on a real phone, including how the 3D pebbles run on one.
-- The last Shop change passes the type check but was not timed again.
 - Living plants were not tried by touch on a real phone, over cloud save or on a friend's visit.
 - Land pets were not tried on a real phone, over cloud save, on a friend's visit or through breeding.
 - The dart frog was tried on a phone-sized screen only. Its death in the tank, and it swimming in deep water, were not

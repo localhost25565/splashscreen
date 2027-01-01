@@ -159,7 +159,7 @@ index.html        app shell + HUD markup
 server.ts         static server for ./dist (bun run preview)
 server/           multiplayer server: names, tank copies, gifts and trades (Bun + Postgres)
 admin/            the admin page at /admin, served by that server (can be deleted)
-scripts/          production build (PWA manifest, icons, service worker), the icon generator and the test repeater
+scripts/          production build (PWA manifest, icons, service worker), the icon generator, the test repeater and a dev server with the v3 device tests
 tests/            automatic tests: `bun run test` (see the wiki)
 src/
   main.ts         bootstrap: builds the scene, tank and UI, wires them together, runs the main loop
@@ -188,8 +188,8 @@ The full file-by-file layout and how to add a species or shop item are in the [w
 
 **⚙️ Settings → Graphics** switches quality live (saved on the device).
 
-- **Low**: light and smooth. Soft grounding shadows under pets, a gentle vignette, resolution capped at 1.25×, half-rate water ripples.
-- **High**: everything in Low plus slow light shafts from the lid when the Tank Light is bought and on (dimmer at night and in dirty water), drifting motes, a finer second caustic layer on the gravel, rim-lit fish, a warm top glow and up to full device resolution.
+- **Low**: light and smooth. Soft grounding shadows under pets, a gentle vignette, resolution capped at 1.25×, rings drawn on the water instead of real waves.
+- **High**: everything in Low plus slow light shafts from the lid when the Tank Light is bought and on (dimmer at night and in dirty water), drifting motes, a finer second caustic layer on the gravel, rim-lit fish and up to full device resolution. With the showcase look also reflections, soft shade, mirrors in the glass, real water waves and crawlers' trails, and leaves that bend.
 
 The adaptive resolution still lowers the pixel ratio if the frame rate dips, on either setting. All effects are generated in code (`src/graphics.ts`, `src/scene/fx.ts`, `src/scene/adaptiveResolution.ts`).
 

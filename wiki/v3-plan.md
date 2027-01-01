@@ -202,7 +202,7 @@ Each device keeps its own last 40 results, in the table on the start page: **Cop
 
 **From the code instead**: `bun install`, then one of these. Opening the built files straight from the folder doesn't work: a browser needs a server for them.
 
-- `bun run dev`, then http://localhost:3000/device-test/
+- `bun --hot scripts/dev.ts`, then http://localhost:3000/device-test/ (`bun run dev` serves the game alone)
 - `bun run build` and `bun run preview`, then http://localhost:4173/device-test/
 - `bun run v3`, then http://localhost:3005 (on a phone on the same Wi-Fi, the address it prints)
 
