@@ -233,9 +233,8 @@ function render() {
   $("#pName").textContent = p.name;
   $("#pSync").innerHTML = (p.online ? `<span class="dot"></span>Online · ` : `<span class="off">Offline: gifts go to online players only</span> · `) + esc(s ? `Cloud save rev ${s.rev}, last from ${s.device || "a device"} ${ago(s.updatedAt)} · seen ${ago(p.lastSeen)}` : `No cloud save to show (cloud sync off): gifts still reach them · seen ${ago(p.lastSeen)}`);
   for (const f of document.querySelectorAll("#player form")) for (const el of f.elements) el.disabled = !p.online;
-  $("#mkCode").disabled = !catalog.codes || !p.hasSave;
-  if (!catalog.codes) $("#codeMsg").textContent = "Set your own ADMIN_PASS on the server to use this: with the published password anyone could take over a player.";
-  else if (!p.hasSave) $("#codeMsg").textContent = "No cloud save, so there is no game to hand over.";
+  $("#mkCode").disabled = !p.hasSave;
+  if (!p.hasSave) $("#codeMsg").textContent = "No cloud save, so there is no game to hand over.";
   renderLog();
   if (!s) { $("#pStats").innerHTML = ""; $("#pTanks").innerHTML = ""; fillWhere(); return; }
   const st = (label, v) => `<div class="stat"><span class="dim">${label}</span><b>${esc(v)}</b></div>`;
@@ -259,7 +258,7 @@ $("#mkCode").onclick = async () => {
     const r = await call("POST", `/admin/api/players/${who}/code`, {});
     say("ok", `${r.code}  (works once, until ${new Date(Date.now() + r.minutes * 60000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })})`);
   } catch (err) { say("bad", err.message); }
-  finally { btn.disabled = !catalog.codes || !current.hasSave; }
+  finally { btn.disabled = !current.hasSave; }
 };
 
 for (const form of document.querySelectorAll("#player form")) form.addEventListener("submit", async (e) => {

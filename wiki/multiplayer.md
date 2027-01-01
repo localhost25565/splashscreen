@@ -221,7 +221,6 @@ Environment settings); the defaults are in `admin/index.ts`, so set your own on 
   player with their cloud save, for someone who lost or can't open their old device. It works for offline players too:
   search by name to find them. The player needs a cloud save. The new device gets its own sign-in (table
   `device_tokens`), so their other devices stay signed in. A code is full access to that player's game, so give it only to them.
-  The server refuses to make codes until `ADMIN_PASS` is set to a password of your own.
 - **Removing it:** delete `admin/`; the server runs without it. The lines marked "admin page" in `server/index.ts`,
   `src/net/multiplayer.ts` and `src/game/mpHost.ts`, the `/admin` redirects in `netlify.toml`, the admin lines in `Dockerfile` and
   `.dockerignore`, and `drop table admin_gifts` are listed in `admin/README.md`.

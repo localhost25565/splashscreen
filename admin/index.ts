@@ -19,11 +19,7 @@ import { randomBytes, timingSafeEqual, createHash } from "node:crypto";
 import { CATALOG, SPECIES, TANK_SIZES, sgOf, waterKind, type SpeciesId, type TankSize } from "#config";
 
 const USER = process.env.ADMIN_USER ?? "money";
-const DEFAULT_PASS = "monetmonet";
-const PASS = process.env.ADMIN_PASS || DEFAULT_PASS;
-/** A transfer code signs its user in as the player, so they can't be made while the password is the one published in this
- *  repository: anyone could take over any player. */
-const CODES = PASS !== DEFAULT_PASS;
+const PASS = process.env.ADMIN_PASS || "monetmonet";
 const SESSION_HOURS = 12;
 /** a player is online when their game checked in this recently (the game checks in every minute while it is open;
  *  the same 3 minutes as ONLINE_MS in server/index.ts) */
@@ -57,7 +53,6 @@ const TANK_GEAR: Record<string, TankSize> = { tankS: "small", tankM: "medium", t
 const SIZE_ORDER: TankSize[] = ["tiny", "small", "medium", "large"];
 
 const catalog = {
-  codes: CODES,
   species: Object.values(SPECIES)
     .map((s) => ({ id: s.id, name: s.name, kind: s.kind, schooling: s.schooling, variants: s.variants.map((v) => ({ id: v.id, name: v.name })) }))
     .sort((a, b) => a.name.localeCompare(b.name)),
@@ -304,7 +299,6 @@ async function api(req: Request, path: string, ip: string): Promise<Response> {
     }
     if (m[2] === "/code" && req.method === "POST") {
       await readJson(req); // (JSON only, as every other change)
-      if (!CODES) throw new HttpError(403, "Set your own ADMIN_PASS on the server first: with the published password anyone could take over a player");
       const made = await codeForPlayer(id);
       if (made === "no save") throw new HttpError(409, "This player has no cloud save, so there is no game to hand over");
       if (!made) throw new HttpError(503, "Try again in a moment");

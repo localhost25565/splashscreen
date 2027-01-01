@@ -233,18 +233,10 @@ describe("gifts from the admin page", () => {
     expect(tablet.game.conflicts).toHaveLength(0);
   }, ADMIN);
 
-  vivaria("transfer codes need a sign-in, a cloud save and a password of the owner's own", async (w) => {
+  vivaria("transfer codes need a sign-in and a cloud save", async (w) => {
     const ann = await w.player("Ann"), path = `/players/${ann.game.mp.profile!.id}/code`, post = await signIn(w);
     expect((await w.request("x", "POST", "/admin/api" + path, { "content-type": "application/json" }, "{}")).status).toBe(401);
     await w.ask("delete from saves");
     expect((await post(path, {})).status).toBe(409);
   }, ADMIN);
-
-  vivaria("no transfer codes with the published password", async (w) => {
-    const ann = await w.player("Ann");
-    const json = { "content-type": "application/json" };
-    const r = await w.request("x", "POST", "/admin/api/login", json, '{"user":"money","pass":"monetmonet"}');
-    const cookie = r.headers.get("set-cookie")!.split(";")[0];
-    expect((await w.request("x", "POST", `/admin/api/players/${ann.game.mp.profile!.id}/code`, { ...json, cookie }, "{}")).status).toBe(403);
-  });
 });
