@@ -60,7 +60,7 @@ export class PygmyOctopus extends Shrimp {
 
   /** played, a dash is a jet that leaves a cloud of ink behind */
   override dashed() {
-    (this.model as OctopusModel).ink(this.pos);
+    (this.model as OctopusModel).ink(this.pos, _t.copy(this.vel).negate());
   }
 
   /** jet away from `from`, mantle first, now and then leaving a cloud of ink behind */
@@ -74,7 +74,7 @@ export class PygmyOctopus extends Shrimp {
     this.dart(_t, 1.3);
     this.jetT = 1.3;
     if (ink && this.inkCool <= 0) {
-      (this.model as OctopusModel).ink(this.pos);
+      (this.model as OctopusModel).ink(this.pos, _t.sub(this.pos).negate()); // (at what frightened it)
       this.inkCool = 45;
     }
   }

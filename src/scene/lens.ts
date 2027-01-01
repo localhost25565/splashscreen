@@ -127,7 +127,8 @@ vec3 graded(vec3 c) {
 
 void main() {
   vec3 c = lens(vUv);
-  if (uShafts > 0.002) c = 1.0 - (1.0 - min(c, 1.0)) * exp(-uShaftColor * shafts() * uShafts);
+  // (a cloud in the water hides the shafts behind it: billow.ts leaves in the alpha how much light it lets through)
+  if (uShafts > 0.002) c = 1.0 - (1.0 - min(c, 1.0)) * exp(-uShaftColor * shafts() * uShafts * mix(0.2, 1.0, texture2D(tScene, vUv).a));
   // the grade, but for the dark grays round the tank: they stay neutral
   float lum = dot(c, vec3(0.299, 0.587, 0.114)), own = uAround.g;
   float tint = max(max(c.r, c.g), c.b) - min(min(c.r, c.g), c.b);

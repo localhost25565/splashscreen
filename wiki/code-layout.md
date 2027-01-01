@@ -121,6 +121,7 @@ src/
   scene/gearSkin.ts       the gear's molded plastic, rubber, brushed metal, sponge, foam, turf, displays and prints, and its clear parts, drawn per pixel
   scene/crumbSkin.ts      torn flakes, speckled pellets, brine shrimp and the fibers of droppings and mulm, drawn per pixel
   scene/eggSkin.ts        see-through eggs, traced per pixel: yolk, growing embryo, eyes, jelly; chalky, hard and leathery shells; a nest's bubbles
+  scene/billow.ts        clouds in the water (dust, ink): ragged puffs lit by the tank, in one draw call; they hide the sun's shafts behind them (lens.ts)
   scene/algaeSkin.ts      green film, round spots and brown dust on the glass (bent to the Bowl's curve), and the threads of hair algae
   scene/lens.ts          the showcase look's camera lens: depth of field, vignette, film grade and the sun's shafts
   scene/waterLook.ts     the water's color and fog each frame (clean, green or brown murk), and the darkness round the tank,
@@ -171,7 +172,7 @@ src/
     rigs/                hand-built models with their own animation: dwarfFrog.ts, dartFrog.ts (posed by entities/pets/species/dartFrog.ts), axolotl.ts, muskTurtle.ts (each one skin over bones: hide.ts), seahorse.ts (the same, with a tail that follows a curve and winds round a stem), flounder.ts (a LifeDesign lying flat: fin fringe, camouflage, sand on its back) (+ kit.ts)
   models/critters/       shrimp, snail, crab & crayfish models: kit.ts (blobs, limbs, spiral shell loft) · loft.ts (their shapes: skins stretched over rings, claws, legs, hair fans, bristles, long feelers, fluff) ·
                          skin.ts (what each part is made of and its markings, per pixel; the frog, axolotl, turtle and seahorse use it too. An animal's shader holds only what it is made of (`skinKinds`, `skinKey`), so the first one drawn doesn't freeze the game for long) · freshwaterShrimp.ts (all six) · shrimp.ts (the saltwater cleaner shrimp) ·
-                         nerite.ts · freshwaterSnail.ts (mystery, ramshorn, trumpet, assassin and bladder snails) · coil.ts (their coiled shells) · snail.ts (empty shells) · crab.ts (pom pom, panther, vampire and Thai micro) · crayfish.ts · lobster.ts · mantis.ts · hermit.ts (with its overgrown snail shell) · seaStar.ts (Nardoa, and the tube feet and mouth of both stars) · batStar.ts · octopus.ts (its own material: arms posed in the shader, skin moods, ink) · bivalve.ts (pearl oyster: leafy valves, nacre, mantle, byssus, empty shell) · mussel.ts (swan and sail mussel: shell, siphons, foot) · pearl.ts (the pearl in the gape, its twinkle and harvest) ·
+                         nerite.ts · freshwaterSnail.ts (mystery, ramshorn, trumpet, assassin and bladder snails) · coil.ts (their coiled shells) · snail.ts (empty shells) · crab.ts (pom pom, panther, vampire and Thai micro) · crayfish.ts · lobster.ts · mantis.ts · hermit.ts (with its overgrown snail shell) · seaStar.ts (Nardoa, and the tube feet and mouth of both stars) · batStar.ts · octopus.ts (its own material: arms posed in the shader, skin moods) · ink.ts (its ink) · bivalve.ts (pearl oyster: leafy valves, nacre, mantle, byssus, empty shell) · mussel.ts (swan and sail mussel: shell, siphons, foot) · pearl.ts (the pearl in the gape, its twinkle and harvest) ·
                          index.ts (assembly + leg / feeler / claw / pincer / tail / eye / club-strike / star-arm animation)
   models/scape/          shapes behind the newer stones and wood: hardscape.ts (driftwood roots, boulders) · mesher.ts
   models/plants/         vallisneria.ts · javaFern.ts · swordPlant.ts · javaMoss.ts · anubias.ts · duckweed.ts · caulerpa.ts · luckyBamboo.ts · hairgrass.ts · rotala.ts · fittonia.ts · cushionMoss.ts · bromeliad.ts (+ blade.ts, the leaf builder)
@@ -209,6 +210,7 @@ src/
   systems/waveField.ts   the water surface as real waves (High with the showcase look)
   systems/leafBend.ts    leaves give way to what brushes past them; what does: game/pushers.ts
   systems/pressed.ts      leaves of a plant close to the glass bend along it, so its foot can stand right at the pane
+  systems/silt.ts         what is stirred off the ground: billows that settle, a thin veil that hangs on, and grains
   systems/resting.ts     how a piece comes to rest on the ground and on others; falling.ts: the fall you see
   systems/eggs.ts        egg clutches in the tank: where they were laid, how far along they are, how many are left
   systems/shells.ts      empty shells left by snails that died: sink, save, scrub for coins

@@ -2045,6 +2045,7 @@ if (process.env.NODE_ENV !== "production") {
     setTool,
     layout,
     food: tank.food,
+    silt: tank.silt,
     cleaning: tank.cleaning,
     crew: tank.crew,
     ants: tank.ants,

@@ -23,6 +23,7 @@ import { sample } from "#models/fish/kit";
 import type { FishModel } from "#models/fish";
 import type { FishUniforms } from "#models/fish/swimMaterial";
 import { idleUniforms } from "#models/fish/rigs/kit";
+import { Ink } from "./ink";
 import { blob, tube, valueNoise } from "./kit";
 import { BAR_EYE, CEPH, critterSkin, illOf } from "./skin";
 
@@ -62,8 +63,8 @@ export interface OctopusUniforms extends FishUniforms {
 
 export interface OctopusModel extends FishModel {
   uniforms: OctopusUniforms;
-  /** squirt a cloud of ink at this world position (it hangs there, spreads and fades) */
-  ink(at: Vector3): void;
+  /** squirt ink at this world position, in the direction `away`: it stays there while the animal leaves (ink.ts) */
+  ink(at: Vector3, away: Vector3): void;
   /** the model gallery: above 0, an arm is held out feeling about */
   reachHold: number;
 }
@@ -485,36 +486,6 @@ function octopusShade(u: OctopusUniforms) {
   return m;
 }
 
-// ------------------------------------------------------------ ink
-let inkGeo: BufferGeometry | null = null;
-function inkCloud() {
-  if (!inkGeo) inkGeo = inkShape();
-  const mat = new MeshStandardMaterial({ color: 0x1c1411, roughness: 1, metalness: 0, transparent: true, opacity: 0, depthWrite: false });
-  // soft, smoky edges: each puff fades out where it is seen edge-on
-  mat.onBeforeCompile = (sh) => {
-    sh.fragmentShader = sh.fragmentShader.replace(
-      "#include <normal_fragment_maps>",
-      "#include <normal_fragment_maps>\n  diffuseColor.a *= pow(abs(dot(normal, normalize(vViewPosition))), 2.2);",
-    );
-  };
-  mat.customProgramCacheKey = () => "octopusInk";
-  const mesh = new Mesh(inkGeo, mat);
-  mesh.visible = false;
-  mesh.renderOrder = 2;
-  mesh.userData.ownMaterial = true; // freed by releaseFish (the shape is shared)
-  return mesh;
-}
-function inkShape() {
-  const parts: BufferGeometry[] = [];
-  for (let i = 0; i < 14; i++) {
-    const a = i * 2.4, r = i === 0 ? 0 : 0.04 + 0.025 * (i % 4);
-    const g = blob([Math.cos(a) * r, (i % 5) * 0.022 - 0.03, Math.sin(a) * r], [0.05 + 0.02 * (i % 3), 0.045, 0.055], 0x1a1210, [0, a, 0], [10, 8]);
-    g.deleteAttribute("color");
-    parts.push(g.index ? g.toNonIndexed() : g);
-  }
-  return mergeGeometries(parts, false)!;
-}
-
 // ------------------------------------------------------------ the model
 let cached: BufferGeometry | null = null;
 function geometry() {
@@ -543,11 +514,12 @@ export function buildOctopus(seed = 0): OctopusModel {
   const mesh = new Mesh(geometry(), material);
   mesh.customDepthMaterial = shade;
   body.add(mesh);
-  const cloud = inkCloud();
-  root.add(cloud);
+  const cloud = new Ink();
+  root.add(cloud.mesh);
+  material.addEventListener("dispose", () => cloud.dispose());
 
-  let t = uniforms.uT.value, breath = Math.random() * 6, inkT = -1, swimS = 0;
-  const inkAt = new Vector3(), q = new Quaternion();
+  let t = uniforms.uT.value, breath = Math.random() * 6, swimS = 0;
+  const siphonAt = new Vector3(), total = SPAN * (adultLength("octopus") / SPAN) * sizeFromSeed(seed);
   let reachT = 3 + Math.random() * 6, reachOn = 0;
   const animate = (dt: number, move: number, swim: number, tuck = 0) => {
     t += dt;
@@ -571,30 +543,10 @@ export function buildOctopus(seed = 0): OctopusModel {
     }
     const canReach = Math.max(reachOn, model.reachHold) * (1 - swimS) * (1 - uniforms.uTuck.value) * (1 - sick);
     uniforms.uReach.value = MathUtils.damp(uniforms.uReach.value, canReach, 2, dt || 1);
-    // the ink: hangs where it was squirted, spreading and fading over a few seconds
-    if (inkT >= 0) {
-      inkT += dt;
-      const k = inkT / 6;
-      if (k >= 1) {
-        inkT = -1;
-        cloud.visible = false;
-      } else {
-        inkAt.y += dt * 0.04;
-        root.updateWorldMatrix(true, false);
-        cloud.position.copy(inkAt);
-        root.worldToLocal(cloud.position);
-        root.getWorldQuaternion(q);
-        cloud.quaternion.copy(q).invert();
-        cloud.scale.setScalar(0.5 + 2.2 * Math.sqrt(k));
-        (cloud.material as MeshStandardMaterial).opacity = 0.7 * (1 - sm(k, 0.1, 1)) * sm(k, 0, 0.03);
-      }
-    }
+    root.updateWorldMatrix(true, false);
+    cloud.update(dt, siphonAt.setFromMatrixPosition(root.matrixWorld), total);
   };
-  const ink = (at: Vector3) => {
-    inkAt.copy(at);
-    inkT = 0;
-    cloud.visible = true;
-  };
+  const ink = (at: Vector3, away: Vector3) => cloud.squirt(at, away);
 
   const s = (adultLength("octopus") / SPAN) * sizeFromSeed(seed);
   root.scale.setScalar(s);

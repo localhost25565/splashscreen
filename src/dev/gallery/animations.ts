@@ -322,7 +322,7 @@ function octopusActions(pet: any): Action[] {
     c.pet.alarmT = c.t < 1.3 ? 1 : 0;
     c.drive.place = c.t < 2.2 ? "open" : "floor";
     c.drive.speed = c.t < 1.3 ? pet.def.speed * 3.4 : c.t < 2.2 ? pet.def.speed : 0;
-  }, { restart: true, start: (c) => c.pet.model.ink(new Vector3(0, 0.25, 0)) });
+  }, { restart: true, start: (c) => c.pet.model.ink(new Vector3(0, 0.25, 0), new Vector3(0, 0, 1)) });
   return out;
 }
 
