@@ -13,6 +13,57 @@ async function tank(w: World, pets: string[], more: (save: any, tank: any) => vo
 }
 
 describe("life in the tank", () => {
+  vivaria("shrimp settle on plants, wood and stone, and eat the hair algae there", async (w) => {
+    const d = await tank(w, ["cherry", "amano", "ghost", "crystal", "bamboo", "nerite"], (_s, t) => {
+      t.items = [
+        { uid: 1, id: "wood", x: -2, z: 0, rot: 0.4 },
+        { uid: 2, id: "anubias", x: 1.5, z: -0.5, rot: 0 },
+        { uid: 3, id: "moss", x: 0, z: 0.8, rot: 0 },
+      ];
+    });
+    const { game } = d, { TANK } = game.config;
+    const on = new Map<string, number>(), did = new Set<string>();
+    let ate = 0, jump = 0;
+    // (the kit leaves out which way surfaces face: here they all face up)
+    const wood = game.tank.items.hardPieces();
+    for (const p of wood) { const n = p.geo.getAttribute("normal"); for (let i = 0; i < n.count; i++) n.setXYZ(i, 0, 1, 0); }
+    game.tank.cleaning.setGround(wood);
+    const { world } = game.life, eat = world.eatHair;
+    world.eatHair = (p: any, r: number) => { const got = eat(p, r); if (got) ate++; return got; };
+    const was = new Map<number, any>();
+    for (let i = 0; i < 20 * 60 * 6; i++) {
+      if (i % 2400 === 0) game.tank.cleaning.growAlgae(20);
+      d.play(1 / 20);
+      game.state.env.cleanliness = 80;
+      game.state.time = 400; // (always daytime)
+      for (const f of game.fish as any[]) {
+        f.hunger = 90;
+        const p = f.pos;
+        const off = f.mode === "on" || f.mode === "swim", last = was.get(f.id);
+        if (off && last?.off) jump = Math.max(jump, p.distanceTo(last.p));
+        was.set(f.id, { p: p.clone(), off });
+        if (f.mode !== "on") continue;
+        on.set(f.def.id, (on.get(f.def.id) ?? 0) + 1 / 20);
+        did.add(f.doing);
+        expect(p.y).toBeLessThan(TANK.level);
+        expect(Math.abs(p.x)).toBeLessThan(TANK.w / 2);
+        expect(Math.abs(p.z)).toBeLessThan(TANK.d / 2);
+      }
+    }
+    if (process.env.VIVARIA_SHOW) console.log(on, did, { ate, jump });
+    for (const id of ["cherry", "amano", "ghost", "crystal", "bamboo"]) expect(on.get(id) ?? 0).toBeGreaterThan(20);
+    expect(on.has("nerite")).toBe(false);
+    for (const what of ["browse", "scour", "comb"]) expect(did.has(what)).toBe(true);
+    expect(ate).toBeGreaterThan(0);
+    expect(jump).toBeLessThan(0.15); // (nobody is thrown out of the wood as it lets go)
+    // everything is taken out of the tank: they let go
+    game.state.items.length = 0;
+    game.tank.items.rebuild();
+    game.tank.items.refreshObstacles();
+    d.play(20);
+    expect((game.fish as any[]).every((f) => f.mode !== "on")).toBe(true);
+  });
+
   vivaria("a cared-for tank gets through a day, and is paid once at midnight", async (w) => {
     const d = await tank(w, ["guppy", "guppy", "tetra", "tetra", "nerite", "cherry"], (s, t) => (t.gear = ["tankS", "tankM", "filter1", "heater"]));
     let midnight = 0;

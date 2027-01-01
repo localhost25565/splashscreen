@@ -64,6 +64,9 @@ const WORDS: Record<Doing, Words> = {
   puff: { title: "Puffed Up", say: (n) => `A fright made ${n} gulp water and swell into a ball of spines.`, worth: 6, log: (n) => `${n} puffed up after a fright.` },
   // ---- crawlers
   graze: { title: "Grazing", say: (n) => `${n} has stopped to pick over the bottom, bit by bit.`, worth: 1 },
+  browse: { title: "Picking Over a Plant", say: (n) => `${n} is working its way over the leaves, pulling off the thin film that grows there and eating it.`, worth: 3, log: (n) => `${n} grazed on a plant.` },
+  scour: { title: "Picking Over the Decor", say: (n) => `${n} is going over the surface with its little claws, after algae and film.`, worth: 3, log: (n) => `${n} picked algae and film off the decor.` },
+  comb: { title: "Fanning for Food", say: (n) => `${n} sits up where the water moves and catches drifting bits of food in its open fans.`, worth: 4, log: (n) => `${n} fished for drifting food with its fans.` },
   climb: { title: "On the Glass", say: (n) => `${n} is climbing the glass, so you can see it from below.`, worth: 3, log: (n) => `${n} climbed the glass.` },
   deck: { title: "Out of the Water", say: (n) => `${n} is on its way over the basking platform.`, worth: 4, log: (n) => `${n} climbed out onto the platform.` },
   hop: { title: "Off the Ground", say: (n, p) => (p.def.kind === "snail" ? `${n} let go and is drifting back down to the bottom.` : `${n} let go of the bottom and is paddling through open water.`), worth: 4 },

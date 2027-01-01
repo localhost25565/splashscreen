@@ -150,7 +150,7 @@ function start() {
   const device = {
     /** in the middle of something (switching tanks, swimming as a pet): the game holds offers back */
     busy: false,
-    state, env, tank, fish, corpses, mp, cloud, messages, conflicts, save, own, saves, config, ground,
+    state, env, tank, life, fish, corpses, mp, cloud, messages, conflicts, save, own, saves, config, ground,
     start: () => mp.start(),
     /** one frame of the game, `dt` seconds long */
     frame,

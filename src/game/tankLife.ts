@@ -152,6 +152,18 @@ export class TankLife {
         this.earnGrazed(p);
         return true;
       },
+      pickSpot: (out, on) => items.pickSpot(out, on, this.world.time),
+      pickSpotBy: (uid, p, out) => items.pickSpotBy(uid, p, out, this.world.time),
+      pickStep: (s, facing, reach, out) => items.pickStep(s, facing, reach, out, this.world.time),
+      pickAgain: (s) => items.pickAgain(s, this.world.time),
+      hairNear: (p, out) => cleaning.hairNear(p, out, 7),
+      eatHair: (p, r) => {
+        if (!cleaning.eatHair(p, r)) return false;
+        state.env.cleanliness = Math.min(100, state.env.cleanliness + cleaning.cleanPerAlgae);
+        this.earnGrazed(p);
+        return true;
+      },
+      scrapsNear: (p, out) => cleaning.scrapsNear(p, out, 4),
       night: false,
       player: null,
       nearestAlgae: (p, out) => cleaning.nearestAlgae(p, out, 7),

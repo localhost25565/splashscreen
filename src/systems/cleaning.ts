@@ -1,7 +1,7 @@
 // Algae spots + fish waste on the gravel. Both are scrubbable from the 2D view.
 // Three kinds of algae: green glass algae (too much light; anywhere on the glass; fish and snails graze it), brown
 // diatoms (overfeeding; a dusty film low on the glass that spreads fast; only snails and shrimp eat it), and tufts of hair
-// algae on wood and stone (part of the green growth, where there is something for it to hold on to; fish nibble at it).
+// algae on wood and stone (part of the green growth, where there is something for it to hold on to; fish nibble at it, and shrimp pull it up).
 import { Camera, Color, DynamicDrawUsage, Euler, Group, InstancedBufferAttribute, InstancedMesh, MathUtils, Matrix4, Quaternion, Vector3 } from "three";
 import { TANK, bowlRadius } from "#config";
 import { FILM, HAIR } from "#models/algae";
@@ -536,6 +536,42 @@ export class CleaningSystem {
     }
     if (found < 0) return false;
     out.set(this.ax[found], this.ay[found], this.az[found]);
+    return true;
+  }
+
+  /** nearest grown tuft of hair algae in the water: writes where it is, and gives the uid of the item it grows on (0: none) */
+  hairNear(p: Vector3, out: Vector3, range: number): number {
+    let bd = range * range, uid = 0;
+    for (let i = 0; i < this.algae; i++) {
+      const key = this.at[i] === HAIRY && this.ag[i] >= 0.3 && this.ay[i] < TANK.level && this.hold[i]?.piece.key;
+      if (!key || !key.startsWith("item")) continue;
+      const d2 = (this.ax[i] - p.x) ** 2 + (this.ay[i] - p.y) ** 2 + (this.az[i] - p.z) ** 2;
+      if (d2 >= bd) continue;
+      bd = d2;
+      uid = +key.slice(4);
+      out.set(this.ax[i], this.ay[i], this.az[i]);
+    }
+    return uid;
+  }
+  /** a shrimp pulls up a tuft of hair algae within r of p */
+  eatHair(p: Vector3, r: number): boolean {
+    for (let i = this.algae - 1; i >= 0; i--) {
+      if (this.at[i] !== HAIRY || this.ag[i] < 0.15 || (this.ax[i] - p.x) ** 2 + (this.ay[i] - p.y) ** 2 + (this.az[i] - p.z) ** 2 > r * r) continue;
+      this.removeAlgae(i);
+      return true;
+    }
+    return false;
+  }
+  /** nearest waste lying on the bottom under water */
+  scrapsNear(p: Vector3, out: Vector3, range: number): boolean {
+    let bd = range * range, found = -1;
+    for (let i = 0; i < this.waste; i++) {
+      if (!this.wset[i] || this.wy[i] > TANK.level - 0.1) continue;
+      const d2 = (this.wx[i] - p.x) ** 2 + (this.wz[i] - p.z) ** 2;
+      if (d2 < bd) (bd = d2), (found = i);
+    }
+    if (found < 0) return false;
+    out.set(this.wx[found], this.wy[found], this.wz[found]);
     return true;
   }
 

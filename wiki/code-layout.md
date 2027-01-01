@@ -54,7 +54,8 @@ src/
     names.ts             pet names: "A, B and C" in messages, a free name for a new pet
   dev/gallery/          the dev-only model gallery (`bun run gallery`, http://localhost:3001; never shipped): every pet with its looks, an
                          Age picker (newborn, young, grown), moods and animations (including the breeding ones: pregnant or berried,
-                         spawning, guarding, eggs developing and hatching), plus every plant and decor piece
+                         spawning, guarding, eggs developing and hatching), plus every plant and decor piece. A search box and filters for the
+                         list, camera views, play / pause / speed, scene switches, Save picture and keyboard shortcuts (/ [ ] 1-5 Space)
   dev/v3/               throwaway tests for the rework (in the build at /device-test/, outside the offline copy; or `bun run v3`, http://localhost:3005): speed before and after the move, look, touch and
                         React Three Fiber ([V3 plan](v3-plan.md#the-step-1-tests))
   audio.ts               sound effects (wallpaper mode's splash in and drain out too), generated in code, volumes and the chosen soundscape; recovers when the phone pauses audio (calls, lock screen, other apps)
@@ -216,6 +217,7 @@ src/
   systems/shells.ts      empty shells left by snails that died: sink, save, scrub for coins
   systems/net.ts         the Net tool: the 3D net follows the pointer, scoops duckweed and is emptied out of the water (model: models/gear/net.ts)
   systems/plants.ts      living plants: where each can live, growth, trouble and cuttings
+  systems/pickSpots.ts   the points on a plant, stone or piece of wood where a shrimp can stand and graze
   systems/items.ts       placing plants/decor/gear, obstacles, drag-to-move (decor and gear), uprooting
   scene/substrateSkin.ts each substrate's grains, pebbles and beads, per pixel on the bed
   scene/substratePieces.ts  the pebbles, beads and chips as real instanced solids on the bed and at the glass

@@ -120,6 +120,12 @@ crawl on the gravel and the glass instead of swimming. Models are built in code 
 `crab.ts` the four crabs, `crayfish.ts`, `nerite.ts` the nerite, `freshwaterSnail.ts` the other snails on the coiled shells of `coil.ts`, and `snail.ts` the empty shells) and their
 behavior lives in `src/entities/pets/critter.ts` (with `shrimp.ts` and `snail.ts` for what differs; crabs and crayfish use the shrimp class).
 
+**Shrimp on plants, wood and stone.** Grazing on the film that grows on everything is most of what small shrimp do in life, so by day
+cherry, crystal, ghost and Amano shrimp keep swimming over to a plant, a stone, wood or an ornament (mode `on` in `critter.ts`). They hold on to
+its real surface (`systems/pickSpots.ts`), sway with the leaf, pick at one point and shuffle to the next. They go for hair algae first, like to
+graze near each other, and babies keep to the plants. On the bottom they often head for droppings and old food. Bamboo and vampire shrimp
+(`perch: "fans"`) look for a high seat on wood or stone and sit there for a minute or two with their fans open. Food, nightfall or a knock on the glass brings them down.
+
 **Models and animation.** A shrimp, crab or crayfish is one merged mesh (a berried female's eggs are a second); a snail is a few, so its soft body can
 pull into the shell. Shells, legs and claws are skins stretched over rings (`models/critters/loft.ts`), and each part is tagged with what it
 is made of (`made()` in `models/critters/skin.ts`: shell, clear shell, crust, hair, fluff and so on), which the shader finishes pixel by pixel, markings too.

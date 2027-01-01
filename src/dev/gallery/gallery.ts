@@ -5,10 +5,12 @@ import { Box3, Color, DirectionalLight, GridHelper, HemisphereLight, MathUtils, 
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { CATALOG, SPECIES, SPECIES_IDS, TANK, itemWater, lookParts, normalizeVariant, petWater, randomVariant, setTankSize, variantName, withLookPart, type SpeciesId } from "#config";
 import { createPet, type PetWorld } from "#entities/pets";
+import type { PickSpot } from "#entities/pets/world";
 import { fishFx } from "#models/fish/swimMaterial";
 import { buildEggs, disposeEggs, showEggs, type EggModel } from "#models/eggs";
 import { timeUniform } from "#scene/materials";
 import { meshFor } from "#systems/items";
+import { spotAt, spotsOn } from "#systems/pickSpots";
 import { tankPicture } from "#models/gear/tankPicture";
 import { JOINT_NAMES, calm, critterActions, fishActions, frogActions, floorY, jointKinds, moodsFor, type Action, type Drive, type Mood } from "./animations";
 
@@ -25,7 +27,7 @@ const el = <K extends keyof HTMLElementTagNameMap>(tag: K, text = "", cls = "") 
 
 // ------------------------------------------------------------------ scene
 const canvas = $<HTMLCanvasElement>("view");
-const renderer = new WebGLRenderer({ canvas, antialias: true });
+const renderer = new WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 const scene = new Scene();
 const BG = { light: 0xa8dceb, dark: 0x0c1c24 };
@@ -81,7 +83,73 @@ let radius = 1;
 const center = new Vector3();
 let time = 0;
 
-const world = { dt: 0, time: 0, temp: 25, oxygen: 100, obstacles: [], floorAt: () => TANK.sand, standAt: () => TANK.sand, landAt: () => TANK.level, breederBox: () => false } as unknown as PetWorld;
+const world = { dt: 0, time: 0, temp: 25, oxygen: 100, obstacles: [], floorAt: () => TANK.sand, standAt: () => TANK.sand, landAt: () => TANK.level, breederBox: () => false, pickAgain: readSpot, pickStep: nextSpot, eatHair: () => false } as unknown as PetWorld;
+
+// ------------------------------------------------------------------ a plant or piece of wood for a shrimp to graze on
+let prop: { id: string; mesh: Mesh } | null = null;
+const moved = new Vector3();
+/** where a point on the prop is now; false where nothing would stand in the tank */
+function readSpot(s: PickSpot): boolean {
+  if (!prop) return false;
+  const spots = spotsOn(prop.mesh.geometry);
+  if (s.n >= spots.n) return false;
+  spotAt(spots, s.n, prop.mesh.matrixWorld, time, s.at, s.out);
+  return s.at.y > 0.05 && s.out.y > 0.15;
+}
+/** the next point, as in the game (systems/items.ts pickStep) */
+function nextSpot(s: PickSpot, ahead: Vector3, reach: number, out: PickSpot): boolean {
+  let best = -1, top = -Infinity;
+  out.uid = 1;
+  for (let n = prop ? spotsOn(prop.mesh.geometry).n - 1 : -1; n >= 0; n--) {
+    out.n = n;
+    if (n === s.n || !readSpot(out)) continue;
+    const d = out.at.distanceTo(s.at);
+    if (d < reach * 0.25 || d > reach || out.out.dot(s.out) < 0.3) continue;
+    const score = new Vector3().subVectors(out.at, s.at).dot(ahead) / d + Math.random() * 1.6;
+    if (score > top) (top = score), (best = n);
+  }
+  out.n = best;
+  return best >= 0 && readSpot(out);
+}
+/** the camera goes along with the pet */
+function follow(to: Vector3) {
+  const d = new Vector3().subVectors(to, moved);
+  moved.copy(to);
+  controls.target.add(d);
+  camera.position.add(d);
+}
+function dropProp() {
+  if (!prop) return;
+  scene.remove(prop.mesh);
+  prop = null;
+  follow(new Vector3());
+  if (grid) grid.visible = $<HTMLInputElement>("grid").checked;
+}
+/** put the pet on `id`, near its top and toward the camera */
+function usePicks(id: string) {
+  if (prop?.id === id) return;
+  dropProp();
+  const mesh = meshFor(id) as Mesh;
+  scene.add(mesh);
+  mesh.updateMatrixWorld(true);
+  prop = { id, mesh };
+  const s: PickSpot = { uid: 1, n: 0, plant: false, at: new Vector3(), out: new Vector3() };
+  let best = 0, top = -Infinity;
+  for (let n = spotsOn(mesh.geometry).n - 1; n >= 0; n--) {
+    s.n = n;
+    const score = readSpot(s) ? s.at.y + s.out.y + s.at.z * 0.5 : -Infinity;
+    if (score > top) (top = score), (best = n);
+  }
+  for (const p of [pet.spot, pet.from]) {
+    p.uid = 1;
+    p.n = best;
+    readSpot(p);
+  }
+  pet.along = 1;
+  pet.rest = 2;
+  pet.stay = Infinity;
+  pet.ahead.set(1, 0, 0);
+}
 
 function makePet(id: SpeciesId) {
   pet?.dispose();
@@ -106,6 +174,7 @@ function select(next: Entry, keepLook = false) {
   if (item) scene.remove(item);
   item = null;
   dropClutch();
+  dropProp();
   pet?.dispose();
   pet = null;
   scroll.set(0, 0, 0);
@@ -154,6 +223,13 @@ function placeGrid() {
   scene.add(grid);
 }
 
+/** which of the camera buttons the picture is from ("" once it was turned by hand) */
+let shownView = "";
+const markView = () => { for (const b of $("views").querySelectorAll("button")) b.classList.toggle("on", b.dataset.view === shownView); };
+controls.addEventListener("start", () => {
+  shownView = "";
+  markView();
+});
 /** look at the model from a side, relative to the way it faces */
 function view(name: string) {
   const dist = (radius / Math.sin(MathUtils.degToRad(camera.fov / 2))) * Math.max(1.05, 1.05 / camera.aspect);
@@ -167,8 +243,10 @@ function view(name: string) {
     : name === "top" ? up.clone().addScaledVector(side, 0.001)
     : name === "below" ? up.clone().negate().addScaledVector(side, 0.001)
     : side.clone().addScaledVector(fwd, 0.6).addScaledVector(up, 0.4);
-  controls.target.copy(center);
-  camera.position.copy(center).addScaledVector(dir.normalize(), dist);
+  controls.target.copy(center).add(moved);
+  camera.position.copy(controls.target).addScaledVector(dir.normalize(), dist);
+  shownView = name;
+  markView();
   controls.minDistance = radius * 0.25;
   controls.maxDistance = radius * 14;
   controls.update();
@@ -258,6 +336,7 @@ function stepPet(dt: number) {
   world.time = time;
   if (pet.dead) {
     dropClutch();
+    dropProp();
     const y = Math.min(radius, pet.deadFor * 0.28 * radius);
     pet.pos.set(0, TANK.h / 2, 0);
     pet.updateDead(world);
@@ -268,6 +347,7 @@ function stepPet(dt: number) {
   mood?.item.apply(pet);
   action?.item.update({ pet, drive, t: action.t, dt, clutch: showClutch });
   if (!clutchShown) dropClutch();
+  if (!drive.on) dropProp();
   yaw = MathUtils.euclideanModulo(yaw + drive.turn * dt, Math.PI * 2);
   const vigor = pet.computeVigor(SPECIES[entry.id as SpeciesId].tempMin, 100);
   pet.updateSleep(dt);
@@ -296,6 +376,13 @@ function stepPet(dt: number) {
     scroll.z += pet.vel.z * dt;
     pet.integrate(world);
     pet.pos.set(0, 0, 0);
+  } else if (drive.on) {
+    usePicks(drive.on);
+    pet.mode = "on";
+    pet.perched(world, pet.def.crawl.speed * vigor, pet.def.crawl.turn);
+    pet.tick(dt);
+    pet.orient(dt, null);
+    follow(pet.pos);
   } else {
     const speed = drive.speed * vigor;
     const glass = drive.place === "glass";
@@ -325,6 +412,7 @@ function frame(now: number) {
     if (pet) stepPet(dt);
   }
   if (grid) {
+    grid.visible = !prop && $<HTMLInputElement>("grid").checked;
     grid.position.x = -MathUtils.euclideanModulo(scroll.x, gridCell);
     grid.position.z = -MathUtils.euclideanModulo(scroll.z, gridCell);
   }
@@ -372,33 +460,65 @@ function buildList() {
     }
   for (const [kind, title] of [["plant", "Plants"], ["decor", "Decor"], ["gear", "Gear"]] as const)
     for (const c of CATALOG.filter((c) => c.kind === kind)) push({ kind: "item", id: c.id }, c.name, itemWater(c) === "salt" ? "salt" : "", title);
-  filterList("");
+  for (const [group, label] of [["", "All"], ["Freshwater pets", "Fresh"], ["Saltwater pets", "Salt"], ["Plants", "Plants"], ["Decor", "Decor"], ["Gear", "Gear"]]) {
+    const b = el("button", label);
+    b.type = "button";
+    b.dataset.group = group;
+    b.onclick = () => {
+      only = group;
+      filterList();
+    };
+    $("filters").append(b);
+  }
+  filterList();
 }
 
-function filterList(q: string) {
-  const box = $("entries");
+/** which part of the list is shown ("" all of it) */
+let only = "";
+let shown: ListItem[] = [];
+function filterList() {
+  const q = $<HTMLInputElement>("search").value.trim().toLowerCase(), box = $("entries");
+  shown = list.filter((l) => (!only || l.group === only) && `${l.name} ${l.group} ${l.entry.id}`.toLowerCase().includes(q));
   box.replaceChildren();
-  const shown = list.filter((l) => `${l.name} ${l.group} ${l.entry.id}`.toLowerCase().includes(q.toLowerCase()));
   for (const group of new Set(shown.map((l) => l.group))) {
-    const inGroup = shown.filter((l) => l.group === group);
-    box.append(el("h2", `${group} (${inGroup.length})`), ...inGroup.map((l) => l.button));
+    const inGroup = shown.filter((l) => l.group === group), head = el("h2", group);
+    head.append(el("small", String(inGroup.length)));
+    box.append(head, ...inGroup.map((l) => l.button));
+  }
+  if (!shown.length) box.append(el("p", "No model has that name. Try a shorter word, or show All."));
+  for (const b of $("filters").querySelectorAll("button")) {
+    b.classList.toggle("on", b.dataset.group === only);
+    b.setAttribute("aria-pressed", String(b.dataset.group === only));
   }
 }
+/** the model before or after this one, in the list as it is filtered */
+function step(by: 1 | -1) {
+  const at = shown.findIndex((l) => l.entry.kind === entry.kind && l.entry.id === entry.id);
+  const to = shown[at < 0 ? 0 : (at + by + shown.length) % shown.length];
+  if (to) select(to.entry);
+}
 const markList = () => {
-  for (const l of list) l.button.classList.toggle("on", l.entry.kind === entry.kind && l.entry.id === entry.id);
+  for (const l of list) {
+    const on = l.entry.kind === entry.kind && l.entry.id === entry.id;
+    l.button.classList.toggle("on", on);
+    if (on) l.button.scrollIntoView({ block: "nearest" });
+  }
 };
 
 // ------------------------------------------------------------------ the panel
 let rows: { key: Action | Mood; once: HTMLButtonElement; loop: HTMLButtonElement }[] = [];
 
 function row(key: Action | Mood, label: string, play: (loop: boolean) => void) {
-  const div = el("div", "", "row");
-  const once = el("button", "Play once"), loop = el("button", "Loop");
+  // (the whole name loops it; what is in brackets in its label goes on a second line)
+  const div = el("div", "", "row"), [, name, more] = label.match(/^([^(]+?)\s*(?:\((.*)\))?$/) ?? [, label];
+  const loop = el("button", name, "loop"), once = el("button", "Once", "once");
+  if (more) loop.append(el("small", more[0].toUpperCase() + more.slice(1)));
   once.type = loop.type = "button";
+  once.ariaLabel = `${name}, once`;
   once.onclick = () => play(false);
   loop.onclick = () => play(true);
   div.dataset.id = key.id;
-  div.append(el("span", label), once, loop);
+  div.append(loop, once);
   rows.push({ key, once, loop });
   return div;
 }
@@ -412,15 +532,24 @@ function markRows() {
 }
 
 function showNow() {
-  const now = $("now");
   const parts = [action && `${action.item.label}${action.loop ? " (loop)" : ""}`, mood && `${mood.item.label}${mood.loop ? " (loop)" : ""}`].filter(Boolean);
-  now.hidden = !parts.length;
-  if (!parts.length) return;
+  $("now").classList.toggle("idle", !parts.length);
+  if (!parts.length) {
+    $("nowText").textContent = entry.kind === "pet" ? "Standing by. Pick an animation to loop it." : "Drag to turn it, scroll or pinch to zoom.";
+    ($("progress").firstElementChild as HTMLElement).style.width = "0";
+    return;
+  }
   $("nowText").textContent = parts.join("  +  ");
   const run = action ?? mood!;
   const dur = action ? action.item.duration : MOOD_SECONDS;
   ($("progress").firstElementChild as HTMLElement).style.width = `${((run.t % dur) / dur) * 100}%`;
 }
+
+const triangles = (o: Object3D) => {
+  let n = 0;
+  o.traverse((m) => { if (m instanceof Mesh) n += (m.geometry.index?.count ?? m.geometry.getAttribute("position").count) / 3; });
+  return Math.round(n).toLocaleString("en");
+};
 
 function renderPanel() {
   rows = [];
@@ -429,12 +558,15 @@ function renderPanel() {
   acts.replaceChildren();
   md.replaceChildren();
 
+  const facts = (...all: [string, string | undefined][]) => $("facts").replaceChildren(...all.filter(([, v]) => v).flatMap(([k, v]) => [el("dt", k), el("dd", v)]));
   if (entry.kind === "item") {
     const c = CATALOG.find((x) => x.id === entry.id)!;
     $("name").textContent = c.name;
     $("sub").textContent = c.scientific ?? "";
     $("blurb").textContent = c.blurb;
-    if (c.kind === "plant") looks.append(el("p", "Plants sway with the current all the time."));
+    const size = new Box3().setFromObject(item!).getSize(new Vector3()), cm = (v: number) => Math.round(v * 10);
+    facts(["Size", `${cm(size.x)} × ${cm(size.z)} cm, ${cm(size.y)} cm tall`], ["Water", itemWater(c) === "salt" ? "Salt" : undefined], ["Triangles", triangles(item!)]);
+    if (c.kind === "plant") looks.append(el("p", "Plants sway with the current all the time.", "note"));
     return;
   }
 
@@ -443,7 +575,13 @@ function renderPanel() {
   $("name").textContent = def.name;
   $("sub").textContent = def.scientific;
   const joints = def.kind === "fish" ? [] : [...jointKinds(pet)].sort().map((k) => JOINT_NAMES[k]);
-  $("blurb").textContent = def.blurb + (joints.length ? ` Moving joints: ${joints.join(", ")}.` : "");
+  $("blurb").textContent = def.blurb;
+  facts(
+    ["Length", `${+(pet.model.length * 10).toFixed(1)} cm`],
+    ["Water", `${petWater(id) === "salt" ? "Salt" : "Fresh"}, ${def.tempMin}–${def.tempMax} °C`],
+    ["Moves", [...new Set(joints.filter(Boolean))].join(", ")],
+    ["Triangles", triangles(pet.model.root)],
+  );
 
   looks.append(el("h2", "Look"));
   const restyle = () => select(entry, true);
@@ -483,8 +621,8 @@ function renderPanel() {
     bar.append(b);
   };
   if (lookParts(id, variant).length) button("Random look", () => { variant = randomVariant(id); restyle(); });
-  button("New seed (size, markings)", () => { seed = 1 + Math.floor(Math.random() * 1e6); restyle(); });
-  looks.append(el("p", `${variantName(id, variant)} · seed ${seed}`), bar);
+  button("New seed", () => { seed = 1 + Math.floor(Math.random() * 1e6); restyle(); });
+  looks.append(el("p", `${variantName(id, variant)}, seed ${seed} (its size and markings)`, "note"), bar);
 
   acts.append(el("h2", "Animations"));
   let group = "";
@@ -492,12 +630,13 @@ function renderPanel() {
     if (a.group !== group) acts.append(el("h3", (group = a.group)));
     acts.append(row(a, a.label, (loop) => playAction(a, loop)));
   }
-  md.append(el("h2", "Mood (layers over an animation)"));
+  md.append(el("h2", "Mood"));
+  md.append(el("p", "Plays on top of an animation.", "note"));
   for (const m of moods) md.append(row(m, m.label, (loop) => playMood(m, loop)));
 }
 
 // ------------------------------------------------------------------ controls
-$<HTMLInputElement>("search").oninput = (e) => filterList((e.target as HTMLInputElement).value);
+$<HTMLInputElement>("search").oninput = filterList;
 $("menu").onclick = () => $("list").classList.toggle("open");
 canvas.addEventListener("pointerdown", () => $("list").classList.remove("open"));
 for (const b of $("views").querySelectorAll("button")) b.onclick = () => view(b.dataset.view!);
@@ -515,10 +654,39 @@ $<HTMLInputElement>("speed").oninput = (e) => {
   rate = +(e.target as HTMLInputElement).value;
   $("speedOut").textContent = `${rate}×`;
 };
-$<HTMLInputElement>("grid").onchange = (e) => { if (grid) grid.visible = (e.target as HTMLInputElement).checked; };
+$<HTMLInputElement>("grid").onchange = () => {}; // (read every frame)
 $<HTMLInputElement>("lamp").onchange = (e) => { fishFx.light.value = (e.target as HTMLInputElement).checked ? 1 : 0; };
 $<HTMLInputElement>("blue").onchange = (e) => { fishFx.blue.value = (e.target as HTMLInputElement).checked ? 1 : 0; };
 $<HTMLInputElement>("dark").onchange = (e) => (scene.background as Color).setHex((e.target as HTMLInputElement).checked ? BG.dark : BG.light);
+
+$("prev").onclick = () => step(-1);
+$("next").onclick = () => step(1);
+$("shot").onclick = () => {
+  const a = el("a");
+  renderer.render(scene, camera);
+  a.href = canvas.toDataURL("image/png");
+  a.download = `${entry.id}${action ? `-${action.item.id}` : ""}.png`;
+  a.click();
+};
+window.addEventListener("keydown", (e: KeyboardEvent) => {
+  const at = e.target as HTMLElement, search = $<HTMLInputElement>("search");
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (at === search) {
+    if (e.key === "Escape") search.blur();
+    if (e.key === "Enter" && shown[0]) select(shown[0].entry), search.blur();
+    return;
+  }
+  if (at.tagName === "SELECT") return;
+  const cam = ["quarter", "side", "front", "top", "below"][+e.key - 1];
+  if (cam) view(cam);
+  else if (e.key === "/") search.focus(), search.select();
+  else if (e.key === "[") step(-1);
+  else if (e.key === "]") step(1);
+  else if (e.key === "Escape") $("stop").click();
+  else if (e.key === " " && at.tagName !== "BUTTON" && at.tagName !== "INPUT") $("pause").click();
+  else return;
+  e.preventDefault();
+});
 
 buildList();
 const [, kind, id, look] = location.hash.match(/^#(pet|item)\/([^/]+)\/?(.*)$/) ?? [];

@@ -6,7 +6,7 @@ import { decorGeometry, gearGeometry, plantGeometry } from "#models/items";
 import { baskingLayout } from "#models/decor/baskingPlatform";
 import { breederLayout } from "#models/decor/breederBox";
 import type { BaskDeck, Obstacle } from "#entities/pets";
-import type { Hold } from "#entities/pets/world";
+import type { Hold, PickSpot } from "#entities/pets/world";
 import type { Grip } from "#models/grips";
 import { caulerpaGrips } from "#models/plants/caulerpa";
 import { raft } from "#models/plants/duckweed";
@@ -45,6 +45,7 @@ import type { GameState, ItemSave } from "#save";
 import type { HardPiece } from "./hardGround";
 import { BENDABLE, bendParts, bendTips, bendToward, bendWood, tidyBend } from "#models/decor/bendWood";
 import { HeightField } from "./heightField";
+import { spotAt, spotsOn } from "./pickSpots";
 import { Falling } from "./falling";
 import { restAt, type Rest } from "./resting";
 /** where what rides on the water sits at (x, z): on the surface, or on the ground where that is dry */
@@ -812,7 +813,7 @@ export class ItemSystem {
         }
         if (pt.walk) this.surface.push({ x, z, r: pt.r, h: pt.h, base, rock: it.id === "liverock", hard: c.hard });
         if (c.soft) return;
-        const o: Obstacle = { x, z, r: pt.r, h: pt.h, base: base + 0.05, walk: pt.walk };
+        const o: Obstacle = { x, z, r: pt.r, h: pt.h, base: base + 0.05, walk: pt.walk, uid: it.uid };
         if (it.id === "liverock") o.rock = true;
         if (c.hard) o.hard = true;
         const hw = c.hollow;
@@ -988,6 +989,73 @@ export class ItemSystem {
     out.out.copy(g.out).applyQuaternion(m.quaternion);
     out.r = g.r * m.scale.x;
     return true;
+  }
+
+  // ---- where shrimp pick at plants, wood and stone (pickSpots.ts)
+  /** a placed item's model if a shrimp can sit on it: a rooted plant, or hard decor (nothing that stings or hangs on the glass) */
+  private pickable(it: ItemSave): Mesh | null {
+    const c = catalogById(it.id), m = this.meshes.get(it.uid);
+    if (!m || it.up || this.falling.has(m) || (c.kind !== "plant" && c.kind !== "decor") || c.floating || hangsOnGlass(it.id) || SOFT_REEF.has(it.id)) return null;
+    return m;
+  }
+  /** fill in where point `s.n` of `m` is now; true if a shrimp can be there: in the water, clear of the ground and the glass */
+  private readSpot(m: Mesh, s: PickSpot, time: number): boolean {
+    const spots = spotsOn(this.whole(m));
+    if (s.n >= spots.n) return false;
+    m.updateMatrix();
+    spotAt(spots, s.n, m.matrix, time, s.at, s.out);
+    const { x, y, z } = s.at;
+    if ((!s.plant && s.out.y < 0.15) || y > TANK.level - 0.25 || y < floorHeight(x, z) + 0.04) return false;
+    return TANK.round ? Math.hypot(x, z) < bowlRadius(y) - 0.15 : Math.abs(x) < TANK.w / 2 - 0.15 && Math.abs(z) < TANK.d / 2 - 0.15;
+  }
+  private takeSpot(it: ItemSave, n: number, out: PickSpot) {
+    out.uid = it.uid;
+    out.n = n;
+    out.plant = catalogById(it.id).kind === "plant";
+  }
+  pickSpot(out: PickSpot, on: "plants" | "hard" | "any", time: number): boolean {
+    const all = this.s.items.filter((it) => (on === "any" || (on === "plants") === (catalogById(it.id).kind === "plant")) && this.pickable(it));
+    for (let i = 0; i < 12 && all.length; i++) {
+      const it = all[Math.floor(Math.random() * all.length)], m = this.pickable(it)!;
+      this.takeSpot(it, Math.floor(Math.random() * spotsOn(this.whole(m)).n), out);
+      if (this.readSpot(m, out, time)) return true;
+    }
+    return false;
+  }
+  pickSpotBy(uid: number, p: Vector3, out: PickSpot, time: number): boolean {
+    const it = this.s.items.find((o) => o.uid === uid), m = it && this.pickable(it);
+    if (!it || !m) return false;
+    let best = -1, bd = 0.3 ** 2;
+    for (let n = spotsOn(this.whole(m)).n - 1; n >= 0; n--) {
+      this.takeSpot(it, n, out);
+      if (!this.readSpot(m, out, time)) continue;
+      const d2 = out.at.distanceToSquared(p);
+      if (d2 < bd) (bd = d2), (best = n);
+    }
+    if (best < 0) return false;
+    this.takeSpot(it, best, out);
+    return this.readSpot(m, out, time);
+  }
+  pickStep(s: PickSpot, facing: Vector3, reach: number, out: PickSpot, time: number): boolean {
+    const it = this.s.items.find((o) => o.uid === s.uid), m = it && this.pickable(it);
+    if (!it || !m) return false;
+    let best = -1, top = -Infinity;
+    for (let n = spotsOn(this.whole(m)).n - 1; n >= 0; n--) {
+      if (n === s.n) continue;
+      this.takeSpot(it, n, out);
+      if (!this.readSpot(m, out, time)) continue;
+      const d = out.at.distanceTo(s.at);
+      if (d < reach * 0.25 || d > reach || out.out.dot(s.out) < 0.3) continue;
+      const ahead = _n.subVectors(out.at, s.at).dot(facing) / d, score = ahead + Math.random() * 1.6;
+      if (score > top) (top = score), (best = n);
+    }
+    if (best < 0) return false;
+    this.takeSpot(it, best, out);
+    return this.readSpot(m, out, time);
+  }
+  pickAgain(s: PickSpot, time: number): boolean {
+    const it = this.s.items.find((o) => o.uid === s.uid), m = it && this.pickable(it);
+    return !!m && this.readSpot(m, s, time);
   }
 
   /**

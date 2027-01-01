@@ -9,6 +9,6 @@ export type Doing =
   | "flee" | "fight" | "tag" | "guard" | "spawn" | "eggs" | "curious" | "notice" | "algae" | "bubbles" | "leaves" | "school"
   | "flare" | "nest" | "air" | "home" | "clean" | "perch" | "ledge" | "pick" | "hold" | "court" | "dart" | "heavy" | "hide" | "peck" | "sniff" | "rest" | "bask" | "puff"
   // crawlers
-  | "graze" | "climb" | "deck" | "hop" | "alarm" | "jet" | "camo" | "tuck" | "filter" | "shut" | "plow"
+  | "graze" | "browse" | "scour" | "comb" | "climb" | "deck" | "hop" | "alarm" | "jet" | "camo" | "tuck" | "filter" | "shut" | "plow"
   // frogs
   | "stalk" | "leap" | "watch";

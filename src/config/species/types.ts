@@ -42,6 +42,8 @@ export interface CrawlDef {
   tidy: number;
   /** hunger it gets back per second from grazing (so it never starves in a healthy tank) */
   graze: number;
+  /** settles on plants, wood and stone: "pick" works over them with its claws, "fans" sits on wood or stone and holds its fans open */
+  perch?: "pick" | "fans";
   /** climbs the end glass onto a Basking Platform's deck now and then to rest there (crabs, crayfish, mystery and nerite snails) */
   bask?: boolean;
   /** walks sideways (crabs) */

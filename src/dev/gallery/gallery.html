@@ -7,43 +7,58 @@
   <link rel="stylesheet" href="./gallery.css" />
 </head>
 <body>
-  <nav id="list">
-    <input id="search" type="search" placeholder="Search pets, plants, decor" aria-label="Search" />
+  <nav id="list" aria-label="Models">
+    <div id="finder">
+      <input id="search" type="search" placeholder="Search models" aria-label="Search models" aria-keyshortcuts="/" />
+      <div id="filters" role="group" aria-label="Show"></div>
+    </div>
     <div id="entries"></div>
   </nav>
   <main id="stage">
     <canvas id="view"></canvas>
-    <button id="menu" type="button">☰ Models</button>
-    <div id="views">
-      <button type="button" data-view="quarter">3/4</button>
-      <button type="button" data-view="side">Side</button>
-      <button type="button" data-view="front">Front</button>
-      <button type="button" data-view="top">Top</button>
-      <button type="button" data-view="below">Below</button>
+    <div id="top">
+      <button id="menu" type="button">Models</button>
+      <div id="views" class="segments" role="group" aria-label="Camera">
+        <button type="button" data-view="quarter" title="Key 1">3/4</button>
+        <button type="button" data-view="side" title="Key 2">Side</button>
+        <button type="button" data-view="front" title="Key 3">Front</button>
+        <button type="button" data-view="top" title="Key 4">Top</button>
+        <button type="button" data-view="below" title="Key 5">Below</button>
+      </div>
     </div>
-    <div id="now" hidden><span id="nowText"></span><div id="progress"><i></i></div></div>
+    <div id="dock">
+      <div id="now"><span id="nowText"></span><div id="progress"><i></i></div></div>
+      <div id="transport">
+        <button id="pause" type="button" title="Space">Pause</button>
+        <button id="stop" type="button" title="Esc">Stop</button>
+        <label id="pace">Speed <input id="speed" type="range" min="0.1" max="2" step="0.1" value="1" /> <output id="speedOut">1×</output></label>
+      </div>
+      <div id="scene" role="group" aria-label="Scene">
+        <label title="Scrolls as the pet moves"><input id="grid" type="checkbox" checked /><span>Grid</span></label>
+        <label title="Shimmer and glow"><input id="lamp" type="checkbox" /><span>Tank Light</span></label>
+        <label title="Glow fish fluoresce"><input id="blue" type="checkbox" /><span>Blue light</span></label>
+        <label><input id="dark" type="checkbox" /><span>Dark</span></label>
+        <button id="shot" type="button">Save picture</button>
+      </div>
+    </div>
   </main>
-  <aside id="panel">
+  <aside id="panel" aria-label="Details">
     <header>
-      <h1 id="name"></h1>
+      <div id="title">
+        <h1 id="name"></h1>
+        <div id="steps">
+          <button id="prev" type="button" aria-label="Previous model" title="Previous ([)">‹</button>
+          <button id="next" type="button" aria-label="Next model" title="Next (])">›</button>
+        </div>
+      </div>
       <p id="sub"></p>
       <p id="blurb"></p>
+      <dl id="facts"></dl>
     </header>
     <section id="looks"></section>
     <section id="actions"></section>
     <section id="moods"></section>
-    <section id="playback">
-      <h2>View</h2>
-      <div class="bar">
-        <button id="pause" type="button">Pause</button>
-        <button id="stop" type="button">Stop all</button>
-      </div>
-      <label class="field">Speed <input id="speed" type="range" min="0.1" max="2" step="0.1" value="1" /> <output id="speedOut">1×</output></label>
-      <label class="check"><input id="grid" type="checkbox" checked /> Floor grid (scrolls with movement)</label>
-      <label class="check"><input id="lamp" type="checkbox" /> Tank Light (shimmer and glow)</label>
-      <label class="check"><input id="blue" type="checkbox" /> Blue light (glow fish fluoresce)</label>
-      <label class="check"><input id="dark" type="checkbox" /> Dark background</label>
-    </section>
+    <p id="keys"><kbd>/</kbd> search <kbd>[</kbd> <kbd>]</kbd> previous, next <kbd>1</kbd>–<kbd>5</kbd> camera <kbd>Space</kbd> pause <kbd>Esc</kbd> stop</p>
   </aside>
   <script type="module" src="./gallery.ts"></script>
 </body>

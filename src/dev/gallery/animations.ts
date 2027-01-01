@@ -16,6 +16,8 @@ export interface Drive {
   climb: number;
   /** turtle: how high it is (walks on the bottom, paddles off it); crawlers: which surface */
   place: "floor" | "open" | "glass";
+  /** sits on this plant or piece of decor (a catalog id), and its own code moves it about there */
+  on?: string;
 }
 
 export interface Ctx {
@@ -61,7 +63,7 @@ export function jointKinds(pet: Pet): Set<number> {
   });
   return kinds;
 }
-export const JOINT_NAMES: Record<number, string> = { 1: "walking legs", 2: "swimmerets", 3: "antennae", 4: "claw arms", 5: "pincer fingers", 6: "tail", 7: "swiveling eyes", 8: "punching clubs" };
+export const JOINT_NAMES: Record<number, string> = { 1: "walking legs", 2: "swimmerets", 3: "antennae", 4: "claw arms", 5: "pincer fingers", 6: "tail", 7: "swiveling eyes", 8: "punching clubs", 9: "feeding claws", 10: "fans", 12: "walking legs", 14: "eye stalks", 15: "feelers", 16: "arms" };
 
 /** the joint shader's uniforms, fetched by asking the material to patch an empty shader */
 function jointUniforms(pet: any): { uT: { value: number }; uClaw: { value: { x: number; w: number } } } | null {
@@ -278,6 +280,13 @@ export function critterActions(pet: any, joints: Set<number>): Action[] {
   add(M, "turnR", "Turn right", 4, (c) => { c.drive.speed = c0.speed; c.drive.turn = -Math.min(1.6, c0.turn); });
   if (c0.climb > 0) add(M, "climb", "Climb the glass (underside view)", 6, (c) => { c.drive.place = "glass"; c.drive.speed = c0.speed * 1.6; });
   if (c0.hop > 0) add(M, "swim", "Swim (legs tuck, swimmerets beat)", 5, (c) => { c.drive.place = "open"; c.drive.speed = d.speed; });
+
+  if (c0.perch === "pick") {
+    add("Grazing", "pickLeaf", "On an anubias (picks, then shuffles on)", 30, (c) => { c.drive.on = "anubias"; });
+    add("Grazing", "pickMoss", "On java moss", 30, (c) => { c.drive.on = "moss"; });
+    add("Grazing", "pickWood", "On driftwood", 30, (c) => { c.drive.on = "wood"; });
+  }
+  if (c0.perch === "fans") add("Grazing", "fanWood", "On driftwood, fans open in the current", 30, (c) => { c.drive.on = "wood"; });
 
   const P = "Parts";
   if (feelers) add(P, "feelers", "Feeler sway", 4, () => {});

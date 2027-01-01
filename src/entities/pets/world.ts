@@ -12,6 +12,8 @@ export interface Obstacle {
   h: number;
   /** the ground it stands on: `h`, and the hollow's heights, are measured from there */
   base: number;
+  /** the placed item it is part of */
+  uid?: number;
   /** low enough for snails and shrimp to climb onto (they walk over it instead of round it) */
   walk?: boolean;
   /** part of a live rock: a pet that sits on the rock goes by its real shape instead (`standAt`) */
@@ -101,6 +103,17 @@ export interface Hold {
   out: Vector3;
 }
 
+/** A point on a plant, stone or wood where a shrimp clings (systems/pickSpots.ts): `uid` and `n` say which. */
+export interface PickSpot {
+  uid: number;
+  n: number;
+  /** on a plant (else on stone, wood or an ornament) */
+  plant: boolean;
+  /** where it is now, and the way out of the surface there */
+  at: Vector3;
+  out: Vector3;
+}
+
 /** Something small a frog hunts: it moves about, and may be gone again (`alive`). */
 export interface Prey {
   pos: Vector3;
@@ -174,6 +187,20 @@ export interface PetWorld {
   algaeNear(p: Vector3, out: Vector3, wall: 1 | -1): boolean;
   /** nibble algae within r of p; true if some was eaten */
   graze(p: Vector3, r: number): boolean;
+  /** a random point under water on a plant (`on` "plants"), on stone, wood or an ornament ("hard") or on either; false if there is none */
+  pickSpot(out: PickSpot, on: "plants" | "hard" | "any"): boolean;
+  /** the point on item `uid` nearest to p; false when there is none within reach of it */
+  pickSpotBy(uid: number, p: Vector3, out: PickSpot): boolean;
+  /** the next point to shuffle to from `s`, `reach` away at most and mostly the way it faces; false when there is none */
+  pickStep(s: PickSpot, facing: Vector3, reach: number, out: PickSpot): boolean;
+  /** where that point is now (leaves sway, pieces get moved); false once it is gone or out of the water */
+  pickAgain(s: PickSpot): boolean;
+  /** nearest grown tuft of hair algae: writes where it is, and gives the item it grows on (0: there is none) */
+  hairNear(p: Vector3, out: Vector3): number;
+  /** pull up a tuft of hair algae within r of p; true if there was one */
+  eatHair(p: Vector3, r: number): boolean;
+  /** nearest droppings or rotting food on the bottom: what a shrimp picks over */
+  scrapsNear(p: Vector3, out: Vector3): boolean;
   /** nearest clutch of eggs worth eating (not the pet's own: `parent` is its id): writes a spot just off them */
   nearestEggs(p: Vector3, out: Vector3, maxD: number, parent: number): boolean;
   /** the inside of the tank's Breeder Box (world space), or false when there is none */

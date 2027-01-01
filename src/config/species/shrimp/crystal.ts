@@ -13,7 +13,7 @@ export const crystal: SpeciesDef = {
   ],
   stock: [2, 4],
   breeds: { when: "clean", max: 10, need: 2, clean: 75, chance: 0.2, style: "berried", berry: 0xc8a050, gestation: 300, brood: [2, 4], grows: 360 },
-  crawl: { speed: 0.12, turn: 5, climb: 0.2, hop: 0.1, tidy: 0.0016, graze: 0.07 },
+  crawl: { speed: 0.12, turn: 5, climb: 0.2, hop: 0.1, tidy: 0.0016, graze: 0.07, perch: "pick" },
   habitat({ cleanliness }) {
     // fussy: the dirtier the water, the unhappier it gets
     let need = 1, note: string | null = null;

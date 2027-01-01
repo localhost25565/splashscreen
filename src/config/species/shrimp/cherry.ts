@@ -14,6 +14,6 @@ export const cherry: SpeciesDef = {
     { id: "blue", name: "Blue Dream", extra: 150, weight: 1 },
   ],
   stock: [4, 8],
-  crawl: { speed: 0.12, turn: 5, climb: 0.18, hop: 0.12, tidy: 0.0015, graze: 0.07 },
+  crawl: { speed: 0.12, turn: 5, climb: 0.18, hop: 0.12, tidy: 0.0015, graze: 0.07, perch: "pick" },
   breeds: { when: "clean", max: 10, need: 2, style: "berried", berry: 0xd8b83a, gestation: 240, brood: [3, 6], grows: 300 },
 };

@@ -10,5 +10,5 @@ export const ghost: SpeciesDef = {
   variants: [{ id: "ghost", name: "Ghost" }],
   stock: [4, 8],
   breeds: { when: "clean", max: 8, need: 2, chance: 0.15, style: "berried", berry: 0x9cc05a, gestation: 180, brood: [3, 6], grows: 300 },
-  crawl: { speed: 0.16, turn: 5, climb: 0.12, hop: 0.16, tidy: 0.0018, graze: 0.07 },
+  crawl: { speed: 0.16, turn: 5, climb: 0.12, hop: 0.16, tidy: 0.0018, graze: 0.07, perch: "pick" },
 };
