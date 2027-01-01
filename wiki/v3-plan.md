@@ -54,11 +54,11 @@ Suggested numbers, not yet measured. Both devices must stay smooth for 20 minute
 | 5 | Touch, water and sand (?): bending leaves, settling decor, mixing ripples, sliding sand, adjustable driftwood, better Play mode camera; a web worker if needed | | Built, waiting for the owner to look at it and for the device tests. [How far it is](#step-5-so-far) |
 | 6 | Visible life (?): healing fins, chewed leaves, snail trails, clearer illness, for the existing animals | | Built, waiting for the owner to look at it and for the device tests. [How far it is](#step-6-so-far) |
 | 7 | Marketplace: the server holds a listed fish while it stays visible but locked in the seller's tank (it can't get sick, die or breed). Listing, buying and taking off sale need internet; offline sales finish on reconnect | Tests with two buyers, two devices and offline play show no lost or duplicated fish | Built, with the tests passing. Waiting for the owner to look at it, for the device tests and for the live server's update. [How far it is](#step-7-so-far) |
-| 8 | Codebase rework: the rest of the interface moves to React. What `index.html` still holds as hand-written HTML goes, one part at a time, and `src/main.ts` is split up. [The parts](#step-8-codebase-rework) | `index.html` holds only the page settings, the startup scripts and one root element; everything looks and plays as before, by touch, mouse and keyboard | Not started |
+| 8 | Codebase rework: the rest of the interface moves to React. What `index.html` still holds as hand-written HTML goes, one part at a time, and `src/main.ts` is split up. [The parts](#step-8-codebase-rework) | `index.html` holds only the page settings, the startup scripts and one root element; everything looks and plays as before, by touch, mouse and keyboard | Not started: waits until the owner has finished testing |
 
 From step 3 on, a step is finished only when High looks the way the owner wants and Low meets its targets on both devices.
 
-**The owner's device tests wait until all the steps are built** (the owner can't test for now). Until then a step can be built but not finished,
+**The owner's device tests wait until steps 1 to 7 are built, and come before step 8** (the owner can't test for now). Until then a step can be built but not finished,
 Auto's limits stay provisional, and v3 stays on its own branch, away from the published game. Speed is measured and tuned at the end,
 so each step keeps its heavier effects easy to turn down or off, and Low as light as it is now.
 
@@ -154,8 +154,8 @@ Not built, as planned: a wait before reselling and a price range. They come only
 ## Step 8: codebase rework
 
 Step 3 moved the 3D scene and the insides of the sheets. About 300 of the 353 lines of `index.html` are still the interface, run by
-plain TypeScript in `src/ui/`. Nothing should look or play differently: the gain is simpler code. It comes before the owner's
-device tests, so those are done only once.
+plain TypeScript in `src/ui/`. Nothing should look or play differently: the gain is simpler code. It starts only
+after the owner has finished testing steps 1 to 7, and when the owner says so. Afterwards a short check on both devices is enough to see that nothing changed.
 
 | Part | What moves | State |
 | --- | --- | --- |
