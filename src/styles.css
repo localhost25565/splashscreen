@@ -248,8 +248,7 @@ html.reduce-motion .floater.gone span { transform: none; }
 ::-webkit-scrollbar-thumb:hover { background: var(--accent); background-clip: content-box; }
 ::-webkit-scrollbar-corner { background: transparent; }
 
-/* ---------- sheets on desktop: a side panel you can pull out into a full page (ui/panels.ts) ---------- */
-.sheet-grip { display: none; }
+/* ---------- sheets on desktop: a side panel ---------- */
 @media (min-width: 700px) and (pointer: fine) {
   .sheet {
     left: auto; width: min(460px, 42vw);
@@ -257,12 +256,6 @@ html.reduce-motion .floater.gone span { transform: none; }
     animation: side 0.45s var(--spring-smooth);
   }
   .sheet.closing { animation: sideOut 0.2s ease-in forwards; }
-  .sheet.page { width: 100%; border-radius: 0; }
-  /* the pull handle down the panel's left edge (a click works too) */
-  .sheet-grip { display: grid; place-items: center; position: absolute; z-index: 6; left: 0; top: 50%; width: 18px; height: 88px; margin-top: -44px; padding: 0; background: none; cursor: ew-resize; touch-action: none; }
-  .sheet-grip::before { content: ""; width: 5px; height: 48px; border-radius: 999px; background: #c3d3d7; transition: background 0.2s, height 0.2s; }
-  .sheet-grip:hover::before, .sheet-grip:focus-visible::before { height: 72px; background: var(--accent); }
-  .sheet-head { cursor: ew-resize; user-select: none; touch-action: none; }
 }
 @keyframes side { from { transform: translateX(60px); opacity: 0; } }
 @keyframes sideOut { to { transform: translateX(40px); opacity: 0; } }
@@ -1278,8 +1271,6 @@ html.viewing .sheet {
   background: rgba(14, 24, 25, 0.8); -webkit-backdrop-filter: blur(18px) saturate(1.3); backdrop-filter: blur(18px) saturate(1.3);
   border-radius: 20px; box-shadow: 0 10px 34px rgba(14, 24, 25, 0.42), inset 0 0 0 1px rgba(255, 255, 255, 0.08);
 }
-html.viewing .sheet-grip { display: none; }
-html.viewing .sheet-head { cursor: default; }
 html.viewing .sheet-head h2 { font: 500 24px/1.2 var(--serif); }
 html.viewing #confirmPopup h2 { font: 500 21px/1.2 var(--serif); }
 html.viewing .sheet-head h2 small { font: 600 13.5px/1.2 system-ui, sans-serif; }

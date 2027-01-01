@@ -267,7 +267,7 @@ function Tanks({ host, changed }: PageProps) {
             sound.nope();
             return host.toast(`${t.name} still has ${inhabitants(n)}: move ${n === 1 ? "it" : "them"} to another habitat or sell ${n === 1 ? "it" : "them"} first.`);
           }
-          confirmPopup(`Remove ${t.name}?`, `It goes for good, with its plants, decor and gear. This can't be undone. Type the habitat's name to confirm.`, "Remove", () => {
+          confirmPopup(`Remove ${t.name}?`, `It goes for good, with its gear. Living plants and decor go to Storage, and substrate you heaped up back into your stock. This can't be undone. Type the habitat's name to confirm.`, "Remove", () => {
             const err = host.removeTank(i);
             if (err) host.toast(err);
             else changed();

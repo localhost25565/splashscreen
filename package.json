@@ -31,7 +31,7 @@
   },
   "scripts": {
     "css": "tailwindcss -i src/menus/tailwind.css -o src/menus/menus.css",
-    "dev": "bun --hot ./index.html",
+    "dev": "bun --hot scripts/dev.ts",
     "gallery": "bun --hot --port 3001 ./src/dev/gallery/gallery.html",
     "build": "bun run css && bun run scripts/build.ts",
     "preview": "bun ./server.ts",

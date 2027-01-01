@@ -82,7 +82,7 @@ export interface PanelHost {
   setTankHidden(tank: number, hidden: boolean): void;
   /** how many pets tank i still holds (in the water, or escaped from the tank): it can't be removed until none */
   tankPets(tank: number): number;
-  /** remove tank i for good (with its plants, decor and gear). Null when done, else why not */
+  /** remove tank i for good, with its gear (its living plants, decor and substrate go back into stock). Null when done, else why not */
   removeTank(tank: number): string | null;
   /** Settings → Sync now (null when this copy of the game has no online server) */
   sync: null | {
@@ -138,34 +138,8 @@ export interface PanelHost {
   gearBack(): void;
 }
 
-/** a list of strings kept on this device under `key` (empty when there is none, or it can't be read) */
-function readList(key: string): string[] {
-  try {
-    const v = JSON.parse(localStorage.getItem(key) ?? "[]");
-    return Array.isArray(v) ? v.filter((x) => typeof x === "string") : [];
-  } catch {
-    return [];
-  }
-}
-/** every sheet (a full page on phones, a side panel that pulls out into one on desktop); only one is open at a time */
+/** every sheet (over the lower part of the screen or all of it on phones, at the side on desktop); only one is open at a time */
 const SHEETS = ["shop", "tankPanel", "settingsPanel", "playersPanel", "marketPanel", "journalPanel", "storagePanel", "debugPanel"] as const;
-/** which sheets were left as full pages (desktop), saved on the device so each opens at the size you left it */
-const PAGES_KEY = "vivaria.pages.v1";
-const fullPages = new Set<string>(readList(PAGES_KEY));
-function rememberPage(id: string, on: boolean) {
-  if (on) fullPages.add(id);
-  else fullPages.delete(id);
-  try {
-    localStorage.setItem(PAGES_KEY, JSON.stringify([...fullPages]));
-  } catch {
-    /* private mode: remembered until the page reloads */
-  }
-}
-/** make a sheet a full page or a side panel, and name its grip for what a click does next */
-function showAsPage(sheet: HTMLElement, on: boolean) {
-  sheet.classList.toggle("page", on);
-  sheet.querySelector(".sheet-grip")?.setAttribute("aria-label", on ? "Shrink to a Side Panel" : "Expand to Full Screen");
-}
 export class Panels {
   private readonly shop: ShopMenu;
   private readonly storage: StorageMenu;
@@ -193,36 +167,15 @@ export class Panels {
     this.settings = new SettingsMenu(host);
   }
 
-  /**
-   * Pulling a sheet by its header (or, on desktop, the grip on its left edge).
-   * Phones: it's a full page; pull it down to close it.
-   * Desktop: it opens as a side panel. Pull it left (or click its grip) to make it a full page, pull it right to turn
-   * it back into a panel, and from the panel pull right again to close it.
-   */
+  /** Phones: pull a sheet down by its header to close it. (On desktop it has one size and place.) */
   private pullable(sheet: HTMLElement, id: string) {
-    const side = matchMedia("(min-width: 700px) and (pointer: fine)");
-    const grip = document.createElement("button");
-    grip.className = "sheet-grip";
-    grip.dataset.tip = ""; // (its name: showAsPage)
-    sheet.appendChild(grip);
-    const setPage = (on: boolean) => {
-      showAsPage(sheet, on);
-      rememberPage(id, on);
-    };
-    setPage(fullPages.has(id));
-    // the keyboard's way in (pointer presses are handled below, and their click has a detail)
-    grip.addEventListener("click", (e) => { if (e.detail === 0) setPage(!sheet.classList.contains("page")); });
-
-    let pid = -1, wide = false, x0 = 0, y0 = 0, d = 0, t0 = 0, w0 = 0, panelW = 0, pageW = 0, onGrip = false, moved = false;
+    const desktop = matchMedia("(min-width: 700px) and (pointer: fine)");
+    let pid = -1, y0 = 0, d = 0, t0 = 0, moved = false;
     sheet.addEventListener("pointerdown", (e) => {
-      if (pid !== -1 || e.button !== 0) return;
-      if (side.matches && document.documentElement.classList.contains("viewing")) return; // (over your own tank it has one size and place)
+      if (pid !== -1 || e.button !== 0 || desktop.matches) return;
       const t = e.target as HTMLElement;
-      onGrip = t === grip;
-      if (!onGrip && (!t.closest(".sheet-head") || t.closest("button"))) return;
+      if (!t.closest(".sheet-head") || t.closest("button")) return;
       pid = e.pointerId;
-      wide = side.matches;
-      x0 = e.clientX;
       y0 = e.clientY;
       d = 0;
       moved = false;
@@ -231,65 +184,32 @@ export class Panels {
     });
     sheet.addEventListener("pointermove", (e) => {
       if (e.pointerId !== pid) return;
-      d = wide ? e.clientX - x0 : e.clientY - y0; // + is toward closed
+      d = e.clientY - y0; // + is toward closed
       if (!moved) {
         if (Math.abs(d) < 6) return;
         moved = true;
         sheet.style.animation = "none";
         sheet.style.transition = "none";
-        if (wide) {
-          const was = sheet.classList.contains("page");
-          w0 = sheet.offsetWidth;
-          sheet.classList.remove("page");
-          panelW = sheet.offsetWidth;
-          sheet.classList.add("page");
-          pageW = sheet.offsetWidth;
-          sheet.classList.toggle("page", was);
-          sheet.style.width = w0 + "px";
-        }
       }
-      if (!wide) {
-        sheet.style.transform = `translateY(${Math.max(0, d)}px)`;
-        return;
-      }
-      const w = Math.min(pageW, w0 - d);
-      sheet.style.width = Math.max(panelW, w) + "px";
-      sheet.style.transform = w < panelW ? `translateX(${panelW - w}px)` : ""; // narrower than a panel: slide away
+      sheet.style.transform = `translateY(${Math.max(0, d)}px)`;
     });
     const end = (e: PointerEvent) => {
       if (e.pointerId !== pid) return;
       pid = -1;
-      const up = e.type === "pointerup";
-      if (!moved) {
-        if (up && onGrip) setPage(!sheet.classList.contains("page"));
-        return;
-      }
+      if (!moved) return;
       const v = d / Math.max(1, e.timeStamp - t0); // px per ms, + is toward closed
-      const w = w0 - d;
-      const page = sheet.classList.contains("page");
-      let to: "page" | "panel" | "close" | "stay" = "stay";
-      if (up && !wide && ((v > 0.6 && d > 80) || d > sheet.offsetHeight * 0.3)) to = "close";
-      else if (up && wide) {
-        if (v < -0.5) to = "page";
-        else if (v > 0.6 && d > 60) to = page && w > panelW * 0.8 ? "panel" : "close";
-        else if (w < panelW - 110) to = "close";
-        else to = w > panelW + (pageW - panelW) * (page ? 0.7 : 0.25) ? "page" : "panel";
-      }
-
-      sheet.style.transition = "";
-      if (to === "close") {
+      if (e.type === "pointerup" && ((v > 0.6 && d > 80) || d > sheet.offsetHeight * 0.3)) {
         sheet.style.transition = "transform 0.18s ease-out";
-        sheet.style.transform = wide ? "translateX(100%)" : "translateY(100%)";
+        sheet.style.transform = "translateY(100%)";
         this.closeTimers.set(id, window.setTimeout(() => {
           this.close(id, true);
-          sheet.style.transform = sheet.style.transition = sheet.style.animation = sheet.style.width = "";
+          sheet.style.transform = sheet.style.transition = sheet.style.animation = "";
         }, 170));
         return;
       }
-      sheet.style.transition = "width 0.4s var(--spring-smooth), transform 0.4s var(--spring-smooth)";
+      sheet.style.transition = "transform 0.4s var(--spring-smooth)";
       void sheet.offsetWidth;
-      if (to !== "stay") setPage(to === "page");
-      sheet.style.transform = sheet.style.width = ""; // glides to the class's width
+      sheet.style.transform = "";
       // the slide-in animation stays off while the sheet is open: turning it back on now would replay it (a flash).
       // close() clears it, so the next open slides in as usual.
     };
@@ -340,9 +260,7 @@ export class Panels {
     clearTimeout(this.closeTimers.get(id));
     const el = $(id);
     el.classList.remove("closing");
-    // a fresh open takes the size it was left at, and drops anything a drag left behind
-    if (el.classList.contains("hidden")) showAsPage(el, fullPages.has(id));
-    el.style.transform = el.style.width = "";
+    el.style.transform = ""; // (anything a pull left behind)
     if (el.classList.contains("hidden")) el.classList.remove("hidden");
     // how wide this browser's scrollbar is (0 where it floats over the page): the right margin makes room for it
     const body = el.querySelector<HTMLElement>(".sheet-body")!;
