@@ -213,7 +213,7 @@ Each device keeps its own last 40 results, in the table on the start page: **Cop
 | Touch | Drag a fish through the plant; "Show the simple shapes" draws what the leaves really feel | Does it look natural enough to build |
 | React Three Fiber | Compare "Look at it" with "Look at today's", then measure it | Is it as fast, so the move can start |
 | After the move | Measure it, and compare it with the speed test; "Look at it" also shows the new Settings (gear) | Is the moved game as smooth as before |
-| What each part costs | Press **40 gal, Low** and leave it for about 9 minutes. It measures the tank 12 times, each time with one thing left out (`src/dev/v3/parts.ts`), always at sharpness 1.00 | What to make lighter on Low |
+| What each part costs | Press **40 gal, Low** and leave it for about 10 minutes. It measures the tank 13 times, each time with one thing left out or done the old way (`src/dev/v3/parts.ts`), always at sharpness 1.00 | What to make lighter on Low |
 
 ### Numbers so far
 
@@ -230,6 +230,27 @@ Each device keeps its own last 40 results, in the table on the start page: **Cop
 - High lost about a fifth. It now has the reflections, mirrors, soft shading, bending leaves and waves of steps 4 and 5.
 - High froze once for 15.4 seconds, in the first minute of the 40 gal run after the move. Cause unknown.
 - The 20-minute run waits until Low is lighter.
+
+**What each part costs there** (40 gal, Low, half a minute each, sharpness held at 1.00; a frame took 29.9 ms with everything on):
+
+| Left out | Fps | Saves a frame |
+| --- | --- | --- |
+| Half as sharp | 60.0 (probably the screen's limit) | 13.3 ms or more |
+| All edge smoothing | 50.1 | 10.0 ms |
+| Camera lens | 46.0 | 8.2 ms |
+| Ground, glass and water | 41.9 | 6.1 ms |
+| Plants, decor and gear | 40.9 | 5.4 ms |
+| Pets | 38.8 | 4.2 ms |
+| Fine surface detail | 36.3 | 2.4 ms |
+| Menus | 34.5 | 1.0 ms |
+| The canvas's own smoothing, under the lens | 33.5 | 0.1 ms |
+
+The savings overlap, so they don't add up. "No shadows" came out at 11 fps, probably because the browser was still rewriting the
+drawing code: that run is made differently now, and every run waits until the pictures come steadily.
+
+**Changed since** (`src/config/lens.ts`), not measured on the laptop yet: Low draws edges once and smooths them in the finished picture (FXAA)
+instead of drawing them 4 times; and on both settings the lens no longer looks for blur farther away than anything in the picture can be
+blurred (the front view on High is the same to within 28 of 660,000 dots).
 
 **A faster laptop**: one with an NVIDIA RTX 3060, Edge, sharpness 1.25 throughout. These don't say whether Low meets its targets.
 

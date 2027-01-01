@@ -25,6 +25,9 @@ const part = isPart(q.get("part")) ? (q.get("part") as keyof typeof PARTS) : nul
 const sharpness = devicePixelRatio; // (the screen's own: the cost test holds it still below)
 /** seconds before counting starts: the loading screen lifts and the graphics chip readies its programs */
 const SETTLE = 12;
+/** and then until no picture has been held up this long (ms) for 3 seconds (the chip's programs can take a good while), but no
+ *  longer than a minute and a half */
+const HELD = 250, CALM = 3, PATIENCE = 90;
 
 localStorage.setItem("vivaria.save.v1", fullTank(tankId));
 localStorage.setItem("vivaria.gfx.v1", gfx); // (Low or High by name, so the game won't change it by itself)
@@ -55,14 +58,14 @@ w.__v3next = (frame, win) => {
 if (part) holdSharpness(part);
 const { Lens } = await import("#scene/lens");
 let draw = Lens.prototype.render;
-if (part) draw = without(part, Lens.prototype, draw as never, NeutralToneMapping, () => w.__game) as typeof draw;
+if (part) draw = without(part, draw as never, NeutralToneMapping, () => w.__game) as typeof draw;
 Lens.prototype.render = function (...args) {
   renderer ??= (this as unknown as { renderer: WebGLRenderer }).renderer;
   draw.apply(this, args);
 };
 await import("../../main");
 const game = w.__game;
-if (part) leaveOut(part, game.scene, (await import("#scene/surfaceDetail")).detail);
+if (part) leaveOut(part, (await import("#scene/surfaceDetail")).detail);
 
 // ---- hold the tank as it is: nobody is born, eaten, starves or falls ill, and no plant spreads, so it is as full at the end as
 // at the start
@@ -135,11 +138,14 @@ function nextUp(queue: string) {
   if (rest.length) n.set("queue", rest.join(","));
   return n.toString();
 }
-let shown = 0;
+let shown = 0, lastFrame = 0, calmFrom = 0;
 function each(t: number) {
   if (ended) return;
   requestAnimationFrame(each);
-  if (minutes && !meter.on && performance.now() - opened > SETTLE * 1000) {
+  if (t - lastFrame > HELD) calmFrom = t;
+  lastFrame = t;
+  const waited = (performance.now() - opened) / 1000;
+  if (minutes && !meter.on && waited > SETTLE && (t - calmFrom > CALM * 1000 || waited > PATIENCE)) {
     begun ||= t;
     meter.start();
     // (keep the screen on, where the browser allows it: not on an iPhone over Wi-Fi)

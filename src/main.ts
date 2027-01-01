@@ -94,6 +94,7 @@ import { TankOutliner } from "./scene/tankOutline";
 import { WaterLook } from "./scene/waterLook";
 import { Lens, type LensSettings } from "./scene/lens";
 import { FINISH } from "./config/finish";
+import { LENS } from "./config/lens";
 import { startCanvas } from "#world/canvas";
 import { AdaptiveResolution } from "./scene/adaptiveResolution";
 import { drawCost } from "./scene/drawCost";
@@ -177,8 +178,7 @@ graphics.onShowcase((on) => {
   if (!on) lens.drop();
 });
 graphics.onChange((q) => {
-  lens.taps = q === "high" ? 56 : 28;
-  lens.steps = q === "high" ? 16 : 8;
+  lens.work = LENS[q];
   lens.shade = FINISH[q].shade;
 });
 /** draw the tank, through the showcase lens when that look is on */

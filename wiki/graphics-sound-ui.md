@@ -50,6 +50,7 @@ belong to the model (`models/fish/lifeMaterial.ts`, `models/critters/skin.ts`), 
 - **Lens** (`scene/lens.ts`): the scene is drawn into a buffer with its depth, then through a lens that blurs what is out
   of focus, darkens the corners and lets the sun's shafts pass behind and in front of things. The front view only
   softens what is far behind; the close-ups of [View mode](#view-mode) use it fully.
+  Low draws edges once and the lens smooths them in the finished picture; High draws them 4 times (`config/lens.ts`).
 
 **The tank itself** (`scene/tankCase.ts`, `scene/waterSurface.ts`, `scene/studio.ts`) is built like a real aquarium, with no
 textures, and looks the same with the showcase look on or off:

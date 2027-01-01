@@ -68,8 +68,8 @@ const Cost = ({ of: c }: { of: Costs }) => (
     <div className="v3scroll">
       <table>
         <tbody>
-          <Heads of={["Left out", "Average fps", "A frame takes", "Saves"]} />
-          {c.rows.map((r, i) => <tr key={i} className={r.ok ? undefined : "bad"}><td>{r.name}</td><td>{n(r.fps)}</td><td>{n(r.ms)} ms</td><td>{saved(r.saves)}</td></tr>)}
+          <Heads of={["Left out", "Average fps", "A frame takes", "Longest frame", "Saves"]} />
+          {c.rows.map((r, i) => <tr key={i} className={r.ok ? undefined : "bad"}><td>{r.name}</td><td>{n(r.fps)}</td><td>{n(r.ms)} ms</td><td>{n(r.worst, 0)} ms</td><td>{saved(r.saves)}</td></tr>)}
         </tbody>
       </table>
     </div>
@@ -139,7 +139,7 @@ function Menu({ results }: { results: Report[] }) {
         <Row><Look how="moved">Look at it</Look><Look how="today">Look at it before the move</Look></Row>
         <Row><Measure how="moved" queue={ALL} min={min} main>Measure it</Measure></Row>
       </Test>
-      <Test title="6. What each part costs" about="The game as it is now on Low, measured 12 times for half a minute, each time with one thing left out (it will look odd). Leave it alone for about 9 minutes: the results come back here by themselves. Plug in the charger and keep the window in front.">
+      <Test title="6. What each part costs" about="The game as it is now on Low, measured 13 times for half a minute, each time with one thing left out or done the old way (it will look odd). Leave it alone for about 10 minutes: the results come back here by themselves. Plug in the charger and keep the window in front.">
         <Row>
           <Measure how="moved" queue={partQueue("40")} min={PART_MINUTES} main>40 gal, Low</Measure>
           <Measure how="moved" queue={partQueue("125")} min={PART_MINUTES}>125 gal, Low</Measure>

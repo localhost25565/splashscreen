@@ -29,6 +29,7 @@ import {
   type WebGLRenderer,
 } from "three";
 import { TANK } from "#config";
+import { LENS, type LensWork } from "#config/lens";
 import { SURROUND } from "./surround";
 import { SoftShade } from "./softShade";
 
@@ -51,6 +52,8 @@ uniform float uRange;    // how far to either side of it stays sharp, so a big p
 uniform float uBlur;     // blur size: pixels at twice the focus distance
 uniform float uMax;      // the widest a blur disc may get (pixels)
 uniform float uTaps;
+uniform float uReach;    // the farthest anything in the picture can be smeared from (pixels): no use looking beyond
+uniform float uEdges;    // 1 = smooth the edges here, as the scene was drawn without
 uniform float uVignette, uGrade, uAspect, uGrain, uTime;
 uniform vec3 uAround;    // the color round the tank, which the grade and the vignette leave alone
 uniform float uHold;     // how far they do: 1 outside the tank, 0 in the water
@@ -60,7 +63,7 @@ uniform float uShafts, uSteps;
 varying vec2 vUv;
 
 float distAt(vec2 uv) {
-  float z = texture2D(tDepth, uv).x;
+  float z = textureLod(tDepth, uv, 0.0).x;
   return z >= 0.999999 ? uBack : -perspectiveDepthToViewZ(z, uNear, uFar);
 }
 // how wide a point at distance d is smeared, in pixels: nothing at the focus, growing to either side as in a real lens
@@ -70,9 +73,44 @@ float discAt(float d) {
 }
 float hash(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }
 
+vec3 at(vec2 uv) { return textureLod(tScene, uv, 0.0).rgb; }
+float lumAt(vec2 uv) { return dot(at(uv), vec3(0.299, 0.587, 0.114)); }
+
+// The steps along an edge, smoothed in the finished picture (after FXAA 3.11): find the edge this pixel lies on, follow it both ways
+// to where its step ends, and lean over it by how near that end is. Flat spots, most of a picture, leave at once.
+vec3 smoothed(vec2 uv) {
+  vec3 c = at(uv);
+  vec2 px = uPixel;
+  float m = dot(c, vec3(0.299, 0.587, 0.114));
+  float n = lumAt(uv + vec2(0.0, px.y)), s = lumAt(uv - vec2(0.0, px.y)), e = lumAt(uv + vec2(px.x, 0.0)), w = lumAt(uv - vec2(px.x, 0.0));
+  float hi = max(m, max(max(n, s), max(e, w))), lo = min(m, min(min(n, s), min(e, w))), range = hi - lo;
+  if (range < max(0.03, hi * 0.11)) return c;
+  float ne = lumAt(uv + px), sw = lumAt(uv - px), nw = lumAt(uv + vec2(-px.x, px.y)), se = lumAt(uv + vec2(px.x, -px.y));
+  float flat_ = abs(nw + sw - 2.0 * w) + 2.0 * abs(n + s - 2.0 * m) + abs(ne + se - 2.0 * e);
+  float steep = abs(nw + ne - 2.0 * n) + 2.0 * abs(w + e - 2.0 * m) + abs(sw + se - 2.0 * s);
+  bool across = flat_ >= steep; // the edge runs from side to side
+  float a = across ? s : w, b = across ? n : e, da = abs(a - m), db = abs(b - m);
+  vec2 over = across ? vec2(0.0, px.y) : vec2(px.x, 0.0), along = across ? vec2(px.x, 0.0) : vec2(0.0, px.y);
+  if (da >= db) over = -over;
+  float mid = 0.5 * (m + (da >= db ? a : b)), slope = 0.25 * max(da, db);
+  vec2 edge = uv + over * 0.5, p = edge, q = edge;
+  float dp = 0.0, dq = 0.0, lp = 0.0, lq = 0.0, go = 1.0;
+  bool endP = false, endQ = false;
+  for (int i = 0; i < 7; i++) {
+    if (!endP) { dp += go; p = edge + along * dp; lp = lumAt(p) - mid; endP = abs(lp) >= slope; }
+    if (!endQ) { dq += go; q = edge - along * dq; lq = lumAt(q) - mid; endQ = abs(lq) >= slope; }
+    if (endP && endQ) break;
+    go = i < 2 ? 1.5 : i < 4 ? 2.0 : 4.0;
+  }
+  float ended = dp < dq ? lp : lq, lean = (ended < 0.0) != (m - mid < 0.0) ? 0.5 - min(dp, dq) / (dp + dq) : 0.0;
+  // thin blades and lone dots: lean toward what is round them
+  float round_ = (2.0 * (n + s + e + w) + ne + nw + se + sw) / 12.0, lone = smoothstep(0.0, 1.0, clamp(abs(round_ - m) / range, 0.0, 1.0));
+  return at(uv + over * max(lean, lone * lone * 0.75));
+}
+
 vec3 lens(vec2 uv) {
-  vec3 c = texture2D(tScene, uv).rgb;
-  if (uBlur < 0.05) return c;
+  vec3 c = uEdges > 0.5 ? smoothed(uv) : at(uv);
+  if (uBlur < 0.05 || uReach <= 0.0) return c;
   float d0 = distAt(uv), size0 = discAt(d0);
   // gather round the pixel in a sunflower spiral; colors are squared so bright points stay bright discs
   vec3 acc = c * c;
@@ -80,10 +118,11 @@ vec3 lens(vec2 uv) {
   for (int i = 1; i < 64; i++) {
     if (float(i) >= uTaps) break;
     float r = sqrt(float(i) / uTaps) * uMax;
+    if (r >= uReach) break;
     float a = float(i) * 2.39996 + turn;
-    vec2 at = uv + vec2(cos(a), sin(a)) * r * uPixel;
-    vec3 s = texture2D(tScene, at).rgb;
-    float d = distAt(at), size = discAt(d);
+    vec2 to = uv + vec2(cos(a), sin(a)) * r * uPixel;
+    vec3 s = at(to);
+    float d = distAt(to), size = discAt(d);
     // something behind this pixel can't smear over it by more than this pixel is itself smeared
     if (d > d0) size = min(size, size0 * 2.0);
     float m = smoothstep(r - uMax * 0.12, r + uMax * 0.12, size);
@@ -164,16 +203,16 @@ export interface LensSettings {
   sun: Sunlight;
 }
 
+const _ahead = new Vector3(), _spot = new Vector3();
+
 export class Lens {
   private target: WebGLRenderTarget | null = null;
   private readonly quadScene = new Scene();
   private readonly quadCam = new OrthographicCamera(-1, 1, 1, -1, 0, 1);
   private readonly mat: ShaderMaterial;
   private readonly size = new Vector2();
-  /** samples per pixel in a blurred frame */
-  taps = 48;
-  /** steps through the water for the sun's shafts */
-  steps = 14;
+  /** how much work goes into a picture (config/lens.ts) */
+  work: LensWork = LENS.high;
   /** soft shade where things meet (config/finish.ts): 0 = none, and then nothing extra is drawn */
   shade = 0;
   private readonly soft: SoftShade;
@@ -195,6 +234,8 @@ export class Lens {
         uBlur: { value: 0 },
         uMax: { value: 1 },
         uTaps: { value: 48 },
+        uReach: { value: 0 },
+        uEdges: { value: 0 },
         uVignette: { value: 0 },
         uGrade: { value: 0 },
         uAround: { value: new Color(SURROUND).convertLinearToSRGB() }, // (the buffer holds display colors)
@@ -225,11 +266,12 @@ export class Lens {
   }
 
   private buffer(w: number, h: number) {
-    if (this.target?.width === w && this.target.height === h) return this.target;
+    const { samples } = this.work;
+    if (this.target?.width === w && this.target.height === h && this.target.samples === samples) return this.target;
     this.drop();
     const depth = new DepthTexture(w, h, UnsignedIntType);
     depth.minFilter = depth.magFilter = NearestFilter;
-    const t = new WebGLRenderTarget(w, h, { samples: 4, depthTexture: depth, minFilter: LinearFilter, magFilter: LinearFilter, stencilBuffer: false });
+    const t = new WebGLRenderTarget(w, h, { samples, depthTexture: depth, minFilter: LinearFilter, magFilter: LinearFilter, stencilBuffer: false });
     // display colors, stored as they are (see the top of this file)
     t.texture.colorSpace = SRGBColorSpace;
     t.texture.internalFormat = "RGBA8";
@@ -238,6 +280,19 @@ export class Lens {
     this.mat.uniforms.tScene.value = t.texture;
     this.mat.uniforms.tDepth.value = depth;
     return t;
+  }
+
+  /** The farthest anything in the picture can be smeared from, in pixels (0 = all of it is sharp): a point is smeared more the
+   *  farther it is from the focus, so the nearest and the farthest the tank has tell. The same sum as discAt in the shader. */
+  private reach(camera: PerspectiveCamera, s: LensSettings): number {
+    const u = this.mat.uniforms, blur: number = u.uBlur.value, max: number = u.uMax.value, focus: number = u.uFocus.value;
+    camera.getWorldDirection(_ahead);
+    // (1.5 more all round: the lid, the frame, a pet that climbed out)
+    const middle = _spot.set(0, TANK.h / 2, 0).sub(camera.position).dot(_ahead);
+    const half = Math.abs(_ahead.x) * (TANK.w / 2 + 1.5) + Math.abs(_ahead.y) * (TANK.h / 2 + 1.5) + Math.abs(_ahead.z) * (TANK.d / 2 + 1.5);
+    const disc = (d: number) => Math.min(max, (Math.max(0, Math.abs(d - focus) - s.range) / d) * 2 * blur - 0.6);
+    const widest = Math.max(disc(Math.max(camera.near, middle - half)), disc(Math.max(camera.near, middle + half)), disc(u.uBack.value));
+    return widest <= 0 ? 0 : widest + max * 0.12;
   }
 
   /** give the buffers back (the look was switched off) */
@@ -275,7 +330,9 @@ export class Lens {
     u.uRange.value = s.range;
     u.uBlur.value = s.blur * h * 0.06;
     u.uMax.value = Math.max(1, Math.min(h * 0.022, 26));
-    u.uTaps.value = this.taps;
+    u.uTaps.value = this.work.taps;
+    u.uReach.value = this.reach(camera, s);
+    u.uEdges.value = this.work.fxaa ? 1 : 0;
     u.uVignette.value = s.vignette;
     u.uGrade.value = s.grade;
     u.uHold.value = s.hold;
@@ -287,7 +344,7 @@ export class Lens {
     u.uSun.value.copy(s.sun.dir);
     u.uShaftColor.value.copy(s.sun.color);
     u.uShafts.value = s.sun.power;
-    u.uSteps.value = this.steps;
+    u.uSteps.value = this.work.steps;
     u.uBoxMin.value.set(-TANK.w / 2, TANK.sand - 0.2, -TANK.d / 2);
     u.uBoxMax.value.set(TANK.w / 2, TANK.level, TANK.d / 2);
     u.uBall.value.set(TANK.round ? 1 : 0, TANK.cy, TANK.R - 0.03);

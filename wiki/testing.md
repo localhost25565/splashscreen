@@ -31,7 +31,7 @@ address is one that can't exist, and `DATABASE_URL` is ignored.
 | `server.test.ts` | The server's rules: names, who sees what, limits, what runs out, cleaning up, admin gifts |
 | `life.test.ts` | Pets and water in equal steps: a cared-for day, neglect, limits, shrimp molting and eating the shells, a vampire crab digging its burrow, the same start giving the same tank |
 | `graphics.test.ts` | Auto graphics: when the picture gets softer, sharper or drops to Low, on pretend fast, slow and Low Power Mode devices |
-| `finish.test.ts` | The finish of the showcase look: Low has none of its heavier parts, and nothing is on before the look asks for it |
+| `finish.test.ts` | The finish of the showcase look: Low has none of its heavier parts and smooths edges the cheap way, and nothing is on before the look asks for it |
 | `touch.test.ts` | Leaves giving way, decor coming to rest, waves dying down, ground sliding, bent driftwood, and the Play mode camera's way round things |
 | `shop.test.ts` | The Shop's pets: deliveries at 12 AM and 12 PM, the lineup of the day, what stays sold out |
 | `crew.test.ts` | The isopods: what becomes of colors kept together |
