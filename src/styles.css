@@ -835,22 +835,23 @@ html.reduce-motion #viewFront { animation: none; }
 #vmTools[hidden] { display: none; }
 #vmTools small { display: block; margin-top: 1px; font-size: 12px; font-weight: 500; color: var(--dim); }
 #vmTools .vm-row[data-tool] .ic { width: 24px; height: 24px; }
-/* the tool in hand, and the menu that opens over it to swap it */
-#viewTool :is(#handButton, #adjustButton:not(.hidden)) { display: flex; align-items: center; gap: 7px; }
+/* what is picked (tool, food, what Landscape does), and the menu that opens over it to pick another (ui/pickMenu.ts) */
+#viewTool :is(.pick-button, #adjustButton:not(.hidden)) { display: flex; align-items: center; gap: 7px; }
 #adjustButton i { display: grid; }
 #adjustButton span { min-width: 35px; text-align: center; } /* (the bar keeps its width as the word changes) */
-:is(#handButton .caret, #adjustButton .ic) { width: 15px; height: 15px; margin-right: -3px; transition: rotate 0.2s; }
-:is(#handButton[aria-expanded="true"] .caret, #adjustButton[aria-expanded="true"] .ic) { rotate: 180deg; }
-#handMenu { position: absolute; left: 50%; bottom: calc(100% + 8px); z-index: 3; transform: translateX(-50%); width: min(290px, calc(100vw - 24px)); display: grid; gap: 4px; padding: 7px; border-radius: 20px; background: rgba(14, 24, 25, 0.96); box-shadow: inset 0 0 0 1px rgba(242, 237, 225, 0.12), 0 10px 30px rgba(0, 10, 16, 0.5); }
-#handMenu.hidden, #adjustMenu.hidden { display: none; }
+:is(.pick-button .caret, #adjustButton .ic) { width: 15px; height: 15px; margin-right: -3px; transition: rotate 0.2s; }
+:is(.pick-button[aria-expanded="true"] .caret, #adjustButton[aria-expanded="true"] .ic) { rotate: 180deg; }
+#viewTool .pick-menu { position: absolute; left: 50%; bottom: calc(100% + 8px); z-index: 3; transform: translateX(-50%); width: min(290px, calc(100vw - 24px)); display: grid; gap: 4px; padding: 7px; border-radius: 20px; background: rgba(14, 24, 25, 0.96); box-shadow: inset 0 0 0 1px rgba(242, 237, 225, 0.12), 0 10px 30px rgba(0, 10, 16, 0.5); }
+#viewTool :is(.pick-menu, .pick-menu button, #adjustMenu).hidden { display: none; }
 /* Decorate's Adjust: one low row over the bar, so the piece stays in sight */
 #adjustMenu { position: absolute; left: 50%; bottom: calc(100% + 8px); z-index: 3; transform: translateX(-50%); display: flex; gap: 2px; padding: 5px; border-radius: 25px; background: rgba(14, 24, 25, 0.96); box-shadow: inset 0 0 0 1px rgba(242, 237, 225, 0.12), 0 10px 30px rgba(0, 10, 16, 0.5); }
-#handMenu button { display: flex; align-items: center; gap: 12px; padding: 7px 12px; border-radius: 13px; color: var(--cream); text-align: left; font-size: 14px; font-weight: 600; white-space: nowrap; transition: background 0.2s; }
-#handMenu button:hover { background: rgba(242, 237, 225, 0.1); }
-#handMenu button.active { background: rgba(219, 153, 66, 0.2); color: var(--gold); }
-#handMenu i { display: grid; color: var(--gold); }
-#handMenu .ic { width: 24px; height: 24px; }
-#handMenu small { display: block; margin-top: 1px; font-size: 12px; font-weight: 500; color: var(--dim); }
+#viewTool .pick-menu button { display: flex; align-items: center; gap: 12px; padding: 7px 12px; border-radius: 13px; color: var(--cream); text-align: left; font-size: 14px; font-weight: 600; white-space: nowrap; transition: background 0.2s; }
+#viewTool .pick-menu button:hover { background: rgba(242, 237, 225, 0.1); }
+#viewTool .pick-menu button.active { background: rgba(219, 153, 66, 0.2); color: var(--gold); }
+#viewTool .pick-menu i { display: grid; color: var(--gold); }
+#viewTool .pick-menu .ic { width: 24px; height: 24px; }
+#viewTool .pick-menu b { margin-left: auto; }
+#viewTool .pick-menu small { display: block; margin-top: 1px; font-size: 12px; font-weight: 500; color: var(--dim); }
 #vmToolsBack .caret { transform: rotate(-90deg); }
 #vmMore { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
 #vmMain #vmMore button { flex-direction: row; justify-content: center; gap: 6px; height: 32px; padding: 0 4px; border-radius: 999px; font-size: 13px; }
@@ -923,7 +924,6 @@ html #matMenu::-webkit-scrollbar { display: none; }
 /* (the menu takes its place while open; the way back to the front stays clear of it) */
 #viewHud:has(:is(#viewActions, #viewTankMenu):not([hidden])) #viewTool { display: none; }
 @media (max-width: 1060px) and (min-height: 501px) { #viewHud:has(#viewTool:not([hidden])) #viewFront { bottom: calc(142px + var(--safe-b)); } }
-@media (max-width: 479px) { #viewTool #feedChooser .ic { display: none; } #viewTool #feedChooser .chip { padding: 0 9px; font-size: 13px; } }
 /* (with a piece selected, Place finishes it: Done is back after that) */
 #viewToolHint:empty, #viewTool:has(#rotateBar:not(.hidden)) :is(#viewToolHint, #viewToolDone) { display: none; }
 /* Landscape's substrate and water: a button high on the side of the screen, whose panel opens toward the tank.

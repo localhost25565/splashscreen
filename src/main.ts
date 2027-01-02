@@ -1120,9 +1120,12 @@ function updateFoodChips() {
   roll($("flakeCount"), String(state.food.flake));
   roll($("pelletCount"), String(state.food.pellet));
   roll($("brineCount"), String(state.food.brine));
-  // the fry food chip only shows once you have some (or it's picked)
+  const now = document.querySelector<HTMLElement>("#foodButton b");
+  if (now) roll(now, String(state.food[toolbar.foodType]));
+  // the fry food only shows once you have some (or it's picked)
   $("brineChip").classList.toggle("hidden", state.food.brine <= 0 && toolbar.foodType !== "brine");
 }
+toolbar.onFood = updateFoodChips;
 updateFoodChips();
 
 // ------------------------------------------------------------------ wallpaper mode (ui/wallpaper.ts)

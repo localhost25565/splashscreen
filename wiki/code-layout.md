@@ -249,7 +249,8 @@ src/
   ui/rolling.ts          numbers that roll to their new value (`roll()`; the React menus use `Roll` in menus/kit.tsx)
   ui/text.ts             Title Case for words that also turn up inside sentences
   ui/temperature.ts      temperatures shown in Celsius or Fahrenheit, as picked in Settings
-  ui/toolbar.ts          the Feed / Decorate / Landscape toggles, the Tools (Sponge, Vacuum, Net, Scissors) and the food chooser
+  ui/toolbar.ts          the Feed / Decorate / Landscape toggles, the Tools (Sponge, Vacuum, Net, Scissors) and the food
+  ui/pickMenu.ts         the button over the bar that says what is picked (tool, food, Raise / Dig / Smooth), and its menu
   ui/landscapeTool.ts    the Landscape tool: the brush ring, raising, digging and smoothing, the Substrate & Water panel
   ui/bendTool.ts         Decorate, Bend: the handles on driftwood's branches
   ui/tankInput.ts        taps, drags, holds, pinches and the wheel on the tank for each tool; keyboard shortcuts

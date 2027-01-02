@@ -199,14 +199,17 @@
           <div id="viewTool" class="glass" hidden>
             <span id="viewToolHint"></span>
             <div id="feedChooser" class="chooser hidden">
-              <button data-food="flake" class="chip active"><i data-icon="flake"></i> Flakes <b id="flakeCount">0</b></button>
-              <button data-food="pellet" class="chip"><i data-icon="pellet"></i> Pellets <b id="pelletCount">0</b></button>
-              <button data-food="brine" id="brineChip" class="chip hidden"><i data-icon="brine"></i> Fry Food <b id="brineCount">0</b></button>
+              <button id="foodButton" class="chip active pick-button" aria-haspopup="menu" aria-expanded="false" aria-controls="foodMenu"></button>
+              <div id="foodMenu" class="pick-menu hidden" role="menu" aria-label="Food">
+                <button data-food="flake" role="menuitemradio" aria-checked="false"><i data-icon="flake"></i><span>Flakes<small>Float, then drift down slowly</small></span><b id="flakeCount">0</b></button>
+                <button data-food="pellet" role="menuitemradio" aria-checked="false"><i data-icon="pellet"></i><span>Pellets<small>Sink fast and fill more</small></span><b id="pelletCount">0</b></button>
+                <button data-food="brine" id="brineChip" class="hidden" role="menuitemradio" aria-checked="false"><i data-icon="brine"></i><span>Fry Food<small>Tiny live food for babies</small></span><b id="brineCount">0</b></button>
+              </div>
             </div>
             <!-- the tool in hand, and the menu that swaps it for another (src/ui/toolbar.ts) -->
             <div id="handChooser" class="chooser hidden">
-              <button id="handButton" class="chip active" aria-haspopup="menu" aria-expanded="false" aria-controls="handMenu"></button>
-              <div id="handMenu" class="hidden" role="menu" aria-label="Tools">
+              <button id="handButton" class="chip active pick-button" aria-haspopup="menu" aria-expanded="false" aria-controls="handMenu"></button>
+              <div id="handMenu" class="pick-menu hidden" role="menu" aria-label="Tools">
                 <button data-hand="sponge" role="menuitemradio" aria-checked="false"><i data-icon="clean"></i><span>Sponge<small>Drag over algae or eggs</small></span></button>
                 <button data-hand="vac" role="menuitemradio" aria-checked="false"><i data-icon="vacuum"></i><span>Vacuum<small>Drag over waste, shells and leaves</small></span></button>
                 <button data-hand="net" role="menuitemradio" aria-checked="false"><i data-icon="net"></i><span>Net<small data-net-note>Duckweed</small></span></button>
@@ -214,9 +217,12 @@
               </div>
             </div>
             <div id="landChooser" class="chooser hidden">
-              <button data-sculpt="raise" class="chip active" aria-pressed="true">Raise</button>
-              <button data-sculpt="dig" class="chip" aria-pressed="false">Dig</button>
-              <button data-sculpt="smooth" class="chip" aria-pressed="false">Smooth</button>
+              <button id="sculptButton" class="chip active pick-button" aria-haspopup="menu" aria-expanded="false" aria-controls="sculptMenu"></button>
+              <div id="sculptMenu" class="pick-menu hidden" role="menu" aria-label="What the Brush Does">
+                <button data-sculpt="raise" role="menuitemradio" aria-checked="false"><i data-icon="raise"></i><span>Raise<small>Lay the substrate you picked</small></span></button>
+                <button data-sculpt="dig" role="menuitemradio" aria-checked="false"><i data-icon="dig"></i><span>Dig<small>Take ground away</small></span></button>
+                <button data-sculpt="smooth" role="menuitemradio" aria-checked="false"><i data-icon="smooth"></i><span>Smooth<small>Even out bumps</small></span></button>
+              </div>
               <button id="brushButton" class="chip" aria-haspopup="true" aria-expanded="false" data-tip="Brush Size and Strength">Brush</button>
               <div id="brushMenu" class="hidden" aria-label="Brush">
                 <p>Size <b id="brushSizeShare"></b></p>

@@ -14,6 +14,7 @@ import { LAYABLE, layerDef } from "#scene/look";
 import { showSubstrate } from "./thumbs";
 import type { Stage } from "#scene/stage";
 import { $, appSize, type Hud } from "./hud";
+import { PickMenu } from "./pickMenu";
 
 export interface LandscapeHost {
   renderer: WebGLRenderer;
@@ -58,6 +59,10 @@ export const liters = (l: number) => (l + 1e-6 < 0.1 ? "None" : `${l >= 10 ? Mat
 
 export class LandscapeTool {
   private mode: SculptMode = "raise";
+  private readonly modes = new PickMenu("sculpt", "Brush", (b) => {
+    this.mode = b.dataset.sculpt as SculptMode;
+    this.modes.show(b);
+  });
   /** what Raise lays; null once it runs out, until the player picks another */
   private material: Material | null = "sand";
   /** each substrate's picture, drawn once */
@@ -93,16 +98,7 @@ export class LandscapeTool {
     this.ring.renderOrder = 10;
     this.ring.frustumCulled = false;
     this.ring.visible = false;
-    const chips = document.querySelectorAll<HTMLButtonElement>("[data-sculpt]");
-    chips.forEach((b) =>
-      b.addEventListener("click", () => {
-        this.mode = b.dataset.sculpt as SculptMode;
-        chips.forEach((x) => {
-          x.classList.toggle("active", x === b);
-          x.setAttribute("aria-pressed", String(x === b));
-        });
-      }),
-    );
+    this.modes.show(document.querySelector<HTMLElement>('[data-sculpt="raise"]')!);
     for (const def of LAYABLE) {
       const b = document.createElement("button");
       b.dataset.lay = def.id;
@@ -273,6 +269,7 @@ export class LandscapeTool {
     $("landSide").classList.toggle("hidden", !on);
     this.menu(false);
     this.brushMenu(false);
+    this.modes.open(false);
     if (on) this.refresh();
     else this.cancel();
   }

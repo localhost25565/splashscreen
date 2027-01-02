@@ -130,6 +130,22 @@ else describe("the real page", () => {
     expect(await g.ask(`game.panels.isShown("shop")`)).toBe(true);
   });
 
+  vivaria("the food and what Landscape does are picked from their menus", async (w) => {
+    const g = await BrowserGame.open(w, "Page", { "vivaria.save.v1": save(), "vivaria.player": { skipped: true } });
+    await g.play(4);
+    const click = (what: string) => g.ask(`void document.querySelector('${what}').click()`), text = (what: string) => g.ask(`document.querySelector('${what}').textContent`);
+    await g.ask(`void game.setTool("feed")`);
+    expect([await text("#foodButton span"), await text("#foodButton b")]).toEqual(["Flakes", "10"]);
+    expect(await g.ask(`getComputedStyle(document.getElementById("brineChip")).display`)).toBe("none"); // (none of it yet)
+    await click("#foodButton");
+    await click('[data-food="pellet"]');
+    expect([await text("#foodButton span"), await text("#foodButton b")]).toEqual(["Pellets", "0"]);
+    await g.ask(`void game.setTool("land")`);
+    await click("#sculptButton");
+    await click('[data-sculpt="dig"]');
+    expect([await text("#sculptButton span"), await g.ask(`document.getElementById("sculptButton").ariaExpanded`)]).toEqual(["Dig", "false"]);
+  });
+
   vivaria("Adjust stays open while it is used, and closes with the piece", async (w) => {
     const s = save() as any;
     s.tanks[s.active ?? 0].items = [{ id: "sword", uid: 900, x: 0, z: 0, rot: 0, size: 1 }];

@@ -143,6 +143,9 @@ const ICONS: Record<string, [Tone, string]> = {
   angleLow: ["slate", `<path d="M4.4 4.6h15.2l1.2 10.8H3.2z" ${T}/><path d="M3.2 15.4h17.6L18.6 19H5.4z" ${T2}/>`],
   angleClose: ["slate", `<circle cx="10.6" cy="10.6" r="6.6" ${T}/><path d="M15.5 15.5l5 5M10.6 8v5.2M8 10.6h5.2"/>`],
   // the actions that place things (a castle and a plant), play as a pet (a gamepad's arrows) and follow one (the path it takes)
+  raise: ["brown", `<path d="M2.500 20c3.500 0 5-6.500 9.500-6.500s6 6.500 9.500 6.500z" ${T}/><path d="M12 9.800V3.500M9 6.300l3-3 3 3"/>`],
+  dig: ["brown", `<path d="M2.500 12.500H6c1.800 0 2.500 5 6 5s4.200-5 6-5h3.500V20.500h-19z" ${T}/><path d="M12 3.500v8.800M9 9.400l3 3 3-3"/>`],
+  smooth: ["brown", `<path d="M2.500 16h19v4.500h-19z" ${T}/><path d="M2.500 11c2.400-3.400 4.400-3.400 6.300 0M12 11.500h9.500M18.500 8.500l3 3-3 3"/>`],
   land: ["brown", `<path d="M2.5 19.5c2.2-.2 3.6-2.2 5.3-5.3C9.4 11.3 10.6 9.5 12.5 9.5s3 1.9 4.4 4.4c1.3 2.3 2.6 3.4 4.6 3.6v2z" ${T}/><path d="M12.5 7V3M10.5 5l2-2 2 2"/>`],
   decorate: ["purple", `<path d="M3.5 20.5V6h2.3v2h2.1V6h2.2v2h2.1V6h2.3v14.5z" ${T}/><path d="M7.2 20.5v-3.2a1.8 1.8 0 0 1 3.6 0v3.2"/><path d="M18 20.5c-2-2.6-2-6.2.6-9.5 2.6 3.3 2.4 7-.6 9.5z" ${T2}/><path d="M2.5 20.5h19"/>`],
   gamepad: ["blue", `<path d="M11.146 15.854a1.207 1.207 0 0 1 1.708 0l1.56 1.56A2 2 0 0 1 15 18.828V21a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1v-2.172a2 2 0 0 1 .586-1.414zM18.828 15a2 2 0 0 1-1.414-.586l-1.56-1.56a1.207 1.207 0 0 1 0-1.708l1.56-1.56A2 2 0 0 1 18.828 9H21a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1zM6.586 14.414A2 2 0 0 1 5.172 15H3a1 1 0 0 1-1-1v-4a1 1 0 0 1 1-1h2.172a2 2 0 0 1 1.414.586l1.56 1.56a1.207 1.207 0 0 1 0 1.708zM9 3a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2.172a2 2 0 0 1-.586 1.414l-1.56 1.56a1.207 1.207 0 0 1-1.708 0l-1.56-1.56A2 2 0 0 1 9 5.172z" ${T}/>`], // (Lucide's "gamepad-directional", ISC license)
@@ -201,7 +204,7 @@ const ICONS: Record<string, [Tone, string]> = {
 };
 
 export type IconName =
- | "actions" | "market" | "decorate" | "gamepad" | "follow" | "frame" | "angleCorner" | "angleFront" | "angleSide" | "angleTop" | "angleLow" | "angleClose" | "caret" | "look" | "expand" | "eyeOff" | "feed" | "clean" | "move" | "net" | "vacuum" | "scissors" | "wave" | "aquarium" | "lid" | "tankStyle" | "swap" | "vibrate" | "screen" | "camera" | "glide" | "joystick" | "calm" | "music" | "ocean" | "rain" | "stream" | "cloudSync" | "database" | "alert" | "shop" | "soundOn" | "soundOff" | "flake" | "pellet" | "brine"
+ | "actions" | "market" | "decorate" | "gamepad" | "follow" | "frame" | "angleCorner" | "angleFront" | "angleSide" | "angleTop" | "angleLow" | "angleClose" | "caret" | "look" | "expand" | "eyeOff" | "feed" | "clean" | "move" | "net" | "vacuum" | "raise" | "dig" | "smooth" | "scissors" | "wave" | "aquarium" | "lid" | "tankStyle" | "swap" | "vibrate" | "screen" | "camera" | "glide" | "joystick" | "calm" | "music" | "ocean" | "rain" | "stream" | "cloudSync" | "database" | "alert" | "shop" | "soundOn" | "soundOff" | "flake" | "pellet" | "brine"
   | "heart" | "heartBroken" | "sparkle" | "bubbles" | "temp" | "fish" | "boost" | "close" | "trash" | "check" | "plant"
   | "sprout" | "decor" | "wrench" | "pill" | "flame" | "bulb" | "sun" | "moon" | "clock" | "gauge" | "ruler" | "snowflake" | "swirl" | "mist" | "fog" | "pencil" | "info" | "happy"
   | "worried" | "sick" | "warning" | "star" | "money" | "flower" | "pause" | "play" | "gear" | "rotateCw" | "rotateCcw" | "undo" | "redo" | "up" | "players" | "gift" | "salt" | "book" | "storage" | "shell" | "pearl" | "bell";
