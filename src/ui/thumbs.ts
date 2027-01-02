@@ -203,6 +203,18 @@ let flat: MeshBasicMaterial | null = null;
 /** the silhouette's color (sand brown); its opacity is left to the page */
 const SIL = [176, 140, 98];
 
+/** black on white becomes the outline alone */
+function outline(img: ImageData) {
+  const d = img.data;
+  for (let i = 0; i < d.length; i += 4) {
+    const a = 255 - d[i + 1];
+    d[i] = SIL[0];
+    d[i + 1] = SIL[1];
+    d[i + 2] = SIL[2];
+    d[i + 3] = a < 12 ? 0 : a;
+  }
+}
+
 /**
  * A pet's outline as a transparent picture (Collection: species not found yet). Drawn from the real model in black
  * on white, so the shade of each pixel is how much of it the pet covers, smooth edges included.
@@ -218,16 +230,7 @@ export function silhouetteThumb(renderer: WebGLRenderer, species: SpeciesId, var
     stand(m, species);
     flat ??= new MeshBasicMaterial({ color: 0x000000, side: DoubleSide });
     scene!.overrideMaterial = flat;
-    url = snap(key, renderer, m.root, true, big ? 2 : 1, 0xffffff, (img) => {
-      const d = img.data;
-      for (let i = 0; i < d.length; i += 4) {
-        const a = 255 - d[i + 1];
-        d[i] = SIL[0];
-        d[i + 1] = SIL[1];
-        d[i + 2] = SIL[2];
-        d[i + 3] = a < 12 ? 0 : a;
-      }
-    }, m.frame);
+    url = snap(key, renderer, m.root, true, big ? 2 : 1, 0xffffff, outline, m.frame);
     scene!.overrideMaterial = null;
     releaseFish(m);
   }
@@ -396,15 +399,33 @@ function drawSome() {
   else requestAnimationFrame(drawSome);
 }
 
-/** the Shop's picture of one of the cleanup crew, seen from above and to the side */
+/** one of the cleanup crew, or an ant queen, seen from above and to the side (shared geometry and material: nothing to free) */
+function small(id: CrewId | AntId) {
+  const ant = id === "harvester" || id === "garden";
+  const m = ant ? new Mesh(ANT_GEO[id].queen, id === "harvester" ? harvesterMat : gardenMat) : new Mesh(CREW_GEO[id], CREW_MAT[id]);
+  m.rotation.set(0.75, -0.55, 0, "XYZ");
+  return m;
+}
+/** the outline of one not found yet (Collection) */
+function smallOutline(renderer: WebGLRenderer, id: CrewId | AntId, big: boolean): Thumb {
+  const key = "silSmall:" + id + sizeKey(big), had = cachedThumb(key);
+  if (had) return had;
+  if (!scene) setup();
+  flat ??= new MeshBasicMaterial({ color: 0x000000, side: DoubleSide });
+  scene!.overrideMaterial = flat;
+  const url = snap(key, renderer, small(id), false, sizeOf(big), 0xffffff, outline);
+  scene!.overrideMaterial = null;
+  return url;
+}
+export const showSmallOutline = (img: HTMLImageElement, renderer: WebGLRenderer, id: CrewId | AntId, big = false) => lazy(img, "silSmall:" + id + sizeKey(big), () => smallOutline(renderer, id, big));
+
+/** the Shop's picture of one of the cleanup crew */
 export function crewThumb(renderer: WebGLRenderer, id: CrewId, big: Big = true): Thumb {
   const key = "crew:" + id + sizeKey(big);
   let url: Thumb | undefined = cachedThumb(key);
   if (!url) {
     if (!scene) setup();
-    const m = new Mesh(CREW_GEO[id], CREW_MAT[id]);
-    m.rotation.set(0.75, -0.55, 0, "XYZ");
-    url = snap(key, renderer, m, false, sizeOf(big)); // (shared geometry and material: nothing to free)
+    url = snap(key, renderer, small(id), false, sizeOf(big));
   }
   return url;
 }
@@ -414,9 +435,7 @@ export function antThumb(renderer: WebGLRenderer, id: AntId, big: Big = true): T
   let url: Thumb | undefined = cachedThumb(key);
   if (!url) {
     if (!scene) setup();
-    const m = new Mesh(ANT_GEO[id].queen, id === "harvester" ? harvesterMat : gardenMat);
-    m.rotation.set(0.75, -0.55, 0, "XYZ");
-    url = snap(key, renderer, m, false, sizeOf(big));
+    url = snap(key, renderer, small(id), false, sizeOf(big));
   }
   return url;
 }

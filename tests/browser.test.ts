@@ -318,6 +318,12 @@ else describe("the real page", () => {
     await press("journalBody", "Mollusks");
     await press("journalBody", "Snails");
     expect(await g.ask(`document.querySelectorAll("#journalBody button[data-tip]").length`)).toBe(6);
+    // ants and the cleanup crew have their pages too
+    await press("journalBody", "Arthropods");
+    await press("journalBody", "Insects");
+    await act(`document.querySelector("#journalBody button[data-tip]").click()`);
+    expect(await page("journalBody")).toContain("Messor barbarus");
+    await press("journalPanel", "Back");
     await press("journalBody", "Vertebrates");
     await press("journalBody", "Missing");
     expect(await g.ask(`!!document.querySelector('#journalBody [data-found="${found}"]')`)).toBe(false);

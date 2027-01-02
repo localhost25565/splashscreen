@@ -3,6 +3,7 @@
 // The game can have several tanks. In memory, GameState is flat: the active tank's fields (fish, items, gear, env, …)
 // sit beside the player's own (money, food, stats, …), so every system works on "the tank" as before. The other tanks
 // wait in `tanks`. On disk (version 2) the tank fields live only inside `tanks`; writeState packs the active tank in.
+import { COLONIES, coloniesIn, isColony, type KindId } from "#config/colonies";
 import type { EggSave } from "#systems/eggs";
 import { isPhoto } from "./ui/photo";
 import { rng } from "#models/geo";
@@ -838,39 +839,41 @@ export function setStock(s: GameState, m: Material, liters: number) {
 /** most looks a journal keeps (far more than the game has, but bettas and guppies come in hundreds) */
 const JOURNAL_MAX = 3000;
 /** a journal key: "betta:red-halfmoon-solid" */
-export const journalKey = (species: SpeciesId, variant: string) => `${species}:${variant}`;
+export const journalKey = (species: KindId, variant: string) => `${species}:${variant}`;
 /** a journal key read back (null for one the game no longer knows) */
-export function journalEntry(key: string): { species: SpeciesId; variant: string } | null {
-  const i = key.indexOf(":");
-  const species = key.slice(0, i) as SpeciesId;
-  return i > 0 && Object.prototype.hasOwnProperty.call(SPECIES, species) ? { species, variant: key.slice(i + 1) } : null;
+export function journalEntry(key: string): { species: KindId; variant: string } | null {
+  const i = key.indexOf(":"), species = key.slice(0, i), variant = key.slice(i + 1);
+  if (isColony(species)) return COLONIES[species].looks.some((l) => l.id === variant) ? { species, variant } : null;
+  return i > 0 && Object.prototype.hasOwnProperty.call(SPECIES, species) ? { species: species as SpeciesId, variant } : null;
 }
 
 /**
  * Write every pet the player has now (in every tank, escaped from the tank, or waiting at the post office) into
- * the Collection. Returns the species seen for the first time, so the game can say so; a save from before the
+ * the Collection, and the ants and cleanup crew of every tank. Returns the species seen for the first time, so the game can say so; a save from before the
  * journal is filled in without any (those pets aren't news).
  */
-export function noteJournal(s: GameState): SpeciesId[] {
+export function noteJournal(s: GameState): KindId[] {
   const quiet = !s.journal;
   const journal = (s.journal ??= []);
   const have = new Set(journal);
   const species = new Set(journal.map((k) => journalEntry(k)?.species));
-  const fresh: SpeciesId[] = [];
-  const note = (f: FishSave) => {
-    const key = journalKey(f.species, normalizeVariant(f.species, f.variant));
+  const fresh: KindId[] = [];
+  const write = (id: KindId, look: string) => {
+    const key = journalKey(id, look);
     if (have.has(key) || journal.length >= JOURNAL_MAX) return;
     have.add(key);
     journal.push(key);
-    if (!species.has(f.species)) {
-      species.add(f.species);
-      if (!quiet) fresh.push(f.species);
+    if (!species.has(id)) {
+      species.add(id);
+      if (!quiet) fresh.push(id);
     }
   };
-  const tanks = s.tanks.map((t, i) => (i === s.active ? { fish: s.fish, escaped: s.escaped } : t));
+  const note = (f: FishSave) => write(f.species, normalizeVariant(f.species, f.variant));
+  const tanks = s.tanks.map((t, i) => (i === s.active ? { fish: s.fish, escaped: s.escaped, env: s.env } : t));
   for (const t of tanks) {
     t.fish.forEach(note);
     t.escaped?.forEach((e) => note(e.s));
+    for (const c of coloniesIn(t.env)) write(c.id, c.look);
   }
   s.mpOut?.forEach((o) => note(o.pet));
   return fresh;

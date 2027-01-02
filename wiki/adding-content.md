@@ -107,7 +107,7 @@ above so the game handles its death, dash and collisions correctly.
 
 Its model starts from [photos](#photos-first) too.
 
-- **A cleanup crew animal:** an entry in `config/crew.ts` (add its id to the **end** of `CREW_IDS`: saves count on the order), a body in
+- **A cleanup crew animal:** an entry in `config/colonies.ts` (the Collection) and in `config/crew.ts` (add its id to the **end** of `CREW_IDS`: saves count on the order), a body in
   `models/crew.ts` and a surface in `scene/crewSkin.ts`. Its `group` decides how it moves and whom it shares its room with.
 - **A new shop item:** add an entry to `CATALOG` in `src/config/catalog.ts` and a model in `src/models/`. A coral or a plant with
   branches or blades a seahorse could hold on to lists them as `Stem`s (`models/grips.ts`; see `models/reef/staghornCoral.ts`) and goes in `GRIPS`

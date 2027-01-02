@@ -77,6 +77,7 @@ import { BAG_LITERS, backgroundById, layerDef, substrateById } from "./scene/loo
 import { DebugPanel, type DebugHost, type HeldKey } from "./ui/debugPanel";
 import { Panels } from "./ui/panels";
 import { Collection } from "#menus/collection";
+import { kindName } from "#config/colonies";
 import { choicePopup, popupOpen } from "./ui/popups";
 import { veilBoot, veilOpen, veilWipe } from "./ui/veil";
 import { holdUpdatesWhile, initUpdates } from "./update";
@@ -1476,7 +1477,7 @@ function rebuildActiveTank() {
 // ------------------------------------------------------------------ Collection (menus/collection.tsx)
 /** write the pets you have now into the Collection, and say so for a species you never had before */
 function noteFinds() {
-  for (const id of noteJournal(state)) hud.notify(`New in your Collection: ${SPECIES[id].name}!`, "book");
+  for (const id of noteJournal(state)) hud.notify(`New in your Collection: ${kindName(id)}!`, "book");
 }
 const collection = new Collection({
   state,

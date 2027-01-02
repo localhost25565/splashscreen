@@ -29,7 +29,7 @@ plants wait free in storage, once; every substrate you had bought comes back as 
 
 The **Collection** (in the Habitat menu) is the save's `journal` list: every look you have ever had, as
 `"species:variant"`. Each save adds whatever pets you have in any tank, escaped beside the tank or at the post office, so bought,
-bred and gifted pets all count, and a species new to the journal gets a toast. A save from before the journal fills it
+bred and gifted pets all count (ants and the cleanup crew too, as `"isopod:isopodBlue"`: `config/colonies.ts`), and a species new to the journal gets a toast. A save from before the journal fills it
 in from the pets you have, without toasts.
 You can move your game between devices with **Settings → Game → Backup → Save Backup / Load Backup** (all tanks at once; older
 exported files still import). With an online player name, **Same Game on All Your Devices** (Settings → Game → Online) keeps

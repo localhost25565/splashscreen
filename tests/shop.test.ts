@@ -2,7 +2,9 @@
 import { expect } from "bun:test";
 import { START, emptySave, vivaria } from "./kit";
 import { BRANCHES, CLASSES, GROUPS, GROUP_OF, SPECIES_IDS, branchOf, classCounts, classOf, headings } from "#config";
-import { sanitizeSave, type GameState } from "#save";
+import { COLONY_IDS } from "#config/colonies";
+import { CREW_IDS } from "#config/crew";
+import { defaultState, journalEntry, noteJournal, sanitizeSave, type GameState } from "#save";
 import { refreshStock, takeFromStock } from "#store/stock";
 import { GAME_HOUR, clockInfo, nextTwelve } from "#systems/daynight";
 
@@ -68,4 +70,18 @@ vivaria("sold out stays sold out in the saved game", async () => {
   expect(back.store).toHaveLength(SPECIES_IDS.length);
   refreshStock(back, START + 1000);
   expect(back.store!.every((t) => !t.fish.length)).toBe(true);
+});
+
+vivaria("ants and the cleanup crew are written into the Collection, and stay there", async () => {
+  const state = defaultState();
+  noteJournal(state);
+  Object.assign(state.env, { antKind: 1, crew: CREW_IDS.map((id) => (id === "isopod" || id === "isopodPied" || id === "springtailBlue" ? 5 : 0)) });
+  expect(noteJournal(state).sort()).toEqual(["harvester", "isopod", "springtailBlue"]);
+  expect(noteJournal(state)).toEqual([]);
+  // another color of isopod is another look, not news; what died out stays written in, in the saved game too
+  Object.assign(state.env, { antKind: 0, crew: CREW_IDS.map((id) => (id === "isopodBlue" ? 3 : 0)) });
+  expect(noteJournal(state)).toEqual([]);
+  const back = sanitizeSave(JSON.parse(JSON.stringify(state))).journal!;
+  expect(back.filter((k: string) => (COLONY_IDS as string[]).includes(journalEntry(k)!.species)).sort()).toEqual(["harvester:harvester", "isopod:isopod", "isopod:isopodBlue", "isopod:isopodPied", "springtailBlue:springtailBlue"]);
+  expect([journalEntry("isopod:pink"), journalEntry("garden:harvester")]).toEqual([null, null]);
 });

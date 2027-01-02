@@ -254,7 +254,7 @@ and babies take and how to keep them safe. See [Breeding](pets.md#breeding).
 
 ### Habitat → Collection
 
-Every species in the game, found or not. The ones you've had show their picture, the rest are silhouettes, sorted as the
+Every inhabitant in the game, found or not: the pets, the ants and the cleanup crew (isopods are one species in three colors). The ones you've had show their picture, the rest are silhouettes, sorted as the
 Shop sorts them: Vertebrates, Arthropods, Mollusks and Echinoderms, each with its classes as filters. At the top is how many species and looks you have found.
 
 - **All**, **Freshwater** or **Saltwater**, and **All**, **Found** or **Missing**, pick what is listed.

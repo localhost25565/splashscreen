@@ -84,7 +84,7 @@ src/
       crabs/             pompom · panther · vampireCrab · microCrab · crayfish (kind "shrimp", with `predator` data)
       bivalves/          swanMussel · triangleMussel (kind "snail", with `pearls` data)
     pearls.ts            pearls: colors, shapes, luster, starting one, its size and value
-    store.ts             the Shop's pets: restocking, sections and groups (stock ranges come from each species)
+    store.ts             the Shop's pets: restocking, and how the animals are sorted (stock ranges come from each species)
     catalog.ts           the Shop's catalog, Tank Light levels and colors
     economy.ts           payouts, hunger pace, pet names
   graphics.ts            Auto / Low / High quality switch, and the showcase look's on/off
