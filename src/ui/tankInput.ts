@@ -143,7 +143,6 @@ export class TankInput {
     });
     $("undoBtn").addEventListener("click", () => this.step(true));
     $("redoBtn").addEventListener("click", () => this.step(false));
-    $("trimItem").addEventListener("click", () => this.trim());
     $("gearOff").addEventListener("click", () => {
       if (this.gear) this.turnOff(this.gear);
     });
@@ -190,23 +189,9 @@ export class TankInput {
     $("delLabel").textContent = it?.dead ? "Clear Away" : "Store";
     del.setAttribute("aria-label", $("delLabel").textContent!);
     const c = it ? catalogById(it.id) : null;
-    const trim = $("trimItem") as HTMLButtonElement;
-    trim.classList.toggle("hidden", !c?.trim || !!it!.dead);
-    if (c?.trim) {
-      trim.textContent = c.trim;
-      trim.disabled = !canTrim(it!);
-    }
     // (what floats or hangs on the glass can't be tipped or sunk)
     const fixed = !it || hangsOnGlass(it.id) || !!catalogById(it.id).floating;
     for (const b of this.adjustButtons) b.classList.toggle("hidden", fixed);
-  }
-
-  /** cut the selected plant back: what comes off goes into the storage */
-  private trim() {
-    const it = this.selected;
-    if (!it) return;
-    this.endTurn();
-    if (this.cutBack(it, PLANT_CUT)) this.select(it);
   }
 
   /** the Scissors closed at `at`, on this plant (or on nothing) */
@@ -215,28 +200,26 @@ export class TankInput {
     sound.snip();
     if (!it || this.host.visiting() || !tank.state.items.includes(it)) return;
     const c = catalogById(it.id);
-    if (canTrim(it)) return void this.cutBack(it, items.cutSize(it, at));
+    if (canTrim(it)) return this.cutBack(it, items.cutSize(it, at));
     if (it.dead) hud.toast(`This ${c.name} died. Clear it away with Decorate.`, "warning");
     else if (c.floating) hud.toast(`The Net scoops up ${c.name}.`, "net");
     else if (it.up) hud.toast(`This ${c.name} was dug up. Plant it again first.`, "warning");
     else hud.toast(`This ${c.name} is too small to cut. Let it grow.`, "sprout");
   }
 
-  /** cut a plant back to size `to`: pieces of leaf come off, and its cuttings go into the storage. False when it can't be */
-  private cutBack(it: ItemSave, to: number): boolean {
+  /** cut a plant back to size `to`: pieces of leaf come off, and its cuttings go into the storage */
+  private cutBack(it: ItemSave, to: number) {
     const { tank, hud, hands } = this.host, c = catalogById(it.id), from = it.size ?? 1;
-    const bits = canTrim(it) ? tank.items.cutOff(it, to, 8 + Math.round((from - to) * 16)) : [];
+    const bits = tank.items.cutOff(it, to, 8 + Math.round((from - to) * 16));
     const n = this.host.layout.trim(it, to);
-    if (n === null) return false;
+    if (n === null) return;
     hands.clippings.drop(bits);
     tank.refreshPlants();
     if (to === PLANT_CUT) this.stir(tank.items.posOf(it), 4, it.id);
-    if (this.host.toolbar.tool !== "cut") sound.snip();
     haptics.buzz("tap");
     if (n) hud.toast(`${n} ${c.name} ${n === 1 ? "cutting is" : "cuttings are"} in storage: Habitat → Storage.`, "sprout");
-    else if (to === PLANT_CUT && !cuttingsFrom(from, to)) hud.toast("Trimmed. Let it grow bigger to get cuttings.", "sprout");
+    else if (to === PLANT_CUT && !cuttingsFrom(from, to)) hud.toast("Cut back. Let it grow bigger to get cuttings.", "sprout");
     this.host.save();
-    return true;
   }
 
   /** say what is wrong with a plant that was just picked */
@@ -951,8 +934,6 @@ export class TankInput {
     }
     // G: handles to bend the selected driftwood
     if (e.code === "KeyG" && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && !typing(e) && toolbar.tool === "move" && this.selected && this.press.id === -1 && !host.paused() && !popupOpen() && !panels.isOpen()) return $("bendItem").click();
-    // C: the selected plant is cut back
-    if (e.code === "KeyC" && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && !typing(e) && toolbar.tool === "move" && this.selected && this.press.id === -1 && !host.paused() && !popupOpen() && !panels.isOpen()) return this.trim();
     // (also while paused: you can still look round. An open popup, a slider or a text field keeps its own keys)
     if (host.viewMode.active) {
       if (!popupOpen() && !e.defaultPrevented && (e.code === "Escape" || !typing(e))) host.viewMode.key(e);

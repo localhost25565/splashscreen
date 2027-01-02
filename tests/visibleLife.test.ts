@@ -118,7 +118,7 @@ describe("leaves", () => {
     const spot = (share: number) => d.game.fish[0].pos.clone().set(it.x, m.position.y + m.geometry.boundingBox.max.y * m.scale.y * share, it.z);
     expect(items.cutSize(it, spot(0.8))).toBeCloseTo(1.3 * 0.8, 1);
     expect(items.cutSize(it, spot(1))).toBeCloseTo(1.2, 2); // (a snip at the very top still takes some)
-    expect(items.cutSize(it, spot(0.1))).toBe(0.65); // (and one at the foot leaves what Trim leaves)
+    expect(items.cutSize(it, spot(0.1))).toBe(0.65); // (and one at the foot leaves it as small as a cut can)
     const to = items.cutSize(it, spot(0.7));
     expect(items.cutOff(it, to, 12).length).toBeGreaterThan(0);
     expect(items.trim(it, to)).toBe(1);

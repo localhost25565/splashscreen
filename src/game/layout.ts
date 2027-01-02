@@ -130,7 +130,7 @@ export class Layout {
     const from = it.size ?? 1, n = this.host.items.trim(it, to);
     if (n === null) return null;
     this.stow(it.id, n);
-    this.add({ kind: "trim", name: catalogById(it.id).trim ?? "Trim", uid: it.uid, from, to: it.size!, cuttings: n });
+    this.add({ kind: "trim", name: "Cut", uid: it.uid, from, to: it.size!, cuttings: n });
     return n;
   }
 
