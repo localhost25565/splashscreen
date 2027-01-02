@@ -86,7 +86,7 @@ let radius = 1;
 const center = new Vector3();
 let time = 0;
 
-const world = { dt: 0, time: 0, temp: 25, oxygen: 100, obstacles: [], floorAt: () => (acting ? 0 : TANK.sand), standAt: () => TANK.sand, landAt: (x: number, z: number) => (acting === "burrow" ? burrows.over(x, z) : TANK.level), breederBox: () => false, pickAgain: readSpot, pickStep: nextSpot, eatHair: () => false } as unknown as PetWorld;
+const world = { dt: 0, time: 0, temp: 25, oxygen: 100, obstacles: [], floorAt: () => (acting ? 0 : TANK.sand), standAt: () => TANK.sand, landAt: (x: number, z: number) => (acting === "burrow" ? burrows.over(x, z) : TANK.level), breederBox: () => false, nearestReef: () => false, pickAgain: readSpot, pickStep: nextSpot, eatHair: () => false } as unknown as PetWorld;
 
 // ------------------------------------------------------------------ a plant or piece of wood for a shrimp to graze on
 let prop: { id: string; mesh: Mesh } | null = null;
