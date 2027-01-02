@@ -43,7 +43,9 @@ function setup() {
 }
 
 /** how a pet stands in its picture: oysters face the viewer with their gape (+Z), mussels show a flank and their siphons, and crabs face on; the rest are seen from the side */
-const facing = (species: SpeciesId) => (isMussel(species) ? -0.15 : SPECIES[species].pearls || SPECIES[species].crawl?.sideways ? 0.35 : Math.PI / 2);
+const facing = (species: SpeciesId) => (isMussel(species) ? -0.15 : SPECIES[species].pearls || isCrab(species) ? 0.35 : Math.PI / 2);
+/** (these two are crabs that don't walk sideways) */
+const isCrab = (species: SpeciesId) => !!SPECIES[species].crawl?.sideways || species === "microCrab" || species === "scarletHermit";
 /** (a flatfish and a star tip their backs toward you) */
 const stand = (m: FishModel, species: SpeciesId) => m.root.rotation.set((m.girth ?? 0) > m.up * 1.4 || m.frame?.flat ? 0.95 : 0, facing(species), 0);
 
