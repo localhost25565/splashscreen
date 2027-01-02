@@ -135,7 +135,7 @@
               <hr />
               <button class="vm-row" data-tool="sponge" data-tip="Sponge" data-hotkey="5"><i data-icon="clean"></i><span>Sponge<small>Drag over algae or eggs</small></span></button>
               <button class="vm-row" data-tool="vac" data-tip="Vacuum" data-hotkey="6"><i data-icon="vacuum"></i><span>Vacuum<small>Drag over waste, shells and leaves</small></span></button>
-              <button class="vm-row" data-tool="net" data-tip="Net" data-hotkey="7"><i data-icon="net"></i><span>Net<small id="netNote">Duckweed</small></span></button>
+              <button class="vm-row" data-tool="net" data-tip="Net" data-hotkey="7"><i data-icon="net"></i><span>Net<small data-net-note>Duckweed</small></span></button>
               <button class="vm-row" data-tool="cut" data-tip="Scissors" data-hotkey="8"><i data-icon="scissors"></i><span>Scissors<small>Tap a plant to cut it there</small></span></button>
             </div>
             <!-- the page behind View: its toggles come from ANGLES and MOTIONS (src/controls/viewMode.ts) -->
@@ -203,11 +203,15 @@
               <button data-food="pellet" class="chip"><i data-icon="pellet"></i> Pellets <b id="pelletCount">0</b></button>
               <button data-food="brine" id="brineChip" class="chip hidden"><i data-icon="brine"></i> Fry Food <b id="brineCount">0</b></button>
             </div>
-            <div id="handChooser" class="chooser hidden" role="group" aria-label="Tools">
-              <button data-hand="sponge" class="chip"><i data-icon="clean"></i> Sponge</button>
-              <button data-hand="vac" class="chip"><i data-icon="vacuum"></i> Vacuum</button>
-              <button data-hand="net" id="netChip" class="chip hidden"><i data-icon="net"></i> Net</button>
-              <button data-hand="cut" class="chip"><i data-icon="scissors"></i> Scissors</button>
+            <!-- the tool in hand, and the menu that swaps it for another (src/ui/toolbar.ts) -->
+            <div id="handChooser" class="chooser hidden">
+              <button id="handButton" class="chip active" aria-haspopup="menu" aria-expanded="false" aria-controls="handMenu"></button>
+              <div id="handMenu" class="hidden" role="menu" aria-label="Tools">
+                <button data-hand="sponge" role="menuitemradio" aria-checked="false"><i data-icon="clean"></i><span>Sponge<small>Drag over algae or eggs</small></span></button>
+                <button data-hand="vac" role="menuitemradio" aria-checked="false"><i data-icon="vacuum"></i><span>Vacuum<small>Drag over waste, shells and leaves</small></span></button>
+                <button data-hand="net" role="menuitemradio" aria-checked="false"><i data-icon="net"></i><span>Net<small data-net-note>Duckweed</small></span></button>
+                <button data-hand="cut" role="menuitemradio" aria-checked="false"><i data-icon="scissors"></i><span>Scissors<small>Tap a plant to cut it there</small></span></button>
+              </div>
             </div>
             <div id="landChooser" class="chooser hidden">
               <button data-sculpt="raise" class="chip active" aria-pressed="true">Raise</button>

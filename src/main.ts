@@ -1102,11 +1102,11 @@ const net = new NetSystem(tank, {
   dipped: () => sound.plop(),
 });
 let netPay = 0;
-/** the net can be swapped to once it is bought; until then its row in the Tools page leads to the Shop */
+/** the net can be swapped to once it is bought; until then its row in the Tools page, and in the menu over the bar, leads to the Shop */
 function showTools() {
   const own = !!state.tools?.includes("net");
-  $("netChip").classList.toggle("hidden", !own);
-  $("netNote").textContent = own ? "Sweep up duckweed and the dead, lift out to empty" : `Duckweed · $${(catalogById("net").price / 100).toFixed(2)} in the Shop`;
+  const note = own ? "Sweep up duckweed and dead pets" : `Duckweed · $${(catalogById("net").price / 100).toFixed(2)} in the Shop`;
+  for (const el of document.querySelectorAll("[data-net-note]")) el.textContent = note;
 }
 showTools();
 const setTool = (t: Tool) => toolbar.set(t);

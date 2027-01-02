@@ -109,6 +109,27 @@ else describe("the real page", () => {
     expect(await g.ask("game.fish.length")).toBe(3);
   });
 
+  vivaria("the tool in hand is swapped from its menu", async (w) => {
+    const g = await BrowserGame.open(w, "Page", { "vivaria.save.v1": save(), "vivaria.player": { skipped: true } });
+    await g.play(4);
+    const click = (what: string) => g.ask(`void document.querySelector('${what}').click()`);
+    const open = () => g.ask(`document.getElementById("handButton").ariaExpanded`), name = () => g.ask(`document.getElementById("handButton").textContent.trim()`);
+    await g.ask(`void game.setTool("sponge")`);
+    expect([await name(), await open()]).toEqual(["Sponge", "false"]);
+    await click("#handButton");
+    expect(await open()).toBe("true");
+    // Escape closes the menu and keeps the tool
+    await g.ask(`void document.activeElement.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", code: "Escape", bubbles: true, cancelable: true }))`);
+    expect([await name(), await open()]).toEqual(["Sponge", "false"]);
+    await click("#handButton");
+    await click('[data-hand="cut"]');
+    expect([await name(), await open()]).toEqual(["Scissors", "false"]);
+    // the net isn't bought yet: its row leads to the Shop
+    await click("#handButton");
+    await click('[data-hand="net"]');
+    expect(await g.ask(`game.panels.isShown("shop")`)).toBe(true);
+  });
+
   vivaria("the Shop sells and Storage keeps", async (w) => {
     const g = await BrowserGame.open(w, "Page", { "vivaria.save.v1": save(), "vivaria.player": { skipped: true } });
     const state = (what: string) => g.ask(`game.state.${what}`);

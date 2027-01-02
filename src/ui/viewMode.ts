@@ -68,7 +68,7 @@ export type TankPage = "pets" | "water" | "equipment" | "storage" | "collection"
 const TANK_SHEETS = ["tankPanel", "storagePanel", "journalPanel", "playersPanel", "marketPanel"];
 
 /** what the line over the bar says about the tool in hand (Feed shows its foods there instead) */
-const TOOL_HINT: Record<Tool, string> = { look: "", feed: "", clean: "", sponge: "", vac: "", move: "Drag to Move, Swipe Beside It to Turn", land: "", net: "", cut: "Tap a Plant Where You Want to Cut It" };
+const TOOL_HINT: Record<Tool, string> = { look: "", feed: "", clean: "", sponge: "", vac: "", move: "Drag to Move, Swipe Beside It to Turn", land: "", net: "Lift It Out of the Water to Empty It", cut: "Tap a Plant Where You Want to Cut It" };
 /** how long the tour stays with a subject (s), and with one that is doing something special */
 const STAY = 11, STAY_LONG = 17;
 /** a new activity has to last this long (s) before the card changes, so it doesn't flicker between two */

@@ -835,8 +835,18 @@ html.reduce-motion #viewFront { animation: none; }
 #vmTools[hidden] { display: none; }
 #vmTools small { display: block; margin-top: 1px; font-size: 12px; font-weight: 500; color: var(--dim); }
 #vmTools .vm-row[data-tool] .ic { width: 24px; height: 24px; }
-/* (on a phone the four of them and Done stay on one row) */
-@media (max-width: 420px) { #handChooser { flex-wrap: nowrap; } #viewTool #handChooser .chip { padding: 0 8px; font-size: 13px; } #handChooser .chip .ic { display: none; } }
+/* the tool in hand, and the menu that opens over it to swap it */
+#viewTool #handButton { display: flex; align-items: center; gap: 7px; }
+#handButton .caret { width: 15px; height: 15px; margin-right: -3px; transition: rotate 0.2s; }
+#handButton[aria-expanded="true"] .caret { rotate: 180deg; }
+#handMenu { position: absolute; left: 50%; bottom: calc(100% + 8px); z-index: 3; transform: translateX(-50%); width: min(290px, calc(100vw - 24px)); display: grid; gap: 4px; padding: 7px; border-radius: 20px; background: rgba(14, 24, 25, 0.96); box-shadow: inset 0 0 0 1px rgba(242, 237, 225, 0.12), 0 10px 30px rgba(0, 10, 16, 0.5); }
+#handMenu.hidden { display: none; }
+#handMenu button { display: flex; align-items: center; gap: 12px; padding: 7px 12px; border-radius: 13px; color: var(--cream); text-align: left; font-size: 14px; font-weight: 600; white-space: nowrap; transition: background 0.2s; }
+#handMenu button:hover { background: rgba(242, 237, 225, 0.1); }
+#handMenu button.active { background: rgba(219, 153, 66, 0.2); color: var(--gold); }
+#handMenu i { display: grid; color: var(--gold); }
+#handMenu .ic { width: 24px; height: 24px; }
+#handMenu small { display: block; margin-top: 1px; font-size: 12px; font-weight: 500; color: var(--dim); }
 #vmToolsBack .caret { transform: rotate(-90deg); }
 #vmMore { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
 #vmMain #vmMore button { flex-direction: row; justify-content: center; gap: 6px; height: 32px; padding: 0 4px; border-radius: 999px; font-size: 13px; }
@@ -902,6 +912,8 @@ html #matMenu::-webkit-scrollbar { display: none; }
 #viewTool #viewToolDone { background: rgba(242, 237, 225, 0.07); box-shadow: inset 0 0 0 1px rgba(242, 237, 225, 0.09); }
 :is(#viewTool, #landSide) :is(.chip:not(.active), #viewToolDone):hover { background: rgba(242, 237, 225, 0.13); }
 #viewToolHint { padding: 0 10px 0 14px; color: var(--dim); white-space: nowrap; }
+/* (on a phone the hint has a line to itself, with the tool in hand and Done side by side under it) */
+@media (max-width: 479px) { #viewTool:has(#handChooser:not(.hidden)) #viewToolHint { flex-basis: 100%; padding: 3px 10px 0; text-align: center; } }
 /* (no room for the card beside the open menu) */
 @media (max-width: 1180px) { #viewHud:has(:is(#viewActions, #viewTankMenu):not([hidden])) #viewCard { display: none; } }
 /* (the menu takes its place while open; the way back to the front stays clear of it) */
