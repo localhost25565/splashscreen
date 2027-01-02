@@ -120,7 +120,7 @@ export class ShopMenu {
   constructor(readonly host: PanelHost, private readonly showing: () => boolean) {
     this.tabs = new SwipeTabs($("shopTabs"), $("shopGrid"), TABS.map(([, l, ic]) => [l, ic]), () => this.render());
     this.pets = new PetShop({ ...host, petCount: () => host.fishList().length }, () => showing() && this.petList, () => this.render(), () => this.animals().map((g) => ({
-      group: g.group!, water: "fresh", price: g.price, unfit: tankWater() === "salt", card: () => this.card(g),
+      group: g.group!, price: g.price, unfit: tankWater() === "salt", card: () => this.card(g),
     })));
     this.tabs.enabled = () => !this.onPage && this.narrow;
     // (money comes in while the Shop is open; the pets keep an eye on theirs themselves)
@@ -169,7 +169,6 @@ export class ShopMenu {
     if (tab) this.tabs.index = TABS.findIndex(([t]) => t === tab);
     this.aisle.pets = "vertebrates";
     if (tab === "gear") this.aisle.gear = "Equipment";
-    this.pets.opened();
     this.pets.show("vertebrates");
   }
   /** to another department, or an aisle of this one */
@@ -207,8 +206,6 @@ export class ShopMenu {
                 <span role="heading" aria-level={3} className="tw:block tw:font-(family-name:--serif) tw:text-[21px] tw:leading-tight tw:font-medium tw:rail:text-[25px]">{name}</span>
                 {at?.say && <span className="tw:mt-0.5 tw:block tw:text-[13px] tw:leading-snug tw:text-dim tw:rail:hidden">{at.say}</span>}
               </span>
-              {/* (on a narrow screen: a row of its own, under the name and the prices) */}
-              {pets && <span className="tw:order-last tw:flex tw:w-full tw:rail:order-none tw:rail:w-75">{this.pets.waterPick()}</span>}
               <PriceSort high={this.high} set={(high) => {
                 sound.click();
                 this.high = high;

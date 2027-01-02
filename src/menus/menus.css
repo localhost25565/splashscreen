@@ -69,9 +69,6 @@
 .tw\:z-2 {
   z-index: 2;
 }
-.tw\:order-last {
-  order: 9999;
-}
 .tw\:-mx-1 {
   margin-inline: calc(var(--tw-spacing) * -1);
 }
@@ -104,9 +101,6 @@
 }
 .tw\:mt-4 {
   margin-top: calc(var(--tw-spacing) * 4);
-}
-.tw\:mt-7 {
-  margin-top: calc(var(--tw-spacing) * 7);
 }
 .tw\:mt-auto {
   margin-top: auto;
@@ -1176,9 +1170,6 @@
   }
 }
 @media (min-width: 900px), (orientation: landscape) and (max-height: 500px) and (min-width: 600px) {
-  .tw\:rail\:order-none {
-    order: 0;
-  }
   .tw\:rail\:mb-2 {
     margin-bottom: calc(var(--tw-spacing) * 2);
   }
@@ -1190,9 +1181,6 @@
   }
   .tw\:rail\:hidden {
     display: none;
-  }
-  .tw\:rail\:w-75 {
-    width: calc(var(--tw-spacing) * 75);
   }
   .tw\:rail\:flex-col {
     flex-direction: column;

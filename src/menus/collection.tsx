@@ -33,7 +33,6 @@ export interface CollectionHost {
 }
 
 type Filter = "all" | "found" | "missing";
-type Water = "all" | "fresh" | "salt";
 
 /** How hard a species is to come by: how rarely the store gets any in, then how dear it is. */
 type Rarity = "common" | "uncommon" | "rare" | "legendary";
@@ -46,10 +45,9 @@ function rarityOf(id: KindId): Rarity {
   if (sp.rare !== undefined) return sp.rare < 0.35 ? "legendary" : sp.rare < 0.6 ? "rare" : "uncommon";
   return sp.price >= 1500 ? "uncommon" : "common";
 }
-/** every inhabitant there is, the group each is listed in, and the water it lives by */
+/** every inhabitant there is, the group each is listed in */
 const ALL: readonly KindId[] = [...SPECIES_IDS, ...COLONY_IDS];
 const groupOf = (id: KindId) => (isColony(id) ? COLONIES[id].group : PET_GROUP[id]);
-const isSalt = (id: KindId) => !isColony(id) && petWater(id) === "salt";
 const Dot = ({ id }: { id: KindId }) => <span style={{ background: RARITY[rarityOf(id)].color }} className="tw:block tw:size-2.5 tw:rounded-full" />;
 
 /** what the journal knows: the looks found for each species, in the order they were found */
@@ -89,7 +87,6 @@ export class Collection {
   private readonly body = $("journalBody");
   private readonly root = createRoot(this.body);
   private filter: Filter = "all";
-  private water: Water = "all";
   private branch: BranchId = "vertebrates";
   private cls: ClassId | "all" = "all";
   /** the species whose page shows, or null for the list */
@@ -157,9 +154,8 @@ export class Collection {
   // ------------------------------------------------------------------ the list
   private list(have: Map<KindId, string[]>) {
     const looks = [...have.values()].reduce((n, l) => n + l.length, 0);
-    const here = ALL.filter((id) => branchOf(groupOf(id)) === this.branch && (this.water === "all" || isSalt(id) === (this.water === "salt")));
+    const here = ALL.filter((id) => branchOf(groupOf(id)) === this.branch);
     const classes = classCounts(this.branch, here.map(groupOf));
-    if (!classes.some((c) => c.id === this.cls)) this.cls = "all"; // (none of it in this water)
     const shown = here.filter((id) => this.cls === "all" || classOf(groupOf(id)) === this.cls);
     const groups = headings(shown.map(groupOf)).map((h) => {
       const all = shown.filter((id) => h.has(groupOf(id)));
@@ -176,7 +172,6 @@ export class Collection {
             this.cls = "all";
           })} />
           {classes.length > 1 && <Filters label="Class" options={[["all", "All", here.length] as const, ...classes.map((c) => [c.id, c.name, c.n] as const)]} value={this.cls} pick={(c) => this.set(() => (this.cls = c))} />}
-          <Choice wide label="Water" options={[["all", "All"], ["fresh", "Freshwater"], ["salt", "Saltwater"]]} value={this.water} pick={(v) => this.set(() => (this.water = v))} />
           <Choice wide label="Show" options={[["all", "All"], ["found", "Found"], ["missing", "Missing"]]} value={this.filter} pick={(v) => this.set(() => (this.filter = v))} />
         </div>
         {groups.map((g) => (
@@ -197,8 +192,7 @@ export class Collection {
             </div>
           </Section>
         ))}
-        {!shown.length && <Empty title={`None in ${this.water === "salt" ? "Saltwater" : "Freshwater"}`}>All of these live in {this.water === "salt" ? "freshwater" : "saltwater"}.</Empty>}
-        {shown.length > 0 && !groups.length && (this.filter === "found" ? <Empty title="Nothing Found Yet">Every animal you get is written in here.</Empty> : <Empty title="All Found">You've found every species here!</Empty>)}
+        {!groups.length && (this.filter === "found" ? <Empty title="Nothing Found Yet">Every animal you get is written in here.</Empty> : <Empty title="All Found">You've found every species here!</Empty>)}
       </>
     );
   }

@@ -4,7 +4,7 @@
 
 These need [salt water](saltwater.md#salinity).
 
-They stand among the other animals of their class in the [Shop](pet-store.md) (pick **Saltwater** there), and are
+They stand among the other animals of their class in the [Shop](pet-store.md), and are
 sold only for a salty tank.
 
 ## Species

@@ -228,15 +228,10 @@ else describe("the real page", () => {
     expect(await text("shopGrid")).toContain("Vampire Crab");
     expect(await text("shopGrid")).toContain("Cleanup Crew");
     expect(await text("shopGrid")).not.toContain("Harvester Ants");
-    // the other water; where a class has nothing in it, every class shows
-    await press("shopGrid", "Saltwater");
-    expect(await text("shopGrid")).toContain("Peacock Mantis Shrimp");
-    expect(await text("shopGrid")).not.toContain("Vampire Crab");
+    // what needs the other water comes last, under its own heading
+    expect(await text("shopGrid")).toMatch(/Not for This Tank.*Peacock Mantis Shrimp/);
     await press("shopNav", "Echinoderms");
-    await press("shopGrid", "Freshwater");
-    expect(await text("shopGrid")).toContain("None in Freshwater");
-    await press("shopGrid", "Show Saltwater");
-    expect(await text("shopGrid")).toContain("Sea Star");
+    expect(await text("shopGrid")).toContain("Needs a Saltwater Tank");
     // decor goes to Storage and out again
     await g.ask(`void game.panels.openShop("decor")`);
     const out = await state("items.length");

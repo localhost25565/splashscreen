@@ -34,9 +34,8 @@ The balance in the top line opens the Shop (`menus/petShop.tsx`, on the sheet of
   aisles a row under them that scrolls sideways.
 - **Inhabitants** is sorted as science does (`config/store.ts`). Its aisles are branches of the animal kingdom (`BRANCHES`): **Vertebrates**,
   **Arthropods**, **Mollusks** and **Echinoderms**, each with a line saying what is in it. Over the list, **filters** show one class (`CLASSES`:
-  Fish, Amphibians, Reptiles; Crustaceans, Insects, Springtails; Snails, Bivalves, Cephalopods) or all of them, and a choice of **water**: All,
-  Freshwater or Saltwater. The Shop opens on the vertebrates of the water of the tank you are in. The numbers follow the water, and a class
-  with nothing in it is left out.
+  Fish, Amphibians, Reptiles; Crustaceans, Insects, Springtails; Snails, Bivalves, Cephalopods) or all of them.
+  The Shop opens on the vertebrates.
 - A list of several classes has them as headings; one class has its groups (`GROUPS`: Cichlids, Shrimp, Isopods…). A new species needs a group
   in `GROUP_OF`. Species that can't live in this tank come last, under **Not for This Tank**.
 - Every aisle can be ordered by price, low to high or high to low.

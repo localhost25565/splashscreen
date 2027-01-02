@@ -1,10 +1,10 @@
 // The Shop's Inhabitants page (the rest of the Shop is shop.tsx): one branch of the animal kingdom at a time (BRANCHES), its
-// classes and the water as filters, in order of price, those that can live in this tank first. The ants and the cleanup
+// classes as filters, in order of price, those that can live in this tank first. The ants and the cleanup
 // crew stand among the pets, but are shop.tsx's goods. One that is sold out says when it is back. One in stock opens
 // on the very pets that are here, each with its own look, to pick from and buy.
 // The stock (store/stock.ts) has deliveries. A species being looked at gets none, so nothing changes under the player.
 import { canPay, freeShop } from "#systems/freeShop";
-import { Fragment, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import type { WebGLRenderer } from "three";
 import {
   BRANCHES, CARE, GROUP_OF, SPECIES, SPECIES_IDS, TANK_SIZES, WATER_NAMES, biggestCm, branchOf, classCounts, classOf, cmText, headings, lookParts, maxPets, petHappyTank, petMinTank, normalizeVariant, petTitle, petWater, sexOf,
@@ -20,7 +20,7 @@ import { titleCase } from "#ui/text";
 import { shopPetModel, showShopPet } from "#ui/thumbs";
 import { Detail } from "./detail";
 import { Turn } from "./turn";
-import { Button, Cards, Choice, Empty, Filters, Note, Pic, Roll, STAGE, Section } from "./kit";
+import { Cards, Filters, Note, Pic, Roll, STAGE, Section } from "./kit";
 
 export interface PetShopHost {
   state: GameState;
@@ -41,14 +41,12 @@ const RARE = <span className="tw:absolute tw:top-1.5 tw:left-1.5 tw:rounded-full
 export const ITEM = "tw:group tw:flex tw:flex-col tw:p-0 tw:text-left";
 export const STAND = `${STAGE} tw:aspect-4/3 tw:w-full tw:rounded-[18px] tw:outline-2 tw:outline-transparent tw:transition-[outline-color] tw:group-hover:outline-gold/60`;
 export const WORDS = "tw:flex tw:w-full tw:flex-1 tw:flex-col tw:gap-1 tw:px-0.5 tw:pt-2.5";
-type Water = "fresh" | "salt";
 /** an animal for sale: a species, or one of shop.tsx's (ants, cleanup crew) */
-export interface Animal { group: GroupId; water: Water; price: number; /** it can't live in this tank */ unfit: boolean; card(): ReactNode }
+export interface Animal { group: GroupId; price: number; /** it can't live in this tank */ unfit: boolean; card(): ReactNode }
 
 export class PetShop {
   private branch: BranchId = "vertebrates";
   private cls: ClassId | "all" = "all";
-  private water: Water | "all" = "fresh";
   /** the species whose page shows (null: the list), and which of its pets is picked */
   private species: SpeciesId | null = null;
   private seed = 0;
@@ -63,11 +61,6 @@ export class PetShop {
       this.restock();
       if (this.key() !== this.drawn) this.redraw();
     }, 1000);
-  }
-
-  /** the Shop was opened: what lives in the water of this tank */
-  opened() {
-    this.water = tankWater() === "salt" ? "salt" : "fresh";
   }
 
   /** a branch's list, every class of it */
@@ -132,59 +125,43 @@ export class PetShop {
   }
 
   // ------------------------------------------------------------ the list
-  /** every animal there is, in the water picked */
+  /** every animal there is */
   private animals(): Animal[] {
     // ("From …" where its pets differ)
     const from = (id: SpeciesId) => (this.stock(id).length ? Math.min(...this.stock(id).map((f) => stockPrice(id, f.variant))) : SPECIES[id].price);
     const pets = SPECIES_IDS.map((id): Animal => ({
-      group: GROUP_OF[id], water: petWater(id) === "salt" ? "salt" : "fresh", price: from(id), unfit: !!this.unfit(id),
+      group: GROUP_OF[id], price: from(id), unfit: !!this.unfit(id),
       card: () => (this.stock(id).length ? this.card(id, from(id)) : this.soldOut(id)),
     }));
-    return [...pets, ...this.others()].filter((a) => this.water === "all" || a.water === this.water);
+    return [...pets, ...this.others()];
   }
 
-  /** how many kinds each branch has in the water picked */
+  /** how many kinds each branch has */
   counts(): Record<string, number> {
     const all = this.animals();
     return Object.fromEntries(BRANCHES.map((b) => [b.id, all.filter((a) => branchOf(a.group) === b.id).length]));
   }
 
-  /** the water to show, beside the order of the prices */
-  waterPick() {
-    return <Choice wide label="Water" options={[["all", "All"], ["fresh", "Freshwater"], ["salt", "Saltwater"]]} value={this.water} pick={(w) => this.narrow(() => (this.water = w))} />;
-  }
-  private narrow(run: () => void) {
-    sound.click();
-    run();
-    this.redraw();
-  }
-
   private list(high: boolean) {
     const way = high ? -1 : 1, here = this.animals().filter((a) => branchOf(a.group) === this.branch);
     const classes = classCounts(this.branch, here.map((a) => a.group));
-    if (!classes.some((c) => c.id === this.cls)) this.cls = "all"; // (none of it in this water)
     const all = here.filter((a) => this.cls === "all" || classOf(a.group) === this.cls).sort((a, b) => way * (a.price - b.price));
-    const fit = all.filter((a) => !a.unfit), not = all.filter((a) => a.unfit), first = fit.length ? fit : not;
+    const fit = all.filter((a) => !a.unfit), not = all.filter((a) => a.unfit);
     const cards = (list: Animal[]) => <Cards>{list.map((a) => a.card())}</Cards>;
-    const parts = headings(first.map((a) => a.group));
-    if (!all.length) {
-      const other = this.water === "salt" ? "fresh" : "salt", name = { fresh: "Freshwater", salt: "Saltwater" };
-      return (
-        <>
-          <Empty title={`None in ${name[this.water === "salt" ? "salt" : "fresh"]}`}>All of these live in {name[other].toLowerCase()}.</Empty>
-          <div className="tw:mt-3 tw:flex tw:justify-center"><Button onClick={() => this.narrow(() => (this.water = other))}>Show {name[other]}</Button></div>
-        </>
-      );
-    }
+    const parts = headings(fit.map((a) => a.group));
     return (
       <>
         {classes.length > 1 && (
           <div className="tw:mb-4">
-            <Filters label="Class" options={[["all", "All", here.length] as const, ...classes.map((c) => [c.id, c.name, c.n] as const)]} value={this.cls} pick={(c) => this.narrow(() => (this.cls = c))} />
+            <Filters label="Class" options={[["all", "All", here.length] as const, ...classes.map((c) => [c.id, c.name, c.n] as const)]} value={this.cls} pick={(c) => {
+              sound.click();
+              this.cls = c;
+              this.redraw();
+            }} />
           </div>
         )}
-        {parts.length > 1 ? parts.map((p) => <div key={p.id} className="tw:mb-7"><Section title={p.name}>{cards(first.filter((a) => p.has(a.group)))}</Section></div>) : <Fragment key="all">{cards(first)}</Fragment>}
-        {fit.length > 0 && not.length > 0 && <div key="not" className="tw:mt-7"><Section title="Not for This Tank">{cards(not)}</Section></div>}
+        {parts.length > 1 ? parts.map((p) => <div key={p.id} className="tw:mb-7"><Section title={p.name}>{cards(fit.filter((a) => p.has(a.group)))}</Section></div>) : fit.length > 0 && <div className="tw:mb-7">{cards(fit)}</div>}
+        {not.length > 0 && <Section title="Not for This Tank">{cards(not)}</Section>}
       </>
     );
   }
