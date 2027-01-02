@@ -15,7 +15,9 @@ uniform float uTorn, uRegrown, uIll, uOwn, uSpot; // torn fins, new growth, illn
 uniform float uSheen, uWeb, uScaleEdge, uHeadZ, uNet, uWaterLine;
 uniform vec4 uGillArc;  // the gill cover's rear edge: middle z, y, radii back and up
 uniform vec4 uMouth;    // corner z, y, lip height at the snout, snout z
-uniform vec2 uNostril;
+uniform vec2 uNostril, uGaze;
+uniform float uGape, uBreath;
+varying float vInside; // 1: the flesh inside the mouth
 uniform vec3 uGleam, uRimCol, uPupil;
 uniform float uRimAmt, uGrain, uGillSlit, uBare, uFar;
 uniform vec3 uScaly;    // how far out the fins are covered in scales, scales to a body length along and up
@@ -111,6 +113,9 @@ if (lfKind < 0.5) {
   back *= 1.0 - smoothstep(uGillSlit, uGillSlit + 0.35, g.y);
   float slit = (1.0 - smoothstep(0.0, 0.055 + gw, e - 1.0)) * step(1.0, e) * back;
   float edge = smoothstep(0.86, 0.97, e) * (1.0 - step(1.0, e)) * back;
+  // (as it breathes out the cover stands off, and the red of the gills shows in the gap)
+  slit = max(slit, (1.0 - smoothstep(0.0, 0.05 + 0.11 * uBreath + gw, e - 1.0)) * step(1.0, e) * back * min(1.0, uBreath * 2.0));
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.1, 0.012, 0.012), slit * uBreath * 0.55);
   diffuseColor.rgb *= 1.0 - 0.6 * slit;
   diffuseColor.rgb *= 1.0 + 0.16 * edge;
   lfBump.x += 0.5 * smoothstep(0.9, 1.0, e) * (1.0 - step(1.0, e)) * back;
@@ -128,6 +133,10 @@ if (lfKind < 0.5) {
   float lips = (1.0 - smoothstep(0.006, 0.016, abs(vObj.y - my))) * inMouth * (1.0 - gape);
   diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 1.12 + 0.015, lips * 0.6);
   lfGloss *= 1.0 - 0.75 * max(gape, lips);
+  // open, there is dark flesh between the lips
+  float flesh = smoothstep(0.05, 0.35, vInside) * smoothstep(0.02, 0.12, uGape);
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.085, 0.016, 0.016), flesh);
+  lfGloss *= 1.0 - flesh;
   float nose = 1.0 - smoothstep(0.55, 1.0, length((vObj.zy - uNostril) / vec2(0.0085, 0.0065)));
   diffuseColor.rgb *= 1.0 - 0.72 * nose;
   // fine freckles of pigment, so no skin is one flat color
@@ -137,8 +146,8 @@ if (lfKind < 0.5) {
   float ndv = clamp(dot(normalize(vNormal), normalize(vViewPosition)), 0.0, 1.0);
   vec3 film = 0.5 + 0.5 * cos(6.2832 * (vec3(0.0, 0.33, 0.67) + ndv * 0.85 + (lfRnd - 0.5) * 0.3 * show + vObj.z * 0.25));
   diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * (0.55 + 0.9 * film), uSheen * lfGloss);
-  lfRough = mix(0.5, 0.3, lfGloss);
-  lfWet = 0.12;
+  lfRough = mix(mix(0.5, 0.3, lfGloss), 1.0, flesh);
+  lfWet = 0.12 * (1.0 - flesh);
 } else if (lfKind < 1.5) {
   // ---- a fin: rays that branch toward the edge, with clear skin stretched between them
   float u = vSkin.y, fx = max(fwidth(vSkin.x), 1e-4);
@@ -199,9 +208,11 @@ if (lfKind < 0.5) {
   lfBump.x = 0.0;
 } else if (lfKind < 2.5) {
   // ---- an eye: a black pupil, a metallic iris darker toward its rim, a thin bright ring between them
-  float r = length(vSkin.xy), aa = max(fwidth(r), 0.004);
-  float pr = vSkin.z * (1.0 + 0.09 * vSkin.x);
-  float a = atan(vSkin.y, vSkin.x);
+  vec2 gaze = uGaze;
+  vec2 lfE = vSkin.xy - gaze * (1.0 - smoothstep(0.7, 1.05, length(vSkin.xy))); // (it turns under its rim)
+  float r = length(lfE), aa = max(fwidth(r), 0.004);
+  float pr = vSkin.z * (1.0 + 0.09 * lfE.x);
+  float a = atan(lfE.y, lfE.x);
   float fiber = lfNoise(vec2(a * 14.0, r * 5.0)) * 0.7 + lfNoise(vec2(a * 5.0 + 3.0, r * 9.0)) * 0.5;
   float streak = mix(1.0, 0.55 + 0.75 * fiber, 1.0 - smoothstep(0.05, 0.2, aa));
   vec3 iris = diffuseColor.rgb * streak * mix(1.1, 0.42, smoothstep(pr + 0.1, 0.96, r));
@@ -286,6 +297,7 @@ export function lifeMaterial(u: FishUniforms, d: LifeDesign, dz: number, length:
     uNet: netStrength, uWaterLine: waterLine,
     uGlowK: { value: d.glow ?? 0 }, uShineK: { value: d.shine ?? 0 }, uSheen: { value: d.sheen ?? 0.3 }, uWeb: { value: d.web ?? 0.35 },
     uGleam: { value: new Color(d.gleam ?? 0xffffff) }, uRimCol: { value: new Color(d.scales.rim ?? 0) }, uRimAmt: { value: d.scales.rim === undefined ? 0 : d.scales.rimAmt ?? 0.5 },
+    uGape: { value: 0 }, uBreath: { value: 0 }, uGaze: { value: new Vector2() },
     uTorn: { value: 0 }, uRegrown: { value: 0 }, uIll: { value: 0 }, uOwn: { value: 0 },
     // (a white spot is about 1 mm across in life: shown no smaller than can be seen on a big fish, no bigger than looks right on a small one)
     uSpot: { value: Math.min(0.0115, Math.max(0.0042, 0.0055 / length)) },
@@ -302,15 +314,25 @@ export function lifeMaterial(u: FishUniforms, d: LifeDesign, dz: number, length:
     swimVertex(shader);
     // a swollen puffer: its skin faces out from the ball
     if (d.swell) shader.vertexShader = shader.vertexShader.replace("#include <common>", "#include <common>\nattribute vec3 aSwell;").replace("#include <beginnormal_vertex>", "#include <beginnormal_vertex>\nobjectNormal = normalize(mix(objectNormal, aSwell, uGill));");
+    // the mouth opens, and the gill covers lift off along their rear edge as the water goes out under them
+    shader.vertexShader = shader.vertexShader.replace("vAlpha = aAlpha;", `transformed += aGape.xyz * uGape;
+      if (aSkin.w < 0.5 && uBreath > 0.001) {
+        vec3 own = position;
+        vec2 gc = (own.zy - uGillArc.xy) / uGillArc.zw;
+        float ge = length(gc), rear = smoothstep(0.2, -0.45, gc.x) * (1.0 - smoothstep(min(uGillSlit, 0.75), min(uGillSlit, 0.75) + 0.3, abs(gc.y)));
+        transformed += normal * uBreath * 0.13 * uGillArc.z * smoothstep(0.35, 0.97, ge) * (1.0 - smoothstep(1.0, 1.16, ge)) * rear;
+      }
+      vAlpha = aAlpha;`);
     // free rays: a lionfish lays its wings back as it swims (uGill), and its spines when it is unwell
     if (d.plumes) shader.vertexShader = shader.vertexShader.replace("transformed += aGill * uGill;", "transformed += aGill * (abs(aPec) > 0.001 ? uGill : uClamp - 0.25 * uFlare);");
     shader.vertexShader = shader.vertexShader
-      .replace("#include <common>", "#include <common>\nattribute vec4 aSkin;\nattribute float aGleam;\nattribute vec2 aMark;\nvarying vec2 vMark;\nvarying float vGleam;\nvarying vec4 vSkin;\nvarying vec3 vTail, vDown, vLfW;")
+      .replace("#include <common>", "#include <common>\nattribute vec4 aSkin;\nattribute float aGleam;\nattribute vec4 aGape;\nuniform float uGape, uBreath, uGillSlit;\nuniform vec4 uGillArc;\nvarying float vInside;\nattribute vec2 aMark;\nvarying vec2 vMark;\nvarying float vGleam;\nvarying vec4 vSkin;\nvarying vec3 vTail, vDown, vLfW;")
       .replace(
         "#include <project_vertex>",
         `#include <project_vertex>
         vSkin = aSkin;
         vGleam = aGleam;
+        vInside = aGape.w;
         vMark = aMark;
         vTail = normalMatrix * vec3(0.0, 0.0, -1.0);
         vDown = normalMatrix * vec3(0.0, -1.0, 0.0);

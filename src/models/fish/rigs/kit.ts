@@ -23,7 +23,7 @@ export interface RigSize {
 /** swim uniforms that all start at 0, for a rig */
 export function idleUniforms(): FishUniforms {
   const u = (v = 0) => ({ value: v });
-  return { uPhase: u(), uAmp: u(), uPec: u(), uZ0: u(), uZ1: u(), uK: u(), uEA: u(), uWave: u(), uBend: u(), uHead: u(), uClamp: u(), uFlare: u() };
+  return { uPhase: u(), uAmp: u(), uPec: u(), uZ0: u(), uZ1: u(), uK: u(), uEA: u(), uWave: u(), uBend: u(), uHead: u(), uClamp: u(), uFlare: u(), uGape: u() };
 }
 
 /**

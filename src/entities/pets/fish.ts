@@ -363,6 +363,7 @@ export class Fish extends Pet {
       let done = this.idleT <= 0;
       if (this.idleKind === "nibble" && this.pos.distanceTo(this.idleSpot) < this.wallMargin + 0.35) {
         w.nibbleAlgae(this.pos);
+        this.snap();
         done = true;
       }
       if (this.idleKind === "bubbler" && this.wanderTimer <= 0 && w.bubblerSpot(_tmp)) {
@@ -471,6 +472,11 @@ export class Fish extends Pet {
   }
 
   /** fins spread while chasing (fully in a fight, partly in a game of tag) and while spawning */
+  /** gasping at the surface for want of oxygen; a hungry one mouths at the water too */
+  protected override get breathless() {
+    return this.airless ? 1 : this.begging ? 0.45 : 0;
+  }
+
   protected override get excitement(): number {
     return this.chaseT > 0 ? (this.chaseHostile ? 1 : 0.7) : this.spawnT > 0 ? 1 : 0;
   }
@@ -533,6 +539,7 @@ export class Fish extends Pet {
       if (this.biteT <= 0 && this.pos.distanceTo(_tmp) < this.wallMargin + this.radius * 0.5 + 0.3 * this.room) {
         this.biteT = 0.9;
         w.eatEgg(this);
+        this.snap();
       }
       return true;
     }
@@ -665,6 +672,7 @@ export class Fish extends Pet {
         if (this.nibTick <= 0) {
           this.nibTick = 0.8;
           w.nibblePlant(this, this.nibFloat);
+          this.snap();
         }
       }
       if (this.nibT <= 0) this.nibCool = coolMin + Math.random() * coolSpan;

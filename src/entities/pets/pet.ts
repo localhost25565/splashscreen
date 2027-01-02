@@ -17,7 +17,7 @@ import { hollowCollide, inDoorway, inRoom, isUnder, type Obstacle, type PetWorld
 /** seconds a change of look (a young guppy growing up) takes to fade from the old model to the new one */
 const FADE_SECS = 2.5;
 /** the swim and mood uniforms the fading old look copies from the new one */
-const FADE_UNIFORMS: (keyof FishUniforms)[] = ["uPhase", "uAmp", "uPec", "uBend", "uHead", "uClamp", "uFlare", "uFry", "uTorn", "uRegrown", "uIll"];
+const FADE_UNIFORMS: Exclude<keyof FishUniforms, "uGaze">[] = ["uPhase", "uAmp", "uPec", "uBend", "uHead", "uClamp", "uFlare", "uFry", "uTorn", "uRegrown", "uIll", "uGape", "uBreath"];
 
 /** What is left behind when a pet dies: a body that floats up (fish), an empty shell (snails), or nothing (shrimp). */
 export type Remains = "corpse" | "shell" | "dissolve";
@@ -841,7 +841,65 @@ export abstract class Pet {
     if (u.uRegrown) u.uRegrown.value = this.regrown;
     // a pregnant livebearer rounds out as the brood grows; a berried shrimp shows her eggs from the start
     const berried = this.def.breeds?.style === "berried";
+    this.moveMouth(dt);
     if (u.uGravid) u.uGravid.value = !this.brood ? 0 : berried ? Math.max(0.02, this.brood.t) : MathUtils.smoothstep(this.brood.t, 0.05, 0.95);
+  }
+
+  // ------------------------------------------------------------ mouth, gills and eyes
+  private breathAt = Math.random() * 6;
+  /** seconds since it last bit or yawned (nothing: long ago), and which it was */
+  private biteAt = Infinity;
+  private yawning = false;
+  private yawnIn = 8 + Math.random() * 30;
+  private gazeIn = Math.random() * 2;
+  private readonly gazeAt = { x: 0, y: 0 };
+
+  /** 0..1 how hard it is fighting for air */
+  protected get breathless() {
+    return 0;
+  }
+
+  /** it snaps something up: the mouth shoots open, shuts on it, and chews a few times */
+  snap() {
+    this.biteAt = 0;
+    this.yawning = false;
+  }
+
+  /**
+   * Breathing as a fish does it: the mouth opens to draw water in, then shuts as the gill covers lift to let it out. Faster
+   * in small fish, after a sprint and short of air; slow asleep. Those that don't breathe that way (the axolotl, the
+   * dwarf frog, the turtle) only open their mouths to eat, and to gulp or yawn now and then.
+   */
+  private moveMouth(dt: number) {
+    const u = this.model.uniforms, gape = u.uGape;
+    if (!gape) return;
+    this.biteAt += dt;
+    let open = 0;
+    if (u.uBreath) {
+      const air = this.breathless, hard = Math.min(1, this.vel.length() / Math.max(0.2, this.room * 2.5)), keen = u.uFlare.value;
+      this.breathAt += dt * Math.PI * 2 * (1.2 / Math.max(0.5, this.model.length) ** 0.35) * (1 + 0.5 * hard + 0.4 * keen + 0.9 * air) * (1 - 0.5 * this.sleep);
+      const deep = (1 + 0.5 * hard + 1.1 * air) * (1 - 0.35 * this.sleep);
+      open = (0.05 + 0.15 * Math.max(0, Math.sin(this.breathAt))) * deep;
+      u.uBreath.value = Math.min(1, 0.42 * Math.max(0, Math.sin(this.breathAt - 1.9)) * deep);
+    } else if (!this.sleeping && (this.yawnIn -= dt) <= 0) {
+      this.yawnIn = 18 + Math.random() * 40;
+      if (this.biteAt > 3) { this.biteAt = 0; this.yawning = true; }
+    }
+    const s = this.biteAt;
+    if (this.yawning) open = Math.max(open, 0.6 * MathUtils.smoothstep(s, 0, 0.5) * (1 - MathUtils.smoothstep(s, 0.9, 1.3)));
+    else if (s < 2) open = Math.max(open, s < 0.3 ? Math.sin(Math.min(1, s / 0.3) * Math.PI) ** 0.6 : 0.3 * Math.max(0, Math.sin((s - 0.3) * 17)) * (1 - s / 2));
+    gape.value = open;
+    if (u.uGaze) {
+      // its eyes dart to something new now and then, both together forward or back
+      if ((this.gazeIn -= dt) <= 0) {
+        this.gazeIn = 0.6 + Math.random() * (this.sleeping ? 12 : 3.2);
+        this.gazeAt.x = this.sleeping ? 0 : (Math.random() - 0.4) * 0.34;
+        this.gazeAt.y = this.sleeping ? -0.08 : (Math.random() - 0.5) * 0.24;
+      }
+      const g = u.uGaze.value, k = 1 - Math.exp(-dt * 22);
+      g.x += (this.gazeAt.x - g.x) * k;
+      g.y += (this.gazeAt.y - g.y) * k;
+    }
   }
 
   // ------------------------------------------------------------ health & death
@@ -874,6 +932,8 @@ export abstract class Pet {
     u.uBend.value = this.bend = this.headBend = this.bendVel = 0;
     if (u.uHead) u.uHead.value = 0;
     if (u.uGill) u.uGill.value = 0;
+    if (u.uGape) u.uGape.value = 0.12; // (its mouth is left a little open)
+    if (u.uBreath) u.uBreath.value = 0;
     this.stress = 0;
     this.model.material.emissive.setRGB(0, 0, 0);
   }

@@ -1,6 +1,6 @@
 // Fish material: smooth vertex-colored standard material with a swim-wave vertex shader.
 // The whole fish bends as one piece (no hinged tail), and pectoral fins flutter.
-import { FrontSide, MeshStandardMaterial, type WebGLProgramParametersWithUniforms } from "three";
+import { FrontSide, MeshStandardMaterial, type Vector2, type WebGLProgramParametersWithUniforms } from "three";
 import { gfxUniforms } from "#graphics";
 
 export interface FishUniforms {
@@ -26,6 +26,11 @@ export interface FishUniforms {
   uFlare: { value: number };
   /** 0..1 gill covers erected (bettas have the geometry for it) */
   uGill?: { value: number };
+  /** 0..1 how wide its mouth is open, and how far its gill covers stand off as it breathes out (lifelike fish and the rigs) */
+  uGape?: { value: number };
+  uBreath?: { value: number };
+  /** where its eyes look, from straight out to the side: forward (+) and up (+), as a share of the eye */
+  uGaze?: { value: Vector2 };
   /** 0..1 how far along a pregnant livebearer is: her belly swells and the gravid spot darkens behind it */
   uGravid?: { value: number };
   /** where the belly is along the body (model z) and the body's length, for the swell */

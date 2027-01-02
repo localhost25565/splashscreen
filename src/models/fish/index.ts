@@ -3,7 +3,7 @@
 //             earlier kind of model, which went by `size`; no fish uses one anymore)
 //   rigs/     hand-built models with their own animation (dwarfFrog, axolotl, muskTurtle, seahorse, flounder)
 // This file turns a design into one merged, swimming mesh.
-import { Box3, BufferAttribute, BufferGeometry, Color, Float32BufferAttribute, Group, MathUtils, type Material, Mesh, MeshStandardMaterial, Object3D, type SkinnedMesh, TorusGeometry, Vector3 } from "three";
+import { Box3, BufferAttribute, BufferGeometry, Color, Float32BufferAttribute, Group, MathUtils, type Material, Mesh, MeshStandardMaterial, Object3D, type SkinnedMesh, TorusGeometry, Vector2, Vector3 } from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { BASE_FISH_SCALE, SPECIES, adultLength, normalizeVariant, sizeFromSeed, type SpeciesId } from "#config";
 import { padBounds, paint } from "#models/geo";
@@ -353,7 +353,7 @@ export function buildFish(species: SpeciesId, variant?: string, seed?: number): 
     uBellyZ: { value: b.nose - 0.58 * bodyLen },
     uBellyL: { value: bodyLen },
     uFry: { value: 0 },
-    ...(life ? { uTorn: { value: 0 }, uRegrown: { value: 0 }, uIll: { value: 0 }, uOwn: { value: ownNumber(seed) } } : {}),
+    ...(life ? { uGape: { value: 0 }, uBreath: { value: 0 }, uGaze: { value: new Vector2() }, uTorn: { value: 0 }, uRegrown: { value: 0 }, uIll: { value: 0 }, uOwn: { value: ownNumber(seed) } } : {}),
   };
   const material = life ? lifeMaterial(uniforms, life, b.nose - 0.5, adultLength(species)) : swimMaterial(uniforms, b.seeThrough, d!.glow ?? 0, d!.shine ?? 0);
   b.refs++;

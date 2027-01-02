@@ -107,6 +107,7 @@ abstract class Pecker extends Fish {
       this.peckT = Math.random() < 0.7 ? 0.45 + Math.random() * 0.4 : 1.1 + Math.random() * 0.8;
       this.lunge = 1;
       this.bit(w, this.spot);
+      this.snap();
     }
     return this.atT > 0;
   }

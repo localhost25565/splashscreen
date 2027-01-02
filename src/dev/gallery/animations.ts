@@ -164,6 +164,9 @@ export function fishActions(pet: any): Action[] {
     go(c, sp * (c.t < 2 ? 1.9 : 1), c.t < 0.5 ? 3.6 : 0);
   }, { restart: true });
 
+  if (pet.model.uniforms.uGape) add(M, "eat", "Eat (snap and chew)", 2.4, (c) => { if (c.t < c.dt * 1.5) c.pet.snap(); }, { restart: true });
+  if (pet.model.uniforms.uBreath) add(M, "gasp", "Gasp for air", 5, (c) => { c.pet.airless = true; go(c, sp * 0.2); });
+
   // ---- species habits (entities/pets/species)
   const S = d.name + " habits";
   if (id === "betta") {
@@ -422,6 +425,7 @@ export function calm(pet: any) {
   pet.sleeping = false;
   pet.begging = false;
   pet.feeding = false;
+  if ("airless" in pet) pet.airless = false;
   pet.galleryExcited = false;
   pet.brood = null;
   pet.spawnT = 0;

@@ -96,7 +96,7 @@ export interface LifeDesign {
    *  The first lies over the second. (See `mark` in designs/finPaint.ts for tracing one from a photo.) */
   marks?: { colors: [number, number?]; at(t: number, y: number, u: number, on: "skin" | RayFin["on"], out: [number, number], /** how far from the midline, for marks that cross the back */ x: number): void };
   /** the mouth: its corner (t, y) and the height of the lips at the snout */
-  mouth: { t: number; y: number; lip: number };
+  mouth: { t: number; y: number; lip: number; /** how far the lower jaw drops when it is wide open (radians; left out, by how long the mouth is) */ gape?: number };
   /** the lower jaw juts this far past the snout, and swells out to the sides */
   jaw?: { out: number; wide?: number };
   /** a row of small teeth along the lower lip: how many a side, and how long */
@@ -160,6 +160,8 @@ class Flesh {
   mark: number[] = [];
   /** [point, offset x, y, z] of points that move out when the gill covers spread, or a puffer swells */
   gill: [number, number, number, number][] = [];
+  /** [point, offset x, y, z, inside] of points that move as the mouth opens wide (`inside` 1: the flesh within, 0: the lips) */
+  gape: [number, number, number, number, number][] = [];
   idx: number[] = [];
   /** points of stiff parts, which moods and the water don't move, and of parts that fold in a way of their own (`gill`) */
   rigid = new Set<number>();
@@ -241,6 +243,26 @@ export function buildLife(d: LifeDesign): LifeBuilt {
     return out;
   };
 
+  // ---- the mouth opens in the shader (uGape): the lower jaw turns down about its corner, the lips push forward a little
+  const mouthLen = 1 - d.mouth.t, gapeMost = d.mouth.gape ?? clamp(0.03 / mouthLen, 0.42, 0.66), hinge = d.mouth.t - 0.3 * mouthLen - 0.004;
+  /** how far the point (t, y, z) moves when the mouth is wide open; `low` 1 on the lower jaw, 0 above it (left out, by its height) */
+  const jawMove = (t: number, y: number, z: number, low?: number): [number, number] => {
+    const on = smoothstep(t, d.mouth.t - 0.008, d.mouth.t + 0.25 * mouthLen), lip = lipY(t);
+    // (behind the corner the cheek gives way softly; from there on the lips part cleanly)
+    const below = low ?? 1 - smoothstep(y, lip - lerp(0.035, 0.0012, on), lip + lerp(0.006, 0.0012, on));
+    const front = clamp((t - d.mouth.t) / mouthLen, 0, 1), push = 0.1 * mouthLen * front * Math.exp(-(((y - lip) / 0.03) ** 2));
+    // (only the jaw itself turns all the way: the throat under it just gives a little)
+    const deep = 1 - 0.85 * smoothstep(lip - y, 0.5 * mouthLen + 0.008, 2.4 * mouthLen + 0.05);
+    const a = gapeMost * smoothstep(t, hinge - 0.07, d.mouth.t + 0.3 * mouthLen) * below * deep, dy = y - d.mouth.y, dz = z - Z(hinge);
+    const up = gapeMost * 0.16 * front * (1 - below) * mouthLen * Math.exp(-(((y - lip) / 0.03) ** 2));
+    return [dy * Math.cos(a) - dz * Math.sin(a) - dy + up, dz * Math.cos(a) + dy * Math.sin(a) - dz + push];
+  };
+  /** the points added since `from` go along with the jaw in one piece, if they are rooted on it at (t, y) */
+  const onJaw = (from: number, t: number, y: number) => {
+    const [my, mz] = jawMove(clamp(t, 0, 1), y, Z(t));
+    if (Math.abs(my) + Math.abs(mz) > 1e-5) for (let i = from; i < f.pos.length / 3; i++) f.gape.push([i, 0, my, mz, 0]);
+  };
+
   // the same point once a puffer has swollen up: the skin between `from` and `to` spread evenly over a ball
   const ball = new Vector3();
   const swollen = (t: number, a: number, out: Vector3) => {
@@ -278,6 +300,30 @@ export function buildLife(d: LifeDesign): LifeBuilt {
   const [rings, radial, even = 0.35] = d.res ?? [64, 36];
   const p = new Vector3(), q = new Vector3();
   const rowsAt = new Array<number>(radial + 1);
+  // round the mouth the points are drawn together along the line of the lips: one row on each lip, and two between them that
+  // fold in as the flesh inside when it opens
+  const halfWay = radial / 2, lipAngle = (t: number, off: number) => Math.acos(clamp((lipY(t) + off - (T(t) + B(t)) / 2) / ((T(t) - B(t)) / 2), -0.96, 0.96));
+  const lipRow = clamp(Math.round((lipAngle(d.mouth.t, 0) / Math.PI) * halfWay), 3, halfWay - 4);
+  /** how far round (0 back .. π belly) each point of the ring at t is */
+  const angles = (t: number, o: number[]) => {
+    const near = smoothstep(t, d.mouth.t - 0.07, d.mouth.t - 0.004), k = clamp((t - d.mouth.t) / mouthLen, 0, 1), gap = Math.min(lerp(0.0014, 0.0036, k), (T(t) - B(t)) * 0.12);
+    const lips = [1, 0.35, -0.35, -1].map((s) => lipAngle(t, s * gap));
+    for (let i = 0; i <= halfWay; i++) {
+      const a = (i / halfWay) * Math.PI;
+      const to = i < lipRow ? (i / (lipRow - 1)) * lips[0] : i > lipRow + 1 ? lerp(lips[3], Math.PI, (i - lipRow - 2) / (halfWay - lipRow - 2)) : lips[i - lipRow + 1];
+      o[i] = lerp(a, i === lipRow - 1 ? lips[0] : to, near);
+    }
+    return o;
+  };
+  /** the point just added is row `i` of the ring at t: where the open mouth takes it */
+  const mouthMove = (t: number, i: number) => {
+    if (t < hinge - 0.07) return;
+    const inside = (i === lipRow || i === lipRow + 1) && t > d.mouth.t ? 1 : 0, n = f.pos.length / 3 - 1, k = clamp((t - d.mouth.t) / mouthLen, 0, 1);
+    const [my, mz] = jawMove(t, p.y, p.z, t > d.mouth.t + 0.25 * mouthLen ? (i > lipRow ? 1 : 0) : undefined);
+    const deep = inside * smoothstep(k, 0, 0.3);
+    f.gape.push([n, -p.x * 0.5 * deep, my, mz - deep * mouthLen * 1.15 * k, inside]);
+  };
+  const turnAt = new Array<number>(halfWay + 1);
   const spot: SkinSpot = { t: 0, v: 0, x: 0, y: 0, z: 0, gleam: 0 };
   const paint = (t: number, v: number) => {
     spot.t = t; spot.v = v; spot.x = p.x; spot.y = p.y; spot.z = p.z; spot.gleam = 0;
@@ -295,22 +341,24 @@ export function buildLife(d: LifeDesign): LifeBuilt {
     const t = lerp(0.5 - 0.5 * Math.cos(u * Math.PI), u, even);
     // how far round each point is, measured along the skin, so the rows of scales are evenly spread
     let run = 0;
-    for (let i = 0; i <= radial / 2; i++) {
-      surface(t, (i / radial) * Math.PI * 2, p);
+    angles(t, turnAt);
+    for (let i = 0; i <= halfWay; i++) {
+      surface(t, turnAt[i], p);
       if (i) run += p.distanceTo(q);
       rowsAt[i] = run;
       q.copy(p);
     }
     for (let i = 0; i < radial; i++) {
-      surface(t, (i / radial) * Math.PI * 2, p);
-      const half = i <= radial / 2 ? i : radial - i;
-      const v = Math.cos((i / radial) * Math.PI * 2);
+      const half = i <= halfWay ? i : radial - i, a = i <= halfWay ? turnAt[half] : Math.PI * 2 - turnAt[half];
+      surface(t, a, p);
+      const v = Math.cos(a);
       const gloss = paint(t, v);
       f.add(p.x, p.y, p.z, c, [(1 - t) * d.scales.cols, (rowsAt[half] / Math.max(1e-5, run)) * d.scales.rows, gloss, SKIN], 1, 0, spot.gleam, markAt(p.z + 0.5, p.y, 0, "skin", p.x));
       if (d.swell) {
-        swollen(t, (i / radial) * Math.PI * 2, q).sub(p);
+        swollen(t, a, q).sub(p);
         f.gill.push([f.pos.length / 3 - 1, q.x, q.y, q.z]);
       }
+      mouthMove(t, half);
     }
   }
   for (let r = 0; r < rings; r++) {
@@ -321,14 +369,36 @@ export function buildLife(d: LifeDesign): LifeBuilt {
       else f.idx.push(a, e, b, b, e, g);
     }
   }
-  for (const [t, ring, end] of [[0, 0, -0.036], [1, rings, 0.004]] as const) {
-    p.set(0, (T(t) + B(t)) / 2, Z(t) + end);
+  {
+    // the tail end closes in a point
+    const t = 0;
+    p.set(0, (T(t) + B(t)) / 2, Z(t) - 0.036);
     const gloss = paint(t, 0);
-    const tip = f.add(p.x, p.y, p.z, c, [(1 - t) * d.scales.cols, d.scales.rows / 2, gloss, SKIN], 1, 0, 0, markAt(p.z + 0.5, p.y, 0, "skin")), b0 = base + ring * radial;
-    for (let i = 0; i < radial; i++) {
-      const a = b0 + i, b = b0 + ((i + 1) % radial);
-      if (t) f.idx.push(a, tip, b);
-      else f.idx.push(a, b, tip);
+    const tip = f.add(p.x, p.y, p.z, c, [(1 - t) * d.scales.cols, d.scales.rows / 2, gloss, SKIN], 1, 0, 0, markAt(p.z + 0.5, p.y, 0, "skin"));
+    for (let i = 0; i < radial; i++) f.idx.push(base + i, base + ((i + 1) % radial), tip);
+  }
+  {
+    // the snout is closed from side to side, row by row, so the lips and the mouth run right round its front
+    const last = base + rings * radial, mid = new Array<number>(halfWay + 1);
+    angles(1, turnAt);
+    for (let i = 0; i <= halfWay; i++) {
+      if (i === 0 || i === halfWay) { mid[i] = last + i; continue; }
+      surface(1, turnAt[i], p);
+      const x = p.x;
+      p.x = 0;
+      p.z += 0.004 * Math.sin(turnAt[i]);
+      const gloss = paint(1, Math.cos(turnAt[i])), from = (last + i) * 4;
+      mid[i] = f.add(0, p.y, p.z, c, [f.skin[from], f.skin[from + 1], gloss, SKIN], 1, 0, 0, markAt(p.z + 0.5, p.y, 0, "skin"));
+      p.x = x * 0.2;
+      mouthMove(1, i);
+      f.gape[f.gape.length - 1][1] = 0;
+    }
+    for (let i = 0; i < halfWay; i++) {
+      const r0 = last + i, r1 = last + i + 1, l0 = last + ((radial - i) % radial), l1 = last + radial - i - 1;
+      if (i) f.idx.push(r0, mid[i], r1);
+      if (i < halfWay - 1) f.idx.push(r1, i ? mid[i] : r0, mid[i + 1]);
+      if (i) f.idx.push(l0, l1, mid[i]);
+      if (i < halfWay - 1) f.idx.push(l1, mid[i + 1], i ? mid[i] : l0);
     }
   }
 
@@ -560,6 +630,7 @@ export function buildLife(d: LifeDesign): LifeBuilt {
         const a = b0 + r * N + i, b = b0 + r * N + ((i + 1) % N);
         f.idx.push(a, b, a + N, b, b + N, a + N);
       }
+      onJaw(b0, th.path[0][2] + 0.5, th.path[0][1]);
     }
   }
 
@@ -622,7 +693,7 @@ export function buildLife(d: LifeDesign): LifeBuilt {
   // ---------------------------------------------------------------- a puffer's spines: folded back along the skin, standing up on the ball
   if (d.spines) {
     const { gap, len, r, tip } = d.spines, N = 5, R = 4, ivory = new Color(tip), root = new Color(), w0 = new Vector3(), w1 = new Vector3();
-    let row = 0;
+    let row = 0, spineMove: [number, number] = [0, 0];
     for (let t = 0.98; t > 0.03; t -= gap, row++) {
       // (evenly spread round the body, each row filling the gaps of the last)
       let round = 0;
@@ -651,6 +722,8 @@ export function buildLife(d: LifeDesign): LifeBuilt {
             w0.copy(f0.o).addScaledVector(d0, at0).addScaledVector(e0, x).addScaledVector(g0, y);
             const v = f.add(w0.x * s, w0.y, w0.z, c, [0, u, 0.3, THREAD]);
             f.rigid.add(v);
+            if (k === 0 && j === 0) spineMove = jawMove(tt, f0.o.y, f0.o.z);
+            if (Math.abs(spineMove[0]) > 1e-5) f.gape.push([v, 0, spineMove[0], spineMove[1], 0]);
             if (!d.swell) continue;
             w1.copy(f1.o).addScaledVector(d1, at0).addScaledVector(e1, x).addScaledVector(g1, y).sub(w0);
             f.gill.push([v, w1.x * s, w1.y, w1.z]);
@@ -681,6 +754,8 @@ export function buildLife(d: LifeDesign): LifeBuilt {
         f.add(x + out * 2.4, p.y + L * 0.05, p.z, ivory, sk);
         f.add(x + out * 1.2, p.y + L * 0.65, p.z, ivory, sk);
         f.idx.push(b0, b0 + 1, b0 + 2, b0, b0 + 2, b0 + 3, b0 + 2, b0 + 1, b0 + 3);
+        const [my, mz] = jawMove(t, p.y, p.z, 1);
+        for (let j = b0; j < b0 + 4; j++) f.gape.push([j, 0, my, mz, 0]);
       }
     }
   }
@@ -722,6 +797,9 @@ export function buildLife(d: LifeDesign): LifeBuilt {
   const gill = new Float32Array(n * 3);
   for (const [i, x, y, z] of f.gill) gill.set([x, y, z], i * 3);
   geo.setAttribute("aGill", new BufferAttribute(gill, 3));
+  const gape = new Float32Array(n * 4);
+  for (const [i, x, y, z, inside] of f.gape) gape.set([x, y, z, inside], i * 4);
+  geo.setAttribute("aGape", new BufferAttribute(gape, 4));
   geo.setIndex(n > 65535 ? new BufferAttribute(new Uint32Array(f.idx), 1) : new BufferAttribute(new Uint16Array(f.idx), 1));
   // aFin: how far a point stands out past the body (0 on it .. 1 at long fin tips), so fins trail and ripple behind it;
   // aFold: the same above / below the body only, signed, so moods can clamp or flare the fins
@@ -745,5 +823,8 @@ export function buildLife(d: LifeDesign): LifeBuilt {
     geo.setAttribute("aSwell", full.getAttribute("normal"));
   }
   geo.computeVertexNormals();
+  // (the folded flesh of a shut mouth can lie so flat that it faces nowhere: it looks ahead)
+  const nor = geo.getAttribute("normal");
+  for (const [i] of f.gape) if (Math.hypot(nor.getX(i), nor.getY(i), nor.getZ(i)) < 0.5) nor.setXYZ(i, 0, 0, 1);
   return { geo, top: T, bot: B, tailEnd, trail, sheets };
 }

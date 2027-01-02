@@ -44,7 +44,7 @@ export const butterflyfish: LifeDesign = {
   res: [170, 84, 0.8],
   scales: { rows: 58, cols: 84, edge: 0.09, to: 0.6, fins: 0.62 },
   gill: { t: 0.655, y: -0.062, back: 0.103, up: 0.12, slit: 0.1 },
-  mouth: { t: 0.966, y: -0.047, lip: -0.0455 },
+  mouth: { t: 0.966, y: -0.047, lip: -0.0455, gape: 0.24 },
   nostril: { t: 0.738, y: 0.003 },
   eye: { t: 0.7, y: -0.006, r: 0.03, iris: 0x4a3826, rim: 0x101012, pupil: 0.6, out: 0.16 },
   wave: { k: 2.3, front: 0.08, amp: 0.5, start: 0.45 },

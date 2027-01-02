@@ -49,3 +49,19 @@ for (const id of Object.keys(LIFE_DESIGNS) as SpeciesId[])
       expect(b.sheets.length).toBeGreaterThan(0);
     }
   });
+
+test("every lifelike fish can open its mouth: the lower lip drops clear of the upper one", () => {
+  for (const id of Object.keys(LIFE_DESIGNS) as SpeciesId[]) {
+    const d = LIFE_DESIGNS[id]!(undefined, 1), { geo } = buildLife(d), p = geo.getAttribute("position"), g = geo.getAttribute("aGape");
+    let low = 0, high = 0, inside = 0;
+    for (let i = 0; i < g.count; i++) {
+      if (p.getZ(i) + 0.5 < (d.mouth.t + 1) / 2) expect(Math.abs(g.getY(i))).toBeLessThan(0.12);
+      else { low = Math.min(low, g.getY(i)); high = Math.max(high, g.getY(i)); }
+      inside += g.getW(i);
+    }
+    expect(-low).toBeGreaterThan((1 - d.mouth.t) * 0.2);
+    expect(high).toBeLessThan(-low * 0.5);
+    expect(inside).toBeGreaterThan(8);
+    expect(Object.keys(geo.attributes).length).toBeLessThanOrEqual(16); // (as many as every device can take)
+  }
+});

@@ -100,7 +100,7 @@ export function flounderDesign(male: boolean, look: number): LifeDesign {
     res: [230, 176, 0.86],
     scales: { rows: 128, cols: 132, edge: 0.1, to: 0.76, fins: 0.15 },
     gill: { t: 0.735, y: -0.015, back: 0.05, up: 0.1, slit: 0.45 },
-    mouth: { t: 0.947, y: -0.034, lip: 0.004 },
+    mouth: { t: 0.947, y: -0.034, lip: 0.004, gape: 0.34 },
     jaw: { out: 0.01, wide: 0.002 },
     eye: { t: 0.85, y: 0.1, r: 0.029, iris: 0xa88746, rim: 0xb0956c, pupil: 0.62, out: 0.7 },
     flat: {

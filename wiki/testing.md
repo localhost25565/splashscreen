@@ -41,7 +41,7 @@ address is one that can't exist, and `DATABASE_URL` is ignored.
 | `clouds.test.ts` | Stirred-up dust settles and stays in the tank; the octopus's ink stays where it was squirted, then fades |
 | `visibleLife.test.ts` | Torn fins and bitten leaves: how far they go, growing back, saving, time away; illness shows on every kind of pet; snails' trails fade, and Low has none |
 | `tools.test.ts` | The vacuum's hose goes out of the top clear of the frame and the light, the net takes out the dead, and the scissors cut once, where you let go, with no extra cuttings |
-| `fins.test.ts` | No fin of a lifelike fish lies over another, in any shape it comes in |
+| `fins.test.ts` | No fin of a lifelike fish lies over another, in any shape it comes in; every one can open its mouth |
 | `browser.test.ts` | The real page (`main.ts`) in a real browser: opens, draws, saves, buys and sends pets; the 3D scene and canvas follow the game; Settings, the Shop, Storage, the Habitat pages, the Collection, Friends and the Market do what their buttons say |
 | `menus.test.ts` | The menus' styles were made again after a change (`bun run css`) |
 

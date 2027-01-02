@@ -603,6 +603,7 @@ export class TankLife {
 
   private onEat(f: Pet, type: FoodType) {
     const wasHungry = f.hunger < 70;
+    f.snap();
     if (type === "brine") {
       // live food for the young: a small bite, but it makes them grow twice as fast for a minute
       f.hunger = Math.min(100, f.hunger + 5);

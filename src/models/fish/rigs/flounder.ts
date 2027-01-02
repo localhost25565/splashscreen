@@ -51,7 +51,7 @@ function laid(male: boolean, look: number): Laid {
   if (hit) return hit;
   const { geo, tailEnd } = buildLife(design), dz = -(0.5 + tailEnd) / 2;
   geo.translate(0, 0, dz);
-  for (const name of ["position", "normal", "aGill"]) {
+  for (const name of ["position", "normal", "aGill", "aGape"]) {
     const a = geo.getAttribute(name) as BufferAttribute;
     for (let i = 0; i < a.count; i++) a.setXYZ(i, -a.getY(i), a.getX(i), a.getZ(i));
   }
@@ -81,6 +81,7 @@ function flounderMaterial(u: FlounderUniforms, d: LifeDesign, dz: number) {
     sh.vertexShader = sh.vertexShader
       .replace("#include <common>", "#include <common>\nuniform float uRipP, uRip, uWaveP, uSwim, uLie; uniform vec4 uLay;")
       // the skin is painted as it stands up, so it goes by the fish's own up and side
+      .replace("vec3 own = position;", "vec3 own = vec3(position.y, -position.x, position.z);")
       .replace("vObj = position;", "vObj = vec3(position.y, -position.x, position.z);")
       .replace("vDown = normalMatrix * vec3(0.0, -1.0, 0.0);", "vDown = normalMatrix * vec3(1.0, 0.0, 0.0);")
       .replace("transformed.y += aFold * (0.55 * uFlare - 0.7 * uClamp);", "transformed.x -= aFold * (0.12 * uFlare - 0.5 * uClamp);")
@@ -105,9 +106,8 @@ function flounderMaterial(u: FlounderUniforms, d: LifeDesign, dz: number) {
     sh.fragmentShader = sh.fragmentShader
       .replace("#include <common>", "#include <common>\nuniform float uCamo, uDust, uPebble, uGrainy; uniform vec4 uLook; uniform vec3 uSandA, uSandB; uniform vec3 uSandS[4];")
       // an eye that turns on its own, its pupil a dark arch under a flap of skin
-      .replace("float r = length(vSkin.xy), aa = max(fwidth(r), 0.004);", `vec2 lfE = vSkin.xy - (vObj.y > 0.03 ? uLook.xy : uLook.zw) * (1.0 - smoothstep(0.75, 1.1, length(vSkin.xy)));
-  float r = length(lfE), aa = max(fwidth(r), 0.004);`)
-      .replace("float pr = vSkin.z * (1.0 + 0.09 * vSkin.x);", "float pr = vSkin.z * r / max(0.001, length(lfE * vec2(0.92, 1.45)) + 0.42 * exp(-lfE.x * lfE.x * 26.0) * smoothstep(-0.08, 0.3, lfE.y));")
+      .replace("vec2 gaze = uGaze;", "vec2 gaze = vObj.y > 0.03 ? uLook.xy : uLook.zw;")
+      .replace("float pr = vSkin.z * (1.0 + 0.09 * lfE.x);", "float pr = vSkin.z * r / max(0.001, length(lfE * vec2(0.92, 1.45)) + 0.42 * exp(-lfE.x * lfE.x * 26.0) * smoothstep(-0.08, 0.3, lfE.y));")
       .replace(
         "// the body is closed: its far side",
         `if (abs(lfKind - 2.0) > 0.4 && uCamo + uDust > 0.001 && vObj.x > -0.004) {
@@ -142,7 +142,7 @@ export function buildFlounder(seed?: number): FishModel {
   const { geo, design, dz, tail, half, up } = laid(male, Math.abs(Math.floor(sd)) % LOOKS), nose = 0.5 + dz;
   const v = (value = 0) => ({ value });
   const uniforms: FlounderUniforms = {
-    ...idleUniforms(), uZ0: v(0.175 + dz), uZ1: v(tail), uGill: v(), uGravid: v(), uBellyZ: v(), uBellyL: v(1), uFry: v(), uTorn: v(), uRegrown: v(), uIll: v(), uOwn: v((Math.abs(sd) * 7.31 + 3.7) % 97),
+    ...idleUniforms(), uZ0: v(0.175 + dz), uZ1: v(tail), uGill: v(), uGravid: v(), uBellyZ: v(), uBellyL: v(1), uFry: v(), uTorn: v(), uRegrown: v(), uIll: v(), uGape: v(), uBreath: v(), uOwn: v((Math.abs(sd) * 7.31 + 3.7) % 97),
     uCamo: v(), uDust: v(), uRipP: v(), uRip: v(0.004), uWaveP: v(), uSwim: v(), uLay: { value: new Vector4() }, uLie: v(), uLook: { value: new Vector4() },
     uSandA: { value: new Color(0xe8d3a2) }, uSandB: { value: new Color(0xc9a978) }, uSandS: { value: [0, 1, 2, 3].map(() => new Color(0xc9a978)) }, uPebble: v(), uGrainy: v(24),
   };
