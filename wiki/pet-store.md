@@ -44,4 +44,8 @@ The balance in the top line opens the Shop (`menus/petShop.tsx`, on the sheet of
   at the end of `styles.css`.
 - Everything opens on a screen of its own (`menus/detail.tsx`). A species opens on the very pets in stock, each with its own look, sex and price. Beside them: what it needs, whether it suits this tank, and
   its tank size, water, full size, care difficulty, temperament and diet.
+- On its own screen a pet is the model itself, alive (`menus/turn.tsx`, `ui/turntable.ts`; the cards stay pictures). Drag to turn it, pinch or scroll to
+  zoom, double tap to put it back; with the keyboard, the arrows, plus, minus and Home. It starts exactly as its picture shows it, and the picture stays until the
+  graphics card is ready to draw it, which can take a few seconds the first time. On a touch screen, up and down still scrolls the page. While it stands
+  there by itself, it and the covered tank are drawn 30 times a second. Items still have a picture only.
 - Everything is sold at any hour, day or night.

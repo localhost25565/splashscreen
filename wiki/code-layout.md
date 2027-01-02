@@ -143,6 +143,7 @@ src/
   menus/shop.tsx         the Shop's sheet: its departments and aisles, and what is for sale in Food & Care, Decor, Gear and Tools
   menus/petShop.tsx      the Shop's pets: the species of one aisle, and one species' own page with the very pets for sale
   menus/detail.tsx       the screen of one thing in the Shop, a pet or an item: picture, facts and the Buy button
+  menus/turn.tsx         a picture on such a screen that is the model itself, to turn and zoom (pets so far)
   menus/storage.tsx      Storage: decor put away, spare substrates, decor this habitat has out, and the Pearl Collection
   menus/habitat.tsx      the Habitat sheet: Inhabitants, Water, My Habitats (every tank: go, rename, remove)
   menus/pet.tsx          a pet's card in Inhabitants and its profile (Overview, Care Guide, Breeding)
@@ -272,6 +273,7 @@ src/
   ui/swipeTabs.ts        tab row with a sliding highlight + swipe between pages (the Shop, Settings, Friends, the debug panel)
   ui/joystick.ts         Play mode controls (joystick, buttons, keyboard, drag-look)
   ui/thumbs.ts           shop thumbnails rendered from the real models, and sand-colored silhouettes of them (Collection); lists get theirs a few each frame
+  ui/turntable.ts        draws that model live, in a corner of the game's own canvas just before the tank is drawn; turning, zooming
   ui/thumbStore.ts       where those pictures are kept: in memory, and in the published game on the device (IndexedDB, per version)
   ui/inbox.ts            the inbox: important messages kept on the device, shown on the journal's Messages page (See {name} / Open Shop / Open Friends)
   ui/players.ts          multiplayer UI: first-start name prompt, Friends sheet (add friend, friends, offers, their tanks), visit bar, pet pickers

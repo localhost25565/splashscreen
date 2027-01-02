@@ -86,7 +86,7 @@
     var P = WebGL2RenderingContext.prototype, about = P.getProgramParameter;
     P.compileShader = P.linkProgram = P.useProgram = P.validateProgram = function () {};
     P.getProgramParameter = function (p, what) {
-      if (what === P.LINK_STATUS) return true;
+      if (what === P.LINK_STATUS || what === 0x91b1) return true; // (0x91b1: done in the background, KHR_parallel_shader_compile)
       if (what === P.ACTIVE_UNIFORMS || what === P.ACTIVE_ATTRIBUTES || what === P.ACTIVE_UNIFORM_BLOCKS) return 0;
       return about.call(this, p, what);
     };

@@ -62,6 +62,19 @@ function posedBox(obj: Object3D): Box3 {
   return box;
 }
 
+/** How a model is seen in its picture: the scene with its lights (the model in it), the middle of it, and the camera's place from
+ *  there. `frame`: what to frame it on, if not all of it */
+export function pictureView(obj: Object3D, side: boolean, frame?: FishModel["frame"]): { scene: Scene; center: Vector3; from: Vector3 } {
+  if (!scene) setup();
+  scene!.add(obj);
+  // children set their own matrix (matrixAutoUpdate off): bring every world matrix up to date before measuring
+  obj.updateMatrixWorld(true);
+  const box = posedBox(obj);
+  const sphere = frame ? new Sphere(new Vector3(0, frame.y, frame.z).applyMatrix4(obj.matrixWorld), frame.r * obj.scale.x) : box.getBoundingSphere(new Sphere());
+  const dist = sphere.radius / Math.sin(MathUtils.degToRad(15)) * 0.95;
+  return { scene: scene!, center: sphere.center, from: (side ? new Vector3(0.25, 0.12, 1) : new Vector3(0.35, 0.35, 0.9)).multiplyScalar(dist) };
+}
+
 /** `bg`: null for a clear picture (the page puts its dark water behind it, --water in styles.css); `ink`: draw the picture's pixels over before it is taken (a silhouette); `frame`: what to frame it on, if not all of it */
 function snap(key: string, renderer: WebGLRenderer, obj: Object3D, side: boolean, scale = 1, bg: number | null = null, ink?: (img: ImageData) => void, frame?: FishModel["frame"]): Promise<string> {
   if (!scene) setup();
@@ -70,15 +83,9 @@ function snap(key: string, renderer: WebGLRenderer, obj: Object3D, side: boolean
   H = 120 * scale;
   canvas2d.width = W;
   canvas2d.height = H;
-  scene!.add(obj);
-  // children set their own matrix (matrixAutoUpdate off): bring every world matrix up to date before measuring
-  obj.updateMatrixWorld(true);
-  const box = posedBox(obj);
-  const sphere = frame ? new Sphere(new Vector3(0, frame.y, frame.z).applyMatrix4(obj.matrixWorld), frame.r * obj.scale.x) : box.getBoundingSphere(new Sphere());
-  const dist = sphere.radius / Math.sin(MathUtils.degToRad(15)) * 0.95;
-  if (side) cam.position.set(sphere.center.x + dist * 0.25, sphere.center.y + dist * 0.12, sphere.center.z + dist);
-  else cam.position.set(sphere.center.x + dist * 0.35, sphere.center.y + dist * 0.35, sphere.center.z + dist * 0.9);
-  cam.lookAt(sphere.center);
+  const { center, from } = pictureView(obj, side, frame);
+  cam.position.copy(center).add(from);
+  cam.lookAt(center);
   // drawn off screen, never on the game's canvas (a picture drawn there showed in its bottom-left corner until the
   // game's next frame): an sRGB target, so the GPU encodes the colors as the screen would
   target ??= new WebGLRenderTarget(W, H, { samples: 4, colorSpace: SRGBColorSpace });
@@ -144,17 +151,49 @@ function unmultiply(d: Uint8ClampedArray) {
 }
 const own = new Color();
 
-/** the Shop's own picture of a pet in stock (menus/petShop.tsx).
- *  Larger than the other pictures, so kept apart from them */
-const shopKey = (species: SpeciesId, variant: string, seed: number, big: boolean) => `shop:${species}:${variant}:${seed}${big ? ":big" : ""}`;
-export function shopThumb(renderer: WebGLRenderer, species: SpeciesId, variant: string, seed: number, big: boolean): Thumb {
-  const key = shopKey(species, variant, seed, big), had = cachedThumb(key);
-  if (had) return had;
+/** a pet as it stands in its picture */
+function posed(species: SpeciesId, variant: string, seed: number) {
   const m = buildFish(species, variant, seed);
   stand(m, species);
   m.uniforms.uPhase.value = 1.2;
   m.uniforms.uAmp.value = 0.04;
-  const url = snap(key, renderer, m.root, true, big ? 8 : 4, null, undefined, m.frame);
+  return m;
+}
+
+/** a model to turn and zoom (ui/turntable.ts), standing as it does in its picture */
+export interface Subject {
+  root: Object3D;
+  /** the picture's own view: from the side, and what it is framed on */
+  side: boolean;
+  frame?: FishModel["frame"];
+  /** it moves a little by itself */
+  tick?(dt: number): void;
+  free(): void;
+}
+/** a pet of the Shop, alive but staying where it is */
+export function shopPetModel(species: SpeciesId, variant: string, seed: number): Subject {
+  const m = posed(species, variant, seed), { kind, finBeat } = SPECIES[species], u = m.uniforms;
+  return {
+    root: m.root, side: true, frame: m.frame,
+    tick(dt) {
+      u.uPhase.value += dt * (finBeat ?? 4.5) * 0.9;
+      u.uAmp.value += (0.055 - u.uAmp.value) * Math.min(1, dt * 2);
+      if (species === "dwarf") m.animate?.(dt, -1, 0, 1); // (it sits)
+      else if (kind === "fish") m.animate?.(dt, 0, undefined!); // (each rig's own resting pose, as in its picture)
+      else m.animate?.(dt, 0, 0, 0);
+    },
+    free: () => releaseFish(m),
+  };
+}
+
+/** the Shop's own picture of a pet in stock (menus/petShop.tsx).
+ *  Larger than the other pictures, so kept apart from them */
+const shopKey = (species: SpeciesId, variant: string, seed: number) => `shop:${species}:${variant}:${seed}`;
+export function shopThumb(renderer: WebGLRenderer, species: SpeciesId, variant: string, seed: number): Thumb {
+  const key = shopKey(species, variant, seed), had = cachedThumb(key);
+  if (had) return had;
+  const m = posed(species, variant, seed);
+  const url = snap(key, renderer, m.root, true, 4, null, undefined, m.frame);
   releaseFish(m);
   return url;
 }
@@ -390,5 +429,5 @@ export const showFish = (img: HTMLImageElement, renderer: WebGLRenderer, species
   lazy(img, fishKey(species, variant, big, seed, grow), () => fishThumb(renderer, species, variant, big, seed, grow));
 export const showSilhouette = (img: HTMLImageElement, renderer: WebGLRenderer, species: SpeciesId, variant?: string, big = false) =>
   lazy(img, silKey(species, variant, big), () => silhouetteThumb(renderer, species, variant, big));
-export const showShopPet = (img: HTMLImageElement, renderer: WebGLRenderer, species: SpeciesId, variant: string, seed: number, big: boolean) =>
-  lazy(img, shopKey(species, variant, seed, big), () => shopThumb(renderer, species, variant, seed, big));
+export const showShopPet = (img: HTMLImageElement, renderer: WebGLRenderer, species: SpeciesId, variant: string, seed: number) =>
+  lazy(img, shopKey(species, variant, seed), () => shopThumb(renderer, species, variant, seed));

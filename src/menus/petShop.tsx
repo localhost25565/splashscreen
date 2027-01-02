@@ -15,8 +15,9 @@ import { nextTwelve } from "#systems/daynight";
 import { $, fmtMoney } from "#ui/hud";
 import { inMyUnit, rangeText } from "#ui/temperature";
 import { titleCase } from "#ui/text";
-import { showShopPet } from "#ui/thumbs";
+import { shopPetModel, showShopPet } from "#ui/thumbs";
 import { Detail } from "./detail";
+import { Turn } from "./turn";
 import { Cards, Note, Pic, Roll, STAGE, Section } from "./kit";
 
 export interface PetShopHost {
@@ -118,8 +119,8 @@ export class PetShop {
     return this.species ? this.petPage(this.species) : this.list(high);
   }
 
-  private picture(species: SpeciesId, f: StockFish, big = false) {
-    return <Pic id={`${species}:${f.variant}:${f.seed}`} draw={(img) => showShopPet(img, this.host.renderer, species, f.variant, f.seed, big)} />;
+  private picture(species: SpeciesId, f: StockFish) {
+    return <Pic id={`${species}:${f.variant}:${f.seed}`} draw={(img) => showShopPet(img, this.host.renderer, species, f.variant, f.seed)} />;
   }
 
   // ------------------------------------------------------------ the list
@@ -206,7 +207,7 @@ export class PetShop {
     const stop = no ?? (host.petCount() >= maxPets() ? "Your Habitat Is Full" : !canPay(host.state, price) ? `Need ${dollars(price - host.state.cents)} More` : null);
     return (
       <Detail
-        picture={<>{this.picture(id, f, true)}{sp.rare !== undefined && RARE}</>}
+        picture={<><Turn id={`${id}:${f.variant}:${f.seed}`} name={title} picture={this.picture(id, f)} make={() => shopPetModel(id, f.variant, f.seed)} />{sp.rare !== undefined && RARE}</>}
         under={
           <>
             {here.length > 1 && (

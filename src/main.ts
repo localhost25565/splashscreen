@@ -51,6 +51,7 @@ import type { Bivalve, Pet } from "./entities/pets";
 import { collectPearl, pearlPrice, removePearls } from "./game/pearls";
 import { CameraRig, BOOST } from "./controls/player";
 import { BEAM, createStage, floorHeight } from "./scene/stage";
+import { turntable } from "./ui/turntable";
 import { hoverTips } from "./ui/tips";
 import { bareGround, bedExtra, loadGround, regrowGround, saveGround, MATERIALS, bedMaterial } from "./scene/ground";
 import { Layout } from "./game/layout";
@@ -1876,6 +1877,7 @@ function playFrame() {
     drawNight();
     items.falling.update(frameDt); // (a piece can still be moved)
     aimCamera(0, frameDt);
+    if (!turntable.draw(renderer, frameDt) && !tankPip.win) return;
     fishGlow.draw(renderer, scene, camera, glowers(), glowStrength);
     escapees.placeMarks();
     input.bender.place();
@@ -2046,6 +2048,7 @@ function playFrame() {
   escapees.placeMarks();
   input.bender.place();
   if (live) wallpaper.updateAlerts(frameDt);
+  if (!turntable.draw(renderer, frameDt) && !tankPip.win) return;
   fishGlow.draw(renderer, scene, camera, glowers(), glowStrength);
   screenRipple.render(drawTank, frameDt);
 }
@@ -2102,6 +2105,7 @@ if (process.env.NODE_ENV !== "production") {
       done();
       return +((performance.now() - t) / n).toFixed(2);
     },
+    turntable,
     wallStepTank: (dir: 1 | -1, x?: number, y?: number) => wallpaper.stepTank(dir, x, y),
     newTank,
     TANK,

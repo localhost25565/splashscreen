@@ -209,7 +209,17 @@ else describe("the real page", () => {
     await g.ask(`void game.panels.openShop("pets")`);
     await g.ask(`void document.querySelector('#shopGrid button[data-key]:not([data-key="sort"])').click()`);
     expect(await text("shopGrid")).toContain("Temperament");
+    // its picture turns into the model itself: a drag turns it, and doesn't go back to the list as a swipe elsewhere does
+    await g.until(`new Promise((ok) => { const look = () => document.querySelector("#shopGrid canvas[data-live]") ? ok(1) : setTimeout(look, 50); look(); })`);
+    const swipe = (on: string) => g.ask(`void ["pointerdown", "pointermove", "pointermove", "pointerup"].forEach((type, i) => {
+      const at = document.querySelector('${on}'); at.setPointerCapture = () => {};
+      at.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 9, pointerType: "touch", clientX: 60 + Math.min(i, 2) * 90, clientY: 200 }));
+    })`);
+    await swipe("#shopGrid canvas");
+    expect(await g.ask(`Math.abs(game.turntable.yaw) > 0.5`)).toBe(true);
+    expect(await g.ask(`!!document.querySelector("#shopGrid canvas")`)).toBe(true);
     await back();
+    await g.until(`new Promise((ok) => { const look = () => (game.turntable.subject ? setTimeout(look, 50) : ok(1)); look(); })`); // (let go with its screen)
     expect(await text("shopGrid")).toContain("in Stock");
     // the crabs have an aisle of their own
     await press("shopNav", "Crabs & Crayfish");
