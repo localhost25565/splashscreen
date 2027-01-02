@@ -1,12 +1,12 @@
 // The tools in the Actions menu: Feed / Decorate / Landscape, and the ones you hold in the tank on its Tools page (Sponge,
-// Vacuum, and Net once bought). They are toggles (tap one to switch it on, tap it again to switch it off; with none on, the
+// Vacuum, Scissors, and Net once bought). They are toggles (tap one to switch it on, tap it again to switch it off; with none on, the
 // game is in "look" mode). With Feed the food chooser shows, and with a hand tool the row that swaps it for another.
 import type { FoodType } from "#config";
 import { $ } from "./hud";
 
-export type Tool = "look" | "feed" | "clean" | "sponge" | "vac" | "net" | "move" | "land";
+export type Tool = "look" | "feed" | "clean" | "sponge" | "vac" | "net" | "cut" | "move" | "land";
 /** the tools of the Tools page, held in the tank in 3D */
-export const HAND_TOOLS: Tool[] = ["sponge", "vac", "net"];
+export const HAND_TOOLS: Tool[] = ["sponge", "vac", "net", "cut"];
 /** it cleans under the pointer: the sponge takes algae, the vacuum waste, and "clean" (wallpaper mode's brush) both */
 export const wipes = (t: Tool) => t === "clean" || t === "sponge" || t === "vac";
 
@@ -38,7 +38,7 @@ export class Toolbar {
     $("handChooser").classList.toggle("hidden", !HAND_TOOLS.includes(t));
     $("feedChooser").classList.toggle("hidden", t !== "feed");
     $("brush").classList.toggle("hidden", t !== "clean");
-    $("undoBar").classList.toggle("hidden", t !== "move" && t !== "land");
+    $("undoBar").classList.toggle("hidden", t !== "move" && t !== "land" && t !== "cut");
     this.onSet(t);
   }
 

@@ -1,15 +1,18 @@
-// The Sponge and the Vacuum of the Tools menu, in the tank: they follow the finger (or mouse). The sponge lies against the
+// The Sponge, the Vacuum and the Scissors of the Tools menu, in the tank: they follow the finger (or mouse). The sponge lies against the
 // glass under the pointer, or reaches in to the algae there; the vacuum stands on the ground under it and its hose goes
-// straight up out of the open top and fades away above it. What they take away is worked out on screen (ui/tankInput.ts), as with the brush before them. The
+// straight up out of the open top and fades away above it; the scissors open at a plant and close where you let go. What they take away is worked out on screen (ui/tankInput.ts), as with the brush before them. The
 // models are models/gear/handTools.ts; the net is systems/net.ts.
-import { BufferAttribute, BufferGeometry, Camera, CatmullRomCurve3, Color, DynamicDrawUsage, Group, IcosahedronGeometry, InstancedMesh, MathUtils, Matrix4, Mesh, MeshStandardMaterial, Object3D, Quaternion, Raycaster, Vector2, Vector3 } from "three";
+import { BufferAttribute, BufferGeometry, Camera, CatmullRomCurve3, Color, DynamicDrawUsage, Group, IcosahedronGeometry, InstancedMesh, MathUtils, Matrix4, Mesh, MeshStandardMaterial, Object3D, PerspectiveCamera, Quaternion, Raycaster, Vector2, Vector3 } from "three";
 import { TANK, bowlRadius, bowlRim, keepInTank } from "#config";
-import { knuckle, pole, spongePad, vacuumTube } from "#models/gear/handTools";
+import { BITE, knuckle, pole, scissorHalf, spongePad, vacuumTube } from "#models/gear/handTools";
 import { GEAR_SKIN, gearMat } from "#scene/materials";
 import { crossbars } from "#scene/tankCase";
 import type { Tank } from "#game/tank";
+import type { ItemSave } from "#save";
+import { Clippings } from "./clippings";
+import { canTrim } from "./plants";
 
-export type HandTool = "sponge" | "vac";
+export type HandTool = "sponge" | "vac" | "cut";
 
 const Y = new Vector3(0, 1, 0), Z = new Vector3(0, 0, 1);
 /** points along the hose, and round it */
@@ -23,6 +26,12 @@ const BITS = 36;
 const RIDE = 1.5;
 /** how long the sponge stays with algae away from the near glass once that is gone, in seconds */
 const LINGER = 0.6;
+/** how far each half of the scissors turns when they are wide open (radians), and how far they stand open with nothing to cut */
+const OPEN = 0.15, AJAR = 0.3;
+/** the scissors look for the plant under the pointer this often (s), and take at most this long to get to where they cut */
+const LOOK_EVERY = 0.06, REACH = 0.35;
+/** how long they stay shut after a cut (s) */
+const SHUT = 0.16;
 
 const _m = new Matrix4(), _q = new Quaternion(), _v = new Vector3(), _w = new Vector3(), _n = new Vector3(), _s = new Vector3();
 
@@ -90,6 +99,21 @@ export class HandTools {
   private rod!: Mesh;
   private tube!: Mesh;
   private hose!: Hose;
+  /** the two halves of the scissors, turning on their screw, and what they are held by */
+  private readonly shears = new Group();
+  private halves: Mesh[] = [];
+  /** the plant the scissors are at, or on their way to cut */
+  private plant: ItemSave | null = null;
+  private look = 0;
+  private cutting: { it: ItemSave | null; at: Vector3; t: number } | null = null;
+  private shut = 0;
+  private open = AJAR;
+  /** how far away from the camera they work, where there is no plant under the pointer: as far as the last one */
+  private readonly depth = new Vector3();
+  /** the scissors closed at `at`, on this plant (null: on nothing) */
+  onSnip: (it: ItemSave | null, at: Vector3) => void = () => {};
+  /** pieces of leaf that were cut off */
+  readonly clippings = new Clippings();
   /** the sponge's width, the tube's radius and length, for this tank */
   private wide = 1;
   private r = 0.2;
@@ -122,12 +146,12 @@ export class HandTools {
     const c = new Color();
     for (let i = 0; i < BITS; i++) this.bits.setColorAt(i, c.setHex(0x4a3a22).lerp(_c.setHex(0x7a6238), Math.random()));
     this.bits.frustumCulled = this.bits.visible = this.root.visible = false;
-    this.parts = [this.root, this.bits];
+    this.parts = [this.root, this.bits, this.clippings.mesh];
   }
 
   /** where it pushes the plants aside: from .. to, and how thick it is (false: no tool in the tank) */
   reach(from: Vector3, to: Vector3): number | false {
-    if (!this.root.visible) return false;
+    if (!this.root.visible || this.shown === "cut") return false; // (the leaves stand still for the scissors)
     const sponge = this.shown === "sponge", at = sponge ? this.pad : this.tube;
     from.copy(at.position);
     to.copy(sponge ? from : this.top);
@@ -146,19 +170,26 @@ export class HandTools {
     this.aim = null;
     this.pressed = false;
     this.spotT = 0;
+    this.plant = this.cutting = null;
+    this.shut = 0;
     if (!tool) return;
+    this.depth.set(0, 0, 0);
     this.build();
     if (!this.root.visible || this.shown !== tool) this.pos.set(0, TANK.h + TANK.head + 0.8, this.frontZ() - (tool === "sponge" ? 0.1 : 0.45));
     if (tool === "vac") this.wayOut(1);
+    if (tool === "cut") this.dir.copy(Y);
     this.shown = tool;
     this.root.visible = true;
     this.pad.visible = this.rod.visible = tool === "sponge";
     this.tube.visible = this.hose.mesh.visible = tool === "vac";
+    this.shears.visible = tool === "cut";
   }
 
   /** the scene was rebuilt (another tank or size): drop everything at once */
   reset() {
     this.tool = this.shown = null;
+    this.plant = this.cutting = null;
+    this.clippings.clear();
     this.root.visible = this.bits.visible = false;
     for (const b of this.bit) b.t = 2;
   }
@@ -174,6 +205,22 @@ export class HandTools {
   /** the tool is pressed down (scrubbing, or sucking) or let go */
   hold(on: boolean) {
     this.pressed = on;
+  }
+
+  /** the scissors close at the pointer: they first get to what is there, then cut it (`onSnip`) */
+  snip(ndc: Vector2) {
+    if (this.tool !== "cut") return;
+    if (this.cutting) this.close(); // (the cut before this one is still on its way)
+    (this.aim ??= new Vector2()).copy(ndc);
+    this.look = -1;
+    this.cutting = { it: null, at: new Vector3(), t: REACH };
+  }
+  private close() {
+    const { it, at } = this.cutting!;
+    this.cutting = null;
+    this.shut = SHUT;
+    this.look = 0;
+    this.onSnip(it, at);
   }
 
   /** a piece of dirt of size k at (x, y, z) goes up the tube */
@@ -196,8 +243,9 @@ export class HandTools {
     const key = `${TANK.w}/${TANK.h}`;
     if (key === this.builtFor) return;
     if (this.builtFor) {
-      for (const m of [this.pad, this.rod, this.tube]) m.geometry.dispose();
+      for (const m of [this.pad, this.rod, this.tube, ...this.halves]) m.geometry.dispose();
       this.hose.dispose();
+      this.shears.clear();
       this.root.clear();
     }
     this.builtFor = key;
@@ -211,9 +259,11 @@ export class HandTools {
     this.hose = new Hose(this.r * 0.42);
     // (the clear parts go in before the water's surface)
     this.tube.renderOrder = this.hose.mesh.renderOrder = 1;
-    for (const m of [this.pad, this.rod]) m.castShadow = m.receiveShadow = true;
+    this.halves = [1, -1].map((s) => new Mesh(scissorHalf(s as 1 | -1), gearMat));
+    this.shears.add(...this.halves);
+    for (const m of [this.pad, this.rod, ...this.halves]) m.castShadow = m.receiveShadow = true;
     this.tube.frustumCulled = this.rod.frustumCulled = false;
-    this.root.add(this.pad, this.rod, this.tube, this.hose.mesh);
+    this.root.add(this.pad, this.rod, this.tube, this.hose.mesh, this.shears);
   }
 
   /** where the pointer's ray meets the glass (`far`: on its way out again), and the way that glass faces (outward). True when
@@ -312,8 +362,64 @@ export class HandTools {
     target.y = MathUtils.clamp(target.y, floor, TANK.h * 0.6) + 0.09;
   }
 
+  /** to the plant under the pointer, right where it is pointed at; over anything else, as deep in the tank as the last one */
+  private aimScissors(dt: number, camera: PerspectiveCamera) {
+    const { target, cutting } = this;
+    if (!this.aim) return void target.set(0, TANK.h * 0.75, TANK.d * 0.15);
+    this.look -= dt;
+    if (this.look <= 0) {
+      const now = this.look < 0 && !!cutting && !cutting.it && cutting.t === REACH;
+      this.look = LOOK_EVERY;
+      if (!cutting || now) {
+        const p = this.tank.items.pickPlant(this.aim, camera);
+        this.plant = p?.it ?? null;
+        if (p) this.depth.copy(p.point);
+        this.ray.setFromCamera(this.aim, camera);
+        const { origin: o, direction: d } = this.ray.ray;
+        if (p) target.copy(p.point);
+        else {
+          _n.copy(d).setY(0);
+          // (looking straight down there is no such wall: along the ground then)
+          if (_n.length() < 0.5) target.copy(d).multiplyScalar((TANK.sand + 0.5 - o.y) / d.y).add(o);
+          else target.copy(d).multiplyScalar(_v.copy(this.depth).sub(o).dot(_n) / d.dot(_n)).add(o);
+          keepInTank(target, MathUtils.clamp(target.y, 0.2, TANK.h + TANK.head), 0.15);
+          target.y = Math.max(target.y, this.ground(target.x, target.z) + 0.12);
+        }
+        if (cutting) {
+          cutting.it = this.plant;
+          cutting.at.copy(target);
+        }
+      }
+    }
+    if (cutting) target.copy(cutting.at);
+  }
+
+  private poseScissors(dt: number, camera: Camera) {
+    const { pos, dir, cutting, shears } = this;
+    if (cutting) {
+      cutting.t -= dt;
+      if (cutting.t <= 0 || (cutting.t < REACH - 0.05 && pos.distanceTo(cutting.at) < 0.08)) this.close();
+    }
+    this.shut -= dt;
+    const open = this.shut > 0 ? 0 : this.pressed || cutting || (this.plant && canTrim(this.plant)) ? 1 : AJAR;
+    this.open += (open - this.open) * Math.min(1, dt * (open ? 11 : 45));
+    this.halves[0].rotation.z = -OPEN * this.open;
+    this.halves[1].rotation.z = OPEN * this.open;
+    // held from above, the finger rings side by side as you see them, and turned a little so the curve of the blades shows
+    this.leanOut(pos, _w);
+    dir.lerp(_w, Math.min(1, dt * 9)).normalize();
+    _n.subVectors(camera.position, pos).setY(0);
+    if (_n.lengthSq() < 0.01) _n.copy(Z);
+    _n.normalize().applyAxisAngle(Y, 0.5);
+    _n.addScaledVector(dir, -_n.dot(dir)).normalize();
+    _s.crossVectors(dir, _n);
+    shears.quaternion.setFromRotationMatrix(_m.makeBasis(_s, dir, _n));
+    shears.position.copy(pos).sub(_v.copy(BITE).applyQuaternion(shears.quaternion));
+  }
+
   update(dt: number, time: number, camera: Camera) {
     this.moveBits(dt);
+    this.clippings.update(dt, time);
     if (!this.root.visible || dt <= 0) return;
     const { pos, target } = this, out = !this.tool, gone = TANK.h + TANK.head + 0.7;
     if (out) {
@@ -322,6 +428,7 @@ export class HandTools {
       const bar = TANK.round ? null : this.tank.items.lightBarZ();
       if (bar !== null && Math.abs(target.z - bar) < 0.6) target.z = bar + (bar < TANK.d / 2 - 0.9 ? 0.6 : -0.6);
     } else if (this.shown === "sponge") this.aimSponge(camera, dt);
+    else if (this.shown === "cut") this.aimScissors(dt, camera as PerspectiveCamera);
     else this.aimVacuum(camera);
     pos.lerp(target, 1 - Math.exp(-dt * (out ? 4 : 14)));
     if (out && pos.y > gone) {
@@ -331,6 +438,7 @@ export class HandTools {
     }
     this.press += ((this.pressed ? 1 : 0) - this.press) * Math.min(1, dt * 14);
     if (this.shown === "sponge") this.poseSponge(time);
+    else if (this.shown === "cut") this.poseScissors(dt, camera);
     else this.poseVacuum(dt, time);
   }
 
@@ -346,6 +454,11 @@ export class HandTools {
     pad.scale.set(1 + 0.02 * press, 1 + 0.02 * press, 1 - 0.2 * press);
     // the pole leans out through the open top, past the light bar
     const root = rod.position.copy(pad.position).addScaledVector(face, -knuckle(this.wide) * pad.scale.z);
+    rod.quaternion.setFromUnitVectors(Y, this.leanOut(root, dir));
+  }
+
+  /** the way a handle leans from `root`, out through the open top past the light bar */
+  private leanOut(root: Vector3, dir: Vector3) {
     const top = TANK.h + TANK.head, up = Math.max(0.6, top - root.y);
     if (TANK.round) dir.set(MathUtils.clamp(root.x * 0.5, -0.4, 0.4) - root.x, Math.max(0.6, up + 0.1), bowlRim() - 0.35 - root.z);
     else {
@@ -353,7 +466,7 @@ export class HandTools {
       const z = root.z > bar - 0.3 ? Math.min(edge, Math.max(bar + 0.36, root.z)) : Math.max(-edge, Math.min(bar - 0.36, root.z));
       dir.set(-Math.sign(root.x) * Math.min(0.14 * up, Math.abs(root.x) * 0.3), up, z - root.z);
     }
-    rod.quaternion.setFromUnitVectors(Y, dir.normalize());
+    return dir.normalize();
   }
 
   /** lead the hose out of the top where nothing is in its way: past the light bar, between the frame's crossbars, in from

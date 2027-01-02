@@ -1,4 +1,4 @@
-// The sponge and the gravel vacuum you steer with the Tools menu (systems/handTools.ts moves them; the net is net.ts).
+// The sponge, the gravel vacuum and the scissors you steer with the Tools menu (systems/handTools.ts moves them; the net is net.ts).
 import { type BufferGeometry, Color, Vector3 } from "three";
 import { CHARCOAL, GEAR, GearMesher, STEEL, TAU, v3 } from "./kit";
 
@@ -82,5 +82,48 @@ export function vacuumTube(r: number, len: number): BufferGeometry {
     const x = (i / 3) * r * 0.5, half = Math.sqrt(Math.max(0, (r * 0.52) ** 2 - x * x));
     m.plastic(0.5).tube([v3(x, body + cone * 0.82, -half), v3(x, body + cone * 0.82, half)], 0.011, 6, 0x2a7d86);
   }
+  return m.build();
+}
+
+/** the scissors' blades below the screw, and how far their tips curve out of the flat */
+const BLADES = 0.86, CURVE = 0.28;
+const bow = (y: number) => {
+  const s = Math.max(0, (-y - 0.14) / (BLADES - 0.14));
+  return -CURVE * s * s;
+};
+/** the spot between the blades that cuts: what the scissors are aimed with */
+export const BITE = v3(0, -0.68, bow(-0.68));
+
+/** One half of a pair of aquascaping scissors, 30 cm long, of satin steel: the screw at the origin, up along y to its finger
+ *  ring, the blade down from there and curving back (-z). `s`: the half whose ring is on the right (1) or the left (-1); its
+ *  blade is on the other side */
+export function scissorHalf(s: 1 | -1): BufferGeometry {
+  const m = new GearMesher(), STEEL_GRAY = 0x8d9295, RING = 2;
+  const mix = (x: number, pts: [number, number][]) => {
+    for (let i = 1; i < pts.length; i++) if (x <= pts[i][0]) return pts[i - 1][1] + ((pts[i][1] - pts[i - 1][1]) * Math.max(0, x - pts[i - 1][0])) / (pts[i][0] - pts[i - 1][0]);
+    return pts[pts.length - 1][1];
+  };
+  // from the tip, past the screw, up the thin shank and along the ring's inner side
+  const ys: number[] = [];
+  for (let i = 0; i <= 26; i++) ys.push(-BLADES + (i / 26) * (BLADES + 0.02));
+  for (let i = 1; i <= 8; i++) ys.push(0.02 + i * 0.03);
+  for (let i = 1; i <= 8; i++) ys.push(0.26 + (i / 8) * (RING - 0.14 - 0.26));
+  ys.push(RING - 0.08, RING);
+  const wide = (y: number) => mix(y, [[-BLADES, 0.016], [-BLADES + 0.03, 0.03], [-0.5, 0.072], [-0.16, 0.1], [0.1, 0.106], [0.22, 0.05], [RING - 0.35, 0.046], [RING - 0.14, 0.058], [RING, 0.02]]);
+  const thick = (y: number) => mix(y, [[-BLADES, 0.012], [-0.2, 0.022], [-0.14, 0.03], [0.1, 0.03], [0.22, 0.06], [RING - 0.2, 0.056], [RING, 0.03]]);
+  // the blades lie one on the other, the shanks side by side
+  const side = (y: number) => mix(y, [[-BLADES, 0], [-0.16, 0], [0.1, 0], [0.22, 0.0265], [RING - 0.14, 0.032], [RING, 0.022]]) * s;
+  const over = (y: number) => mix(y, [[-BLADES, 0.0065], [-0.2, 0.0115], [-0.14, 0.0155], [0.1, 0.0155], [0.22, 0]]) * s;
+  const at = (i: number) => ys[Math.round(i * (ys.length - 1))];
+  m.metal(0.35).beam(ys.map((y) => v3(side(y), y, bow(y) + over(y))), (u) => wide(at(u)), (u) => thick(at(u)), v3(0, 0, 1), STEEL_GRAY, 0.14);
+  // the finger ring, a little taller than it is wide
+  const rx = 0.12, ry = 0.16, n = 48;
+  m.metal(0.5).tube(Array.from({ length: n + 1 }, (_, i) => {
+    const a = Math.PI + (i / n) * TAU;
+    return v3(s * (0.022 + rx + Math.cos(a) * rx), RING + Math.sin(a) * ry, 0);
+  }), 0.022, 14, STEEL_GRAY, { squash: 1.25 });
+  // the slotted screw, and its riveted end at the back
+  m.metal(0.6).lathe(v3(0, 0, s * 0.028), v3(0, 0, s), [[0, 0], [0.032, 0], [0.032, 0.008], [0.02, 0.013], [0, 0.013]], 28, 0xa3a8aa, 0.003);
+  if (s > 0) m.plastic(0.2).box(v3(0, -0.004, 0.0385), 0.052, 0.008, 0.006, 0x1c1f21, { ease: 0.001, corner: 0.001 });
   return m.build();
 }

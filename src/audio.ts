@@ -341,6 +341,13 @@ class AudioEngine {
   scrub() {
     if (this.ok("scrub", 140)) this.hiss(0.14, 1800 + Math.random() * 800, 0.22);
   }
+  /** the scissors close: two blades slide past each other, and meet */
+  snip() {
+    if (!this.ok("snip", 60)) return;
+    this.hiss(0.07, 3600, 0.2, 0, 6200);
+    this.hiss(0.04, 6800, 0.16, 0.06);
+    this.tone(3100 + Math.random() * 300, 0.05, { type: "triangle", vol: 0.035, delay: 0.065 });
+  }
   /** earning money */
   coin() {
     if (!this.ok("coin", 80)) return;

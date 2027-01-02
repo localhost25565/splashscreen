@@ -125,9 +125,9 @@ export class Layout {
     return it;
   }
 
-  /** cut a plant back; its cuttings go into the storage. Returns how many, or null if it is too small */
-  trim(it: ItemSave): number | null {
-    const from = it.size ?? 1, n = this.host.items.trim(it);
+  /** cut a plant back (to size `to`); its cuttings go into the storage. Returns how many, or null if it is too small */
+  trim(it: ItemSave, to?: number): number | null {
+    const from = it.size ?? 1, n = this.host.items.trim(it, to);
     if (n === null) return null;
     this.stow(it.id, n);
     this.add({ kind: "trim", name: catalogById(it.id).trim ?? "Trim", uid: it.uid, from, to: it.size!, cuttings: n });
@@ -212,7 +212,7 @@ export class Layout {
           const size = it.size ?? 1;
           items.resize(it, size === s.to ? s.from : Math.min(Math.max(s.from, PLANT_FULL), s.from + Math.max(0, size - s.to)));
         } else {
-          const from = it.size ?? 1, n = items.trim(it);
+          const from = it.size ?? 1, n = items.trim(it, s.to);
           if (n === null) return false;
           this.stow(it.id, n);
           Object.assign(s, { from, to: it.size!, cuttings: n });

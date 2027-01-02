@@ -109,6 +109,10 @@ it built up. **No plant dies while the game is closed.** A dead plant stays unti
 **Cutting back:** select a plant with Decorate and press **Trim** or **Cut** (key `C`). It shrinks back; a plant of 1.05 or
 more gives 1 cutting, 1.3 or more gives 2. Cuttings go into storage (Habitat → Storage → Put in Habitat).
 
+The **Scissors** (Actions → Tools, key `8`) cut it at the height you tap instead, down to the same smallest size (0.65) and
+by at least 0.1. Each cutting takes 0.325 of growth off, so many small cuts never give more than one big one. Plants lower
+than 4.5 cm, such as a moss mat, are always cut all the way back. The pieces of leaf that float up are only for show.
+
 **Spreading:** a full-grown Vallisneria, Java Moss, Dwarf Hairgrass, Cushion Moss, Bromeliad or Caulerpa puts out a young one beside
 it now and then, only where it can live, while the tank has room, and up to 6 of a kind. Move, cut or store it like any other.
 

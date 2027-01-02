@@ -303,7 +303,7 @@ button shows its name and key (`ui/tips.ts`).
 - **Colors:** this screen has a palette of its own (`html.viewing` in `styles.css`): night `#0E1819` (the glass), a faint tint of cream
   `#F2EDE1` (quiet buttons), moss `#4E6133` (switched on) and honey `#DB9942` (picked, and the icons). The rest of the game keeps its colors.
 - At night the darkness and the glow of fluorescent fish are lighter up close, so pets can still be made out.
-- Keys: `1` `2` `3` `4` feed, tools, decorate, landscape, `5` `6` `7` sponge, vacuum, net, `Ctrl`/`Cmd`+`Z` undo and `Ctrl`/`Cmd`+`Shift`+`Z` (or `Ctrl`+`Y`) redo with one of the last two in hand, `←` `→` previous / next pet, `A` actions, `E` habitat menu, `J` journal, `P` pause, `S` settings, `B` shop, `H` hide the controls, `Space` front view (while the button shows),
+- Keys: `1` `2` `3` `4` feed, tools, decorate, landscape, `5` `6` `7` `8` sponge, vacuum, net, scissors, `Ctrl`/`Cmd`+`Z` undo and `Ctrl`/`Cmd`+`Shift`+`Z` (or `Ctrl`+`Y`) redo with Decorate, Landscape or the scissors in hand, `←` `→` previous / next pet, `A` actions, `E` habitat menu, `J` journal, `P` pause, `S` settings, `B` shop, `H` hide the controls, `Space` front view (while the button shows),
   `F` full screen (held: wallpaper mode, like the button). `Esc` closes what is open: a sheet, the journal, a menu, a tool.
   `Esc` takes one step at a time: hidden controls come back first, then a sheet goes back or closes, then the journal, the menu and the tool.
   `Tab` goes into the menu or panel that is open, then on from its button (`ui/tabbing.ts`).

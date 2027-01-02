@@ -112,6 +112,18 @@ describe("leaves", () => {
     items.trim(it);
     expect(it.chewed).toBeUndefined();
   });
+
+  vivaria("the scissors leave a plant as tall as where they cut it", async (w) => {
+    const d = await tank(w, {}, { size: 1.3 }), { items } = d.game.tank, it = d.game.state.items[0], m = (items as any).meshes.get(it.uid);
+    const spot = (share: number) => d.game.fish[0].pos.clone().set(it.x, m.position.y + m.geometry.boundingBox.max.y * m.scale.y * share, it.z);
+    expect(items.cutSize(it, spot(0.8))).toBeCloseTo(1.3 * 0.8, 1);
+    expect(items.cutSize(it, spot(1))).toBeCloseTo(1.2, 2); // (a snip at the very top still takes some)
+    expect(items.cutSize(it, spot(0.1))).toBe(0.65); // (and one at the foot leaves what Trim leaves)
+    const to = items.cutSize(it, spot(0.7));
+    expect(items.cutOff(it, to, 12).length).toBeGreaterThan(0);
+    expect(items.trim(it, to)).toBe(1);
+    expect(it.size).toBe(to);
+  });
 });
 
 describe("saves", () => {

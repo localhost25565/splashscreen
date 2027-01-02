@@ -211,7 +211,8 @@ src/
   systems/freeShop.ts    the Debug panel's Infinite Money: what a purchase takes, and which of the Shop's locks it skips
   systems/daynight.ts    20-minute day/night cycle (day 10, dusk 1.5, night 7, dawn 1.5), night tint, in-game clock
   systems/particles.ts   food + bubble instanced pools (food is saved)
-  systems/handTools.ts   the Sponge and the Vacuum in the tank: where they go under the pointer, the hose, dirt on its way up it
+  systems/clippings.ts   the pieces of leaf that float up when a plant is cut
+  systems/handTools.ts   the Sponge, the Vacuum and the Scissors in the tank: where they go under the pointer, the hose, dirt on its way up it
   models/gear/handTools.ts  their models (the net is models/gear/net.ts, moved by systems/net.ts)
   systems/cleaning.ts    algae (glass film and hair algae) + waste, scrubbing, nibbling
   systems/hardGround.ts  finds places on wood and stone for hair algae, and keeps a tuft on its piece as it moves
@@ -248,7 +249,7 @@ src/
   ui/rolling.ts          numbers that roll to their new value (`roll()`; the React menus use `Roll` in menus/kit.tsx)
   ui/text.ts             Title Case for words that also turn up inside sentences
   ui/temperature.ts      temperatures shown in Celsius or Fahrenheit, as picked in Settings
-  ui/toolbar.ts          the Feed / Decorate / Landscape toggles, the Tools (Sponge, Vacuum, Net) and the food chooser
+  ui/toolbar.ts          the Feed / Decorate / Landscape toggles, the Tools (Sponge, Vacuum, Net, Scissors) and the food chooser
   ui/landscapeTool.ts    the Landscape tool: the brush ring, raising, digging and smoothing, the Substrate & Water panel
   ui/bendTool.ts         Decorate, Bend: the handles on driftwood's branches
   ui/tankInput.ts        taps, drags, holds, pinches and the wheel on the tank for each tool; keyboard shortcuts

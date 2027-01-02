@@ -51,5 +51,10 @@ export const habitatName = (c: CatalogItem) => (c.habitat === "land" ? "On Land"
 
 /** how many cuttings a plant of this size gives when it's cut back */
 export const cuttingsOf = (size: number) => (size >= 1.3 ? 2 : size >= 1.05 ? 1 : 0);
+/** ... and when it is only cut back to `to`: as much growth has to come off for each cutting as when it is cut all the way */
+export const cuttingsFrom = (from: number, to: number) => Math.min(cuttingsOf(from), Math.floor((from - to) / CUTTING_GROWTH + 1e-6));
+const CUTTING_GROWTH = (1.3 - PLANT_CUT) / 2;
+/** the least a snip of the Scissors takes off */
+export const SNIP_LEAST = 0.1;
 /** grown enough for a cut to do anything */
 export const canTrim = (it: ItemSave) => !it.dead && !it.up && isPlant(it) && !catalogById(it.id).floating && (it.size ?? 1) > PLANT_CUT + 0.1;

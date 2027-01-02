@@ -835,8 +835,8 @@ html.reduce-motion #viewFront { animation: none; }
 #vmTools[hidden] { display: none; }
 #vmTools small { display: block; margin-top: 1px; font-size: 12px; font-weight: 500; color: var(--dim); }
 #vmTools .vm-row[data-tool] .ic { width: 24px; height: 24px; }
-/* (on a phone the three of them and Done stay on one row) */
-@media (max-width: 420px) { #handChooser { flex-wrap: nowrap; } #handChooser .chip { padding-left: 10px; padding-right: 10px; } #handChooser .chip .ic { display: none; } }
+/* (on a phone the four of them and Done stay on one row) */
+@media (max-width: 420px) { #handChooser { flex-wrap: nowrap; } #viewTool #handChooser .chip { padding: 0 8px; font-size: 13px; } #handChooser .chip .ic { display: none; } }
 #vmToolsBack .caret { transform: rotate(-90deg); }
 #vmMore { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
 #vmMain #vmMore button { flex-direction: row; justify-content: center; gap: 6px; height: 32px; padding: 0 4px; border-radius: 999px; font-size: 13px; }

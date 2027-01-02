@@ -1,6 +1,6 @@
 // Places plants, decor and gear in the tank from saved state; provides obstacles & drag-to-move.
 import { isAway } from "./gearAway";
-import { Box3, BoxGeometry, BufferGeometry, Camera, Color, Euler, Group, type Material, MathUtils, Mesh, MeshBasicMaterial, Object3D, Plane, Quaternion, Raycaster, Vector2, Vector3 } from "three";
+import { Box3, BoxGeometry, type BufferAttribute, BufferGeometry, Camera, Color, Euler, Group, type Material, MathUtils, Mesh, MeshBasicMaterial, Object3D, type PerspectiveCamera, Plane, Quaternion, Raycaster, Vector2, Vector3 } from "three";
 import { bowlRadius, bowlRim, catalogById, gearFits, keepInTank, randomInTank, TANK } from "#config";
 import { decorGeometry, gearGeometry, plantGeometry } from "#models/items";
 import { baskingLayout } from "#models/decor/baskingPlatform";
@@ -13,7 +13,7 @@ import { raft } from "#models/plants/duckweed";
 import { vallisneria } from "#models/plants/vallisneria";
 import { staghornGrips } from "#models/reef/staghornCoral";
 import { decorSkin, GEAR_SKIN, gearMat, glowMat, plantLook, plantSkin } from "#scene/materials";
-import { canTrim, cuttingsOf, isPlant, PLANT_CUT, PLANT_FULL, PLANT_YOUNG, troubleAt, wiltOf } from "./plants";
+import { canTrim, cuttingsFrom, isPlant, SNIP_LEAST, PLANT_CUT, PLANT_FULL, PLANT_YOUNG, troubleAt, wiltOf } from "./plants";
 import { castShadows, floorHeight, lightBarLength } from "#scene/stage";
 import { glassFloor } from "#scene/ground";
 import { dropCopy, withoutBuried } from "./buried";
@@ -207,6 +207,12 @@ const _n = new Vector3();
 const _spot = new Vector3();
 const _tilt = new Quaternion();
 const _box = new Box3();
+const _cut = new Vector3();
+const _beside = new Vector2();
+/** the Scissors: a plant lower than this is cut all the way back, wherever it is cut */
+const LOW_PLANT = 0.45;
+/** how far beside a leaf still counts as on it (a share of half the picture's height), and which ways to look */
+const NEAR = 0.03, BESIDE = [[1, 0], [-1, 0], [0, -1], [0, 1]];
 
 /** the Basking Platform hangs on the left (-1) or right (+1) end glass; this is where its origin sits */
 const GLASS_X = (side: number) => side * (TANK.w / 2 - 0.05);
@@ -1154,15 +1160,49 @@ export class ItemSystem {
     m.material = plantLook(m.geometry, wiltOf(it), !c.floating && TANK.level - this.plantFoot(it) < 0.1, chewed);
   }
 
-  /** cut a grown plant back: returns how many cuttings came off it (they go into the storage), or null if it is too small */
-  trim(it: ItemSave): number | null {
-    if (!canTrim(it)) return null;
-    const n = cuttingsOf(it.size ?? 1);
-    it.size = PLANT_CUT;
+  /** cut a grown plant back (to size `to`): returns how many cuttings came off it (they go into the storage), or null if it
+   *  is too small */
+  trim(it: ItemSave, to = PLANT_CUT): number | null {
+    const from = it.size ?? 1;
+    if (!canTrim(it) || to >= from) return null;
+    const n = cuttingsFrom(from, to);
+    it.size = to;
     delete it.chewed; // (the bitten leaves are the ones cut off)
     this.dress(it);
     this.settle();
     return n;
+  }
+
+  /** the size a plant is left at when it is cut off at `at`. Low ones (a moss mat) are always cut all the way back */
+  cutSize(it: ItemSave, at: Vector3): number {
+    const m = this.meshes.get(it.uid), size = it.size ?? 1;
+    if (!m) return PLANT_CUT;
+    const g = this.flat(m);
+    if (!g.boundingBox) g.computeBoundingBox();
+    const top = g.boundingBox!.max.y, tall = m.scale.y;
+    if (top * tall < LOW_PLANT) return PLANT_CUT;
+    m.updateWorldMatrix(true, false);
+    const share = m.worldToLocal(_cut.copy(at)).y / top;
+    // (Vallisneria's leaves stop growing taller before it is full grown: what counts is how tall it stands)
+    return MathUtils.clamp(+Math.min(share * tall, tall - SNIP_LEAST, size - SNIP_LEAST).toFixed(3), PLANT_CUT, size);
+  }
+
+  /** `n` spots on the leaves that a cut back to size `to` takes off, and their colors there */
+  cutOff(it: ItemSave, to: number, n: number): { at: Vector3; color: Color }[] {
+    const m = this.meshes.get(it.uid), out: { at: Vector3; color: Color }[] = [];
+    if (!m) return out;
+    const p = m.geometry.getAttribute("position"), c = m.geometry.getAttribute("color"), g = this.flat(m);
+    if (!g.boundingBox) g.computeBoundingBox();
+    const from = Math.min((to / m.scale.y) * 0.95, 0.9) * g.boundingBox!.max.y;
+    m.updateWorldMatrix(true, false);
+    for (let k = 0; k < n * 25 && out.length < n; k++) {
+      const i = Math.floor(Math.random() * p.count);
+      if (p.getY(i) < from) continue;
+      const color = new Color(0x6f9a3c);
+      if (c) color.fromBufferAttribute(c as BufferAttribute, i);
+      out.push({ at: new Vector3().fromBufferAttribute(p as BufferAttribute, i).applyMatrix4(m.matrixWorld), color });
+    }
+    return out;
   }
 
   /** a full-grown plant puts a young one out beside it, where it can live; null when there is nowhere */
@@ -1359,6 +1399,17 @@ export class ItemSystem {
     const it = this.s.items.find((i) => i.uid === uid);
     if (!it) return null;
     return { it, mesh: this.meshes.get(uid)!, point: hits[0].point };
+  }
+
+  /** the plant under the pointer, or right beside it (its leaves are thin); null when something else is in front */
+  pickPlant(ndc: Vector2, camera: PerspectiveCamera) {
+    const first = this.pick(ndc, camera);
+    if (first) return isPlant(first.it) ? first : null;
+    for (const [x, y] of BESIDE) {
+      const p = this.pick(_beside.set(ndc.x + (x * NEAR) / camera.aspect, ndc.y + y * NEAR), camera);
+      if (p && isPlant(p.it)) return p;
+    }
+    return null;
   }
 
   /** movable gear under the pointer (the light stays on the lid) */

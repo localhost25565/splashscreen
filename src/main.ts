@@ -1067,7 +1067,7 @@ const toolbar = new Toolbar((t) => {
   if (t !== "look") rig.orbitReset(); // the other tools work from the front
   landscape.setOn(t === "land"); // cleaning and moving need to reach the gravel
   net.use(t === "net");
-  hands.use(t === "sponge" || t === "vac" ? t : null);
+  hands.use(t === "sponge" || t === "vac" || t === "cut" ? t : null);
   viewMode.toolSet(t);
 }, (t) => {
   if (t !== "net" || state.tools?.includes("net")) return true;
@@ -1075,7 +1075,7 @@ const toolbar = new Toolbar((t) => {
   panels.openShop("tools"); // (no net yet: this is where they are sold)
   return false;
 });
-/** the sponge and the vacuum of the Tools page (systems/handTools.ts) */
+/** the sponge, the vacuum and the scissors of the Tools page (systems/handTools.ts) */
 const hands = new HandTools(tank);
 /** what pushes the plants' leaves aside */
 const pushers = new Pushers();

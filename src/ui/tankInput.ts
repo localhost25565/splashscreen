@@ -19,7 +19,7 @@ import { bedMaterial, floorHeight, surfaceMaterial } from "#scene/ground";
 import { hangsOnGlass } from "#systems/items";
 import type { HandTools } from "#systems/handTools";
 import type { NetSystem } from "#systems/net";
-import { canTrim, isPlant, TROUBLE_TEXT, troubleAt } from "#systems/plants";
+import { canTrim, cuttingsFrom, isPlant, PLANT_CUT, TROUBLE_TEXT, troubleAt } from "#systems/plants";
 import type { Stage } from "#scene/stage";
 import { BendTool } from "./bendTool";
 import { $, appSize, type Hud } from "./hud";
@@ -65,7 +65,7 @@ export interface TankInputHost {
   storeDecor(uid: number): void;
   /** the 3D net follows the pointer while the Net tool is on */
   net: NetSystem;
-  /** ... and so do the sponge and the vacuum */
+  /** ... and so do the sponge, the vacuum and the scissors */
   hands: HandTools;
   enterPlay(f: Pet): void;
   /** a tap on a pearl oyster or mussel: harvest its pearl if it's ready and the shell is open (else it clamps shut) */
@@ -131,6 +131,7 @@ export class TankInput {
     const { tank } = host;
     this.bender = new BendTool(host);
     tank.items.onLand = (p, id) => this.stir(p, 5, id);
+    host.hands.onSnip = (it, at) => this.snip(it, at);
     $("placeItem").addEventListener("click", () => this.select(null));
     $("delItem").addEventListener("click", () => {
       const it = this.selected;
@@ -205,17 +206,37 @@ export class TankInput {
     const it = this.selected;
     if (!it) return;
     this.endTurn();
-    const { tank, hud } = this.host;
+    if (this.cutBack(it, PLANT_CUT)) this.select(it);
+  }
+
+  /** the Scissors closed at `at`, on this plant (or on nothing) */
+  private snip(it: ItemSave | null, at: Vector3) {
+    const { tank, hud } = this.host, { items } = tank;
+    sound.snip();
+    if (!it || this.host.visiting() || !tank.state.items.includes(it)) return;
     const c = catalogById(it.id);
-    const n = this.host.layout.trim(it);
-    if (n === null) return;
+    if (canTrim(it)) return void this.cutBack(it, items.cutSize(it, at));
+    if (it.dead) hud.toast(`This ${c.name} died. Clear it away with Decorate.`, "warning");
+    else if (c.floating) hud.toast(`The Net scoops up ${c.name}.`, "net");
+    else if (it.up) hud.toast(`This ${c.name} was dug up. Plant it again first.`, "warning");
+    else hud.toast(`This ${c.name} is too small to cut. Let it grow.`, "sprout");
+  }
+
+  /** cut a plant back to size `to`: pieces of leaf come off, and its cuttings go into the storage. False when it can't be */
+  private cutBack(it: ItemSave, to: number): boolean {
+    const { tank, hud, hands } = this.host, c = catalogById(it.id), from = it.size ?? 1;
+    const bits = canTrim(it) ? tank.items.cutOff(it, to, 8 + Math.round((from - to) * 16)) : [];
+    const n = this.host.layout.trim(it, to);
+    if (n === null) return false;
+    hands.clippings.drop(bits);
     tank.refreshPlants();
-    this.stir(tank.items.posOf(it), 4, it.id);
-    sound.scrub();
+    if (to === PLANT_CUT) this.stir(tank.items.posOf(it), 4, it.id);
+    if (this.host.toolbar.tool !== "cut") sound.snip();
     haptics.buzz("tap");
-    hud.toast(n ? `${n} ${c.name} ${n === 1 ? "cutting is" : "cuttings are"} in storage: Habitat → Storage.` : "Trimmed. Let it grow bigger to get cuttings.", "sprout");
-    this.select(it);
+    if (n) hud.toast(`${n} ${c.name} ${n === 1 ? "cutting is" : "cuttings are"} in storage: Habitat → Storage.`, "sprout");
+    else if (to === PLANT_CUT && !cuttingsFrom(from, to)) hud.toast("Trimmed. Let it grow bigger to get cuttings.", "sprout");
     this.host.save();
+    return true;
   }
 
   /** say what is wrong with a plant that was just picked */
@@ -661,6 +682,12 @@ export class TankInput {
       // the right button turns the view, and so does a drag that starts beside the tank
       press.turn = e.button !== 0 || !this.overTank(e.clientX, e.clientY);
       if (!press.turn) this.steerNet(e);
+    } else if (tool === "cut") {
+      press.turn = e.button !== 0 || !this.overTank(e.clientX, e.clientY);
+      if (!press.turn) {
+        host.hands.hold(true);
+        host.hands.pointTo(this.toNdc(e.clientX, e.clientY), null);
+      }
     } else if (tool === "land") {
       // on the ground it shapes; beside the tank, or with the right button, a drag turns the view
       press.turn = e.button !== 0 || !host.landscape.onGround(e.clientX, e.clientY);
@@ -730,6 +757,7 @@ export class TankInput {
     }
     if (tool === "land") return host.landscape.move(e.clientX, e.clientY);
     if (tool === "net" && (press.id === -1 || e.pointerId === press.id)) this.steerNet(e); // (a mouse steers it without a button held)
+    if (tool === "cut" && (press.id === -1 || e.pointerId === press.id)) host.hands.pointTo(this.toNdc(e.clientX, e.clientY), null);
     if (e.pointerId === press.id && press.swipe) {
       if (Math.hypot(e.clientX - press.x, e.clientY - press.y) > 10) press.moved = true;
       return; // a tank swipe: no scrubbing
@@ -827,6 +855,11 @@ export class TankInput {
       }
       return;
     }
+    if (tool === "cut") {
+      // (a drag aims the scissors: they cut where it ends)
+      if (e.type === "pointerup" && !press.consumed && !press.turn) host.hands.snip(this.toNdc(e.clientX, e.clientY));
+      return;
+    }
     if (press.consumed || press.moved || rig.inPlay) return;
     if (tool === "look") {
       if (!host.visiting()) return;
@@ -894,9 +927,9 @@ export class TankInput {
       return; // the page only says where the tank went
     }
     if (e.key === "/" && !e.repeat && !e.ctrlKey && !e.metaKey && !typing(e)) return host.openPip();
-    // Ctrl or Cmd + Z: undo with Landscape or Decorate in hand; with Shift (or Ctrl + Y), redo. By the letter, which sits
+    // Ctrl or Cmd + Z: undo with Landscape, Decorate or the Scissors in hand; with Shift (or Ctrl + Y), redo. By the letter, which sits
     // elsewhere on other keyboards. (A slider that was just set keeps the focus: it has no undo of its own.)
-    if ((e.ctrlKey || e.metaKey) && !e.altKey && (toolbar.tool === "move" || toolbar.tool === "land") && (!typing(e) || (e.target as HTMLInputElement).type === "range") && !popupOpen() && !panels.isOpen()) {
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && (toolbar.tool === "move" || toolbar.tool === "land" || toolbar.tool === "cut") && (!typing(e) || (e.target as HTMLInputElement).type === "range") && !popupOpen() && !panels.isOpen()) {
       const letter = /^[a-z]$/i.test(e.key) ? e.key.toLowerCase() : e.code.replace(/^Key/, "").toLowerCase();
       if (letter === "z" || (letter === "y" && !e.shiftKey)) {
         e.preventDefault();
