@@ -254,10 +254,10 @@ and babies take and how to keep them safe. See [Breeding](pets.md#breeding).
 
 ### Habitat → Collection
 
-Every species in the game, found or not. The ones you've had show their picture, the rest are silhouettes, grouped as the
-Shop groups them. At the top is how many species and looks you have found.
+Every species in the game, found or not. The ones you've had show their picture, the rest are silhouettes, sorted as the
+Shop sorts them: Vertebrates, Arthropods, Mollusks and Echinoderms, each with its classes as filters. At the top is how many species and looks you have found.
 
-- **Freshwater** / **Saltwater**, and **All**, **Found** or **Missing**, pick what is listed.
+- **All**, **Freshwater** or **Saltwater**, and **All**, **Found** or **Missing**, pick what is listed.
 - The dot on each tile is its rarity in the Shop: **Common**, **Uncommon**, **Rare** or **Very Rare** (by how seldom a delivery
   brings a full tank of them, then by price; `rarityOf` in `menus/collection.tsx`).
 - Tap a species for its page, found or not. **About** has what it is like, its price, temperature, tank size and water, whether it lives in a

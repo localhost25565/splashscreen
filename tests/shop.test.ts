@@ -1,7 +1,7 @@
-// The Shop's pets (store/stock.ts): deliveries at 12 AM and 12 PM on the in-game clock, and every species in an aisle.
+// The Shop's pets (store/stock.ts): deliveries at 12 AM and 12 PM on the in-game clock, and how the animals are sorted.
 import { expect } from "bun:test";
 import { START, emptySave, vivaria } from "./kit";
-import { AISLE_OF, PET_AISLES, SPECIES_IDS, petWater, type AisleId } from "#config";
+import { BRANCHES, CLASSES, GROUPS, GROUP_OF, SPECIES_IDS, branchOf, classCounts, classOf, headings } from "#config";
 import { sanitizeSave, type GameState } from "#save";
 import { refreshStock, takeFromStock } from "#store/stock";
 import { GAME_HOUR, clockInfo, nextTwelve } from "#systems/daynight";
@@ -50,11 +50,14 @@ vivaria("coming back to the Shop after 10 minutes brings a delivery, though the 
   expect(empty()).toBe(0);
 });
 
-vivaria("every species is for sale, in one aisle of its own water", async () => {
-  for (const id of SPECIES_IDS) {
-    const aisles = PET_AISLES.filter((a) => (a.of as readonly AisleId[]).includes(AISLE_OF[id]));
-    expect(aisles.map((a) => a.water)).toEqual([petWater(id) === "salt" ? "salt" : "fresh"]);
-  }
+vivaria("the animals are sorted as science does, each in one branch and class", async () => {
+  const all = SPECIES_IDS.map((id) => GROUP_OF[id]), counts = BRANCHES.flatMap((b) => classCounts(b.id, all));
+  expect(counts.reduce((n, c) => n + c.n, 0)).toBe(SPECIES_IDS.length);
+  for (const c of CLASSES) expect(GROUPS.some((g) => g.of === c.id)).toBe(true);
+  expect([classOf(GROUP_OF.axolotl), classOf(GROUP_OF.musk), classOf("isopods"), branchOf(GROUP_OF.octopus), branchOf(GROUP_OF.nardoa)]).toEqual(["amphibians", "reptiles", "crustaceans", "mollusks", "echinoderms"]);
+  // a list of several classes is headed by them, one of a single class by its groups
+  expect(headings(["shrimp", "ants", "isopods"]).map((h) => h.name)).toEqual(["Crustaceans", "Insects"]);
+  expect(headings(["isopods", "shrimp"]).map((h) => h.name)).toEqual(["Shrimp", "Isopods"]);
 });
 
 vivaria("sold out stays sold out in the saved game", async () => {

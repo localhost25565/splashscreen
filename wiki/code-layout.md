@@ -141,7 +141,7 @@ src/
   config/finish.ts       how strong each part of the showcase look's finish is, for High and for Low (provisional)
   menus/settings.tsx     Settings: its four pages (Display, Controls, Sound, Game), in React
   menus/shop.tsx         the Shop's sheet: its departments and aisles, and what is for sale in Food & Care, Decor, Gear and Tools
-  menus/petShop.tsx      the Shop's pets: the species of one aisle, and one species' own page with the very pets for sale
+  menus/petShop.tsx      the Shop's Inhabitants: one branch of the animals with its filters, and one species' own page with the very pets for sale
   menus/detail.tsx       the screen of one thing in the Shop, a pet or an item: picture, facts and the Buy button
   menus/turn.tsx         a picture on such a screen that is the model itself, to turn and zoom (pets so far)
   menus/storage.tsx      Storage: decor put away, spare substrates, decor this habitat has out, and the Pearl Collection

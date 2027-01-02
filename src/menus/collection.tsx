@@ -1,5 +1,5 @@
 // Collection: every species in the game, found or not (opened from the Habitat menu). Species the player has had (bought,
-// bred, gifted or the starters) show their picture; the rest are silhouettes. Grouped as the Shop groups them (AISLES). Tap
+// bred, gifted or the starters) show their picture; the rest are silhouettes. Sorted as the Shop sorts them (config/store.ts). Tap
 // one for its page: what it is and needs, and every look it comes in that has been found. Made in React.
 //
 // What counts as found is the save's `journal` list (save.ts: noteJournal), filled in on every save from every tank.
@@ -8,8 +8,8 @@ import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import { sound } from "#audio";
 import {
-  AISLES, AISLE_OF, SPECIES, SPECIES_IDS, TANK_SIZES, WATER_NAMES, breedText, lookParts, normalizeVariant, petHappyTank, petTitle, petWater, tankWater, variantName, withLookPart,
-  type SpeciesId,
+  BRANCHES, GROUP_OF, SPECIES, SPECIES_IDS, TANK_SIZES, WATER_NAMES, branchOf, breedText, classCounts, classOf, headings, lookParts, normalizeVariant, petHappyTank, petTitle, petWater, variantName, withLookPart,
+  type BranchId, type ClassId, type SpeciesId,
 } from "#config";
 import { journalEntry, type GameState } from "#save";
 import { $, fmtMoney } from "#ui/hud";
@@ -19,7 +19,7 @@ import { slideIn, swipeBack } from "#ui/swipeTabs";
 import { rangeText } from "#ui/temperature";
 import { titleCase } from "#ui/text";
 import { showFish, showSilhouette } from "#ui/thumbs";
-import { Bar, Choice, Empty, Facts, Icon, Pic, STAGE, Section, Tag } from "./kit";
+import { Bar, Choice, Empty, Facts, Filters, Icon, Pic, STAGE, Section, Tag } from "./kit";
 import { Lore } from "./pet";
 
 export interface CollectionHost {
@@ -30,7 +30,7 @@ export interface CollectionHost {
 }
 
 type Filter = "all" | "found" | "missing";
-type Water = "fresh" | "salt";
+type Water = "all" | "fresh" | "salt";
 
 /** How hard a species is to come by: how rarely the store gets any in, then how dear it is. */
 type Rarity = "common" | "uncommon" | "rare" | "legendary";
@@ -81,7 +81,9 @@ export class Collection {
   private readonly body = $("journalBody");
   private readonly root = createRoot(this.body);
   private filter: Filter = "all";
-  private water: Water = "fresh";
+  private water: Water = "all";
+  private branch: BranchId = "vertebrates";
+  private cls: ClassId | "all" = "all";
   /** the species whose page shows, or null for the list */
   private species: SpeciesId | null = null;
   private tab: "about" | "looks" = "about";
@@ -99,7 +101,6 @@ export class Collection {
   opened() {
     this.host.note();
     this.species = null;
-    this.water = tankWater() === "salt" ? "salt" : "fresh";
     this.render();
     this.body.scrollTop = 0;
   }
@@ -144,9 +145,13 @@ export class Collection {
   // ------------------------------------------------------------------ the list
   private list(have: Map<SpeciesId, string[]>) {
     const looks = [...have.values()].reduce((n, l) => n + l.length, 0);
-    const groups = AISLES.filter((a) => a.water === this.water).map((a) => {
-      const all = SPECIES_IDS.filter((id) => AISLE_OF[id] === a.id);
-      return { ...a, all, ids: all.filter((id) => this.filter === "all" || (this.filter === "found") === have.has(id)) };
+    const here = SPECIES_IDS.filter((id) => branchOf(GROUP_OF[id]) === this.branch && (this.water === "all" || (petWater(id) === "salt") === (this.water === "salt")));
+    const classes = classCounts(this.branch, here.map((id) => GROUP_OF[id]));
+    if (!classes.some((c) => c.id === this.cls)) this.cls = "all"; // (none of it in this water)
+    const shown = here.filter((id) => this.cls === "all" || classOf(GROUP_OF[id]) === this.cls);
+    const groups = headings(shown.map((id) => GROUP_OF[id])).map((h) => {
+      const all = shown.filter((id) => h.has(GROUP_OF[id]));
+      return { ...h, all, ids: all.filter((id) => this.filter === "all" || (this.filter === "found") === have.has(id)) };
     }).filter((g) => g.ids.length);
     return (
       <>
@@ -154,7 +159,12 @@ export class Collection {
           {have.size} Found<Bar pct={(have.size / SPECIES_IDS.length) * 100} /><span className="tw:text-dim">{looks} {looks === 1 ? "Look" : "Looks"}</span>
         </span>
         <div className="tw:mb-4 tw:grid tw:gap-2">
-          <Choice wide label="Water" options={[["fresh", "Freshwater"], ["salt", "Saltwater"]]} value={this.water} pick={(v) => this.set(() => (this.water = v))} />
+          <Choice wide label="Animals" options={BRANCHES.map((b) => [b.id, b.name] as const)} value={this.branch} pick={(v) => this.set(() => {
+            this.branch = v;
+            this.cls = "all";
+          })} />
+          {classes.length > 1 && <Filters label="Class" options={[["all", "All", here.length] as const, ...classes.map((c) => [c.id, c.name, c.n] as const)]} value={this.cls} pick={(c) => this.set(() => (this.cls = c))} />}
+          <Choice wide label="Water" options={[["all", "All"], ["fresh", "Freshwater"], ["salt", "Saltwater"]]} value={this.water} pick={(v) => this.set(() => (this.water = v))} />
           <Choice wide label="Show" options={[["all", "All"], ["found", "Found"], ["missing", "Missing"]]} value={this.filter} pick={(v) => this.set(() => (this.filter = v))} />
         </div>
         {groups.map((g) => (
@@ -175,7 +185,8 @@ export class Collection {
             </div>
           </Section>
         ))}
-        {!groups.length && (this.filter === "found" ? <Empty title="Nothing Found Yet">Every pet you get is written in here.</Empty> : <Empty title="All Found">You've found every species here!</Empty>)}
+        {!shown.length && <Empty title={`None in ${this.water === "salt" ? "Saltwater" : "Freshwater"}`}>All of these live in {this.water === "salt" ? "freshwater" : "saltwater"}.</Empty>}
+        {shown.length > 0 && !groups.length && (this.filter === "found" ? <Empty title="Nothing Found Yet">Every pet you get is written in here.</Empty> : <Empty title="All Found">You've found every species here!</Empty>)}
       </>
     );
   }

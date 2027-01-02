@@ -80,6 +80,19 @@ export function Choice<T extends string>({ label, options, value, pick, wide }: 
   );
 }
 
+/** what a list is narrowed down to, with how many there are of each: as many to a row as fit */
+export function Filters<T extends string>({ label, options, value, pick }: { label: string; options: readonly (readonly [value: T, name: string, count: number])[]; value: T; pick(v: T): void }) {
+  return (
+    <div role="radiogroup" aria-label={label} onKeyDown={(e) => arrows(e, 1)} className="tw:flex tw:flex-wrap tw:gap-1 tw:sm:gap-1.5">
+      {options.map(([v, name, n]) => (
+        <button key={v} type="button" role="radio" aria-checked={v === value} onClick={() => v !== value && pick(v)} className={`tw:flex tw:min-h-10 tw:items-center tw:gap-1 tw:rounded-full tw:px-2.5 tw:text-[12.5px] tw:font-semibold tw:whitespace-nowrap tw:sm:gap-1.5 tw:sm:px-3 tw:sm:text-[13px] tw:transition-colors tw:pointer-fine:min-h-8.5 ${v === value ? picked(true) : "tw:bg-soft tw:text-dim tw:hover:text-ink"}`}>
+          {name}<Roll text={String(n)} className="tw:text-[12px] tw:font-medium tw:tabular-nums tw:opacity-75" />
+        </button>
+      ))}
+    </div>
+  );
+}
+
 /** one of several, three in a row: with a picture each, or (`map`) as places on a little map of the screen */
 export function Tiles<T extends string>({ label, options, value, pick, map }: Choices<T> & { map?: boolean }) {
   return (

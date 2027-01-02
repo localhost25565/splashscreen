@@ -70,7 +70,7 @@ work, iNaturalist's open data can: `https://inaturalist-open-data.s3.amazonaws.c
    from parts (like bettas) supply a `look` codec instead of relying on the variant list.
    If it bullies, hunts or unsettles other species (or is bothered by one), add a rule to `RULES` in
    `config/species/interactions.ts`, and keep its `needs` / `lore` text in step with it.
-2. **Register:** add the id to `SpeciesId` (`species/types.ts`) and list it in `SPECIES` (`species/index.ts`). Give it a Shop group in `AISLE_OF` (`config/store.ts`).
+2. **Register:** add the id to `SpeciesId` (`species/types.ts`) and list it in `SPECIES` (`species/index.ts`). Give it a group (Shop and Collection) in `GROUP_OF` (`config/store.ts`).
    TypeScript then flags anything still missing.
 3. **Size:** its real adult length in centimeters in `ADULT_CM` (`species/lengths.ts`; TypeScript asks for it too), and in
    `FEMALE_X` if the females are clearly bigger or smaller (their design passes it on as `long`: see `designs/guppy.ts`). The model is scaled to it: 10 cm is one world unit. Measure a

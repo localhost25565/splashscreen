@@ -221,9 +221,22 @@ else describe("the real page", () => {
     await back();
     await g.until(`new Promise((ok) => { const look = () => (game.turntable.subject ? setTimeout(look, 50) : ok(1)); look(); })`); // (let go with its screen)
     expect(await text("shopGrid")).toContain("in Stock");
-    // the crabs have an aisle of their own
-    await press("shopNav", "Crabs & Crayfish");
+    // the animals by branch, then class: isopods among the crustaceans, no ants
+    await press("shopNav", "Arthropods");
+    expect(await text("shopGrid")).toContain("Harvester Ants");
+    await press("shopGrid", "Crustaceans");
     expect(await text("shopGrid")).toContain("Vampire Crab");
+    expect(await text("shopGrid")).toContain("Cleanup Crew");
+    expect(await text("shopGrid")).not.toContain("Harvester Ants");
+    // the other water; where a class has nothing in it, every class shows
+    await press("shopGrid", "Saltwater");
+    expect(await text("shopGrid")).toContain("Peacock Mantis Shrimp");
+    expect(await text("shopGrid")).not.toContain("Vampire Crab");
+    await press("shopNav", "Echinoderms");
+    await press("shopGrid", "Freshwater");
+    expect(await text("shopGrid")).toContain("None in Freshwater");
+    await press("shopGrid", "Show Saltwater");
+    expect(await text("shopGrid")).toContain("Sea Star");
     // decor goes to Storage and out again
     await g.ask(`void game.panels.openShop("decor")`);
     const out = await state("items.length");
@@ -302,6 +315,10 @@ else describe("the real page", () => {
     await act(`game.viewMode.host.openTankPage("collection")`);
     const found = await g.ask<string>(`document.querySelector("#journalBody [data-found]").dataset.found`);
     expect(await page("journalBody")).toContain("1 Found");
+    await press("journalBody", "Mollusks");
+    await press("journalBody", "Snails");
+    expect(await g.ask(`document.querySelectorAll("#journalBody button[data-tip]").length`)).toBe(6);
+    await press("journalBody", "Vertebrates");
     await press("journalBody", "Missing");
     expect(await g.ask(`!!document.querySelector('#journalBody [data-found="${found}"]')`)).toBe(false);
     await press("journalBody", "Found");

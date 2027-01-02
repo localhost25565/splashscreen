@@ -8,8 +8,8 @@ import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import { sound } from "#audio";
 import {
-  CATALOG, MAX_TANKS, PET_AISLES, TANK, TANK_SIZES, TANK_UPGRADES, WATER_NAMES, WATER_TANK, catalogById, extraTankPrice, gearFits, itemHappyTank, itemMinTank, itemWater,
-  roomFor, tankAtLeast, tankFull, tankOrBigger, tankWater, cmText, type CatalogItem, type PetAisleId,
+  BRANCHES, CATALOG, MAX_TANKS, TANK, TANK_SIZES, TANK_UPGRADES, WATER_NAMES, WATER_TANK, catalogById, extraTankPrice, gearFits, itemHappyTank, itemMinTank, itemWater,
+  roomFor, tankAtLeast, tankFull, tankOrBigger, tankWater, cmText, type BranchId, type CatalogItem, type GroupId,
 } from "#config";
 import { ANTS, ANT_FOUNDERS, ANT_IDS } from "#config/ants";
 import { CREW, CREW_IDS, ISOPODS, type CrewId } from "#config/crew";
@@ -39,21 +39,16 @@ const TABS: [ShopTab, string, IconName][] = [
   ["gear", "Gear", "wrench"],
   ["tools", "Tools", "net"],
 ];
-interface Aisle { id: string; name: string; /** the water it is under, in the list */ water?: "fresh" | "salt" }
+interface Aisle { id: string; name: string; /** what is in it, in everyday words */ say?: string }
 const named = (...names: string[]): Aisle[] => names.map((name) => ({ id: name, name }));
 const AISLES: Record<ShopTab, Aisle[]> = {
-  pets: [
-    ...PET_AISLES.filter((a) => a.water === "fresh"),
-    { id: "crew", water: "fresh", name: "Cleanup Crew" },
-    { id: "ants", water: "fresh", name: "Ant Colonies" },
-    ...PET_AISLES.filter((a) => a.water === "salt"),
-  ],
+  pets: [...BRANCHES],
   food: named("Food", "Care"),
   decor: named("Plants", "Decorations", "Substrates", "Backdrops"),
   gear: named("Equipment", "Tanks"),
   tools: [],
 };
-const isPets = (id: string): id is PetAisleId => PET_AISLES.some((a) => a.id === id);
+const CREW_TAG = <span className="tw:absolute tw:top-1.5 tw:left-1.5 tw:rounded-full tw:bg-night/75 tw:px-2.5 tw:py-1 tw:text-[11.5px] tw:leading-none tw:font-semibold tw:text-leaf">Cleanup Crew</span>;
 const SWIPE_HINT_KEY = "vivaria.swipeHint";
 
 /** Gear grouped into upgrade chains by `requires` (Lv 1 → Lv 2 → Lv 3, Small → Medium → Large Tank), in catalog order;
@@ -75,6 +70,8 @@ const of = (...kinds: CatalogItem["kind"][]) => CATALOG.filter((c) => kinds.incl
 type FactList = ComponentProps<typeof Facts>["items"];
 interface Goods {
   id: string;
+  /** an animal (ants, cleanup crew): where it stands among the pets */
+  group?: GroupId;
   /** its picture: for a card, or (`page`) larger for its own screen */
   pic(page: boolean): ReactNode;
   name: string;
@@ -109,7 +106,7 @@ export class ShopMenu {
   private readonly pets: PetShop;
   private readonly nav = createRoot($("shopNav"));
   /** the aisle each department shows */
-  private readonly aisle: Record<ShopTab, string> = { pets: "fish", food: "Food", decor: "Plants", gear: "Equipment", tools: "" };
+  private readonly aisle: Record<ShopTab, string> = { pets: "vertebrates", food: "Food", decor: "Plants", gear: "Equipment", tools: "" };
   /** the thing whose own screen shows (null: the list), and how far down the list was */
   private open: string | null = null;
   private listScroll = 0;
@@ -122,10 +119,12 @@ export class ShopMenu {
 
   constructor(readonly host: PanelHost, private readonly showing: () => boolean) {
     this.tabs = new SwipeTabs($("shopTabs"), $("shopGrid"), TABS.map(([, l, ic]) => [l, ic]), () => this.render());
-    this.pets = new PetShop({ ...host, petCount: () => host.fishList().length }, () => showing() && this.tab === "pets" && isPets(this.aisle.pets), () => this.render());
+    this.pets = new PetShop({ ...host, petCount: () => host.fishList().length }, () => showing() && this.petList, () => this.render(), () => this.animals().map((g) => ({
+      group: g.group!, water: "fresh", price: g.price, unfit: tankWater() === "salt", card: () => this.card(g),
+    })));
     this.tabs.enabled = () => !this.onPage && this.narrow;
     // (money comes in while the Shop is open; the pets keep an eye on theirs themselves)
-    setInterval(() => showing() && !this.petAisle && this.key() !== this.drawn && this.render(), 1000);
+    setInterval(() => showing() && !this.petList && this.key() !== this.drawn && this.render(), 1000);
   }
 
   private get tab() {
@@ -135,20 +134,21 @@ export class ShopMenu {
   private get narrow() {
     return getComputedStyle($("shopTabs")).display !== "none";
   }
-  private get petAisle() {
-    return this.tab === "pets" && isPets(this.aisle.pets);
+  /** the pets' page shows: the list of animals, or a pet's own screen */
+  private get petList() {
+    return this.tab === "pets" && !this.open;
   }
   private key() {
     return `${this.host.state.cents}|${this.host.state.tank}|${freeShop.on}`;
   }
   /** one pet or thing shows on its own screen, in place of the aisle */
   get onPage() {
-    return this.petAisle ? !!this.pets.title : !!this.open;
+    return !!this.open || (this.petList && !!this.pets.title);
   }
   /** from there back to the list; false when there is nothing to go back to */
   back() {
     if (!this.showing() || !this.onPage) return false;
-    if (this.petAisle) return this.pets.back();
+    if (this.petList) return this.pets.back();
     const id = this.open!;
     this.open = null;
     this.render();
@@ -167,9 +167,10 @@ export class ShopMenu {
   opened(tab?: ShopTab) {
     this.open = null;
     if (tab) this.tabs.index = TABS.findIndex(([t]) => t === tab);
-    this.aisle.pets = tankWater() === "salt" ? "saltFish" : "fish"; // (the pets that suit this tank's water)
+    this.aisle.pets = "vertebrates";
     if (tab === "gear") this.aisle.gear = "Equipment";
-    this.pets.show(this.aisle.pets as PetAisleId);
+    this.pets.opened();
+    this.pets.show("vertebrates");
   }
   /** to another department, or an aisle of this one */
   private go(tab: ShopTab, aisle = this.aisle[tab]) {
@@ -178,7 +179,7 @@ export class ShopMenu {
     this.open = null;
     this.tabs.index = TABS.findIndex(([t]) => t === tab);
     this.aisle[tab] = aisle;
-    if (tab === "pets" && isPets(aisle)) this.pets.show(aisle);
+    if (tab === "pets") this.pets.show(aisle as BranchId);
     this.render();
     $("shopGrid").scrollTop = 0;
   }
@@ -187,22 +188,27 @@ export class ShopMenu {
   render() {
     this.tabs.sync();
     this.drawn = this.key();
-    const { tab, petAisle } = this, aisle = this.aisle[tab], name = AISLES[tab].find((a) => a.id === aisle)?.name ?? TABS[this.tabs.index][1];
-    const pets = petAisle ? this.pets.render(this.high) : null, goods = petAisle ? [] : this.goodsHere();
+    const { tab } = this, aisle = this.aisle[tab], at = AISLES[tab].find((a) => a.id === aisle), name = at?.name ?? TABS[this.tabs.index][1];
+    const goods = this.open || tab !== "pets" ? this.goodsHere() : [];
     const g = this.open ? goods.find((x) => x.id === this.open) : undefined;
     if (!g) this.open = null;
-    const title = petAisle ? this.pets.title : g?.name ?? null;
+    const pets = this.petList ? this.pets.render(this.high) : null, title = this.petList ? this.pets.title : g?.name ?? null;
     $("shopTitle").textContent = title ?? "Shop";
     $("shopBack").classList.toggle("hidden", !title);
     $("shop").classList.toggle("on-page", !!title); // (a narrow screen puts the tabs and aisles away)
     const page = pets ?? (g ? this.page(g) : this.list(goods));
     flushSync(() => {
-      this.nav.render(<Nav tab={tab} aisle={aisle} go={(t, a) => this.go(t, a)} />);
+      this.nav.render(<Nav tab={tab} aisle={aisle} counts={tab === "pets" ? this.pets.counts() : {}} go={(t, a) => this.go(t, a)} />);
       this.root.render(
         <div key={tab + aisle + (g?.id ?? title ?? "")} className="tw:min-h-full">
           {!title && (
-            <div className="tw:mb-3 tw:flex tw:min-h-10 tw:items-center tw:justify-between tw:gap-3">
-              <span role="heading" aria-level={3} className="tw:min-w-0 tw:font-(family-name:--serif) tw:text-[21px] tw:leading-tight tw:font-medium tw:rail:text-[25px]">{name}</span>
+            <div className="tw:mb-3 tw:flex tw:min-h-10 tw:flex-wrap tw:items-center tw:justify-between tw:gap-x-3 tw:gap-y-2.5">
+              <span className="tw:min-w-0 tw:flex-1">
+                <span role="heading" aria-level={3} className="tw:block tw:font-(family-name:--serif) tw:text-[21px] tw:leading-tight tw:font-medium tw:rail:text-[25px]">{name}</span>
+                {at?.say && <span className="tw:mt-0.5 tw:block tw:text-[13px] tw:leading-snug tw:text-dim tw:rail:hidden">{at.say}</span>}
+              </span>
+              {/* (on a narrow screen: a row of its own, under the name and the prices) */}
+              {pets && <span className="tw:order-last tw:flex tw:w-full tw:rail:order-none tw:rail:w-75">{this.pets.waterPick()}</span>}
               <PriceSort high={this.high} set={(high) => {
                 sound.click();
                 this.high = high;
@@ -279,10 +285,10 @@ export class ShopMenu {
   }
 
   private card(g: Goods) {
-    const no = g.block && g.block !== g.yours ? g.block : this.short(g);
+    const no = g.block && g.block !== g.yours ? g.block : g.group ? null : this.short(g); // (the pets' cards don't say what is missing either)
     return (
       <button key={g.id} type="button" data-key={g.id} className={ITEM} onClick={() => this.look(g)}>
-        <span className={STAND}>{g.pic(false)}{this.tags(g)}</span>
+        <span className={STAND}>{g.pic(false)}{this.tags(g)}{g.group && g.group !== "ants" && CREW_TAG}</span>
         <span className={WORDS}>
           <span className={NAME}>{g.name}</span>
           {!g.yours && <span className={`tw:text-[14.5px] tw:font-semibold tw:tabular-nums ${no ? "tw:text-dim" : "tw:text-gold"}`}>${fmtMoney(g.price)}</span>}
@@ -334,35 +340,38 @@ export class ShopMenu {
     return { pets: () => this.animals(), food: () => this.food(), decor: () => this.decor(), gear: () => this.gear(), tools: () => this.tools() }[this.tab]();
   }
 
-  /** (the pets themselves are petShop.tsx's) */
-  private animals(): Goods[] {
+  /** the animals that are not pets: they stand among them in petShop.tsx's list */
+  private animals() {
+    return [...this.ants(), ...this.crew()];
+  }
+  private ants(): Goods[] {
+    const { host } = this, ants = host.ants();
+    return ANT_IDS.map((id): Goods => {
+      const a = ANTS[id], trouble = ants.id ? null : ants.check(id);
+      return {
+        id: "ants:" + id, group: "ants", name: a.name, scientific: a.scientific, blurb: a.blurb, price: a.price,
+        pic: (page) => <Pic id={id + page} draw={(img) => showAnt(img, host.renderer, id, page ? "page" : true)} />,
+        facts: [
+          ["Colony", `A Queen and ${ANT_FOUNDERS} Workers`, `Grows to ${a.max} workers.`],
+          ["Temperament", a.peaceful ? "Peaceful" : "Lives Alone"],
+          ["Diet", a.food],
+          ["Size", `Queen ${cmText(a.queen)}`, `Workers ${cmText(a.worker)}.`],
+          ["Air", `${a.humidity}% Humid or More`],
+        ],
+        block: ants.id ? "One Colony to a Tank" : trouble === "salt" ? "Needs Fresh Water" : trouble === "land" ? "Needs Dry Land" : trouble === "soil" ? "Needs Soil or Sand" : trouble === "crowded" ? (a.peaceful ? "Needs an Empty or 40 gal Tank" : "Needs a Tank Without Pets") : null,
+        buy: () => host.buyAnts(id),
+      };
+    });
+  }
+  private crew(): Goods[] {
     const { host } = this;
-    if (this.aisle.pets === "ants") {
-      const ants = host.ants();
-      return this.byPrice(ANT_IDS.map((id): Goods => {
-        const a = ANTS[id], trouble = ants.id ? null : ants.check(id);
-        return {
-          id: "ants:" + id, name: a.name, scientific: a.scientific, blurb: a.blurb, price: a.price,
-          pic: (page) => <Pic id={id + page} draw={(img) => showAnt(img, host.renderer, id, page ? "page" : true)} />,
-          facts: [
-            ["Colony", `A Queen and ${ANT_FOUNDERS} Workers`, `Grows to ${a.max} workers.`],
-            ["Temperament", a.peaceful ? "Peaceful" : "Lives Alone"],
-            ["Diet", a.food],
-            ["Size", `Queen ${cmText(a.queen)}`, `Workers ${cmText(a.worker)}.`],
-            ["Air", `${a.humidity}% Humid or More`],
-          ],
-          block: ants.id ? "One Colony to a Tank" : trouble === "salt" ? "Needs Fresh Water" : trouble === "land" ? "Needs Dry Land" : trouble === "soil" ? "Needs Soil or Sand" : trouble === "crowded" ? (a.peaceful ? "Needs an Empty or 40 gal Tank" : "Needs a Tank Without Pets") : null,
-          buy: () => host.buyAnts(id),
-        };
-      }));
-    }
     // (the isopods are one species: one card for all their colors)
-    return this.byPrice(CREW_IDS.filter((id) => CREW[id].group !== "isopod" || id === ISOPODS[0][0]).map((first): Goods => {
+    return CREW_IDS.filter((id) => CREW[id].group !== "isopod" || id === ISOPODS[0][0]).map((first): Goods => {
       const isopod = CREW[first].group === "isopod", id = isopod ? this.isopod : first;
       const c = CREW[id], { count, trouble, full } = host.crew(id);
       const have = isopod ? ISOPODS.map(([x, color]) => ({ x, color, n: host.crew(x).count })).filter((h) => h.n) : [];
       return {
-        id: "crew:" + first, name: c.plural, scientific: c.scientific, blurb: c.blurb, price: c.price,
+        id: "crew:" + first, group: isopod ? "isopods" : "springtails", name: c.plural, scientific: c.scientific, blurb: c.blurb, price: c.price,
         pic: (page) => <Pic id={id + page} draw={(img) => showCrew(img, host.renderer, id, page ? "page" : true)} />,
         facts: [
           ["In a Culture", String(c.culture)],
@@ -388,7 +397,7 @@ export class ShopMenu {
         block: trouble === "salt" ? "Needs Fresh Water" : trouble === "land" ? "Needs Dry Land" : full ? "Enough Already" : null,
         buy: () => host.buyCrew(id),
       };
-    }));
+    });
   }
 
   /** in order of price */
@@ -496,7 +505,7 @@ export class ShopMenu {
 }
 
 /** the departments and the aisles of the open one; a narrow screen shows only those aisles, in a row that scrolls sideways */
-function Nav({ tab, aisle, go }: { tab: ShopTab; aisle: string; go(tab: ShopTab, aisle?: string): void }) {
+function Nav({ tab, aisle, counts, go }: { tab: ShopTab; aisle: string; /** how many kinds an aisle has, where that is shown */ counts: Record<string, number>; go(tab: ShopTab, aisle?: string): void }) {
   const row = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     // keep the picked aisle in sight
@@ -512,12 +521,14 @@ function Nav({ tab, aisle, go }: { tab: ShopTab; aisle: string; go(tab: ShopTab,
             <button type="button" aria-expanded={list.length ? open : undefined} aria-current={open && !list.length ? "page" : undefined} onClick={() => go(t)} className={`tw:hidden tw:min-h-11 tw:w-full tw:items-center tw:gap-2.5 tw:rounded-[12px] tw:px-3 tw:text-left tw:text-[15px] tw:font-semibold tw:transition-colors tw:rail:flex tw:low:min-h-10 ${open ? "tw:text-ink" : "tw:text-dim tw:hover:text-ink"} ${open && !list.length ? "tw:bg-gold/16" : ""}`}><Icon name={ic} big />{name}</button>
             {open && list.length > 0 && (
               <div ref={row} className="tw:relative tw:flex tw:items-center tw:gap-1.5 tw:overflow-x-auto tw:px-(--side) tw:pb-2 tw:[scrollbar-width:none] tw:rail:mb-2 tw:rail:flex-col tw:rail:items-stretch tw:rail:gap-0 tw:rail:overflow-visible tw:rail:p-0">
-                {list.map((a, i) => {
+                {list.map((a) => {
                   const on = a.id === aisle;
-                  return [
-                    a.water && a.water !== list[i - 1]?.water && <span key={a.water} className="tw:flex-none tw:px-1 tw:text-[12px] tw:text-dim tw:rail:mt-2 tw:rail:mb-0.5 tw:rail:pl-11.5">{a.water === "salt" ? "Saltwater" : "Freshwater"}</span>,
-                    <button key={a.id} type="button" aria-current={on ? "page" : undefined} onClick={() => go(t, a.id)} className={`tw:min-h-10 tw:flex-none tw:rounded-full tw:px-3.5 tw:text-left tw:text-[13.5px] tw:leading-tight tw:font-semibold tw:whitespace-nowrap tw:transition-colors tw:rail:rounded-[10px] tw:rail:py-1.5 tw:rail:pr-2 tw:rail:pl-11.5 tw:rail:text-[14px] tw:rail:whitespace-normal tw:rail:pointer-fine:min-h-8.5 ${on ? "tw:bg-gold/16 tw:text-gold" : "tw:bg-soft tw:text-dim tw:hover:text-ink tw:rail:bg-transparent"}`}>{a.name}</button>,
-                  ];
+                  return (
+                    <button key={a.id} type="button" aria-current={on ? "page" : undefined} onClick={() => go(t, a.id)} className={`tw:min-h-10 tw:flex-none tw:rounded-full tw:px-3.5 tw:text-left tw:text-[13.5px] tw:leading-tight tw:font-semibold tw:whitespace-nowrap tw:transition-colors tw:rail:rounded-[10px] tw:rail:py-1.5 tw:rail:pr-2 tw:rail:pl-11.5 tw:rail:text-[14px] tw:rail:whitespace-normal tw:rail:pointer-fine:min-h-8.5 ${on ? "tw:bg-gold/16 tw:text-gold" : "tw:bg-soft tw:text-dim tw:hover:text-ink tw:rail:bg-transparent"}`}>
+                      <span className="tw:flex tw:items-baseline tw:gap-1.5">{a.name}{a.id in counts && <Roll text={String(counts[a.id])} className="tw:text-[12px] tw:font-medium tw:tabular-nums tw:opacity-75" />}</span>
+                      {a.say && <span className="tw:mt-0.5 tw:hidden tw:text-[12px] tw:leading-snug tw:font-normal tw:text-dim tw:rail:block">{a.say}</span>}
+                    </button>
+                  );
                 })}
               </div>
             )}

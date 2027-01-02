@@ -96,7 +96,7 @@ glass ([land and shore](wiki/tank-simulation.md#land-and-shore), [ants](wiki/tan
 
 Pour reef salt mix into any tank to turn it into a saltwater reef: watch the salinity (hydrometer, refractometer), top
 off what evaporates (or fit an auto top-off), and add a protein skimmer, live rock, Caulerpa, an anemone and corals.
-The Shop's Saltwater aisles sell the Ocellaris Clownfish, Royal Gramma, Four-Stripe Damselfish, Bicolor Blenny,
+Under Saltwater, the Shop sells the Ocellaris Clownfish, Royal Gramma, Four-Stripe Damselfish, Bicolor Blenny,
 Mandarinfish, Bluestreak Cleaner Wrasse, Skunk Cleaner Shrimp, Scarlet Reef Hermit Crab, Seahorse, Yellow Longnose
 Butterflyfish, Japanese Angelfish, Blue Tang, Yellow Tang, Moorish Idol, Nardoa Sea Star, Blue Bat Star,
 Porcupine Pufferfish, Red Lionfish, Peacock Flounder, Peacock Mantis Shrimp, Red Reef Lobster, Atlantic Pygmy Octopus and the Akoya Pearl Oyster ([pets](wiki/pets-saltwater.md), [salt water](wiki/saltwater.md)).

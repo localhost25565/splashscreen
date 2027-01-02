@@ -4,7 +4,7 @@
 
 These need [salt water](saltwater.md#salinity).
 
-They have their own **Saltwater** aisles in the [Shop](pet-store.md) (`PET_AISLES` in `config/store.ts`), and are
+They stand among the other animals of their class in the [Shop](pet-store.md) (pick **Saltwater** there), and are
 sold only for a salty tank.
 
 ## Species
