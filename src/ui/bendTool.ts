@@ -52,6 +52,7 @@ export class BendTool {
     this.end();
     this.it = it;
     $("bendItem").classList.toggle("active", !!it);
+    $("adjustButton").classList.toggle("active", !!it); // (Bend itself may be out of sight)
     $("bendItem").setAttribute("aria-pressed", String(!!it));
     for (const d of this.dots) d.remove();
     this.dots.length = 0;

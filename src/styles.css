@@ -836,11 +836,14 @@ html.reduce-motion #viewFront { animation: none; }
 #vmTools small { display: block; margin-top: 1px; font-size: 12px; font-weight: 500; color: var(--dim); }
 #vmTools .vm-row[data-tool] .ic { width: 24px; height: 24px; }
 /* the tool in hand, and the menu that opens over it to swap it */
-#viewTool #handButton { display: flex; align-items: center; gap: 7px; }
-#handButton .caret { width: 15px; height: 15px; margin-right: -3px; transition: rotate 0.2s; }
-#handButton[aria-expanded="true"] .caret { rotate: 180deg; }
+#viewTool :is(#handButton, #adjustButton:not(.hidden)) { display: flex; align-items: center; gap: 7px; }
+#adjustButton i { display: grid; }
+:is(#handButton .caret, #adjustButton .ic) { width: 15px; height: 15px; margin-right: -3px; transition: rotate 0.2s; }
+:is(#handButton[aria-expanded="true"] .caret, #adjustButton[aria-expanded="true"] .ic) { rotate: 180deg; }
 #handMenu { position: absolute; left: 50%; bottom: calc(100% + 8px); z-index: 3; transform: translateX(-50%); width: min(290px, calc(100vw - 24px)); display: grid; gap: 4px; padding: 7px; border-radius: 20px; background: rgba(14, 24, 25, 0.96); box-shadow: inset 0 0 0 1px rgba(242, 237, 225, 0.12), 0 10px 30px rgba(0, 10, 16, 0.5); }
-#handMenu.hidden { display: none; }
+#handMenu.hidden, #adjustMenu.hidden { display: none; }
+/* Decorate's Adjust: one low row over the bar, so the piece stays in sight */
+#adjustMenu { position: absolute; left: 50%; bottom: calc(100% + 8px); z-index: 3; transform: translateX(-50%); display: flex; gap: 2px; padding: 5px; border-radius: 25px; background: rgba(14, 24, 25, 0.96); box-shadow: inset 0 0 0 1px rgba(242, 237, 225, 0.12), 0 10px 30px rgba(0, 10, 16, 0.5); }
 #handMenu button { display: flex; align-items: center; gap: 12px; padding: 7px 12px; border-radius: 13px; color: var(--cream); text-align: left; font-size: 14px; font-weight: 600; white-space: nowrap; transition: background 0.2s; }
 #handMenu button:hover { background: rgba(242, 237, 225, 0.1); }
 #handMenu button.active { background: rgba(219, 153, 66, 0.2); color: var(--gold); }

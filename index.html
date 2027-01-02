@@ -227,11 +227,15 @@
             </div>
             <div id="rotateBar" class="chooser hidden">
               <button id="placeItem" class="chip" aria-label="Place"><i data-icon="check"></i> Place</button>
-              <button data-adjust="tz" data-step="1" class="chip" data-tip="Lean It Over" data-hotkey="T">Lean</button>
-              <button data-adjust="tx" data-step="1" class="chip" data-tip="Tip It Forward or Back" data-hotkey="Y">Tip</button>
-              <button data-adjust="sink" data-step="1" class="chip" data-tip="Push It Into the Ground" data-hotkey="↓">Sink</button>
-              <button data-adjust="sink" data-step="-1" class="chip" data-tip="Pull It Back Up" data-hotkey="↑">Lift</button>
-              <button id="bendItem" class="chip hidden" aria-pressed="false" data-tip="Bend Its Branches" data-hotkey="G">Bend</button>
+              <button id="adjustButton" class="chip" aria-expanded="false" aria-controls="adjustMenu">Adjust<i data-icon="caret"></i></button>
+              <!-- (it stays open while its buttons are pressed: src/ui/tankInput.ts) -->
+              <div id="adjustMenu" class="hidden" role="group" aria-label="Adjust">
+                <button data-adjust="tz" data-step="1" class="chip" data-tip="Lean It Over" data-hotkey="T">Lean</button>
+                <button data-adjust="tx" data-step="1" class="chip" data-tip="Tip It Forward or Back" data-hotkey="Y">Tip</button>
+                <button data-adjust="sink" data-step="1" class="chip" data-tip="Push It Into the Ground" data-hotkey="↓">Sink</button>
+                <button data-adjust="sink" data-step="-1" class="chip" data-tip="Pull It Back Up" data-hotkey="↑">Lift</button>
+                <button id="bendItem" class="chip hidden" aria-pressed="false" data-tip="Bend Its Branches" data-hotkey="G">Bend</button>
+              </div>
               <button id="delItem" class="chip" aria-label="Store"><i data-icon="storage"></i> <span id="delLabel">Store</span></button>
               <button id="gearOff" class="chip hidden">Turn Off</button>
             </div>

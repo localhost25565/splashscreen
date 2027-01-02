@@ -2069,6 +2069,7 @@ if (process.env.NODE_ENV !== "production") {
     sound,
     net,
     hands,
+    input,
     ripples: tank.ripples,
     escaped: escapees.list,
     letEscape: (f: Parameters<Escapees["letEscape"]>[0]) => escapees.letEscape(f),

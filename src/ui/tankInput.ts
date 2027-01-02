@@ -146,6 +146,12 @@ export class TankInput {
     $("gearOff").addEventListener("click", () => {
       if (this.gear) this.turnOff(this.gear);
     });
+    $("adjustButton").addEventListener("click", () => this.adjusting(!this.adjustOpen));
+    $("bendItem").addEventListener("click", () => this.adjusting(false)); // (out of the way of the handles)
+    // a press beside the Adjust buttons puts them away (on the tank: see down). Undo goes along with them
+    window.addEventListener("pointerdown", (e) => {
+      if (!(e.target as Element).closest?.("#view, #adjustMenu, #adjustButton, #undoBar")) this.adjusting(false);
+    });
     this.adjustButtons = [...document.querySelectorAll<HTMLButtonElement>("[data-adjust]")];
     for (const b of this.adjustButtons) b.addEventListener("click", () => this.adjust(b.dataset.adjust as "tx" | "tz" | "sink", Number(b.dataset.step)));
     const view = this.view;
@@ -176,7 +182,17 @@ export class TankInput {
     this.glassPlane.constant = -TANK.d / 2;
   }
 
+  /** Decorate's Adjust: the buttons that lean, tip, sink, lift and bend the selected piece */
+  private get adjustOpen() {
+    return !$("adjustMenu").classList.contains("hidden");
+  }
+  private adjusting(open: boolean) {
+    $("adjustMenu").classList.toggle("hidden", !open);
+    $("adjustButton").setAttribute("aria-expanded", String(open));
+  }
+
   select(it: ItemSave | null, gear: GearKey | null = null) {
+    if (!it || it !== this.selected) this.adjusting(false);
     this.selected = it;
     this.bender.select(this.host.toolbar.tool === "move" ? it : null);
     this.gear = gear;
@@ -192,6 +208,7 @@ export class TankInput {
     // (what floats or hangs on the glass can't be tipped or sunk)
     const fixed = !it || hangsOnGlass(it.id) || !!catalogById(it.id).floating;
     for (const b of this.adjustButtons) b.classList.toggle("hidden", fixed);
+    $("adjustButton").classList.toggle("hidden", fixed);
   }
 
   /** the Scissors closed at `at`, on this plant (or on nothing) */
@@ -632,6 +649,8 @@ export class TankInput {
     }
     if (press.id !== -1) return;
     this.endTurn();
+    const adjusting = this.adjustOpen;
+    this.adjusting(false);
     view.setPointerCapture(e.pointerId);
     if (host.viewMode.active) host.viewMode.shut();
     if (this.viewing) {
@@ -694,6 +713,7 @@ export class TankInput {
           this.select(d.it as ItemSave);
         }
       } else press.turn = (!this.selected && !this.gear) || !this.overTank(e.clientX, e.clientY);
+      if (adjusting) press.rotated = true; // (a tap that closes Adjust does not turn the piece too)
     } else {
       // long-press a fish to swim as it
       press.timer = setTimeout(() => {
@@ -932,6 +952,8 @@ export class TankInput {
       e.preventDefault();
       return this.adjust(change[0], change[1]);
     }
+    // Escape puts the Adjust buttons away first
+    if (e.code === "Escape" && this.adjustOpen && !popupOpen() && !panels.isOpen()) return this.adjusting(false);
     // G: handles to bend the selected driftwood
     if (e.code === "KeyG" && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && !typing(e) && toolbar.tool === "move" && this.selected && this.press.id === -1 && !host.paused() && !popupOpen() && !panels.isOpen()) return $("bendItem").click();
     // (also while paused: you can still look round. An open popup, a slider or a text field keeps its own keys)

@@ -130,6 +130,23 @@ else describe("the real page", () => {
     expect(await g.ask(`game.panels.isShown("shop")`)).toBe(true);
   });
 
+  vivaria("Adjust stays open while it is used, and closes with the piece", async (w) => {
+    const s = save() as any;
+    s.tanks[s.active ?? 0].items = [{ id: "sword", uid: 900, x: 0, z: 0, rot: 0, size: 1 }];
+    const g = await BrowserGame.open(w, "Page", { "vivaria.save.v1": s, "vivaria.player": { skipped: true } });
+    await g.play(4);
+    const click = (what: string) => g.ask(`void document.querySelector('${what}').click()`), open = () => g.ask(`document.getElementById("adjustButton").ariaExpanded`);
+    await g.ask(`void game.setTool("move")`);
+    await g.ask(`void game.input.select(game.state.items.find((i) => i.uid === 900))`);
+    await click("#adjustButton");
+    await click('[data-adjust="tz"]');
+    await click('[data-adjust="tz"]');
+    expect(await open()).toBe("true");
+    expect(await g.ask(`!!game.state.items.find((i) => i.uid === 900).tz`)).toBe(true);
+    await click("#placeItem");
+    expect(await open()).toBe("false");
+  });
+
   vivaria("the Shop sells and Storage keeps", async (w) => {
     const g = await BrowserGame.open(w, "Page", { "vivaria.save.v1": save(), "vivaria.player": { skipped: true } });
     const state = (what: string) => g.ask(`game.state.${what}`);
