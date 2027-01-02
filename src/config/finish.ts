@@ -7,12 +7,14 @@ export interface Finish {
   reflect: number;
   /** soft shade where things meet and in deep folds (scene/softShade.ts) */
   shade: number;
-  /** the end panes and the water's underside mirror the tank, as real glass does from inside the water (scene/tankMirror.ts) */
+  /** the water's underside mirrors the tank, as it does seen from in the water (scene/tankMirror.ts). 0 switches the end panes' off too */
   mirror: number;
+  /** and the end panes do, much fainter than real glass would: at full strength the tank seems to go on behind them */
+  panes: number;
   /** finer natural surfaces: mineral grain, worn edges, leaves that differ (scene/surfaceDetail.ts) */
   natural: number;
 }
 export const FINISH: { high: Finish; low: Finish } = {
-  high: { reflect: 1, shade: 1, mirror: 1, natural: 1 },
-  low: { reflect: 0, shade: 0, mirror: 0, natural: 0 },
+  high: { reflect: 1, shade: 1, mirror: 1, panes: 0.3, natural: 1 },
+  low: { reflect: 0, shade: 0, mirror: 0, panes: 0, natural: 0 },
 };

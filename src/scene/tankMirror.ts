@@ -7,8 +7,8 @@ import { Vector3 } from "three";
 import { TANK } from "#config";
 import { lastFrame, PACKED } from "./softShade";
 
-/** how strong the mirrors are (0 = off: config/finish.ts), and the water's space they look into */
-export const tankMirror = { strength: { value: 0 }, low: { value: new Vector3() }, high: { value: new Vector3() } };
+/** how strong the mirrors are (0 = off: config/finish.ts), the end panes' own strength, and the water's space they look into */
+export const tankMirror = { strength: { value: 0 }, panes: { value: 0 }, low: { value: new Vector3() }, high: { value: new Vector3() } };
 /** the tank or its water level changed */
 export function fitMirror() {
   tankMirror.low.value.set(-TANK.w / 2, TANK.sand - 0.6, -TANK.d / 2);
@@ -16,7 +16,7 @@ export function fitMirror() {
 }
 
 export const mirrorUniforms = {
-  uMirror: tankMirror.strength, uMirLow: tankMirror.low, uMirHigh: tankMirror.high,
+  uMirror: tankMirror.strength, uMirPanes: tankMirror.panes, uMirLow: tankMirror.low, uMirHigh: tankMirror.high,
   uMirReady: lastFrame.ready, tMirror: lastFrame.picture, tMirrorFar: lastFrame.far, uMirView: lastFrame.view, uMirReach: lastFrame.reach,
 };
 
@@ -64,9 +64,9 @@ export function mirrorPane(m: MeshBasicMaterial) {
     Object.assign(sh.uniforms, mirrorUniforms);
     sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vMirP, vMirN;")
       .replace("#include <project_vertex>", "#include <project_vertex>\nvMirP = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvMirN = mat3(modelMatrix) * vec3(0.0, 0.0, 1.0);");
-    sh.fragmentShader = sh.fragmentShader.replace("#include <common>", `#include <common>\nvarying vec3 vMirP, vMirN;\n${TANK_MIRROR}`)
+    sh.fragmentShader = sh.fragmentShader.replace("#include <common>", `#include <common>\nvarying vec3 vMirP, vMirN;\nuniform float uMirPanes;\n${TANK_MIRROR}`)
       .replace("#include <dithering_fragment>", `#include <dithering_fragment>
-if (uMirror > 0.01) {
+if (uMirror > 0.01 && uMirPanes > 0.01) {
   vec3 v = normalize(vMirP - cameraPosition), n = normalize(vMirN);
   // light bends where it goes into the water: through which side did this ray come in?
   vec3 inv = 1.0 / (v + vec3(1e-5)), a = min((uMirLow - cameraPosition) * inv, (uMirHigh - cameraPosition) * inv);
@@ -86,7 +86,7 @@ if (uMirror > 0.01) {
     }
     s = vec4(s.rgb / max(s.a, 0.001), s.a / 8.0);
     // (the longer light runs through the water the more it takes on its color)
-    float k = shut * s.a * uMirror * 0.86;
+    float k = shut * s.a * uMirror * uMirPanes * 0.86;
     vec3 seen = mix(s.rgb, gl_FragColor.rgb, 0.12);
     gl_FragColor = vec4(mix(gl_FragColor.rgb, seen, k), mix(gl_FragColor.a, 1.0, k));
   }

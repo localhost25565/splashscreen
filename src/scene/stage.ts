@@ -236,6 +236,7 @@ export function createStage(container: HTMLElement): Stage {
   function finish() {
     const f = FINISH[graphics.quality], on = showcase;
     tankMirror.strength.value = on && !TANK.round && f.shade > 0 ? f.mirror : 0; // (the mirrors look at the shaded picture)
+    tankMirror.panes.value = f.panes;
     natural.value = on ? f.natural : 0;
     pieces.wear(natural.value > 0);
     if (!on || !f.reflect) {

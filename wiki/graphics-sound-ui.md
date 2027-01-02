@@ -45,6 +45,7 @@ belong to the model (`models/fish/lifeMaterial.ts`, `models/critters/skin.ts`), 
     edges, and laid on before the lens.
   - *Mirrors* (`scene/tankMirror.ts`): the end panes and the water's underside follow each mirrored ray through the last
     frame's picture. What wasn't in that picture stays the water's color. They need the soft shade's copy of the picture.
+    The end panes have a strength of their own (`panes`), kept faint so the tank doesn't seem to go on behind the glass.
   - *Natural surfaces* (`natural` in `scene/surfaceDetail.ts` and `scene/substratePieces.ts`): worn gravel, leaves that differ, gritty
     stone and wood.
 - **Lens** (`scene/lens.ts`): the scene is drawn into a buffer with its depth, then through a lens that blurs what is out
