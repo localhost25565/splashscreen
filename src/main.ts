@@ -1062,6 +1062,11 @@ function lidShown() {
 }
 // (a new pet can need more water than the tank holds)
 setInterval(() => fitWater(), 500);
+/** the tools that have to be bought: what they are in the Shop, and their line in the menus once bought and before */
+const SOLD_TOOLS: Partial<Record<Tool, { id: string; does: string; before: string }>> = {
+  net: { id: "net", does: "Sweep up duckweed and dead pets", before: "Duckweed" },
+  cut: { id: "scissors", does: "Tap a plant to cut it there", before: "Cut plants" },
+};
 const toolbar = new Toolbar((t) => {
   input.select(null);
   if (t !== "look") rig.orbitReset(); // the other tools work from the front
@@ -1070,9 +1075,10 @@ const toolbar = new Toolbar((t) => {
   hands.use(t === "sponge" || t === "vac" || t === "cut" ? t : null);
   viewMode.toolSet(t);
 }, (t) => {
-  if (t !== "net" || state.tools?.includes("net")) return true;
+  const sold = SOLD_TOOLS[t];
+  if (!sold || state.tools?.includes(sold.id)) return true;
   viewMode.makeRoom();
-  panels.openShop("tools"); // (no net yet: this is where they are sold)
+  panels.openShop("tools"); // (not bought yet: this is where they are sold)
   return false;
 });
 /** the sponge, the vacuum and the scissors of the Tools page (systems/handTools.ts) */
@@ -1102,11 +1108,12 @@ const net = new NetSystem(tank, {
   dipped: () => sound.plop(),
 });
 let netPay = 0;
-/** the net can be swapped to once it is bought; until then its row in the Tools page, and in the menu over the bar, leads to the Shop */
+/** the net and the scissors can be picked up once they are bought; until then their rows in the Tools page, and in the menu over the bar, lead to the Shop */
 function showTools() {
-  const own = !!state.tools?.includes("net");
-  const note = own ? "Sweep up duckweed and dead pets" : `Duckweed · $${(catalogById("net").price / 100).toFixed(2)} in the Shop`;
-  for (const el of document.querySelectorAll("[data-net-note]")) el.textContent = note;
+  for (const [t, { id, does, before }] of Object.entries(SOLD_TOOLS)) {
+    const note = state.tools?.includes(id) ? does : `${before} · $${(catalogById(id).price / 100).toFixed(2)} in the Shop`;
+    for (const el of document.querySelectorAll(`:is([data-tool="${t}"], [data-hand="${t}"]) small`)) el.textContent = note;
+  }
 }
 showTools();
 const setTool = (t: Tool) => toolbar.set(t);

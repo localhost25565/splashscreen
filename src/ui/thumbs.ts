@@ -18,6 +18,7 @@ import { CARE_PACKS } from "#models/gear/carePacks";
 import { saltBucket } from "#models/gear/saltBucket";
 import { bowlLamp } from "#models/gear/bowlLamp";
 import { NetModel } from "#models/gear/net";
+import { scissorHalf } from "#models/gear/handTools";
 import { tankPicture } from "#models/gear/tankPicture";
 
 import { cachedThumb, showThumb, storeThumb, type Thumb } from "./thumbStore";
@@ -232,6 +233,15 @@ export function itemThumb(renderer: WebGLRenderer, id: string, big = false): Thu
       net.root.rotation.set(0.25, 0.5, -0.55);
       obj = net.root;
       free = () => net.dispose();
+    } else if (id === "scissors") {
+      const halves = ([1, -1] as const).map((s) => {
+        const m = gearMesh(scissorHalf(s));
+        m.rotation.z = -0.13 * s;
+        return m;
+      });
+      obj = new Group().add(...halves);
+      obj.rotation.set(0.15, 0.55, -0.6);
+      free = () => halves.forEach((m) => m.geometry.dispose());
     } else obj = meshFor(id); // (shared geometry and material: nothing to free)
     url = snap(key, renderer, obj, c.kind === "gear", big ? 4 : 1);
     free();

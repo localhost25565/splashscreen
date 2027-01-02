@@ -1,5 +1,5 @@
 // The tools in the Actions menu: Feed / Decorate / Landscape, and the ones you hold in the tank on its Tools page (Sponge,
-// Vacuum, Scissors, and Net once bought). They are toggles (tap one to switch it on, tap it again to switch it off; with none on, the
+// Vacuum, and the Net and Scissors once bought). They are toggles (tap one to switch it on, tap it again to switch it off; with none on, the
 // game is in "look" mode). With Feed and with a hand tool, a button
 // shows the food or the tool, whose menu swaps it for another (pickMenu.ts).
 import type { FoodType } from "#config";

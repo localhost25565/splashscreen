@@ -110,7 +110,7 @@ else describe("the real page", () => {
   });
 
   vivaria("the tool in hand is swapped from its menu", async (w) => {
-    const g = await BrowserGame.open(w, "Page", { "vivaria.save.v1": save(), "vivaria.player": { skipped: true } });
+    const g = await BrowserGame.open(w, "Page", { "vivaria.save.v1": { ...save(), tools: ["scissors"] }, "vivaria.player": { skipped: true } });
     await g.play(4);
     const click = (what: string) => g.ask(`void document.querySelector('${what}').click()`);
     const open = () => g.ask(`document.getElementById("handButton").ariaExpanded`), name = () => g.ask(`document.getElementById("handButton").textContent.trim()`);
@@ -124,7 +124,7 @@ else describe("the real page", () => {
     await click("#handButton");
     await click('[data-hand="cut"]');
     expect([await name(), await open()]).toEqual(["Scissors", "false"]);
-    // the net isn't bought yet: its row leads to the Shop
+    // the net isn't bought yet (the scissors are): its row leads to the Shop
     await click("#handButton");
     await click('[data-hand="net"]');
     expect(await g.ask(`game.panels.isShown("shop")`)).toBe(true);
@@ -185,6 +185,14 @@ else describe("the real page", () => {
     await g.ask(`void game.panels.openShop("tools")`);
     await press("shopGrid", "Buy Aquarium Net");
     expect(await state("tools")).toEqual(["net"]);
+    // the scissors too: until they are bought, picking them up leads to the Shop
+    const cut = `document.querySelector('[data-tool="cut"]')`;
+    expect(await g.ask(`${cut}.querySelector("small").textContent`)).toBe("Cut plants · $4.00 in the Shop");
+    await g.ask(`void ${cut}.click()`);
+    expect(await g.ask(`document.getElementById("handChooser").classList.contains("hidden")`)).toBe(true);
+    await press("shopGrid", "Buy Aquascaping Scissors");
+    expect(await state("tools")).toEqual(["net", "scissors"]);
+    expect(await g.ask(`${cut}.querySelector("small").textContent`)).toBe("Tap a plant to cut it there");
     expect(await text("shopGrid")).toContain("Already Yours");
     // a pet: its own page, and back to the list
     await g.ask(`void game.panels.openShop("pets")`);

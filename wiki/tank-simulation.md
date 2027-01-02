@@ -106,7 +106,7 @@ A plant in trouble turns yellow, then brown, and dies after **15 minutes of play
 again after 10 minutes, and at once when you buy or place one where it can't live. Trouble wears off four times as fast as
 it built up. **No plant dies while the game is closed.** A dead plant stays until you clear it away (Decorate → Clear Away).
 
-**Cutting back:** tap a plant with the **Scissors** (Actions → Tools, key `8`) where you want to cut it. It is cut back to
+**Cutting back:** tap a plant with the **Scissors** (Shop → Tools; then Actions → Tools, key `8`) where you want to cut it. It is cut back to
 about that height, by at least 0.1 and never below a size of 0.65; a plant lower than 4.5 cm, such as a moss mat, always goes
 all the way back. Cut all the way, a plant of 1.05 or more gives 1 cutting, 1.3 or more gives 2. Each takes 0.325 of growth off,
 so many small cuts never give more than one big one. Cuttings go into storage (Habitat → Storage → Put in Habitat).
