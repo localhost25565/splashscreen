@@ -52,7 +52,7 @@ export const FISH_DESIGNS: Partial<Record<SpeciesId, FishDesign>> = {
 };
 
 /** the lifelike fish (anatomy.ts), at their real size */
-const LIFE_DESIGNS: Partial<Record<SpeciesId, (variant?: string, seed?: number) => LifeDesign>> = {
+export const LIFE_DESIGNS: Partial<Record<SpeciesId, (variant?: string, seed?: number) => LifeDesign>> = {
   tetra: () => neonTetra,
   angel: angelDesign,
   betta: bettaDesign,

@@ -206,6 +206,8 @@ export interface LifeBuilt {
   tailEnd: number;
   /** the same for a streamer, how high it runs as it passes the tail root, and which of the mesh's points are the streamer's (from, to) */
   trail?: { end: number; y: number; from: number; to: number };
+  /** the sheets of its fins on the midline: where each one's points begin, row by row from root to edge (tests/fins.test.ts) */
+  sheets: { on: RayFin["on"]; base: number; rows: number; cols: number; twin: boolean }[];
 }
 
 export function buildLife(d: LifeDesign): LifeBuilt {
@@ -381,6 +383,7 @@ export function buildLife(d: LifeDesign): LifeBuilt {
 
   // ---------------------------------------------------------------- fins on the outline and the tail
   let tailEnd = -0.5;
+  const sheets: LifeBuilt["sheets"] = [];
   const drawFin = (fin: RayFin, twin = 0) => {
     const cols = fin.cols ?? Math.max(8, Math.round(fin.rays * (fin.fringe ? 3 : 1.5))), rows = fin.rows ?? 9;
     const ks = fin.edge.map((e) => e[0]), ys = fin.edge.map((e) => e[1]), zs = fin.edge.map((e) => e[2]);
@@ -414,6 +417,7 @@ export function buildLife(d: LifeDesign): LifeBuilt {
       }
     }
     f.sheet(b0, rows, cols);
+    sheets.push({ on: fin.on, base: b0, rows, cols, twin: !!twin });
     if (fin.on !== "tail") ride(b0, (fin.from + fin.to) / 2, fin.on === "top" ? 0 : Math.PI);
   };
   for (const fin of d.fins) {
@@ -741,5 +745,5 @@ export function buildLife(d: LifeDesign): LifeBuilt {
     geo.setAttribute("aSwell", full.getAttribute("normal"));
   }
   geo.computeVertexNormals();
-  return { geo, top: T, bot: B, tailEnd, trail };
+  return { geo, top: T, bot: B, tailEnd, trail, sheets };
 }
