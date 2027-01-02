@@ -8,17 +8,18 @@ Beside [Inhabitants](pet-store.md) (the pets), the Shop has four tabs, in this o
 decorations, substrates and backdrops), **Gear** and **Tools** (things you hold in your hand, shared by all your habitats). With Inhabitants they are
 the Shop's departments, each with its aisles: a list down the left side, or on a narrow screen a row of tabs with the aisles under it. There, tap a tab or **swipe the items left or right** to move to the next one: the highlight follows your
 finger and the new page slides in from that side. The first time the Shop opens on such a device, the items nudge
-sideways with a "Swipe to Switch Tabs" tip. Plants show their scientific name on the card.
+sideways with a "Swipe to Switch Tabs" tip.
 
-Each card shows the item's picture, a "You Have N" tag on food and care, an "Owned" / "In Use" tag on things you have, its price and a **Buy**
-button. If you can't afford it, the button grays out and the card says how much more you need. Buying pops the card
-and dips the balance. Food & Care has the aisles **Food** and **Care**, Decor has **Plants**, **Decorations**, **Substrates** and **Backdrops**, and Gear has **Equipment** and **Tanks**; each can be
+Each card shows the item's picture, name and price, a "You Have N" tag on food and care, an "Owned" / "In Use" tag on things you have, and
+what keeps you from buying it. A card opens the item on **a screen of its own**, laid out like a pet's (`menus/detail.tsx`): a big picture,
+the description (plants with their scientific name), its facts (tank size, water, oxygen, what a pack holds and so on) and the **Buy** button. If you can't afford it, the
+button grays out and says how much more you need. Buying pops the picture and dips the balance, and the screen stays open to buy more. Food & Care has the aisles **Food** and **Care**, Decor has **Plants**, **Decorations**, **Substrates** and **Backdrops**, and Gear has **Equipment** and **Tanks**; each can be
 sorted by price, low to high or high to low. Plants and Decorations start with a "Room Here" bar
 (plants + decor used of the tank's limit, with stone and wood counted apart); Gear lists what's for sale first and shrinks gear you already own to
 slim rows under **Already Yours**. **Tools** is laid out the same way.
 
 Gear with levels (Tank Light, Auto Feeder and Filter Lv 1–3, and the Small → Medium → Large tank sizes) is **one card**
-per line, not one per level. It shows the next level you can buy, with a pip per level (bought ones filled, the next
+per line, not one per level. Its screen shows the next level you can buy, with a pip per level (bought ones filled, the next
 one ringed) and "Lv 1 of 3" / "Lv 1 → 2". Once you own a level, the button reads **Upgrade** and the card turns into
 the next level as soon as you buy it; with every level bought it moves to **Already Yours** ("Max Level"). The tank
 sizes say Upgrade from the start, since they grow the tank you already have. The chains come from each item's

@@ -164,7 +164,7 @@ export class Panels {
       sound.click();
       this.shopBack();
     });
-    swipeBack($("shopGrid"), () => this.shop.onPet, () => this.shopBack());
+    swipeBack($("shopGrid"), () => this.shop.onPage, () => this.shopBack());
     $("tankBack").innerHTML = CHEV_LEFT;
     this.habitat = new HabitatMenu(host, { shop: (tab) => this.openShop(tab), close: () => this.close() });
     this.settings = new SettingsMenu(host);
@@ -281,7 +281,7 @@ export class Panels {
     this.storage.render();
   }
 
-  /** from a pet in the Shop back to the list; false when there is nothing to go back to */
+  /** from a pet or item in the Shop back to the list; false when there is nothing to go back to */
   shopBack() {
     return this.shop.back();
   }

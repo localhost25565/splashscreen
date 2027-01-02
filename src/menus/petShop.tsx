@@ -16,7 +16,8 @@ import { $, fmtMoney } from "#ui/hud";
 import { inMyUnit, rangeText } from "#ui/temperature";
 import { titleCase } from "#ui/text";
 import { showShopPet } from "#ui/thumbs";
-import { Cards, Facts, Note, Pic, Roll, STAGE, Section } from "./kit";
+import { Detail } from "./detail";
+import { Cards, Note, Pic, Roll, STAGE, Section } from "./kit";
 
 export interface PetShopHost {
   state: GameState;
@@ -31,10 +32,12 @@ export interface PetShopHost {
 }
 
 const dollars = (cents: number) => "$" + fmtMoney(cents);
-const NAME = "tw:text-[15px] tw:leading-tight tw:font-semibold tw:sm:text-[16.5px]";
+export const NAME = "tw:text-[15px] tw:leading-tight tw:font-semibold tw:sm:text-[16.5px]";
 const RARE = <span className="tw:absolute tw:top-1.5 tw:left-1.5 tw:rounded-full tw:bg-night/75 tw:px-2.5 tw:py-1 tw:text-[11.5px] tw:leading-none tw:font-semibold tw:text-gold">Rare</span>;
-const ITEM = "tw:group tw:flex tw:flex-col tw:p-0 tw:text-left";
-const WORDS = "tw:flex tw:w-full tw:flex-1 tw:flex-col tw:gap-1 tw:px-0.5 tw:pt-2.5";
+/** a card of the Shop's lists, and the words under its picture */
+export const ITEM = "tw:group tw:flex tw:flex-col tw:p-0 tw:text-left";
+export const STAND = `${STAGE} tw:aspect-4/3 tw:w-full tw:rounded-[18px] tw:outline-2 tw:outline-transparent tw:transition-[outline-color] tw:group-hover:outline-gold/60`;
+export const WORDS = "tw:flex tw:w-full tw:flex-1 tw:flex-col tw:gap-1 tw:px-0.5 tw:pt-2.5";
 /** the species of an aisle */
 const inAisle = (aisle: PetAisleId) => {
   const groups: readonly AisleId[] = PET_AISLES.find((a) => a.id === aisle)!.of;
@@ -147,7 +150,7 @@ export class PetShop {
         $("shopGrid").scrollTop = 0;
         $("shopBack").focus({ preventScroll: true });
       }}>
-        <span className={`${STAGE} tw:aspect-4/3 tw:w-full tw:rounded-[18px] tw:outline-2 tw:outline-transparent tw:transition-[outline-color] tw:group-hover:outline-gold/60`}>{this.picture(id, here[0])}{SPECIES[id].rare !== undefined && RARE}</span>
+        <span className={STAND}>{this.picture(id, here[0])}{SPECIES[id].rare !== undefined && RARE}</span>
         <span className={WORDS}>
           <span className={NAME}>{SPECIES[id].name}</span>
           <span className="tw:flex tw:flex-wrap tw:items-baseline tw:justify-between tw:gap-x-2">
@@ -202,52 +205,49 @@ export class PetShop {
     const min = petMinTank(id), happy = petHappyTank(id), care = CARE[id];
     const stop = no ?? (host.petCount() >= maxPets() ? "Your Habitat Is Full" : !canPay(host.state, price) ? `Need ${dollars(price - host.state.cents)} More` : null);
     return (
-      <div className="tw:gap-x-9 tw:min-[900px]:grid tw:min-[900px]:grid-cols-[3fr_2fr] tw:low:grid tw:low:grid-cols-2">
-        {/* the pet, and the others of its kind that are here */}
-        <div className="tw:self-start tw:pt-1 tw:min-[900px]:sticky tw:min-[900px]:top-0 tw:low:sticky tw:low:top-0">
-          <span className={`${STAGE} tw:aspect-4/3 tw:max-h-[min(46dvh,560px)] tw:w-full tw:rounded-[18px] tw:min-[900px]:max-h-[calc(100dvh-260px)] tw:low:max-h-[calc(100dvh-170px)]`}>{this.picture(id, f, true)}{sp.rare !== undefined && RARE}</span>
-          {here.length > 1 && (
-            <div role="radiogroup" aria-label="Pick One" className="tw:mt-2.5 tw:grid tw:grid-cols-[repeat(auto-fill,minmax(64px,1fr))] tw:gap-2">
-              {here.map((m, i) => (
-                <button key={m.seed} type="button" role="radio" aria-checked={m === f} aria-label={`${petTitle(id, m.variant)}, ${i + 1} of ${here.length}`} onClick={() => {
-                  if (m.seed === this.seed) return;
-                  sound.click();
-                  this.seed = m.seed;
-                  this.redraw();
-                }} className={`${STAGE} tw:aspect-4/3 tw:rounded-[11px] tw:p-0 tw:inset-ring ${m === f ? "tw:outline-2 tw:outline-gold" : "tw:inset-ring-line"}`}>{this.picture(id, m)}</button>
-              ))}
-            </div>
-          )}
-          <Roll text={`${here.length} in Stock`} className="tw:mt-2 tw:ml-1 tw:block tw:text-[12.5px] tw:text-dim" />
-        </div>
-        {/* what it is, and how it would do in this tank */}
-        <div className="tw:pt-3 tw:min-[900px]:pt-1">
-          <span role="heading" aria-level={3} className="tw:block tw:font-(family-name:--serif) tw:text-[25px] tw:leading-tight tw:font-medium tw:min-[900px]:text-[30px]">{title}</span>
-          <i className="tw:text-[13.5px] tw:text-dim">{sp.scientific}</i>
-          <span className="tw:mt-2.5 tw:block tw:text-[14.5px] tw:leading-normal">{sp.blurb}</span>
-          <div className="tw:my-3 tw:grid tw:gap-1.5">
-            {no ? <Note tone="warn">It can't live in this tank. {no.replace("Tank", "tank").replace("Saltwater", "saltwater").replace("Freshwater", "freshwater").replace("Needs", "It needs")}.</Note>
-              : worries.length ? worries.map((w) => <Note key={w} tone="warn">{w}</Note>)
-              : <Note tone="good">It suits this tank.</Note>}
-          </div>
-          <Facts items={[
-            ...(sex && !parts.some((p) => p.key === "sex") ? [["Sex", sex === "m" ? "Male" : "Female"] as const] : []),
-            ...parts.map((p) => [p.label, p.options.find((o) => o.id === p.value)?.name ?? p.value] as const),
-            ["Tank", min === "tiny" ? "Any Size" : `${TANK_SIZES[min].gallons} gal+`, happy === min ? "" : `Happiest in ${TANK_SIZES[happy].gallons} gal or more.`],
-            ["Water", titleCase(WATER_NAMES[petWater(id)]), `${rangeText(sp.tempMin, sp.tempMax)}.`],
-            ["Size", `Up to ${cmText(biggestCm(id))}`],
-            ["Care", ...care.difficulty],
-            ["Temperament", ...care.temper],
-            ["Diet", ...care.eats],
-          ]} />
-          <span className="tw:mt-3 tw:mb-4 tw:block tw:text-[13.5px] tw:leading-normal tw:text-dim"><span className="tw:font-semibold tw:text-ink">Needs </span>{inMyUnit(sp.needs)}</span>
-          {/* buying it: always in reach at the bottom */}
-          <div className="tw:sticky tw:bottom-[-15px] tw:z-2 tw:-mb-4 tw:flex tw:items-center tw:gap-4 tw:bg-linear-to-b tw:from-transparent tw:to-night tw:to-30% tw:pt-3 tw:pb-4">
-            <span className="tw:font-(family-name:--serif) tw:text-[25px] tw:tabular-nums">{dollars(price)}</span>
-            <button type="button" data-key="buy" disabled={!!stop} onClick={() => this.buy(id, f, price)} className="tw:min-h-12 tw:min-w-0 tw:flex-1 tw:rounded-[14px] tw:bg-gold tw:px-3 tw:text-[15px] tw:leading-tight tw:font-semibold tw:text-balance tw:text-night tw:disabled:cursor-default tw:disabled:bg-[#2c3b3c] tw:disabled:text-dim">{stop ?? `Buy ${title}`}</button>
-          </div>
-        </div>
-      </div>
+      <Detail
+        picture={<>{this.picture(id, f, true)}{sp.rare !== undefined && RARE}</>}
+        under={
+          <>
+            {here.length > 1 && (
+              <div role="radiogroup" aria-label="Pick One" className="tw:mt-2.5 tw:grid tw:grid-cols-[repeat(auto-fill,minmax(64px,1fr))] tw:gap-2">
+                {here.map((m, i) => (
+                  <button key={m.seed} type="button" role="radio" aria-checked={m === f} aria-label={`${petTitle(id, m.variant)}, ${i + 1} of ${here.length}`} onClick={() => {
+                    if (m.seed === this.seed) return;
+                    sound.click();
+                    this.seed = m.seed;
+                    this.redraw();
+                  }} className={`${STAGE} tw:aspect-4/3 tw:rounded-[11px] tw:p-0 tw:inset-ring ${m === f ? "tw:outline-2 tw:outline-gold" : "tw:inset-ring-line"}`}>{this.picture(id, m)}</button>
+                ))}
+              </div>
+            )}
+            <Roll text={`${here.length} in Stock`} className="tw:mt-2 tw:ml-1 tw:block tw:text-[12.5px] tw:text-dim" />
+          </>
+        }
+        title={title}
+        scientific={sp.scientific}
+        blurb={sp.blurb}
+        notes={
+          no ? <Note tone="warn">It can't live in this tank. {no.replace("Tank", "tank").replace("Saltwater", "saltwater").replace("Freshwater", "freshwater").replace("Needs", "It needs")}.</Note>
+          : worries.length ? worries.map((w) => <Note key={w} tone="warn">{w}</Note>)
+          : <Note tone="good">It suits this tank.</Note>
+        }
+        facts={[
+          ...(sex && !parts.some((p) => p.key === "sex") ? [["Sex", sex === "m" ? "Male" : "Female"] as const] : []),
+          ...parts.map((p) => [p.label, p.options.find((o) => o.id === p.value)?.name ?? p.value] as const),
+          ["Tank", min === "tiny" ? "Any Size" : `${TANK_SIZES[min].gallons} gal+`, happy === min ? "" : `Happiest in ${TANK_SIZES[happy].gallons} gal or more.`],
+          ["Water", titleCase(WATER_NAMES[petWater(id)]), `${rangeText(sp.tempMin, sp.tempMax)}.`],
+          ["Size", `Up to ${cmText(biggestCm(id))}`],
+          ["Care", ...care.difficulty],
+          ["Temperament", ...care.temper],
+          ["Diet", ...care.eats],
+        ]}
+        more={<span className="tw:mt-3 tw:mb-4 tw:block tw:text-[13.5px] tw:leading-normal tw:text-dim"><span className="tw:font-semibold tw:text-ink">Needs </span>{inMyUnit(sp.needs)}</span>}
+        price={dollars(price)}
+        action={`Buy ${title}`}
+        stop={stop}
+        press={() => this.buy(id, f, price)}
+      />
     );
   }
 

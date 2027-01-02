@@ -195,10 +195,13 @@ export function silhouetteThumb(renderer: WebGLRenderer, species: SpeciesId, var
 
 /** the bowl's Tank Light is its own desk lamp */
 const isBowlLight = (id: string) => TANK.round && id.startsWith("light");
-const itemKey = (id: string, big: boolean) => "item:" + id + (isBowlLight(id) ? ":bowl" : "") + (big ? ":big" : "");
+const itemKey = (id: string, big: Big) => "item:" + id + (isBowlLight(id) ? ":bowl" : "") + sizeKey(big);
 
-/** `big`: the larger picture for the Shop's cards */
-export function itemThumb(renderer: WebGLRenderer, id: string, big = false): Thumb {
+/** how large a picture is drawn: for a list, for the Shop's cards (true) or for a screen of its own ("page") */
+type Big = boolean | "page";
+const sizeKey = (big: Big) => (big === "page" ? ":page" : big ? ":big" : "");
+const sizeOf = (big: Big) => (big === "page" ? 8 : big ? 4 : 1);
+export function itemThumb(renderer: WebGLRenderer, id: string, big: Big = false): Thumb {
   const bowlLight = isBowlLight(id), key = itemKey(id, big);
   let url: Thumb | undefined = cachedThumb(key);
   if (!url) {
@@ -243,7 +246,7 @@ export function itemThumb(renderer: WebGLRenderer, id: string, big = false): Thu
       obj.rotation.set(0.15, 0.55, -0.6);
       free = () => halves.forEach((m) => m.geometry.dispose());
     } else obj = meshFor(id); // (shared geometry and material: nothing to free)
-    url = snap(key, renderer, obj, c.kind === "gear", big ? 4 : 1);
+    url = snap(key, renderer, obj, c.kind === "gear", sizeOf(big));
     free();
   }
   return url;
@@ -283,11 +286,11 @@ function heapGeometry(m: Material) {
 }
 
 let heapMat: MeshStandardMaterial | null = null;
-const subKey = (m: Material) => "sub:" + m;
+const subKey = (m: Material, big: Big) => "sub:" + m + sizeKey(big);
 
 /** a little heap of a soil or substrate, as it lies on the floor */
-function substrateThumb(renderer: WebGLRenderer, m: Material): Thumb {
-  const key = subKey(m), had = cachedThumb(key);
+function substrateThumb(renderer: WebGLRenderer, m: Material, big: Big): Thumb {
+  const key = subKey(m, big), had = cachedThumb(key);
   if (had) return had;
   if (!heapMat) addGrains((heapMat = new MeshStandardMaterial()), "floor");
   const heap = new Group(), geo = heapGeometry(m), pieces = heapPieces(m, HEAP_R, heapHeight);
@@ -295,13 +298,13 @@ function substrateThumb(renderer: WebGLRenderer, m: Material): Thumb {
   if (pieces) heap.add(pieces);
   heap.rotation.x = 0.22; // (tipped toward you, so its top shows)
   // (framed close: a low heap is much wider than it is tall)
-  const url = snap(key, renderer, heap, false, 4, null, undefined, { y: HEAP_H * 0.3, z: 0, r: HEAP_R * 1.02 } as FishModel["frame"]);
+  const url = snap(key, renderer, heap, false, sizeOf(big), null, undefined, { y: HEAP_H * 0.3, z: 0, r: HEAP_R * 1.02 } as FishModel["frame"]);
   geo.dispose();
   pieces?.geometry.dispose();
   (pieces?.material as MeshStandardMaterial | undefined)?.dispose();
   return url;
 }
-export const showSubstrate = (img: HTMLImageElement, renderer: WebGLRenderer, m: Material) => lazy(img, subKey(m), () => substrateThumb(renderer, m));
+export const showSubstrate = (img: HTMLImageElement, renderer: WebGLRenderer, m: Material, big: Big = true) => lazy(img, subKey(m, big), () => substrateThumb(renderer, m, big));
 
 // ------------------------------------------------------------------ pictures for lists
 // Drawing a picture builds its model, so a list shows at once with its pictures still to come: they are drawn a few each
@@ -353,33 +356,33 @@ function drawSome() {
 }
 
 /** the Shop's picture of one of the cleanup crew, seen from above and to the side */
-export function crewThumb(renderer: WebGLRenderer, id: CrewId): Thumb {
-  const key = "crew:" + id;
+export function crewThumb(renderer: WebGLRenderer, id: CrewId, big: Big = true): Thumb {
+  const key = "crew:" + id + sizeKey(big);
   let url: Thumb | undefined = cachedThumb(key);
   if (!url) {
     if (!scene) setup();
     const m = new Mesh(CREW_GEO[id], CREW_MAT[id]);
     m.rotation.set(0.75, -0.55, 0, "XYZ");
-    url = snap(key, renderer, m, false, 4); // (shared geometry and material: nothing to free)
+    url = snap(key, renderer, m, false, sizeOf(big)); // (shared geometry and material: nothing to free)
   }
   return url;
 }
 /** the Shop's picture of an ant colony: its queen */
-export function antThumb(renderer: WebGLRenderer, id: AntId): Thumb {
-  const key = "ants:" + id;
+export function antThumb(renderer: WebGLRenderer, id: AntId, big: Big = true): Thumb {
+  const key = "ants:" + id + sizeKey(big);
   let url: Thumb | undefined = cachedThumb(key);
   if (!url) {
     if (!scene) setup();
     const m = new Mesh(ANT_GEO[id].queen, id === "harvester" ? harvesterMat : gardenMat);
     m.rotation.set(0.75, -0.55, 0, "XYZ");
-    url = snap(key, renderer, m, false, 4);
+    url = snap(key, renderer, m, false, sizeOf(big));
   }
   return url;
 }
-export const showAnt = (img: HTMLImageElement, renderer: WebGLRenderer, id: AntId) => lazy(img, "ants:" + id, () => antThumb(renderer, id));
-export const showCrew = (img: HTMLImageElement, renderer: WebGLRenderer, id: CrewId) => lazy(img, "crew:" + id, () => crewThumb(renderer, id));
+export const showAnt = (img: HTMLImageElement, renderer: WebGLRenderer, id: AntId, big: Big = true) => lazy(img, "ants:" + id + sizeKey(big), () => antThumb(renderer, id, big));
+export const showCrew = (img: HTMLImageElement, renderer: WebGLRenderer, id: CrewId, big: Big = true) => lazy(img, "crew:" + id + sizeKey(big), () => crewThumb(renderer, id, big));
 
-export const showItem = (img: HTMLImageElement, renderer: WebGLRenderer, id: string, big = false) =>
+export const showItem = (img: HTMLImageElement, renderer: WebGLRenderer, id: string, big: Big = false) =>
   lazy(img, itemKey(id, big), () => itemThumb(renderer, id, big));
 export const showFish = (img: HTMLImageElement, renderer: WebGLRenderer, species: SpeciesId, variant?: string, big = false, seed?: number, grow = 1) =>
   lazy(img, fishKey(species, variant, big, seed, grow), () => fishThumb(renderer, species, variant, big, seed, grow));

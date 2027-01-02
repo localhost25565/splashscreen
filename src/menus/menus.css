@@ -65,9 +65,6 @@
 .tw\:-mx-1\.5 {
   margin-inline: calc(var(--tw-spacing) * -1.5);
 }
-.tw\:my-0\.5 {
-  margin-block: calc(var(--tw-spacing) * 0.5);
-}
 .tw\:my-2\.5 {
   margin-block: calc(var(--tw-spacing) * 2.5);
 }
@@ -125,11 +122,8 @@
 .tw\:ml-1 {
   margin-left: var(--tw-spacing);
 }
-.tw\:line-clamp-2 {
-  overflow: hidden;
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+.tw\:ml-1\.5 {
+  margin-left: calc(var(--tw-spacing) * 1.5);
 }
 .tw\:block {
   display: block;
@@ -242,9 +236,6 @@
 }
 .tw\:w-2 {
   width: calc(var(--tw-spacing) * 2);
-}
-.tw\:w-4 {
-  width: calc(var(--tw-spacing) * 4);
 }
 .tw\:w-6 {
   width: calc(var(--tw-spacing) * 6);
@@ -658,9 +649,6 @@
 .tw\:px-3\.5 {
   padding-inline: calc(var(--tw-spacing) * 3.5);
 }
-.tw\:px-4\.5 {
-  padding-inline: calc(var(--tw-spacing) * 4.5);
-}
 .tw\:px-6 {
   padding-inline: calc(var(--tw-spacing) * 6);
 }
@@ -834,9 +822,6 @@
 }
 .tw\:text-leaf {
   color: #c3d9a0;
-}
-.tw\:text-moss {
-  color: var(--moss);
 }
 .tw\:text-night {
   color: var(--night);
@@ -1026,9 +1011,6 @@
 .tw\:disabled\:bg-\[\#2c3b3c\]:disabled {
   background-color: #2c3b3c;
 }
-.tw\:disabled\:bg-soft:disabled {
-  background-color: var(--soft);
-}
 .tw\:disabled\:text-dim:disabled {
   color: var(--muted);
 }
@@ -1070,12 +1052,6 @@
   }
 }
 @media (width >= 40rem) {
-  .tw\:sm\:line-clamp-3 {
-    overflow: hidden;
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 3;
-  }
   .tw\:sm\:hidden {
     display: none;
   }
@@ -1134,6 +1110,17 @@
   }
   .tw\:low\:grid-cols-2 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .tw\:low\:bg-linear-to-b {
+    --tw-gradient-position: to bottom;
+  }
+  @supports (background-image: linear-gradient(in lab, red, red)) {
+    .tw\:low\:bg-linear-to-b {
+      --tw-gradient-position: to bottom in oklab;
+    }
+  }
+  .tw\:low\:bg-linear-to-b {
+    background-image: linear-gradient(var(--tw-gradient-stops));
   }
 }
 @media (min-width: 900px), (orientation: landscape) and (max-height: 500px) and (min-width: 600px) {

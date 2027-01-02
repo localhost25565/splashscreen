@@ -1,6 +1,6 @@
 // The pieces the React menus are made of: rows, switches, choices, sliders and buttons. Each is at least 44 px to a finger
 // and tighter under a mouse; every one works from the keyboard. Classes are Tailwind's (tailwind.css).
-import { useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
+import { useLayoutEffect, useRef, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import { sound } from "#audio";
 import { icon, type IconName } from "#ui/icons";
 import { roll } from "#ui/rolling";
@@ -201,12 +201,6 @@ export function Facts({ items }: { items: (readonly [label: string, value: React
       ))}
     </div>
   );
-}
-
-/** a description cut short; a tap shows the rest of it */
-export function Blurb({ text }: { text: string }) {
-  const [all, setAll] = useState(false);
-  return <button type="button" aria-expanded={all} onClick={() => setAll(!all)} className={`tw:p-0 tw:text-left tw:text-[12.5px] tw:leading-snug tw:text-dim tw:sm:text-[13.5px] ${all ? "" : "tw:line-clamp-2 tw:sm:line-clamp-3"}`}>{text}</button>;
 }
 
 /** which end of the prices comes first */

@@ -140,8 +140,9 @@ src/
   config/touch.ts        how many leaves bend at once and how finely the waves are worked out, for High and for Low (provisional)
   config/finish.ts       how strong each part of the showcase look's finish is, for High and for Low (provisional)
   menus/settings.tsx     Settings: its four pages (Display, Controls, Sound, Game), in React
-  menus/shop.tsx         the Shop's sheet: its tabs, and what is for sale in Food & Care, Decor, Gear and Tools
-  menus/petShop.tsx      the Shop's Inhabitants page: the species in stock, one price-sorted list for each water, and one species' own page with the very pets for sale
+  menus/shop.tsx         the Shop's sheet: its departments and aisles, and what is for sale in Food & Care, Decor, Gear and Tools
+  menus/petShop.tsx      the Shop's pets: the species of one aisle, and one species' own page with the very pets for sale
+  menus/detail.tsx       the screen of one thing in the Shop, a pet or an item: picture, facts and the Buy button
   menus/storage.tsx      Storage: decor put away, spare substrates, decor this habitat has out, and the Pearl Collection
   menus/habitat.tsx      the Habitat sheet: Inhabitants, Water, My Habitats (every tank: go, rename, remove)
   menus/pet.tsx          a pet's card in Inhabitants and its profile (Overview, Care Guide, Breeding)

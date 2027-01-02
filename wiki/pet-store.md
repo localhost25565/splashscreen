@@ -42,6 +42,6 @@ The balance in the top line opens the Shop (`menus/petShop.tsx`, on the sheet of
 - It fills the screen: more and bigger cards the wider it is. On a wide screen or a phone on its side a species has its picture beside the facts and
   the Buy button; upright, the picture is on top. Messages land at the bottom, clear of the tabs and the Buy button. The rules are the "Shop page" block
   at the end of `styles.css`.
-- A species opens on the very pets in stock, each with its own look, sex and price. Beside them: what it needs, whether it suits this tank, and
+- Everything opens on a screen of its own (`menus/detail.tsx`). A species opens on the very pets in stock, each with its own look, sex and price. Beside them: what it needs, whether it suits this tank, and
   its tank size, water, full size, care difficulty, temperament and diet.
 - Everything is sold at any hour, day or night.

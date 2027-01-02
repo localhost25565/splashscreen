@@ -1456,7 +1456,7 @@ html.viewing #shop { --card-row: 22px; }
   html.viewing #shopGrid { --col: 100%; padding-left: 20px; }
 }
 @media not all and (min-width: 900px) {
-  @media not ((orientation: landscape) and (max-height: 500px) and (min-width: 600px)) { #shop.on-pet :is(#shopTabs, #shopNav) { display: none; } }
+  @media not ((orientation: landscape) and (max-height: 500px) and (min-width: 600px)) { #shop.on-page :is(#shopTabs, #shopNav) { display: none; } }
 }
 @media (min-width: 700px) and (max-width: 999px) and (min-height: 501px) { html.viewing #shop { --gap: 16px; --side: 22px; } html.viewing #shopTabs { margin-inline: var(--side); } }
 /* upright and narrow: the picture on top, the facts under it, and the Buy button right across */

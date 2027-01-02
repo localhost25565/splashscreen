@@ -172,33 +172,44 @@ else describe("the real page", () => {
     const state = (what: string) => g.ask(`game.state.${what}`);
     const text = (id: string) => g.ask(`document.getElementById("${id}").textContent`);
     const press = (id: string, name: string) => g.ask(`void [...document.getElementById("${id}").querySelectorAll("button")].find((b) => (b.getAttribute("aria-label") ?? b.textContent).startsWith("${name}")).click()`);
+    /** a thing of the Shop's list: open it on its own screen, and buy it there */
+    const buy = async (name: string) => {
+      await g.ask(`void [...document.querySelectorAll("#shopGrid button[data-key]")].find((b) => b.textContent.includes("${name}")).click()`);
+      expect(await text("shopTitle")).toStartWith(name);
+      await press("shopGrid", "Buy " + name);
+    };
+    const back = () => g.ask(`void document.getElementById("shopBack").click()`);
     await g.ask("void (game.state.cents = 100000)");
-    // food: the price is paid, and the card counts what you have
+    // food: the price is paid, and its screen and its card count what you have
     await g.ask(`void game.panels.openShop("food")`);
     const flakes = await state("food.flake ?? 0");
-    await press("shopGrid", "Buy Flakes");
+    await buy("Flakes");
     const now = await state("food.flake");
     expect(now).toBeGreaterThan(flakes);
     expect(await text("shopGrid")).toContain(`You Have ${now}`);
     expect(await state("cents")).toBeLessThan(100000);
+    await back();
+    expect(await text("shopTitle")).toBe("Shop");
+    expect(await text("shopGrid")).toContain(`You Have ${now}`);
     // a tool turns into a row under "Already Yours"
     await g.ask(`void game.panels.openShop("tools")`);
-    await press("shopGrid", "Buy Aquarium Net");
+    await buy("Aquarium Net");
     expect(await state("tools")).toEqual(["net"]);
     // the scissors too: until they are bought, picking them up leads to the Shop
     const cut = `document.querySelector('[data-tool="cut"]')`;
     expect(await g.ask(`${cut}.querySelector("small").textContent`)).toBe("Cut plants · $4.00 in the Shop");
     await g.ask(`void ${cut}.click()`);
     expect(await g.ask(`document.getElementById("handChooser").classList.contains("hidden")`)).toBe(true);
-    await press("shopGrid", "Buy Aquascaping Scissors");
+    await buy("Aquascaping Scissors");
     expect(await state("tools")).toEqual(["net", "scissors"]);
     expect(await g.ask(`${cut}.querySelector("small").textContent`)).toBe("Tap a plant to cut it there");
+    await back();
     expect(await text("shopGrid")).toContain("Already Yours");
     // a pet: its own page, and back to the list
     await g.ask(`void game.panels.openShop("pets")`);
     await g.ask(`void document.querySelector('#shopGrid button[data-key]:not([data-key="sort"])').click()`);
     expect(await text("shopGrid")).toContain("Temperament");
-    await g.ask(`void document.getElementById("shopBack").click()`);
+    await back();
     expect(await text("shopGrid")).toContain("in Stock");
     // the crabs have an aisle of their own
     await press("shopNav", "Crabs & Crayfish");
@@ -206,7 +217,7 @@ else describe("the real page", () => {
     // decor goes to Storage and out again
     await g.ask(`void game.panels.openShop("decor")`);
     const out = await state("items.length");
-    await press("shopGrid", "Buy Duckweed");
+    await buy("Duckweed");
     expect(await state("items.length")).toBe(out + 1);
     await g.ask("void game.panels.openStorage()");
     await press("storageBody", "Store");
@@ -217,7 +228,7 @@ else describe("the real page", () => {
     expect(await text("storageBody")).not.toContain("Aqua Soil");
     await g.ask(`void game.panels.openShop("decor")`);
     await press("shopNav", "Substrates");
-    await press("shopGrid", "Buy Aqua Soil");
+    await buy("Aqua Soil");
     await g.ask("void game.panels.openStorage()");
     expect(await text("storageBody")).toContain("Aqua Soil 5 L");
     await press("storageBody", "Lay Aqua Soil");
