@@ -123,10 +123,10 @@ export function ListingPage({ host, l, no, home }: { host: MarketHost; l: Listin
           ["Temperament", ...CARE[p.species].temper],
           ["Origin", p.bred ? "Bred at Home" : "From the Shop"],
         ]} />
-        <div className="tw:sticky tw:bottom-[-15px] tw:z-2 tw:mt-3 tw:-mb-4 tw:bg-linear-to-b tw:shadow-[0_8px_0_var(--night)] tw:from-transparent tw:to-night tw:to-30% tw:pt-3 tw:pb-4">
-          {no && no !== home && <span className="tw:mb-2 tw:block tw:text-[13px] tw:leading-snug tw:text-warn">{no}</span>}
+        <div data-buy-bar className="tw:sticky tw:bottom-[-10px] tw:z-2 tw:mt-3 tw:-mb-2.5 tw:rounded-[20px] tw:border tw:border-line tw:bg-night tw:p-1.5">
+          {no && no !== home && <span className="tw:mt-1 tw:mb-2 tw:block tw:px-3 tw:text-[13px] tw:leading-snug tw:text-warn">{no}</span>}
           <span className="tw:flex tw:items-center tw:gap-4">
-            <span className="tw:text-[21px] tw:font-semibold tw:text-gold tw:tabular-nums">{dollars(l.price)}</span>
+            <span className="tw:pl-3 tw:text-[21px] tw:font-semibold tw:text-gold tw:tabular-nums">{dollars(l.price)}</span>
             <button type="button" data-key="buy" disabled={busy || !!no} onClick={async () => {
               setBusy(true);
               await host.buy(l);

@@ -37,9 +37,9 @@ export function Detail({ picture, under, title, scientific, blurb, notes, facts,
         {notes && <div className="tw:mb-3 tw:grid tw:gap-1.5">{notes}</div>}
         {facts.length > 0 && <Facts items={facts} />}
         {more}
-        {/* buying it: always in reach at the bottom, on a dark ground where a long page scrolls under it */}
-        <div className={`tw:sticky tw:bottom-[-15px] tw:z-2 tw:mt-1 tw:-mb-4 tw:flex tw:items-center tw:gap-4 tw:from-transparent tw:to-night tw:to-30% tw:pt-3 tw:pb-4 ${facts.length > 4 ? "tw:bg-linear-to-b tw:shadow-[0_8px_0_var(--night)]" : "tw:low:bg-linear-to-b tw:low:shadow-[0_8px_0_var(--night)]"}`}>
-          {price && <span className="tw:text-[21px] tw:font-semibold tw:text-gold tw:tabular-nums">{price}</span>}
+        {/* buying it: always in reach at the bottom, on a panel of its own that a long page scrolls under */}
+        <div data-buy-bar className="tw:sticky tw:bottom-[-10px] tw:z-2 tw:mt-3 tw:-mb-2.5 tw:flex tw:items-center tw:gap-4 tw:rounded-[20px] tw:border tw:border-line tw:bg-night tw:p-1.5">
+          {price && <span className="tw:pl-3 tw:text-[21px] tw:font-semibold tw:text-gold tw:tabular-nums">{price}</span>}
           <button type="button" data-key="buy" disabled={!!stop} onClick={press} className="tw:min-h-12 tw:min-w-0 tw:flex-1 tw:rounded-[14px] tw:bg-gold tw:px-3 tw:text-[15px] tw:leading-tight tw:font-semibold tw:text-balance tw:text-night tw:disabled:cursor-default tw:disabled:bg-[#2c3b3c] tw:disabled:text-dim">{stop || action}</button>
         </div>
       </div>

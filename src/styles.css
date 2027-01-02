@@ -1429,6 +1429,8 @@ html.viewing #shop { --gap: 24px; --side: 28px; inset: calc(var(--gap) + var(--s
 html.viewing #shop :is(.sheet-head, #shopGrid) { --col: 1100px; }
 /* (it covers the controls: they go away rather than peek out round its edge) */
 #viewHud { transition: opacity 0.2s, visibility 0.2s; }
+/* the Buy bar floats 6px above the bottom (menus/detail.tsx, market.tsx): the page under it ends there too, so no text peeks out below */
+.sheet-body:has([data-buy-bar]) { mask-image: linear-gradient(#000 calc(100% - 6px), transparent calc(100% - 6px)); }
 html.viewing #app:has(#shop:not(.hidden, .closing)) #viewHud { opacity: 0; visibility: hidden; }
 /* the balance, in the header */
 html.viewing #shop .small-money { display: inline-flex; gap: 0; padding: 0 6px; background: none; box-shadow: none; color: var(--gold); font-size: 19px; font-weight: 600; }
