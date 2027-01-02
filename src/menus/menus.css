@@ -848,6 +848,10 @@
 .tw\:opacity-50 {
   opacity: 50%;
 }
+.tw\:shadow-\[0_8px_0_var\(--night\)\] {
+  --tw-shadow: 0 8px 0 var(--tw-shadow-color, var(--night));
+  box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
+}
 .tw\:inset-ring {
   --tw-inset-ring-shadow: inset 0 0 0 1px var(--tw-inset-ring-color, currentcolor);
   box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
@@ -1121,6 +1125,10 @@
   }
   .tw\:low\:bg-linear-to-b {
     background-image: linear-gradient(var(--tw-gradient-stops));
+  }
+  .tw\:low\:shadow-\[0_8px_0_var\(--night\)\] {
+    --tw-shadow: 0 8px 0 var(--tw-shadow-color, var(--night));
+    box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
   }
 }
 @media (min-width: 900px), (orientation: landscape) and (max-height: 500px) and (min-width: 600px) {

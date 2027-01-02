@@ -372,7 +372,7 @@ export class ShopMenu {
         ],
         pick: isopod && (
           <>
-            <span role="radiogroup" aria-label="Color" className="tw:grid tw:grid-cols-3 tw:gap-2">
+            <span role="radiogroup" aria-label="Color" className="tw:grid tw:grid-cols-[repeat(auto-fill,minmax(64px,1fr))] tw:gap-2">
               {ISOPODS.map(([x, color]) => (
                 <button key={x} type="button" role="radio" aria-checked={x === id} aria-label={color} data-tip="" onClick={() => {
                   if (x === id) return;
