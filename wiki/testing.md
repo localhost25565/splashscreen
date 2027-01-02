@@ -33,7 +33,7 @@ address is one that can't exist, and `DATABASE_URL` is ignored.
 | `graphics.test.ts` | Auto graphics: when the picture gets softer, sharper or drops to Low, on pretend fast, slow and Low Power Mode devices |
 | `finish.test.ts` | The finish of the showcase look: Low has none of its heavier parts and smooths edges the cheap way, and nothing is on before the look asks for it |
 | `touch.test.ts` | Leaves giving way, decor coming to rest, waves dying down, ground sliding, bent driftwood, and the Play mode camera's way round things |
-| `shop.test.ts` | The Shop's pets: deliveries at 12 AM and 12 PM, the lineup of the day, what stays sold out |
+| `shop.test.ts` | The Shop's pets: deliveries at 12 AM and 12 PM, an aisle for every species, what stays sold out |
 | `crew.test.ts` | The isopods: what becomes of colors kept together |
 | `drape.test.ts` | Plants on a slope: every root stands on the ground right under it |
 | `ground.test.ts` | Small gaps in the sand close up instead of showing as holes; glass left bare stays bare; a buried layer never shows on top |

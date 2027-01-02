@@ -25,7 +25,6 @@ export const asianArowana: SpeciesDef = {
   curiosity: 0.5,
   finBeat: 3,
   rare: 0.2,
-  section: "rare",
   lore: "From the blackwater rivers and swamps of Southeast Asia, prized for centuries as a lucky dragon. It glides just under the surface, snatching insects and small fish, and can leap clear of the water, so a lid helps.",
   needs: "Plenty of room, warm water (24–30 °C) and no small fish for tank mates. It likes a lid over the tank.",
   variants: [

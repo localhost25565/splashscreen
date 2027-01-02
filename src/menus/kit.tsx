@@ -219,8 +219,8 @@ export function PriceSort({ high, set }: { high: boolean; set(high: boolean): vo
   );
 }
 
-/** the cards of the Shop: as many to a row as there is room for */
-export const Cards = ({ children }: { children: ReactNode }) => <div className="tw:grid tw:grid-cols-[repeat(auto-fill,minmax(var(--card-w,148px),1fr))] tw:gap-[var(--card-gap,10px)]">{children}</div>;
+/** the cards of the Shop and the Market: as many to a row as there is room for */
+export const Cards = ({ children }: { children: ReactNode }) => <div className="tw:grid tw:grid-cols-[repeat(auto-fill,minmax(var(--card-w,148px),1fr))] tw:gap-x-[var(--card-gap,10px)] tw:gap-y-[var(--card-row,var(--card-gap,10px))]">{children}</div>;
 export const CARD = "tw:flex tw:flex-col tw:rounded-[18px] tw:bg-card tw:p-2 tw:text-left tw:inset-ring tw:inset-ring-line";
 
 /** the room left for plants and decor in this habitat */

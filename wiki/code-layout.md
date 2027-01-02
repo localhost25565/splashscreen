@@ -277,5 +277,5 @@ src/
   ui/photo.ts            your own picture for the picture frame: picks, crops and shrinks it. Not used right now, like the frame
   ui/pip.ts              picture-in-picture (desktop Chrome / Edge): moves the tank's canvas into a floating window and back
   ui/noZoom.ts           blocks double-tap / pinch zoom on phones
-  store/stock.ts         random limited stock, deliveries at 12 AM and 12 PM, the lineup
+  store/stock.ts         random limited stock, deliveries at 12 AM and 12 PM
 ```

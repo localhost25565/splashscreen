@@ -24,7 +24,6 @@ export const flowerhorn: SpeciesDef = {
   nips: { rate: 0.08, dmg: 4, mood: 10 },
   finBeat: 4,
   rare: 0.3,
-  section: "rare",
   lore: "A showy, strong-willed cichlid that follows your hand along the glass. It is very territorial: it chases and nips other fish, and two flowerhorns will fight.",
   needs: "A roomy tank (it is unhappy once the tank is over 65% full), warm water (25–30 °C) and no other flowerhorns. Best with few or no tank mates.",
   variants: [

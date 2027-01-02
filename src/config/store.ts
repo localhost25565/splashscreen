@@ -1,27 +1,14 @@
 // How the Shop's pets are stocked. Deliveries come at 12 AM and 12 PM in-game (store/stock.ts).
-import { SPECIES, SPECIES_IDS, type SpeciesId, type StoreSection } from "./species";
-
-/** The sections the pets for sale are picked from (store/stock.ts), and the Collection's headings. */
-export const STORE_SECTIONS: { id: StoreSection; name: string }[] = [
-  { id: "fish", name: "Fish" },
-  { id: "invertebrates", name: "Invertebrates" },
-  { id: "rare", name: "Rare & Unique" },
-  { id: "saltwater", name: "Saltwater" },
-];
-
-/** The section a species is in. */
-export const sectionOf = (id: SpeciesId): StoreSection => SPECIES[id].section ?? (SPECIES[id].water === "salt" ? "saltwater" : SPECIES[id].kind === "fish" ? "fish" : "invertebrates");
+import { SPECIES, SPECIES_IDS, type SpeciesId } from "./species";
 
 export const STORE = {
   /** chance each unsold fish was "sold" while the delivery was away (the rest stay, and the tank is topped up) */
   soldChance: 0.4,
-  /** most species of one section for sale at once; a section with more shows them in turns, a day each */
-  maxPerShelf: 8,
   /** pets per tank [min, max], from each species' `stock` */
   stock: Object.fromEntries(SPECIES_IDS.map((id) => [id, SPECIES[id].stock])) as Record<SpeciesId, [number, number]>,
 };
 
-/** The Shop page's pet groups (menus/petShop.tsx): the racks of a real aquarium shop, by what the animals are and how they are
+/** The Collection's pet groups, which the Shop's aisles are made of (PET_AISLES): the racks of a real aquarium shop, by what the animals are and how they are
  *  kept, fresh water first. In the order they are listed. */
 export const AISLES = [
   { id: "starter", water: "fresh", name: "Bettas, Guppies & Goldfish" },
@@ -62,3 +49,16 @@ export const AISLE_OF: Record<SpeciesId, AisleId> = {
   lysmata: "crustaceans", mantis: "crustaceans", enoplometopus: "crustaceans", scarletHermit: "crustaceans",
   nardoa: "stars", patiria: "stars", akoya: "stars", octopus: "stars",
 };
+
+/** The Shop's pet aisles (menus/shop.tsx), fresh water first, each made of one or more of the groups above */
+export const PET_AISLES = [
+  { id: "fish", water: "fresh", name: "Fish", of: ["starter", "schooling", "sharks", "cichlids", "arowanas"] },
+  { id: "shrimp", water: "fresh", name: "Shrimp", of: ["shrimp"] },
+  { id: "crabs", water: "fresh", name: "Crabs & Crayfish", of: ["crabs"] },
+  { id: "snails", water: "fresh", name: "Snails & Mussels", of: ["snails"] },
+  { id: "herps", water: "fresh", name: "Turtles & Amphibians", of: ["herps"] },
+  { id: "saltFish", water: "salt", name: "Reef Fish", of: ["clowns", "reefFish", "tangs", "angels", "oddballs"] },
+  { id: "saltCrabs", water: "salt", name: "Shrimp, Crabs & Lobsters", of: ["crustaceans"] },
+  { id: "stars", water: "salt", name: "Sea Stars, Oysters & Octopuses", of: ["stars"] },
+] as const satisfies readonly { id: string; water: "fresh" | "salt"; name: string; of: readonly AisleId[] }[];
+export type PetAisleId = (typeof PET_AISLES)[number]["id"];

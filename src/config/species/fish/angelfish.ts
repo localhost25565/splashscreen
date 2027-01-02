@@ -22,7 +22,6 @@ export const angel: SpeciesDef = {
   curiosity: 0.8,
   finBeat: 3.2,
   rare: 0.5,
-  section: "rare",
   lore: "A calm, stately cichlid that glides slowly between tall plants. Peaceful with its own size, but tiny fish such as tetras fit in its mouth.",
   needs: "Warm water (24–29 °C), some tall plants to glide between, and no tiny fish for tank mates.",
   variants: [

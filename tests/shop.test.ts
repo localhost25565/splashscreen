@@ -1,9 +1,9 @@
-// The Shop's pets (store/stock.ts): deliveries at 12 AM and 12 PM on the in-game clock, and a lineup for each day.
+// The Shop's pets (store/stock.ts): deliveries at 12 AM and 12 PM on the in-game clock, and every species in an aisle.
 import { expect } from "bun:test";
 import { START, emptySave, vivaria } from "./kit";
-import { SPECIES_IDS } from "#config";
+import { AISLE_OF, PET_AISLES, SPECIES_IDS, petWater, type AisleId } from "#config";
 import { sanitizeSave, type GameState } from "#save";
-import { nextLineup, refreshStock, shelfLineup, takeFromStock } from "#store/stock";
+import { refreshStock, takeFromStock } from "#store/stock";
 import { GAME_HOUR, clockInfo, nextTwelve } from "#systems/daynight";
 
 const NOON = 6 * GAME_HOUR, MIDNIGHT = 18 * GAME_HOUR;
@@ -50,14 +50,11 @@ vivaria("coming back to the Shop after 10 minutes brings a delivery, though the 
   expect(empty()).toBe(0);
 });
 
-vivaria("the Shop's lineup lasts from 12 AM to 12 AM", async () => {
-  const day = shelfLineup(MIDNIGHT);
-  expect(shelfLineup(MIDNIGHT + 12 * GAME_HOUR)).toEqual(day);
-  expect(shelfLineup(MIDNIGHT + 24 * GAME_HOUR - 1)).toEqual(day);
-  expect(shelfLineup(MIDNIGHT - 1)).not.toEqual(day);
-  expect(nextLineup(MIDNIGHT - 1)).toEqual(day);
-  // every species has its turn
-  expect(new Set(Array.from({ length: 12 }, (_, i) => shelfLineup(i * 24 * GAME_HOUR)).flat()).size).toBe(SPECIES_IDS.length);
+vivaria("every species is for sale, in one aisle of its own water", async () => {
+  for (const id of SPECIES_IDS) {
+    const aisles = PET_AISLES.filter((a) => (a.of as readonly AisleId[]).includes(AISLE_OF[id]));
+    expect(aisles.map((a) => a.water)).toEqual([petWater(id) === "salt" ? "salt" : "fresh"]);
+  }
 });
 
 vivaria("sold out stays sold out in the saved game", async () => {

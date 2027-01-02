@@ -25,3 +25,7 @@
 }
 /* a phone held on its side: hardly any height */
 @custom-variant low (@media (orientation: landscape) and (max-height: 500px));
+/* room for the Shop's aisles down its left side (the same condition as in src/styles.css, "the Shop page") */
+@custom-variant rail {
+  @media (min-width: 900px), (orientation: landscape) and (max-height: 500px) and (min-width: 600px) { @slot; }
+}

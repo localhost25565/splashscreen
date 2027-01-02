@@ -16,9 +16,6 @@ export type SpeciesId =
 /** fish swim; shrimp and snails crawl on the gravel and the glass (shrimp also hop-swim); frogs walk and hop on land */
 export type PetKind = "fish" | "shrimp" | "snail" | "frog";
 
-/** Which section of the Shop's stock it is in: `rare` is for unique and rare pets. */
-export type StoreSection = "fish" | "invertebrates" | "rare" | "saltwater";
-
 /** One look a species comes in. Shape & colors live in src/models. */
 export interface Variant {
   id: string;
@@ -233,8 +230,6 @@ export interface SpeciesDef {
   happyTank?: TankSize;
   /** how many the store tank holds after a delivery [min, max] */
   stock: [number, number];
-  /** the section it is in (default: fish for kind "fish", invertebrates for shrimp and snails) */
-  section?: StoreSection;
   /** the water it lives in (default: fresh): it is only sold for a tank of that water, and suffers in any other */
   water?: WaterKind;
   /** picks parasites and dead skin off other fish: fish that come close are a little healthier and happier

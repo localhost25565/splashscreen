@@ -24,7 +24,6 @@ export const arowana: SpeciesDef = {
   curiosity: 0.6,
   finBeat: 3,
   rare: 0.3,
-  section: "rare",
   lore: "A big, shy predator from the flooded forests of the Amazon that patrols just under the surface, watching for insects and small fish. Anything that fits in its mouth is food, and it can leap clear of the water, so a lid helps.",
   needs: "Plenty of room, warm water (24–30 °C) and no small fish for tank mates. It likes a lid over the tank.",
   variants: [

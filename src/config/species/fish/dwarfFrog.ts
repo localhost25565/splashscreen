@@ -44,7 +44,6 @@ export const dwarf: SpeciesDef = {
   variants: DWARF_VARIANTS,
   stock: [2, 4],
   breeds: { when: "clean", max: 8, need: 2, style: "eggs", eggs: { site: "floaters", look: "scatter", inside: "larva", r: 0.017, color: 0xd8d0b4, count: [10, 16], hatch: 150 }, brood: [2, 4], grows: 480, chance: 0.2 },
-  section: "rare",
   habitat({ count, plants }) {
     let need = 1, note: string | null = null;
     if (count.dwarf < 2) { need -= 0.35; note = "Lonely: wants other dwarf frogs."; }

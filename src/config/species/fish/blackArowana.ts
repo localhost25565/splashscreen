@@ -25,7 +25,6 @@ export const blackArowana: SpeciesDef = {
   curiosity: 0.55,
   finBeat: 3,
   rare: 0.2,
-  section: "rare",
   lore: "From the dark, tea-colored blackwater of the Rio Negro. Rarer and shyer than the silver arowana, it cruises just under the surface watching for insects and small fish, and can leap clear of the water, so a lid helps.",
   needs: "Plenty of room, warm water (24–30 °C) and no small fish for tank mates. It likes a lid over the tank.",
   variants: [

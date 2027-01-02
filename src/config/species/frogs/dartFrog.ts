@@ -30,7 +30,6 @@ export const dartFrog: SpeciesDef = {
   minTank: "small",
   happyTank: "small",
   stock: [1, 3],
-  section: "rare",
   land: true,
   climate: { humidity: 70, warmth: true },
   prey: "insects",

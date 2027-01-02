@@ -5,18 +5,17 @@
 ## Supplies
 
 Beside [Inhabitants](pet-store.md) (the pets), the Shop has four tabs, in this order: **Food & Care** (food, medicine, water conditioner and salt mix), **Decor** (plants,
-decorations, substrates and backdrops), **Gear** and **Tools** (things you hold in your hand, shared by all your habitats). They share one row of tabs with Inhabitants at the top of the
-Shop. Tap a tab, or **swipe the items left or right** to move to the next one: the highlight follows your
-finger and the new page slides in from that side. The first time the Shop opens on a device, the items nudge
+decorations, substrates and backdrops), **Gear** and **Tools** (things you hold in your hand, shared by all your habitats). With Inhabitants they are
+the Shop's departments, each with its aisles: a list down the left side, or on a narrow screen a row of tabs with the aisles under it. There, tap a tab or **swipe the items left or right** to move to the next one: the highlight follows your
+finger and the new page slides in from that side. The first time the Shop opens on such a device, the items nudge
 sideways with a "Swipe to Switch Tabs" tip. Plants show their scientific name on the card.
 
-Each card shows the item's picture, a "You Have N" tag on food and care, an "Owned" / "In Use" tag on things you have, and a price
+Each card shows the item's picture, a "You Have N" tag on food and care, an "Owned" / "In Use" tag on things you have, its price and a **Buy**
 button. If you can't afford it, the button grays out and the card says how much more you need. Buying pops the card
-and dips the balance. Food & Care shows **Food** or **Care**, and Decor one of **Plants**, **Decorations**, **Substrates** and **Backdrops**; they and Gear can be
+and dips the balance. Food & Care has the aisles **Food** and **Care**, Decor has **Plants**, **Decorations**, **Substrates** and **Backdrops**, and Gear has **Equipment** and **Tanks**; each can be
 sorted by price, low to high or high to low. Plants and Decorations start with a "Room Here" bar
-(plants + decor used of the tank's limit, with stone and wood counted apart); Gear lists what's **For Sale** first and shrinks gear you already own to
-slim rows under **Already Yours**. Each heading shows how many items it holds. **Tools** is
-laid out the same way.
+(plants + decor used of the tank's limit, with stone and wood counted apart); Gear lists what's for sale first and shrinks gear you already own to
+slim rows under **Already Yours**. **Tools** is laid out the same way.
 
 Gear with levels (Tank Light, Auto Feeder and Filter Lv 1–3, and the Small → Medium → Large tank sizes) is **one card**
 per line, not one per level. It shows the next level you can buy, with a pip per level (bought ones filled, the next

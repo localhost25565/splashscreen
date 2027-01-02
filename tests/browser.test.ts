@@ -196,10 +196,13 @@ else describe("the real page", () => {
     expect(await text("shopGrid")).toContain("Already Yours");
     // a pet: its own page, and back to the list
     await g.ask(`void game.panels.openShop("pets")`);
-    await g.ask(`void document.querySelector('#shopGrid button[data-key="ghost"], #shopGrid button[data-key]:not([data-key="sort"])').click()`);
+    await g.ask(`void document.querySelector('#shopGrid button[data-key]:not([data-key="sort"])').click()`);
     expect(await text("shopGrid")).toContain("Temperament");
     await g.ask(`void document.getElementById("shopBack").click()`);
-    expect(await text("shopGrid")).toContain("Cleanup Crew");
+    expect(await text("shopGrid")).toContain("in Stock");
+    // the crabs have an aisle of their own
+    await press("shopNav", "Crabs & Crayfish");
+    expect(await text("shopGrid")).toContain("Vampire Crab");
     // decor goes to Storage and out again
     await g.ask(`void game.panels.openShop("decor")`);
     const out = await state("items.length");
@@ -213,7 +216,7 @@ else describe("the real page", () => {
     // spare substrate shows there too, and Lay takes up Landscape with it picked
     expect(await text("storageBody")).not.toContain("Aqua Soil");
     await g.ask(`void game.panels.openShop("decor")`);
-    await press("shopGrid", "Substrates");
+    await press("shopNav", "Substrates");
     await press("shopGrid", "Buy Aqua Soil");
     await g.ask("void game.panels.openStorage()");
     expect(await text("storageBody")).toContain("Aqua Soil 5 L");

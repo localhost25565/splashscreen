@@ -93,7 +93,6 @@ export const axolotl: SpeciesDef = {
   look,
   stock: [1, 1],
   breeds: { when: "clean", max: 4, need: 2, style: "eggs", eggs: { site: "plants", look: "scatter", inside: "larva", r: 0.04, color: 0xcdbf98, count: [10, 16], hatch: 200 }, brood: [1, 3], grows: 600, chance: 0.15, born: 0.25 },
-  section: "rare",
   /** only pellets: flakes don't interest it */
   diet: "pellet",
   /** only about 1 delivery in 4 brings more than one */

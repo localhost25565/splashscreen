@@ -6,18 +6,13 @@
 
 What the Shop has for sale comes from `store/stock.ts`.
 
-- **A lineup that changes:** the species are in sections: the freshwater **Fish**, **Invertebrates** and **Rare & Unique** (`section` in a species' data file,
-  `STORE_SECTIONS` in `config/store.ts`) and three for salt water (`saltRow`: common fish, every other pet, rare fish). At most **8 species** of each
-  (`STORE.maxPerShelf`) are for sale at once: a window that slides along a fixed shuffled order at **12 AM** on the in-game clock, so
-  every species keeps coming back. The lineup follows from that clock (`shelfLineup`), so it needs no saving and survives a reload. It is read when the
-  Shop opens, never under you while you browse, and species that are away keep their stock and deliveries.
+- **Every species, every day:** all of them are always listed, each in its aisle.
 - **Limited, random stock:** each species has a few pets. Rare species (`rare` in the data, the chance a delivery brings more: axolotl 1 in 4, silver arowana and flowerhorn 3 in 10, black and Asian arowanas 1 in 5, red piranha about 1 in 3, musk turtle 4 in 10, angelfish 1 in 2, panther crab, seahorse, cleaner wrasse and Nardoa sea star 7 in 10, blue bat star 6 in 10, triangle sail mussel 8 in 10, Akoya pearl oyster 3 in 4, butterflyfish and blue tang 8 in 10, yellow tang 9 in 10, mandarinfish 7 in 10, Moorish idol 4 in 10, Japanese angelfish about 1 in 3, porcupine puffer 6 in 10, lionfish, peacock flounder, peacock mantis shrimp and red reef lobster 1 in 2, Atlantic pygmy octopus 4 in 10) often have just one, but never none. Bettas arrive with a random tail, pattern, color and band, guppies with a random tail, pattern and color.
   Rarer looks cost more (betta: Koi, Marble, Crowntail, clear band, Mustard Gas; guppy: Cobra, Mosaic, Double Sword, Lyre, Multicolored).
 - **Deliveries:** at **12 AM and 12 PM** on the in-game clock (every 10 real minutes) each unsold pet has a 40% chance of having "sold" while the truck was away; the
   rest stay and every tank is topped up. That clock stands still while the game is paused or closed, so
   coming back after 10 real minutes or more brings a delivery too. Every species starts stocked on your first visit.
-- **Sold out:** only you can empty a tank, by buying every pet in it. Its card stays in the list, dimmed, and says when it is back: at the next 12,
-  or "Back Another Day" when it leaves the lineup at 12 AM.
+- **Sold out:** only you can empty a tank, by buying every pet in it. Its card stays in the list, dimmed, and says when it is back: at the next 12.
 
 Stock is saved, so the same fish are still there when you come back before the next delivery.
 
@@ -26,20 +21,23 @@ Stock is saved, so the same fish are still there when you come back before the n
 The **Poison Dart Frog** is sold with the turtles and amphibians, a few at a time, when the tank is 15 gal or more. It
 needs dry land before it can be bought.
 
-Under the pets, **Cleanup Crew** sells three springtails, and isopods in three colors on one card, by the culture (see
+The **Cleanup Crew** aisle sells three springtails, and isopods in three colors on one card, by the culture (see
 [the tank simulation](tank-simulation.md#the-cleanup-crew)).
 
-Below them, **Ant Colonies** sells a queen with her first workers ([ant colonies](tank-simulation.md#the-ant-colonies)).
+The **Ant Colonies** aisle sells a queen with her first workers ([ant colonies](tank-simulation.md#the-ant-colonies)).
 
 The balance in the top line opens the Shop (`menus/petShop.tsx`, on the sheet of `menus/shop.tsx`) over the tank. It has **Inhabitants** (the pets), then
 **Food & Care**, **Decor**, **Gear** and **Tools** ([what they sell](supplies.md)).
 
-- **Inhabitants** are split into **Freshwater** and **Saltwater**, each one list ordered by price, low to high or high to low. The Shop opens on the
-  water of the tank you are in. The groups of
-  a real aquarium shop (`AISLES` and `AISLE_OF` in `config/store.ts`; a new species needs one) say which water a species is in.
-- **Food & Care** shows **Food** or **Care** and **Decor** shows one type at a time; both, and **Gear**, can be ordered by price.
-- Every species in the lineup is listed. A species you are looking at gets no
-  delivery until you go back.
+- Each department has **aisles**, and one aisle shows at a time. Where there is room (900 px wide, or a phone on its side) departments and
+  aisles are one list down the left side, which stays while you look at a species. On a narrow screen the departments are tabs and the
+  aisles a row under them that scrolls sideways.
+- **Inhabitants** has Fish, Shrimp, Crabs & Crayfish, Snails & Mussels, Turtles & Amphibians, Cleanup Crew and Ant Colonies under
+  **Freshwater**, and Reef Fish, Shrimp, Crabs & Lobsters and Sea Stars, Oysters & Octopuses under **Saltwater** (`PET_AISLES` in
+  `config/store.ts`, made of the Collection's groups, `AISLES`; a new species needs one in `AISLE_OF`). The Shop opens on the fish of the
+  water of the tank you are in. Species that can't live in this tank come last, under **Not for This Tank**.
+- Every aisle can be ordered by price, low to high or high to low.
+- A species you are looking at gets no delivery until you go back.
 - Saltwater pets are sold only for a salty tank.
 - It fills the screen: more and bigger cards the wider it is. On a wide screen or a phone on its side a species has its picture beside the facts and
   the Buy button; upright, the picture is on top. Messages land at the bottom, clear of the tabs and the Buy button. The rules are the "Shop page" block
