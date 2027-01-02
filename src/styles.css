@@ -838,6 +838,7 @@ html.reduce-motion #viewFront { animation: none; }
 /* the tool in hand, and the menu that opens over it to swap it */
 #viewTool :is(#handButton, #adjustButton:not(.hidden)) { display: flex; align-items: center; gap: 7px; }
 #adjustButton i { display: grid; }
+#adjustButton span { min-width: 35px; text-align: center; } /* (the bar keeps its width as the word changes) */
 :is(#handButton .caret, #adjustButton .ic) { width: 15px; height: 15px; margin-right: -3px; transition: rotate 0.2s; }
 :is(#handButton[aria-expanded="true"] .caret, #adjustButton[aria-expanded="true"] .ic) { rotate: 180deg; }
 #handMenu { position: absolute; left: 50%; bottom: calc(100% + 8px); z-index: 3; transform: translateX(-50%); width: min(290px, calc(100vw - 24px)); display: grid; gap: 4px; padding: 7px; border-radius: 20px; background: rgba(14, 24, 25, 0.96); box-shadow: inset 0 0 0 1px rgba(242, 237, 225, 0.12), 0 10px 30px rgba(0, 10, 16, 0.5); }

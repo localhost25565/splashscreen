@@ -147,7 +147,10 @@ export class TankInput {
       if (this.gear) this.turnOff(this.gear);
     });
     $("adjustButton").addEventListener("click", () => this.adjusting(!this.adjustOpen));
-    $("bendItem").addEventListener("click", () => this.adjusting(false)); // (out of the way of the handles)
+    $("bendItem").addEventListener("click", () => {
+      this.showOption("Bend");
+      this.adjusting(false); // (out of the way of the handles)
+    });
     // a press beside the Adjust buttons puts them away (on the tank: see down). Undo goes along with them
     window.addEventListener("pointerdown", (e) => {
       if (!(e.target as Element).closest?.("#view, #adjustMenu, #adjustButton, #undoBar")) this.adjusting(false);
@@ -186,6 +189,15 @@ export class TankInput {
   private get adjustOpen() {
     return !$("adjustMenu").classList.contains("hidden");
   }
+  /** the option used last: its name is on the button, and it is marked in the row */
+  private option = "Lean";
+  private showOption(name = this.option) {
+    // (most pieces can't be bent)
+    this.option = name === "Bend" && $("bendItem").classList.contains("hidden") ? "Lean" : name;
+    $("adjustButton").querySelector("span")!.textContent = this.option;
+    $("adjustButton").setAttribute("aria-label", `Adjust: ${this.option}`);
+    for (const b of this.adjustButtons) b.classList.toggle("active", b.textContent === this.option);
+  }
   private adjusting(open: boolean) {
     $("adjustMenu").classList.toggle("hidden", !open);
     $("adjustButton").setAttribute("aria-expanded", String(open));
@@ -209,6 +221,7 @@ export class TankInput {
     const fixed = !it || hangsOnGlass(it.id) || !!catalogById(it.id).floating;
     for (const b of this.adjustButtons) b.classList.toggle("hidden", fixed);
     $("adjustButton").classList.toggle("hidden", fixed);
+    this.showOption();
   }
 
   /** the Scissors closed at `at`, on this plant (or on nothing) */
@@ -261,9 +274,10 @@ export class TankInput {
     const it = this.selected;
     if (!it) return;
     this.endTurn();
-    const { items } = this.host.tank, was = this.host.layout.poseWas(it);
+    const { items } = this.host.tank, was = this.host.layout.poseWas(it), name = what === "tz" ? "Lean" : what === "tx" ? "Tip" : steps > 0 ? "Sink" : "Lift";
+    this.showOption(name);
     if (!items.adjust(it, what, steps)) return;
-    this.host.layout.posed(what === "tz" ? "Lean" : what === "tx" ? "Tip" : steps > 0 ? "Sink" : "Lift", was);
+    this.host.layout.posed(name, was);
     this.stir(items.posOf(it), 3, it.id);
     haptics.buzz("tap");
     this.host.save();

@@ -143,6 +143,10 @@ else describe("the real page", () => {
     await click('[data-adjust="tz"]');
     expect(await open()).toBe("true");
     expect(await g.ask(`!!game.state.items.find((i) => i.uid === 900).tz`)).toBe(true);
+    // the button says what was used last
+    expect(await g.ask(`document.getElementById("adjustButton").textContent`)).toBe("Lean");
+    await click('[data-adjust="sink"][data-step="1"]');
+    expect(await g.ask(`[document.getElementById("adjustButton").textContent, document.querySelector("#adjustMenu .active").textContent]`)).toEqual(["Sink", "Sink"]);
     await click("#placeItem");
     expect(await open()).toBe("false");
   });
