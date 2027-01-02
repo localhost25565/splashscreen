@@ -115,8 +115,7 @@ export interface FishModel {
   down: number;
   /** half its width across the body: how far its flank is from its middle (world units; unknown for some rigs) */
   girth?: number;
-  /** what its picture is framed on (ui/thumbs.ts), in the model's own units: the middle of its body and half as much as shows, its long feelers
-   *  left out. `flat`: a star, whose back is tipped toward you */
+  /** what its picture is framed on (ui/thumbs.ts), in the model's own units: the middle of it and half as much as shows. `flat`: a star, whose back is tipped toward you */
   frame?: { y: number; z: number; r: number; flat?: boolean };
   /** how high its mouth is, from its middle (world units) */
   mouthY?: number;

@@ -266,6 +266,8 @@ export function buildCritter(species: SpeciesId, variant?: string, seed = 0): Fi
   root.scale.setScalar(s);
   const bb = c.box, nb = c.bodyBox, wide = nb.max.x - nb.min.x, tall = nb.max.y - nb.min.y;
   const sea = def.water === "salt", star = sea && wide > nose * 0.8 && tall < nose * 0.4;
+  // (long feelers count toward the middle of its picture, or they run off its edge)
+  const back = Math.min(nb.min.z, bb.min.z), front = Math.max(nb.max.z, bb.max.z);
   return {
     root,
     body,
@@ -277,7 +279,7 @@ export function buildCritter(species: SpeciesId, variant?: string, seed = 0): Fi
     radius: Math.max(bb.max.z, -bb.min.z, bb.max.x, -bb.min.x) * s * 0.6,
     up: bb.max.y * s,
     down: Math.max(0, -bb.min.y) * s,
-    frame: sea ? { y: (nb.min.y + nb.max.y) / 2, z: (nb.min.z + nb.max.z) / 2, r: Math.max(nose, tall * 1.3) * 0.58, flat: star } : undefined,
+    frame: sea ? { y: (nb.min.y + nb.max.y) / 2, z: (back + front) / 2, r: Math.max(nose * 0.58, tall * 0.75, (front - back) * 0.46), flat: star } : undefined,
     solid: star || undefined, // (a tap between two arms is not on it)
     animate,
   };

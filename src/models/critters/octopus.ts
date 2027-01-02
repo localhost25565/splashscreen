@@ -561,7 +561,7 @@ export function buildOctopus(seed = 0): OctopusModel {
     radius: 0.5 * s,
     up: 0.33 * s,
     down: 0,
-    frame: { y: 0.13, z: 0, r: 0.36 },
+    frame: { y: 0.13, z: 0, r: 0.42 },
     animate,
     ink,
     reachHold: 0,
